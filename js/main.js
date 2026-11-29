@@ -12,6 +12,7 @@ import { createEffects } from './effects.js';
 
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
+const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
 const TOSS_APEX = SV.tossSpeed / CONFIG.physics.gravity; // トスがいちばん上に来るまでの時間
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -682,7 +683,7 @@ function updatePlayer(dt) {
     me.pos.x = sx > 0 ? clamp(x, 0.2, HALF_W - 0.1) : clamp(x, -HALF_W + 0.1, -0.2);
     return;
   }
-  if (me.recover > 0) { me.recover -= dt; moveActor(me, new THREE.Vector3(), PL.speed, PL.accel * 0.6, dt, 1.0, HALF_L + 4); return; }
+  if (me.recover > 0) { me.recover -= dt; moveActor(me, new THREE.Vector3(), PL.speed, PL.accel * 0.6, dt, 1.0, HALF_L + BACK); return; }
   if (G.live && G.hitter === 'cpu') {
     me.planTimer -= dt;
     if (me.planTimer <= 0) { me.plan = predict(ball, 1); me.planTimer = 0.15; }
@@ -693,7 +694,7 @@ function updatePlayer(dt) {
     wish = toward(me, standSpot(me.plan));
     speed *= PL.assistSpeedRate;
   }
-  moveActor(me, wish, speed, PL.accel, dt, 1.0, HALF_L + 4);
+  moveActor(me, wish, speed, PL.accel, dt, 1.0, HALF_L + BACK);
 }
 
 function updateCpu(dt) {
@@ -703,9 +704,9 @@ function updateCpu(dt) {
     cpu.swung = true;
     cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley: G.bounces === 0 });
   }
-  if (cpu.recover > 0) { cpu.recover -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel * 0.6, dt, -HALF_L - 4, -1); return; }
+  if (cpu.recover > 0) { cpu.recover -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel * 0.6, dt, -HALF_L - BACK, -1); return; }
   if (G.live && G.hitter === 'me' && !ball.netHit) {
-    if (cpu.react > 0) { cpu.react -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel, dt, -HALF_L - 4, -1); return; }
+    if (cpu.react > 0) { cpu.react -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel, dt, -HALF_L - BACK, -1); return; }
     cpu.planTimer -= dt;
     if (cpu.planTimer <= 0) {
       const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z) : null;
@@ -717,7 +718,7 @@ function updateCpu(dt) {
       cpu.planTimer = 0.2;
     }
   }
-  moveActor(cpu, toward(cpu, cpu.target), CP.speed, CP.accel, dt, -HALF_L - 4, -1);
+  moveActor(cpu, toward(cpu, cpu.target), CP.speed, CP.accel, dt, -HALF_L - BACK, -1);
 }
 
 // lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）

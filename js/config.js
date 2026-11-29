@@ -9,6 +9,7 @@ export const CONFIG = {
     serviceLine: 6.40,    // ネットからサービスラインまで
     netCenter: 0.914,     // ネットの高さ（まん中）
     netPost: 1.07,        // ネットの高さ（はし）
+    backRoom: 7.5,        // ベースラインの後ろに下がれる距離（ロブを追いかけられる）
   },
 
   physics: {

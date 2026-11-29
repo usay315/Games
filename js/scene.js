@@ -24,7 +24,7 @@ export function createWorld(scene) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(C.doublesWidth + 8, C.length + 12), mat(0x3fa36b));
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(C.doublesWidth + 8, C.length + 2 * (C.backRoom + 2)), mat(0x3fa36b));
   apron.rotation.x = -Math.PI / 2;
   apron.position.y = 0.002;
   apron.receiveShadow = true;
@@ -79,7 +79,7 @@ export function createWorld(scene) {
 
   // まわりのフェンスと木（雰囲気づくり）
   const fenceMat = mat(0x6fb3e0);
-  for (const [w, d, x, z] of [[C.doublesWidth + 8, 0.2, 0, -(C.length / 2 + 6)], [0.2, C.length + 12, -(C.doublesWidth / 2 + 4), 0], [0.2, C.length + 12, C.doublesWidth / 2 + 4, 0]]) {
+  for (const [w, d, x, z] of [[C.doublesWidth + 8, 0.2, 0, -(C.length / 2 + C.backRoom + 2)], [0.2, C.length + 2 * (C.backRoom + 2), -(C.doublesWidth / 2 + 4), 0], [0.2, C.length + 2 * (C.backRoom + 2), C.doublesWidth / 2 + 4, 0]]) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), fenceMat);
     f.position.set(x, 0.4, z);
     scene.add(f);

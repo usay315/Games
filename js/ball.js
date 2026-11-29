@@ -96,7 +96,7 @@ export function predict(b, side) {
     if (bounce && t > bounce.t + 0.12 && sim.v.y < 0 && sim.p.y < 1.1) {
       return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
     }
-    if (bounce && Math.abs(sim.p.z) > HALF_L + 3) {
+    if (bounce && Math.abs(sim.p.z) > HALF_L + C.backRoom) {
       return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
     }
   }
