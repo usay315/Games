@@ -56,6 +56,12 @@
   - ユウの2案：tools/yu.html（A クール／B ポップ、正面・うしろ・髪型カタログ・決めポーズ・スイング・ダンス）。動き（6）はゲームにも反映済み
   - Blender版：tools/blender/build_yu.py（クラウド環境の Blender 5.3＝pip の bpy で実行）→ models/yu_a.glb・yu_b.glb。js/model-loader.js で読みこみ、avatar.js の addModel で骨にくっつける（パーツ名「グループ__名前」で使う骨を決め、骨までの近さで重みを計算）。顔（表情）とラケットはゲーム側のものを重ねる
   - 見比べページ：tools/yu-blender.html（いまの作り方とBlender版を4人ならべる）
+  - 方針見直し（ユーザーの指摘）：上のBlender版は「いまのデザインをBlenderで再現」しただけ。Blenderを使うだけでは市販品質にはならない（品質は作り方＝デザイン・彫り・質感・動きで決まる）
+  - ① Blender前提でゼロから作る上限テスト：tools/blender/build_bust.py → models/yu_bust.glb（頭〜肩）。見るページ：tools/yu-bust.html（やわらか／アニメ風、4方向／アップ）
+    - 頭＝球を数式で変形（子どもらしい短い顔・ほっぺ・小さい鼻）＋顔は正面から貼る絵（ゲーム側で描く＝表情を変えられる）
+    - 髪＝幅広で平たい毛束（根元は土台にうめ、先がとがる）＋なめらかなふちの土台。ウルフカット・内側ミント
+    - 服＝距離の場をなめらかにつないでマーチングキューブで面に（パーカー・たれたフード）。すき間の暗さ（AO）を頂点色に焼きこむ
+  - ② AIで絵→3D（Meshy・Tripo）：docs/ai3d-yu.md。デザインは画像生成AIにまかせ、こちらは3D化の条件だけ指定（Claudeのデザイン力がボトルネックにならないように）
   - Blender の作り直し手順：python -m venv で bpy==5.3.0 を入れ、`python tools/blender/build_yu.py -- A models/yu_a.glb`
 - 次：CPUの強さ選び
 - やめた：.vrm ファイルの読みこみ（3Dモデルのファイルは用意しないため）

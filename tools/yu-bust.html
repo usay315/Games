@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユウ Blender上限テスト</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfeaff;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; color: #1d2a3a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 10px; left: 14px; background: rgba(255,255,255,.92); border-radius: 12px; padding: 5px 14px; font-weight: 900; font-size: 18px; }
+  #btns { position: fixed; top: 10px; right: 12px; display: flex; gap: 6px; }
+  #btns a { background: rgba(255,255,255,.88); border-radius: 10px; padding: 5px 10px; font-weight: 800; font-size: 14px; color: #1d2a3a; text-decoration: none; }
+  #btns a.on { background: #d7ff1f; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="title">ユウ：Blender 上限テスト（頭〜肩）</div>
+<div id="btns"></div>
+<script type="module">
+// Blender でゼロから作ったユウの頭〜肩を、やわらかい陰影（soft）とアニメ風（toon）で見る。?shade=soft|toon&layout=grid|hero
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = new URLSearchParams(location.search);
+const shade = q.get('shade') || 'soft', layout = q.get('layout') || 'grid';
+document.getElementById('btns').innerHTML = [['soft', 'やわらか'], ['toon', 'アニメ風']].map(([k, v]) =>
+  `<a href="?shade=${k}&layout=${layout}" class="${k === shade ? 'on' : ''}">${v}</a>`).join('') +
+  [['grid', '4方向'], ['hero', 'アップ']].map(([k, v]) => `<a href="?shade=${shade}&layout=${k}" class="${k === layout ? 'on' : ''}">${v}</a>`).join('');
+
+// ---------- 顔の絵（正面から見たとおりに描く。単位は頭の大きさ） ----------
+const FACE_W = 1.0, FACE_ZC = -0.2, SZ = 1024;
+const X = (x) => (0.5 + x / (2 * FACE_W)) * SZ;          // x：見る人の右が +
+const Y = (z) => (0.5 - (z - FACE_ZC) / (2 * FACE_W)) * SZ; // z：上が +
+const U = SZ / (2 * FACE_W);                              // 1 の長さ（ピクセル）
+function drawFace(g, o = {}) {
+  const blink = o.blink || 0;
+  g.fillStyle = '#ffe1c6'; g.fillRect(0, 0, SZ, SZ);
+  // ほっぺ
+  for (const s of [-1, 1]) {
+    const gr = g.createRadialGradient(X(s * 0.5), Y(-0.47), 0, X(s * 0.5), Y(-0.47), 0.17 * U);
+    gr.addColorStop(0, 'rgba(255,120,140,0.32)'); gr.addColorStop(1, 'rgba(255,120,140,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(X(s * 0.5), Y(-0.47), 0.14 * U, 0.08 * U, 0, 0, 7); g.fill();
+  }
+  // 鼻の下のかげ
+  const ng = g.createRadialGradient(X(0), Y(-0.53), 0, X(0), Y(-0.53), 0.06 * U);
+  ng.addColorStop(0, 'rgba(214,138,105,0.35)'); ng.addColorStop(1, 'rgba(214,138,105,0)');
+  g.fillStyle = ng; g.beginPath(); g.ellipse(X(0), Y(-0.53), 0.06 * U, 0.03 * U, 0, 0, 7); g.fill();
+  for (const s of [-1, 1]) eye(g, s, blink);
+  // まゆ（太め・自信）
+  for (const s of [-1, 1]) {
+    g.fillStyle = '#1c2233'; g.beginPath();
+    g.moveTo(X(s * 0.15), Y(-0.06));
+    g.quadraticCurveTo(X(s * 0.34), Y(0.03), X(s * 0.54), Y(0.02));
+    g.quadraticCurveTo(X(s * 0.36), Y(0.1), X(s * 0.13), Y(0.02));
+    g.closePath(); g.fill();
+  }
+  // 口（ニッ：歯を見せて笑う。見る人の右の口角を少し高く）
+  const mouth = () => {
+    g.beginPath(); g.moveTo(X(-0.15), Y(-0.6));
+    g.bezierCurveTo(X(-0.06), Y(-0.63), X(0.06), Y(-0.625), X(0.16), Y(-0.585));
+    g.bezierCurveTo(X(0.12), Y(-0.74), X(-0.1), Y(-0.75), X(-0.15), Y(-0.6));
+    g.closePath();
+  };
+  g.save(); mouth(); g.fillStyle = '#8a2232'; g.fill(); g.clip();
+  g.fillStyle = '#ff8a98'; g.beginPath(); g.ellipse(X(0.01), Y(-0.74), 0.1 * U, 0.06 * U, 0, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(X(-0.2), Y(-0.55));
+  g.lineTo(X(0.2), Y(-0.55)); g.lineTo(X(0.2), Y(-0.625)); g.quadraticCurveTo(X(0), Y(-0.67), X(-0.2), Y(-0.64)); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = '#5a2430'; g.lineWidth = 0.013 * U; g.lineCap = 'round'; g.lineJoin = 'round';
+  mouth(); g.stroke();
+}
+function eye(g, s, blink) {
+  // s：-1＝見る人の左の目、+1＝右の目。外側の目じりが上がる（つり目）
+  const p = (x, z) => [X(s * x), Y(z)];
+  const inner = p(0.19, -0.315), outer = p(0.54, -0.215);
+  const shape = () => {
+    g.beginPath(); g.moveTo(...inner);
+    g.bezierCurveTo(...p(0.24, -0.15), ...p(0.44, -0.12), ...outer);
+    g.bezierCurveTo(...p(0.5, -0.38), ...p(0.3, -0.45), ...inner);
+    g.closePath();
+  };
+  if (blink < 0.5) {
+    g.save(); shape(); g.clip();
+    const sg = g.createLinearGradient(0, Y(-0.12), 0, Y(-0.45));
+    sg.addColorStop(0, '#c9d3ea'); sg.addColorStop(0.35, '#ffffff'); sg.addColorStop(1, '#ffffff');
+    g.fillStyle = sg; g.fillRect(X(-0.7), Y(-0.05), 1.4 * U, 0.5 * U);
+    // 黒目
+    const ix = s * 0.355, iz = -0.29;
+    const ig = g.createLinearGradient(0, Y(iz + 0.12), 0, Y(iz - 0.12));
+    ig.addColorStop(0, '#0f1d36'); ig.addColorStop(0.55, '#24406e'); ig.addColorStop(1, '#5aa0ea');
+    g.fillStyle = ig; g.beginPath(); g.ellipse(X(ix), Y(iz), 0.092 * U, 0.12 * U, 0, 0, 7); g.fill();
+    g.strokeStyle = '#0b1424'; g.lineWidth = 0.012 * U; g.stroke();
+    g.fillStyle = '#0b1424'; g.beginPath(); g.ellipse(X(ix), Y(iz + 0.005), 0.042 * U, 0.062 * U, 0, 0, 7); g.fill();
+    // 光
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.ellipse(X(ix - 0.035), Y(iz + 0.05), 0.032 * U, 0.04 * U, -0.4, 0, 7); g.fill();
+    g.beginPath(); g.arc(X(ix + 0.04), Y(iz - 0.06), 0.014 * U, 0, 7); g.fill();
+    // 上まぶたのかげ
+    g.fillStyle = 'rgba(30,40,80,0.18)'; g.beginPath(); g.moveTo(...inner);
+    g.bezierCurveTo(...p(0.24, -0.15), ...p(0.44, -0.12), ...outer); g.lineTo(...p(0.6, -0.3)); g.lineTo(...p(0.1, -0.3)); g.closePath();
+    g.save(); g.clip(); g.restore();
+    g.restore();
+  }
+  // 上のまつげライン（太く、目じりではねる）
+  g.fillStyle = '#1a1d2b'; g.beginPath(); g.moveTo(...inner);
+  g.bezierCurveTo(...p(0.24, -0.15), ...p(0.44, -0.12), ...outer);
+  g.lineTo(...p(0.6, -0.17));
+  g.bezierCurveTo(...p(0.46, -0.085), ...p(0.24, -0.11), ...p(0.175, -0.3));
+  g.closePath(); g.fill();
+  // 下まぶた（目じり側だけ細く）
+  g.strokeStyle = 'rgba(90,50,45,0.75)'; g.lineWidth = 0.011 * U; g.lineCap = 'round';
+  g.save(); g.beginPath(); g.rect(s > 0 ? X(0.37) : X(-0.7), 0, 0.33 * U, SZ); g.clip();
+  g.beginPath(); g.moveTo(...outer); g.bezierCurveTo(...p(0.5, -0.38), ...p(0.3, -0.45), ...inner); g.stroke(); g.restore();
+}
+const faceCv = document.createElement('canvas'); faceCv.width = faceCv.height = SZ;
+drawFace(faceCv.getContext('2d'));
+const faceTex = new THREE.CanvasTexture(faceCv);
+faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.flipY = false; faceTex.anisotropy = 8;
+
+// ---------- 描画 ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfeaff);
+if (shade === 'soft') {
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; // やわらかいスタジオの光
+}
+const key = new THREE.DirectionalLight(0xffffff, shade === 'soft' ? 1.25 : 2.2); key.position.set(-1.2, 2.6, -2.2); scene.add(key);
+const rim = new THREE.DirectionalLight(0xd8ecff, shade === 'soft' ? 1.1 : 0.8); rim.position.set(1.6, 1.4, 2.0); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a898, shade === 'soft' ? 0.35 : 1.2));
+
+const grad = (() => { const d = new Uint8Array([90, 175, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+function mat(name) {
+  const g = name.split('__')[0], part = name.split('__')[1] || '';
+  const base = { vertexColors: true };
+  if (name === 'head__head') base.map = faceTex;
+  if (shade === 'toon') return new THREE.MeshToonMaterial({ ...base, gradientMap: grad });
+  if (g === 'hair') return new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, envMapIntensity: 0.45 });
+  if (g === 'chest' && part.startsWith('phone')) return new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, envMapIntensity: 0.9 });
+  if (g === 'chest') return new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.9, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), envMapIntensity: 0.5 });
+  return new THREE.MeshStandardMaterial({ ...base, roughness: 0.6, envMapIntensity: 0.45, emissive: 0x4a1a0c, emissiveIntensity: 0.38 }); // はだ：少しだけ赤みを足す
+}
+const outlineMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  vertexShader: 'void main(){ vec3 p = position + normal * 0.0035; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+  fragmentShader: 'void main(){ gl_FragColor = vec4(0.09, 0.09, 0.13, 1.0); }',
+});
+
+const model = new THREE.Group(); scene.add(model);
+new GLTFLoader().load('../models/yu_bust.glb?v=' + Date.now(), (gltf) => {
+  const meshes = [];
+  gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    o.material = mat(o.name);
+    if (shade === 'toon') o.add(new THREE.Mesh(o.geometry, outlineMat)); // 輪郭線
+  }
+  model.add(gltf.scene);
+  window.__ready = true;
+});
+
+const cam = new THREE.PerspectiveCamera(22, 1, 0.05, 20);
+const target = new THREE.Vector3(0, 1.64, 0);
+const VIEWS = layout === 'hero' ? [[-28, 1.2, 1.74, 1]] : [[0, 2.1, 1.64], [-38, 2.1, 1.64], [-90, 2.1, 1.64], [150, 2.1, 1.64]];
+function render() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  renderer.setScissorTest(true);
+  const n = VIEWS.length, vw = w / n;
+  VIEWS.forEach(([deg, dist, ty], i) => {
+    renderer.setViewport(i * vw, 0, vw, h); renderer.setScissor(i * vw, 0, vw, h);
+    const a = THREE.MathUtils.degToRad(deg);
+    target.y = ty;
+    cam.position.set(Math.sin(a) * -dist, ty + 0.05, -Math.cos(a) * dist);
+    cam.aspect = vw / h; cam.updateProjectionMatrix(); cam.lookAt(target);
+    renderer.render(scene, cam);
+  });
+}
+renderer.setAnimationLoop(render);
+</script>
+</body>
+</html>
