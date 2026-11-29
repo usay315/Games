@@ -33,7 +33,12 @@ export function stepBall(b, dt, events) {
     const t = pz / (pz - b.p.z);
     const xAt = px + (b.p.x - px) * t;
     const yAt = py + (b.p.y - py) * t;
-    if (Math.abs(xAt) < NET_HALF && yAt < netHeight(xAt) + P.ballRadius * 0.5) {
+    if (Math.abs(xAt) < NET_HALF && yAt > netHeight(xAt) - 0.07 && yAt < netHeight(xAt) + P.ballRadius * 0.5) {
+      // ネットの白帯にかすって、向こう側にポトリと落ちる（サーブならレット）
+      b.p.set(xAt, netHeight(xAt) + P.ballRadius, -Math.sign(pz) * 0.06);
+      b.v.set(b.v.x * 0.6, Math.abs(b.v.y) * 0.3 + 1.2, b.v.z * 0.4);
+      events?.push({ type: 'cord' });
+    } else if (Math.abs(xAt) < NET_HALF && yAt < netHeight(xAt)) {
       b.netHit = true;
       b.p.set(xAt, yAt, Math.sign(pz) * 0.08);
       b.v.set(b.v.x * 0.1, Math.min(b.v.y, 0) * 0.2, -b.v.z * 0.08);

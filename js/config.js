@@ -23,6 +23,8 @@ export const CONFIG = {
     accel: 32,            // 走り出し・止まるときの反応
     reach: 1.55,          // ラケットが届く距離
     sweetSpot: 0.85,      // いちばん良い当たりになる体からの距離
+    justTol: 0.2,         // ジャストになる距離の幅（緑の輪の太さの半分）
+    jamDist: 0.35,        // ボールの通り道がこれより体に近いと「ちかい！」
     swingWindow: 0.25,    // スワイプしてから当たり判定が続く時間
     assistDefault: false, // いどうアシストの初期値
     assistSpeedRate: 0.9, // アシスト中の走る速さ（倍率）
@@ -37,7 +39,17 @@ export const CONFIG = {
     netMargin: 0.25,      // ネットの上をどれくらい余裕をもって越えるか
     errorBase: 0.5,       // タイミングがずれたときのブレ（ゆっくり）
     errorPower: 2.4,      // タイミングがずれたときのブレ（はやい）
-    perfect: 0.85,        // この値以上の当たりで「ジャスト！」
+  },
+
+  serve: {
+    tossHand: 1.3,        // トスを上げる高さ
+    tossSpeed: 6.5,       // トスの勢い（大きいほど高く上がる）
+    apexWindow: 0.1,      // いちばん上から何秒以内ならジャスト
+    slowTime: 1.05,       // ゆっくりサーブが届くまでの時間
+    fastTime: 0.72,       // はやいサーブが届くまでの時間
+    boxDepth: 0.8,        // サービスラインから手前どれくらいを狙うか
+    errorBase: 0.4,
+    errorPower: 1.8,
   },
 
   cpu: {
@@ -51,6 +63,10 @@ export const CONFIG = {
     minTime: 1.05,
     maxTime: 1.5,
     homeZ: 12.3,          // 待つ位置（ネットからの距離）
+    serveDelay: 1.2,      // サーブを打つまでの間
+    serveTimes: [0.85, 1.1], // CPUのファーストサーブが届くまでの時間（はやい〜おそい）
+    serveFirstError: 0.55, // ファーストサーブのブレ
+    serveSecondError: 0.25, // セカンドサーブのブレ
   },
 
   swipe: {
@@ -59,7 +75,5 @@ export const CONFIG = {
     fastSpeed: 4.0,       // これより速いスワイプ＝いちばん強い球
   },
 
-  feed: { time: 1.7, depth: 9.0 }, // ラリー開始の球出し
-
-  timing: { readyDelay: 1.0, pointDelay: 1.6 },
+  timing: { pointDelay: 1.8, faultDelay: 1.2 },
 };
