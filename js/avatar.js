@@ -395,7 +395,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
 
   // ---------- 動き ----------
-  let runPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0;
+  let runPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
   const face = { expr: 'normal', blink: false, gx: 0, gy: 0, eye: '#' + C(p.eye).getHexString(), skinCss: '#' + skin.getHexString(), eyeScale: S.eye };
   let faceKey = '';
   const tailState = { ax: 0, az: 0, vx: 0, vz: 0, prev: new THREE.Vector3() };
@@ -470,6 +470,19 @@ export function createAvatar(p, S = STYLES.sporty) {
     // 当たった瞬間：テイクバックから振りぬきへ
     hit() { if (act && act.def.pre && !act.hitAt) act.hitAt = act.t || 1e-6; },
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
+    // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
+    jump(h = 0.5) { jumpT = 0; jumpH = h; },
+    // リプレイ用：いまの姿勢を記録・再生する
+    snapshot() {
+      const a = new Float32Array(7 + NAMES.length * 3);
+      a.set([root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, bones.hips.position.y]);
+      NAMES.forEach((n, i) => { const r = bones[n].rotation; a[7 + i * 3] = r.x; a[8 + i * 3] = r.y; a[9 + i * 3] = r.z; });
+      return a;
+    },
+    apply(a) {
+      root.position.set(a[0], a[1], a[2]); root.rotation.set(a[3], a[4], a[5]); bones.hips.position.y = a[6];
+      NAMES.forEach((n, i) => bones[n].rotation.set(a[7 + i * 3], a[8 + i * 3], a[9 + i * 3]));
+    },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time }
     update(dt, info) {
       const base = locomotion(dt, info);
@@ -488,6 +501,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       const side = act?.def.side || 1;
       root.rotation.z = -side * 1.25 * (pose.roll || 0);
       root.position.y += pose.drop || 0;
+      if (jumpT < 0.6) { jumpT += dt; root.position.y += jumpH * (jumpT < 0.1 ? jumpT / 0.1 : Math.max(0, 1 - ((jumpT - 0.1) / 0.5) ** 2)); }
 
       // 表情・まばたき・目線
       if (faceTimer > 0) faceTimer -= dt; else faceOverride = null;

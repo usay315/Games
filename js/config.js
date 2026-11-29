@@ -24,7 +24,7 @@ export const CONFIG = {
     flat:  { g: 9.8,  by: 0.72, bxz: 0.82, color: 0xffffff }, // 強打・サーブ
     spin:  { g: 12.5, by: 0.8,  bxz: 0.88, color: 0xff9a3d }, // スピン（ふつう）：高く越えて、高くはねる
     slice: { g: 7.8,  by: 0.5,  bxz: 0.78, color: 0x4dabff }, // スライス：低く飛んで、低くすべる
-    lob:   { g: 10.5, by: 0.78, bxz: 0.85, color: 0xc77dff }, // ロブ：高く上げて頭をこえる
+    lob:   { g: 10.5, by: 0.66, bxz: 0.85, color: 0xc77dff }, // ロブ：高く上げて頭をこえる
     drop:  { g: 9.8,  by: 0.5,  bxz: 0.45, color: 0x3dff8a }, // ドロップ：ネットぎわにポトリ、はねない
   },
 
@@ -56,6 +56,9 @@ export const CONFIG = {
     lobRate: 0.45,        // ジャストでないとき、ふわっとロブになる確率（ずれが大きいほど上がる）
     diveShaky: 0.5,       // 飛びこんで打ったときに増える不安定さ
     smashHeight: 2.3,     // これより高い球は自動でスマッシュ
+    jumpHeight: 3.0,      // これより高い球はジャンプしてスマッシュ
+    jumpShotHeight: 1.45, // 強いショット（速いスワイプ・U I O）でこれより高い球はジャンプショット
+    reachHigh: 4.0,       // ジャンプして届くいちばん高い打点
     justWindow: 0.1,      // 「ポン」の前後この秒数以内に押せばジャスト
   },
 

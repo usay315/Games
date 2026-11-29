@@ -19,7 +19,8 @@
   /* 点数板（左上） */
   #board { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
     padding: 6px 10px; pointer-events: none; font-weight: 800; }
-  #board .row { display: grid; grid-template-columns: 14px 64px 26px 40px; align-items: center; line-height: 1.5; }
+  #board .row { display: grid; grid-template-columns: 14px 28px 56px 26px 40px; align-items: center; line-height: 1.5; }
+  #board .ic { width: 24px; height: 24px; border-radius: 50%; background: #e8eef7; object-fit: cover; }
   #board .srv { color: #c8e000; font-size: 12px; }
   #board .g { text-align: center; background: var(--ink); color: #fff; border-radius: 6px; margin: 1px 0; }
   #board .p { text-align: right; font-size: 18px; }
@@ -107,7 +108,30 @@
   .big { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 18px; font-weight: 900;
     background: var(--accent); color: #fff; box-shadow: 0 5px 0 #c4531f; }
   .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c4531f; }
-  #over { display: none; }
+  #over { display: none; background: rgba(29,42,58,.25); }
+  /* キャラ選び */
+  details { text-align: left; margin: 4px 0 8px; } summary { font-weight: 800; cursor: pointer; }
+  .pickLabel { font-weight: 900; margin-top: 6px; }
+  .chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 4px 0 8px; }
+  .chr { border: 3px solid transparent; border-radius: 14px; background: #f1f5fb; padding: 4px 6px; width: 106px; font: inherit; color: var(--ink); }
+  .chr.on { border-color: var(--accent); background: #fff1e4; }
+  .chr img { width: 64px; height: 64px; display: block; margin: 0 auto; }
+  .chr .nm { font-weight: 900; font-size: 15px; } .chr .ty { font-size: 11px; font-weight: 800; color: #fff; border-radius: 999px; padding: 0 7px; display: inline-block; }
+  .chr .st { font-size: 10px; line-height: 1.35; color: #8a5a00; white-space: nowrap; margin-top: 2px; }
+  .chars.small .chr { width: 70px; } .chars.small img { width: 44px; height: 44px; }
+  .chr .any { width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: #dfe7f2; font-size: 26px; font-weight: 900; line-height: 44px; }
+  /* VS画面 */
+  #vs { position: fixed; inset: 0; display: none; pointer-events: none; }
+  #vs.show { display: flex; }
+  #vs .vsSide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  #vs.show #vsMe { animation: inL .4s ease-out; } #vs.show #vsCpu { animation: inR .4s ease-out; }
+  @keyframes inL { from { transform: translateX(-100%); } } @keyframes inR { from { transform: translateX(100%); } }
+  #vs img { height: 62vh; filter: drop-shadow(0 8px 0 rgba(0,0,0,.2)); }
+  #vs .vsName { font-size: clamp(26px, 5vw, 44px); font-weight: 900; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.25); text-align: center; }
+  #vs .vsName small { display: block; font-size: .45em; }
+  #vs .vsMark { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-8deg); font-size: clamp(60px, 12vw, 120px); font-weight: 900;
+    color: #ffd23f; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; animation: vspop .5s ease-out; }
+  @keyframes vspop { 0% { transform: translate(-50%, -50%) scale(3) rotate(-8deg); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-8deg); opacity: 1; } }
   #overTitle { font-size: clamp(34px, 8vw, 54px); }
   #overScore { font-weight: 800; font-size: 18px; margin-bottom: 16px; }
 </style>
@@ -115,24 +139,27 @@
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "./js/main.js": "./js/main.js?v=20261130d",
-    "./js/config.js": "./js/config.js?v=20261130d",
-    "./js/ball.js": "./js/ball.js?v=20261130d",
-    "./js/scene.js": "./js/scene.js?v=20261130d",
-    "./js/input.js": "./js/input.js?v=20261130d",
-    "./js/sound.js": "./js/sound.js?v=20261130d",
-    "./js/match.js": "./js/match.js?v=20261130d",
-    "./js/signs.js": "./js/signs.js?v=20261130d",
-    "./js/effects.js": "./js/effects.js?v=20261130d",
-    "./js/avatar.js": "./js/avatar.js?v=20261130d"
+    "./js/main.js": "./js/main.js?v=20261201a",
+    "./js/config.js": "./js/config.js?v=20261201a",
+    "./js/ball.js": "./js/ball.js?v=20261201a",
+    "./js/scene.js": "./js/scene.js?v=20261201a",
+    "./js/input.js": "./js/input.js?v=20261201a",
+    "./js/sound.js": "./js/sound.js?v=20261201a",
+    "./js/match.js": "./js/match.js?v=20261201a",
+    "./js/signs.js": "./js/signs.js?v=20261201a",
+    "./js/effects.js": "./js/effects.js?v=20261201a",
+    "./js/avatar.js": "./js/avatar.js?v=20261201a",
+    "./js/portraits.js": "./js/portraits.js?v=20261201a",
+    "./js/stadium.js": "./js/stadium.js?v=20261201a",
+    "./js/replay.js": "./js/replay.js?v=20261201a"
 } }
 </script>
 </head>
 <body>
 <div id="app"></div>
 <div id="board" class="pill">
-  <div class="row me"><span class="srv" id="srvMe">●</span><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
-  <div class="row cpu"><span class="srv" id="srvCpu">●</span><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
+  <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
+  <div class="row cpu"><span class="srv" id="srvCpu">●</span><img class="ic" id="icCpu" alt=""><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
   <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
@@ -156,6 +183,7 @@
 <div id="title" class="overlay">
   <div class="card">
     <h1>テニスゲーム（仮）</h1>
+    <details><summary>あそびかた</summary>
     <ul class="touch">
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
       <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（ななめで コース、はやいと つよい）</li>
@@ -171,6 +199,9 @@
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
     </ul>
+    </details>
+    <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars"></div>
+    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div>
     <div class="formats">
       <button class="big" data-format="game1">1ゲーム</button>
       <button class="big" data-format="game3">3ゲーム先取</button>
@@ -178,6 +209,7 @@
     </div>
   </div>
 </div>
+<div id="vs"><div class="vsSide" id="vsMe"><img id="vsMeImg" alt=""><div class="vsName" id="vsMeName"></div></div><div class="vsSide" id="vsCpu"><img id="vsCpuImg" alt=""><div class="vsName" id="vsCpuName"></div></div><div class="vsMark">VS</div></div>
 <div id="over" class="overlay">
   <div class="card">
     <h1 id="overTitle"></h1>
@@ -185,6 +217,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261130d"></script>
+<script type="module" src="js/main.js?v=20261201a"></script>
 </body>
 </html>
