@@ -1,4 +1,4 @@
-// ゲームの進行：サーブ、ラリー、自分とCPUの動き、ポイント判定、サイン表示
+// ゲームの進行：サーブ、ラリー、自分とCPUの動き、ポイント判定、サインと演出
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, stepBall, solveShot, predict } from './ball.js';
@@ -6,8 +6,10 @@ import { createWorld, createCharacter, createBall, createRing } from './scene.js
 import { createInput } from './input.js';
 import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
+import { createSigns, LANE_X } from './signs.js';
+import { createEffects } from './effects.js';
 
-const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve;
+const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const TOSS_APEX = SV.tossSpeed / CONFIG.physics.gravity; // トスがいちばん上に来るまでの時間
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -28,35 +30,23 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 createWorld(scene);
 
-const me = makeActor(0xff7a3d, 0xffd23f, HALF_L + 0.6);
-const cpu = makeActor(0x7b5cff, 0x4dd6ff, -(HALF_L + 0.6));
-cpu.char.group.rotation.y = Math.PI;
+const me = makeActor(0xff7a3d, 0xffd23f, HALF_L + 0.6, 0);
+const cpu = makeActor(0x7b5cff, 0x4dd6ff, -(HALF_L + 0.6), Math.PI);
 
 const ball = createBallState();
 const ballView = createBall(scene);
 const landMarker = createRing(scene, 0xffef5a, 0.4);
-const aimMarker = createRing(scene, 0xff4d6d, 0.45);
 const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22));
 let markIdx = 0;
+const signs = createSigns(scene, TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L']);
+const fx = createEffects(scene);
 
-// いまだ！サイン：外の輪＝届く範囲、緑の輪＝ジャストの距離
-const flat = (geo, color, opacity) => {
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.02;
-  m.visible = false;
-  scene.add(m);
-  return m;
-};
-const footOuter = flat(new THREE.RingGeometry(PL.reach - 0.06, PL.reach, 48), 0xffffff, 0.3);
-const footJust = flat(new THREE.RingGeometry(PL.sweetSpot - PL.justTol, PL.sweetSpot + PL.justTol, 48), 0x3dff8a, 0.18);
-const boxHi = flat(new THREE.PlaneGeometry(HALF_W, SL), 0xffef5a, 0.22); // サーブで狙うサービスボックス
-
-function makeActor(color, accent, z) {
+function makeActor(color, accent, z, yaw) {
   const char = createCharacter(color, accent);
+  char.group.rotation.y = yaw;
   scene.add(char.group);
   return {
-    char, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), target: new THREE.Vector3(0, 0, z),
+    char, yaw, twist: 0, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), target: new THREE.Vector3(0, 0, z),
     swing: { t: 1, from: 0, to: 0 }, pending: null, react: 0, plan: null, planTimer: 0, runPhase: 0,
   };
 }
@@ -83,6 +73,8 @@ const G = {
   bounces: 0,       // 最後に打たれてからのバウンド回数
   serveFlight: false, cord: false, tossT: 0, cpuServeAt: 0,
   match: null, rally: 0, streak: 0, assist: PL.assistDefault,
+  misses: {}, beep: 0, tj: null, openLane: null, cpuStretch: 0, special: false,
+  timeScale: 1, slowTimer: 0,
 };
 window.__game = { G, me, cpu, ball }; // 動作確認用
 
@@ -128,12 +120,12 @@ function updateGuide() {
   const p = G.phase;
   let t = '';
   if (p === 'serve' || p === 'toss') {
-    if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス → いちばん 上で スワイプして サーブ'
-      : '[← →] 立つ位置　[クリック] トス → いちばん上で ねらう場所を [クリック]';
+    if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス →「ポン」で ↖ ↑ ↗ に スワイプ'
+      : '[A D] 立つ位置　[スペース] トス →「ポン」で [J K L] サーブ';
     else t = 'CPUの サーブ。かまえて まとう';
   } else if (p === 'rally' || p === 'point') {
-    t = TOUCH ? 'ひだり：はしる　みぎ：スワイプで打つ（むき＝コース／はやさ＝つよさ）'
-      : '[やじるし / WASD] はしる　[クリック] ねらった場所に打つ　[Shift＋クリック] つよく打つ';
+    t = TOUCH ? 'ひだり：はしる　みぎ：↖ ↑ ↗ に スワイプ。「ピッ・ピッ・ポン」の ポンで 打とう'
+      : '[WASD] はしる　[J K L] 左・まん中・右に打つ　[U I O] つよく打つ';
   }
   if (t !== lastGuide) { $('guide').textContent = t; $('guide').style.display = t ? 'block' : 'none'; lastGuide = t; }
 }
@@ -156,8 +148,20 @@ function showTip(text, cls) {
   t.className = '';
   void t.offsetWidth;
   t.className = `show ${cls}`;
-  tipTimer = 1.1;
+  tipTimer = 1.6;
 }
+let comboTimer = 0;
+function showCombo(text) { $('combo').textContent = text; comboTimer = 0.9; }
+
+// 3Dの位置を画面の位置にして要素を置く
+const tmpV = new THREE.Vector3();
+function placeOver(el, x, y, z) {
+  tmpV.set(x, y, z).project(camera);
+  el.style.left = `${((tmpV.x + 1) / 2) * window.innerWidth}px`;
+  el.style.top = `${((1 - tmpV.y) / 2) * window.innerHeight}px`;
+}
+
+function slowmo(scale, seconds) { G.timeScale = scale; G.slowTimer = seconds; }
 
 // ---------- サーブ ----------
 // sx：サーバーが立つ側（xの向き）。ねらうサービスボックスは対角の -sx 側
@@ -171,6 +175,8 @@ function setupServe() {
   const { server, sx } = serveSide();
   G.phase = 'serve';
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
+  G.special = false; G.openLane = null; G.cpuStretch = 0; G.misses = {}; G.tj = null;
+  fx.setSpecial(false);
   ball.netHit = false; ball.v.set(0, 0, 0);
   landMarker.visible = false;
   const zs = server === 'me' ? 1 : -1;
@@ -180,7 +186,7 @@ function setupServe() {
   me.vel.set(0, 0, 0); cpu.vel.set(0, 0, 0);
   cpu.target.copy(cpu.pos);
   me.pending = null;
-  boxHi.position.set(-sx * HALF_W / 2, 0.012, -zs * SL / 2);
+  signs.boxHi.position.set(-sx * HALF_W / 2, 0.012, -zs * SL / 2);
   G.timer = CP.serveDelay;
   updateHud();
 }
@@ -196,6 +202,7 @@ function toss() {
   ball.v.set(0, SV.tossSpeed, 0);
   G.phase = 'toss';
   G.tossT = 0;
+  G.beep = 0;
   G.cpuServeAt = TOSS_APEX + rand(-0.06, 0.06);
 }
 
@@ -205,7 +212,7 @@ function launchServe(v, hitter) {
   G.phase = 'rally';
   G.live = true; G.serveFlight = true; G.cord = false;
   G.hitter = hitter; G.bounces = 0;
-  startSwing(hitter === 'me' ? me : cpu, true);
+  startSwing(hitter === 'me' ? me : cpu, true, 0);
   onBallStruck();
 }
 
@@ -214,12 +221,11 @@ function playerServe(shot) {
   const just = Math.abs(off) <= SV.apexWindow;
   const q = clamp(1 - Math.max(0, Math.abs(off) - SV.apexWindow) / 0.35, 0.15, 1);
   const { box } = serveSide();
-  let tx, tz = -(SL - SV.boxDepth);
-  if (shot.target) { tx = shot.target.x; tz = clamp(shot.target.z, -HALF_L, -0.5); }
-  else tx = lerp(box[0] + 0.35, box[1] - 0.35, (shot.aim + 1) / 2);
+  const tx = lerp(box[0] + 0.4, box[1] - 0.4, (shot.lane + 1) / 2);
+  const tz = -(SL - SV.boxDepth);
   const err = (1 - q) * lerp(SV.errorBase, SV.errorPower, shot.power) + shot.power * (just ? 0.08 : 0.2);
   const T = lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2;
-  const v = solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T);
+  const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, T);
   v.y += (Math.random() - 0.6) * (1 - q) * 2.5;
   sfx.hit(shot.power);
   judgeFeedback(just ? 'just' : off < 0 ? 'serveEarly' : 'serveLate');
@@ -258,6 +264,12 @@ function letServe() {
 }
 
 // ---------- ポイントの流れ ----------
+const COACH = {
+  early: 'コツ：「ポン」まで ひきつけて 打とう', late: 'コツ：「ポン」に あわせて すこし はやめに',
+  near: 'コツ：あしあとマークに 立って 打とう', far: 'コツ：あしあとマークに 立って 打とう',
+  serveEarly: 'コツ：トスが いちばん上に きてから 打とう', serveLate: 'コツ：トスが おちる まえに 打とう',
+};
+
 function endPoint(winner, text) {
   if (!G.live) return;
   G.live = false; G.serveFlight = false;
@@ -268,8 +280,19 @@ function endPoint(winner, text) {
   if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'しあいに まけた…';
   else if (r.game && winner === 'me') sub = r.broke ? 'ブレーク！ ゲーム あなた' : 'ゲーム あなた';
   else if (r.game) sub = r.broke ? 'ブレークされた… ゲーム CPU' : 'ゲーム CPU';
-  showMsg(text, winner === 'me' ? 'good' : 'bad', sub);
-  (winner === 'me' ? sfx.win : sfx.lose)();
+  showMsg(text, G.special && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
+  if (winner === 'me') {
+    sfx.win();
+    fx.burst(ball.p, G.special || r.game ? 80 : 45, G.special ? 1.4 : 1);
+    fx.flash(G.special ? '#ffd23f' : '#ffffff');
+    fx.shake(G.special ? 0.4 : 0.15);
+    slowmo(0.4, 0.6);
+  } else {
+    sfx.lose();
+  }
+  // ポイントの合間に、いちばん多かったずれのコツを1つだけ出す
+  const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
+  if (worst) showTip(COACH[worst[0]], 'miss');
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   updateHud();
 }
@@ -285,6 +308,7 @@ function showOver() {
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
   G.rally++;
+  G.beep = 0;
   updateHud();
   const target = G.hitter === 'cpu' ? me : cpu;
   target.plan = null;
@@ -296,29 +320,21 @@ function onBallStruck() {
 }
 
 // ---------- 自分のショット ----------
-const raycaster = new THREE.Raycaster();
-const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-function groundPoint(sx, sy) {
-  raycaster.setFromCamera({ x: (sx / window.innerWidth) * 2 - 1, y: -(sy / window.innerHeight) * 2 + 1 }, camera);
-  return raycaster.ray.intersectPlane(groundPlane, new THREE.Vector3());
-}
-
 function onShot(shot) {
   if (!G.match || G.phase === 'title' || G.phase === 'over') return;
-  if (shot.click) shot.target = groundPoint(shot.sx, shot.sy);
   const srvMe = currentServer(G.match) === 'me';
   if (G.phase === 'serve' && srvMe) { toss(); return; }
   if (G.phase === 'toss' && srvMe) { playerServe(shot); return; }
-  startSwing(me, ball.p.x >= me.pos.x);
+  startSwing(me, ball.p.x >= me.pos.x, shot.lane);
   me.pending = { ...shot, window: PL.swingWindow };
 }
 
 // ジャストかどうか、ずれたなら理由（はやい・おそい・ちかい・とおい）
-function judge(d) {
-  const L = Math.hypot(ball.v.x, ball.v.z) || 1;
-  const wx = me.pos.x - ball.p.x, wz = me.pos.z - ball.p.z;
-  const lateral = Math.abs(wx * ball.v.z - wz * ball.v.x) / L; // ボールの通り道と自分の横の距離
-  const along = (wx * ball.v.x + wz * ball.v.z) / L;           // プラス＝まだ近づいてくる途中
+function judge(bp, bv, d) {
+  const L = Math.hypot(bv.x, bv.z) || 1;
+  const wx = me.pos.x - bp.x, wz = me.pos.z - bp.z;
+  const lateral = Math.abs(wx * bv.z - wz * bv.x) / L; // ボールの通り道と自分の横の距離
+  const along = (wx * bv.x + wz * bv.z) / L;           // プラス＝まだ近づいてくる途中
   if (lateral < PL.jamDist) return 'near';
   if (Math.abs(d - PL.sweetSpot) <= PL.justTol) return 'just';
   if (d < PL.sweetSpot) return 'late';
@@ -326,18 +342,15 @@ function judge(d) {
   return along > 0 ? 'early' : 'late';
 }
 
-const TIPS = {
-  early: 'はやい！ ひきつけて', late: 'おそい！ はやめに', near: 'ちかい！ はなれて', far: 'とおい！ ちかづいて',
-  serveEarly: 'はやい！ いちばん上で', serveLate: 'おそい！ いちばん上で',
-};
+// ジャストは頭の上に小さく。ずれはポイントの合間にまとめて伝える
 function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
-    showTip(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！', 'just');
+    showCombo(G.streak >= 2 ? `ジャスト×${G.streak}` : 'ジャスト！');
     sfx.perfect();
   } else {
     G.streak = 0;
-    showTip(TIPS[res], 'miss');
+    G.misses[res] = (G.misses[res] || 0) + 1;
   }
 }
 
@@ -350,27 +363,37 @@ function tryPlayerHit(dt) {
   const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
   if (hittable() && d < PL.reach) {
     me.pending = null;
-    const res = judge(d);
+    const res = judge(ball.p, ball.v, d);
     let q = clamp(1 - Math.max(0, Math.abs(d - PL.sweetSpot) - PL.justTol) / 0.8, 0.2, 1);
     if (res === 'near') q = Math.min(q, 0.45);
-    let tx, tz;
-    if (p.target && p.target.z < -0.5) {
-      tx = clamp(p.target.x, -HALF_W - 1.5, HALF_W + 1.5);
-      tz = clamp(p.target.z, -HALF_L - 1.5, -1);
+    const special = res === 'just' && G.openLane !== null && p.lane === G.openLane;
+    const tx = p.lane * LANE_X * SH.laneAim;
+    let tz, T, err;
+    if (special) {
+      tz = -SP.depth; T = SP.time; err = 0.08;
     } else {
-      const aim = p.target ? clamp(p.target.x / HALF_W, -1, 1) : p.aim;
-      tx = aim * HALF_W * SH.aimSpread;
       tz = -lerp(SH.depthSlow, SH.depthFast, p.power);
+      T = lerp(SH.slowTime, SH.fastTime, p.power) + (1 - q) * 0.3;
+      err = (1 - q) * lerp(SH.errorBase, SH.errorPower, p.power) + p.power * (res === 'just' ? 0.1 : 0.25);
     }
-    const err = (1 - q) * lerp(SH.errorBase, SH.errorPower, p.power) + p.power * (res === 'just' ? 0.1 : 0.25);
-    const T = lerp(SH.slowTime, SH.fastTime, p.power) + (1 - q) * 0.3;
-    const v = solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T);
-    v.y += (Math.random() - 0.65) * (1 - q) * 2.2;
+    const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, T);
+    if (!special) v.y += (Math.random() - 0.65) * (1 - q) * 2.2;
     ball.v.copy(v);
     G.hitter = 'me';
     G.bounces = 0;
-    sfx.hit(p.power);
+    G.special = special;
+    signs.lanes[p.lane + 1].flash = 1;
     judgeFeedback(res);
+    if (special) {
+      sfx.special();
+      fx.setSpecial(true);
+      fx.flash('#ffd23f');
+      fx.shake(0.3);
+      slowmo(SP.slowmo, SP.slowmoTime);
+      showMsg('ひっさつショット！', 'special');
+    } else {
+      sfx.hit(p.power);
+    }
     onBallStruck();
   } else if (p.window <= 0) {
     me.pending = null;
@@ -379,7 +402,7 @@ function tryPlayerHit(dt) {
 
 // ---------- CPUのショット ----------
 function tryCpuHit() {
-  if (!G.live || G.hitter !== 'me' || ball.netHit || G.bounces !== 1 || ball.p.z > 0) return;
+  if (!G.live || G.hitter !== 'me' || G.special || ball.netHit || G.bounces !== 1 || ball.p.z > 0) return;
   const d = Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z);
   if (d > CP.reach || ball.p.y > 2.4) return;
   const stretch = clamp((d - 0.7) / (CP.reach - 0.7), 0, 1) + clamp(cpu.vel.length() / CP.speed - 0.6, 0, 0.4);
@@ -395,10 +418,22 @@ function tryCpuHit() {
   ball.v.copy(solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T));
   G.hitter = 'cpu';
   G.bounces = 0;
-  startSwing(cpu, ball.p.x <= cpu.pos.x);
+  G.cpuStretch = stretch;
+  startSwing(cpu, ball.p.x <= cpu.pos.x, 0);
   sfx.hit(0.5);
   cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ);
   onBallStruck();
+}
+
+// 相手がいちばん遠いレーンが「がら空き」なら、そのレーン番号（-1/0/1）
+function computeOpenLane() {
+  if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2)) return null;
+  let best = 0, gap = -1;
+  for (const l of [-1, 0, 1]) {
+    const g = Math.abs(l * LANE_X - cpu.pos.x);
+    if (g > gap) { gap = g; best = l; }
+  }
+  return gap >= SP.gap || G.cpuStretch > SP.weakStretch ? best : null;
 }
 
 // ---------- 動き ----------
@@ -418,6 +453,13 @@ function toward(a, target, slow = 0.6) {
   return d.multiplyScalar(Math.min(1, len / slow) / len);
 }
 
+// ボールを打つのにちょうどいい立ち位置（ボールの横、ラケット1本分）
+function standSpot(plan) {
+  const h = plan.hit;
+  const side = h.x - me.pos.x >= 0 ? 1 : -1;
+  return { x: h.x - side * PL.sweetSpot, z: Math.max(h.z + 0.3, 1.5) };
+}
+
 function updatePlayer(dt) {
   const m = input.read();
   const srvMe = G.match && currentServer(G.match) === 'me';
@@ -425,21 +467,19 @@ function updatePlayer(dt) {
   if (G.phase === 'serve' && srvMe) {
     // サーブ前は、ベースラインの後ろで左右だけ動ける
     const { sx } = serveSide();
-    me.pos.x = sx > 0 ? clamp(me.pos.x + m.x * PL.speed * 0.6 * dt, 0.2, HALF_W - 0.1)
-      : clamp(me.pos.x + m.x * PL.speed * 0.6 * dt, -HALF_W + 0.1, -0.2);
+    const x = me.pos.x + m.x * PL.speed * 0.6 * dt;
+    me.pos.x = sx > 0 ? clamp(x, 0.2, HALF_W - 0.1) : clamp(x, -HALF_W + 0.1, -0.2);
     return;
   }
-  let wish = new THREE.Vector3(m.x, 0, m.z);
-  let speed = PL.speed;
-  if (G.assist && wish.lengthSq() < 0.01 && G.live && G.hitter === 'cpu') {
+  if (G.live && G.hitter === 'cpu') {
     me.planTimer -= dt;
     if (me.planTimer <= 0) { me.plan = predict(ball, 1); me.planTimer = 0.15; }
-    if (me.plan) {
-      const h = me.plan.hit;
-      const side = h.x - me.pos.x >= 0 ? 1 : -1;
-      wish = toward(me, { x: h.x - side * PL.sweetSpot, z: Math.max(h.z + 0.3, 1.5) });
-      speed *= PL.assistSpeedRate;
-    }
+  } else me.plan = null;
+  let wish = new THREE.Vector3(m.x, 0, m.z);
+  let speed = PL.speed;
+  if (G.assist && wish.lengthSq() < 0.01 && me.plan) {
+    wish = toward(me, standSpot(me.plan));
+    speed *= PL.assistSpeedRate;
   }
   moveActor(me, wish, speed, PL.accel, dt, 1.0, HALF_L + 4);
 }
@@ -458,8 +498,10 @@ function updateCpu(dt) {
   moveActor(cpu, toward(cpu, cpu.target), CP.speed, CP.accel, dt, -HALF_L - 4, -1);
 }
 
-function startSwing(a, forehand) {
-  a.swing = forehand ? { t: 0, from: -1.1, to: 1.4 } : { t: 0, from: -2.2, to: -4.2 };
+// lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）
+function startSwing(a, forehand, lane) {
+  a.swing = forehand ? { t: 0, from: -1.1, to: 1.4 + lane * 0.4 } : { t: 0, from: -2.2, to: -4.2 + lane * 0.4 };
+  a.twist = -lane * 0.45;
 }
 
 // ---------- ボール ----------
@@ -489,16 +531,15 @@ function updateBall(dt) {
           const { box } = serveSide();
           const m = 0.03;
           const inBox = e.x >= box[0] - m && e.x <= box[1] + m && e.z * rs >= 0 && e.z * rs <= SL + m;
-          G.serveFlight = false;
-          if (!inBox) { G.serveFlight = true; fault('フォルト'); }
+          if (!inBox) fault('フォルト');
           else if (G.cord) letServe();
-          else G.bounces = 1;
+          else { G.serveFlight = false; G.bounces = 1; }
         } else if (!isIn(e.x, e.z, rs)) endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'アウト！');
         else G.bounces = 1;
       } else if (G.rally === 1) {
         endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを とられた…');
       } else {
-        endPoint(G.hitter, G.hitter === 'me' ? 'ナイスショット！' : 'とれなかった…');
+        endPoint(G.hitter, G.special ? 'ひっさつショット！' : G.hitter === 'me' ? 'ナイスショット！' : 'とれなかった…');
       }
     }
   }
@@ -511,44 +552,101 @@ function leaveMark(x, z) {
   m.userData.life = 1.2;
 }
 
-// ---------- サイン表示 ----------
-const nowPos = new THREE.Vector3();
-function updateSigns() {
-  let showNow = false;
-  const rallyView = G.phase === 'rally' || G.phase === 'point';
-  footOuter.visible = footJust.visible = rallyView;
-  if (rallyView) {
-    footOuter.position.set(me.pos.x, 0.02, me.pos.z);
-    footJust.position.set(me.pos.x, 0.021, me.pos.z);
-    const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
-    const inReach = hittable() && d < PL.reach;
-    const isJust = inReach && judge(d) === 'just';
-    footOuter.material.color.set(inReach ? 0xffe14d : 0xffffff);
-    footOuter.material.opacity = inReach ? 0.9 : 0.3;
-    footJust.material.opacity = isJust ? 0.95 : 0.18;
-    showNow = isJust;
+// ---------- 縮む輪と「ピッ・ピッ・ポン」 ----------
+// 今の立ち位置のまま待ったら、あと何秒でジャストの距離に来るか（来ないなら null）
+const simB = createBallState();
+const simEv = [];
+function timeToJust() {
+  if (!(G.live && G.hitter === 'cpu' && !ball.netHit)) return null;
+  simB.p.copy(ball.p); simB.v.copy(ball.v); simB.netHit = false;
+  let bounces = 0;
+  const dt = 1 / 60;
+  for (let t = 0; t < 2.2; t += dt) {
+    simEv.length = 0;
+    stepBall(simB, dt, simEv);
+    if (simB.netHit) return null;
+    for (const e of simEv) if (e.type === 'bounce') bounces++;
+    if (bounces >= 2) return null;
+    if (simB.p.z <= 0.2 || simB.p.y >= 2.6 || (G.serveFlight && bounces === 0)) continue;
+    const d = Math.hypot(simB.p.x - me.pos.x, simB.p.z - me.pos.z);
+    if (Math.abs(d - PL.sweetSpot) <= PL.justTol * 0.5) return judge(simB.p, simB.v, d) === 'just' ? t : null;
   }
-  if (G.phase === 'toss' && currentServer(G.match) === 'me') showNow = Math.abs(G.tossT - TOSS_APEX) <= SV.apexWindow;
-  const nowEl = $('now');
-  nowEl.style.display = showNow ? 'block' : 'none';
-  if (showNow) {
-    nowPos.set(me.pos.x, 2.5, me.pos.z).project(camera);
-    nowEl.style.left = `${(nowPos.x + 1) / 2 * window.innerWidth}px`;
-    nowEl.style.top = `${(1 - nowPos.y) / 2 * window.innerHeight}px`;
-  }
+  return null;
+}
 
-  // ねらいマーク（マウス）とサーブで狙うボックス
-  const aimPhase = ['rally', 'serve', 'toss'].includes(G.phase);
-  const pt = aimPhase && input.mouse.inside ? groundPoint(input.mouse.x, input.mouse.y) : null;
-  aimMarker.visible = !!(pt && pt.z < -0.5 && pt.z > -HALF_L - 3);
-  if (aimMarker.visible) aimMarker.position.set(pt.x, 0.016, pt.z);
-  boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
+function beepFor(t) {
+  const [b1, b2] = SG.beeps;
+  if (G.beep === 0 && t <= b1) { sfx.tick(); G.beep = t <= b2 ? 2 : 1; }
+  else if (G.beep === 1 && t <= b2) { sfx.tick(); G.beep = 2; }
+  else if (G.beep === 2 && t <= 0.02) { sfx.pon(); G.beep = 3; }
+}
+
+function updateSigns(dt) {
+  const s = signs;
+  const rallyView = G.phase === 'rally' || G.phase === 'point';
+  const coming = G.live && G.hitter === 'cpu';
+  s.footOuter.visible = s.footJust.visible = rallyView;
+  s.footOuter.position.set(me.pos.x, 0.02, me.pos.z);
+  s.footJust.position.set(me.pos.x, 0.021, me.pos.z);
+  const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
+  const inReach = hittable() && d < PL.reach;
+  const isJust = inReach && judge(ball.p, ball.v, d) === 'just';
+  s.footOuter.material.color.set(inReach ? 0xffe14d : 0xffffff);
+  s.footOuter.material.opacity = inReach ? 0.9 : 0.3;
+  s.footJust.material.opacity = isJust ? 0.95 : 0.25;
+
+  // 縮む輪：ジャストに向かってだんだん小さくなる。位置がずれていたら灰色で止まる
+  let ringT = null;
+  const srvToss = G.phase === 'toss' && currentServer(G.match) === 'me';
+  if (srvToss) ringT = TOSS_APEX - G.tossT;
+  else if (coming) ringT = G.tj = timeToJust();
+  s.approach.visible = false;
+  if (ringT !== null && ringT > -0.05 && ringT < SG.showTime) {
+    s.approach.visible = true;
+    s.approach.scale.setScalar(PL.sweetSpot + Math.max(0, ringT) * SG.ringSpeed);
+    s.approach.material.color.set(ringT < 0.12 ? 0x3dff8a : 0xffffff);
+    s.approach.material.opacity = 0.95;
+    beepFor(ringT);
+  } else if (coming && !G.serveFlight && rallyView) {
+    s.approach.visible = true;
+    s.approach.scale.setScalar(PL.sweetSpot + SG.showTime * SG.ringSpeed * 0.6);
+    s.approach.material.color.set(0x8a94a6);
+    s.approach.material.opacity = 0.5;
+  }
+  s.approach.position.set(me.pos.x, 0.023, me.pos.z);
+
+  // ここに立つ（足あと）：今の位置ではジャストにならないとき
+  const sp = coming && me.plan && !G.serveFlight ? standSpot(me.plan) : null;
+  s.stand.visible = !!sp && ringT === null && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > 0.3;
+  if (s.stand.visible) s.stand.position.set(sp.x, 0, sp.z);
+
+  // いま！
+  const showNow = srvToss ? Math.abs(G.tossT - TOSS_APEX) <= SV.apexWindow : isJust;
+  $('now').style.display = showNow ? 'block' : 'none';
+  if (showNow) placeOver($('now'), me.pos.x, 2.5, me.pos.z);
+  $('combo').style.display = comboTimer > 0 ? 'block' : 'none';
+  if (comboTimer > 0) placeOver($('combo'), me.pos.x, 3.0, me.pos.z);
+
+  // レーン：がら空きは金色に光る。打ったレーンは白く光る
+  G.openLane = computeOpenLane();
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 110);
+  for (const L of s.lanes) {
+    L.flash = Math.max(0, L.flash - dt * 2.5);
+    const open = G.openLane === L.l;
+    L.m.material.color.set(open ? 0xffb300 : 0xffffff);
+    L.m.material.opacity = open ? 0.45 + 0.25 * pulse : 0.07 + L.flash * 0.35;
+    L.lab.material.color.set(open ? 0xffd23f : 0xffffff);
+    L.lab.scale.setScalar(open ? 1.5 + 0.2 * pulse : 1.3);
+  }
+  s.boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
 }
 
 // ---------- 見た目の更新 ----------
 function syncActor(a, dt) {
   const g = a.char.group;
   g.position.copy(a.pos);
+  a.twist = lerp(a.twist, 0, Math.min(1, dt * 2.5));
+  g.rotation.y = a.yaw + a.twist;
   const spd = a.vel.length();
   a.runPhase += dt * (4 + spd * 2.2);
   const amt = Math.min(spd / 4, 1);
@@ -564,9 +662,9 @@ function syncActor(a, dt) {
   }
 }
 
-function render(dt) {
-  syncActor(me, dt);
-  syncActor(cpu, dt);
+function render(dt, gdt) {
+  syncActor(me, gdt);
+  syncActor(cpu, gdt);
   ballView.mesh.position.copy(ball.p);
   ballView.shadow.position.set(ball.p.x, 0.012, ball.p.z);
   ballView.shadow.scale.setScalar(1 + ball.p.y * 0.15);
@@ -577,17 +675,21 @@ function render(dt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
+  const shake = fx.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point');
 
   // カメラは自分の後ろから、左右・前後に少しついていく
   const px = me.pos.x, dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
   if (view.portrait) camera.position.set(px * 0.35, 13, HALF_L + 13 + dz);
   else camera.position.set(px * 0.4, 9.5, HALF_L + 12 + dz);
   camera.lookAt(px * 0.25, 0, (view.portrait ? -1 : 1) + dz);
-  if (G.match) { updateSigns(); updateGuide(); }
+  camera.position.x += shake.x;
+  camera.position.y += shake.y;
+  if (G.match) { updateSigns(gdt); updateGuide(); }
   renderer.render(scene, camera);
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';
+  if (comboTimer > 0) comboTimer -= dt;
 }
 
 // ---------- メインループ ----------
@@ -613,9 +715,11 @@ function tick(dt) {
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-  acc += dt;
+  if (G.slowTimer > 0) G.slowTimer -= dt; else G.timeScale = 1;
+  const gdt = dt * G.timeScale;
+  acc += gdt;
   while (acc >= STEP) { acc -= STEP; tick(STEP); }
-  render(dt);
+  render(dt, gdt);
   requestAnimationFrame(frame);
 }
 updateHud();
