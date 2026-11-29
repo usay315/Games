@@ -99,8 +99,20 @@
   #overTitle { font-size: clamp(34px, 8vw, 54px); }
   #overScore { font-weight: 800; font-size: 18px; margin-bottom: 16px; }
 </style>
+<!-- 更新のたびに v= の値を上げる（ブラウザに古いファイルを使わせないため） -->
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "./js/main.js": "./js/main.js?v=20261129c",
+    "./js/config.js": "./js/config.js?v=20261129c",
+    "./js/ball.js": "./js/ball.js?v=20261129c",
+    "./js/scene.js": "./js/scene.js?v=20261129c",
+    "./js/input.js": "./js/input.js?v=20261129c",
+    "./js/sound.js": "./js/sound.js?v=20261129c",
+    "./js/match.js": "./js/match.js?v=20261129c",
+    "./js/signs.js": "./js/signs.js?v=20261129c",
+    "./js/effects.js": "./js/effects.js?v=20261129c"
+} }
 </script>
 </head>
 <body>
@@ -154,6 +166,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=20261129c"></script>
 </body>
 </html>
