@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キャラ見本</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; color: #1d2a3a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 12px; left: 16px; background: rgba(255,255,255,.92); border-radius: 14px; padding: 6px 16px; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  #title b { font-size: 24px; } #title span { margin-left: 10px; font-size: 15px; font-weight: 700; }
+  #tabs { position: fixed; top: 12px; right: 16px; display: flex; gap: 6px; }
+  #tabs a { background: rgba(255,255,255,.85); border-radius: 10px; padding: 6px 12px; font-weight: 800; color: #1d2a3a; text-decoration: none; }
+  #tabs a.on { background: #ffd23f; }
+  #cards { position: fixed; bottom: 14px; left: 0; right: 0; display: flex; justify-content: space-around; padding: 0 8px; gap: 8px; }
+  .card { background: rgba(255,255,255,.93); border-radius: 14px; padding: 6px 12px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.15); min-width: 120px; }
+  .card .n { font-size: 20px; font-weight: 900; } .card .t { font-size: 13px; font-weight: 800; color: #fff; border-radius: 999px; padding: 1px 8px; display: inline-block; margin: 2px 0; }
+  .card .s { font-size: 13px; text-align: left; line-height: 1.45; white-space: nowrap; } .card .s i { font-style: normal; color: #ff9a1f; letter-spacing: 1px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="title"></div>
+<div id="tabs"></div>
+<div id="cards"></div>
+<script type="module">
+// スタイル見本：?style=sporty|pop|chibi|anime で4人のキャラを並べて表示する
+import * as THREE from 'three';
+import { createWorld } from '../js/scene.js';
+import { createAvatar, CHARACTERS, STYLES } from '../js/avatar.js';
+
+const key = new URLSearchParams(location.search).get('style') || 'pop';
+const S = STYLES[key] || STYLES.pop;
+document.getElementById('title').innerHTML = `<b>${S.label}</b><span>${S.note}</span>`;
+document.getElementById('tabs').innerHTML = Object.entries(STYLES).map(([k, v]) => `<a href="?style=${k}" class="${k === key ? 'on' : ''}">${v.label.split(' ')[0]}</a>`).join('');
+const TYPE_COLOR = { パワー: '#e23b3b', スピード: '#7b5cff', テクニック: '#17a2a2', バランス: '#ff7a3d' };
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const order = ['gaku', 'haru', 'rin', 'yu'];
+document.getElementById('cards').innerHTML = order.map((k) => {
+  const c = CHARACTERS[k];
+  return `<div class="card"><div class="n">${c.name}</div><div class="t" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>
+    <div class="s">パワー <i>${stars(c.stats.power)}</i><br>スピード <i>${stars(c.stats.speed)}</i><br>テクニック <i>${stars(c.stats.tech)}</i></div></div>`;
+}).join('');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+createWorld(scene);
+const front = new THREE.DirectionalLight(0xffffff, 1.2); // 見本は顔が見えるよう前からも照らす
+front.position.set(2, 6, -14);
+scene.add(front);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+camera.position.set(0, 1.25, -12.2);
+camera.lookAt(0, 0.85, -6);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const avs = order.map((k, i) => {
+  const a = createAvatar(CHARACTERS[k], S);
+  a.root.position.set(-(i - 1.5) * 1.35, 0, -6); // カメラから見て左から順に並べる
+  scene.add(a.root);
+  return a;
+});
+const zero = new THREE.Vector3();
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  for (const a of avs) {
+    const pos = a.root.position.clone();
+    a.update(dt, { vel: zero, ball: camera.position, rally: false, time: now / 1000 });
+    a.root.position.copy(pos);
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
