@@ -316,10 +316,12 @@ export function createAvatar(p, S = STYLES.sporty) {
   const root = new THREE.Group();
   const bones = {}, rest = {};
   const ankleH = 0.06 * T;
+  const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
   for (const [n, parent, x, y, z] of DEF) {
     const b = new THREE.Bone();
     b.name = n;
-    if (n === 'hips') b.position.set(0, (0.05 + 0.82 * LEG) * L + ankleH, 0);
+    if (RIG) b.position.set(...RIG.rest[n]);
+    else if (n === 'hips') b.position.set(0, (0.05 + 0.82 * LEG) * L + ankleH, 0);
     else if (['rLL', 'lLL', 'rF', 'lF'].includes(n)) b.position.set(x * T, y * L * LEG, z);
     else b.position.set(x * T, y * L, z);
     (parent ? bones[parent] : root).add(b);
@@ -335,7 +337,8 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   const skeleton = new THREE.Skeleton(NAMES.map((n) => bones[n]));
   const long = p.sleeve === 'long', armR = long ? loose : 1;
-  if (p.model) addModel(p.model);
+  if (RIG) addRigged(p.model);
+  else if (p.model) addModel(p.model);
   else {
   // 体（胴・首・腕・脚）は1つのなめらかなメッシュにして、関節でしなやかに曲がるよう骨に重みをつける
   const acc = { pos: [], nor: [], col: [], si: [], sw: [], idx: [] };
@@ -425,8 +428,10 @@ export function createAvatar(p, S = STYLES.sporty) {
   cv.width = FW; cv.height = FH;
   const fctx = cv.getContext('2d'), ftex = new THREE.CanvasTexture(cv);
   ftex.colorSpace = THREE.SRGBColorSpace;
-  rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
-    new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
+  if (!RIG) { // 顔の絵（表情）。骨つきモデルは顔がモデルの絵に入っている
+    rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
+      new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
+  }
   let tail = null;
   if (!p.model) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
   rigid(head, new THREE.SphereGeometry(0.022, 10, 8), skinMat, [0, 0.095, -0.176], [1, 0.9, 1], [0, 0, 0], false); // 鼻
@@ -631,6 +636,21 @@ export function createAvatar(p, S = STYLES.sporty) {
       mesh.bind(skeleton);
       addOutline(mesh, M.outline, skeleton);
     }
+  }
+
+  // 骨の情報つきの1かたまりのモデル：モデルの「Aポーズ」に骨を合わせて固定し、そこから動かす。
+  // （ゲームの休みの姿勢は「腕・脚がまっすぐ下」なので、Aポーズとの差を固定のときに覚えさせる）
+  function addRigged(m) {
+    const mesh = new THREE.SkinnedMesh(m.geometry, new THREE.MeshLambertMaterial({ map: m.map }));
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    for (const [n, q] of Object.entries(m.rig.bind)) bones[n].quaternion.set(...q);
+    root.updateMatrixWorld(true);
+    mesh.bind(skeleton);
+    for (const n of NAMES) bones[n].quaternion.identity();
+    root.updateMatrixWorld(true);
+    // 輪郭線はつけない（絵の細かいしわまで黒くなぞってしまい、ごちゃごちゃして見えるため）
   }
 
   // ---------- 動き ----------

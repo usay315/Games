@@ -63,7 +63,13 @@
     - 服＝距離の場をなめらかにつないでマーチングキューブで面に（パーカー・たれたフード）。すき間の暗さ（AO）を頂点色に焼きこむ
   - ② AIで絵→3D（Meshy・Tripo）：docs/ai3d-yu.md。デザインは画像生成AIにまかせ、こちらは3D化の条件だけ指定（Claudeのデザイン力がボトルネックにならないように）
     - Tripo 1体目：GitHub のリリース tripo-yu-1 に元データ（144MB・約500万三角形・4096pxの絵）。glTF-Transform で weld → simplify（ratio 0.008、約4万三角形）→ 絵を2048pxに → models/tripo_yu.glb（1.5MB）。元の絵：models/tripo_yu_design.png
-    - 見るページ：tools/yu-bust.html?model=tripo（4方向／アップ／全身）。骨はまだ入っていない（1つのかたまり）。顔は絵に焼きこみ（表情は変えられない）
+    - 見るページ：tools/yu-bust.html?model=tripo（4方向／アップ／全身）
+  - Tripo のユウをゲームに入れた（ユウを選ぶと Tripo 版。URL に ?classic をつけると、いままでのユウ）
+    - 作り方：models/tripo_yu.glb → tools/tripo/split_long_edges.py（Blender：長い辺を分けて三角形をそろえる。最大 0.013）→ tools/tripo/rig_tripo.py（関節・重み・骨の情報）→ gltf-transform prune → models/tripo_yu_rig.glb（約6万三角形・3.3MB）
+    - 骨：ゲームの骨の位置をモデルに合わせ（extras.rig.rest）、モデルの「Aポーズ」に骨を合わせて固定（extras.rig.bind）→ ゲームの動き（腕まっすぐ下が基準）がそのまま使える
+    - 重み：骨までの近さ＋「面がその骨の方を向いているか」（腕・脚だけ）＋メッシュ上でなめらかに。継ぎ目の頂点は同じ重み。腕・脚と胴がくっついている面（ひじとジャケットなど）は切りはなす
+    - 動きの確認：tools/yu-tripo.html（構え・走る・フォア・サーブ・ダイブ・決めポーズ。?debug=1 で骨のまとまりを色分け）
+    - 次のキャラを作るときのコツ：腕を体から45度くらい離した絵にする（ひじ・手が体にくっつかない）。表情は絵に焼きこみなので変わらない
   - Blender の作り直し手順：python -m venv で bpy==5.3.0 を入れ、`python tools/blender/build_yu.py -- A models/yu_a.glb`
 - 次：CPUの強さ選び
 - やめた：.vrm ファイルの読みこみ（3Dモデルのファイルは用意しないため）

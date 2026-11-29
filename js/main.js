@@ -12,6 +12,13 @@ import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects } from './effects.js';
+import { loadRiggedModel } from './model-loader.js';
+
+// ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
+if (!new URLSearchParams(location.search).has('classic')) {
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_rig.glb?v=20261204a'); }
+  catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
+}
 
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
