@@ -98,61 +98,19 @@ export function createWorld(scene) {
   }
 }
 
-// まるっこいキャラクター。正面は -z 方向
-export function createCharacter(color, accent) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.42, 6, 14), mat(color));
-  body.position.y = 0.92;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 16), mat(0xffd9b8));
-  head.position.y = 1.6;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2.2), mat(accent));
-  cap.position.y = 1.64;
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 16, 1, false, 0, Math.PI), mat(accent));
-  brim.position.set(0, 1.7, -0.28);
-  brim.rotation.y = Math.PI / 2;
-  const eyeMat = mat(0x222222, { roughness: 0.3 });
-  for (const x of [-0.12, 0.12]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyeMat);
-    e.position.set(x, 1.6, -0.31);
-    g.add(e);
-  }
-  const legs = [-0.14, 0.14].map((x) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 0.55, 0);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), mat(0x34495e));
-    leg.position.y = -0.27;
-    leg.castShadow = true;
-    pivot.add(leg);
-    g.add(pivot);
-    return pivot;
-  });
-
-  // 腕とラケット（肩を中心に横に回してスイング）
-  const arm = new THREE.Group();
-  arm.position.set(0.3, 1.12, 0);
-  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.35, 4, 8), mat(0xffd9b8));
-  upper.rotation.z = Math.PI / 2;
-  upper.position.x = 0.22;
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), mat(0x333333));
-  handle.rotation.z = Math.PI / 2;
-  handle.position.x = 0.55;
-  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 24), mat(accent));
-  frame.position.x = 0.9;
-  frame.rotation.y = Math.PI / 2;
-  const strings = new THREE.Mesh(new THREE.CircleGeometry(0.19, 20),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
-  strings.position.x = 0.9;
-  strings.rotation.y = Math.PI / 2;
-  arm.add(upper, handle, frame, strings);
-
-  for (const m of [body, head, cap, brim, upper, frame]) m.castShadow = true;
-  g.add(body, head, cap, brim, arm);
-  return { group: g, arm, legs, body };
-}
-
 export function createBall(scene) {
   const r = CONFIG.physics.ballRadius;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat(0xdfff3a, { roughness: 0.4, emissive: 0x334400 }));
+  // ボールの縫い目（白いカーブ）をキャンバスに描いて貼る
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 64;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#dfff3a'; g.fillRect(0, 0, 128, 64);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath();
+  for (let x = 0; x <= 128; x += 2) g.lineTo(x, 32 + 16 * Math.sin((x / 128) * Math.PI * 4));
+  g.stroke();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat(0xffffff, { map: tex, roughness: 0.5, emissive: 0x223300 }));
   mesh.castShadow = true;
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(r * 1.2, 16),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));

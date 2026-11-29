@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, stepBall, solveShot, predict } from './ball.js';
-import { createWorld, createCharacter, createBall, createRing } from './scene.js';
+import { createWorld, createBall, createRing } from './scene.js';
+import { createAvatar, PRESETS } from './avatar.js';
 import { createInput } from './input.js';
 import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
@@ -32,8 +33,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 createWorld(scene);
 
-const me = makeActor(0xff7a3d, 0xffd23f, HALF_L + 0.6, 0);
-const cpu = makeActor(0x7b5cff, 0x4dd6ff, -(HALF_L + 0.6), Math.PI);
+const me = makeActor(PRESETS.player, HALF_L + 0.6, 0);
+const cpu = makeActor(PRESETS.cpu, -(HALF_L + 0.6), Math.PI);
 
 const ball = createBallState();
 const ballView = createBall(scene);
@@ -43,10 +44,10 @@ let markIdx = 0;
 const signs = createSigns(scene, TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L']);
 const fx = createEffects(scene);
 
-function makeActor(color, accent, z, yaw) {
-  const char = createCharacter(color, accent);
-  char.group.rotation.y = yaw;
-  scene.add(char.group);
+function makeActor(preset, z, yaw) {
+  const char = createAvatar(preset);
+  char.root.rotation.y = yaw;
+  scene.add(char.root);
   return {
     char, yaw, twist: 0, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), target: new THREE.Vector3(0, 0, z),
     swing: { t: 1, from: 0, to: 0 }, pending: null, react: 0, plan: null, planTimer: 0, runPhase: 0,
@@ -214,6 +215,7 @@ function toss() {
   ball.v.set(0, SV.tossSpeed, 0);
   ball.kind = 'flat';
   G.phase = 'toss';
+  (currentServer(G.match) === 'me' ? me : cpu).char.act('serve');
   G.tossT = 0;
   G.tossAt = G.clock;
   G.beep = 0;
@@ -227,7 +229,7 @@ function launchServe(v, hitter) {
   G.phase = 'rally';
   G.live = true; G.serveFlight = true; G.cord = false;
   G.hitter = hitter; G.bounces = 0;
-  startSwing(hitter === 'me' ? me : cpu, true, 0);
+  (hitter === 'me' ? me : cpu).char.hit();
   onBallStruck();
 }
 
@@ -296,6 +298,11 @@ function endPoint(winner, text) {
   else if (r.game && winner === 'me') sub = r.broke ? 'ブレーク！ ゲーム あなた' : 'ゲーム あなた';
   else if (r.game) sub = r.broke ? 'ブレークされた… ゲーム CPU' : 'ゲーム CPU';
   showMsg(text, G.special && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
+  // よろこぶ・がっかりする
+  const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
+  if (wa.recover <= 0) wa.char.act('cheer');
+  if (la.recover <= 0) la.char.act('sad');
+  if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
     sfx.win();
     fx.burst(ball.p, G.special || r.game ? 80 : 45, G.special ? 1.4 : 1);
@@ -333,6 +340,8 @@ function onBallStruck() {
   cpu.lastD = Infinity;
   updateHud();
   const target = G.hitter === 'cpu' ? me : cpu;
+  if (target.recover <= 0) target.char.act('split'); // 相手が打った瞬間に小さくジャンプ
+  cpu.swung = false;
   target.plan = null;
   target.planTimer = 0;
   if (G.hitter === 'me') cpu.react = CP.reaction;
@@ -487,6 +496,7 @@ function startDive(a, tp) {
   a.vel.set((dx / L) * PL.diveSpeed, 0, (dz / L) * PL.diveSpeed);
   a.recover = a === me ? PL.diveRecover : CP.diveRecover;
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
+  a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1) }); // キャラから見た左右
   sfx.dive();
 }
 
@@ -527,6 +537,8 @@ function tryPlayerHit(dt) {
     G.bounces = 0;
     sfx.hit(p.power);
     if (dive) startDive(me, ball.p);
+    else if (smash) { me.char.act('smash'); me.char.hit(); }
+    else me.char.hit();
     const o = { lane: p.lane, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive, good, chance, dive, smash };
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す
@@ -592,7 +604,8 @@ function tryCpuHit() {
   G.hitter = 'cpu';
   G.bounces = 0;
   G.cpuStretch = stretch;
-  startSwing(cpu, ball.p.x <= cpu.pos.x, 0);
+  if (!cpu.swung) cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley });
+  cpu.char.hit();
   sfx.hit(0.5);
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
@@ -685,6 +698,11 @@ function updatePlayer(dt) {
 
 function updateCpu(dt) {
   if (G.phase === 'serve' || G.phase === 'toss') return;
+  // ボールが近づいたらテイクバックを始める
+  if (G.live && G.hitter === 'me' && !cpu.swung && cpu.recover <= 0 && ball.p.z < 0 && Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) < 3.2) {
+    cpu.swung = true;
+    cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley: G.bounces === 0 });
+  }
   if (cpu.recover > 0) { cpu.recover -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel * 0.6, dt, -HALF_L - 4, -1); return; }
   if (G.live && G.hitter === 'me' && !ball.netHit) {
     if (cpu.react > 0) { cpu.react -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed, CP.accel, dt, -HALF_L - 4, -1); return; }
@@ -703,9 +721,9 @@ function updateCpu(dt) {
 }
 
 // lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）
+// テイクバックを始める（当たった瞬間に char.hit() で振りぬく）
 function startSwing(a, forehand, lane) {
-  a.swing = forehand ? { t: 0, from: -1.1, to: 1.4 + lane * 0.4 } : { t: 0, from: -2.2, to: -4.2 + lane * 0.4 };
-  a.twist = -lane * 0.45;
+  a.char.act(forehand ? 'fore' : 'back', { lane: lane || 0, volley: G.live && G.bounces === 0 && !G.serveFlight });
 }
 
 // ---------- ボール ----------
@@ -865,39 +883,21 @@ function updateSigns(dt) {
 
 // ---------- 見た目の更新 ----------
 function syncActor(a, dt) {
-  const g = a.char.group;
-  g.position.copy(a.pos);
-  a.twist = lerp(a.twist, 0, Math.min(1, dt * 2.5));
-  g.rotation.y = a.yaw + a.twist;
-  // 飛びこみ：横にたおれこんで、起き上がる
-  let k = 0;
-  if (a.dive) {
-    const t = (a.dive.t += dt);
-    k = t < 0.15 ? t / 0.15 : t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.35);
-    if (t > 0.9) a.dive = null;
-  }
-  g.rotation.z = -(a.dive ? a.dive.side : 0) * Math.cos(a.yaw) * 1.25 * k;
-  g.position.y = -0.3 * k;
-  const spd = a.vel.length();
-  a.runPhase += dt * (4 + spd * 2.2);
-  const amt = Math.min(spd / 4, 1);
-  a.char.legs[0].rotation.x = Math.sin(a.runPhase) * 0.7 * amt;
-  a.char.legs[1].rotation.x = -Math.sin(a.runPhase) * 0.7 * amt;
-  a.char.body.position.y = 0.92 + Math.abs(Math.sin(a.runPhase)) * 0.06 * amt;
-  const s = a.swing;
-  if (s.t < 1) {
-    s.t = Math.min(1, s.t + dt / 0.28);
-    a.char.arm.rotation.y = lerp(s.from, s.to, 1 - (1 - s.t) ** 3);
-  } else {
-    a.char.arm.rotation.y = lerp(a.char.arm.rotation.y, 0.35, Math.min(1, dt * 6));
-  }
+  a.char.root.position.copy(a.pos);
+  a.char.root.rotation.y = a.yaw;
+  a.char.update(dt, { vel: a.vel, ball: ball.p, rally: G.phase === 'rally', time: performance.now() / 1000 });
 }
 
+const spinAxis = new THREE.Vector3();
 function render(dt, gdt) {
   syncActor(me, gdt);
   syncActor(cpu, gdt);
   ballView.mesh.position.copy(ball.p);
   ballView.shadow.position.set(ball.p.x, 0.012, ball.p.z);
+  // ボールの回転（スピンは前に、スライスは逆に回る）
+  const spinK = { spin: 1, slice: -0.8, lob: 0.6, drop: -0.7, flat: 0.3 }[ball.kind] ?? 0;
+  spinAxis.set(ball.v.z, 0, -ball.v.x);
+  if (spinAxis.lengthSq() > 0.01) ballView.mesh.rotateOnWorldAxis(spinAxis.normalize(), spinK * 35 * gdt);
   ballView.shadow.scale.setScalar(1 + ball.p.y * 0.15);
   for (const m of marks) {
     if (!m.visible) continue;
@@ -915,6 +915,7 @@ function render(dt, gdt) {
   camera.lookAt(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
   camera.position.x += shake.x;
   camera.position.y += shake.y;
+  if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
   renderer.render(scene, camera);
 
