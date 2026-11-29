@@ -382,7 +382,7 @@ function endPoint(winner, text) {
   showMsg(text, G.special && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
   // よろこぶ・がっかりする
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
-  if (wa.recover <= 0) wa.char.act('cheer');
+  if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
   G.closeUp = { who: wa, t: 0 }; // 少ししてから、勝った人をアップで
   stadium.cheer(G.special ? 1.5 : r.game ? 1.2 : 0.8);
   sfx.crowd(G.special || r.game ? 1.4 : 0.8);
@@ -1056,7 +1056,7 @@ function render(dt, gdt) {
     if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: ball.p.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot() });
   }
   stadium.update(dt, performance.now() / 1000);
-  if (G.phase === 'over' && closeWho && (G.overT -= dt) <= 0) { G.overT = 1.8; closeWho.char.act('cheer'); }
+  if (G.phase === 'over' && closeWho && G.overT !== -1) { G.overT = -1; closeWho.char.act('dance'); } // 勝利ダンス
   // ボールがつぶれる（打った瞬間）
   G.squash = Math.max(0, (G.squash || 0) - dt);
   const sq = G.squash / 0.12;
