@@ -5,6 +5,8 @@ import { HALF_L, HALF_W, isIn, createBallState, stepBall, solveShot, predict } f
 import { createWorld, createBall, createRing } from './scene.js';
 import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
+import { createStadium } from './stadium.js';
+import { createReplay } from './replay.js';
 import { createInput } from './input.js';
 import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
@@ -36,6 +38,8 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 createWorld(scene);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
+const stadium = createStadium(scene);
+const rec = createReplay();
 const me = makeActor('yu', HALF_L + 0.6, 0);
 const cpu = makeActor('haru', -(HALF_L + 0.6), Math.PI);
 
@@ -195,6 +199,7 @@ function updateHud() {
     $('status').style.display = st ? 'block' : 'none';
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
+  if (m) { const pl = pointLabels(m); stadium.setScore([[me.info.name, m.games.me, pl.me || '-'], [cpu.info.name, m.games.cpu, pl.cpu || '-']]); }
   $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
   $('chargeRow').classList.toggle('full', G.charge >= me.mod.charge);
   $('assistBtn').textContent = `いどうアシスト：${G.assist ? 'ON' : 'OFF'}`;
@@ -265,6 +270,7 @@ function setupServe() {
   G.special = false; G.prov = null; G.chance = null; G.chanceSeen = false; G.chanceWas = null; G.myLanes = [];
   $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null;
   fx.setSpecial(false);
+  G.closeUp = null;
   ball.netHit = false; ball.v.set(0, 0, 0);
   landMarker.visible = false;
   const zs = server === 'me' ? 1 : -1;
@@ -377,6 +383,9 @@ function endPoint(winner, text) {
   // よろこぶ・がっかりする
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act('cheer');
+  G.closeUp = { who: wa, t: 0 }; // 少ししてから、勝った人をアップで
+  stadium.cheer(G.special ? 1.5 : r.game ? 1.2 : 0.8);
+  sfx.crowd(G.special || r.game ? 1.4 : 0.8);
   if (la.recover <= 0) la.char.act('sad');
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
@@ -394,12 +403,16 @@ function endPoint(winner, text) {
   else if (!G.chanceSeen && G.rally >= 3) showTip('コツ：ひだり・みぎと ふると チャンスが でるよ', 'miss');
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
+  // 必殺ショットで決めたらリプレイ
+  if (G.special && winner === 'me') { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
   updateHud();
 }
 
 function showOver() {
   G.phase = 'over';
   const m = G.match, won = m.winner === 'me';
+  G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
+  G.overT = 0;
   $('overTitle').textContent = won ? 'しょうり！' : 'まけちゃった…';
   $('overScore').textContent = `${m.f.label}　あなた ${m.games.me} - ${m.games.cpu} CPU`;
   $('over').style.display = 'flex';
@@ -543,6 +556,9 @@ function finishShot(o, r) {
   signs.lanes[r.lane + 1].flash = 1;
   me.twist = -o.lane * 0.45;
   judgeFeedback(o.res);
+  G.squash = 0.12;
+  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice);
+  if (!r.special && (o.res === 'just' || o.smash || o.jump)) slowmo(0.08, 0.06); // 一瞬止まる
   if (r.special) {
     G.charge = 0;
     updateHud();
@@ -696,6 +712,8 @@ function tryCpuHit() {
   else if (!cpu.swung) cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley });
   cpu.char.hit();
   sfx.hit(0.5);
+  G.squash = 0.12;
+  if (cSmash) { sfx.voice(cpu.info.voice); slowmo(0.08, 0.06); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
   if (atNet || (hz > -9 && Math.random() < CP.netRush) || (attack && Math.random() < CP.approachRate)) cpu.target.set(ball.p.x * 0.3, 0, -3.8);
@@ -994,12 +1012,55 @@ function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw;
   a.char.update(dt, { vel: a.vel, ball: ball.p, rally: G.phase === 'rally', time: performance.now() / 1000 });
+  // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
+  const spd = a.vel.length();
+  a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
+  if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; sfx.step(a === me ? 1 : 0.35); }
+  const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
+  a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
+  a.squeakT = (a.squeakT ?? 0) - dt;
+  if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0) { a.squeakT = 0.6; sfx.squeak(); }
+}
+
+// ---------- リプレイ（必殺ショットのあと） ----------
+function startReplay() {
+  G.phase = 'replay';
+  G.rp = { frames: rec.last(2.8), time: 0 };
+  G.closeUp = null;
+  $('replayTag').style.display = 'block';
+}
+function playReplay(dt) {
+  const fr = G.rp.frames;
+  G.rp.time += dt * 0.4; // ゆっくり
+  const t = fr.length ? fr[0].t + G.rp.time : 0;
+  const f = fr.find((x) => x.t >= t);
+  if (!f) {
+    $('replayTag').style.display = 'none';
+    if (G.afterReplay === 'over') showOver(); else setupServe();
+    return;
+  }
+  me.char.apply(f.me);
+  cpu.char.apply(f.cpu);
+  ball.p.fromArray(f.b);
+  ball.kind = f.bk;
 }
 
 const spinAxis = new THREE.Vector3();
+const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3();
+let camBlend = 0, closeWho = null;
 function render(dt, gdt) {
-  syncActor(me, gdt);
-  syncActor(cpu, gdt);
+  if (G.phase === 'replay') playReplay(dt);
+  else {
+    syncActor(me, gdt);
+    syncActor(cpu, gdt);
+    if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: ball.p.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot() });
+  }
+  stadium.update(dt, performance.now() / 1000);
+  if (G.phase === 'over' && closeWho && (G.overT -= dt) <= 0) { G.overT = 1.8; closeWho.char.act('cheer'); }
+  // ボールがつぶれる（打った瞬間）
+  G.squash = Math.max(0, (G.squash || 0) - dt);
+  const sq = G.squash / 0.12;
+  ballView.mesh.scale.set(1 + 0.6 * sq, 1 - 0.45 * sq, 1 + 0.6 * sq);
   ballView.mesh.position.copy(ball.p);
   ballView.shadow.position.set(ball.p.x, 0.012, ball.p.z);
   // ボールの回転（スピンは前に、スライスは逆に回る）
@@ -1014,13 +1075,28 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point', (CONFIG.kinds[ball.kind] || CONFIG.kinds.flat).color);
+  const shake = fx.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay', (CONFIG.kinds[ball.kind] || CONFIG.kinds.flat).color);
 
   // カメラは自分の後ろから、左右・前後に少しついていく
   const px = me.pos.x, dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
-  if (view.portrait) camera.position.set(px * 0.35, 13, HALF_L + 13 + dz);
-  else camera.position.set(px * 0.4, 9.5, HALF_L + 12 + dz);
-  camera.lookAt(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
+  if (view.portrait) camN.set(px * 0.35, 13, HALF_L + 13 + dz);
+  else camN.set(px * 0.4, 9.5, HALF_L + 12 + dz);
+  lookN.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
+  // アップ：得点のあとと試合のあとは、勝った人を前から映す
+  if (G.closeUp) { G.closeUp.t += dt; closeWho = G.closeUp.who; }
+  const want = G.closeUp && G.closeUp.t > 0.35 && (G.phase === 'point' || G.phase === 'over') ? 1 : 0;
+  camBlend += (want - camBlend) * Math.min(1, dt * 5);
+  if (camBlend > 0.001 && closeWho) {
+    const f = closeWho === me ? -1 : 1;
+    camC.set(closeWho.pos.x - f * 0.7, 1.5, closeWho.pos.z + f * 2.7);
+    lookC.set(closeWho.pos.x, 1.15, closeWho.pos.z);
+    camN.lerp(camC, camBlend);
+    lookN.lerp(lookC, camBlend);
+  }
+  // リプレイは横から
+  if (G.phase === 'replay') { camN.set(9.5, 3.4, ball.p.z * 0.6 + 2.5); lookN.set(0, 1, ball.p.z * 0.6); }
+  camera.position.copy(camN);
+  camera.lookAt(lookN);
   camera.position.x += shake.x;
   camera.position.y += shake.y;
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
@@ -1050,7 +1126,7 @@ function tick(dt) {
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
     else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もういちど トス', 'miss'); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
-    if (G.next === 'over') showOver(); else setupServe();
+    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else setupServe();
   }
 }
 function frame(now) {

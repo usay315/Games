@@ -108,7 +108,8 @@
   .big { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 18px; font-weight: 900;
     background: var(--accent); color: #fff; box-shadow: 0 5px 0 #c4531f; }
   .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c4531f; }
-  #over { display: none; background: rgba(29,42,58,.25); }
+  #over { display: none; background: rgba(29,42,58,.15); align-items: flex-end; } /* 勝った人のアップが見えるよう下に */
+  #replayTag { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: none; pointer-events: none; background: #e23b3b; color: #fff; font-weight: 900; font-size: 22px; padding: 4px 18px; border-radius: 8px; letter-spacing: 2px; }
   /* キャラ選び */
   details { text-align: left; margin: 4px 0 8px; } summary { font-weight: 800; cursor: pointer; }
   .pickLabel { font-weight: 900; margin-top: 6px; }
@@ -139,19 +140,19 @@
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "./js/main.js": "./js/main.js?v=20261201a",
-    "./js/config.js": "./js/config.js?v=20261201a",
-    "./js/ball.js": "./js/ball.js?v=20261201a",
-    "./js/scene.js": "./js/scene.js?v=20261201a",
-    "./js/input.js": "./js/input.js?v=20261201a",
-    "./js/sound.js": "./js/sound.js?v=20261201a",
-    "./js/match.js": "./js/match.js?v=20261201a",
-    "./js/signs.js": "./js/signs.js?v=20261201a",
-    "./js/effects.js": "./js/effects.js?v=20261201a",
-    "./js/avatar.js": "./js/avatar.js?v=20261201a",
-    "./js/portraits.js": "./js/portraits.js?v=20261201a",
-    "./js/stadium.js": "./js/stadium.js?v=20261201a",
-    "./js/replay.js": "./js/replay.js?v=20261201a"
+    "./js/main.js": "./js/main.js?v=20261201c",
+    "./js/config.js": "./js/config.js?v=20261201c",
+    "./js/ball.js": "./js/ball.js?v=20261201c",
+    "./js/scene.js": "./js/scene.js?v=20261201c",
+    "./js/input.js": "./js/input.js?v=20261201c",
+    "./js/sound.js": "./js/sound.js?v=20261201c",
+    "./js/match.js": "./js/match.js?v=20261201c",
+    "./js/signs.js": "./js/signs.js?v=20261201c",
+    "./js/effects.js": "./js/effects.js?v=20261201c",
+    "./js/avatar.js": "./js/avatar.js?v=20261201c",
+    "./js/portraits.js": "./js/portraits.js?v=20261201c",
+    "./js/stadium.js": "./js/stadium.js?v=20261201c",
+    "./js/replay.js": "./js/replay.js?v=20261201c"
 } }
 </script>
 </head>
@@ -165,6 +166,7 @@
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
 <div id="msg"></div>
+<div id="replayTag">● リプレイ</div>
 <div id="tip"></div>
 <div id="now">いま！</div>
 <div id="combo"></div>
@@ -217,6 +219,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261201a"></script>
+<script type="module" src="js/main.js?v=20261201c"></script>
 </body>
 </html>

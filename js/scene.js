@@ -87,7 +87,7 @@ export function createWorld(scene) {
   const trunk = mat(0x8a5a33), leaf = mat(0x3f9b4a);
   for (let i = 0; i < 14; i++) {
     const side = i % 2 ? 1 : -1;
-    const x = side * (C.doublesWidth / 2 + 7 + (i % 3) * 2.2);
+    const x = side * (C.doublesWidth / 2 + 10 + (i % 3) * 2.4); // 観客席の外側
     const z = -18 + i * 2.8;
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.4, 8), trunk);
     t.position.set(x, 0.7, z);
