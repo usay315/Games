@@ -22,6 +22,8 @@
   #board .row { display: grid; grid-template-columns: 14px 28px 56px 26px 40px; align-items: center; line-height: 1.5; }
   #board .ic { width: 24px; height: 24px; border-radius: 50%; background: #e8eef7; object-fit: cover; }
   #board .srv { color: #c8e000; font-size: 12px; }
+  #kindLegend { display: flex; flex-wrap: wrap; gap: 2px 7px; max-width: 170px; margin-top: 3px; font-size: 10px; font-weight: 800; color: var(--ink); }
+  #kindLegend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 2px; vertical-align: middle; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
   #board .g { text-align: center; background: var(--ink); color: #fff; border-radius: 6px; margin: 1px 0; }
   #board .p { text-align: right; font-size: 18px; }
   #board .me .name { color: var(--accent); } #board .cpu .name { color: var(--cpu); }
@@ -56,6 +58,7 @@
   #laneTag { position: fixed; transform: translate(-50%, -150%); pointer-events: none; opacity: 0; white-space: nowrap;
     background: rgba(29,42,58,.85); color: #ffd23f; font-weight: 900; font-size: 20px; padding: 4px 12px; border-radius: 999px; }
   #laneTag.show { animation: tagpop .9s ease-out forwards; }
+  #laneTag .arr { display: inline-block; }
   @keyframes tagpop { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   #chance { position: fixed; top: max(104px, calc(env(safe-area-inset-top) + 94px)); left: 50%; transform: translateX(-50%); display: none; pointer-events: none; white-space: nowrap;
     background: linear-gradient(#ffe066, #ffb300); color: var(--ink); font-weight: 900; font-size: clamp(16px, 2.8vw, 26px);
@@ -141,20 +144,21 @@
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261204a",
-    "./js/main.js": "./js/main.js?v=20261204a",
-    "./js/config.js": "./js/config.js?v=20261204a",
-    "./js/ball.js": "./js/ball.js?v=20261204a",
-    "./js/scene.js": "./js/scene.js?v=20261204a",
-    "./js/input.js": "./js/input.js?v=20261204a",
-    "./js/sound.js": "./js/sound.js?v=20261204a",
-    "./js/match.js": "./js/match.js?v=20261204a",
-    "./js/signs.js": "./js/signs.js?v=20261204a",
-    "./js/effects.js": "./js/effects.js?v=20261204a",
-    "./js/avatar.js": "./js/avatar.js?v=20261204a",
-    "./js/portraits.js": "./js/portraits.js?v=20261204a",
-    "./js/stadium.js": "./js/stadium.js?v=20261204a",
-    "./js/replay.js": "./js/replay.js?v=20261204a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261204b",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261204b",
+    "./js/main.js": "./js/main.js?v=20261204b",
+    "./js/config.js": "./js/config.js?v=20261204b",
+    "./js/ball.js": "./js/ball.js?v=20261204b",
+    "./js/scene.js": "./js/scene.js?v=20261204b",
+    "./js/input.js": "./js/input.js?v=20261204b",
+    "./js/sound.js": "./js/sound.js?v=20261204b",
+    "./js/match.js": "./js/match.js?v=20261204b",
+    "./js/signs.js": "./js/signs.js?v=20261204b",
+    "./js/effects.js": "./js/effects.js?v=20261204b",
+    "./js/avatar.js": "./js/avatar.js?v=20261204b",
+    "./js/portraits.js": "./js/portraits.js?v=20261204b",
+    "./js/stadium.js": "./js/stadium.js?v=20261204b",
+    "./js/replay.js": "./js/replay.js?v=20261204b"
 } }
 </script>
 </head>
@@ -164,6 +168,7 @@
   <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
   <div class="row cpu"><span class="srv" id="srvCpu">●</span><img class="ic" id="icCpu" alt=""><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
   <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
+  <div id="kindLegend"></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
@@ -190,8 +195,9 @@
     <details><summary>あそびかた</summary>
     <ul class="touch">
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
-      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（ななめで コース、はやいと つよい）</li>
-      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを「ポン」で おす（おしたまま ↖ ↑ ↗ に はじくと コース）</li>
+      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（ゆびを かたむけた ぶんだけ コースが ひだり・みぎへ。はやいと つよい）</li>
+      <li><b>きどう</b>：うった ボールの とおりみちに 線が でる。いろで きゅうしゅが わかる（ひだりうえの 見本）</li>
+      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを「ポン」で おす（おしたまま かたむけて はじくと コース）</li>
       <li><b>サーブ</b>：みぎを タップで トス →「ポン」で スワイプ</li>
     </ul>
     <ul class="pc">
@@ -221,6 +227,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261204a"></script>
+<script type="module" src="js/main.js?v=20261204b"></script>
 </body>
 </html>

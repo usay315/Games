@@ -1,13 +1,20 @@
 // 操作：タッチ（左でスティック、右でスワイプ／タップ）、キーボード、マウス（クリック＝まん中）
-// onShot には { lane: -1（左）/ 0（まん中）/ 1（右）, power: 0〜1, kind: 'spin'|'slice'|'flat', touch? } が渡る
+// onShot には { aim: -1（左）〜 1（右）の細かいコース, lane: -1 / 0 / 1（aim を3つに分けたもの）, power: 0〜1, kind: 'spin'|'slice'|'flat', touch? } が渡る
+// スワイプの角度でコースを細かく決める（まっすぐ上＝まん中、かたむけるほど左・右へ）
 // 上にスワイプ＝スピン（速いと強打）、下にスワイプ＝スライス
 // onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
 import { CONFIG } from './config.js';
 
 const S = CONFIG.swipe;
 const JOY_R = 60;
-const SIDE = (S.sideAngle * Math.PI) / 180;
-const LANE_TEXT = { '-1': '↖ ひだり', 0: '↑ まんなか', 1: '↗ みぎ' };
+const DEAD = (S.deadAngle * Math.PI) / 180, MAXA = (S.maxAngle * Math.PI) / 180;
+export const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
+// コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
+const aimText = (aim) => {
+  const a = Math.abs(aim), side = aim > 0 ? 'みぎ' : 'ひだり';
+  const word = a < 0.12 ? 'まんなか' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`; // 「ちょい」まではまん中のレーン
+  return `<span class="arr" style="transform:rotate(${(aim * S.maxAngle).toFixed(0)}deg)">↑</span> ${word}`;
+};
 const KIND_TEXT = { spin: '', flat: '・つよく', slice: '・スライス', lob: '・ロブ', drop: '・ドロップ' };
 
 export function createInput(el, onShot, onPress) {
@@ -45,8 +52,8 @@ export function createInput(el, onShot, onPress) {
   const fadeTrail = () => {
     fadeTimer = setTimeout(() => { trail.style.transition = 'opacity .5s'; trail.style.opacity = '0'; }, 250);
   };
-  const showTag = (lane, kind, x, y) => {
-    tag.textContent = LANE_TEXT[lane] + KIND_TEXT[kind];
+  const showTag = (aim, kind, x, y) => {
+    tag.innerHTML = aimText(aim) + KIND_TEXT[kind];
     tag.style.left = `${x}px`;
     tag.style.top = `${y}px`;
     tag.className = '';
@@ -59,20 +66,21 @@ export function createInput(el, onShot, onPress) {
     s.done = true;
     const dx = x - s.x0, dy = y - s.y0;
     const angle = Math.atan2(dx, Math.max(Math.abs(dy), 1));
-    const lane = angle > SIDE ? 1 : angle < -SIDE ? -1 : 0;
+    const aim = Math.sign(angle) * Math.min(1, Math.max(0, Math.abs(angle) - DEAD) / (MAXA - DEAD));
+    const lane = laneOf(aim);
     const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = Math.max(0, Math.min(1, (speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed)));
     const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
-    drawTrail(s.pts, s.kind ? 'rgba(255,255,255,.9)' : kind === 'slice' ? 'rgba(77,171,255,.95)' : lane === 0 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
-    showTag(lane, kind, x, y);
+    drawTrail(s.pts, s.kind ? 'rgba(255,255,255,.9)' : kind === 'slice' ? 'rgba(77,171,255,.95)' : Math.abs(aim) < 0.12 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
+    showTag(aim, kind, x, y);
     fadeTrail();
-    onShot({ lane, power, kind, touch: true });
+    onShot({ aim, lane, power, kind, touch: true });
   };
 
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (e.pointerType === 'mouse') {
-      if (e.button === 0) onShot({ lane: 0, power: 0.45, kind: 'spin' });
+      if (e.button === 0) onShot({ aim: 0, lane: 0, power: 0.45, kind: 'spin' });
       return;
     }
     if (e.clientX < window.innerWidth * 0.5 && joy.id === null) {
@@ -125,7 +133,7 @@ export function createInput(el, onShot, onPress) {
     const s = swipes.get(e.pointerId);
     if (s && !s.done) {
       if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.tapPx) resolve(s, e.clientX, e.clientY);
-      else { s.done = true; onShot({ lane: 0, power: 0.45, kind: s.kind || 'spin', touch: true }); }
+      else { s.done = true; onShot({ aim: 0, lane: 0, power: 0.45, kind: s.kind || 'spin', touch: true }); }
     }
     swipes.delete(e.pointerId);
   };
@@ -141,7 +149,7 @@ export function createInput(el, onShot, onPress) {
   };
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k in KEY_SHOT) { e.preventDefault(); if (!e.repeat) onShot({ lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1], kind: KEY_SHOT[k][2] }); }
+    if (k in KEY_SHOT) { e.preventDefault(); if (!e.repeat) onShot({ aim: KEY_SHOT[k][0], lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1], kind: KEY_SHOT[k][2] }); }
     keys.add(k);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));

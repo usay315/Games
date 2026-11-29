@@ -7,16 +7,17 @@ import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
 import { createReplay } from './replay.js';
-import { createInput } from './input.js';
+import { createInput, laneOf } from './input.js';
 import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
+import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_rig.glb?v=20261204a'); }
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_rig.glb?v=20261204b'); }
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -57,6 +58,11 @@ const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22))
 let markIdx = 0;
 const signs = createSigns(scene, TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L']);
 const fx = createEffects(scene);
+const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
+const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
+const KIND_NAME = { spin: 'スピン', flat: 'つよく', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
+// 軌道の色の見本（点数板の下）
+$('kindLegend').innerHTML = Object.entries(KIND_NAME).map(([k, n]) => `<span><i style="background:#${kindColor(k).toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
 
 function makeActor(key, z, yaw) {
   const a = {
@@ -271,6 +277,7 @@ function serveSide() {
 }
 
 function setupServe() {
+  traj.clear();
   const { server, sx } = serveSide();
   G.phase = 'serve';
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
@@ -327,7 +334,7 @@ function playerServe(shot) {
   const just = Math.abs(off) <= SV.apexWindow;
   const q = clamp(1 - Math.max(0, Math.abs(off) - SV.apexWindow) / 0.35, 0.15, 1);
   const { box } = serveSide();
-  const tx = lerp(box[0] + 0.4, box[1] - 0.4, (shot.lane + 1) / 2);
+  const tx = lerp(box[0] + 0.4, box[1] - 0.4, ((shot.aim ?? shot.lane) + 1) / 2);
   const tz = -(SL - SV.boxDepth);
   const err = (1 - q) * lerp(SV.errorBase, SV.errorPower, shot.power) + shot.power * (just ? 0.08 : 0.2);
   const T = (lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT;
@@ -428,6 +435,7 @@ function showOver() {
 
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
+  traj.start(ball.p, kindColor(ball.kind));
   G.rally++;
   G.beep = 0;
   G.justAt = null;
@@ -458,21 +466,23 @@ function onShot(shot) {
   if (shot.touch && me.pending && me.pending.lane === null) {
     // 指がふれた時点で構えていた → 向きだけ決める
     me.pending.lane = shot.lane;
+    me.pending.aim = shot.aim;
     me.pending.power = shot.power;
     me.pending.kind = shot.kind;
     return;
   }
   if (shot.touch && G.prov && G.clock - G.prov.at < REAIM) {
     // 指がふれた瞬間にもう打っていた → スワイプの向きに打ち直す
-    const o = { ...G.prov.o, lane: shot.lane, power: shot.power, kind: shot.kind, elapsed: G.clock - G.prov.at };
+    const o = { ...G.prov.o, lane: shot.lane, aim: shot.aim, power: shot.power, kind: shot.kind, elapsed: G.clock - G.prov.at };
     // 強いスワイプで高めの球だった → ジャンプショット
     if (!o.smash && !o.jump && shot.power >= 0.75 && G.prov.hitY > SH.jumpShotHeight) { o.jump = true; me.char.jump(0.4); }
     G.prov = null;
     finishShot(o, shootTo(o));
+    traj.setColor(kindColor(ball.kind));
     cpu.planTimer = 0;
     return;
   }
-  startSwing(me, ball.p.x >= me.pos.x, shot.lane);
+  startSwing(me, ball.p.x >= me.pos.x, shot.aim ?? shot.lane);
   me.pending = { ...shot, window: PL.swingWindow };
 }
 
@@ -518,19 +528,25 @@ const hittable = () => G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveF
 // 打ち出す：今のボールの位置から、レーン・強さ・球種・当たりの良さで飛ばす
 // o = { lane, power, kind, res, q, elapsed, allowSpecial, good, chance, dive, smash }
 //   good：「ポン」の前後 special.timing 秒以内に押せたか / chance：打った瞬間のチャンス
-// 返り値 { special, lane（実際に飛んだレーン）, kind（実際の球種）, lob（意図しないロブになった） }
+// o.aim：-1（左）〜 1（右）の細かいコース（なければ o.lane）
+// 返り値 { special, lane（実際に飛んだレーン）, aim（実際のコース）, kind（実際の球種）, lob（意図しないロブになった）, slip（コースがずれた） }
 function shootTo(o) {
   const ch = o.chance;
-  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && o.lane === ch.lane;
-  let lane = o.lane, kind = o.kind || 'spin', lob = false;
+  let aim = o.aim ?? o.lane ?? 0;
+  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && laneOf(aim) === ch.lane;
+  let kind = o.kind || 'spin', lob = false, slip = false;
   if (o.smash || o.jump) kind = 'flat';
   else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
     // ジャストでないとき・飛びこんだときは不安定：コースがずれたり、ふわっとロブになったりする
     const bad = ((1 - o.q) + (o.dive ? SH.diveShaky : 0)) * me.mod.shaky;
-    if (Math.random() < SH.slipRate * bad) { const others = [-1, 0, 1].filter((l) => l !== lane); lane = others[Math.random() < 0.5 ? 0 : 1]; }
+    if (Math.random() < SH.slipRate * bad) { // コースがずれる：左右に大きくぶれる（はしを狙っていたら内側へ）
+      const d = rand(0.7, 1.1), dir = Math.abs(aim) > 0.6 ? -Math.sign(aim) : Math.random() < 0.5 ? -1 : 1;
+      aim = clamp(aim + dir * d, -1, 1); slip = true;
+    }
     if (Math.random() < SH.lobRate * bad) { lob = true; kind = 'lob'; }
   }
-  const tx = lane * LANE_X * SH.laneAim;
+  const lane = laneOf(aim);
+  const tx = aim * LANE_X * SH.laneAim;
   let tz, T, err;
   if (special) {
     kind = 'flat'; tz = -SP.depth; T = SP.time; err = 0.08;
@@ -552,7 +568,7 @@ function shootTo(o) {
   if (!special && !o.smash && !o.jump && kind !== 'lob') v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
   ball.v.copy(v);
   ball.kind = kind;
-  return { special, lane, kind, lob };
+  return { special, lane, aim, kind, lob, slip };
 }
 
 // 打った結果の表示（レーンが光る・ジャスト・必殺ショット・球種・チャンスをのがした理由・不安定な球）
@@ -561,7 +577,7 @@ function finishShot(o, r) {
   G.special = r.special;
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
-  me.twist = -o.lane * 0.45;
+  me.twist = -(r.aim ?? o.lane) * 0.45;
   judgeFeedback(o.res);
   G.squash = 0.12;
   if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice);
@@ -585,10 +601,10 @@ function finishShot(o, r) {
     if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}で うとう`, 'miss');
     else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ ポンで うとう', o.good ? 'just' : 'miss');
   } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(o.lane !== ch.lane ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
+    showCombo(laneOf(o.aim ?? o.lane) !== ch.lane ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
   } else if (r.lob) {
     showCombo('あっ！ ロブに なった', 'miss');
-  } else if (r.lane !== o.lane) {
+  } else if (r.slip) {
     showCombo('あっ！ コースが ずれた', 'miss');
   } else if (o.dive) {
     showCombo('とびこみ！', 'miss');
@@ -608,7 +624,7 @@ function startDive(a, tp) {
 function tryPlayerHit(dt) {
   if (G.prov && G.clock - G.prov.at >= REAIM) {
     // 向きが決まらないまま時間がたった → まん中に打ったことにする
-    finishShot({ ...G.prov.o, lane: 0 }, G.prov.r);
+    finishShot({ ...G.prov.o, lane: 0, aim: 0 }, G.prov.r);
     G.prov = null;
   }
   const p = me.pending;
@@ -646,10 +662,10 @@ function tryPlayerHit(dt) {
     if (dive) startDive(me, ball.p);
     else if (smash) { me.char.act('smash'); me.char.hit(); if (jump) me.char.jump(); }
     else { me.char.hit(); if (jump) me.char.jump(0.4); }
-    const o = { lane: p.lane, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive, good, chance, dive, smash, jump };
+    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive, good, chance, dive, smash, jump };
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す
-      const r = shootTo({ ...o, lane: 0, kind: 'spin', res: 'just', allowSpecial: false });
+      const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false });
       G.special = false;
       G.prov = { o, r, at: G.clock, hitY: ball.p.y };
     } else {
@@ -1032,7 +1048,8 @@ function syncActor(a, dt) {
 // ---------- リプレイ（必殺ショットのあと） ----------
 function startReplay() {
   G.phase = 'replay';
-  G.rp = { frames: rec.last(2.8), time: 0 };
+  G.rp = { frames: rec.last(2.8), time: 0, dir: 0 };
+  traj.clear();
   G.closeUp = null;
   $('replayTag').style.display = 'block';
 }
@@ -1050,6 +1067,9 @@ function playReplay(dt) {
   cpu.char.apply(f.cpu);
   ball.p.fromArray(f.b);
   ball.kind = f.bk;
+  // 軌道：ボールの向き（前後）が変わった＝打った
+  const i = fr.indexOf(f), pv = fr[Math.max(0, i - 1)], dir = Math.sign(f.b[2] - pv.b[2]);
+  if (dir && dir !== G.rp.dir) { G.rp.dir = dir; traj.start(ball.p, kindColor(ball.kind)); }
 }
 
 const spinAxis = new THREE.Vector3();
@@ -1082,7 +1102,8 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay', (CONFIG.kinds[ball.kind] || CONFIG.kinds.flat).color);
+  const shake = fx.update(gdt, ball.p, G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind)); // 小さな玉の軌跡は必殺ショットのときだけ
+  traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay');
 
   // カメラは自分の後ろから、左右・前後に少しついていく
   const px = me.pos.x, dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
