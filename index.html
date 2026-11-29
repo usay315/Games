@@ -48,6 +48,8 @@
   #msg.special { color: #ffb020; font-size: clamp(36px, 8vw, 72px); }
   #combo { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 22px;
     color: var(--just); -webkit-text-stroke: 1px #0b3d24; text-shadow: 0 2px 0 #0b3d24; white-space: nowrap; }
+  #standLabel { position: fixed; display: none; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+    background: #4dabff; color: #fff; font-weight: 900; font-size: 16px; padding: 4px 10px; border-radius: 999px; box-shadow: 0 3px 0 #1c6fc4; }
   #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
   #flash.show { animation: flash .35s ease-out; }
   @keyframes flash { from { opacity: .7; } to { opacity: 0; } }
@@ -102,6 +104,7 @@
 <div id="tip"></div>
 <div id="now">いま！</div>
 <div id="combo"></div>
+<div id="standLabel"><span id="standArrowEl" style="display:inline-block">➜</span> ここに たって！</div>
 <div id="flash"></div>
 <div id="guide"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
@@ -122,6 +125,7 @@
     </ul>
     <ul>
       <li>わが ちぢんで <b style="color:#1fbf63">みどりの わ</b>に かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
+      <li><b style="color:#1c6fc4">あおい あしあと</b>が でたら、そこに たつと ジャストが ねらえるよ</li>
       <li>あいてを ゆさぶると レーンが <b style="color:#e0a000">きんいろ</b>に ひかる。そこへ ジャストで <b>ひっさつショット！</b></li>
     </ul>
     <div class="formats">

@@ -6,11 +6,13 @@ const S = CONFIG.swipe;
 const JOY_R = 60;
 const SIDE = (S.sideAngle * Math.PI) / 180;
 
-export function createInput(el, onShot) {
+// onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
+export function createInput(el, onShot, onPress) {
   const move = { x: 0, z: 0 };
   const keys = new Set();
   const joy = { id: null, x0: 0, y0: 0, x: 0, z: 0 };
   const swipes = new Map();
+  const minPx = () => Math.min(S.minDist * window.innerHeight, S.maxPx);
   const base = document.getElementById('joyBase');
   const knob = document.getElementById('joyKnob');
 
@@ -20,7 +22,7 @@ export function createInput(el, onShot) {
     const lane = angle > SIDE ? 1 : angle < -SIDE ? -1 : 0;
     const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max(dtMs / 1000, 0.016);
     const power = Math.max(0, Math.min(1, (speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed)));
-    onShot({ lane, power });
+    onShot({ lane, power, touch: true });
   };
 
   el.addEventListener('pointerdown', (e) => {
@@ -37,6 +39,7 @@ export function createInput(el, onShot) {
       knob.style.transform = 'translate(-50%, -50%)';
       return;
     }
+    onPress?.();
     swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false });
   });
 
@@ -53,7 +56,7 @@ export function createInput(el, onShot) {
     const s = swipes.get(e.pointerId);
     if (!s || s.done) return;
     const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-    if (Math.hypot(dx, dy) > S.minDist * window.innerHeight) {
+    if (Math.hypot(dx, dy) > minPx()) {
       s.done = true;
       fire(dx, dy, performance.now() - s.t0);
     }
@@ -68,8 +71,8 @@ export function createInput(el, onShot) {
     const s = swipes.get(e.pointerId);
     if (s && !s.done) {
       const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-      if (Math.hypot(dx, dy) > S.minDist * 0.4 * window.innerHeight) fire(dx, dy, performance.now() - s.t0);
-      else if (performance.now() - s.t0 < 350) onShot({ lane: 0, power: 0.45 });
+      if (Math.hypot(dx, dy) > minPx() * 0.4) fire(dx, dy, performance.now() - s.t0);
+      else if (performance.now() - s.t0 < 350) onShot({ lane: 0, power: 0.45, touch: true });
     }
     swipes.delete(e.pointerId);
   };

@@ -52,6 +52,17 @@ export function createSigns(scene, labels) {
   stand.visible = false;
   scene.add(stand);
 
+  // 足元の矢印（足あとの方向を指す）。グループを回して向きを変える
+  const arrowShape = new THREE.Shape();
+  [[0, 0.5], [0.3, 0.1], [0.12, 0.1], [0.12, -0.35], [-0.12, -0.35], [-0.12, 0.1], [-0.3, 0.1]].forEach(([x, y], i) => (i ? arrowShape.lineTo(x, y) : arrowShape.moveTo(x, y)));
+  const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), footMat);
+  arrowMesh.rotation.x = -Math.PI / 2;
+  arrowMesh.position.set(0, 0.03, -1.3);
+  const standArrow = new THREE.Group();
+  standArrow.add(arrowMesh);
+  standArrow.visible = false;
+  scene.add(standArrow);
+
   const boxHi = flat(scene, new THREE.PlaneGeometry(HALF_W, CONFIG.court.serviceLine), 0xffef5a, 0.22, 0.012);
 
   const lanes = [-1, 0, 1].map((l, i) => {
@@ -65,5 +76,5 @@ export function createSigns(scene, labels) {
     return { l, m, lab, flash: 0 };
   });
 
-  return { footOuter, footJust, approach, stand, boxHi, lanes };
+  return { footOuter, footJust, approach, stand, standArrow, boxHi, lanes };
 }
