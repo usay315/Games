@@ -27,10 +27,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const q = new URLSearchParams(location.search);
-const shade = q.get('shade') || 'soft', layout = q.get('layout') || 'grid';
-document.getElementById('btns').innerHTML = [['soft', 'やわらか'], ['toon', 'アニメ風']].map(([k, v]) =>
-  `<a href="?shade=${k}&layout=${layout}" class="${k === shade ? 'on' : ''}">${v}</a>`).join('') +
-  [['grid', '4方向'], ['hero', 'アップ']].map(([k, v]) => `<a href="?shade=${shade}&layout=${k}" class="${k === layout ? 'on' : ''}">${v}</a>`).join('');
+const shade = q.get('shade') || 'soft', who = q.get('model') || 'claude';
+const layout = q.get('layout') === 'full' && who !== 'tripo' ? 'grid' : (q.get('layout') || 'grid');
+const link = (o) => '?' + new URLSearchParams({ model: who, shade, layout, ...o });
+const btn = (key, list) => list.map(([k, v]) => `<a href="${link({ [key]: k })}" class="${k === { model: who, shade, layout }[key] ? 'on' : ''}">${v}</a>`).join('');
+document.getElementById('btns').innerHTML = btn('model', [['claude', '①Claude'], ['tripo', '②Tripo']]) + btn('shade', [['soft', 'やわらか'], ['toon', 'アニメ風']])
+  + btn('layout', [['grid', '4方向'], ['hero', 'アップ'], ...(who === 'tripo' ? [['full', '全身']] : [])]);
+document.getElementById('title').textContent = who === 'tripo' ? 'ユウ：② Tripo（AIで絵→3D）' : 'ユウ：① Claude が Blender でゼロから（頭〜肩）';
 
 // ---------- 顔の絵（正面から見たとおりに描く。単位は頭の大きさ） ----------
 const FACE_W = 1.0, FACE_ZC = -0.2, SZ = 1024;
@@ -155,10 +158,21 @@ const outlineMat = new THREE.ShaderMaterial({
 });
 
 const model = new THREE.Group(); scene.add(model);
-new GLTFLoader().load('../models/yu_bust.glb?v=' + Date.now(), (gltf) => {
+new GLTFLoader().load(who === 'tripo' ? '../models/tripo_yu.glb' : '../models/yu_bust.glb?v=' + Date.now(), (gltf) => {
   const meshes = [];
   gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  if (who === 'tripo') {   // 高さ 2.0 にそろえ、ゲームと同じ向き（-z）にする
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    gltf.scene.scale.setScalar(2.0 / (box.max.y - box.min.y));
+    gltf.scene.rotation.y = Math.PI;
+  }
   for (const o of meshes) {
+    if (who === 'tripo') {
+      const map = o.material.map;
+      o.material = shade === 'toon' ? new THREE.MeshToonMaterial({ map, gradientMap: grad }) : new THREE.MeshStandardMaterial({ map, roughness: 0.85, envMapIntensity: 0.6 });
+      if (shade === 'toon') o.add(new THREE.Mesh(o.geometry, outlineMat));
+      continue;
+    }
     o.material = mat(o.name);
     if (shade === 'toon') o.add(new THREE.Mesh(o.geometry, outlineMat)); // 輪郭線
   }
@@ -168,7 +182,10 @@ new GLTFLoader().load('../models/yu_bust.glb?v=' + Date.now(), (gltf) => {
 
 const cam = new THREE.PerspectiveCamera(22, 1, 0.05, 20);
 const target = new THREE.Vector3(0, 1.64, 0);
-const VIEWS = layout === 'hero' ? [[-28, 1.2, 1.74, 1]] : [[0, 2.1, 1.64], [-38, 2.1, 1.64], [-90, 2.1, 1.64], [150, 2.1, 1.64]];
+const FOUR = (dist, ty) => [0, -38, -90, 150].map((d) => [d, dist, ty]);
+const VIEWS = who === 'tripo'
+  ? ({ hero: [[-28, 1.0, 1.7]], full: FOUR(6.2, 1.0) }[layout] || FOUR(1.6, 1.68))
+  : (layout === 'hero' ? [[-28, 1.2, 1.74]] : FOUR(2.1, 1.64));
 function render() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
