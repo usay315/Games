@@ -56,9 +56,21 @@
     background: rgba(29,42,58,.85); color: #ffd23f; font-weight: 900; font-size: 20px; padding: 4px 12px; border-radius: 999px; }
   #laneTag.show { animation: tagpop .9s ease-out forwards; }
   @keyframes tagpop { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
-  #chance { position: fixed; top: max(56px, calc(env(safe-area-inset-top) + 46px)); left: 50%; transform: translateX(-50%); display: none; pointer-events: none; white-space: nowrap;
-    background: linear-gradient(#ffe066, #ffb300); color: var(--ink); font-weight: 900; font-size: clamp(18px, 3.6vw, 30px);
+  #chance { position: fixed; top: max(104px, calc(env(safe-area-inset-top) + 94px)); left: 50%; transform: translateX(-50%); display: none; pointer-events: none; white-space: nowrap;
+    background: linear-gradient(#ffe066, #ffb300); color: var(--ink); font-weight: 900; font-size: clamp(16px, 2.8vw, 26px);
     padding: 6px 18px; border-radius: 999px; box-shadow: 0 4px 0 #b37400; }
+  #chance.power { background: linear-gradient(#ff9a3d, #ff3d6e); color: #fff; box-shadow: 0 4px 0 #a8223f; }
+  #board .charge { font-size: 13px; color: #9a7a00; margin-top: 2px; }
+  #board .charge.full { color: #ff5a1f; animation: fullglow .3s infinite alternate; }
+  @keyframes fullglow { from { opacity: 1; } to { opacity: .45; } }
+  /* ロブ・ドロップのボタン（タブレット・スマホの右手の親指の近く） */
+  #shotBtns { display: none; }
+  .shotBtn { position: fixed; width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); padding: 0;
+    color: #fff; font-weight: 900; font-size: 16px; touch-action: none; box-shadow: 0 4px 0 rgba(0,0,0,.25); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .shotBtn.lob { right: max(16px, env(safe-area-inset-right)); bottom: 150px; background: rgba(170,95,240,.8); }
+  .shotBtn.drop { right: max(118px, calc(env(safe-area-inset-right) + 102px)); bottom: 70px; background: rgba(40,180,105,.8); }
+  .shotBtn.glow { border-color: #ffd23f; animation: btnglow .35s infinite alternate; }
+  @keyframes btnglow { from { box-shadow: 0 0 0 0 rgba(255,210,63,.95); } to { box-shadow: 0 0 0 14px rgba(255,210,63,0); } }
   #chance.show { display: block; animation: chance .4s infinite alternate; }
   @keyframes chance { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
   #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
@@ -103,15 +115,15 @@
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "./js/main.js": "./js/main.js?v=20261129e",
-    "./js/config.js": "./js/config.js?v=20261129e",
-    "./js/ball.js": "./js/ball.js?v=20261129e",
-    "./js/scene.js": "./js/scene.js?v=20261129e",
-    "./js/input.js": "./js/input.js?v=20261129e",
-    "./js/sound.js": "./js/sound.js?v=20261129e",
-    "./js/match.js": "./js/match.js?v=20261129e",
-    "./js/signs.js": "./js/signs.js?v=20261129e",
-    "./js/effects.js": "./js/effects.js?v=20261129e"
+    "./js/main.js": "./js/main.js?v=20261129j",
+    "./js/config.js": "./js/config.js?v=20261129j",
+    "./js/ball.js": "./js/ball.js?v=20261129j",
+    "./js/scene.js": "./js/scene.js?v=20261129j",
+    "./js/input.js": "./js/input.js?v=20261129j",
+    "./js/sound.js": "./js/sound.js?v=20261129j",
+    "./js/match.js": "./js/match.js?v=20261129j",
+    "./js/signs.js": "./js/signs.js?v=20261129j",
+    "./js/effects.js": "./js/effects.js?v=20261129j"
 } }
 </script>
 </head>
@@ -120,6 +132,7 @@
 <div id="board" class="pill">
   <div class="row me"><span class="srv" id="srvMe">●</span><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
   <div class="row cpu"><span class="srv" id="srvCpu">●</span><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
+  <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
@@ -130,6 +143,10 @@
 <canvas id="trail"></canvas>
 <div id="laneTag"></div>
 <div id="chance"></div>
+<div id="shotBtns">
+  <button class="shotBtn lob" id="btnLob" data-shot="lob">ロブ</button>
+  <button class="shotBtn drop" id="btnDrop" data-shot="drop">ドロップ</button>
+</div>
 <div id="flash"></div>
 <div id="guide"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
@@ -140,17 +157,18 @@
     <h1>テニスゲーム（仮）</h1>
     <ul class="touch">
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
-      <li><b>みぎて</b>：ボールが きたら ↖ ↑ ↗ に スワイプして うつ（はやく スワイプ＝つよい）</li>
+      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（ななめで コース、はやいと つよい）</li>
+      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを「ポン」で おす（おしたまま ↖ ↑ ↗ に はじくと コース）</li>
       <li><b>サーブ</b>：みぎを タップで トス →「ポン」で スワイプ</li>
     </ul>
     <ul class="pc">
-      <li><b>ひだりて WASD</b>：はしる</li>
-      <li><b>みぎて J・K・L</b>：ひだり・まんなか・みぎに うつ（<b>U・I・O</b> で つよく）</li>
+      <li><b>ひだりて WASD</b>：はしる　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
+      <li><b>みぎて J・K・L</b>：スピン（ひだり・まんなか・みぎ）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：つよく</li>
       <li><b>サーブ</b>：スペースで トス →「ポン」で J・K・L</li>
     </ul>
     <ul>
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
-      <li>あいてを ひだり・みぎに ふると「<b>チャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
+      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
     </ul>
     <div class="formats">
       <button class="big" data-format="game1">1ゲーム</button>
@@ -166,6 +184,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261129e"></script>
+<script type="module" src="js/main.js?v=20261129j"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 
 const C = CONFIG.court;
 const P = CONFIG.physics;
+const K = CONFIG.kinds;
 export const HALF_L = C.length / 2;
 export const HALF_W = C.singlesWidth / 2;
 const NET_HALF = C.doublesWidth / 2 + 0.914;
@@ -20,13 +21,14 @@ export function isIn(x, z, side) {
 }
 
 export function createBallState() {
-  return { p: new THREE.Vector3(), v: new THREE.Vector3(), netHit: false };
+  return { p: new THREE.Vector3(), v: new THREE.Vector3(), netHit: false, kind: 'flat' };
 }
 
 // 1ステップ進める。バウンドやネットに当たったら events に追加する
 export function stepBall(b, dt, events) {
   const px = b.p.x, py = b.p.y, pz = b.p.z;
-  b.v.y -= P.gravity * dt;
+  const k = K[b.kind] || K.flat;
+  b.v.y -= k.g * dt;
   b.p.addScaledVector(b.v, dt);
 
   if (!b.netHit && pz !== 0 && Math.sign(pz) !== Math.sign(b.p.z)) {
@@ -48,17 +50,17 @@ export function stepBall(b, dt, events) {
 
   if (b.p.y < P.ballRadius && b.v.y < 0) {
     b.p.y = P.ballRadius;
-    b.v.y = -b.v.y * P.bounceY;
-    b.v.x *= P.bounceXZ;
-    b.v.z *= P.bounceXZ;
+    b.v.y = -b.v.y * k.by;
+    b.v.x *= k.bxz;
+    b.v.z *= k.bxz;
     if (b.v.y < 0.4) b.v.y = 0;
     events?.push({ type: 'bounce', x: b.p.x, z: b.p.z });
   }
 }
 
 // from から (tx, tz) に、だいたい T 秒で落ちる初速を求める（ネットは必ず越える）
-export function solveShot(from, tx, tz, T) {
-  const g = P.gravity;
+// g：球種の落ちる強さ（config.kinds の g）
+export function solveShot(from, tx, tz, T, g = P.gravity) {
   let t = T;
   for (let i = 0; i < 40; i++, t += 0.05) {
     const vx = (tx - from.x) / t;
@@ -77,7 +79,7 @@ export function solveShot(from, tx, tz, T) {
 // この先ボールがどこでバウンドし、どこで打ちごろになるかを予測する
 const sim = createBallState();
 export function predict(b, side) {
-  sim.p.copy(b.p); sim.v.copy(b.v); sim.netHit = b.netHit;
+  sim.p.copy(b.p); sim.v.copy(b.v); sim.netHit = b.netHit; sim.kind = b.kind;
   const ev = [];
   const dt = 1 / 60;
   let bounce = null;

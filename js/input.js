@@ -1,5 +1,6 @@
 // 操作：タッチ（左でスティック、右でスワイプ／タップ）、キーボード、マウス（クリック＝まん中）
-// onShot には { lane: -1（左）/ 0（まん中）/ 1（右）, power: 0〜1, touch? } が渡る
+// onShot には { lane: -1（左）/ 0（まん中）/ 1（右）, power: 0〜1, kind: 'spin'|'slice'|'flat', touch? } が渡る
+// 上にスワイプ＝スピン（速いと強打）、下にスワイプ＝スライス
 // onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
 import { CONFIG } from './config.js';
 
@@ -7,6 +8,7 @@ const S = CONFIG.swipe;
 const JOY_R = 60;
 const SIDE = (S.sideAngle * Math.PI) / 180;
 const LANE_TEXT = { '-1': '↖ ひだり', 0: '↑ まんなか', 1: '↗ みぎ' };
+const KIND_TEXT = { spin: '', flat: '・つよく', slice: '・スライス', lob: '・ロブ', drop: '・ドロップ' };
 
 export function createInput(el, onShot, onPress) {
   const move = { x: 0, z: 0 };
@@ -43,8 +45,8 @@ export function createInput(el, onShot, onPress) {
   const fadeTrail = () => {
     fadeTimer = setTimeout(() => { trail.style.transition = 'opacity .5s'; trail.style.opacity = '0'; }, 250);
   };
-  const showTag = (lane, x, y) => {
-    tag.textContent = LANE_TEXT[lane];
+  const showTag = (lane, kind, x, y) => {
+    tag.textContent = LANE_TEXT[lane] + KIND_TEXT[kind];
     tag.style.left = `${x}px`;
     tag.style.top = `${y}px`;
     tag.className = '';
@@ -60,16 +62,17 @@ export function createInput(el, onShot, onPress) {
     const lane = angle > SIDE ? 1 : angle < -SIDE ? -1 : 0;
     const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = Math.max(0, Math.min(1, (speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed)));
-    drawTrail(s.pts, lane === 0 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
-    showTag(lane, x, y);
+    const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
+    drawTrail(s.pts, s.kind ? 'rgba(255,255,255,.9)' : kind === 'slice' ? 'rgba(77,171,255,.95)' : lane === 0 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
+    showTag(lane, kind, x, y);
     fadeTrail();
-    onShot({ lane, power, touch: true });
+    onShot({ lane, power, kind, touch: true });
   };
 
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (e.pointerType === 'mouse') {
-      if (e.button === 0) onShot({ lane: 0, power: 0.45 });
+      if (e.button === 0) onShot({ lane: 0, power: 0.45, kind: 'spin' });
       return;
     }
     if (e.clientX < window.innerWidth * 0.5 && joy.id === null) {
@@ -84,7 +87,18 @@ export function createInput(el, onShot, onPress) {
     swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false, pts: [[e.clientX, e.clientY]] });
   });
 
-  el.addEventListener('pointermove', (e) => {
+  // ロブ・ドロップのボタン：押した瞬間がタイミング、押したままはじいた向きがコース
+  for (const b of document.querySelectorAll('[data-shot]')) {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onPress?.();
+      swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false, pts: [[e.clientX, e.clientY]], kind: b.dataset.shot });
+    });
+  }
+
+  // 指の動きは、ボタンから始まった指も受けとれるよう window で見る
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) {
       let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0;
       const d = Math.hypot(dx, dy);
@@ -111,18 +125,23 @@ export function createInput(el, onShot, onPress) {
     const s = swipes.get(e.pointerId);
     if (s && !s.done) {
       if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.tapPx) resolve(s, e.clientX, e.clientY);
-      else { s.done = true; onShot({ lane: 0, power: 0.45, touch: true }); }
+      else { s.done = true; onShot({ lane: 0, power: 0.45, kind: s.kind || 'spin', touch: true }); }
     }
     swipes.delete(e.pointerId);
   };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
 
-  // J・K・L＝左・まん中・右、U・I・O＝つよく、スペース＝まん中
-  const KEY_SHOT = { j: [-1, 0.45], k: [0, 0.45], l: [1, 0.45], u: [-1, 0.95], i: [0, 0.95], o: [1, 0.95], ' ': [0, 0.45] };
+  // J・K・L＝スピン（左・まん中・右）、U・I・O＝強打、M・,・.＝スライス、スペース＝まん中
+  const KEY_SHOT = {
+    j: [-1, 0.45, 'spin'], k: [0, 0.45, 'spin'], l: [1, 0.45, 'spin'], ' ': [0, 0.45, 'spin'],
+    u: [-1, 0.95, 'flat'], i: [0, 0.95, 'flat'], o: [1, 0.95, 'flat'],
+    m: [-1, 0.45, 'slice'], ',': [0, 0.45, 'slice'], '.': [1, 0.45, 'slice'],
+    q: [0, 0.45, 'lob'], e: [0, 0.45, 'drop'],
+  };
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k in KEY_SHOT) { e.preventDefault(); if (!e.repeat) onShot({ lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1] }); }
+    if (k in KEY_SHOT) { e.preventDefault(); if (!e.repeat) onShot({ lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1], kind: KEY_SHOT[k][2] }); }
     keys.add(k);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));

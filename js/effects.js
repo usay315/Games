@@ -44,7 +44,7 @@ export function createEffects(scene) {
       }
     },
     // 毎フレーム。カメラのゆれ量（x, y）を返す
-    update(dt, ballPos, showTrail) {
+    update(dt, ballPos, showTrail, color = 0xffffff) {
       hist.unshift(ballPos.clone());
       if (hist.length > N) hist.pop();
       trail.forEach((m, i) => {
@@ -54,8 +54,8 @@ export function createEffects(scene) {
         const k = 1 - i / N;
         m.position.copy(p);
         m.scale.setScalar((special ? 0.2 : 0.07) * k);
-        m.material.color.setHex(special ? 0xffb020 : 0xffffff);
-        m.material.opacity = (special ? 0.85 : 0.3) * k;
+        m.material.color.setHex(special ? 0xffb020 : color);
+        m.material.opacity = (special ? 0.85 : 0.45) * k;
       });
       for (const c of conf) {
         if (!c.m.visible) continue;
