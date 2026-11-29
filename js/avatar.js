@@ -333,6 +333,10 @@ export function createAvatar(p, S = STYLES.sporty) {
   const skin = C(p.skin), shirt = C(p.shirt), accent = C(p.accent), bottoms = C(p.bottoms), sock = C(0xffffff);
   const hy = W.hips.y, ry = (y) => hy + (y - 0.93) * L; // いまの形での高さ → この体での高さ
 
+  const skeleton = new THREE.Skeleton(NAMES.map((n) => bones[n]));
+  const long = p.sleeve === 'long', armR = long ? loose : 1;
+  if (p.model) addModel(p.model);
+  else {
   // 体（胴・首・腕・脚）は1つのなめらかなメッシュにして、関節でしなやかに曲がるよう骨に重みをつける
   const acc = { pos: [], nor: [], col: [], si: [], sw: [], idx: [] };
   const add = (geo, wFn, cFn) => {
@@ -383,7 +387,6 @@ export function createAvatar(p, S = STYLES.sporty) {
   });
   tube(new THREE.Vector3(0, ry(1.37), 0), new THREE.Vector3(0, W.head.y + 0.05 * HS, 0), 0.055, 0.05, I.neck, I.head, I.chest, () => skin);
   // 腕と脚（長そで・ハイソックス・パンツのすそのラインなど）
-  const long = p.sleeve === 'long', armR = long ? loose : 1;
   const stripe = (t, a, b) => p.top === 'jersey' && t > a && t < b;
   const sleeveU = (t) => (long ? (stripe(t, 0.55, 0.62) ? accent : shirt) : t < 0.38 ? shirt : t < 0.43 ? accent : skin);
   const sleeveL = (t) => (long ? (t < 0.78 ? (stripe(t, 0.6, 0.67) ? accent : shirt) : t < 0.86 ? accent : skin) : skin);
@@ -406,24 +409,26 @@ export function createAvatar(p, S = STYLES.sporty) {
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(acc.si, 4));
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(acc.sw, 4));
   geo.setIndex(acc.idx);
-  const skeleton = new THREE.Skeleton(NAMES.map((n) => bones[n]));
   const body = new THREE.SkinnedMesh(geo, toon(0xffffff, { vertexColors: true }));
   body.castShadow = true;
   body.frustumCulled = false;
   root.add(body);
   body.bind(skeleton);
   addOutline(body, M.outline, skeleton);
+  }
 
   // 頭・顔・髪（頭まわりはまとめてスタイルの大きさにする）
   const skinMat = toon(p.skin), hairMat = toon(p.hair), accMat = toon(p.accent);
   const head = group(bones.head, HS), hc = [0, 0.15, 0], hs = [1, 1.04, 0.96];
-  rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
+  if (!p.model) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
   const FW = 320, FH = 200, cv = document.createElement('canvas');
   cv.width = FW; cv.height = FH;
   const fctx = cv.getContext('2d'), ftex = new THREE.CanvasTexture(cv);
   ftex.colorSpace = THREE.SRGBColorSpace;
   rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
     new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
+  let tail = null;
+  if (!p.model) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
   rigid(head, new THREE.SphereGeometry(0.022, 10, 8), skinMat, [0, 0.095, -0.176], [1, 0.9, 1], [0, 0, 0], false); // 鼻
   for (const s of [-1, 1]) rigid(head, new THREE.SphereGeometry(0.042, 12, 8), skinMat, [s * HEAD_R * 0.98, 0.15, 0.01], [0.6, 1, 0.9]); // 耳
   // 髪：2色のグラデーション（根元 hair → 毛先 hair2）
@@ -448,7 +453,6 @@ export function createAvatar(p, S = STYLES.sporty) {
   };
   const bangs = (yTop, drop) => { for (const x of [-0.105, -0.035, 0.035, 0.105]) piece(new THREE.SphereGeometry(0.066, 14, 10), [x, yTop - Math.abs(x) * drop, -0.155], [1, 0.55, 0.5], [0, 0, -x * 2], () => 0, false); };
   const sideburns = () => { for (const s of [-1, 1]) piece(new THREE.SphereGeometry(0.06, 12, 10), [s * 0.172, 0.13, -0.035], [0.55, 1.35, 0.8], [0, 0, 0], () => 0, false); };
-  let tail = null;
   const hs2 = p.hairStyle;
   if (hs2 === 'spiky') {
     // つんつん頭（短く立てた髪）
@@ -578,6 +582,8 @@ export function createAvatar(p, S = STYLES.sporty) {
     }
   }
 
+  }
+
   // ラケット（右手）：グリップ・フレーム・ガット
   const racket = new THREE.Group();
   racket.rotation.y = Math.PI / 2;
@@ -592,6 +598,40 @@ export function createAvatar(p, S = STYLES.sporty) {
   sg.strokeStyle = 'rgba(255,255,255,0.9)'; sg.lineWidth = 1.5;
   for (let i = 4; i < 64; i += 7) { sg.beginPath(); sg.moveTo(i, 0); sg.lineTo(i, 64); sg.moveTo(0, i); sg.lineTo(64, i); sg.stroke(); }
   rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
+
+  // 読みこんだ3Dモデル（Blender で作ったもの）を骨にくっつける。
+  // パーツ名の「グループ__」で使う骨を決め、骨までの近さで、関節のなめらかな曲がり方（重み）を計算する
+  function addModel(parts) {
+    const RIG = {
+      torso: ['hips', 'spine', 'chest', 'neck'], neck: ['chest', 'neck', 'head'], head: ['head'], chest: ['chest'],
+      armR: ['chest', 'rUA', 'rLA', 'rH'], armL: ['chest', 'lUA', 'lLA', 'lH'], legR: ['hips', 'rUL', 'rLL', 'rF'], legL: ['hips', 'lUL', 'lLL', 'lF'],
+      handR: ['rH'], handL: ['lH'], footR: ['rF'], footL: ['lF'], rLA: ['rLA'], lLA: ['lLA'],
+    };
+    const CHILD = { hips: 'spine', spine: 'chest', chest: 'neck', neck: 'head', rUA: 'rLA', rLA: 'rH', lUA: 'lLA', lLA: 'lH', rUL: 'rLL', rLL: 'rF', lUL: 'lLL', lLL: 'lF' };
+    const END = { head: [0, 0.3 * HS, 0], rH: [0, -0.08, 0], lH: [0, -0.08, 0], rF: [0, -0.05, -0.12], lF: [0, -0.05, -0.12] };
+    const segOf = (n) => [W[n], CHILD[n] ? W[CHILD[n]] : W[n].clone().add(new THREE.Vector3(...END[n]))];
+    const v = new THREE.Vector3(), ab = new THREE.Vector3(), q = new THREE.Vector3();
+    const dist = ([a, b]) => { ab.copy(b).sub(a); const t = clamp(q.copy(v).sub(a).dot(ab) / ab.lengthSq(), 0, 1); return v.distanceTo(q.copy(a).addScaledVector(ab, t)); };
+    for (const { group, geometry } of parts) {
+      const use = (RIG[group] || ['hips']).map((n) => [I[n], segOf(n)]);
+      const pa = geometry.attributes.position, si = new Uint16Array(pa.count * 4), sw = new Float32Array(pa.count * 4);
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i);
+        const ws = use.map(([bi, sg]) => [bi, 1 / Math.pow(dist(sg) + 0.015, 5)]).sort((x, y) => y[1] - x[1]).slice(0, 4);
+        const sum = ws.reduce((acc2, x) => acc2 + x[1], 0);
+        ws.forEach(([bi, w], k) => { si[i * 4 + k] = bi; sw[i * 4 + k] = w / sum; });
+      }
+      geometry.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+      geometry.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      if (!geometry.attributes.normal) geometry.computeVertexNormals();
+      const mesh = new THREE.SkinnedMesh(geometry, toon(0xffffff, { vertexColors: !!geometry.attributes.color }));
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      root.add(mesh);
+      mesh.bind(skeleton);
+      addOutline(mesh, M.outline, skeleton);
+    }
+  }
 
   // ---------- 動き ----------
   let runPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
