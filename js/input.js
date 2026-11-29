@@ -1,27 +1,68 @@
 // 操作：タッチ（左でスティック、右でスワイプ／タップ）、キーボード、マウス（クリック＝まん中）
-// onShot には { lane: -1（左）/ 0（まん中）/ 1（右）, power: 0〜1 } が渡る
+// onShot には { lane: -1（左）/ 0（まん中）/ 1（右）, power: 0〜1, touch? } が渡る
+// onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
 import { CONFIG } from './config.js';
 
 const S = CONFIG.swipe;
 const JOY_R = 60;
 const SIDE = (S.sideAngle * Math.PI) / 180;
+const LANE_TEXT = { '-1': '↖ ひだり', 0: '↑ まんなか', 1: '↗ みぎ' };
 
-// onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
 export function createInput(el, onShot, onPress) {
   const move = { x: 0, z: 0 };
   const keys = new Set();
   const joy = { id: null, x0: 0, y0: 0, x: 0, z: 0 };
   const swipes = new Map();
-  const minPx = () => Math.min(S.minDist * window.innerHeight, S.maxPx);
   const base = document.getElementById('joyBase');
   const knob = document.getElementById('joyKnob');
 
-  // スワイプ全体の向きでレーンを決める（ある程度指が動いてから判定）
-  const fire = (dx, dy, dtMs) => {
+  // 指の軌跡（スワイプがどう判定されたか目で見てわかるように）
+  const trail = document.getElementById('trail');
+  const tctx = trail.getContext('2d');
+  const tag = document.getElementById('laneTag');
+  const fitTrail = () => {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    trail.width = window.innerWidth * dpr; trail.height = window.innerHeight * dpr;
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  fitTrail();
+  window.addEventListener('resize', fitTrail);
+  let fadeTimer = 0;
+  const drawTrail = (pts, color) => {
+    clearTimeout(fadeTimer);
+    trail.style.transition = 'none';
+    trail.style.opacity = '1';
+    tctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    tctx.lineCap = tctx.lineJoin = 'round';
+    tctx.lineWidth = 10;
+    tctx.strokeStyle = color;
+    tctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? tctx.lineTo(x, y) : tctx.moveTo(x, y)));
+    tctx.stroke();
+  };
+  const fadeTrail = () => {
+    fadeTimer = setTimeout(() => { trail.style.transition = 'opacity .5s'; trail.style.opacity = '0'; }, 250);
+  };
+  const showTag = (lane, x, y) => {
+    tag.textContent = LANE_TEXT[lane];
+    tag.style.left = `${x}px`;
+    tag.style.top = `${y}px`;
+    tag.className = '';
+    void tag.offsetWidth;
+    tag.className = 'show';
+  };
+
+  // スワイプ全体（指を置いた所 → 今の所）の向きでレーンを決める
+  const resolve = (s, x, y) => {
+    s.done = true;
+    const dx = x - s.x0, dy = y - s.y0;
     const angle = Math.atan2(dx, Math.max(Math.abs(dy), 1));
     const lane = angle > SIDE ? 1 : angle < -SIDE ? -1 : 0;
-    const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max(dtMs / 1000, 0.016);
+    const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = Math.max(0, Math.min(1, (speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed)));
+    drawTrail(s.pts, lane === 0 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
+    showTag(lane, x, y);
+    fadeTrail();
     onShot({ lane, power, touch: true });
   };
 
@@ -40,7 +81,7 @@ export function createInput(el, onShot, onPress) {
       return;
     }
     onPress?.();
-    swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false });
+    swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false, pts: [[e.clientX, e.clientY]] });
   });
 
   el.addEventListener('pointermove', (e) => {
@@ -55,11 +96,10 @@ export function createInput(el, onShot, onPress) {
     }
     const s = swipes.get(e.pointerId);
     if (!s || s.done) return;
-    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-    if (Math.hypot(dx, dy) > minPx()) {
-      s.done = true;
-      fire(dx, dy, performance.now() - s.t0);
-    }
+    s.pts.push([e.clientX, e.clientY]);
+    drawTrail(s.pts, 'rgba(255,255,255,.75)');
+    // ふつうは指を離したときに決める。長く動かしたときはその時点で決める
+    if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.resolvePx) resolve(s, e.clientX, e.clientY);
   });
 
   const end = (e) => {
@@ -70,9 +110,8 @@ export function createInput(el, onShot, onPress) {
     }
     const s = swipes.get(e.pointerId);
     if (s && !s.done) {
-      const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-      if (Math.hypot(dx, dy) > minPx() * 0.4) fire(dx, dy, performance.now() - s.t0);
-      else if (performance.now() - s.t0 < 350) onShot({ lane: 0, power: 0.45, touch: true });
+      if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.tapPx) resolve(s, e.clientX, e.clientY);
+      else { s.done = true; onShot({ lane: 0, power: 0.45, touch: true }); }
     }
     swipes.delete(e.pointerId);
   };

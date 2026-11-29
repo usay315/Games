@@ -18,6 +18,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 const $ = (id) => document.getElementById(id);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
+const LANE_KEYS = TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L'];
+const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
 
 // ---------- 描画の準備 ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -75,6 +77,7 @@ const G = {
   match: null, rally: 0, streak: 0, assist: PL.assistDefault,
   misses: {}, beep: 0, tj: null, openLane: null, cpuStretch: 0, special: false,
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
+  burstT: 9, chanceSeen: false, chanceWas: null,
 };
 window.__game = { G, me, cpu, ball }; // 動作確認用
 
@@ -152,7 +155,7 @@ function showTip(text, cls) {
   tipTimer = 1.6;
 }
 let comboTimer = 0;
-function showCombo(text) { $('combo').textContent = text; comboTimer = 0.9; }
+function showCombo(text, cls = 'just') { $('combo').textContent = text; $('combo').className = cls; comboTimer = 1.0; }
 
 // 3Dの位置を画面の位置にして要素を置く
 const tmpV = new THREE.Vector3();
@@ -177,7 +180,8 @@ function setupServe() {
   const { server, sx } = serveSide();
   G.phase = 'serve';
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
-  G.special = false; G.prov = null; G.openLane = null; G.cpuStretch = 0; G.misses = {}; G.tj = null;
+  G.special = false; G.prov = null; G.openLane = null; G.chanceSeen = false; G.chanceWas = null;
+  $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null;
   fx.setSpecial(false);
   ball.netHit = false; ball.v.set(0, 0, 0);
   landMarker.visible = false;
@@ -269,7 +273,7 @@ function letServe() {
 // ---------- ポイントの流れ ----------
 const COACH = {
   early: 'コツ：「ポン」まで ひきつけて 打とう', late: 'コツ：「ポン」に あわせて すこし はやめに',
-  near: 'コツ：あしあとマークに 立って 打とう', far: 'コツ：あしあとマークに 立って 打とう',
+  near: 'コツ：ボールの よこに 立って 打とう', far: 'コツ：もっと ボールに ちかづいて 打とう',
   serveEarly: 'コツ：トスが いちばん上に きてから 打とう', serveLate: 'コツ：トスが おちる まえに 打とう',
 };
 
@@ -296,6 +300,8 @@ function endPoint(winner, text) {
   // ポイントの合間に、いちばん多かったずれのコツを1つだけ出す
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
   if (worst) showTip(COACH[worst[0]], 'miss');
+  else if (!G.chanceSeen && G.rally >= 3) showTip('コツ：ひだり・みぎと ふると チャンスが でるよ', 'miss');
+  $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   updateHud();
 }
@@ -338,11 +344,11 @@ function onShot(shot) {
     me.pending.power = shot.power;
     return;
   }
-  if (shot.touch && G.prov && G.clock - G.prov.at < 0.35) {
+  if (shot.touch && G.prov && G.clock - G.prov.at < REAIM) {
     // 指がふれた瞬間にもう打っていた → スワイプの向きに打ち直す
-    const { res, q, at } = G.prov;
+    const { res, q, at, good, open } = G.prov;
     G.prov = null;
-    finishShot(shot.lane, shot.power, res, shootTo(shot.lane, shot.power, res, q, G.clock - at));
+    finishShot(shot.lane, shot.power, res, shootTo(shot.lane, shot.power, res, q, G.clock - at, true, good, open), open);
     cpu.planTimer = 0;
     return;
   }
@@ -376,7 +382,8 @@ function judge(bp, bv, d) {
 function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
-    showCombo(G.streak >= 2 ? `ジャスト×${G.streak}` : 'ジャスト！');
+    showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
+    G.burstT = 0;
     sfx.perfect();
   } else {
     G.streak = 0;
@@ -387,8 +394,10 @@ function judgeFeedback(res) {
 const hittable = () => G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveFlight && ball.p.z > 0.2 && ball.p.y < 2.6;
 
 // lane・power・当たりの良さから、今のボールの位置で打ち出す（elapsed：打ち直しまでの経過秒）
-function shootTo(lane, power, res, q, elapsed = 0, allowSpecial = true) {
-  const special = allowSpecial && res === 'just' && G.openLane !== null && lane === G.openLane;
+// good：「ポン」の前後 special.timing 秒以内に押せたか（必殺ショットの条件）
+// open：打った瞬間のがら空きレーン（打ったあとはチャンスが消えるので、打った時点の値を使う）
+function shootTo(lane, power, res, q, elapsed, allowSpecial, good, open) {
+  const special = allowSpecial && good && open !== null && lane === open;
   const tx = lane * LANE_X * SH.laneAim;
   let tz, T, err;
   if (special) {
@@ -404,8 +413,8 @@ function shootTo(lane, power, res, q, elapsed = 0, allowSpecial = true) {
   return special;
 }
 
-// 打った結果の表示（レーンが光る・ジャスト・必殺ショットの演出）
-function finishShot(lane, power, res, special) {
+// 打った結果の表示（レーンが光る・ジャスト・必殺ショットの演出・チャンスをのがした理由）
+function finishShot(lane, power, res, special, open) {
   G.special = special;
   signs.lanes[lane + 1].flash = 1;
   me.twist = -lane * 0.45;
@@ -417,13 +426,15 @@ function finishShot(lane, power, res, special) {
     fx.shake(0.3);
     slowmo(SP.slowmo, SP.slowmoTime);
     showMsg('ひっさつショット！', 'special');
+  } else if (open !== null) {
+    showCombo(lane !== open ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
   }
 }
 
 function tryPlayerHit(dt) {
-  if (G.prov && G.clock - G.prov.at >= 0.35) {
+  if (G.prov && G.clock - G.prov.at >= REAIM) {
     // 向きが決まらないまま時間がたった → まん中に打ったことにする
-    finishShot(0, 0.45, G.prov.res, false);
+    finishShot(0, 0.45, G.prov.res, false, G.prov.open);
     G.prov = null;
   }
   const p = me.pending;
@@ -433,9 +444,11 @@ function tryPlayerHit(dt) {
   if (hittable() && d < PL.reach) {
     me.pending = null;
     // タイミングは「押した（指がふれた）瞬間」と「ポン」のずれで判定する
-    let res, q;
+    const open = G.openLane;
+    let res, q, good = false;
     if (G.justAt !== null) {
       const off = p.pressAt - G.justAt;
+      good = Math.abs(off) <= SP.timing;
       res = Math.abs(off) <= SH.justWindow ? 'just' : off < 0 ? 'early' : 'late';
       q = clamp(1 - Math.max(0, Math.abs(off) - SH.justWindow) / 0.3, 0.2, 1);
     } else {
@@ -448,12 +461,12 @@ function tryPlayerHit(dt) {
     sfx.hit(p.power);
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまん中に打ち出し、決まったら打ち直す
-      shootTo(0, p.power, res, q, 0, false);
+      shootTo(0, p.power, res, q, 0, false, false, null);
       G.special = false;
-      G.prov = { res, q, at: G.clock };
+      G.prov = { res, q, at: G.clock, good, open };
     } else {
-      const special = shootTo(p.lane, p.power, res, q);
-      finishShot(p.lane, p.power, res, special);
+      const special = shootTo(p.lane, p.power, res, q, 0, true, good, open);
+      finishShot(p.lane, p.power, res, special, open);
     }
     onBallStruck();
   } else if (p.window <= 0) {
@@ -660,70 +673,55 @@ function updateSigns(dt) {
   let ringT = null;
   if (srvToss) ringT = G.tossAt + TOSS_APEX - G.clock;
   else if (coming && G.justAt !== null) ringT = G.justAt - G.clock;
-  const isJust = ringT !== null && Math.abs(ringT) <= (srvToss ? SV.apexWindow : SH.justWindow);
+  const win = srvToss ? SV.apexWindow : SH.justWindow;
+  const isJust = ringT !== null && Math.abs(ringT) <= win;
 
-  s.footOuter.visible = s.footJust.visible = rallyView;
-  s.footOuter.position.set(me.pos.x, 0.02, me.pos.z);
-  s.footJust.position.set(me.pos.x, 0.021, me.pos.z);
-  const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
-  const inReach = hittable() && d < PL.reach;
-  s.footOuter.material.color.set(inReach ? 0xffe14d : 0xffffff);
-  s.footOuter.material.opacity = inReach ? 0.9 : 0.3;
-  s.footJust.material.opacity = isJust ? 0.95 : 0.25;
-
-  // 縮む輪：「ポン」に向かってだんだん小さくなる。位置がずれていたら灰色で止まる
-  s.approach.visible = false;
-  if (ringT !== null && ringT > -0.1 && ringT < SG.showTime) {
-    s.approach.visible = true;
+  // 白い的の輪に、黄色い輪が縮んで重なる。ポンの瞬間は両方とも金色に光る
+  s.target.visible = rallyView || srvToss;
+  s.target.position.set(me.pos.x, 0.021, me.pos.z);
+  s.target.material.color.set(isJust ? 0xffb300 : 0xffffff);
+  s.target.material.opacity = isJust ? 1 : 0.55;
+  s.target.scale.setScalar(isJust ? 1.1 + 0.12 * pulse : 1);
+  s.approach.visible = ringT !== null && ringT > -win && ringT < SG.showTime;
+  if (s.approach.visible) {
+    s.approach.position.set(me.pos.x, 0.023, me.pos.z);
     s.approach.scale.setScalar(PL.sweetSpot + Math.max(0, ringT) * SG.ringSpeed);
-    s.approach.material.color.set(isJust ? 0x3dff8a : 0xffffff);
-    s.approach.material.opacity = 0.95;
+    s.approach.material.color.set(isJust ? 0xffb300 : 0xffe14d);
     beepFor(ringT);
-  } else if (coming && ringT === null && !G.serveFlight && rallyView) {
-    s.approach.visible = true;
-    s.approach.scale.setScalar(PL.sweetSpot + SG.showTime * SG.ringSpeed * 0.6);
-    s.approach.material.color.set(0x8a94a6);
-    s.approach.material.opacity = 0.5;
   }
-  s.approach.position.set(me.pos.x, 0.023, me.pos.z);
+  // ジャストで打てたら、金色の輪がパッと広がる
+  if (G.burstT < 0.5) {
+    G.burstT += dt;
+    s.burst.visible = true;
+    s.burst.position.set(me.pos.x, 0.025, me.pos.z);
+    s.burst.scale.setScalar(PL.sweetSpot + G.burstT * 7);
+    s.burst.material.opacity = Math.max(0, 1 - G.burstT * 2);
+  } else s.burst.visible = false;
 
-  // ここに立つ（足あと）：今の位置では「ポン」が来ないとき
-  const sp = coming && me.plan && !G.serveFlight && ringT === null ? standSpot(me.plan) : null;
-  s.stand.visible = !!sp && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > 0.3;
-  $('standLabel').style.display = s.stand.visible ? 'block' : 'none';
-  s.standArrow.visible = s.stand.visible;
-  if (s.stand.visible) {
-    s.standArrow.position.set(me.pos.x, 0, me.pos.z);
-    s.standArrow.scale.setScalar(1.4);
-    s.standArrow.rotation.y = Math.atan2(-(sp.x - me.pos.x), -(sp.z - me.pos.z));
-    s.stand.position.set(sp.x, 0, sp.z);
-    s.stand.scale.setScalar(1.3 + 0.25 * pulse);
-    // 札はキャラのすぐ横に、足あとの方向を指す矢印つきで出す（足あとが画面の外でもわかる）
-    const W = window.innerWidth, H = window.innerHeight;
-    tmpV.set(me.pos.x, 0.6, me.pos.z).project(camera);
-    const x0 = ((tmpV.x + 1) / 2) * W, y0 = ((1 - tmpV.y) / 2) * H;
-    tmpV.set(sp.x, 0, sp.z).project(camera);
-    const ang = Math.atan2(((1 - tmpV.y) / 2) * H - y0, ((tmpV.x + 1) / 2) * W - x0);
-    $('standLabel').style.left = `${clamp(x0 + Math.cos(ang) * 150, 100, W - 100)}px`;
-    $('standLabel').style.top = `${clamp(y0 + Math.sin(ang) * 90, 70, H - 110)}px`;
-    $('standArrowEl').style.transform = `rotate(${ang}rad)`;
-  }
-
-  // いま！
+  // いま！・ジャスト表示
   $('now').style.display = isJust ? 'block' : 'none';
   if (isJust) placeOver($('now'), me.pos.x, 2.5, me.pos.z);
   $('combo').style.display = comboTimer > 0 ? 'block' : 'none';
-  if (comboTimer > 0) placeOver($('combo'), me.pos.x, 3.0, me.pos.z);
+  if (comboTimer > 0) placeOver($('combo'), me.pos.x, 3.1, me.pos.z);
 
-  // レーン：がら空きは金色に光る。打ったレーンは白く光る
+  // チャンス：相手がいちばん遠いレーンが金色に光り、どこへ打てばいいか文字でも出す
   G.openLane = computeOpenLane();
+  if (G.openLane !== null) G.chanceSeen = true;
+  if (G.openLane !== G.chanceWas) {
+    if (G.openLane !== null) {
+      $('chance').textContent = `チャンス！ ${LANE_KEYS[G.openLane + 1]} に ポンで うて！`;
+      $('chance').className = 'show';
+      sfx.chance();
+    } else $('chance').className = '';
+    G.chanceWas = G.openLane;
+  }
   for (const L of s.lanes) {
     L.flash = Math.max(0, L.flash - dt * 2.5);
     const open = G.openLane === L.l;
     L.m.material.color.set(open ? 0xffb300 : 0xffffff);
     L.m.material.opacity = open ? 0.45 + 0.25 * pulse : 0.07 + L.flash * 0.35;
     L.lab.material.color.set(open ? 0xffd23f : 0xffffff);
-    L.lab.scale.setScalar(open ? 1.5 + 0.2 * pulse : 1.3);
+    L.lab.scale.setScalar(open ? 1.6 + 0.3 * pulse : 1.3);
   }
   s.boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
 }

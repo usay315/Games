@@ -1,4 +1,4 @@
-// 目印づくり：足元の輪、縮む輪、ここに立つマーク、3つのレーン、サービスボックス
+// 目印づくり：白い的の輪、縮んでくる黄色い輪、ジャストの金色の広がる輪、3つのレーン、サービスボックス
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
@@ -31,37 +31,10 @@ function labelTexture(text) {
 }
 
 export function createSigns(scene, labels) {
-  const footOuter = flat(scene, new THREE.RingGeometry(PL.reach - 0.06, PL.reach, 48), 0xffffff, 0.3);
-  const footJust = flat(scene, new THREE.RingGeometry(PL.sweetSpot - PL.justTol, PL.sweetSpot + PL.justTol, 48), 0x3dff8a, 0.25, 0.021);
-  const approach = flat(scene, new THREE.RingGeometry(0.92, 1.0, 64), 0xffffff, 0.9, 0.023); // scale＝半径
-
-  // ここに立つ（足あとマーク）
-  const stand = new THREE.Group();
-  const footMat = new THREE.MeshBasicMaterial({ color: 0x4dabff, transparent: true, opacity: 0.85, depthWrite: false });
-  for (const x of [-0.13, 0.13]) {
-    const f = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), footMat);
-    f.scale.set(1, 1.7, 1);
-    f.rotation.x = -Math.PI / 2;
-    f.position.set(x, 0.025, x > 0 ? -0.05 : 0.05);
-    stand.add(f);
-  }
-  const standRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 32), footMat);
-  standRing.rotation.x = -Math.PI / 2;
-  standRing.position.y = 0.025;
-  stand.add(standRing);
-  stand.visible = false;
-  scene.add(stand);
-
-  // 足元の矢印（足あとの方向を指す）。グループを回して向きを変える
-  const arrowShape = new THREE.Shape();
-  [[0, 0.5], [0.3, 0.1], [0.12, 0.1], [0.12, -0.35], [-0.12, -0.35], [-0.12, 0.1], [-0.3, 0.1]].forEach(([x, y], i) => (i ? arrowShape.lineTo(x, y) : arrowShape.moveTo(x, y)));
-  const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), footMat);
-  arrowMesh.rotation.x = -Math.PI / 2;
-  arrowMesh.position.set(0, 0.03, -1.3);
-  const standArrow = new THREE.Group();
-  standArrow.add(arrowMesh);
-  standArrow.visible = false;
-  scene.add(standArrow);
+  const r = PL.sweetSpot;
+  const target = flat(scene, new THREE.RingGeometry(r - 0.07, r + 0.07, 64), 0xffffff, 0.55, 0.021);   // 的（ここに重なったらポン）
+  const approach = flat(scene, new THREE.RingGeometry(0.9, 1.0, 64), 0xffe14d, 0.95, 0.023);           // 縮んでくる輪（scale＝半径）
+  const burst = flat(scene, new THREE.RingGeometry(0.85, 1.0, 64), 0xffc21a, 0.9, 0.025);              // ジャストで広がる輪
 
   const boxHi = flat(scene, new THREE.PlaneGeometry(HALF_W, CONFIG.court.serviceLine), 0xffef5a, 0.22, 0.012);
 
@@ -76,5 +49,5 @@ export function createSigns(scene, labels) {
     return { l, m, lab, flash: 0 };
   });
 
-  return { footOuter, footJust, approach, stand, standArrow, boxHi, lanes };
+  return { target, approach, burst, boxHi, lanes };
 }

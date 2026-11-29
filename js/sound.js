@@ -28,6 +28,7 @@ export const sfx = {
   win: () => { tone(660, 0.15, 'triangle', 0.25); setTimeout(() => tone(990, 0.25, 'triangle', 0.25), 110); },
   lose: () => { tone(330, 0.2, 'triangle', 0.2); setTimeout(() => tone(247, 0.3, 'triangle', 0.2), 150); },
   perfect: () => tone(1320, 0.12, 'sine', 0.15),
+  chance: () => { tone(988, 0.1, 'triangle', 0.2); setTimeout(() => tone(1319, 0.16, 'triangle', 0.22), 90); },
   tick: () => tone(880, 0.05, 'sine', 0.2),
   pon: () => { tone(1320, 0.14, 'sine', 0.28); tone(660, 0.14, 'triangle', 0.12); },
   special: () => { tone(300, 0.5, 'sawtooth', 0.12, 1200); tone(1500, 0.4, 'triangle', 0.2, -600); },

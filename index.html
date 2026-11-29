@@ -46,17 +46,28 @@
   #msg.good { color: var(--good); } #msg.bad { color: var(--bad); } #msg.info { color: #fff; }
   #tip.just { color: var(--just); } #tip.miss { color: #fff; }
   #msg.special { color: #ffb020; font-size: clamp(36px, 8vw, 72px); }
-  #combo { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 22px;
-    color: var(--just); -webkit-text-stroke: 1px #0b3d24; text-shadow: 0 2px 0 #0b3d24; white-space: nowrap; }
-  #standLabel { position: fixed; display: none; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
-    background: #4dabff; color: #fff; font-weight: 900; font-size: 16px; padding: 4px 10px; border-radius: 999px; box-shadow: 0 3px 0 #1c6fc4; }
+  #combo { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 30px;
+    white-space: nowrap; -webkit-text-stroke: 1px var(--ink); text-shadow: 0 3px 0 var(--ink); }
+  /* ふち取りを文字の下に描く（日本語フォントで文字が黒くつぶれるのを防ぐ） */
+  #msg, #tip, #now, #combo { paint-order: stroke fill; -webkit-text-stroke-width: 4px; }
+  #combo.just { color: #ffd23f; } #combo.miss { color: #fff; font-size: 20px; }
+  #trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+  #laneTag { position: fixed; transform: translate(-50%, -150%); pointer-events: none; opacity: 0; white-space: nowrap;
+    background: rgba(29,42,58,.85); color: #ffd23f; font-weight: 900; font-size: 20px; padding: 4px 12px; border-radius: 999px; }
+  #laneTag.show { animation: tagpop .9s ease-out forwards; }
+  @keyframes tagpop { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  #chance { position: fixed; top: max(56px, calc(env(safe-area-inset-top) + 46px)); left: 50%; transform: translateX(-50%); display: none; pointer-events: none; white-space: nowrap;
+    background: linear-gradient(#ffe066, #ffb300); color: var(--ink); font-weight: 900; font-size: clamp(18px, 3.6vw, 30px);
+    padding: 6px 18px; border-radius: 999px; box-shadow: 0 4px 0 #b37400; }
+  #chance.show { display: block; animation: chance .4s infinite alternate; }
+  @keyframes chance { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
   #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
   #flash.show { animation: flash .35s ease-out; }
   @keyframes flash { from { opacity: .7; } to { opacity: 0; } }
   @keyframes pop { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.5); } 15% { opacity: 1; transform: translate(-50%,-50%) scale(1.15); }
     25% { transform: translate(-50%,-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-60%) scale(1); } }
-  #now { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 36px;
-    color: var(--just); -webkit-text-stroke: 1px #0b3d24; text-shadow: 0 3px 0 #0b3d24, 0 0 12px rgba(61,255,138,.8); animation: blink .25s infinite alternate; }
+  #now { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-weight: 900; font-size: 38px;
+    color: #ffd23f; -webkit-text-stroke: 1px #5a3b00; text-shadow: 0 3px 0 #5a3b00, 0 0 14px rgba(255,194,26,.9); animation: blink .25s infinite alternate; }
   @keyframes blink { from { transform: translate(-50%, -100%) scale(1); } to { transform: translate(-50%, -100%) scale(1.15); } }
 
   /* 操作ガイド（下） */
@@ -104,7 +115,9 @@
 <div id="tip"></div>
 <div id="now">いま！</div>
 <div id="combo"></div>
-<div id="standLabel"><span id="standArrowEl" style="display:inline-block">➜</span> ここに たって！</div>
+<canvas id="trail"></canvas>
+<div id="laneTag"></div>
+<div id="chance"></div>
 <div id="flash"></div>
 <div id="guide"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
@@ -124,9 +137,8 @@
       <li><b>サーブ</b>：スペースで トス →「ポン」で J・K・L</li>
     </ul>
     <ul>
-      <li>わが ちぢんで <b style="color:#1fbf63">みどりの わ</b>に かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
-      <li><b style="color:#1c6fc4">あおい あしあと</b>が でたら、そこに たつと ジャストが ねらえるよ</li>
-      <li>あいてを ゆさぶると レーンが <b style="color:#e0a000">きんいろ</b>に ひかる。そこへ ジャストで <b>ひっさつショット！</b></li>
+      <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
+      <li>あいてを ひだり・みぎに ふると「<b>チャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
     </ul>
     <div class="formats">
       <button class="big" data-format="game1">1ゲーム</button>
