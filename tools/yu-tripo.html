@@ -31,7 +31,7 @@ import { createAvatar, STYLES, CHARACTERS } from '../js/avatar.js';
 import { loadRiggedModel } from '../js/model-loader.js';
 
 const view = new URLSearchParams(location.search).get('view') || 'front';
-document.getElementById('btns').innerHTML = [['front', '正面'], ['side', 'ななめ'], ['close', 'アップ'], ['loop', 'くり返し']].map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
+document.getElementById('btns').innerHTML = [['front', '正面'], ['side', 'ななめ'], ['close', 'アップ'], ['loop', 'くり返し'], ['hd', 'くっきり比べ（顔）'], ['hdbody', 'くっきり比べ（全身）']].map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -47,10 +47,11 @@ const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect 
 addEventListener('resize', resize); resize();
 
 const model = await loadRiggedModel('../models/tripo_yu_rig.glb');
-const ACTS = [['構え', null], ['走る', 'run'], ['フォア', 'fore'], ['サーブ', 'serve'], ['ダイブ', 'dive'], ['決めポーズ', 'pose']];
+const HD = view.startsWith('hd') ? await loadRiggedModel('../models/tripo_yu_hd.glb') : null;
+const ACTS = HD ? [['いまのユウ', null], ['くっきり版', null]] : [['構え', null], ['走る', 'run'], ['フォア', 'fore'], ['サーブ', 'serve'], ['ダイブ', 'dive'], ['決めポーズ', 'pose']];
 const avs = ACTS.map(([, a], i) => {
-  const av = createAvatar({ ...CHARACTERS.yu, model }, STYLES.pop);
-  av.root.position.set(-(i - 2.5) * 1.5, 0, -6);
+  const av = createAvatar({ ...CHARACTERS.yu, model: HD && i === 1 ? HD : model }, STYLES.pop);
+  av.root.position.set(HD ? -(i - 0.5) * (view === 'hd' ? 0.36 : 1.2) : -(i - 2.5) * 1.5, 0, -6);
   scene.add(av.root);
   return av;
 });
@@ -67,9 +68,12 @@ if (new URLSearchParams(location.search).get('debug')) { // 骨のまとまり�
 }
 document.getElementById('cards').innerHTML = ACTS.map(([l]) => `<div class="card">${l}</div>`).join('');
 if (view === 'side') { camera.position.set(-7.5, 2.2, -11.5); camera.lookAt(0, 1.0, -6); }
+else if (view === 'hd') { camera.position.set(0.0, 1.56, -7.0); camera.lookAt(0, 1.52, -6); camera.fov = 30; }  // 2人の顔のアップ
+else if (view === 'hdbody') { camera.position.set(0.2, 1.2, -10.2); camera.lookAt(0, 0.95, -6); }
 else if (view === 'close') { camera.position.set(-3.75, 1.3, -9.6); camera.lookAt(-3.75, 1.05, -6); }  // 決めポーズのアップ
 else { camera.position.set(0.3, 1.3, -14.5); camera.lookAt(0, 1.0, -6); }
-camera.fov = 34; resize();
+if (view !== 'hd') camera.fov = 34;
+resize();
 
 // それぞれの動きが、同じ瞬間（SNAP 秒）に見せたい姿勢になるように始める
 const SNAP = 1.6;
@@ -81,7 +85,7 @@ const schedule = (base) => {
   at(base + SNAP - 0.4, () => avs[4].act('dive', { side: 1 }));
   at(base + SNAP - 0.8, () => avs[5].act('pose'));
 };
-schedule(0);
+if (!HD) schedule(0);
 if (view === 'loop') for (let k = 1; k < 30; k++) schedule(k * 2.6);
 const zero = new THREE.Vector3(), runV = new THREE.Vector3(0, 0, -5);
 const lookAt = camera.position.clone();
@@ -93,10 +97,11 @@ renderer.setAnimationLoop(() => {
     for (const p of plan) if (!p.done && t >= p[0]) { p.done = true; p[1](); }
     avs.forEach((a, i) => {
       const pos = a.root.position.clone();
-      a.update(dt, { vel: i === 1 ? runV : zero, ball: lookAt, rally: i > 0, time: t });
+      a.update(dt, { vel: !HD && i === 1 ? runV : zero, ball: lookAt, rally: !HD && i > 0, time: t });
       a.root.position.copy(pos);
     });
   } else window.__ready = true;
+  if (HD && new URLSearchParams(location.search).get('blink')) avs.forEach((a) => a.forceBlink(true));
   renderer.render(scene, camera);
 });
 </script>

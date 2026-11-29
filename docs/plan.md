@@ -144,3 +144,15 @@
 - 細かいコース：スワイプの角度 → aim（-1〜1）。swipe.deadAngle（4度まではまん中）〜 maxAngle（50度でいちばん端）。lane（3つ）は aim を3つに分けたもの（チャンス・必殺・CPUの読みはこれを使う）。ねらう位置 tx = aim × LANE_X × laneAim。サーブもボックスの中で細かく
 - 表示：矢印を角度どおりにかたむけ「まんなか／ちょいみぎ／みぎ／みぎギリギリ」
 
+
+## ユウの顔くっきり化（2026-11-29）
+- 調べたこと：Tripo の絵は顔にも体と同じ細かさしか使っていない（元の 4096px で 1cm あたり約21px、ゲームの 2048px では約10px＝目1つ約32px）
+- やったこと（tools/tripo/）
+  1. rebake_hd.py（Blender）：顔（正面から見える面だけ）を別の「顔の絵」（1024px・正面から写した展開）に。色は元の 4096px の絵から写す（光線で拾わない＝前髪などの色がまざらない）。体は Tripo の展開のまま、元の約500万三角形から凹凸の絵（ノーマルマップ 2048px）を焼く
+  2. find_eyes.py：顔の絵から目の場所をさがす（白目）→ rig_tripo.py の4つめの引数で extras.rig.face に入れる
+  3. rig_tripo.py：絵ごとに分かれた部分（体・顔）をまとめて計算。顔の法線をなめらかに（軽くしたメッシュの小さなしわが、ほっぺの線のような影になるのを防ぐ）。顔には凹凸の絵を使わない
+  4. gltf-transform prune → webp（品質90）→ models/tripo_yu_hd.glb（約4MB）
+- ゲーム：ユウは tripo_yu_hd.glb。まばたき＝顔の絵を「目をとじた絵」（avatar.js の closedEyes がキャンバスで作る）に一瞬入れかえる
+- 見比べ：tools/yu-tripo.html?view=hd（顔）・hdbody（全身）・&blink=1（目をとじた状態で止める）
+- 限界：顔の細かさは Tripo の元の絵（4096px）まで。それ以上は元をよくする（Tripo の設定・3方向の絵）か、目などを描きなおす。表情は、表情シートの絵を顔の絵として入れかえる方式で出せる見こみ
+- 作り直しの手順：split_long_edges.py → rebake_hd.py → find_eyes.py → rig_tripo.py → prune → webp

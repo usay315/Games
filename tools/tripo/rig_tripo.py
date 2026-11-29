@@ -11,6 +11,7 @@ import glb
 
 SRC, DST = sys.argv[1], sys.argv[2]
 HEIGHT = float(sys.argv[3]) if len(sys.argv) > 3 else 1.9
+FACE_JSON = sys.argv[4] if len(sys.argv) > 4 else None   # 顔の絵の目の場所（find_eyes.py で作る）
 
 # avatar.js の DEF と同じ順番・親子
 DEF = [('hips', None), ('spine', 'hips'), ('chest', 'spine'), ('neck', 'chest'), ('head', 'neck'),
@@ -21,10 +22,15 @@ PARENT = dict(DEF)
 LIMB = {'rUA': 'rLA', 'rLA': 'rH', 'lUA': 'lLA', 'lLA': 'lH', 'rUL': 'rLL', 'rLL': 'rF', 'lUL': 'lLL', 'lLL': 'lF'}
 
 J, B = glb.read(SRC)
-prim = J['meshes'][0]['primitives'][0]
-P = glb.acc(J, B, prim['attributes']['POSITION']).astype(np.float64)
-N = glb.acc(J, B, prim['attributes']['NORMAL']).astype(np.float64)
-IDX = glb.acc(J, B, prim['indices']).astype(np.int64).reshape(-1, 3)
+# 絵ごとに分かれた部分（例：体と顔）をまとめて1つとして計算し、最後に分けて書きもどす
+PRIMS = J['meshes'][0]['primitives']
+Ps, Ns, Is, TPs, OFF = [], [], [], [], [0]
+for k, pr in enumerate(PRIMS):
+    Ps.append(glb.acc(J, B, pr['attributes']['POSITION']).astype(np.float64))
+    Ns.append(glb.acc(J, B, pr['attributes']['NORMAL']).astype(np.float64))
+    ik = glb.acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) + OFF[-1]
+    Is.append(ik); TPs.append(np.full(len(ik), k)); OFF.append(OFF[-1] + len(Ps[-1]))
+P, N, IDX, TP = np.concatenate(Ps), np.concatenate(Ns), np.concatenate(Is), np.concatenate(TPs)
 s = HEIGHT / (P[:, 1].max() - P[:, 1].min())
 P = (P - [0, P[:, 1].min(), 0]) * s
 P[:, 0] *= -1; P[:, 2] *= -1; N[:, 0] *= -1; N[:, 2] *= -1     # 180度まわして正面を -z に
@@ -64,6 +70,22 @@ NU = UID.max() + 1
 NN = np.zeros((NU, 3)); np.add.at(NN, UID, N)
 NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9
 PU = np.zeros((NU, 3)); PU[UID] = P
+# 顔の面の向き（法線）をなめらかにする：軽くしたメッシュの小さなしわに光が当たって、ほっぺなどに
+# 線のような影が出るのを防ぐ（アニメ調のキャラでよく使うやり方）
+FW = lambda lo, hi, x: np.clip((x - lo) / (hi - lo), 0, 1)
+fz = FW(1.40, 1.46, PU[:, 1] / (HEIGHT / 1.9)) * (1 - FW(1.74, 1.80, PU[:, 1] / (HEIGHT / 1.9)))
+fwgt = fz * (1 - FW(0.09, 0.12, np.abs(PU[:, 0]) / (HEIGHT / 1.9))) * FW(0.2, 0.5, -NN[:, 2])   # 前を向いた面（正面は -z）
+eu = UID[np.concatenate([IDX[:, [0, 1]], IDX[:, [1, 2]], IDX[:, [2, 0]]])]
+eu = np.unique(np.sort(eu, 1), axis=0); eu = eu[eu[:, 0] != eu[:, 1]]
+NS = NN.copy()
+for _ in range(25):
+    acc = np.zeros_like(NS); np.add.at(acc, eu[:, 0], NS[eu[:, 1]]); np.add.at(acc, eu[:, 1], NS[eu[:, 0]])
+    NS = 0.5 * NS + 0.5 * acc / (np.linalg.norm(acc, axis=1, keepdims=True) + 1e-9)
+    NS /= np.linalg.norm(NS, axis=1, keepdims=True) + 1e-9
+NF = NN * (1 - fwgt[:, None]) + NS * fwgt[:, None]
+NF /= np.linalg.norm(NF, axis=1, keepdims=True) + 1e-9
+N = NF[UID]
+print('face-smoothed points', int((fwgt > 0.5).sum()))
 RAD = {'hips': 0.08, 'spine': 0.1, 'chest': 0.1, 'neck': 0.03, 'head': 0.1}
 def segdist(n, a, b):
     ab = b - a; t = np.clip(((PU - a) @ ab) / (ab @ ab), 0, 1)
@@ -111,7 +133,7 @@ def cut_mask(Gm, tu, thr):
     return (diff > thr) & ~prot
 tu = UID[IDX]
 cut = cut_mask(gm(W), tu, 1.2)
-IDX = IDX[~cut]; tu = tu[~cut]
+IDX = IDX[~cut]; tu = tu[~cut]; TP = TP[~cut]
 # メッシュの上でなめらかに（となりの頂点と平均）
 e = np.concatenate([tu[:, [0, 1]], tu[:, [1, 2]], tu[:, [2, 0]]])
 e = np.unique(np.sort(e, 1), axis=0); e = e[e[:, 0] != e[:, 1]]
@@ -122,7 +144,7 @@ for _ in range(6):
     avg = np.where(deg[:, None] >= 1, acc / deg[:, None], W)   # となりがない点はそのまま
     W = 0.5 * W + 0.5 * avg
 cut2 = cut_mask(gm(W), tu, 0.9)   # なめらかにしたあとも、まだまたがっている面
-IDX = IDX[~cut2]; tu = tu[~cut2]
+IDX = IDX[~cut2]; tu = tu[~cut2]; TP = TP[~cut2]
 print('cut triangles', int(cut.sum()), '+', int(cut2.sum()))
 W = W[UID]   # 継ぎ目の頂点は同じ重み
 top = np.argsort(-W, 1)[:, :4]
@@ -161,12 +183,18 @@ for n in NAMES:   # Aポーズにするための回転（親の向きを打ち�
         world_q[n] = pq
 
 # ---------- 書き出し ----------
-prim['indices'] = glb.add(J, B, IDX.astype(np.uint32).reshape(-1), 'INDEX', 34963)
-prim['attributes']['POSITION'] = glb.add(J, B, P.astype(np.float32), 'POSITION', 34962)
-prim['attributes']['NORMAL'] = glb.add(J, B, N.astype(np.float32), 'NORMAL', 34962)
-prim['attributes']['_SKIN_IDX'] = glb.add(J, B, top.astype(np.uint16), '_SKIN_IDX', 34962)
-prim['attributes']['_SKIN_W'] = glb.add(J, B, TW.astype(np.float32), '_SKIN_W', 34962)
-J['meshes'][0]['extras'] = {'rig': {'names': NAMES, 'rest': rest, 'bind': bind, 'joints': {n: JW[n].tolist() for n in NAMES}, 'height': HEIGHT}}
+for k, prim in enumerate(PRIMS):
+    r = slice(OFF[k], OFF[k + 1])
+    prim['indices'] = glb.add(J, B, (IDX[TP == k] - OFF[k]).astype(np.uint32).reshape(-1), 'INDEX', 34963)
+    prim['attributes']['POSITION'] = glb.add(J, B, P[r].astype(np.float32), 'POSITION', 34962)
+    prim['attributes']['NORMAL'] = glb.add(J, B, N[r].astype(np.float32), 'NORMAL', 34962)
+    prim['attributes']['_SKIN_IDX'] = glb.add(J, B, top[r].astype(np.uint16), '_SKIN_IDX', 34962)
+    prim['attributes']['_SKIN_W'] = glb.add(J, B, TW[r].astype(np.float32), '_SKIN_W', 34962)
+    prim['attributes'].pop('TANGENT', None)
+for m in J.get('materials', []):   # 顔は凹凸の絵を使わない（なめらかな陰影にする）
+    if m.get('name') == 'yu_face': m.pop('normalTexture', None)
+J['meshes'][0]['extras'] = {'rig': {'names': NAMES, 'rest': rest, 'bind': bind, 'joints': {n: JW[n].tolist() for n in NAMES}, 'height': HEIGHT,
+                                    **({'face': json.load(open(FACE_JSON))} if FACE_JSON else {})}}
 J['nodes'][0].pop('matrix', None); J['nodes'][0].pop('rotation', None); J['nodes'][0].pop('scale', None); J['nodes'][0].pop('translation', None)
 J.pop('extensionsUsed', None) if not J.get('extensionsUsed') else None
 glb.write(DST, J, B)

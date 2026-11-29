@@ -317,6 +317,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const bones = {}, rest = {};
   const ankleH = 0.06 * T;
   const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
+  let faceBlink = null, blinkForce = null; // 骨つきモデルのまばたき（顔の絵を「目をとじた絵」に入れかえる）
   for (const [n, parent, x, y, z] of DEF) {
     const b = new THREE.Bone();
     b.name = n;
@@ -641,16 +642,55 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 骨の情報つきの1かたまりのモデル：モデルの「Aポーズ」に骨を合わせて固定し、そこから動かす。
   // （ゲームの休みの姿勢は「腕・脚がまっすぐ下」なので、Aポーズとの差を固定のときに覚えさせる）
   function addRigged(m) {
-    const mesh = new THREE.SkinnedMesh(m.geometry, new THREE.MeshLambertMaterial({ map: m.map }));
-    mesh.castShadow = true;
-    mesh.frustumCulled = false;
-    root.add(mesh);
+    const meshes = m.parts.map((pt) => {
+      const mesh = new THREE.SkinnedMesh(pt.geometry, new THREE.MeshLambertMaterial({ map: pt.map, normalMap: pt.normalMap || null }));
+      mesh.name = pt.name;
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      root.add(mesh);
+      return mesh;
+    });
     for (const [n, q] of Object.entries(m.rig.bind)) bones[n].quaternion.set(...q);
     root.updateMatrixWorld(true);
-    mesh.bind(skeleton);
+    for (const mesh of meshes) mesh.bind(skeleton);
     for (const n of NAMES) bones[n].quaternion.identity();
     root.updateMatrixWorld(true);
+    const fm = meshes.find((x) => x.name === 'yu_face');
+    if (fm && m.rig.face && fm.material.map) faceBlink = { mesh: fm, open: fm.material.map, closed: closedEyes(fm.material.map, m.rig.face.eyes) };
     // 輪郭線はつけない（絵の細かいしわまで黒くなぞってしまい、ごちゃごちゃして見えるため）
+  }
+
+  // 顔の絵から「目をとじた絵」を作る：目のまわりを肌の色でおおい、とじた目の線を引く
+  // eyes：[[u, v, rx, ry], ...]（絵の左上が 0,0。find_eyes.py で調べたもの）
+  function closedEyes(tex, eyes) {
+    if (tex.userData.closed) return tex.userData.closed; // 同じモデルの2人目は作りおきを使う
+    const img = tex.image, W = img.width, H = img.height;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    for (const [u, v, rx, ry] of eyes) {
+      // まつげの線・目のりんかくまでおおうよう、白目より広く（上下はまゆにかからない程度）
+      const cx = u * W, cy = (v - ry * 0.1) * H, ex = rx * W * 1.32, ey = ry * H * 1.5;
+      // 肌の色：おおう所のすぐ下（ほっぺの上）の平均
+      const d = g.getImageData(Math.round(cx - ex * 0.3), Math.round(cy + ey * 1.1), Math.max(1, Math.round(ex * 0.6)), Math.max(1, Math.round(ey * 0.25))).data;
+      let r = 0, gg = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4, skin = `${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)}`;
+      g.save();
+      g.translate(cx, cy); g.scale(ex, ey);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, `rgba(${skin},1)`); gr.addColorStop(0.9, `rgba(${skin},1)`); gr.addColorStop(1, `rgba(${skin},0)`);
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // とじた目：下にふくらむまつげの線
+      g.strokeStyle = '#2a1a14'; g.lineCap = 'round'; g.lineWidth = Math.max(2, ry * H * 0.18);
+      g.beginPath(); g.moveTo(cx - ex * 0.7, cy + ey * 0.1); g.quadraticCurveTo(cx, cy + ey * 0.48, cx + ex * 0.7, cy + ey * 0.1); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    tex.userData.closed = t;
+    return t;
   }
 
   // ---------- 動き ----------
@@ -737,6 +777,8 @@ export function createAvatar(p, S = STYLES.sporty) {
     },
     // 当たった瞬間：テイクバックから振りぬきへ
     hit() { if (act && act.def.pre && !act.hitAt) act.hitAt = act.t || 1e-6; },
+    // 動作確認用：まばたきを固定（true＝目をとじる、false＝開く、null＝ふつう）
+    forceBlink(on) { blinkForce = on; },
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
     // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
     jump(h = 0.5) { jumpT = 0; jumpH = h; },
@@ -788,7 +830,8 @@ export function createAvatar(p, S = STYLES.sporty) {
       blinkT -= dt;
       if (blinkT <= 0) { blinkOn = 0.12; blinkT = 2 + Math.random() * 3; }
       blinkOn -= dt;
-      face.blink = blinkOn > 0;
+      face.blink = blinkForce ?? blinkOn > 0;
+      if (faceBlink) faceBlink.mesh.material.map = face.blink ? faceBlink.closed : faceBlink.open;
       face.gx = Math.round(clamp(-tmp.x / 4, -1, 1) * 4) / 4;
       face.gy = Math.round(clamp(-tmp.y / 3, -1, 1) * 4) / 4;
       const key = `${face.expr}|${face.blink}|${face.gx}|${face.gy}`;

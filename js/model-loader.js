@@ -16,12 +16,18 @@ export async function loadModelParts(url) {
 
 // 骨の情報（extras.rig）と重み（_SKIN_IDX / _SKIN_W）を持つ1かたまりのモデル
 // （Tripo などで作り、tools/tripo/rig_tripo.py で骨をつけたもの）
+// 絵ごとに分かれた部分（体・顔など）は parts に入る。name は絵（マテリアル）の名前
 export async function loadRiggedModel(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
-  let mesh = null;
-  gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-  const g = mesh.geometry;
-  g.setAttribute('skinIndex', g.getAttribute('_skin_idx')); g.deleteAttribute('_skin_idx');
-  g.setAttribute('skinWeight', g.getAttribute('_skin_w')); g.deleteAttribute('_skin_w');
-  return { rig: mesh.userData.rig, geometry: g, map: mesh.material.map };
+  const parts = [];
+  let rig = null;
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry;
+    g.setAttribute('skinIndex', g.getAttribute('_skin_idx')); g.deleteAttribute('_skin_idx');
+    g.setAttribute('skinWeight', g.getAttribute('_skin_w')); g.deleteAttribute('_skin_w');
+    rig = rig || o.userData.rig;
+    parts.push({ name: o.material.name, geometry: g, map: o.material.map, normalMap: o.material.normalMap });
+  });
+  return { rig, parts };
 }
