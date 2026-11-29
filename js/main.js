@@ -1094,7 +1094,15 @@ function render(dt, gdt) {
     lookN.lerp(lookC, camBlend);
   }
   // リプレイは横から
-  if (G.phase === 'replay') { camN.set(9.5, 3.4, ball.p.z * 0.6 + 2.5); lookN.set(0, 1, ball.p.z * 0.6); }
+  if (G.phase === 'replay') {
+    // 観客席の上から。ふたりとボールがぜんぶ入るよう、はなれ具合に合わせて引く
+    const zs = [me.char.root.position.z, cpu.char.root.position.z, ball.p.z];
+    const z0 = Math.min(...zs) - 2.5, z1 = Math.max(...zs) + 2.5, cz = (z0 + z1) / 2;
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+    const dist = (z1 - z0) / 2 / Math.tan(half) + 2;
+    camN.set(dist * 0.82, dist * 0.5, cz);
+    lookN.set(0, 0.4, cz);
+  }
   camera.position.copy(camN);
   camera.lookAt(lookN);
   camera.position.x += shake.x;
