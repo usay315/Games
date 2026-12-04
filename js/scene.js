@@ -6,93 +6,218 @@ import { HALF_L, HALF_W, netHeight } from './ball.js';
 const C = CONFIG.court;
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
 
-export function createWorld(scene) {
-  scene.background = new THREE.Color(0x9fd8ff);
-  scene.fog = new THREE.Fog(0x9fd8ff, 45, 90);
+// 画像（Poly Haven の CC0：assets/tex/CREDITS.md）。ゲームでも tools のページでも同じ場所を指すように
+const TEX = (f) => new URL(`../assets/tex/${f}`, import.meta.url).href;
+const loader = new THREE.TextureLoader();
+function texture(f, { color = false } = {}) {
+  const t = loader.load(TEX(f));
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  if (color) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// 面の UV を「メートル÷tile」にする（同じ画像を、どの大きさの面にも同じ細かさでしきつめる）
+function uvMeters(geo, w, h, tile) {
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * h) / tile);
+  return geo;
+}
+// キャンバスに描いた画像
+function canvasTex(w, h, draw, { repeat = false, color = true } = {}) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  if (color) t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6fae5f, 1.1));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(-8, 20, 10);
+// 観客席などのコンクリート（色をつけて使う）
+let concrete = null;
+export function concreteMaterial(color) {
+  if (!concrete) {
+    concrete = { map: texture('concrete_wall_003_diff.jpg', { color: true }), nor: texture('concrete_wall_003_nor_gl.jpg') };
+    concrete.map.repeat.set(8, 1); concrete.nor.repeat.set(8, 1);
+  }
+  return new THREE.MeshStandardMaterial({ color, map: concrete.map, normalMap: concrete.nor, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.9 });
+}
+
+export function createWorld(scene) {
+  const DW = C.doublesWidth / 2, SL = C.serviceLine;
+  const AW = C.doublesWidth + 8, AL = C.length + 2 * (C.backRoom + 2); // コートのまわりの面（エプロン）
+
+  // ---------- 空：本物の空の写真をドームに ----------
+  scene.background = new THREE.Color(0xb4bcca);
+  scene.fog = new THREE.Fog(0xb4bcca, 70, 170);
+  const skyTex = texture('sky.jpg', { color: true });
+  skyTex.wrapS = THREE.RepeatWrapping; skyTex.wrapT = THREE.ClampToEdgeWrapping;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.rotation.y = 2.2; // 雲の多い向きを奥に
+  sky.renderOrder = -1;
+  scene.add(sky);
+
+  // ---------- 光：やわらかい空の光＋あたたかい太陽 ----------
+  scene.add(new THREE.HemisphereLight(0xd2e6fa, 0x5e8a50, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff2df, 1.75);
+  sun.position.set(-9, 22, 9);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 60 });
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 20, bottom: -20, near: 1, far: 70 });
   scene.add(sun);
 
-  // 地面と外側
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(0x7cc96b));
+  // ---------- 地面（芝生） ----------
+  const grass = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#6dbb5c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const l = 40 + Math.random() * 25, s = 38 + Math.random() * 20;
+      g.fillStyle = `hsl(${100 + Math.random() * 18}, ${s}%, ${l}%)`;
+      g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 2 + Math.random() * 3);
+    }
+  }, { repeat: true });
+  const ground = new THREE.Mesh(uvMeters(new THREE.PlaneGeometry(220, 220), 220, 220, 3), new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(C.doublesWidth + 8, C.length + 2 * (C.backRoom + 2)), mat(0x3fa36b));
-  apron.rotation.x = -Math.PI / 2;
-  apron.position.y = 0.002;
-  apron.receiveShadow = true;
+  // ---------- コートの面：塗装（アクリル）のこまかい凹凸・つやのむら ----------
+  const nor = texture('painted_concrete_nor_gl.jpg');
+  const rough = texture('painted_concrete_rough.jpg');
+  const mott = texture('painted_concrete_diff.jpg');   // 色のむら（光のかげりとして少しだけ）
+  const paint = (color, tile) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, roughnessMap: rough, normalMap: nor, normalScale: new THREE.Vector2(0.45, 0.45), aoMap: mott, aoMapIntensity: 0.55 });
+  const apron = new THREE.Mesh(uvMeters(new THREE.PlaneGeometry(AW, AL), AW, AL, 1.6), paint(0x3a9a68));
+  apron.rotation.x = -Math.PI / 2; apron.position.y = 0.002; apron.receiveShadow = true;
   scene.add(apron);
-
-  const surface = new THREE.Mesh(new THREE.PlaneGeometry(C.doublesWidth, C.length), mat(0x3b7fd9));
-  surface.rotation.x = -Math.PI / 2;
-  surface.position.y = 0.004;
-  surface.receiveShadow = true;
+  const surface = new THREE.Mesh(uvMeters(new THREE.PlaneGeometry(C.doublesWidth, C.length), C.doublesWidth, C.length, 1.6), paint(0x2f74c9));
+  surface.rotation.x = -Math.PI / 2; surface.position.y = 0.004; surface.receiveShadow = true;
   scene.add(surface);
 
-  // ライン
-  const lineMat = mat(0xffffff, { roughness: 0.5 });
-  const line = (x1, z1, x2, z2, w = 0.06) => {
+  // すり減り：選手がよく立つベースラインのまん中あたりと、サービスラインの前が少し白っぽい。ブレーキの黒い跡も少し
+  const wear = canvasTex(256, 512, (g, w, h) => {
+    const X = (x) => ((x + AW / 2) / AW) * w, Z = (z) => ((z + AL / 2) / AL) * h, S = w / AW;
+    const blot = (x, z, rx, rz, col, a) => {
+      const gr = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), rx * S);
+      gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.save(); g.translate(X(x), Z(z)); g.scale(1, rz / rx); g.translate(-X(x), -Z(z));
+      g.fillStyle = gr; g.beginPath(); g.arc(X(x), Z(z), rx * S, 0, Math.PI * 2); g.fill(); g.restore();
+    };
+    for (const s of [-1, 1]) {
+      blot(0, s * (HALF_L + 0.9), 2.6, 1.6, '235,245,255', 0.16);
+      blot(s * 0.8, s * (HALF_L + 0.6), 1.2, 0.8, '235,245,255', 0.1);
+      blot(0, s * (SL - 0.6), 1.6, 1.2, '235,245,255', 0.07);
+      for (let i = 0; i < 14; i++) { // シューズの黒い跡
+        g.strokeStyle = `rgba(20,24,40,${0.05 + Math.random() * 0.06})`; g.lineWidth = 1 + Math.random() * 1.5;
+        const x = (Math.random() - 0.5) * 6, z = s * (HALF_L + (Math.random() - 0.2) * 2.4);
+        g.beginPath(); g.moveTo(X(x), Z(z)); g.quadraticCurveTo(X(x + (Math.random() - 0.5) * 0.8), Z(z + 0.3), X(x + (Math.random() - 0.5) * 1.2), Z(z + (Math.random() - 0.5) * 0.8)); g.stroke();
+      }
+    }
+  });
+  const wearMesh = new THREE.Mesh(new THREE.PlaneGeometry(AW, AL), new THREE.MeshStandardMaterial({ map: wear, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 }));
+  wearMesh.rotation.x = -Math.PI / 2; wearMesh.position.y = 0.006; wearMesh.receiveShadow = true;
+  scene.add(wearMesh);
+
+  // ---------- ライン：白いペンキ（少し凹凸） ----------
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xf6f7f2, roughness: 0.62, normalMap: nor, normalScale: new THREE.Vector2(0.25, 0.25), polygonOffset: true, polygonOffsetFactor: -2 });
+  const line = (x1, z1, x2, z2, w = 0.05) => {
     const len = Math.hypot(x2 - x1, z2 - z1) + w;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 === x2 ? w : len, x1 === x2 ? len : w), lineMat);
+    const gw = x1 === x2 ? w : len, gh = x1 === x2 ? len : w;
+    const m = new THREE.Mesh(uvMeters(new THREE.PlaneGeometry(gw, gh), gw, gh, 1.6), lineMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set((x1 + x2) / 2, 0.008, (z1 + z2) / 2);
     m.receiveShadow = true;
     scene.add(m);
   };
-  const DW = C.doublesWidth / 2, SL = C.serviceLine;
   line(-DW, HALF_L, DW, HALF_L, 0.1);
   line(-DW, -HALF_L, DW, -HALF_L, 0.1);
   for (const x of [-DW, DW, -HALF_W, HALF_W]) line(x, -HALF_L, x, HALF_L);
   line(-HALF_W, SL, HALF_W, SL);
   line(-HALF_W, -SL, HALF_W, -SL);
   line(0, -SL, 0, SL);
-  line(0, HALF_L - 0.2, 0, HALF_L);
-  line(0, -HALF_L, 0, -HALF_L + 0.2);
+  line(0, HALF_L - 0.15, 0, HALF_L);
+  line(0, -HALF_L, 0, -HALF_L + 0.15);
 
-  // ネット
+  // ---------- ネット：網目・白帯・まん中のストラップ・ポスト ----------
   const NW = DW + 0.914;
   const shape = new THREE.Shape();
   shape.moveTo(-NW, 0);
-  for (let i = 0; i <= 20; i++) { const x = -NW + (2 * NW * i) / 20; shape.lineTo(x, netHeight(x)); }
+  for (let i = 0; i <= 40; i++) { const x = -NW + (2 * NW * i) / 40; shape.lineTo(x, netHeight(x) - 0.05); }
   shape.lineTo(NW, 0);
-  const net = new THREE.Mesh(new THREE.ShapeGeometry(shape),
-    new THREE.MeshStandardMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  const mesh = canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(25,28,34,1)'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(2, 0); g.lineTo(2, h); g.stroke();
+  }, { repeat: true });
+  mesh.repeat.set(1 / 0.07, 1 / 0.07); // 7cm の網目（ShapeGeometry の UV はメートル）
+  const net = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ map: mesh, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.9, depthWrite: false }));
   scene.add(net);
-  const tapePts = [];
-  for (let i = 0; i <= 20; i++) { const x = -NW + (2 * NW * i) / 20; tapePts.push(new THREE.Vector3(x, netHeight(x), 0)); }
-  const tape = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tapePts), 40, 0.035, 6), lineMat);
-  tape.castShadow = true;
-  scene.add(tape);
+  const white = new THREE.MeshStandardMaterial({ color: 0xf8f8f4, roughness: 0.55, side: THREE.DoubleSide });
+  // 白帯（6cm の帯を、ネットのたるみにそって）
+  const band = [], bandIdx = [];
+  for (let i = 0; i <= 40; i++) {
+    const x = -NW + (2 * NW * i) / 40, y = netHeight(x);
+    band.push(x, y + 0.012, 0, x, y - 0.052, 0);
+    if (i) bandIdx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+  }
+  const bandGeo = new THREE.BufferGeometry();
+  bandGeo.setAttribute('position', new THREE.Float32BufferAttribute(band, 3)); bandGeo.setIndex(bandIdx); bandGeo.computeVertexNormals();
+  for (const dz of [-0.012, 0.012]) { const b = new THREE.Mesh(bandGeo, white); b.position.z = dz; b.castShadow = true; scene.add(b); }
+  const cordTop = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => { const x = -NW + (2 * NW * i) / 20; return new THREE.Vector3(x, netHeight(x) + 0.012, 0); })), 40, 0.013, 6), white);
+  scene.add(cordTop);
+  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.05, C.netCenter), white); // まん中のストラップ
+  strap.position.set(0, C.netCenter / 2, 0);
+  scene.add(strap);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x1f3a2c, roughness: 0.45, metalness: 0.3 });
   for (const x of [-NW, NW]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, C.netPost + 0.05, 10), mat(0x2b3a4d));
-    post.position.set(x, (C.netPost + 0.05) / 2, 0);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, C.netPost + 0.06, 16), postMat);
+    post.position.set(x, (C.netPost + 0.06) / 2, 0);
     post.castShadow = true;
-    scene.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), postMat);
+    cap.position.set(x, C.netPost + 0.06, 0);
+    const winch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.07), postMat);
+    winch.position.set(x + Math.sign(x) * 0.06, 0.75, 0);
+    scene.add(post, cap, winch);
   }
 
-  // まわりのフェンスと木（雰囲気づくり）
-  const fenceMat = mat(0x6fb3e0);
-  for (const [w, d, x, z] of [[C.doublesWidth + 8, 0.2, 0, -(C.length / 2 + C.backRoom + 2)], [0.2, C.length + 2 * (C.backRoom + 2), -(C.doublesWidth / 2 + 4), 0], [0.2, C.length + 2 * (C.backRoom + 2), C.doublesWidth / 2 + 4, 0]]) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), fenceMat);
-    f.position.set(x, 0.4, z);
-    scene.add(f);
-  }
-  const trunk = mat(0x8a5a33), leaf = mat(0x3f9b4a);
-  for (let i = 0; i < 14; i++) {
+  // ---------- コートを囲む低い壁（オリジナルの看板） ----------
+  const boards = canvasTex(1024, 128, (g, w, h) => {
+    const items = [['テニスゲーム', '#ffd23f'], ['JUST!', '#ffffff'], ['ACE', '#7ee0ff'], ['ひっさつショット', '#ff9ab8'], ['NICE SHOT', '#ffffff']];
+    const pw = w / items.length;
+    items.forEach(([t, c], i) => {
+      g.fillStyle = i % 2 ? '#183153' : '#1d3a63'; g.fillRect(i * pw, 0, pw, h);
+      g.fillStyle = c; g.font = `900 ${t.length > 6 ? 30 : 46}px "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, i * pw + pw / 2, h / 2 + 2);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(i * pw, 0, 2, h);
+    });
+  }, { repeat: true });
+  const wallH = 1.0;
+  const wall = (w, x, z, ry) => {
+    const geo = uvMeters(new THREE.PlaneGeometry(w, wallH), w, 1, 10); // 看板1枚＝10m
+    geo.attributes.uv.array.forEach((v, i, arr) => { if (i % 2 === 1) arr[i] = arr[i] * 10; });
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7 }));
+    m.position.set(x, wallH / 2, z); m.rotation.y = ry;
+    m.receiveShadow = true;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, 0.12), new THREE.MeshStandardMaterial({ color: 0x14243a, roughness: 0.8 }));
+    back.position.set(x - Math.sin(ry) * 0.07, wallH / 2, z - Math.cos(ry) * 0.07); back.rotation.y = ry;
+    scene.add(m, back);
+  };
+  wall(AW, 0, -AL / 2, 0);
+  wall(AL, -AW / 2, 0, Math.PI / 2);
+  wall(AL, AW / 2, 0, -Math.PI / 2);
+
+  // ---------- 木（観客席の外） ----------
+  const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
+  const leaf = [0x3f8f45, 0x4b9e4c, 0x367f3c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+  for (let i = 0; i < 22; i++) {
     const side = i % 2 ? 1 : -1;
-    const x = side * (C.doublesWidth / 2 + 10 + (i % 3) * 2.4); // 観客席の外側
-    const z = -18 + i * 2.8;
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.4, 8), trunk);
-    t.position.set(x, 0.7, z);
-    const l = new THREE.Mesh(new THREE.SphereGeometry(1.4 + (i % 3) * 0.3, 14, 10), leaf);
-    l.position.set(x, 2.4, z);
+    const x = side * (DW + 10.5 + (i % 3) * 2.6 + Math.random());
+    const z = -26 + i * 2.6;
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.6, 8), trunk);
+    t.position.set(x, 0.8, z);
+    const s = 1.3 + (i % 4) * 0.3;
+    const l = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), leaf[i % 3]);
+    l.position.set(x, 2.4 + s * 0.5, z); l.scale.y = 1.15;
     l.castShadow = true;
     scene.add(t, l);
   }
@@ -110,7 +235,8 @@ export function createBall(scene) {
   g.stroke();
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat(0xffffff, { map: tex, roughness: 0.5, emissive: 0x223300 }));
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshPhysicalMaterial({
+    map: tex, roughness: 0.85, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xf4ffb0), emissive: 0x2a3a00 })); // フェルトの毛羽立ち
   mesh.castShadow = true;
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(r * 1.2, 16),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));

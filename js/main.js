@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207b'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207c'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 

@@ -1,6 +1,7 @@
 // まわり：観客席と観客（得点でもりあがる）、審判台と審判、ボールボーイ、スコアボード
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { concreteMaterial } from './scene.js';
 
 const C = CONFIG.court;
 const SHIRTS = [0xff7a3d, 0x7b5cff, 0x17a2a2, 0xe23b3b, 0xffd23f, 0x4dabff, 0xff4d9a, 0x3dbb6a, 0xffffff, 0x2f3e5c];
@@ -11,7 +12,7 @@ export function createStadium(scene) {
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const seats = [];
   const block = (x, z, w, d, h, color) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concreteMaterial(color)); // コンクリートの質感
     m.position.set(x, h / 2, z);
     m.receiveShadow = true;
     scene.add(m);
@@ -20,7 +21,7 @@ export function createStadium(scene) {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       const x = s * (DW + 5.2 + i * 1.1), h = 0.45 + i * 0.6;
-      block(x, 0, 1.1, 2 * (HL + 2), h, i % 2 ? 0x2f6f9f : 0x3a82b8);
+      block(x, 0, 1.1, 2 * (HL + 2), h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
       for (let z = -HL; z <= HL; z += 1.4) if (Math.random() < 0.85) seats.push(new THREE.Vector3(x, h, z + (i % 2) * 0.7));
     }
   }
@@ -28,7 +29,7 @@ export function createStadium(scene) {
   const zf = -(HL + C.backRoom + 2.6);
   for (let i = 0; i < 3; i++) {
     const z = zf - i * 1.1, h = 0.45 + i * 0.6;
-    block(0, z, 2 * (DW + 4), 1.1, h, i % 2 ? 0x2f6f9f : 0x3a82b8);
+    block(0, z, 2 * (DW + 4), 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
     for (let x = -(DW + 3); x <= DW + 3; x += 1.3) if (Math.random() < 0.85) seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z));
   }
   const cv = document.createElement('canvas');

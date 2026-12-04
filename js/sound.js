@@ -10,6 +10,7 @@ const last = {};              // 同じ録音が続かないように
 let amb = null;               // 観客のざわめき（くり返し）
 const VER = '?v=20261207a';
 const LISTEN_Z = 18;          // 聞いている位置（自分のうしろのカメラ）
+const SFX = (f) => new URL(`../assets/sfx/${f}`, import.meta.url).href; // ゲームでも tools のページでも同じ場所
 
 export function initSound() {
   if (!ctx) {
@@ -29,9 +30,9 @@ export function initSound() {
 
 async function load() {
   try {
-    const m = await (await fetch('assets/sfx/manifest.json' + VER)).json();
+    const m = await (await fetch(SFX('manifest.json') + VER)).json();
     await Promise.all(Object.entries(m).flatMap(([k, files]) => [].concat(files).map((f) =>
-      fetch('assets/sfx/' + f + VER).then((r) => r.arrayBuffer())
+      fetch(SFX(f) + VER).then((r) => r.arrayBuffer())
         .then((ab) => new Promise((ok, ng) => ctx.decodeAudioData(ab, ok, ng)))
         .then((b) => { (B[k] = B[k] || []).push(b); })
         .catch(() => {}))));
