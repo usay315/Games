@@ -1,7 +1,7 @@
 // ゲームの進行：サーブ、ラリー、自分とCPUの動き、ポイント判定、サインと演出
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { HALF_L, HALF_W, isIn, createBallState, stepBall, solveShot, predict } from './ball.js';
+import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, predict } from './ball.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207b'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -298,7 +298,7 @@ function setupServe() {
   $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null;
   fx.setSpecial(false);
   G.closeUp = null;
-  ball.netHit = false; ball.v.set(0, 0, 0);
+  ball.netHit = false; ball.v.set(0, 0, 0); ball.w.set(0, 0, 0);
   landMarker.visible = false;
   const zs = server === 'me' ? 1 : -1;
   const srv = server === 'me' ? me : cpu, rcv = server === 'me' ? cpu : me;
@@ -321,7 +321,7 @@ function holdBallInHand() {
 
 function toss() {
   holdBallInHand();
-  ball.v.set(0, SV.tossSpeed, 0);
+  ball.v.set(0, SV.tossSpeed, 0); ball.w.set(0, 0, 0); // トスは回転なし
   ball.kind = 'flat';
   G.phase = 'toss';
   (currentServer(G.match) === 'me' ? me : cpu).char.act('serve');
@@ -333,6 +333,7 @@ function toss() {
 
 function launchServe(v, hitter) {
   ball.v.copy(v);
+  if (v.w) ball.w.copy(v.w); else ball.w.set(0, 0, 0);
   ball.kind = 'flat';
   ball.netHit = false;
   G.phase = 'rally';
@@ -601,9 +602,10 @@ function shootTo(o) {
     T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT + (1 - o.q) * 0.3;
     err = (1 - o.q) * lerp(SH.errorBase, SH.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
-  const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, Math.max(0.35, T - (o.elapsed || 0)), CONFIG.kinds[kind].g);
+  const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, Math.max(0.35, T - (o.elapsed || 0)), kind);
   if (!special && !o.smash && !o.jump && kind !== 'lob') v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
   ball.v.copy(v);
+  ball.w.copy(v.w);
   ball.kind = kind;
   return { special, lane, aim, kind, lob, slip };
 }
@@ -766,7 +768,8 @@ function tryCpuHit() {
   }
   T *= cpu.mod.shotT;
   const err = CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1);
-  ball.v.copy(solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T, CONFIG.kinds[kind].g));
+  const sv = solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T, kind);
+  ball.v.copy(sv); ball.w.copy(sv.w);
   ball.kind = kind;
   G.hitter = 'cpu';
   G.bounces = 0;
@@ -810,7 +813,7 @@ const simC = createBallState();
 // これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
 const simP = createBallState(), evP = [];
 function predictPath() {
-  simP.p.copy(ball.p); simP.v.copy(ball.v); simP.netHit = ball.netHit; simP.kind = ball.kind;
+  copyBall(simP, ball); simP.netHit = ball.netHit;
   const out = [ball.p.x, ball.p.y, ball.p.z];
   let bounces = 0;
   for (let i = 1; i < 60 * 4; i++) {
@@ -829,7 +832,7 @@ function predictPath() {
 // 返り値 { x, z }：立つ場所（ボールの通り道から offset だけ横）
 const simI = createBallState(), evI = [];
 function interceptSpot(a, side, speed, delay, offset) {
-  simI.p.copy(ball.p); simI.v.copy(ball.v); simI.netHit = ball.netHit; simI.kind = ball.kind;
+  copyBall(simI, ball); simI.netHit = ball.netHit;
   let bounced = G.bounces > 0 && ball.p.z * side > 0;
   let reach = null, last = null;
   for (let t = 1 / 60; t < 4; t += 1 / 60) {
@@ -854,7 +857,7 @@ function interceptSpot(a, side, speed, delay, offset) {
 }
 
 function crossAt(z) {
-  simC.p.copy(ball.p); simC.v.copy(ball.v); simC.netHit = false; simC.kind = ball.kind;
+  copyBall(simC, ball); simC.netHit = false;
   for (let t = 0; t < 3; t += 1 / 60) {
     stepBall(simC, 1 / 60, null);
     if (simC.netHit) return null;
@@ -885,7 +888,7 @@ const simA = createBallState();
 const evA = [];
 function airSpot() {
   if (G.serveFlight) return null;
-  simA.p.copy(ball.p); simA.v.copy(ball.v); simA.netHit = false; simA.kind = ball.kind;
+  copyBall(simA, ball); simA.netHit = false;
   for (let t = 0; t < 3; t += 1 / 60) {
     evA.length = 0;
     stepBall(simA, 1 / 60, evA);
@@ -1021,7 +1024,7 @@ const simB = createBallState();
 const simEv = [];
 function timeToJust() {
   if (!(G.live && G.hitter === 'cpu' && !ball.netHit)) return null;
-  simB.p.copy(ball.p); simB.v.copy(ball.v); simB.netHit = false; simB.kind = ball.kind;
+  copyBall(simB, ball); simB.netHit = false;
   let bounces = 0, best = null, bestD = Infinity;
   const dt = 1 / 60;
   for (let t = 0; t < 2.2; t += dt) {
@@ -1181,9 +1184,8 @@ function render(dt, gdt) {
   ballView.mesh.position.copy(ball.p);
   ballView.shadow.position.set(ball.p.x, 0.012, ball.p.z);
   // ボールの回転（スピンは前に、スライスは逆に回る）
-  const spinK = { spin: 1, slice: -0.8, lob: 0.6, drop: -0.7, flat: 0.3 }[ball.kind] ?? 0;
-  spinAxis.set(ball.v.z, 0, -ball.v.x);
-  if (spinAxis.lengthSq() > 0.01) ballView.mesh.rotateOnWorldAxis(spinAxis.normalize(), spinK * 35 * gdt);
+  const wl = ball.w.length();
+  if (wl > 1) ballView.mesh.rotateOnWorldAxis(spinAxis.copy(ball.w).divideScalar(wl), Math.min(wl * 0.075, 26) * gdt);
   ballView.shadow.scale.setScalar(1 + ball.p.y * 0.15);
   for (const m of marks) {
     if (!m.visible) continue;
