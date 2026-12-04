@@ -16,8 +16,10 @@ import { loadRiggedModel } from './model-loader.js';
 import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
+// ふだんは2回目（パーツ集から組み立てた版）。?yu=1 で1回目（顔くっきり版）
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261208d'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  const v1 = new URLSearchParams(location.search).get('yu') === '1';
+  try { CHARACTERS.yu.model = await loadRiggedModel(v1 ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 

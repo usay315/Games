@@ -24,7 +24,7 @@ export function makePortraits(style) {
     a.root.updateMatrixWorld(true);
     a.bones.head.getWorldPosition(head);
     const rig = c.model && c.model.rig; // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
-    const hy = rig ? head.y + 0.17 : head.y + 0.15 * style.head;
+    const hy = rig ? head.y + (rig.faceDY ?? 0.17) : head.y + 0.15 * style.head; // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
     cam.position.set(rig ? 0.1 : 0.18, hy + 0.04, rig ? -1.05 : -1.05 * style.head - 0.35);
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 0 });

@@ -643,7 +643,9 @@ export function createAvatar(p, S = STYLES.sporty) {
   // （ゲームの休みの姿勢は「腕・脚がまっすぐ下」なので、Aポーズとの差を固定のときに覚えさせる）
   function addRigged(m) {
     const meshes = m.parts.map((pt) => {
-      const mesh = new THREE.SkinnedMesh(pt.geometry, new THREE.MeshLambertMaterial({ map: pt.map, normalMap: pt.normalMap || null }));
+      // 服（前の開いたジャケットなど）は内がわも見えるので、裏の面も描く
+      const cloth = /jacket|shirt|shorts/.test(pt.name);
+      const mesh = new THREE.SkinnedMesh(pt.geometry, new THREE.MeshLambertMaterial({ map: pt.map, normalMap: pt.normalMap || null, side: cloth ? THREE.DoubleSide : THREE.FrontSide }));
       mesh.name = pt.name;
       mesh.castShadow = true;
       mesh.frustumCulled = false;

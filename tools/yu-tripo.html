@@ -25,13 +25,14 @@
 <div id="cards"></div>
 <script type="module">
 // ゲームと同じ動き（構え・走る・フォア・サーブ・ダイブ・決めポーズ）を同時に見る。?view=front|side|loop
+// ?m=yu2（パーツ集で組み立てた新しいユウ＝ふだん）| hd（1回目のくっきり版）| rig（1回目の最初の版）
 import * as THREE from 'three';
 import { createWorld } from '../js/scene.js';
 import { createAvatar, STYLES, CHARACTERS } from '../js/avatar.js';
 import { loadRiggedModel } from '../js/model-loader.js';
 
 const view = new URLSearchParams(location.search).get('view') || 'front';
-document.getElementById('btns').innerHTML = [['front', '正面'], ['side', 'ななめ'], ['close', 'アップ'], ['loop', 'くり返し'], ['hd', 'くっきり比べ（顔）'], ['hdbody', 'くっきり比べ（全身）']].map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
+document.getElementById('btns').innerHTML = [['front', '正面'], ['side', 'ななめ'], ['close', 'アップ'], ['loop', 'くり返し'], ['hd', '1回目と比べる（顔）'], ['hdbody', '1回目と比べる（全身）']].map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -46,9 +47,10 @@ const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 
-const model = await loadRiggedModel('../models/tripo_yu_rig.glb');
-const HD = view.startsWith('hd') ? await loadRiggedModel('../models/tripo_yu_hd.glb') : null;
-const ACTS = HD ? [['いまのユウ', null], ['くっきり版', null]] : [['構え', null], ['走る', 'run'], ['フォア', 'fore'], ['サーブ', 'serve'], ['ダイブ', 'dive'], ['決めポーズ', 'pose']];
+const MODELS = { yu2: '../models/tripo_yu2.glb', hd: '../models/tripo_yu_hd.glb', rig: '../models/tripo_yu_rig.glb' };
+const model = await loadRiggedModel(MODELS[new URLSearchParams(location.search).get('m') || 'yu2']);
+const HD = view.startsWith('hd') ? await loadRiggedModel(MODELS.hd) : null;   // くらべる相手：1回目のくっきり版
+const ACTS = HD ? [['新しいユウ', null], ['1回目（くっきり版）', null]] : [['構え', null], ['走る', 'run'], ['フォア', 'fore'], ['サーブ', 'serve'], ['ダイブ', 'dive'], ['決めポーズ', 'pose']];
 const avs = ACTS.map(([, a], i) => {
   const av = createAvatar({ ...CHARACTERS.yu, model: HD && i === 1 ? HD : model }, STYLES.pop);
   av.root.position.set(HD ? -(i - 0.5) * (view === 'hd' ? 0.36 : 1.2) : -(i - 2.5) * 1.5, 0, -6);
