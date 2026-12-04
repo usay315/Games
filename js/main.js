@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261208a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261208d'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -356,6 +356,7 @@ function playerServe(shot) {
   const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, T);
   v.y += (Math.random() - 0.6) * (1 - q) * 2.5;
   sfx.hit(shot.power, { pos: ball.p, hard: shot.power >= 0.75 });
+  me.lastHitZ = me.pos.z; me.home = null;
   sfx.swing(shot.power, me.pos);
   judgeFeedback(just ? 'just' : off < 0 ? 'serveEarly' : 'serveLate');
   launchServe(v, 'me');
@@ -712,6 +713,7 @@ function tryPlayerHit(dt) {
     }
     if (res === 'near') q = Math.min(q, 0.45);
     G.hitter = 'me';
+    me.lastHitZ = me.pos.z; me.home = null;
     G.bounces = 0;
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump });
     sfx.swing(p.power, me.pos);
@@ -870,14 +872,14 @@ function predictPath() {
 }
 
 // 2バウンドする前に打てる場所：バウンドしたあと、打てる高さ（0.22 m〜）で、走って間に合う点。
-// 打ちごろ（はずみの頂点〜落ちてくるところ）に間に合えばそこ、だめなら間に合ういちばん早い点、
+// 打ちごろ（0.45〜1.5m：落ちてくるところ優先、深すぎる所は減点）に間に合えばそこ、だめなら間に合ういちばん早い点、
 // それもなければ2回目のバウンド直前（飛びこみ）。side：1＝手前（自分）、-1＝向こう（CPU）
 // 返り値 { x, z }：立つ場所（ボールの通り道から offset だけ横）
 const simI = createBallState(), evI = [];
 function interceptSpot(a, side, speed, delay, offset) {
   copyBall(simI, ball); simI.netHit = ball.netHit;
   let bounced = G.bounces > 0 && ball.p.z * side > 0;
-  let reach = null, last = null;
+  let reach = null, last = null, best = null, bestScore = Infinity;
   for (let t = 1 / 60; t < 4; t += 1 / 60) {
     evI.length = 0;
     stepBall(simI, 1 / 60, evI);
@@ -892,11 +894,16 @@ function interceptSpot(a, side, speed, delay, offset) {
     const spot = { x: simI.p.x - dir * offset, z: simI.p.z, t };
     last = spot;
     if (Math.hypot(spot.x - a.pos.x, spot.z - a.pos.z) / speed + delay <= t) {
-      if (simI.v.y < 0.8 && y < 1.4) return spot; // 打ちごろに間に合う
       reach = reach || spot;
+      // 打ちごろ（高さ 0.45〜1.5m）の中から点数でえらぶ：落ちてくるところがいちばん。上がりぎわは少し減点。
+      // ベースラインの 1.5m よりうしろは、下がるほど減点（深く高い球は、下がらずライジングでとらえる）
+      if (y >= 0.45 && y <= 1.5) {
+        const score = (simI.v.y < 0.8 ? 0 : 0.6) + Math.max(0, Math.abs(simI.p.z) - (HALF_L + 1.5)) * 0.5;
+        if (score < bestScore - 1e-6) { bestScore = score; best = spot; }
+      }
     }
   }
-  return reach || last;
+  return best || reach || last;
 }
 
 function crossAt(z) {
@@ -952,6 +959,17 @@ function standSpot(plan) {
   return { x: h.x - side * PL.sweetSpot, z: Math.max(h.z + 0.3, 1.5) };
 }
 
+// 打ったあとに戻る場所（リカバリー）
+// ・左右：相手が打てる範囲のまん中＝ほぼコートのまん中（相手が打つ場所の側に少しだけ寄る）
+// ・前後：ベースラインのすぐうしろ。ただしサービスラインより前（ネットの近く）で打ったときは、
+//   下がるとちゅうで打たれてしまう（いちばん取りにくい場所に立つ）ので、ネットで構える
+function recoverSpot() {
+  const atNet = (me.lastHitZ ?? HALF_L) < SL + 0.5;
+  const pr = G.serveFlight ? null : predict(ball, -1);
+  const ox = pr ? pr.hit.x : cpu.pos.x;
+  return { x: clamp(ox * 0.2, -0.9, 0.9), z: atNet ? 3.6 : HALF_L + 0.6 };
+}
+
 function updatePlayer(dt) {
   const m = input.read();
   const srvMe = G.match && currentServer(G.match) === 'me';
@@ -973,6 +991,12 @@ function updatePlayer(dt) {
   if (G.assist && wish.lengthSq() < 0.01 && me.plan) {
     const sp = interceptSpot(me, 1, speed * PL.assistSpeedRate, 0, PL.sweetSpot);
     wish = toward(me, (ball.kind === 'lob' && airSpot()) || (sp ? { x: sp.x, z: Math.max(sp.z, 1.5) } : standSpot(me.plan))); // ロブならスマッシュできる場所へ
+    speed *= PL.assistSpeedRate;
+  } else if (G.assist && wish.lengthSq() < 0.01 && G.live && G.hitter === 'me') {
+    // 打ったら、次の球にそなえて戻る（リカバリー）
+    me.homeTimer = (me.homeTimer ?? 0) - dt;
+    if (me.homeTimer <= 0 || !me.home) { me.home = recoverSpot(); me.homeTimer = 0.25; }
+    wish = toward(me, me.home, 0.35);
     speed *= PL.assistSpeedRate;
   }
   moveActor(me, wish, speed, PL.accel, dt, 1.0, HALF_L + BACK);
