@@ -98,6 +98,13 @@ export const CONFIG = {
     serveSecondError: 0.25, // セカンドサーブのブレ
   },
 
+  // CPUのつよさ（タイトルで選ぶ）。数字は「ふつう」に対する倍率（returnRate は必殺ショットを返す確率そのもの）
+  cpuLevels: {
+    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15 },
+    normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35 },
+    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55 },
+  },
+
   swipe: {
     tapPx: 18,            // これより短い動きはタップ（まん中に打つ）
     resolvePx: 130,       // ふつうは指を離したときに向きを決める。これ以上動かしたらその時点で決める
@@ -120,7 +127,7 @@ export const CONFIG = {
     gap: 3.0,             // （直前の2球を別のレーンに打ち、最後が左右のどちらか＝「振った」ときだけチャンス）             // CPUがレーンからこれ以上はなれていたら「がら空き」
     weakStretch: 0.6,     // CPUがこれ以上くずされて打った球のあとも「がら空き」
     timing: 0.1,          // 「ポン」の前後この秒数以内なら必殺ショット（ジャストと同じ）
-    returnRate: 0.35,     // 必殺ショットをCPUが飛びついて返せる確率（返すと甘い球）
+    returnRate: 0.35,     // （いまは cpuLevels の returnRate を使う）必殺ショットをCPUが返せる確率
     charge: 3,            // 必殺ショットに必要なジャストの数（ひっさつゲージ）
     netZ: 6.5,            // CPUがネットからこれより近いと「ロブチャンス」
     deepZ: 14.6,          // CPUがネットからこれより遠いと「ドロップチャンス」

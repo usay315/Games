@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261205a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261206a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -31,7 +31,6 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 const $ = (id) => document.getElementById(id);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
-const LANE_KEYS = TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L'];
 const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
 
 // ---------- 描画の準備 ----------
@@ -56,7 +55,7 @@ const ballView = createBall(scene);
 const landMarker = createRing(scene, 0xffef5a, 0.4);
 const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22));
 let markIdx = 0;
-const signs = createSigns(scene, TOUCH ? ['↖', '↑', '↗'] : ['J', 'K', 'L']);
+const signs = createSigns(scene);
 const fx = createEffects(scene);
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
@@ -145,6 +144,9 @@ function startMatch(format) {
   const cpuKey = sel.cpu === 'random' ? keys.filter((k) => k !== sel.me)[Math.floor(Math.random() * (keys.length - 1))] : sel.cpu;
   setChar(me, sel.me);
   setChar(cpu, cpuKey);
+  // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
+  LV = CONFIG.cpuLevels[sel.level];
+  cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
   $('icMe').src = portraits[sel.me]?.face || '';
   $('icCpu').src = portraits[cpuKey]?.face || '';
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
@@ -162,7 +164,9 @@ function startMatch(format) {
 
 // ---------- キャラ選び・VS画面 ----------
 const portraits = makePortraits(STYLE);
-const sel = { me: 'yu', cpu: 'random' };
+const sel = { me: 'yu', cpu: 'random', level: 'normal' };
+try { const lv = localStorage.getItem('tennis.level'); if (lv && CONFIG.cpuLevels[lv]) sel.level = lv; } catch (e) { /* 保存できなくても遊べる */ }
+let LV = CONFIG.cpuLevels[sel.level]; // CPUのつよさ
 const TYPE_COLOR = { パワー: '#e23b3b', スピード: '#7b5cff', テクニック: '#17a2a2', バランス: '#ff7a3d' };
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function buildPicker() {
@@ -177,6 +181,15 @@ function buildPicker() {
   const mark = () => {
     for (const b of $('pickMe').children) b.classList.toggle('on', b.dataset.k === sel.me);
     for (const b of $('pickCpu').children) b.classList.toggle('on', b.dataset.k === sel.cpu);
+    for (const b of $('pickLevel').children) b.classList.toggle('on', b.dataset.level === sel.level);
+  };
+  $('pickLevel').innerHTML = Object.entries(CONFIG.cpuLevels).map(([k, v]) => `<button data-level="${k}">${v.label}</button>`).join('');
+  $('pickLevel').onclick = (e) => {
+    const b = e.target.closest('[data-level]');
+    if (!b) return;
+    sel.level = b.dataset.level;
+    try { localStorage.setItem('tennis.level', sel.level); } catch (err) { /* 保存できなくても遊べる */ }
+    mark();
   };
   $('pickMe').onclick = (e) => { const b = e.target.closest('.chr'); if (b) { sel.me = b.dataset.k; mark(); } };
   $('pickCpu').onclick = (e) => { const b = e.target.closest('.chr'); if (b) { sel.cpu = b.dataset.k; mark(); } };
@@ -187,7 +200,7 @@ buildPicker();
 function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
-    $(nm).innerHTML = `${a.info.name}<small>${a.info.type}</small>`;
+    $(nm).innerHTML = `${a.info.name}<small>${a.info.type}${a === cpu ? `・CPU ${LV.label}` : ''}</small>`;
     $(box).style.background = '#' + new THREE.Color(a.info.shirt).getHexString();
   };
   side(me, 'vsMeImg', 'vsMeName', 'vsMe');
@@ -435,7 +448,7 @@ function showOver() {
 
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
-  traj.start(ball.p, kindColor(ball.kind));
+  traj.start(ball.p, kindColor(ball.kind), predictPath());
   G.rally++;
   G.beep = 0;
   G.justAt = null;
@@ -448,7 +461,7 @@ function onBallStruck() {
   cpu.swung = false;
   target.plan = null;
   target.planTimer = 0;
-  if (G.hitter === 'me') cpu.react = CP.reaction;
+  if (G.hitter === 'me') cpu.react = CP.reaction * LV.reaction;
   const pr = G.hitter === 'cpu' ? predict(ball, 1) : null;
   landMarker.visible = !!pr;
   if (pr) landMarker.position.set(pr.bounce.x, 0.015, pr.bounce.z);
@@ -478,7 +491,7 @@ function onShot(shot) {
     if (!o.smash && !o.jump && shot.power >= 0.75 && G.prov.hitY > SH.jumpShotHeight) { o.jump = true; me.char.jump(0.4); }
     G.prov = null;
     finishShot(o, shootTo(o));
-    traj.setColor(kindColor(ball.kind));
+    traj.update2(kindColor(ball.kind), predictPath());
     cpu.planTimer = 0;
     return;
   }
@@ -691,11 +704,12 @@ function tryCpuHit() {
   const cSmash = ball.p.y > SH.smashHeight;
   // ちょうどいい距離まで引きつけて打つ。そこまで来ずに離れていく球は、届けば打つ（くずされた）／届かなければ飛びこむ
   const leaving = d > lastD;
-  const dive = leaving && d >= CP.reach && d < CP.reach + CP.dive + cpu.mod.dive;
-  if (!(d <= CP.sweet || (leaving && d < CP.reach) || dive)) return;
+  const dying = G.bounces === 1 && ball.v.y < 0 && ball.p.y < 0.45; // もうすぐ2回目のバウンド
+  const dive = (leaving || dying) && d >= CP.reach && d < CP.reach + CP.dive + cpu.mod.dive;
+  if (!(d <= CP.sweet || ((leaving || dying) && d < CP.reach) || dive)) return;
   if (G.special) {
     // 必殺ショットは、ときどきしか返せない（返せないときも飛びつきはする）
-    if (G.specialRoll === undefined) G.specialRoll = Math.random() < SP.returnRate;
+    if (G.specialRoll === undefined) G.specialRoll = Math.random() < LV.returnRate;
     if (!G.specialRoll) { if (dive) startDive(cpu, ball.p); return; }
     G.special = false;
     fx.setSpecial(false);
@@ -716,7 +730,7 @@ function tryCpuHit() {
     tx = rand(-2.5, 2.5); tz = rand(9.5, 11); T = rand(1.9, 2.2); kind = 'lob';         // ネットに出たこちらにロブ
   } else if (meDeep && Math.random() < CP.dropVsDeep) {
     tx = rand(-2.5, 2.5); tz = rand(1.6, 3); T = rand(1.0, 1.2); kind = 'drop';         // 下がったこちらにドロップ
-  } else if (Math.random() < CP.aggression) {
+  } else if (Math.random() < CP.aggression * LV.aggression) {
     tx = (me.pos.x > 0 ? -1 : 1) * rand(2.0, 3.6); tz = rand(8.5, 10.5); T = rand(CP.minTime, (CP.minTime + CP.maxTime) / 2);
     kind = Math.random() < 0.5 ? 'flat' : 'spin';
     attack = true;
@@ -767,6 +781,52 @@ function computeChance() {
 
 // ボールが z の位置を通るときの x と高さ（ネットでボレーを待つため）
 const simC = createBallState();
+// これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
+const simP = createBallState(), evP = [];
+function predictPath() {
+  simP.p.copy(ball.p); simP.v.copy(ball.v); simP.netHit = ball.netHit; simP.kind = ball.kind;
+  const out = [ball.p.x, ball.p.y, ball.p.z];
+  let bounces = 0;
+  for (let i = 1; i < 60 * 4; i++) {
+    evP.length = 0;
+    stepBall(simP, 1 / 60, evP);
+    for (const e of evP) if (e.type === 'bounce') bounces++;
+    if (i % 2 === 0 || evP.length) out.push(simP.p.x, simP.p.y, simP.p.z);
+    if (bounces >= 2 || simP.netHit || Math.abs(simP.p.z) > HALF_L + CONFIG.court.backRoom + 1) break;
+  }
+  return out;
+}
+
+// 2バウンドする前に打てる場所：バウンドしたあと、打てる高さ（0.22 m〜）で、走って間に合う点。
+// 打ちごろ（はずみの頂点〜落ちてくるところ）に間に合えばそこ、だめなら間に合ういちばん早い点、
+// それもなければ2回目のバウンド直前（飛びこみ）。side：1＝手前（自分）、-1＝向こう（CPU）
+// 返り値 { x, z }：立つ場所（ボールの通り道から offset だけ横）
+const simI = createBallState(), evI = [];
+function interceptSpot(a, side, speed, delay, offset) {
+  simI.p.copy(ball.p); simI.v.copy(ball.v); simI.netHit = ball.netHit; simI.kind = ball.kind;
+  let bounced = G.bounces > 0 && ball.p.z * side > 0;
+  let reach = null, last = null;
+  for (let t = 1 / 60; t < 4; t += 1 / 60) {
+    evI.length = 0;
+    stepBall(simI, 1 / 60, evI);
+    if (simI.netHit) return null;
+    let second = false;
+    for (const e of evI) if (e.type === 'bounce' && e.z * side > 0) { if (bounced) second = true; bounced = true; }
+    if (second) break;
+    if (!bounced || simI.p.z * side < 0.3) continue;
+    const y = simI.p.y;
+    if (y < 0.22 || y > SH.reachHigh - 0.5) continue;
+    const dir = Math.sign(simI.p.x - a.pos.x) || 1;
+    const spot = { x: simI.p.x - dir * offset, z: simI.p.z, t };
+    last = spot;
+    if (Math.hypot(spot.x - a.pos.x, spot.z - a.pos.z) / speed + delay <= t) {
+      if (simI.v.y < 0.8 && y < 1.4) return spot; // 打ちごろに間に合う
+      reach = reach || spot;
+    }
+  }
+  return reach || last;
+}
+
 function crossAt(z) {
   simC.p.copy(ball.p); simC.v.copy(ball.v); simC.netHit = false; simC.kind = ball.kind;
   for (let t = 0; t < 3; t += 1 / 60) {
@@ -839,7 +899,8 @@ function updatePlayer(dt) {
   let wish = new THREE.Vector3(m.x, 0, m.z);
   let speed = PL.speed * me.mod.speed;
   if (G.assist && wish.lengthSq() < 0.01 && me.plan) {
-    wish = toward(me, (ball.kind === 'lob' && airSpot()) || standSpot(me.plan)); // ロブならスマッシュできる場所へ
+    const sp = interceptSpot(me, 1, speed * PL.assistSpeedRate, 0, PL.sweetSpot);
+    wish = toward(me, (ball.kind === 'lob' && airSpot()) || (sp ? { x: sp.x, z: Math.max(sp.z, 1.5) } : standSpot(me.plan))); // ロブならスマッシュできる場所へ
     speed *= PL.assistSpeedRate;
   }
   moveActor(me, wish, speed, PL.accel, dt, 1.0, HALF_L + BACK);
@@ -860,8 +921,8 @@ function updateCpu(dt) {
       const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z) : null;
       if (cr && cr.y < SH.reachHigh - 0.4) cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z); // ネットでボレーを待つ
       else {
-        const pr = predict(ball, -1);
-        if (pr) cpu.target.set(pr.hit.x + (pr.hit.x > 0 ? -0.6 : 0.6), 0, Math.min(pr.hit.z - 0.3, -1.5));
+        const sp = interceptSpot(cpu, -1, CP.speed * cpu.mod.speed, Math.max(0, cpu.react), CP.sweet * 0.65);
+        if (sp) cpu.target.set(sp.x, 0, Math.min(sp.z, -1.5));
       }
       cpu.planTimer = 0.2;
     }
@@ -1010,7 +1071,7 @@ function updateSigns(dt) {
     if (ch) {
       $('chance').textContent = ch.type === 'lob' ? `ロブチャンス！ ${TOUCH ? 'ロブボタン' : 'Q'}で うて！`
         : ch.type === 'drop' ? `ドロップチャンス！ ${TOUCH ? 'ドロップボタン' : 'E'}で うて！`
-          : ch.power ? `ひっさつチャンス！ ${LANE_KEYS[ch.lane + 1]} に ポンで うて！` : `チャンス！ ${LANE_KEYS[ch.lane + 1]} に うて！`;
+          : ch.power ? 'ひっさつチャンス！ きんいろの ほうへ ポンで うて！' : 'チャンス！ きんいろの ほうへ うて！';
       $('chance').className = ch.type === 'lane' && ch.power ? 'show power' : 'show';
       sfx.chance();
     } else $('chance').className = '';
@@ -1024,8 +1085,6 @@ function updateSigns(dt) {
     const isOpen = open === L.l;
     L.m.material.color.set(isOpen ? 0xffb300 : 0xffffff);
     L.m.material.opacity = isOpen ? 0.45 + 0.25 * pulse : 0.07 + L.flash * 0.35;
-    L.lab.material.color.set(isOpen ? 0xffd23f : 0xffffff);
-    L.lab.scale.setScalar(isOpen ? 1.6 + 0.3 * pulse : 1.3);
   }
   s.boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
 }
