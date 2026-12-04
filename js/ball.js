@@ -49,12 +49,13 @@ export function stepBall(b, dt, events) {
   }
 
   if (b.p.y < P.ballRadius && b.v.y < 0) {
+    const vin = -b.v.y;   // ぶつかった速さ（音の大きさに使う）
     b.p.y = P.ballRadius;
     b.v.y = -b.v.y * k.by;
     b.v.x *= k.bxz;
     b.v.z *= k.bxz;
     if (b.v.y < 0.4) b.v.y = 0;
-    events?.push({ type: 'bounce', x: b.p.x, z: b.p.z });
+    events?.push({ type: 'bounce', x: b.p.x, z: b.p.z, vy: vin });
   }
 }
 

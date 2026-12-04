@@ -1,0 +1,66 @@
+{
+ "hit": [
+  "hit0.mp3",
+  "hit1.mp3",
+  "hit2.mp3",
+  "hit3.mp3",
+  "hit4.mp3",
+  "hit5.mp3",
+  "hit6.mp3",
+  "hit7.mp3"
+ ],
+ "hitHard": [
+  "hitHard0.mp3",
+  "hitHard1.mp3"
+ ],
+ "bounce": [
+  "bounce0.mp3",
+  "bounce1.mp3",
+  "bounce2.mp3",
+  "bounce3.mp3"
+ ],
+ "bounceSoft": [
+  "bounceSoft0.mp3",
+  "bounceSoft1.mp3",
+  "bounceSoft2.mp3",
+  "bounceSoft3.mp3",
+  "bounceSoft4.mp3"
+ ],
+ "net": [
+  "net0.mp3",
+  "net1.mp3",
+  "net2.mp3"
+ ],
+ "squeak": [
+  "squeak0.mp3"
+ ],
+ "swing": [
+  "swing0.mp3",
+  "swing1.mp3",
+  "swing2.mp3"
+ ],
+ "applause": [
+  "applause0.mp3",
+  "applause1.mp3",
+  "applause2.mp3"
+ ],
+ "cheer": [
+  "cheer0.mp3",
+  "cheer1.mp3",
+  "cheer2.mp3"
+ ],
+ "ooh": [
+  "ooh0.mp3",
+  "ooh1.mp3",
+  "ooh2.mp3",
+  "ooh3.mp3"
+ ],
+ "gasp": [
+  "gasp0.mp3",
+  "gasp1.mp3",
+  "gasp2.mp3",
+  "gasp3.mp3",
+  "gasp4.mp3"
+ ],
+ "ambience": "ambience.mp3"
+}

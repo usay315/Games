@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261206b'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -339,6 +339,7 @@ function launchServe(v, hitter) {
   G.live = true; G.serveFlight = true; G.cord = false;
   G.hitter = hitter; G.bounces = 0;
   (hitter === 'me' ? me : cpu).char.hit();
+  sfx.hush(true);
   onBallStruck();
 }
 
@@ -353,7 +354,8 @@ function playerServe(shot) {
   const T = (lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT;
   const v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, T);
   v.y += (Math.random() - 0.6) * (1 - q) * 2.5;
-  sfx.hit(shot.power);
+  sfx.hit(shot.power, { pos: ball.p, hard: shot.power >= 0.75 });
+  sfx.swing(shot.power, me.pos);
   judgeFeedback(just ? 'just' : off < 0 ? 'serveEarly' : 'serveLate');
   launchServe(v, 'me');
 }
@@ -365,7 +367,7 @@ function cpuServe() {
   const T = (second ? CP.serveTimes[1] + 0.1 : rand(CP.serveTimes[0], CP.serveTimes[1])) * cpu.mod.shotT;
   const tx = lerp(box[0] + 0.35, box[1] - 0.35, Math.random());
   const v = solveShot(ball.p, tx + gauss() * err, SL - SV.boxDepth + gauss() * err, T);
-  sfx.hit(second ? 0.4 : 0.7);
+  sfx.hit(second ? 0.45 : 0.8, { pos: ball.p, hard: !second });
   cpu.target.set(0, 0, -CP.homeZ);
   launchServe(v, 'cpu');
 }
@@ -377,8 +379,11 @@ function fault(text) {
     G.match.faults = 1;
     G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.faultDelay;
     showMsg(text, 'info', 'セカンドサーブ');
+    sfx.call('Fault');
+    sfx.hush(false);
     updateHud();
   } else {
+    sfx.call('Double fault');
     endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ダブルフォルト');
   }
 }
@@ -387,6 +392,8 @@ function letServe() {
   G.live = false; G.serveFlight = false;
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.faultDelay;
   showMsg('レット', 'info', 'もういちど サーブ');
+  sfx.call('Let');
+  sfx.hush(false);
 }
 
 // ---------- ポイントの流れ ----------
@@ -395,6 +402,21 @@ const COACH = {
   near: 'コツ：ボールの よこに 立って 打とう', far: 'コツ：もっと ボールに ちかづいて 打とう',
   serveEarly: 'コツ：トスが いちばん上に きてから 打とう', serveLate: 'コツ：トスが おちる まえに 打とう',
 };
+
+// 審判のコール（英語）：サーブ側の点数を先に。アドバンテージ・ゲームは名前つき
+const CALL_NAME = { gaku: 'Gaku', haru: 'Haru', rin: 'Rin', yu: 'Yu' };
+const CALL_PT = ['love', 'fifteen', 'thirty', 'forty'];
+const CALL_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function scoreCall(r, winner) {
+  const m = G.match, nm = (w) => CALL_NAME[(w === 'me' ? me : cpu).key] || (w === 'me' ? 'player' : 'CPU');
+  if (r.match) return `Game, set and match, ${nm(winner)}`;
+  if (r.game) return `Game, ${nm(winner)}`;
+  const s = currentServer(m), o = s === 'me' ? 'cpu' : 'me', a = m.pts[s], b = m.pts[o];
+  if (m.tiebreak) return `${CALL_NUM[a] ?? a}, ${CALL_NUM[b] ?? b}`;
+  if (a >= 3 && b >= 3) return a === b ? 'Deuce' : `Advantage, ${nm(a > b ? s : o)}`;
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  return a === b ? `${cap(CALL_PT[a])} all` : `${cap(CALL_PT[a])}, ${CALL_PT[b]}`;
+}
 
 function endPoint(winner, text) {
   if (!G.live) return;
@@ -411,8 +433,10 @@ function endPoint(winner, text) {
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
   G.closeUp = { who: wa, t: 0 }; // 少ししてから、勝った人をアップで
-  stadium.cheer(G.special ? 1.5 : r.game ? 1.2 : 0.8);
-  sfx.crowd(G.special || r.game ? 1.4 : 0.8);
+  const longRally = G.rally >= 10;
+  stadium.cheer(G.special ? 1.5 : r.game || longRally ? 1.2 : 0.8);
+  sfx.crowd(G.special || r.game ? 1.4 : longRally ? 1.2 : 0.8);
+  sfx.call(scoreCall(r, winner), 1.3);
   if (la.recover <= 0) la.char.act('sad');
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
@@ -632,6 +656,7 @@ function startDive(a, tp) {
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
   a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1) }); // キャラから見た左右
   sfx.dive();
+  sfx.gasp(0.5);
 }
 
 function tryPlayerHit(dt) {
@@ -671,7 +696,8 @@ function tryPlayerHit(dt) {
     if (res === 'near') q = Math.min(q, 0.45);
     G.hitter = 'me';
     G.bounces = 0;
-    sfx.hit(p.power);
+    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump });
+    sfx.swing(p.power, me.pos);
     if (dive) startDive(me, ball.p);
     else if (smash) { me.char.act('smash'); me.char.hit(); if (jump) me.char.jump(); }
     else { me.char.hit(); if (jump) me.char.jump(0.4); }
@@ -748,7 +774,7 @@ function tryCpuHit() {
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung) cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley });
   cpu.char.hit();
-  sfx.hit(0.5);
+  sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash });
   G.squash = 0.12;
   if (cSmash) { sfx.voice(cpu.info.voice); slowmo(0.08, 0.06); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
@@ -945,15 +971,16 @@ function updateBall(dt) {
   if (G.phase === 'toss') return;
   for (const e of events) {
     if (e.type === 'cord') {
-      sfx.net();
+      sfx.net(ball.p, true);
+      if (G.live) sfx.gasp(0.8); // 白帯にかすった：どよめき
       if (G.serveFlight) G.cord = true;
     } else if (e.type === 'net') {
-      sfx.net();
+      sfx.net(ball.p);
       if (!G.live) continue;
       if (G.serveFlight) fault('ネット！');
       else endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ネット！');
     } else if (e.type === 'bounce') {
-      if (Math.abs(ball.v.y) > 0.5) sfx.bounce();
+      if (Math.abs(ball.v.y) > 0.5 || e.vy > 0.8) sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4);
       leaveMark(e.x, e.z);
       if (!G.live) continue;
       const rs = G.hitter === 'me' ? -1 : 1; // 受ける側のコート
@@ -966,7 +993,11 @@ function updateBall(dt) {
           if (!inBox) fault('フォルト');
           else if (G.cord) letServe();
           else { G.serveFlight = false; G.bounces = 1; }
-        } else if (!isIn(e.x, e.z, rs)) endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'アウト！');
+        } else if (!isIn(e.x, e.z, rs)) {
+          sfx.call('Out!');
+          if (Math.max(Math.abs(e.x) - HALF_W, Math.abs(e.z) - HALF_L) < 0.3) sfx.ooh(); // ぎりぎりのアウト
+          endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'アウト！');
+        }
         else G.bounces = 1;
       } else if (G.rally === 1) {
         endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを とられた…');
@@ -1101,7 +1132,7 @@ function syncActor(a, dt) {
   const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
   a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
   a.squeakT = (a.squeakT ?? 0) - dt;
-  if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0) { a.squeakT = 0.6; sfx.squeak(); }
+  if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0) { a.squeakT = 0.6; sfx.squeak(a.pos); }
 }
 
 // ---------- リプレイ（必殺ショットのあと） ----------
