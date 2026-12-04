@@ -64,6 +64,7 @@
     background: linear-gradient(#ffe066, #ffb300); color: var(--ink); font-weight: 900; font-size: clamp(16px, 2.8vw, 26px);
     padding: 6px 18px; border-radius: 999px; box-shadow: 0 4px 0 #b37400; }
   #chance.power { background: linear-gradient(#ff9a3d, #ff3d6e); color: #fff; box-shadow: 0 4px 0 #a8223f; }
+  #chance.pinch { background: linear-gradient(#9fd6ff, #4d9be6); color: #fff; box-shadow: 0 4px 0 #2a5f99; } /* ピンチ：立て直す（青） */
   #board .charge { font-size: 13px; color: #9a7a00; margin-top: 2px; }
   #board .charge.full { color: #ff5a1f; animation: fullglow .3s infinite alternate; }
   @keyframes fullglow { from { opacity: 1; } to { opacity: .45; } }
@@ -186,21 +187,21 @@
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261207c",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261207c",
-    "./js/main.js": "./js/main.js?v=20261207c",
-    "./js/config.js": "./js/config.js?v=20261207c",
-    "./js/ball.js": "./js/ball.js?v=20261207c",
-    "./js/scene.js": "./js/scene.js?v=20261207c",
-    "./js/input.js": "./js/input.js?v=20261207c",
-    "./js/sound.js": "./js/sound.js?v=20261207c",
-    "./js/match.js": "./js/match.js?v=20261207c",
-    "./js/signs.js": "./js/signs.js?v=20261207c",
-    "./js/effects.js": "./js/effects.js?v=20261207c",
-    "./js/avatar.js": "./js/avatar.js?v=20261207c",
-    "./js/portraits.js": "./js/portraits.js?v=20261207c",
-    "./js/stadium.js": "./js/stadium.js?v=20261207c",
-    "./js/replay.js": "./js/replay.js?v=20261207c"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261208a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261208a",
+    "./js/main.js": "./js/main.js?v=20261208a",
+    "./js/config.js": "./js/config.js?v=20261208a",
+    "./js/ball.js": "./js/ball.js?v=20261208a",
+    "./js/scene.js": "./js/scene.js?v=20261208a",
+    "./js/input.js": "./js/input.js?v=20261208a",
+    "./js/sound.js": "./js/sound.js?v=20261208a",
+    "./js/match.js": "./js/match.js?v=20261208a",
+    "./js/signs.js": "./js/signs.js?v=20261208a",
+    "./js/effects.js": "./js/effects.js?v=20261208a",
+    "./js/avatar.js": "./js/avatar.js?v=20261208a",
+    "./js/portraits.js": "./js/portraits.js?v=20261208a",
+    "./js/stadium.js": "./js/stadium.js?v=20261208a",
+    "./js/replay.js": "./js/replay.js?v=20261208a"
 } }
 </script>
 </head>
@@ -249,6 +250,7 @@
     </ul>
     <ul>
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
+      <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）</li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
     </ul>
     </details>
@@ -270,6 +272,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261207c"></script>
+<script type="module" src="js/main.js?v=20261208a"></script>
 </body>
 </html>

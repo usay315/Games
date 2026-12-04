@@ -17,7 +17,7 @@ import { createTrajectory } from './trajectory.js';
 
 // ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
 if (!new URLSearchParams(location.search).has('classic')) {
-  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261207c'); } // 顔くっきり版（顔は別の絵・まばたきあり）
+  try { CHARACTERS.yu.model = await loadRiggedModel('models/tripo_yu_hd.glb?v=20261208a'); } // 顔くっきり版（顔は別の絵・まばたきあり）
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -449,9 +449,19 @@ function endPoint(winner, text) {
   } else {
     sfx.lose();
   }
-  // ポイントの合間に、いちばん多かったずれのコツを1つだけ出す
+  // ポイントの合間に：戦術の理由で負けたときはそのコツ、そうでなければ、いちばん多かったずれのコツを1つだけ
+  const ls = G.lastShot, myError = winner === 'cpu' && G.hitter === 'me';
+  const tact = !ls ? null
+    : myError && ls.pinch && ls.line ? 'コツ：ピンチの ときは むりせず クロス（ななめ）へ'
+      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'コツ：ドロップは みじかい球の とき、コートの 中から'
+        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'コツ：ロブは あいてが ネットに ちかい ときか、ピンチの とき'
+          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ ふって あいた ところへ'
+            : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ みじかい球を せめた'
+              : null;
+  G.lastShot = null;
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
-  if (worst) showTip(COACH[worst[0]], 'miss');
+  if (tact) showTip(tact, tact.startsWith('ナイス') ? 'just' : 'miss');
+  else if (worst) showTip(COACH[worst[0]], 'miss');
   else if (!G.chanceSeen && G.rally >= 3) showTip('コツ：ひだり・みぎと ふると チャンスが でるよ', 'miss');
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
@@ -613,6 +623,9 @@ function shootTo(o) {
 // 打った結果の表示（レーンが光る・ジャスト・必殺ショット・球種・チャンスをのがした理由・不安定な球）
 function finishShot(o, r) {
   const ch = o.chance;
+  // 戦術のふりかえり用：ピンチだったか、向きを変えた（ストレート）か、どこから打ったか
+  const side = Math.sign(me.pos.x);
+  G.lastShot = { pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive, line: Math.abs(me.pos.x) > 1 && Math.abs(r.aim ?? 0) > 1 / 3 && Math.sign(r.aim) === side, kind: r.kind, z: me.pos.z, chance: ch?.why || ch?.type || null };
   G.special = r.special;
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
@@ -634,6 +647,8 @@ function finishShot(o, r) {
     showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
   } else if (o.jump) {
     showCombo('ジャンプショット！', 'just');
+  } else if (ch && ch.type === 'pinch') {
+    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) showCombo('ナイス たてなおし！', 'just');
   } else if (ch && ch.type !== 'lane') {
     // ロブ・ドロップチャンス：そのボタンで、ポンで打てたか
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
@@ -744,26 +759,41 @@ function tryCpuHit() {
     showTip('かえされた！ でも チャンス！', 'miss');
   }
   const stretch = dive || G.specialRoll ? 1 : clamp((d - CP.sweet) / (CP.reach - CP.sweet), 0, 1) + clamp(cpu.vel.length() / CP.speed - 0.6, 0, 0.4);
-  const meNet = me.pos.z < 7, meDeep = me.pos.z > HALF_L + 1.8;
+  // 一流の考え方：ラリーはクロス（ななめ）が基本、向きを変えるのは余裕があるとき、みじかい球は攻める、
+  // ドロップは「相手が深く・自分がコートの中」、ロブは「相手がネットにとても近い」か「自分がピンチ」
+  const TC = CONFIG.tactics;
+  const meNet = me.pos.z < TC.netZ + 0.5, meClose = me.pos.z < TC.closeNetZ, meDeep = me.pos.z > TC.deepZ;
+  const cross = cpu.pos.x > 0.6 ? -1 : cpu.pos.x < -0.6 ? 1 : (me.pos.x > 0 ? -1 : 1); // クロスの向き（自分と反対側）
+  const open = me.pos.x > 0 ? -1 : 1;                 // 相手（あなた）のいない側
+  const inside = cpu.pos.z > -(HALF_L - 1.2);         // コートの中で打てる＝みじかい球
+  const comfy = stretch < 0.3;                        // 余裕をもって打てる
+  const A = CP.aggression * LV.aggression;
   let tx, tz, T, kind = 'spin', attack = false;
   if (cSmash) {
-    tx = (me.pos.x > 0 ? -1 : 1) * rand(1.5, 3.4); tz = rand(8.5, 10.5); T = 0.72; kind = 'flat'; // スマッシュ
-  } else if (stretch > 0.6 && Math.random() < 0.45) {
-    tx = rand(-2, 2); tz = rand(7, 10); T = rand(2.1, 2.6); kind = 'lob';              // くずされて、ふわっとロブ
+    tx = open * rand(1.5, 3.4); tz = rand(8.5, 10.5); T = 0.72; kind = 'flat';                    // スマッシュ
   } else if (stretch > 0.6) {
-    tx = rand(-1.6, 1.6); tz = rand(5.5, 8); T = CP.maxTime + 0.25; kind = 'slice';    // くずされた：あまい球
+    // ピンチ：むりに向きを変えず、高く深く。相手がネットなら、高いロブで立て直す
+    if (meNet || Math.random() < 0.3) { tx = rand(-2, 2); tz = rand(9, 10.8); T = rand(2.1, 2.5); kind = 'lob'; }
+    else { tx = cross * rand(0.8, 2.4); tz = rand(8.5, 10.3); T = CP.maxTime + 0.25; kind = Math.random() < 0.6 ? 'slice' : 'spin'; }
   } else if (volley) {
-    tx = (me.pos.x > 0 ? -1 : 1) * rand(1.5, 3.4); tz = rand(5, 9); T = rand(0.8, 1.0); kind = 'flat'; // ボレー
-  } else if (meNet && Math.random() < CP.lobVsNet) {
-    tx = rand(-2.5, 2.5); tz = rand(9.5, 11); T = rand(1.9, 2.2); kind = 'lob';         // ネットに出たこちらにロブ
-  } else if (meDeep && Math.random() < CP.dropVsDeep) {
-    tx = rand(-2.5, 2.5); tz = rand(1.6, 3); T = rand(1.0, 1.2); kind = 'drop';         // 下がったこちらにドロップ
-  } else if (Math.random() < CP.aggression * LV.aggression) {
-    tx = (me.pos.x > 0 ? -1 : 1) * rand(2.0, 3.6); tz = rand(8.5, 10.5); T = rand(CP.minTime, (CP.minTime + CP.maxTime) / 2);
-    kind = Math.random() < 0.5 ? 'flat' : 'spin';
-    attack = true;
+    tx = open * rand(1.5, 3.4); tz = rand(5, 9); T = rand(0.8, 1.0); kind = 'flat';                 // ボレー：相手のいない側へ
+  } else if (meNet) {
+    // 相手がネット：とても近ければ攻めのロブ、そうでなければ相手のいない側へ低く速く（パッシング）
+    if (meClose && Math.random() < 0.5) { tx = rand(-2, 2); tz = rand(9.5, 11); T = rand(1.8, 2.1); kind = 'lob'; }
+    else { tx = open * rand(2.4, 3.6); tz = rand(6, 9.5); T = rand(CP.minTime * 0.85, CP.minTime); kind = Math.random() < 0.5 ? 'flat' : 'spin'; attack = true; }
+  } else if (inside && comfy) {
+    // みじかい球：前に入って攻める。相手が深く下がっていれば、ときどきサイドへドロップ
+    if (meDeep && Math.random() < 0.35 * LV.aggression) { tx = open * rand(1.6, 3.0); tz = rand(1.6, 2.6); T = rand(1.0, 1.2); kind = 'drop'; }
+    else { tx = open * rand(2.2, 3.6); tz = rand(8, 10.5); T = rand(CP.minTime * 0.9, CP.minTime + 0.1); kind = Math.random() < 0.55 ? 'flat' : 'spin'; attack = true; }
+  } else if (comfy && Math.abs(me.pos.x) > 2.2 && Math.random() < A) {
+    // ふつうのラリーでも、余裕があって相手が外に出ていたら、空いた方へ（向きを変える）
+    tx = open * rand(2.2, 3.6); tz = rand(8.5, 10.5); T = rand(CP.minTime, (CP.minTime + CP.maxTime) / 2);
+    kind = Math.random() < 0.5 ? 'flat' : 'spin'; attack = true;
   } else {
-    tx = rand(-2.2, 2.2); tz = rand(7.5, 10); T = rand((CP.minTime + CP.maxTime) / 2, CP.maxTime);
+    // ふつうのラリー：クロスに深く。余裕があるときだけ、ときどきストレートへ
+    const line = comfy && Math.random() < 0.18 * LV.aggression;
+    tx = (line ? -cross : cross) * rand(1.0, 3.0); tz = rand(8.3, 10.5);
+    T = rand((CP.minTime + CP.maxTime) / 2, CP.maxTime);
     if (Math.random() < CP.sliceRate) { kind = 'slice'; T += 0.15; }
   }
   T *= cpu.mod.shotT;
@@ -782,7 +812,7 @@ function tryCpuHit() {
   if (cSmash) { sfx.voice(cpu.info.voice); slowmo(0.08, 0.06); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
-  if (atNet || (hz > -9 && Math.random() < CP.netRush) || (attack && Math.random() < CP.approachRate)) cpu.target.set(ball.p.x * 0.3, 0, -3.8);
+  if (atNet || (hz > -9 && Math.random() < CP.netRush) || (attack && Math.random() < (inside ? 0.6 : CP.approachRate))) cpu.target.set(ball.p.x * 0.3, 0, -3.8); // 攻めたら（とくにコートの中から）ネットに出る
   else if (hz < -(SP.deepZ + 0.2)) cpu.target.set(ball.p.x * 0.25, 0, hz);
   else cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ);
   if (dive) startDive(cpu, ball.p);
@@ -790,21 +820,34 @@ function tryCpuHit() {
 }
 
 // チャンス：{ type: 'lane'（空いたレーン）| 'lob'（相手がネット）| 'drop'（相手が後ろ）, lane, power（ひっさつゲージ満タン） }
+// why：'open'（振って空いた）／'attack'（みじかい球を攻める）／'pass'（ネットの相手を抜く）
+//      'offense'・'defense'（ロブ：攻め・立て直し）／'drop'（深い相手に、コートの中から）／'pinch'（ピンチ：高く深くクロスへ）
+// 優先順：ピンチ → 相手がネット → みじかい球 → 振って空いた。ふつうのラリーはクロスが基本なので、チャンスは出さない
 function computeChance() {
-  if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2)) return null;
-  // ロブ・ドロップのチャンスは、ボールがこちらのコートに来た時点の相手の位置で決める
-  // 相手がネットにいる、またはネットに向かって走っているとき
-  if (ball.p.z > 0 && (cpu.pos.z > -SP.netZ || cpu.target.z > -SP.netZ)) return { type: 'lob', lane: 0 };
-  if (ball.p.z > 0 && cpu.pos.z < -SP.deepZ && cpu.recover <= 0) return { type: 'drop', lane: 0 };
-  let best = 0, gap = -1;
+  if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2 && ball.p.z > 0)) return null;
+  const TC = CONFIG.tactics;
+  const pr = predict(ball, 1);
+  if (!pr) return null;
+  let best = 0, gap = -1; // 相手からいちばん遠いレーン
   for (const l of [-1, 0, 1]) {
     const g = Math.abs(l * LANE_X - cpu.pos.x);
     if (g > gap) { gap = g; best = l; }
   }
+  const power = G.charge >= me.mod.charge;
+  const sp = interceptSpot(me, 1, PL.speed * me.mod.speed, 0, PL.sweetSpot);
+  const pinch = !!sp && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > TC.pinchDist;
+  const oppZ = Math.max(cpu.pos.z, cpu.target.z); // ネットに向かって走っているときは、行き先で考える
+  const atNet = oppZ > -TC.netZ, closeNet = oppZ > -TC.closeNetZ;
+  if (pinch) return atNet ? { type: 'lob', why: 'defense', lane: 0 } : { type: 'pinch', lane: 0 };
+  if (atNet) return closeNet ? { type: 'lob', why: 'offense', lane: 0 } : { type: 'lane', why: 'pass', lane: best, power };
+  if (pr.bounce.z < TC.shortBounce) {
+    if (cpu.pos.z < -TC.deepZ && cpu.recover <= 0) return { type: 'drop', why: 'drop', lane: 0 };
+    return { type: 'lane', why: 'attack', lane: best, power };
+  }
   // 「振った」：直前の2球が別のレーンで、最後が左右のどちらか
   const h = G.myLanes;
   const swung = h.length >= 2 && h[0] !== h[1] && Math.abs(h[1]) === 1;
-  if ((swung && gap >= SP.gap) || G.cpuStretch > SP.weakStretch) return { type: 'lane', lane: best, power: G.charge >= me.mod.charge };
+  if ((swung && gap >= SP.gap) || G.cpuStretch > SP.weakStretch) return { type: 'lane', why: 'open', lane: best, power };
   return null;
 }
 
@@ -1103,10 +1146,15 @@ function updateSigns(dt) {
   const chKey = ch ? ch.type + ch.lane + (ch.power ? 'p' : '') : '';
   if (chKey !== G.chanceWas) {
     if (ch) {
-      $('chance').textContent = ch.type === 'lob' ? `ロブチャンス！ ${TOUCH ? 'ロブボタン' : 'Q'}で うて！`
-        : ch.type === 'drop' ? `ドロップチャンス！ ${TOUCH ? 'ドロップボタン' : 'E'}で うて！`
-          : ch.power ? 'ひっさつチャンス！ きんいろの ほうへ ポンで うて！' : 'チャンス！ きんいろの ほうへ うて！';
-      $('chance').className = ch.type === 'lane' && ch.power ? 'show power' : 'show';
+      const LOB = TOUCH ? 'ロブボタン' : 'Q', DROP = TOUCH ? 'ドロップボタン' : 'E';
+      const head = ch.power ? 'ひっさつチャンス！' : '';
+      $('chance').textContent = ch.type === 'pinch' ? 'ピンチ！ たかく ふかく クロス（ななめ）へ'
+        : ch.type === 'lob' ? (ch.why === 'defense' ? `ピンチ！ たかい ロブ（${LOB}）で たてなおそう` : `あいてが ネットに ちかい！ ロブ（${LOB}）で あたまの うえへ`)
+          : ch.type === 'drop' ? `あいてが うしろ！ コートの 中から ドロップ（${DROP}）`
+            : ch.why === 'attack' ? `${head || 'みじかい球！'} 前に 入って きんいろへ せめよう`
+              : ch.why === 'pass' ? `${head || 'あいてが ネット！'} きんいろへ ぬこう（パッシング）`
+                : `${head || 'チャンス！'} あいた きんいろの ほうへ`;
+      $('chance').className = ch.type === 'lane' && ch.power ? 'show power' : ch.type === 'pinch' || ch.why === 'defense' ? 'show pinch' : 'show';
       sfx.chance();
     } else $('chance').className = '';
     G.chanceWas = chKey;
