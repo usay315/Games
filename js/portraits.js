@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createAvatar, CHARACTERS, SHOW_POSE } from './avatar.js';
 import { CONFIG } from './config.js';
+import { modelTextures } from './mixamo.js';
 
 // body：全身の絵（VS 画面）のポーズ。'show'＝ラケットを横で立てて見せる（顔にかからない）・'pose'＝決めポーズ・'ready'＝構え・{…}＝そのポーズ
 export function makePortraits(style, { body = 'show', only = null } = {}) {
@@ -19,11 +20,15 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
   sun.position.set(1.5, 3, -4);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  const zero = new THREE.Vector3(), head = new THREE.Vector3();
+  const zero = new THREE.Vector3(), head = new THREE.Vector3(), front = new THREE.Vector3(0, 1.3, -3);
   for (const [key, c] of Object.entries(CHARACTERS)) {
     if (only && !only.includes(key)) continue;
     const a = createAvatar({ ...c, hand: 'R' }, style); // 右ききで撮る（左ききは画面で左右反転して見せる）
     scene.add(a.root);
+    // 先に立ちポーズ（ラケットを横で立てる）に落ち着かせてから、頭の高さを測る
+    // （そのままだと、待つ構えで かがんで、頭が下がる → 顔の下が切れていた）
+    a.holdPose(SHOW_POSE);
+    for (let i = 0; i < 40; i++) a.update(1 / 60, { vel: zero, ball: front, rally: false, time: i / 60 });
     a.root.updateMatrixWorld(true);
     (a.headBone || a.bones.head).getWorldPosition(head);
     // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
@@ -51,6 +56,8 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     r.render(scene, cam);
     out[key] = { face, body: r.domElement.toDataURL() };
     scene.remove(a.root);
+    // 撮りおわったキャラの絵は GPU からおろす（10人ぶん のせたままにしない。ゲームの画面では、出すときに のせなおす）
+    if (c.mixamo) for (const t of modelTextures(c.mixamo.gltf)) t.dispose();
   }
   r.dispose();
   r.forceContextLoss?.();

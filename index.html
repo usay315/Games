@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261215a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -213,14 +213,43 @@
   .chr.on { border-color: var(--good); background: rgba(255,210,63,.16); box-shadow: 0 0 14px rgba(255,210,63,.35); }
   .chr img { width: 64px; height: 64px; display: block; margin: 0 auto; }
   .chr .nm { font-family: var(--display); font-size: 15px; } .chr .ty { font-size: 11px; font-weight: 800; color: #fff; border-radius: 999px; padding: 0 7px; display: inline-block; }
-  .chr .st { font-size: 10px; line-height: 1.35; color: #ffd98a; white-space: nowrap; margin-top: 2px; }
   .chars.small .chr { width: 70px; } .chars.small img { width: 44px; height: 44px; }
   .chr .any { width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: rgba(255,255,255,.16); font-family: var(--display); font-size: 26px; line-height: 44px; }
-  /* 利き手：カードの下のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
-  .chr .hand { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); font-size: 11px; font-weight: 800; color: var(--fg2); cursor: pointer; }
-  .chr .hand.L { border-color: #5aa8ff; background: rgba(47,140,255,.25); color: #cfe5ff; }
-  .chars.small .chr .hand { font-size: 8px; padding: 0 3px; border-width: 1px; white-space: nowrap; letter-spacing: -0.3px; }
+  /* 10人のカード（5×2）。左はキャラの3D が見えるよう、板を右に寄せる */
+  #free { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 25%, rgba(8,12,24,.5)); }
+  #free .card.pick { max-width: 600px; margin: auto 0; padding: 14px 18px; }
+  #free .card.pick h1 { font-size: 26px; margin-bottom: 2px; }
+  .chars.grid { display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 6px; }
+  .chars.grid .chr { width: auto; padding: 3px 2px 4px; position: relative; cursor: pointer; }
+  .chars.grid .chr img { width: 56px; height: 56px; }
+  .chars.grid .chr .nm { font-size: 14px; line-height: 1.2; white-space: nowrap; }
+  .chars.grid .chr .ty { font-size: 10px; padding: 0 6px; }
+  .chr.lock { background: rgba(0,0,0,.25); border-style: dashed; }
+  .chr.lock img { filter: brightness(0) opacity(.55); }
+  .chr .lk { display: block; font-style: normal; font-size: 10px; font-weight: 900; color: var(--fg2); white-space: nowrap; }
+  .chars.small .chr .lk { position: absolute; top: 2px; right: 2px; font-size: 10px; }
+  .chars.small .chr { position: relative; cursor: pointer; }
+  #pickInfo { background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 10px; margin: 2px 0 4px; text-align: left; }
+  #pickInfo .pi { display: flex; align-items: center; gap: 8px; }
+  #pickInfo .pi b { font-family: var(--display); font-weight: 400; font-size: 20px; color: #fff; }
+  #pickInfo .ty { font-size: 12px; font-weight: 800; color: #fff; border-radius: 999px; padding: 0 8px; }
+  #pickInfo .hand, #cpuInfo .hand { margin-left: auto; display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); font-size: 12px; font-weight: 800; color: var(--fg2); cursor: pointer; }
+  #pickInfo .hand.L, #cpuInfo .hand.L { border-color: #5aa8ff; background: rgba(47,140,255,.25); color: #cfe5ff; }
+  #pickInfo .st { font-size: 12px; color: var(--fg2); white-space: nowrap; } #pickInfo .st i { font-style: normal; color: #ffd98a; letter-spacing: 1px; }
+  #pickInfo .gd { font-size: 13px; color: var(--fg2); } #pickInfo .gd b { color: #ffe9a8; }
+  #pickInfo .st span, #pickInfo .gd span { white-space: nowrap; margin-right: .8em; } /* 名前と星・とくい・ひっさつは ひとかたまりで折り返す */
+  #cpuInfo { font-size: 13px; color: var(--fg2); margin: -2px 0 2px; } #cpuInfo b { color: var(--fg); } #cpuInfo .hand { margin-left: 6px; }
+  .chars.small { gap: 3px; flex-wrap: nowrap; } .chars.small .chr { width: 46px; flex: 0 1 46px; min-width: 0; padding: 2px 1px; } .chars.small img { width: 34px; height: 34px; } .chars.small .chr .nm { font-size: 9px; white-space: nowrap; overflow: hidden; }
+  .chars.small .chr .any { width: 34px; height: 34px; line-height: 34px; font-size: 20px; }
+  /* たてむき：キャラは上、板は下 */
+  @media (orientation: portrait) { #free { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #free .card.pick { margin: 0 auto; } #pickInfo .st { white-space: normal; } }
+  /* 利き手：くわしい の行のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
   .flip { transform: scaleX(-1); }
+  /* おうちの かたへ：タイトルの みぎしたの かぎを 長押しで、ぜんぶの キャラを かいほう（子どもが うっかり押さないよう、うすく小さく） */
+  #unlockBtn { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); width: 40px; height: 40px; padding: 0; font-size: 18px; opacity: .45;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; transition: transform .2s, opacity .2s; }
+  #unlockBtn.hold { opacity: 1; transform: scale(1.35); transition: transform 2s linear, opacity .2s; box-shadow: 0 0 0 3px var(--good); }
+  #overUnlock { font-weight: 900; color: var(--good); margin: 2px 0 6px; } #overUnlock:empty { display: none; } #overUnlock small { display: block; color: var(--fg2); font-weight: 800; }
   /* VS画面 */
   #vs { position: fixed; inset: 0; display: none; pointer-events: none; }
   #vs.show { display: flex; }
@@ -272,12 +301,17 @@
     #over { align-items: flex-end; } #over .card { margin: 0 auto; padding: 4px 14px 8px; } #overTitle { font-size: 22px; } #overScore { font-size: 12px; margin-bottom: 4px; }
     details { margin: 0 0 2px; font-size: 12px; } .pickLabel { font-size: 12px; margin-top: 2px; }
     .chars { gap: 5px; margin: 2px 0 4px; }
-    .chr { width: 84px; padding: 2px 4px; border-width: 2px; } .chr img { width: 40px; height: 40px; }
-    .chr .nm { font-size: 12px; line-height: 1.2; } .chr .ty { font-size: 9px; } .chr .st { display: none; } /* 星のステータスは縦向き・タブレットで見る */
-    .chars.small .chr { width: 56px; } .chars.small img { width: 32px; height: 32px; }
-    .chr .any { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
-    .chr .hand { font-size: 9px; padding: 0 5px; margin-top: 1px; border-width: 1px; }
-    .chars.small .chr .hand { font-size: 7px; padding: 0 2px; }
+    .chr { padding: 2px 4px; border-width: 2px; }
+    /* キャラ選び：板は右半分。カード・字を小さく */
+    #free .card.pick { max-width: 56vw; padding: 6px 10px; margin: 0; } #free .card.pick h1 { display: none; }
+    .chars.grid { gap: 3px; } .chars.grid .chr img { width: 30px; height: 30px; } .chars.grid .chr .nm { font-size: 10px; } .chars.grid .chr .ty { display: none; }
+    #pickInfo .st { display: none; } /* 星は タブレットで見る。小さい画面は とくい・ひっさつ だけ */
+    .chr .lk { font-size: 8px; }
+    #pickInfo { padding: 3px 8px; margin: 1px 0 2px; } #pickInfo .pi b { font-size: 15px; } #pickInfo .st { font-size: 10px; } #pickInfo .gd { font-size: 11px; }
+    #pickInfo .hand, #cpuInfo .hand { font-size: 10px; padding: 0 6px; } #cpuInfo { font-size: 11px; }
+    .chars.small { gap: 2px; } .chars.small .chr { width: 36px; padding: 1px; } .chars.small img { width: 24px; height: 24px; } .chars.small .chr .nm { font-size: 8px; }
+    .chars.small .chr .any { width: 24px; height: 24px; line-height: 24px; font-size: 14px; }
+    #free .levels { margin: 1px 0 3px; } #free .formats { gap: 6px; }
     .levels { margin: 2px 0 6px; } .levels button { padding: 3px 12px; font-size: 12px; }
     .big { padding: 7px 14px; font-size: 13px; }
     #vs img { height: 58vh; } #vs .vsName { font-size: 22px; }
@@ -291,27 +325,28 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261215a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261215a",
-    "./js/main.js": "./js/main.js?v=20261215a",
-    "./js/config.js": "./js/config.js?v=20261215a",
-    "./js/ball.js": "./js/ball.js?v=20261215a",
-    "./js/scene.js": "./js/scene.js?v=20261215a",
-    "./js/input.js": "./js/input.js?v=20261215a",
-    "./js/sound.js": "./js/sound.js?v=20261215a",
-    "./js/match.js": "./js/match.js?v=20261215a",
-    "./js/signs.js": "./js/signs.js?v=20261215a",
-    "./js/effects.js": "./js/effects.js?v=20261215a",
-    "./js/avatar.js": "./js/avatar.js?v=20261215a",
-    "./js/portraits.js": "./js/portraits.js?v=20261215a",
-    "./js/stadium.js": "./js/stadium.js?v=20261215a",
-    "./js/replay.js": "./js/replay.js?v=20261215a",
-    "./js/assets.js": "./js/assets.js?v=20261215a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261215a",
-    "./js/post.js": "./js/post.js?v=20261215a",
-    "./js/light.js": "./js/light.js?v=20261215a",
-    "./js/screens.js": "./js/screens.js?v=20261215a",
-    "./js/logo.js": "./js/logo.js?v=20261215a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261216a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261216a",
+    "./js/main.js": "./js/main.js?v=20261216a",
+    "./js/config.js": "./js/config.js?v=20261216a",
+    "./js/ball.js": "./js/ball.js?v=20261216a",
+    "./js/scene.js": "./js/scene.js?v=20261216a",
+    "./js/input.js": "./js/input.js?v=20261216a",
+    "./js/sound.js": "./js/sound.js?v=20261216a",
+    "./js/match.js": "./js/match.js?v=20261216a",
+    "./js/signs.js": "./js/signs.js?v=20261216a",
+    "./js/effects.js": "./js/effects.js?v=20261216a",
+    "./js/avatar.js": "./js/avatar.js?v=20261216a",
+    "./js/portraits.js": "./js/portraits.js?v=20261216a",
+    "./js/stadium.js": "./js/stadium.js?v=20261216a",
+    "./js/replay.js": "./js/replay.js?v=20261216a",
+    "./js/assets.js": "./js/assets.js?v=20261216a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261216a",
+    "./js/post.js": "./js/post.js?v=20261216a",
+    "./js/light.js": "./js/light.js?v=20261216a",
+    "./js/screens.js": "./js/screens.js?v=20261216a",
+    "./js/logo.js": "./js/logo.js?v=20261216a",
+    "./js/characters.js": "./js/characters.js?v=20261216a"
 } }
 </script>
 </head>
@@ -353,6 +388,7 @@
   <div class="logo" id="logo"></div>
   <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
   <button class="big start" id="startBtn">スタート</button>
+  <button class="pill" id="unlockBtn" aria-label="おうちの かたへ：ながおしで ぜんぶの キャラを かいほう">🔒</button>
 </div>
 
 <!-- メニュー：あそびかたを えらぶ（4つまで） -->
@@ -369,12 +405,13 @@
   </div>
 </div>
 
-<!-- フリーたいせん：キャラ・あいて・つよさ・しあいの長さ -->
+<!-- フリーたいせん：キャラ（10人。左に3Dで大きく）・あいて・つよさ・しあいの長さ -->
 <div id="free" class="overlay screen">
-  <div class="card">
+  <div class="card pick">
     <h1>フリーたいせん</h1>
-    <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars"></div>
-    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div>
+    <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars grid"></div>
+    <div id="pickInfo"></div>
+    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div><div id="cpuInfo"></div>
     <div class="pickLabel">CPUの つよさ</div><div id="pickLevel" class="levels"></div>
     <div class="pickLabel">しあいの ながさ</div>
     <div class="formats">
@@ -405,9 +442,10 @@
       <li><b>うつ コツ</b>：ボールの <b>よこ</b>に 立って、「ポン」まで ひきつけて うつ。サーブは トスが いちばん 上に きた とき</li>
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）。<b>ロブ チャンス</b>は あいての あたまの うえへ、<b>ドロップ チャンス</b>は コートの 中から</li>
-      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
+      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
+      <li><b>キャラ</b>：10にん。<b>カーブ</b>が とくいな キャラは スライス・ドロップが まがる。<b>リーチ</b>が とくいな キャラは とどく はんいが ひろい。<b>キング</b>は 3かい かつと つかえる</li>
     </ul>
-    
+    <p class="note">おうちの かたへ：タイトルの みぎしたの 🔒 を 2びょう ながおし すると、ぜんぶの キャラを つかえます（もう いちどで もとに もどります）</p>
   </div>
 </div>
 
@@ -436,9 +474,10 @@
   <div class="card">
     <h1 id="overTitle"></h1>
     <div id="overScore"></div>
+    <div id="overUnlock"></div>
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261215a"></script>
+<script type="module" src="js/main.js?v=20261216a"></script>
 </body>
 </html>

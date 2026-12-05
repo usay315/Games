@@ -1,5 +1,7 @@
 // 画面全体の重さの見積もり：マニフェストの「何個ならべるか（count）」×「1個の重さ」
 // ・instanced: true の素材は、何個ならべても描画1回分（InstancedMesh）として数える
+// ・budget.onScreen：{ "id の頭": 同時に画面に出る数 }。例 { "char.": 2 }＝キャラは10人いても、画面に出るのは2人
+//   その素材は、重い順に その数だけ数える（三角形・描画・GPU の絵）。ダウンロードは ぜんぶ数える
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { inspect } from './glb.mjs';
@@ -13,24 +15,45 @@ async function dirBytes(p) {
   return s;
 }
 
+// 同時に画面に出る数の決まり（onScreen）で、どの組に入るか
+export function groupOf(id, onScreen = {}) {
+  return Object.keys(onScreen).filter((p) => typeof onScreen[p] === 'number' && id.startsWith(p)).sort((a, b) => b.length - a.length)[0] || null;
+}
+
+// rows（1行＝1素材の重さ）から合計を出す。onScreen の組は、重い順に その数だけ
+export function totals(rows, onScreen = {}) {
+  const t = { tris: 0, draws: 0, texGPU: 0, download: 0 };
+  const groups = {};
+  for (const r of rows) {
+    if (r.missing) continue;
+    t.download += r.bytes || 0;
+    if (r.tris === undefined) continue;
+    const g = groupOf(r.id, onScreen);
+    if (g) { (groups[g] ||= []).push(r); continue; }
+    t.tris += r.tris; t.draws += r.draws; t.texGPU += r.texGPU;
+  }
+  for (const [g, list] of Object.entries(groups)) {
+    const top = (k) => list.map((r) => r[k]).sort((a, b) => b - a).slice(0, onScreen[g]).reduce((s, v) => s + v, 0);
+    t.tris += top('tris'); t.draws += top('draws'); t.texGPU += top('texGPU');
+  }
+  return t;
+}
+
 export async function budget() {
   const m = await loadManifest();
   const rows = [];
-  let tris = 0, draws = 0, tex = 0, dl = 0;
   for (const a of m.assets) {
     const out = abs(a.out);
     if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
     const bytes = await dirBytes(out);
-    dl += bytes;
     if (a.kind !== 'model') { rows.push({ id: a.id, bytes }); continue; }
     const r = await inspect(a.out);
     const n = a.count || 1;
     const d = a.instanced ? r.prims : r.prims * n;
     rows.push({ id: a.id, count: n, tris: r.tris * n, draws: d, texGPU: r.texGPU, bytes });
-    tris += r.tris * n; draws += d; tex += r.texGPU;
   }
   const b = m.budget || {};
-  return { rows, total: { tris, draws, texGPU: tex, download: dl }, limit: b };
+  return { rows, total: totals(rows, b.onScreen), limit: b };
 }
 
 export async function cli() {
@@ -45,6 +68,7 @@ export async function cli() {
     (over ? log.err : log.ok)(`${name} ${f(v)}${lim ? ` / 上限 ${f(lim)}（${Math.round((100 * v) / lim)}%）` : ''}`);
   };
   log.info('\n合計（マニフェストの素材だけ。いまのゲームのコート・キャラなどは別）');
+  for (const [p, n] of Object.entries(limit.onScreen || {})) if (typeof n === 'number') log.info(`・${p}〜 は、同時に画面に出る ${n}個ぶん（重い順）だけ数える。ダウンロードは ぜんぶ`);
   line('三角形', total.tris, limit.maxTris);
   line('描画回数', total.draws, limit.maxDraws);
   line('GPUの絵', total.texGPU, limit.maxTexGPU, fmtBytes);
