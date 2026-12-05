@@ -18,6 +18,8 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | どこまでできているか見る | `node tools/pipeline/cli.mjs status` |
 | マニフェストどおりに全部進める | `node tools/pipeline/cli.mjs build` |
 | 一部だけ（例：観客） | `node tools/pipeline/cli.mjs build crowd` |
+| 決めた順番で（例：Tripo の第1弾） | `node tools/pipeline/cli.mjs build --batch 1` |
+| Tripo の残高・使った量 | `node tools/pipeline/cli.mjs tripo balance`・`tripo spend` |
 | 何をするかだけ見る（お金を使わない） | `node tools/pipeline/cli.mjs build --dry-run` |
 | 決まりに合っているか | `node tools/pipeline/cli.mjs validate` |
 | 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
@@ -31,7 +33,8 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 |---|---|---|
 | `polyhaven search hdris --cat skies --q midday --html out.html` | 空・テクスチャ・モデルを探す。`--html` でサムネイル付きの見比べページ | Poly Haven の公開 API（キー不要） |
 | `polyhaven get <id> --res 1k` | 取ってくる。出典を `assets/CREDITS.md` に自動で書く | 同上 |
-| `tripo gen <素材id> [--dry-run]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
+| `tripo gen <素材id> [--dry-run] [--max-credits N]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
+| `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
 | `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
 | `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに | なし（ffmpeg） |
@@ -56,8 +59,18 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 
 ## APIキー（鍵）
 - Mac：リポジトリのいちばん上に `.env.local` を作り、`TRIPO_API_KEY=tsk_…`、`ELEVENLABS_API_KEY=…` と書く（git には入らない）
-- クラウドの作業環境：環境の「ネットワークの秘密」に登録する（Claude に頼めば登録画面を出せる）。あわせて `openapi.tripo3d.ai`・`api.elevenlabs.io` への通信の許可が要る
+- クラウドの作業環境
+  - 鍵は環境の「ネットワークの秘密」に登録する（Claude に頼めば登録画面を出せる）。登録すると、その送り先（`openapi.tripo3d.ai` など）への通信も許可される
+  - 動かすときは `TRIPO_API_KEY=proxy` のような**仮の値**を渡す。通信の途中で本物の鍵に差しかわるので、本物の鍵はプログラムにもログにも出てこない
+  - できたモデルのダウンロード先（Tripo のファイル置き場）は別の住所のことがある。止められたら、その住所の通信の許可を足す
 - Tripo の API のクレジットは、Tripo Studio（Web 画面）の月額プランのクレジットとは別（Tripo のヘルプより）
+
+## お金を使いすぎないしくみ（Tripo）
+- 1回の `build`・`tripo gen` で使ってよいクレジットに上限がある：`assets/pipeline.json` の `tripo.maxCreditsPerRun`（いまは 300）。その回だけ変えるなら `--max-credits 500`
+- 料金表には頼らず、**残高の差**で数える。新しい仕事を送る前に「ここまでに使った量＋いちばん高かった仕事の量」が上限をこえるなら、送らずに止まる
+- 使った量は仕事ごとに `assets/_raw/tripo-tasks.json` に残る。合計は `tripo spend`
+- 同じ素材の仕事は使い回す（途中でダウンロードが失敗しても、もう一度 `build` すれば、払い直さずに続きから）。わざと作り直すときだけ `tripo gen <素材id> --force`
+- 作る順番は `assets/pipeline.json` の `batches`（第1弾：木3種・審判台・ベンチ・照明塔）
 
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
@@ -76,4 +89,4 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 ```bash
 cd tools/pipeline && npm test
 ```
-GLB の正規化・検査（骨・動き・正面の向き）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）を確かめる。
+GLB の正規化・検査（骨・動き・正面の向き）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）・Tripo の流れ（にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない）を確かめる。

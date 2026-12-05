@@ -1,0 +1,69 @@
+# 道具の地図（tools/）
+
+ゲームの素材づくりと確認の道具。ゲーム本体（`index.html`・`js/`・`models/`）とは分けてある。道具を足したり変えたりしたら、いちばん下の「更新履歴」に1行書く。
+
+## 全体の形
+```
+assets/pipeline.json ……… 素材の一覧表（何を・どこから・どの大きさで・何個）＋ 決まり ＋ 作る順番
+docs/ASSET_CONTRACT.md … 素材の決まり（人が読む版）
+        │
+        ▼
+tools/pipeline/ …………… 素材パイプライン（コマンド：node tools/pipeline/cli.mjs …）
+  ├ 取る     polyhaven（空・質感）・GitHub のリリース・assets/_inbox（受け取り箱）
+  ├ 作る     tripo（3D モデル・骨・動き）・audio（効果音・BGM）・browser（API がないサービスの自動操作）
+  ├ 軽くする glb optimize（大きさ・足元・面の数・絵の大きさ・圧縮）・audio post（音量・無音・ループ）
+  ├ 検査する validate（決まり）・budget（画面全体の重さ）
+  └ 見る     shots（画面を自動で撮る・描画の回数を数える）・serve（手元で開く）
+        │
+        ▼
+assets/models・assets/hdri・assets/tex/pbr・assets/audio …… ゲームが読む素材
+        │
+        ▼
+tools/lookdev.html ………… 光と色を決めるページ（決めた値 → assets/lookdev/default.json）
+tools/model-sheet.html …… モデルを並べて大きさ・向きを確かめるページ
+```
+
+## いま使う道具（2026-12 から）
+| 場所 | 何をする | くわしく |
+|---|---|---|
+| `tools/pipeline/` | 素材パイプライン | `tools/pipeline/README.md` |
+| `tools/pipeline/lib/` | 中身（1ファイル＝1つの役目） | 下の表 |
+| `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用）・`tripo-studio`（下書き・予備） |
+| `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
+| `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
+| `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ） | |
+
+### `tools/pipeline/lib/` の中身
+| ファイル | 役目 |
+|---|---|
+| `util.mjs` | 共通：場所・ログ・通信・鍵の読みこみ・マニフェスト・出典 |
+| `polyhaven.mjs` | Poly Haven の検索・取得 |
+| `tripo.mjs` | Tripo API（生成・骨入れ・動き・残高・使いすぎ防止・使った量） |
+| `audio.mjs` | ElevenLabs（効果音・音楽）と ffmpeg の後処理 |
+| `glb.mjs` | GLB を調べる・軽くする（glTF-Transform） |
+| `validate.mjs` | 決まりに合っているか |
+| `budget.mjs` | 画面全体の重さの見積もり |
+| `build.mjs` | マニフェストどおりにまとめて進める・どこまでできたか |
+| `server.mjs` | 手元のサーバー（CDN の代わりも出す） |
+| `shots.mjs` | ブラウザを自動で動かして撮る・描画の回数を数える |
+| `browser.mjs` | ブラウザ自動操作（ログイン・記録・実行） |
+
+## 前からある道具（以前の作業で作ったもの）
+| 場所 | 何をする | これから |
+|---|---|---|
+| `tools/assets/*.py` | Freesound から CC0 の音を集め、切り出し、効果音にする | 今の効果音（`assets/sfx/`）の元。新しい音は `audio gen` で作る |
+| `tools/tripo/*.py`・`build_yu2.sh` | Tripo のパーツ集を組み立て、自前の骨を入れる（ユウ2回目） | Tripo API の骨入れ（Mixamo 形式）に置きかえる予定（`docs/pipeline-review.md`） |
+| `tools/blender/*.py` | Blender でユウを作る試し | 参考として残す |
+| `tools/yu*.html`・`lineup.html` | キャラの見た目・動きの確認ページ | 参考として残す |
+| `tools/sfx.html` | 効果音の確認ページ | そのまま使える |
+
+## 鍵・お金・ログイン
+- 鍵は `.env.local`（Mac）か、作業環境のネットワークの秘密（クラウド）。git には入れない
+- Tripo は API のクレジットで動かす。1回の上限は `assets/pipeline.json` の `tripo.maxCreditsPerRun`
+- ブラウザのログイン状態は `~/.tennis-pipeline/`（リポジトリの外）
+
+## 更新履歴
+| 日付 | 変えたこと |
+|---|---|
+| 2026-12-05 | 素材パイプライン・lookdev・モデル一覧・自動撮影・ブラウザ自動操作を作った |
+| 2026-12-05 | Tripo を API で動かす準備：使いすぎ防止（1回の上限・残高の差で数える）、`tripo spend`、`build --batch`、にせの API のテスト |

@@ -24,7 +24,10 @@
       "preset:jump",
       "preset:dive",
       "preset:turn"
-    ]
+    ],
+    "maxCreditsPerRun": 300,
+    "minBalance": 0,
+    "_noteBudget": "maxCreditsPerRun：1回の build / tripo gen で使ってよいクレジットの上限（残高の差で数える。--max-credits で変える）"
   },
   "elevenlabs": {
     "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）。商用は有料プランで",
@@ -93,6 +96,33 @@
     "maxDraws": 180,
     "maxTexGPU": 268435456,
     "maxDownload": 25000000
+  },
+  "batches": {
+    "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
+    "1": {
+      "note": "木3種と、審判台・ベンチ・照明塔（いちばん目立つ物）",
+      "ids": [
+        "tree.round",
+        "tree.tall",
+        "tree.shrub",
+        "prop.umpire_chair",
+        "prop.bench",
+        "prop.light_tower"
+      ]
+    },
+    "2": {
+      "note": "スコアボード・ボールかご",
+      "ids": [
+        "prop.scoreboard",
+        "prop.ball_basket"
+      ]
+    },
+    "3": {
+      "note": "ユウ（デザイン画 assets/_design/yu_tpose.png が要る。骨入れ・動きつき）",
+      "ids": [
+        "char.yu"
+      ]
+    }
   },
   "assets": [
     {

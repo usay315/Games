@@ -64,10 +64,17 @@
 - **テニスの動きは作れない**：Tripo の動きのプリセットに、フォア・バック・サーブ・スマッシュはない（idle・run・jump などはある）
 - **この作業環境では fps が測れない**：GPU がないため。fps と見た目の最終判断はタブレットで
 
+## 決めたこと
+- **Tripo は API のクレジットを買って動かす**（2026-12-05）
+  - Claude が `build --batch 1` から順に自動で作る。Studio のブラウザ自動操作のレシピは、予備として下書きのまま残す
+  - 使いすぎ防止：1回の実行の上限 300 クレジット（`tripo.maxCreditsPerRun`）。残高の差で数え、こえる前に止まる
+  - 料金の目安（第三者のまとめ。公式ページはこの作業環境から開けず、未確認）
+    - 色つきのモデル1つ：約 20〜50 クレジット。骨入れ：約 25 クレジット。100 クレジット ≒ 1 ドル
+    - 第1弾（6つ）で約 120〜300 クレジット（数ドル）。実際の量は `tripo spend` で分かる
+  - 出典：[WaveSpeed のレビュー](https://wavespeed.ai/blog/3d-model-access/tripo-ai-review/)、[Tripo のクレジットの説明](https://www.tripo3d.ai/getting-started/zero-to-3d-getting-started-credits-pricing-guide)、[AWS Marketplace の掲載](https://aws.amazon.com/marketplace/pp/prodview-hwlbvx7vubh7c)
+
 ## 決めてほしいこと
-1. **Tripo をどう動かすか**
-   - A. API のクレジットを買う。Claude がすべて自動で回せる。おすすめ
-   - B. Studio の月額のまま。貼りつけ用シートで手で作るか、Mac でブラウザ自動操作のレシピを1回記録する
+1. （決定ずみ：Tripo は API。上の「決めたこと」）
 2. **ElevenLabs の API キー**（効果音・BGM）
 3. **クラウドで Claude に生成まで任せるか**
    - 任せる場合、作業環境で2つ許可する

@@ -25,6 +25,8 @@
 - お金がかかる生成（Tripo・ElevenLabs）
   - 先に `--dry-run` で中身を見せる
   - 送った仕事は `assets/_raw/tripo-tasks.json` に記録され、同じものは二度送らない
+  - Tripo は API のクレジットで動かす（Studio の手作業はしない）。1回の上限は `tripo.maxCreditsPerRun`。上げるときは人に聞く
+  - クラウドでは `TRIPO_API_KEY=proxy`（仮の値）で動かす。本物の鍵は作業環境のネットワークの秘密にあり、通信の途中で差しかわる
 - 出典は `assets/credits.json`・`assets/CREDITS.md` に自動で書かれる。手で直さない
 - プロンプトの絵柄の一文（`style.suffix`）は全素材で同じものを使う。既存のゲームやブランドの名前・絵柄は入れない
 
@@ -33,6 +35,10 @@
 - ブラウザ自動操作のログイン状態は `~/.tennis-pipeline/` に置く（リポジトリの外）
 - 公式 API があるサービスは API を使う。画面の自動操作は、利用規約を先に確かめる
   - Suno は規約で自動操作を禁じているので、対象にしない
+
+## 道具を変えるとき
+- 道具の地図と更新履歴は `tools/README.md`。道具を足したり変えたりしたら、そこに1行書く
+- コマンドを変えたら `tools/pipeline/README.md` と `cli.mjs` のヘルプもそろえる
 
 ## 道具のテスト
 - `cd tools/pipeline && npm test`

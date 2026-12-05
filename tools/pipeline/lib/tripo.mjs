@@ -2,12 +2,17 @@
 // ・仕様の出どころ：公式 Python SDK tripo3d 1.0.1（PyPI）の client.py / models.py（2026-12 時点）
 // ・API のクレジットは Tripo Studio（Web の画面）の月額クレジットとは別。API 用に買う必要がある
 // ・同じ素材で2回お金を使わないよう、送った仕事（task）は assets/_raw/tripo-tasks.json に記録し、あれば使い回す
+// ・使いすぎ防止：1回の実行で使ってよいクレジットに上限がある（manifest の tripo.maxCreditsPerRun、--max-credits で変える）
+//   料金表に頼らず「残高の差」で数えるので、料金が変わっても正しく止まる。使った量は仕事ごとに記録する（tripo spend で合計）
+// ・クラウドの作業環境：鍵はネットワークの秘密として登録し、TRIPO_API_KEY には仮の値（例：proxy）を入れる。
+//   通信の途中で本物の鍵に差しかわる（鍵の値はこのプログラムにもログにも出てこない）
 import path from 'node:path';
 import fs from 'node:fs';
 import { abs, rel, log, secret, readJSON, writeJSON, download, exists, loadManifest, findAsset, ensureDir } from './util.mjs';
 
-const BASE = process.env.TRIPO_BASE_URL || 'https://openapi.tripo3d.ai';
-const TASKS = abs('assets/_raw/tripo-tasks.json');
+// 送り先と記録ファイル（テストでは環境変数で差しかえる）
+const base = () => process.env.TRIPO_BASE_URL || 'https://openapi.tripo3d.ai';
+const tasksFile = () => (process.env.PIPE_TRIPO_TASKS ? path.resolve(process.env.PIPE_TRIPO_TASKS) : abs('assets/_raw/tripo-tasks.json'));
 const TERMINAL = new Set(['success', 'failed', 'cancelled', 'banned', 'expired']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -18,7 +23,7 @@ function key() {
 }
 
 async function api(method, p, body) {
-  const r = await fetch(BASE + p, {
+  const r = await fetch(base() + p, {
     method,
     headers: { Authorization: `Bearer ${key()}`, Accept: 'application/json', ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined,
@@ -30,6 +35,34 @@ async function api(method, p, body) {
 }
 
 export const balance = () => api('GET', '/v3/account/balance');
+// 残高（数）。返事の形がちがって読めないときは NaN
+export const credits = (b) => Number(b?.balance ?? b?.available_balance ?? b?.credit ?? NaN);
+
+// ---------- 使いすぎ防止 ----------
+const guard = { start: null, cap: Infinity, minBalance: 0, maxTask: 0 };
+export function setBudget({ maxCredits, minBalance } = {}) {
+  if (maxCredits != null && maxCredits !== '') guard.cap = Number(maxCredits);
+  if (minBalance != null) guard.minBalance = Number(minBalance);
+}
+export const budgetState = () => ({ ...guard, spent: guard.start === null ? 0 : guard.start - (guard.now ?? guard.start) });
+export class BudgetError extends Error { constructor(msg) { super(msg); this.budget = true; } }
+async function readCredits() {
+  const now = credits(await balance());
+  if (!Number.isFinite(now)) throw new BudgetError('残高が読めないので止めた（tripo balance で返事の形を確かめる）');
+  if (guard.start === null) guard.start = now;
+  guard.now = now;
+  return now;
+}
+// 新しい仕事を送る前に：この実行で使った量＋いちばん高かった仕事の量が上限をこえるなら止める
+async function checkBudget(label) {
+  const now = await readCredits();
+  const spent = guard.start - now;
+  if (spent + guard.maxTask > guard.cap || spent >= guard.cap) {
+    throw new BudgetError(`この実行で使ったクレジット ${spent}（上限 ${guard.cap}）。${label} は送らずに止めた。続けるなら --max-credits を上げる`);
+  }
+  if (now <= guard.minBalance) throw new BudgetError(`残高が ${now} しかない。API のクレジットを買い足す（${label} は送っていない）`);
+  return now;
+}
 export const getTask = (id) => api('GET', `/v3/tasks/${id}`);
 
 export async function upload(file) {
@@ -109,7 +142,7 @@ async function resolveFiles(payload) {
 
 // 1つの素材を最後まで：生成 →（骨入れ → 動き）→ ダウンロード（raw へ）
 export async function generateAsset(m, a, { dryRun = false, force = false } = {}) {
-  const tasks = await readJSON(TASKS, {});
+  const tasks = await readJSON(tasksFile(), {});
   const rec = tasks[a.id] || {};
   const T = a.source.tripo || {};
   const plan = [];
@@ -117,28 +150,30 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   plan.push({ step: 'generate', route, payload });
   if (T.rig) plan.push({ step: 'rig', route: '/v3/animations/rig', payload: { input: '<generate の task_id>', ...m.tripo.rig } });
   if (T.animate) plan.push({ step: 'animate', route: '/v3/animations/retarget', payload: { input: '<rig の task_id>', animations: (T.animations || m.tripo.animations || []).slice(0, 5) } });
-  if (dryRun) { log.info(`[dry-run] ${a.id}`); for (const p of plan) log.info(`  ${p.step}: POST ${BASE}${p.route}\n  ${JSON.stringify(p.payload)}`); return { dryRun: true, plan }; }
+  if (dryRun) { log.info(`[dry-run] ${a.id}`); for (const p of plan) log.info(`  ${p.step}: POST ${base()}${p.route}\n  ${JSON.stringify(p.payload)}`); return { dryRun: true, plan }; }
 
-  const save = async () => { tasks[a.id] = rec; await writeJSON(TASKS, tasks); };
-  const run = async (name, rt, body) => {
-    if (rec[name] && !force) { log.info(`  ${name}：前の仕事を使う ${rec[name]}`); return rec[name]; }
+  const save = async () => { tasks[a.id] = rec; await writeJSON(tasksFile(), tasks); };
+  // 1つの仕事：前に送ったものがあれば使い回す。新しく送るときは上限を確かめ、終わったら使った量を記録する
+  const step = async (name, rt, body) => {
+    if (rec[name] && !force) { log.info(`  ${name}：前の仕事を使う ${rec[name]}`); return wait(rec[name]); }
+    const before = await checkBudget(`${a.id} の ${name}`);
     rec[name] = await submit(rt, await resolveFiles(structuredClone(body)));
     rec[`${name}_at`] = new Date().toISOString();
     await save();
     log.step(`${a.id} ${name} を送った（${rec[name]}）`);
-    return rec[name];
+    const t = await wait(rec[name]);
+    const cost = before - (await readCredits());
+    rec[`${name}_credits`] = cost; guard.maxTask = Math.max(guard.maxTask, cost);
+    await save();
+    log.info(`\n  ${name}：${cost} クレジット使った（残り ${guard.now}）`);
+    return t;
   };
-  const gen = await run('generate', route, payload);
-  let last = await wait(gen);
-  rec.generate_credits = last.credits_consumed; await save();
-  let finalId = gen;
-  if (T.rig) {
-    const rig = await run('rig', '/v3/animations/rig', { input: gen, ...m.tripo.rig });
-    last = await wait(rig); finalId = rig;
-  }
+  let last = await step('generate', route, payload);
+  let finalId = rec.generate;
+  if (T.rig) { last = await step('rig', '/v3/animations/rig', { input: finalId, ...m.tripo.rig }); finalId = rec.rig; }
   if (T.animate) {
-    const anim = await run('animate', '/v3/animations/retarget', { input: finalId, animations: (T.animations || m.tripo.animations || []).slice(0, 5) });
-    last = await wait(anim); finalId = anim;
+    last = await step('animate', '/v3/animations/retarget', { input: finalId, animations: (T.animations || m.tripo.animations || []).slice(0, 5) });
+    finalId = rec.animate;
   }
   const url = modelUrl(last);
   if (!url) throw new Error(`${a.id}: 出力に model_url がない ${JSON.stringify(last.output).slice(0, 200)}`);
@@ -150,9 +185,30 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   return { raw: a.raw, tasks: rec };
 }
 
+// これまでに使ったクレジット（仕事ごとの記録の合計）
+export async function spendReport() {
+  const tasks = await readJSON(tasksFile(), {});
+  let total = 0;
+  log.info('素材                     生成   骨入れ   動き   合計   いつ');
+  for (const [id, r] of Object.entries(tasks)) {
+    const c = ['generate', 'rig', 'animate'].map((k) => r[`${k}_credits`]);
+    const sum = c.reduce((s, x) => s + (Number(x) || 0), 0); total += sum;
+    const f = (x) => String(x ?? '-').padStart(5);
+    log.info(`${id.padEnd(24)} ${f(c[0])}  ${f(c[1])}  ${f(c[2])}  ${f(sum)}   ${(r.generate_at || '').slice(0, 10)}`);
+  }
+  log.info(`\n合計 ${total} クレジット（記録：${rel(tasksFile())}）`);
+  return { total, tasks };
+}
+
 export async function cli(args) {
   const [, sub, id] = args._;
-  if (sub === 'balance') { const b = await balance(); log.info(JSON.stringify(b)); return b; }
+  if (sub === 'balance') {
+    const b = await balance();
+    log.info(`残高 ${credits(b)} クレジット${b.frozen ? `（使用中 ${b.frozen}）` : ''}`);
+    if (args.raw) log.info(JSON.stringify(b));
+    return b;
+  }
+  if (sub === 'spend') return spendReport();
   if (sub === 'status') { const t = await getTask(id); log.info(JSON.stringify(t, null, 2)); return t; }
   if (sub === 'download') { const t = await getTask(id); const u = modelUrl(t); await download(u, abs(args._[3] || `assets/_inbox/${id}.glb`)); return; }
   const m = await loadManifest();
@@ -167,7 +223,8 @@ export async function cli(args) {
   if (sub === 'gen') {
     const a = findAsset(m, id);
     if (!a.source?.tripo) throw new Error(`${id} には source.tripo がない`);
+    setBudget({ maxCredits: args['max-credits'] ?? m.tripo?.maxCreditsPerRun, minBalance: m.tripo?.minBalance });
     return generateAsset(m, a, { dryRun: !!args['dry-run'], force: !!args.force });
   }
-  throw new Error('使い方：pipe tripo balance | gen <素材id> [--dry-run] | sheet [素材id…] [--out file] | status <task_id> | download <task_id> [dest]');
+  throw new Error('使い方：pipe tripo balance | spend | gen <素材id> [--dry-run] [--max-credits N] | sheet [素材id…] [--out file] | status <task_id> | download <task_id> [dest]');
 }

@@ -150,3 +150,49 @@ test('browser：にせの生成サイトを操作し、ダウンロードを「�
     assert.deepEqual(fs.readFileSync(dest), fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url)));
   } finally { fs.rmSync(dest, { force: true }); server.close(); }
 });
+
+test('tripo：にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない', async () => {
+  const http = await import('node:http');
+  const tripo = await import('../lib/tripo.mjs');
+  const glb = fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url));
+  let bal = 1000, n = 0;
+  const auth = [], sent = [];
+  const server = http.createServer((req, res) => {
+    const ok = (data) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ code: 0, data })); };
+    auth.push([req.url, req.headers.authorization]);
+    if (req.url === '/v3/account/balance') return ok({ balance: bal, frozen: 0 });
+    if (req.method === 'POST' && req.url === '/v3/generation/text-to-model') {
+      let body = ''; req.on('data', (c) => (body += c));
+      return req.on('end', () => { sent.push(JSON.parse(body)); bal -= 30; ok({ task_id: `t${++n}` }); });
+    }
+    if (req.url.startsWith('/v3/tasks/')) return ok({ task_id: req.url.split('/').pop(), status: 'success', progress: 100, output: { model_url: `http://127.0.0.1:${server.address().port}/files/m.glb` } });
+    if (req.url === '/files/m.glb') return res.end(glb);
+    res.statusCode = 404; res.end('{}');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const env = { ...process.env };
+  Object.assign(process.env, { TRIPO_BASE_URL: `http://127.0.0.1:${server.address().port}`, TRIPO_API_KEY: 'test-key', PIPE_TRIPO_TASKS: path.join(tmp, 'tasks.json') });
+  try {
+    const m = { style: { suffix: ', STYLE' }, tripo: {} };
+    const asset = (id) => ({ id, contract: 'prop', source: { tripo: { mode: 'text', prompt: id } }, raw: path.join(tmp, `${id}.glb`) });
+    tripo.setBudget({ maxCredits: 50 });
+    await tripo.generateAsset(m, asset('a'));
+    assert.deepEqual(fs.readFileSync(path.join(tmp, 'a.glb')), glb, 'できたモデルを raw に保存する');
+    assert.equal(sent[0].prompt, 'a, STYLE');
+    assert.ok(auth.filter(([u]) => u.startsWith('/v3/')).every(([, h]) => h === 'Bearer test-key'), 'API には鍵を付ける');
+    assert.ok(auth.filter(([u]) => u.startsWith('/files/')).every(([, h]) => !h), 'ダウンロード先には鍵を渡さない');
+    const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8'));
+    assert.equal(rec.a.generate, 't1');
+    assert.equal(rec.a.generate_credits, 30, '残高の差で使った量を記録する');
+    // 30 使った＋次も 30 かかるかもしれない → 上限 50 をこえるので、送らずに止まる
+    await assert.rejects(tripo.generateAsset(m, asset('b')), (e) => e.budget === true);
+    assert.equal(n, 1, '上限のときは送らない');
+    // 同じ素材をもう一度：前の仕事を使い回し、新しく送らない（お金を使わない）
+    tripo.setBudget({ maxCredits: 1000 });
+    await tripo.generateAsset(m, asset('a'));
+    assert.equal(n, 1, '二重に送らない');
+  } finally {
+    for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
+    server.close();
+  }
+});

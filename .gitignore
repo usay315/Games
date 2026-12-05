@@ -5,3 +5,7 @@ assets/_raw/
 assets/_inbox/
 assets/_report/
 .env.local
+
+# Python のキャッシュ
+__pycache__/
+*.pyc

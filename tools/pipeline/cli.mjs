@@ -17,7 +17,8 @@ const HELP = `
     polyhaven search hdris --cat outdoor,skies --q sunny [--html out.html]
     polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]
   作る（APIキーが要る。--dry-run で送る中身だけ見る）
-    tripo balance | tripo gen <素材id> [--dry-run] | tripo sheet [素材id…]（Studio に貼る用） | tripo status <task_id>
+    tripo balance | tripo spend（使った量） | tripo gen <素材id> [--dry-run] [--max-credits N] [--force]
+    tripo sheet [素材id…]（Studio に貼る用） | tripo status <task_id>
     audio gen <素材id> [--dry-run]           ElevenLabs で効果音・BGM を作る
     audio post <in> <out> [--lufs -16] [--loop] [--trim]  音の後処理（無音を切る・音量をそろえる・ループ）
   軽くする・調べる
@@ -26,7 +27,8 @@ const HELP = `
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
     budget                                   画面全体の三角形・テクスチャの量の見積もり
   まとめて
-    build [素材id…] [--only fetch,optimize,validate] [--dry-run]   マニフェストどおりに全部
+    build [素材id…] [--batch 1] [--only fetch,optimize,validate] [--dry-run] [--max-credits N]   マニフェストどおりに全部
+                                             （--batch：manifest の batches の順番。--max-credits：1回で使ってよい Tripo のクレジット）
     status                                   マニフェストの素材がどこまでできているか
   ブラウザの自動操作（API がないサービス用。Mac で）
     browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]

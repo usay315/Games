@@ -51,7 +51,8 @@ async function ensureRaw(m, a, opts, todo, state) {
   }
   if (a.source?.tripo) {
     if (tripoReady) {
-      const r = await tripo.generateAsset(m, a, { dryRun: opts.dryRun, force: !!state[a.id]?.placeholder });
+      // 前に送った仕事があれば使い回す（仮置きでも作り直しの二重払いはしない）。わざと作り直すのは tripo gen <id> --force
+      const r = await tripo.generateAsset(m, a, { dryRun: opts.dryRun });
       if (!r.dryRun && state[a.id]) { delete state[a.id].placeholder; state[a.id].key = null; }
       return !r.dryRun;
     }
@@ -149,18 +150,33 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
   return res;
 }
 
+// まとめて作る順番（manifest の batches）。例：build --batch 1
+export function batchIds(m, name) {
+  const b = (m.batches || {})[name];
+  if (!b) throw new Error(`batches に「${name}」がない（あるもの：${Object.keys(m.batches || {}).join(', ') || 'なし'}）`);
+  return b.ids || b;
+}
+
 export async function build(ids = [], opts = {}) {
   const m = await loadManifest();
   const state = await readJSON(STATE, {});
   const todo = [];
+  if (opts.batch) ids = [...ids, ...batchIds(m, opts.batch)];
   const pick = ids.length ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(id + '.'))) : m.assets;
+  // お金のかかる生成の上限（1回の実行で使ってよいクレジット）
+  tripo.setBudget({ maxCredits: opts.maxCredits ?? m.tripo?.maxCreditsPerRun, minBalance: m.tripo?.minBalance });
   const results = [];
   for (const a of pick) {
     log.step(a.id);
     try { results.push(await buildAsset(m, a, opts, todo, state)); }
-    catch (e) { log.err(`${a.id}: ${e.message}`); results.push({ id: a.id, error: e.message }); }
+    catch (e) {
+      log.err(`${a.id}: ${e.message}`); results.push({ id: a.id, error: e.message });
+      if (e.budget) { log.warn('上限・残高のため、ここで止めた（できた所までは保存ずみ。もう一度 build すると続きから）'); break; }
+    }
   }
   if (!opts.dryRun) await writeJSON(STATE, state);
+  const b = tripo.budgetState();
+  if (b.start !== null) log.info(`\nTripo：この実行で ${b.spent} クレジット使った（上限 ${b.cap}、残り ${b.now}）`);
   if (todo.length) {
     log.info('\n── 人（またはキーの登録）が要ること ──');
     for (const t of todo) log.info(`・${t.id}：${t.what}`);
@@ -191,7 +207,8 @@ export async function cli(args) {
     return rows;
   }
   const ids = args._.slice(1);
-  const r = await build(ids, { dryRun: !!args['dry-run'], force: !!args.force, only: args.only ? list(args.only) : null, generate: args['no-generate'] ? false : true });
+  const r = await build(ids, { dryRun: !!args['dry-run'], force: !!args.force, only: args.only ? list(args.only) : null, generate: args['no-generate'] ? false : true,
+    batch: args.batch, maxCredits: args['max-credits'] });
   if (r.results.some((x) => x.error || x.valid === false)) process.exitCode = 1;
   return r;
 }
