@@ -6,7 +6,8 @@
 //   カードに出すのは power・speed・tech の3つの星と「とくい」（good）の1行。curve・reach は中だけで使う
 // ・special：ひっさつの型（fire・drive・ghost・laser・star・thunder。数字は js/config.js の specialKinds）と名前。color は軌跡の色（なければ型の色）
 // ・modelId：assets/pipeline.json の id（model・mixamo は、読みこんだモデルを main.js が入れる場所）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
-// ・wip：Tripo のモデルがまだない（手づくりの仮の見た目）。モデルができるまで、キャラ選び・おまかせに出さない（?wip で出す）。モデルを入れたら消してよい
+// ・wip：作りなおし中。キャラ選び・おまかせに出さず、モデルも読まない（?wip で出す）。できたら消す
+//   （12/5：ピコ（うちゅうじん）・ミケ（ねこ）は「人の形にすると違和感が強い」ので、別のキャラに変える相談中）
 // ・unlockWins：解放に要る勝ち数（0 ＝ 始めから）
 // ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
 // ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミケは「マイク」と読まれないように Meekay
@@ -72,7 +73,7 @@ export const CHARACTERS = {
   pico: {
     call: 'Pico', name: 'ピコ', type: 'トリッキー', good: 'よく まがる', tagline: 'ぐにゃっと まがる ふしぎな ボール',
     stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0x7dff6a },
-    modelId: 'char.pico', unlockWins: 0, pose: 'tech',
+    modelId: 'char.pico', wip: true, unlockWins: 0, pose: 'tech',
     build: 0.88, height: 0.92, voice: 1.35,
     skin: 0xc9b4ff, hair: 0xc9b4ff, hairStyle: 'none', eye: 0x1fa874, eyeShape: 'round', eyeBig: 1.25, grin: true, ears: false,
     antenna: 0x7dff6a, extras: ['antennas'],
@@ -92,7 +93,7 @@ export const CHARACTERS = {
   mike: {
     call: 'Meekay', name: 'ミケ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コートの すみを ねらいうち',
     stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xff8fd0 },
-    modelId: 'char.mike', unlockWins: 0, pose: 'tech',
+    modelId: 'char.mike', wip: true, unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.94, voice: 1.3,
     skin: 0xfff4e6, hair: 0xf29a3a, hair2: 0x2b2b30, hairStyle: 'none', eye: 0x3fae5a, eyeShape: 'round', face: 'cat', ears: false, nose: 0xff8fb0,
     hat: { color: 0xb69cff, star: 0xffd23f }, tail: { color: 0xf29a3a, color2: 0x2b2b30, len: 0.36, r: 0.045, up: 0.9 },
