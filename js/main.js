@@ -30,14 +30,17 @@ const Q = new URLSearchParams(location.search);
     if (txt) txt.textContent = `じゅんび中… ${Math.round(shown * 100)}%`;
   });
 }
-// ユウ：ふだんは骨と動きの入ったモデル（char.yu）。?yu=2 で前の版（パーツ集から組み立てた版）、
-// ?yu=1 でその前の版（顔くっきり版）、?classic で手づくりのユウ
+// キャラ：ふだんは骨と動きの入ったモデル（char.yu・char.gaku・char.haru・char.rin）。ないキャラは手づくりのまま
+// ユウだけ：?yu=2 で前の版（パーツ集から組み立てた版）、?yu=1 でその前の版（顔くっきり版）
+// ?classic で、ぜんぶ手づくりのキャラ
 const YU = Q.has('classic') ? 'classic' : Q.get('yu') === '1' ? 'hd' : Q.get('yu') === '2' ? 'v2' : 'rigged';
 const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.shrub', 'prop.umpire_chair', 'prop.bench', 'prop.light_tower',
   'prop.scoreboard', 'prop.ball_basket', 'crowd.kid', 'crowd.woman', 'crowd.man', 'crowd.grandpa', 'crowd.flag'];
-const MODELS = Q.has('nomodels') ? {} : await loadModels(YU === 'rigged' ? [...MODEL_IDS, 'char.yu'] : MODEL_IDS);
-if (MODELS['char.yu']) CHARACTERS.yu.mixamo = MODELS['char.yu'];
-else if (YU !== 'classic') {
+const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => k !== 'yu' || YU === 'rigged').map((k) => `char.${k}`);
+const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
+for (const k of Object.keys(CHARACTERS)) if (MODELS[`char.${k}`]) CHARACTERS[k].mixamo = MODELS[`char.${k}`];
+// ユウの骨入りモデルがない（?yu=1・?yu=2・読めなかった）ときは、前の版のユウ
+if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
   try { CHARACTERS.yu.model = await loadRiggedModel(YU === 'hd' ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
@@ -67,8 +70,8 @@ $('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
-const post = await createPost(renderer, scene, camera, { touch: TOUCH, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
+// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
+const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
 createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）

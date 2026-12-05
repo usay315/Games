@@ -157,9 +157,9 @@ export const CONFIG = {
   // Tripo のモデル（assets/models。一覧は assets/pipeline.json）を置くときの数字
   //   モデルの大きさはマニフェストの height でそろえてある。ここはゲームの中の置き方だけ
   models: {
-    yuHeight: 1.89,       // 新しいユウ（骨入り）の身長。前のユウと同じ
-    yuBlend: 0.2,         // 動き（待つ・走る）を切りかえる時間（秒）
-    yuFaceDY: 0.17,       // 顔写真：頭の骨から顔のまん中までの高さ
+    charHeight: 1.89,     // 骨入りのキャラ（ユウ・ガク・ハル・リン）の身長。キャラの height（js/avatar.js の CHARACTERS）倍。ユウ（1.0）は前のユウと同じ
+    charBlend: 0.2,       // 動き（待つ・走る）を切りかえる時間（秒）
+    faceDY: { yu: 0.17, gaku: 0.17, haru: 0.17, rin: 0.17 }, // 顔写真：頭の骨から顔のまん中までの高さ（キャラごと）
     umpireSeat: { y: 1.79, z: 0.2 },  // 審判台（高さ 3.0m）の席の高さと、審判の前後の位置（台の正面の向きで）
     scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ
     crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）
@@ -180,10 +180,12 @@ export const CONFIG = {
       light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25 },
       off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 2 },
     },
-    touchDefault: 'normal', // タブレット・スマホのはじめの画質（「じどう」のとき）
+    touchDefault: 'light',  // タブレット・スマホのはじめの画質（「じどう」のとき）。iPad で ふつう はギリギリ、軽い で軽快だった（2026-12-05）
     pcDefault: 'high',      // パソコンのはじめの画質
-    minFps: 45,             // 「じどう」のとき：これより遅い状態が続いたら、画質を1段下げる（軽い まで）
-    fpsWindow: 3,           // 何秒の平均で見るか
+    minFps: 50,             // 「じどう」のとき：平均がこれより遅いか、
+    slowFrame: 0.025,       //   この秒数より長くかかったコマ（コマ落ち）が
+    maxSlow: 0.1,           //   この割合より多い状態が続いたら、画質を1段下げる（軽い まで）
+    fpsWindow: 3,           // 何秒ごとに見るか
     warmup: 4,              // 画質を変えてから、測りはじめるまでの秒数（はじめの読みこみ・準備のぶん）
   },
 

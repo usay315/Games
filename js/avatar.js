@@ -611,7 +611,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
-  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.yuHeight, blend: CONFIG.models.yuBlend }) : null;
+  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
   if (mix) mix.holdRacket(racket);
 
   // 読みこんだ3Dモデル（Blender で作ったもの）を骨にくっつける。

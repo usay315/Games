@@ -114,9 +114,15 @@ const imageUrl = (t) => t.output?.generated_image_url || t.output?.generated_ima
 
 // T ポーズの絵を作る（image-to-image の t_pose テンプレート。Studio の「T ポーズに直す」と同じ。名前は t_pose：2026-12 に API の返事で確認。ほかに character_completion・3d_enhance・variants・figure）
 // マニフェスト：source.tripo.tpose = { from: 元の絵, template?: 't_pose', prompt?: 付け足す指示, review?: false で止まらない }
+//   いくつかの絵から作るとき：{ inputs: [絵柄の見本, キャラの見本, …], prompt: 指示 }（テンプレートは template を書いたときだけ）
+//   例：ユウのデザイン画の絵柄で、ゲームの手づくりのキャラ（色・髪形）を描き直して T ポーズに
 const I2I = '/v3/generation/image-to-image';
 export function tposePayload(T) {
   const p = T.tpose || {};
+  if (p.inputs?.length) {
+    if (!p.prompt) throw new Error('source.tripo.tpose.inputs を使うときは prompt（指示）を書く');
+    return { inputs: p.inputs.map((f) => `@file:${f}`), prompt: p.prompt, ...(p.template ? { template: p.template } : {}), ...(p.extra || {}) };
+  }
   if (!p.from) throw new Error('source.tripo.tpose.from（元の絵）がない');
   return { input: `@file:${p.from}`, template: p.template || 't_pose', ...(p.prompt ? { prompt: p.prompt } : {}), ...(p.extra || {}) };
 }
