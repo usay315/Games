@@ -92,7 +92,7 @@ export const CHARACTERS = {
   mike: {
     call: 'Meekay', name: 'ミケ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コートの すみを ねらいうち',
     stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xff8fd0 },
-    modelId: 'char.mike', wip: true, unlockWins: 0, pose: 'tech',
+    modelId: 'char.mike', unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.94, voice: 1.3,
     skin: 0xfff4e6, hair: 0xf29a3a, hair2: 0x2b2b30, hairStyle: 'none', eye: 0x3fae5a, eyeShape: 'round', face: 'cat', ears: false, nose: 0xff8fb0,
     hat: { color: 0xb69cff, star: 0xffd23f }, tail: { color: 0xf29a3a, color2: 0x2b2b30, len: 0.36, r: 0.045, up: 0.9 },
