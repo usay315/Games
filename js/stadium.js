@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { concreteMaterial } from './scene.js';
 import { modelParts, instanced, single, place } from './assets.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const C = CONFIG.court;
 const SHIRTS = [0xff7a3d, 0x7b5cff, 0x17a2a2, 0xe23b3b, 0xffd23f, 0x4dabff, 0xff4d9a, 0x3dbb6a, 0xffffff, 0x2f3e5c];
@@ -17,12 +18,14 @@ export function createStadium(scene, models = {}) {
   const DW = C.doublesWidth / 2, HL = C.length / 2;
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const parts = (id, opts) => (models[id] ? modelParts(models[id].gltf, { height: models[id].info.height, ...opts }) : null);
-  const seats = [], seatYaw = []; // 席の場所と、コートの方を向く向き
+  const seats = [], seatYaw = [], seatNear = []; // 席の場所と、コートの方を向く向き、手前の観客席か
+  // 観客席の段：ぜんぶ1つの形にまとめて、1回で描く（色は頂点の色。質感はコンクリート）
+  const blocks = [], vc = new THREE.Color();
   const block = (x, z, w, d, h, color) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concreteMaterial(color)); // コンクリートの質感
-    m.position.set(x, h / 2, z);
-    m.receiveShadow = true;
-    scene.add(m);
+    const b = new THREE.BoxGeometry(w, h, d).translate(x, h / 2, z);
+    vc.setHex(color);
+    b.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: b.attributes.position.count }, () => [vc.r, vc.g, vc.b]).flat(), 3));
+    blocks.push(b);
   };
   // 横の観客席（3段）
   for (const s of [-1, 1]) {
@@ -38,6 +41,14 @@ export function createStadium(scene, models = {}) {
     const z = zf - i * 1.1, h = 0.45 + i * 0.6;
     block(0, z, 2 * (DW + 4), 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
     for (let x = -(DW + 3); x <= DW + 3; x += 1.3) if (Math.random() < 0.85) { seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z)); seatYaw.push(0); }
+  }
+  // 手前の観客席（自分のうしろ）：ふだんのカメラのさらにうしろなので、試合中は映らない
+  //   得点のアップで自分を正面から映すと、うしろに見える（前は何もない芝生と地平線だった）
+  const SN = MD.nearStand;
+  for (let i = 0; i < SN.rows; i++) {
+    const z = SN.z + i * 1.1, h = 0.45 + i * 0.6;
+    block(0, z, SN.width, 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
+    for (let x = -SN.width / 2 + 1; x <= SN.width / 2 - 1; x += 1.3) if (Math.random() < 0.85) { seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z)); seatYaw.push(Math.PI); seatNear[seats.length - 1] = true; }
   }
   // スコアボード：Tripo のモデルがあれば、その黒い画面に文字の板（CanvasTexture）を重ねる
   const sbParts = parts('prop.scoreboard');
@@ -59,6 +70,11 @@ export function createStadium(scene, models = {}) {
     block(0, zf - 3.45, 7.9, 0.1, 5.6, 0x1d2a3a);
   }
   scene.add(board);
+  const stands = new THREE.Mesh(mergeGeometries(blocks), concreteMaterial(0xffffff));
+  stands.material.vertexColors = true;
+  stands.receiveShadow = true;
+  scene.add(stands);
+  for (const b of blocks) b.dispose();
 
   // 観客（たくさんいるので、まとめて1回で描く）
   const N = seats.length;
@@ -73,15 +89,22 @@ export function createStadium(scene, models = {}) {
     const yaw = seats.map((_, i) => seatYaw[i] + (Math.random() - 0.5) * 0.5); // 少しずつ向きをばらつかせる
     const q = yaw.map((y) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), y));
     const sc = seats.map(() => 0.94 + Math.random() * 0.1);
-    crowd = kinds.map((id) => {
-      const idx = seats.map((_, i) => i).filter((i) => who[i] === id);
+    // 手前の観客席の人は別のまとまりに：ふだんのカメラには映らないので、画面の外として描かない（得点のアップのときだけ描く）
+    crowd = kinds.flatMap((id) => [false, true].map((near) => {
+      const idx = seats.map((_, i) => i).filter((i) => who[i] === id && !!seatNear[i] === near);
+      if (!idx.length) return null;
       const ims = instanced(parts(id), idx.map((i) => place(seats[i].x, seats[i].y, seats[i].z, yaw[i], sc[i])),
         { receiveShadow: false, colors: idx.map((i) => new THREE.Color(TINTS[i % TINTS.length])) });
+      for (const im of ims) { im.computeBoundingSphere(); im.boundingSphere.radius += 0.6; } // はねる・ウェーブで少し上に出る分
       scene.add(...ims);
-      return { ims, idx };
-    });
-    const pos = new THREE.Vector3(), scl = new THREE.Vector3();
-    crowd.pose = (i, j) => m4.compose(pos.set(seats[i].x, seats[i].y + j, seats[i].z), q[i], scl.setScalar(sc[i]));
+      return { ims, idx, flag: id === 'crowd.flag' };
+    })).filter(Boolean);
+    const pos = new THREE.Vector3(), scl = new THREE.Vector3(), qr = new THREE.Quaternion(), fwd = new THREE.Vector3();
+    // j：上へのずれ。roll：前後の軸まわりのかたむき（旗の人のゆれ）
+    crowd.pose = (i, j, roll = 0) => {
+      const qq = roll ? qr.setFromAxisAngle(fwd.set(Math.sin(yaw[i]), 0, Math.cos(yaw[i])), roll).multiply(q[i]) : q[i];
+      return m4.compose(pos.set(seats[i].x, seats[i].y + j, seats[i].z), qq, scl.setScalar(sc[i]));
+    };
   } else {
     bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.3, 4, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
     heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 12, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
@@ -157,17 +180,33 @@ export function createStadium(scene, models = {}) {
     scene.add(kid);
   }
 
+  // ウェーブ：コートのまわりを、ぐるりと1周（席の向き＝コートのまん中から見た角度の順に立ち上がる）
+  const W = MD.wave, seatAng = seats.map((p) => Math.atan2(p.x, p.z));
+  let wave = null;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const waveLift = (i) => {
+    if (!wave) return 0;
+    const d = wrap(seatAng[i] - wave.a);
+    return Math.abs(d) < W.width ? Math.cos((d / W.width) * Math.PI / 2) ** 2 * W.lift : 0;
+  };
   let cheer = 0;
   return {
     // 得点したときにもりあがる（level：0〜1.5）
     cheer(level = 1) { cheer = Math.max(cheer, level); },
+    // ウェーブを1周（ゲームをとったとき・長いラリーのあと）
+    wave() { if (!wave) wave = { a: Math.PI, left: Math.PI * 2 + W.width * 2 }; },
     update(dt, t) {
       cheer = Math.max(0, cheer - dt * 0.5);
-      const hop = (i, amp) => (cheer > 0 ? Math.max(0, Math.sin(t * 9 + phase[i])) * amp * Math.min(1, cheer) : Math.sin(t * 1.5 + phase[i]) * 0.012);
+      if (wave) { wave.a += W.speed * dt; wave.left -= W.speed * dt; if (wave.left <= 0) wave = null; }
+      const hop = (i, amp) => (cheer > 0 ? Math.max(0, Math.sin(t * 9 + phase[i])) * amp * Math.min(1, cheer) : Math.sin(t * 1.5 + phase[i]) * 0.012) + waveLift(i);
       if (crowd) {
-        // いすごと少しはねる（静かなときはゆらゆら）
-        for (const { ims, idx } of crowd) {
-          idx.forEach((i, k) => { crowd.pose(i, Math.max(0, hop(i, MD.crowdHop))); for (const im of ims) im.setMatrixAt(k, m4); });
+        // いすごと少しはねる（静かなときはゆらゆら）。旗の人は、旗をふるように体を左右にゆらす
+        for (const c of crowd) {
+          const { ims, idx, flag } = c;
+          idx.forEach((i, k) => {
+            crowd.pose(i, Math.max(0, hop(i, MD.crowdHop)), flag ? Math.sin(t * (cheer > 0 || wave ? 7 : 2.2) + phase[i]) * (cheer > 0 || wave ? 0.16 : 0.05) : 0);
+            for (const im of ims) im.setMatrixAt(k, m4);
+          });
           for (const im of ims) im.instanceMatrix.needsUpdate = true;
         }
         return;

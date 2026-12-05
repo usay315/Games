@@ -549,6 +549,75 @@
       }
     },
     {
+      "id": "tree.pine",
+      "kind": "model",
+      "contract": "tree",
+      "height": 7.5,
+      "count": 10,
+      "instanced": true,
+      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stylized pine tree with three stacked pointed cone-shaped layers of needles and a short brown trunk",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/tree_pine.glb",
+      "out": "assets/models/trees/tree_pine.glb",
+      "optimize": {
+        "faces": 1200,
+        "simplifyError": 0.04,
+        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+      }
+    },
+    {
+      "id": "tree.palm",
+      "kind": "model",
+      "contract": "tree",
+      "height": 7.0,
+      "count": 6,
+      "instanced": true,
+      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stylized palm tree with a slightly curved slender ringed trunk and a crown of long arching fronds",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/tree_palm.glb",
+      "out": "assets/models/trees/tree_palm.glb",
+      "optimize": {
+        "faces": 1200,
+        "simplifyError": 0.04,
+        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+      }
+    },
+    {
+      "id": "tree.birch",
+      "kind": "model",
+      "contract": "tree",
+      "height": 7.0,
+      "count": 8,
+      "instanced": true,
+      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stylized slender birch tree with a white trunk, a few visible branches and an airy irregular crown of small leaf clusters",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/tree_birch.glb",
+      "out": "assets/models/trees/tree_birch.glb",
+      "optimize": {
+        "faces": 1200,
+        "simplifyError": 0.04,
+        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+      }
+    },
+    {
       "id": "char.yu",
       "kind": "model",
       "contract": "character",

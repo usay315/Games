@@ -40,6 +40,12 @@
   }
 
   /* メッセージ */
+  /* 得点のあとのアップ（カットイン）：上下の黒い帯。そのあいだは点数板・ボタン・操作の説明をかくす（js/main.js が body に cutin をつける） */
+  #cine { position: fixed; inset: 0; pointer-events: none; }
+  #cine::before, #cine::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #0b1020; transform: scaleY(0); transition: transform .28s ease-out; }
+  #cine::before { top: 0; transform-origin: top; } #cine::after { bottom: 0; transform-origin: bottom; }
+  body.cutin #cine::before, body.cutin #cine::after { transform: scaleY(1); }
+  body.cutin :is(#board, #top, #assistBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase) { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
   #msg, #tip { position: fixed; left: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
     font-weight: 900; color: #fff; white-space: nowrap; text-align: center; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 4px 0 var(--ink); }
   #msg { top: 40%; font-size: clamp(32px, 7vw, 64px); }
@@ -67,6 +73,8 @@
   #chance.pinch { background: linear-gradient(#9fd6ff, #4d9be6); color: #fff; box-shadow: 0 4px 0 #2a5f99; } /* ピンチ：立て直す（青） */
   #board .charge { font-size: 13px; color: #9a7a00; margin-top: 2px; }
   #board .charge.full { color: #ff5a1f; animation: fullglow .3s infinite alternate; }
+  #board .charge.cpu { color: #7b5cff; }
+  #board .charge.cpu.full { color: #b23bff; }
   @keyframes fullglow { from { opacity: 1; } to { opacity: .45; } }
   /* ロブ・ドロップのボタン（タブレット・スマホの右手の親指の近く） */
   #shotBtns { display: none; }
@@ -205,25 +213,25 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261212c",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261212c",
-    "./js/main.js": "./js/main.js?v=20261212c",
-    "./js/config.js": "./js/config.js?v=20261212c",
-    "./js/ball.js": "./js/ball.js?v=20261212c",
-    "./js/scene.js": "./js/scene.js?v=20261212c",
-    "./js/input.js": "./js/input.js?v=20261212c",
-    "./js/sound.js": "./js/sound.js?v=20261212c",
-    "./js/match.js": "./js/match.js?v=20261212c",
-    "./js/signs.js": "./js/signs.js?v=20261212c",
-    "./js/effects.js": "./js/effects.js?v=20261212c",
-    "./js/avatar.js": "./js/avatar.js?v=20261212c",
-    "./js/portraits.js": "./js/portraits.js?v=20261212c",
-    "./js/stadium.js": "./js/stadium.js?v=20261212c",
-    "./js/replay.js": "./js/replay.js?v=20261212c",
-    "./js/assets.js": "./js/assets.js?v=20261212c",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261212c",
-    "./js/post.js": "./js/post.js?v=20261212c",
-    "./js/light.js": "./js/light.js?v=20261212c"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261212d",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261212d",
+    "./js/main.js": "./js/main.js?v=20261212d",
+    "./js/config.js": "./js/config.js?v=20261212d",
+    "./js/ball.js": "./js/ball.js?v=20261212d",
+    "./js/scene.js": "./js/scene.js?v=20261212d",
+    "./js/input.js": "./js/input.js?v=20261212d",
+    "./js/sound.js": "./js/sound.js?v=20261212d",
+    "./js/match.js": "./js/match.js?v=20261212d",
+    "./js/signs.js": "./js/signs.js?v=20261212d",
+    "./js/effects.js": "./js/effects.js?v=20261212d",
+    "./js/avatar.js": "./js/avatar.js?v=20261212d",
+    "./js/portraits.js": "./js/portraits.js?v=20261212d",
+    "./js/stadium.js": "./js/stadium.js?v=20261212d",
+    "./js/replay.js": "./js/replay.js?v=20261212d",
+    "./js/assets.js": "./js/assets.js?v=20261212d",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261212d",
+    "./js/post.js": "./js/post.js?v=20261212d",
+    "./js/light.js": "./js/light.js?v=20261212d"
 } }
 </script>
 </head>
@@ -233,10 +241,12 @@
   <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
   <div class="row cpu"><span class="srv" id="srvCpu">●</span><img class="ic" id="icCpu" alt=""><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
   <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
+  <div id="cpuChargeRow" class="charge cpu">CPU ひっさつ <span id="cpuCharge">☆☆☆☆☆☆</span></div>
   <div id="kindLegend"></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
+<div id="cine"></div>
 <div id="msg"></div>
 <div id="replayTag">● リプレイ</div>
 <div id="tip"></div>
@@ -260,14 +270,14 @@
     <details><summary>あそびかた</summary>
     <ul class="touch">
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
-      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（ゆびを かたむけた ぶんだけ コースが ひだり・みぎへ。はやいと つよい）</li>
+      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると じぶんの いる ところから まっすぐ。かたむけた ぶんだけ ひだり・みぎへ。いっぱい かたむけると てまえに おちて あいてを はしらせる。ゆっくりは まんなかくらい、はやいと おくへ つよく）</li>
       <li><b>きどう</b>：うった ボールの とおりみちに 線が でる。いろで きゅうしゅが わかる（ひだりうえの 見本）</li>
       <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを「ポン」で おす（おしたまま かたむけて はじくと コース）</li>
       <li><b>サーブ</b>：みぎを タップで トス →「ポン」で スワイプ</li>
     </ul>
     <ul class="pc">
       <li><b>ひだりて WASD</b>：はしる　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
-      <li><b>みぎて J・K・L</b>：スピン（ひだり・まんなか・みぎ）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：つよく</li>
+      <li><b>みぎて J・K・L</b>：スピン（ひだり・まっすぐ・みぎ）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：つよく</li>
       <li><b>サーブ</b>：スペースで トス →「ポン」で J・K・L</li>
     </ul>
     <ul>
@@ -296,6 +306,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261212c"></script>
+<script type="module" src="js/main.js?v=20261212d"></script>
 </body>
 </html>

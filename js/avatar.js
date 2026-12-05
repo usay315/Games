@@ -611,6 +611,13 @@ export function createAvatar(p, S = STYLES.sporty) {
   for (let i = 4; i < 64; i += 7) { sg.beginPath(); sg.moveTo(i, 0); sg.lineTo(i, 64); sg.moveTo(0, i); sg.lineTo(64, i); sg.stroke(); }
   rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
 
+  // ラケットの先と、のど（ガットの下）の目じるし：振ったあとの光の帯（js/effects.js の swoosh）をここからここまで
+  const tipS = new THREE.Object3D(), throatS = new THREE.Object3D();
+  tipS.position.set(0, -0.6, 0); throatS.position.set(0, -0.3, 0);
+  racket.add(tipS, throatS);
+  // ラケットを少し大きく：頭の大きいキャラなので、本物の割合だと小さく見える（グリップを中心に。数字は config.js の anim）
+  racket.scale.setScalar(CONFIG.anim.racketScale);
+
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
   if (mix) mix.holdRacket(racket);
@@ -712,6 +719,8 @@ export function createAvatar(p, S = STYLES.sporty) {
   let faceKey = '';
   const tailState = { ax: 0, az: 0, vx: 0, vz: 0, prev: new THREE.Vector3() };
   const tmp = new THREE.Vector3();
+  // 頭の向き（なめらかに追う）と、体のかたむき（走る向きを変えると、内がわにかたむく）
+  const AN = CONFIG.anim, look = { yaw: 0, up: 0, w: 0 }, bank = { z: 0, vx: 0, vz: 0, ax: 0 };
 
   function locomotion(dt, info) {
     const yaw = root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
@@ -792,6 +801,10 @@ export function createAvatar(p, S = STYLES.sporty) {
     },
     // 当たった瞬間：テイクバックから振りぬきへ
     hit() { if (act && act.def.pre && !act.hitAt) act.hitAt = act.t || 1e-6; },
+    // 当たってから何秒か（振っていないときは null）。ラケットの光の帯に使う
+    sinceHit() { return act && act.hitAt ? act.t - act.hitAt : null; },
+    // ラケットの、のど（throat）と先（tip）の場所（ワールド座標）
+    racketEnds(throat, tip) { throatS.getWorldPosition(throat); tipS.getWorldPosition(tip); },
     // 動作確認用：まばたきを固定（true＝目をとじる、false＝開く、null＝ふつう）
     forceBlink(on) { blinkForce = on; },
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
@@ -818,14 +831,26 @@ export function createAvatar(p, S = STYLES.sporty) {
       tmp.copy(info.ball);
       root.worldToLocal(tmp);
       tmp.y -= 1.6;
-      const look = clamp(Math.atan2(tmp.x, -tmp.z), -1.1, 1.1), up = clamp(Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -0.6, 0.7);
-      const lw = act && ['dive', 'sad', 'cheer'].includes(act.name) ? 0 : 0.75;
-      pose.head = [pose.head[0] + up * 0.5 * lw, pose.head[1] - look * 0.55 * lw, pose.head[2]];
-      pose.neck = [pose.neck[0], pose.neck[1] - look * 0.3 * lw, pose.neck[2]];
+      // 頭と首で左右 lookYaw・上下 lookUp まで。すぐには向かず、少しおくれてなめらかに追う（前はパッと向いていた）
+      const k = 1 - Math.exp(-dt * AN.lookSpeed);
+      const wantW = act && ['dive', 'sad', 'cheer', 'pose', 'dance'].includes(act.name) ? 0 : 1;
+      look.yaw += (clamp(Math.atan2(tmp.x, -tmp.z), -AN.lookYaw, AN.lookYaw) - look.yaw) * k;
+      look.up += (clamp(Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -AN.lookUp, AN.lookUp) - look.up) * k;
+      look.w += (wantW - look.w) * k;
+      pose.head = [pose.head[0] + look.up * look.w, pose.head[1] - look.yaw * 0.6 * look.w, pose.head[2]];
+      pose.neck = [pose.neck[0], pose.neck[1] - look.yaw * 0.4 * look.w, pose.neck[2]];
       for (const n of NAMES) bones[n].rotation.set(pose[n][0], pose[n][1], pose[n][2]);
       bones.hips.position.y = rest.hips.y + pose.hipY;
       const side = act?.def.side || 1;
-      root.rotation.z = -side * 1.25 * (pose.roll || 0);
+      // 体のかたむき（バンク）：横に加速した向きへ、最大 bankMax まで。飛びこみのときはしない
+      if (dt > 0) {
+        const yaw = root.rotation.y, axw = (info.vel.x - bank.vx) / dt, azw = (info.vel.z - bank.vz) / dt;
+        bank.vx = info.vel.x; bank.vz = info.vel.z;
+        bank.ax += (Math.cos(yaw) * axw - Math.sin(yaw) * azw - bank.ax) * Math.min(1, dt * 12); // 体の左右の加速（ならす）
+        const want = act?.name === 'dive' ? 0 : clamp(-bank.ax * AN.bankK, -AN.bankMax, AN.bankMax);
+        bank.z += (want - bank.z) * Math.min(1, dt * AN.bankSpeed);
+      }
+      root.rotation.z = -side * 1.25 * (pose.roll || 0) + bank.z;
       root.position.y += pose.drop || 0;
       root.scale.set(H, 1, 1);
       if (jumpT < 0.8) {

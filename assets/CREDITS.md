@@ -31,6 +31,9 @@
 | assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
 | assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |
 | assets/models/trees/shrub.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05） |
+| assets/models/trees/tree_birch.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task e803331a-8679-4d14-8b3b-6ca01a1c7581（2026-12-05） |
+| assets/models/trees/tree_palm.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task a5208289-188b-42e4-9ef5-4d6d9452fc68（2026-12-05） |
+| assets/models/trees/tree_pine.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 3bd2251d-0cf3-4309-809c-3dd3ffbffd74（2026-12-05） |
 | assets/models/trees/tree_round.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 57fcbfea-a52e-4a4c-9f4b-cdcc985ed158（2026-12-05） |
 | assets/models/trees/tree_tall.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 2d76a81f-7857-4618-b6fb-c03862f96e0a（2026-12-05） |
 | assets/tex/pbr/apron/apron_diff.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
