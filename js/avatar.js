@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 
 export { CHARACTERS };
@@ -408,6 +409,135 @@ function starGeo(R, r) {
   const sh = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r : R; i ? sh.lineTo(Math.cos(a) * k, Math.sin(a) * k) : sh.moveTo(Math.cos(a) * k, Math.sin(a) * k); }
   return new THREE.ShapeGeometry(sh);
+}
+
+// 手づくりのキャラの部品を、同じ骨（親）・同じ見た目の材質・同じ影の設定ごとに1つの形にまとめる（描画の回数を減らす）
+// ・部品1つ＝描画3回（部品・輪郭線・影）なので、小物の多いキャラ（新しい6人の仮の見た目）は Tripo のモデルの10倍以上になる
+// ・まとめるのは動かない部品だけ：骨や頭のグループについたまま、あとで見えかくれ・色の変化をしないもの
+//   顔の絵（map）・すき通るもの・左右反転した部品・skip（ラケット）の中はそのまま
+function mergeRigid(root, skip) {
+  const sets = new Map();
+  const plain = (m) => m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile;
+  const base = (m) => [m.type, m.side, m.gradientMap?.uuid, m.emissive?.getHex(), m.opacity, m.depthWrite, m.depthTest, m.polygonOffset && `${m.polygonOffsetFactor},${m.polygonOffsetUnits}`];
+  // トゥーンの材質は色ちがいでも1つに（色は頂点の色へ。手づくりの体と同じ）。ほかは同じ色・同じ材質のものだけ
+  const keyOf = (m) => (m.isMeshToonMaterial && !m.vertexColors && plain(m) ? ['vc', ...base(m)] : [...base(m), m.color?.getHex(), m.vertexColors, plain(m) ? '' : m.uuid]).join('|');
+  const walk = (o) => {
+    if (o === skip) return;
+    for (const c of [...o.children]) {
+      walk(c);
+      const m = c.material;
+      if (!c.isMesh || c.isSkinnedMesh || c.isInstancedMesh || c.children.length || !m || Array.isArray(m) || m.map || m.transparent) continue;
+      c.updateMatrix();
+      if (c.matrix.determinant() <= 0) continue;
+      const k = `${o.uuid}|${keyOf(m)}|${c.receiveShadow}|${c.renderOrder}`;
+      if (!sets.has(k)) sets.set(k, { parent: o, vc: k.includes('|vc|'), list: [] });
+      sets.get(k).list.push(c);
+    }
+  };
+  walk(root);
+  for (const { parent, vc, list } of sets.values()) {
+    if (list.length < 2) continue;
+    const keep = list[0].material.vertexColors ? ['position', 'normal', 'color'] : ['position', 'normal'];
+    const geos = list.map((c) => {
+      const g0 = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+      const g = new THREE.BufferGeometry();
+      for (const n of keep) if (g0.attributes[n]) g.setAttribute(n, g0.attributes[n]);
+      if (vc) { // 材質の色（中は linear）を、すべての頂点の色に
+        const n = g0.attributes.position.count, col = new Float32Array(n * 3), cc = c.material.color;
+        for (let i = 0; i < n; i++) col.set([cc.r, cc.g, cc.b], i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
+      return g.applyMatrix4(c.matrix);
+    });
+    if (geos.some((g) => !g.attributes.normal)) continue;
+    const merged = mergeGeometries(geos);
+    if (!merged) continue;
+    const a = list[0];
+    let mat = a.material;
+    if (vc) { mat = a.material.clone(); mat.color.set(0xffffff); mat.vertexColors = true; }
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = list.some((c) => c.castShadow); mesh.receiveShadow = a.receiveShadow; mesh.renderOrder = a.renderOrder;
+    for (const c of list) parent.remove(c);
+    parent.add(mesh);
+  }
+}
+
+// 手づくりのキャラの動かない部品を、骨入りの体（SkinnedMesh）に焼きこむ：部品の骨だけに重み1（骨についているのと同じ動き）
+// ・輪郭線のある部品 → 体の形に足す（体の輪郭線が、そのまま部品の輪郭線になる）。輪郭線のない部品 → 輪郭線なしの骨入りメッシュ1つに
+// ・色は頂点の色（体と同じ）。焼きこむのは体と同じ見た目の材質（トゥーン・表だけ・すき通らない・絵なし）だけ
+// ・skip の中（ラケット・ゆれるポニーテール）は焼きこまない（mergeRigid で、まとめるだけ）
+function bakeRigid(root, outlineMat, skip) {
+  const body = root.children.find((o) => o.isSkinnedMesh && o.material !== outlineMat && o.material.vertexColors);
+  if (!body) return;
+  const bodyLine = root.children.find((o) => o.isSkinnedMesh && o.material === outlineMat && o.geometry === body.geometry);
+  const sk = body.skeleton, bm = body.material;
+  root.updateMatrixWorld(true);
+  const plain = (m) => m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile;
+  const ok = (m) => m && !Array.isArray(m) && m.isMeshToonMaterial && plain(m) && !m.map && !m.transparent && m.opacity === 1 && m.side === bm.side
+    && m.gradientMap === bm.gradientMap && !m.polygonOffset && m.depthWrite && m.depthTest && (!m.emissive || m.emissive.getHex() === 0);
+  const lined = [], bare = [], drop = [];
+  const rel = new THREE.Matrix4(), tmp = new THREE.Matrix4();
+  const walk = (o, bone) => {
+    if (skip.has(o)) return;
+    for (const c of [...o.children]) {
+      const b = c.isBone ? c : bone;
+      walk(c, b);
+      if (!c.isMesh || c.isSkinnedMesh || c.children.length || !b || !ok(c.material)) continue;
+      const bi = sk.bones.indexOf(b);
+      if (bi < 0) continue;
+      // いまの骨から見た部品の位置 → 体を骨に結びつけたとき（bind）の形の中の位置
+      rel.copy(body.bindMatrixInverse).multiply(tmp.copy(sk.boneInverses[bi]).invert()).multiply(tmp.copy(b.matrixWorld).invert()).multiply(c.matrixWorld);
+      if (rel.determinant() <= 0) continue;
+      const lines = o.children.filter((s) => s !== c && s.geometry === c.geometry && s.material === outlineMat);
+      (lines.length ? lined : bare).push({ c, bi, m: rel.clone() });
+      drop.push(c, ...lines);
+    }
+  };
+  walk(root, null);
+  if (!lined.length && !bare.length) return;
+  const nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  const build = (base, list) => {
+    const P = [], N = [], Cc = [], SI = [], SW = [], IX = [];
+    if (base) {
+      const a = base.attributes;
+      P.push(...a.position.array); N.push(...a.normal.array); Cc.push(...a.color.array); SI.push(...a.skinIndex.array); SW.push(...a.skinWeight.array);
+      IX.push(...base.index.array);
+    }
+    for (const { c, bi, m } of list) {
+      const g = c.geometry, pa = g.attributes.position, na = g.attributes.normal, ca = c.material.vertexColors ? g.attributes.color : null, mc = c.material.color;
+      const o = P.length / 3;
+      nm.getNormalMatrix(m);
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m); P.push(v.x, v.y, v.z);
+        if (na) { v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
+        Cc.push(mc.r * (ca ? ca.getX(i) : 1), mc.g * (ca ? ca.getY(i) : 1), mc.b * (ca ? ca.getZ(i) : 1));
+        SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0);
+      }
+      if (g.index) for (let i = 0; i < g.index.count; i++) IX.push(o + g.index.getX(i));
+      else for (let i = 0; i < pa.count; i++) IX.push(o + i);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+    geo.setIndex(IX);
+    return geo;
+  };
+  if (lined.length) {
+    const geo = build(body.geometry, lined);
+    body.geometry = geo;
+    if (bodyLine) bodyLine.geometry = geo;
+  }
+  if (bare.length) {
+    const mesh = new THREE.SkinnedMesh(build(null, bare), bm);
+    mesh.castShadow = bare.some(({ c }) => c.castShadow);
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    mesh.bind(sk, body.bindMatrix);
+  }
+  for (const c of drop) c.parent?.remove(c);
 }
 
 export function createAvatar(p, S = STYLES.sporty) {
@@ -832,6 +962,9 @@ export function createAvatar(p, S = STYLES.sporty) {
   racket.add(tipS, throatS, sweetS);
   // ラケットを少し大きく：頭の大きいキャラなので、本物の割合だと小さく見える（グリップを中心に。数字は config.js の anim）
   racket.scale.setScalar(CONFIG.anim.racketScale);
+
+  // 手づくりのキャラ：動かない部品を体に焼きこみ、のこりも まとめて、描画の回数を減らす（新しい6人の仮の見た目は部品が多い）
+  if (!EXT) { bakeRigid(root, M.outline, new Set([racket, tail].filter(Boolean))); mergeRigid(root, racket); }
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
