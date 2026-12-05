@@ -103,7 +103,7 @@ export const CHARACTERS = {
   king: {
     call: 'King', name: 'キング', type: 'パワー', good: 'ぜんぶ つよい', tagline: 'さいきょうの チャンピオン',
     stats: { power: 5, speed: 3, tech: 3, curve: 3, reach: 4 }, special: { kind: 'thunder', name: 'サンダースマッシュ', color: 0xffd23f },
-    modelId: 'char.king', wip: true, unlockWins: 3, pose: 'power',
+    modelId: 'char.king', unlockWins: 3, pose: 'power',
     build: 1.32, height: 1.08, voice: 0.65,
     skin: 0x4a4450, faceSkin: 0xc9a68c, hair: 0x2a2630, hairStyle: 'none', eye: 0x3a2618, boldBrow: true, grin: true,
     visor: 0xffc21a, extras: ['chestStar'],
