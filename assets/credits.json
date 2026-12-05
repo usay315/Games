@@ -285,6 +285,14 @@
     "note": "v3.1-20260211 task 00ca8e67-682f-4921-9b90-4c7bdb51d5c6（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/robo_tpose.png（task 4c74cb71-bb12-42ee-80b8-27c7157fd2b1）"
   },
   {
+    "file": "assets/models/chars/rui.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task a180cdf8-4b3c-4695-ab56-be920181cb2f（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/rui_tpose.png（task ca85b3ef-c899-4047-b835-9735d02aecbd）"
+  },
+  {
     "file": "assets/models/chars/yu.glb",
     "author": "",
     "source": "Tripo API で生成",
