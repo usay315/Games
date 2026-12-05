@@ -8,6 +8,8 @@ import { abs, rel, log, exists, loadManifest, contractFor, readJSON, writeJSON, 
 import * as ph from './polyhaven.mjs';
 import * as tripo from './tripo.mjs';
 import * as audio from './audio.mjs';
+import { buildFont } from './fonts.mjs';
+import { buildIcon } from './icons.mjs';
 import { optimize } from './glb.mjs';
 import sharp from 'sharp';
 import { validateAsset, printResult } from './validate.mjs';
@@ -165,6 +167,14 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     if (exists(abs(a.out)) && !opts.dryRun) await modelCredit(m, a, state);
     return res;
   }
+  if (a.kind === 'font') {
+    if (want('fetch') || want('optimize')) { const r = await buildFont(m, a, opts, state); if (!r.dryRun && !r.skipped) res.steps.push('subset'); }
+    return res;
+  }
+  if (a.kind === 'icon') {
+    if (want('fetch') || want('optimize')) { const r = await buildIcon(m, a, opts, state); if (!r.dryRun && !r.skipped) res.steps.push('icon'); }
+    return res;
+  }
   if (a.kind === 'sfx' || a.kind === 'bgm') {
     const n = a.source?.elevenlabs?.variations || 1;
     const have = Array.from({ length: n }, (_, i) => exists(abs(`assets/_raw/audio/${a.id}_${i}.mp3`))).every(Boolean);
@@ -219,7 +229,7 @@ export async function status() {
   for (const a of m.assets) {
     const out = exists(abs(a.out));
     const raw = a.raw ? exists(abs(a.raw)) : a.kind === 'sfx' || a.kind === 'bgm' ? exists(abs(`assets/_raw/audio/${a.id}_0.mp3`)) : null;
-    const src = a.source?.polyhaven ? 'Poly Haven' : a.source?.release ? 'リリース' : a.source?.tripo ? 'Tripo' : a.source?.elevenlabs ? 'ElevenLabs' : '?';
+    const src = a.source?.polyhaven ? 'Poly Haven' : a.source?.release ? 'リリース' : a.source?.tripo ? 'Tripo' : a.source?.elevenlabs ? 'ElevenLabs' : a.kind === 'font' ? 'フォント' : a.kind === 'icon' ? 'ロゴ（コード）' : '?';
     rows.push({ id: a.id, kind: a.kind, src, raw, out });
   }
   return rows;

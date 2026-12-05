@@ -168,6 +168,13 @@ export const CONFIG = {
 
   timing: { pointDelay: 1.8, faultDelay: 1.2 },
 
+  // 画面の文字（js/main.js）。ゲームの名前は、タイトルのロゴ・ホーム画面のアイコンに使う（変えるときは ここと、index.html の <title>・manifest.webmanifest。アイコンは build icon.app で作り直す）
+  ui: {
+    title: 'フィーバー！ラリーカップ', titleEn: 'FEVER RALLY CUP', short: 'フィーバーカップ', // short：ホーム画面のアイコンの下の名前
+    guideServes: 2,       // 操作の帯：はじめの サーブ これだけ出して、うすく消える
+    guideIdle: 8,         // これだけ（秒）さわらないと、また出す
+  },
+
   // 動きの仕上げ（js/avatar.js・js/effects.js）
   anim: {
     racketScale: 1.25,    // ラケットの大きさ（グリップを中心に。頭の大きいキャラなので、本物の割合だと小さく見える）

@@ -23,6 +23,8 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 何をするかだけ見る（お金を使わない） | `node tools/pipeline/cli.mjs build --dry-run` |
 | 決まりに合っているか | `node tools/pipeline/cli.mjs validate` |
 | 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
+| ゲームの文を変えたあと（太い字のフォントを作り直す） | `node tools/pipeline/cli.mjs build font.display` |
+| ゲームの名前・ロゴを変えたあと（ホーム画面のアイコンを作り直す） | `node tools/pipeline/cli.mjs build font.display icon.app` |
 | ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム） | `node tools/pipeline/cli.mjs shots --preset game` |
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
@@ -101,6 +103,17 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `optimize.hollow`（0.9 など）：ラケットの頭の内側の三角形を消す（軽くするとガットが穴だらけになるため）。頭のだ円（まん中の y・はば・高さ）は GLB のノードの extras（three.js では `userData.racketHead`）に書く。ゲームはそこに透ける糸の絵をはる
 - `validate` は、長い物だけ「足元 y=0」のかわりに「いちばん上が y=top」（`origin`）を調べる
 - 確かめる：`shots --preset motion`（手に持ったところ）
+
+## フォント（kind: font）
+- 見出し・ボタンの太い字は、無料のフォント（SIL OFL）。元のフォント（日本語は 2〜5MB）を取って、**ゲームで使う文字だけ**にしぼり、woff2 にする（約 30KB）
+- 使う文字は `chars.from` のファイル（`index.html`・`js/*.js`・`manifest.webmanifest`）から集める。コメントの文字は入れない。`chars.extra` はいつも入れる文字
+- 文字が変わっていなければ作り直さない。フォントにない文字は表示に出る（その文字は端末の文字で出る）
+- 出典は `assets/CREDITS.md` に自動で書く
+
+## アイコン（kind: icon）
+- ホーム画面・タブのアイコンは、ゲームのロゴ（`js/logo.js` の SVG。名前は `js/config.js` の `CONFIG.ui`）を**ブラウザで撮って** PNG にする（手作業なし・画像生成 AI なし）
+- 大きさは `sizes`（180・192・512）。出す場所は `out` の「-512」を大きさにかえたもの（`assets/icons/icon-180.png` …）
+- 先に `font.display` を作っておく（ロゴの文字に使う）。ロゴ・名前・フォントが変わっていなければ作り直さない
 
 ## 動きのシート（tools/motion-sheet.html）
 - 手づくりの動き（`js/avatar.js`）を、キャラに当てて、決まった時間ごとにコマ割りで並べる。ゲームと同じ順（構える → 先読み → 打ち出す）で、1/120秒きざみで動かす

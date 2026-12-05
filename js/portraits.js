@@ -1,9 +1,10 @@
 // キャラの顔写真・全身写真をつくる（キャラ選び・VS画面・点数板のアイコン用）
 import * as THREE from 'three';
-import { createAvatar, CHARACTERS } from './avatar.js';
+import { createAvatar, CHARACTERS, SHOW_POSE } from './avatar.js';
 import { CONFIG } from './config.js';
 
-export function makePortraits(style) {
+// body：全身の絵（VS 画面）のポーズ。'show'＝ラケットを横で立てて見せる（顔にかからない）・'pose'＝決めポーズ・'ready'＝構え・{…}＝そのポーズ
+export function makePortraits(style, { body = 'show', only = null } = {}) {
   const out = {};
   let r;
   try {
@@ -20,6 +21,7 @@ export function makePortraits(style) {
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   const zero = new THREE.Vector3(), head = new THREE.Vector3();
   for (const [key, c] of Object.entries(CHARACTERS)) {
+    if (only && !only.includes(key)) continue;
     const a = createAvatar({ ...c, hand: 'R' }, style); // 右ききで撮る（左ききは画面で左右反転して見せる）
     scene.add(a.root);
     a.root.updateMatrixWorld(true);
@@ -41,6 +43,11 @@ export function makePortraits(style) {
     cam.aspect = 0.75; cam.updateProjectionMatrix();
     cam.position.set(0.7, 1.05, -4.4);
     cam.lookAt(0, 0.88, 0);
+    if (body === 'pose') a.act('pose');
+    else if (body === 'show' || typeof body === 'object') a.holdPose(body === 'show' ? SHOW_POSE : body);
+    a.setFace('happy', 9);
+    for (let i = 0; i < 50; i++) a.update(1 / 60, { vel: zero, ball: cam.position, rally: false, time: i / 60 }); // ポーズまで すすめる（0.8秒）
+    a.root.updateMatrixWorld(true);
     r.render(scene, cam);
     out[key] = { face, body: r.domElement.toDataURL() };
     scene.remove(a.root);

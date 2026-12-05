@@ -4,19 +4,24 @@
   "version": "0.1.0",
   "description": "テニスゲームの素材パイプライン（取得・生成・軽量化・検査・撮影）",
   "type": "module",
-  "bin": { "pipe": "./cli.mjs" },
+  "bin": {
+    "pipe": "./cli.mjs"
+  },
   "scripts": {
     "pipe": "node cli.mjs",
     "test": "node --test test/*.test.mjs"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "draco3dgltf": "^1.5.9",
     "meshoptimizer": "^1.3.0",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "subset-font": "^2.10.0"
   },
   "optionalDependencies": {
     "playwright": "1.63.0"

@@ -18,11 +18,13 @@ import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
 import { createPost, patchTransparent } from './post.js';
+import { logoSVG } from './logo.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
 // ない・読めないものは、いままでの形で描く。URL に ?nomodels をつけると、ぜんぶいままでの形
 const Q = new URLSearchParams(location.search);
+document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title' }); // タイトルのロゴ（名前は CONFIG.ui.title）
 {
   let shown = 0;
   const bar = document.querySelector('#loading i'), txt = document.querySelector('#loading span');
@@ -188,7 +190,9 @@ const G = {
   misses: {}, beep: 0, tj: null, cpuStretch: 0, special: false,
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
+  coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
+try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
 window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
@@ -239,12 +243,13 @@ function startMatch(format) {
   showVS(() => {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
     setupServe();
-    showMsg(first === 'me' ? 'あなたの サーブ' : 'CPUの サーブ', 'info');
+    showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.info.name}の サーブ`, 'info');
   });
 }
 
 // ---------- キャラ選び・VS画面 ----------
 const portraits = makePortraits(STYLE);
+window.__game.portraits = portraits; // 動作確認用
 const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 try { const lv = localStorage.getItem('tennis.level'); if (lv && CONFIG.cpuLevels[lv]) sel.level = lv; } catch (e) { /* 保存できなくても遊べる */ }
 let LV = CONFIG.cpuLevels[sel.level]; // CPUのつよさ
@@ -299,6 +304,18 @@ function buildQuality() {
   $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && CONFIG.post.quality[k]?.post ? ' disabled' : ''}>${l}${st.broken.includes(k) ? '<small>（くらくなる）</small>' : ''}</button>`).join('');
 }
 $('pickQuality').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) post.choose(b.dataset.q); };
+// コーチ ON/OFF（せってい）
+function buildSettings() {
+  buildQuality();
+  for (const b of $('pickCoach').querySelectorAll('[data-c]')) b.classList.toggle('on', (b.dataset.c === 'on') === G.coach);
+}
+$('pickCoach').onclick = (e) => {
+  const b = e.target.closest('[data-c]');
+  if (!b) return;
+  G.coach = b.dataset.c === 'on';
+  try { localStorage.setItem('tennis.coach', G.coach ? 'on' : 'off'); } catch (err) { /* 保存できなくても遊べる */ }
+  buildSettings();
+};
 // 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
 let shadowsOn = true;
 function applyDetail() {
@@ -310,13 +327,14 @@ function applyDetail() {
     scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 影のある・なしで、材質を作り直す
   }
   scene.traverse((o) => { if (o.userData.liteHide) o.visible = !q.lite; });
+  document.body.classList.toggle('lite', !!q.lite); // 画面のぼかし（CSS）もしない
   stadium.setLite(q.lite);
 }
 post.onChange((st, why) => {
   buildQuality();
   applyDetail();
-  if (why === 'auto') showTip(`がしつを「${st.label}」に しました（うごきを なめらかに）`, 'miss');
-  if (why === 'broken') showTip(`この きかいでは 画面が くらく なったので、がしつを「${st.label}」に しました`, 'miss');
+  if (why === 'auto') showTip(`がしつ「${st.label}」に しました`, 'miss');
+  if (why === 'broken') showTip(`画面が くらいので がしつ「${st.label}」に しました`, 'miss');
 });
 buildQuality();
 applyDetail();
@@ -354,7 +372,7 @@ screens
   })
   .add('free', { el: $('free'), back: 'menu' })
   .add('help', { el: $('help'), back: 'menu' })
-  .add('settings', { el: $('settings'), back: 'menu', enter: buildQuality })
+  .add('settings', { el: $('settings'), back: 'menu', enter: buildSettings })
   .add('over', { el: $('over') });
 screens.go('title');
 const startGame = () => {
@@ -440,19 +458,23 @@ function updateHud() {
   $('assistBtn').classList.toggle('on', G.assist);
 }
 
-let lastGuide = '';
+// 操作の帯：はじめの サーブ2回だけ出して、うすく消える。しばらく さわらないと、また出る
+let lastGuide = '', servesSeen = 0, lastInput = performance.now();
+for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { lastInput = performance.now(); }, true);
 function updateGuide() {
   const p = G.phase;
   let t = '';
   if (p === 'serve' || p === 'toss') {
     if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス →「ポン」で ↖ ↑ ↗ に スワイプ'
       : '[A D] 立つ位置　[スペース] トス →「ポン」で [J K L] サーブ';
-    else t = 'CPUの サーブ。かまえて まとう';
+    else t = `${cpu.info.name}の サーブ。かまえて まとう`;
   } else if (p === 'rally' || p === 'point') {
     t = TOUCH ? 'ひだり：はしる　みぎ：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
       : '[WASD] はしる　[J K L] スピン　[M , .] スライス　[U I O] つよく　[Q] ロブ　[E] ドロップ';
   }
   if (t !== lastGuide) { $('guide').textContent = t; $('guide').style.display = t ? 'block' : 'none'; lastGuide = t; }
+  const idle = (performance.now() - lastInput) / 1000 > CONFIG.ui.guideIdle;
+  $('guide').classList.toggle('on', !!t && (servesSeen <= CONFIG.ui.guideServes || idle));
 }
 
 let msgTimer = 0;
@@ -465,9 +487,14 @@ function showMsg(text, cls = '', sub = '') {
   void m.offsetWidth;
   m.className = `show ${cls}`;
   msgTimer = 1.6;
+  if (tipTimer > 0) { tipTimer = 0; $('tip').className = ''; } // 前の おしらせは消す（重ねない）
 }
-let tipTimer = 0;
-function showTip(text, cls) {
+// コツ・おしらせ：文字は1つずつ。点の文字（msg）が出ているあいだは待って、消えてから出す
+// coach：コーチの文（コツ・ナイス）。コーチ OFF なら出さない
+let tipTimer = 0, tipWait = null;
+function showTip(text, cls, coach = false) {
+  if (coach && !G.coach) return;
+  if (msgTimer > 0) { tipWait = [text, cls]; return; }
   const t = $('tip');
   t.textContent = text;
   t.className = '';
@@ -476,7 +503,10 @@ function showTip(text, cls) {
   tipTimer = 1.6;
 }
 let comboTimer = 0;
-function showCombo(text, cls = 'just') { $('combo').textContent = text; $('combo').className = cls; comboTimer = 1.0; }
+function showCombo(text, cls = 'just') {
+  if (cls === 'miss' && !G.coach) return; // 「おしい！」の ヒントは コーチ ON のときだけ
+  $('combo').textContent = text; $('combo').className = cls; comboTimer = 1.0;
+}
 
 // 3Dの位置を画面の位置にして要素を置く
 const tmpV = new THREE.Vector3();
@@ -499,6 +529,7 @@ function serveSide() {
 
 function setupServe() {
   traj.clear();
+  servesSeen++;
   const { server, sx } = serveSide();
   G.phase = 'serve';
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
@@ -608,10 +639,11 @@ function letServe() {
 }
 
 // ---------- ポイントの流れ ----------
+// コツ（コーチ ON のときだけ・みじかく）。長い説明は「あそびかた」に
 const COACH = {
-  early: 'コツ：「ポン」まで ひきつけて 打とう', late: 'コツ：「ポン」に あわせて すこし はやめに',
-  near: 'コツ：ボールの よこに 立って 打とう', far: 'コツ：もっと ボールに ちかづいて 打とう',
-  serveEarly: 'コツ：トスが いちばん上に きてから 打とう', serveLate: 'コツ：トスが おちる まえに 打とう',
+  early: '「ポン」まで ひきつけて', late: 'すこし はやめに',
+  near: 'ボールの よこに 立とう', far: 'もっと ちかづこう',
+  serveEarly: 'トスの いちばん上で', serveLate: 'トスが おちる まえに',
 };
 
 // 審判のコール（英語）：サーブ側の点数を先に。アドバンテージ・ゲームは名前つき
@@ -636,11 +668,14 @@ function endPoint(winner, text) {
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
   const r = pointWon(G.match, winner);
+  // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
+  const cn = cpu.info.name, err = /^(アウト|ネット|ダブルフォルト)/.test(text), why = err ? text.replace(/！$/, '') : '';
+  const main = winner === 'me' ? (err ? 'あなたの ポイント！' : text)
+    : text.includes('エース') ? `${cn}の サービスエース！` : text.includes('ひっさつ') ? `${cn}の ひっさつショット！` : `${cn}の ポイント！`;
   let sub = '';
-  if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'しあいに まけた…';
-  else if (r.game && winner === 'me') sub = r.broke ? 'ブレーク！ ゲーム あなた' : 'ゲーム あなた';
-  else if (r.game) sub = r.broke ? 'ブレークされた… ゲーム CPU' : 'ゲーム CPU';
-  showMsg(text, mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
+  if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'ゲームセット';
+  else if (r.game) sub = `${r.broke ? 'ブレーク！ ' : ''}ゲーム ${winner === 'me' ? 'あなた' : cn}`;
+  showMsg(main, mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', [why, sub].filter(Boolean).join('　'));
   // よろこぶ・がっかりする
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
@@ -665,17 +700,17 @@ function endPoint(winner, text) {
   // ポイントの合間に：戦術の理由で負けたときはそのコツ、そうでなければ、いちばん多かったずれのコツを1つだけ
   const ls = G.lastShot, myError = winner === 'cpu' && G.hitter === 'me';
   const tact = !ls ? null
-    : myError && ls.pinch && ls.line ? 'コツ：ピンチの ときは むりせず クロス（ななめ）へ'
-      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'コツ：ドロップは みじかい球の とき、コートの 中から'
-        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'コツ：ロブは あいてが ネットに ちかい ときか、ピンチの とき'
-          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ ふって あいた ところへ'
-            : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ みじかい球を せめた'
+    : myError && ls.pinch && ls.line ? 'ピンチは クロスへ'
+      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'ドロップは コートの 中から'
+        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'ロブは あいてが ネットの とき'
+          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ あいた ところへ'
+            : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ せめた'
               : null;
   G.lastShot = null;
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
-  if (tact) showTip(tact, tact.startsWith('ナイス') ? 'just' : 'miss');
-  else if (worst) showTip(COACH[worst[0]], 'miss');
-  else if (!G.chanceSeen && G.rally >= 3) showTip('コツ：ひだり・みぎと ふると チャンスが でるよ', 'miss');
+  if (mySpecial && winner === 'me') { /* リプレイが あるので、コツは出さない */ } else if (tact) showTip(tact, tact.startsWith('ナイス') ? 'just' : 'miss', true);
+  else if (worst) showTip(COACH[worst[0]], 'miss', true);
+  else if (!G.chanceSeen && G.rally >= 3) showTip('ひだり・みぎに ふると チャンス', 'miss', true);
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   // 必殺ショットで決めたらリプレイ
@@ -688,14 +723,15 @@ function showOver() {
   const m = G.match, won = m.winner === 'me';
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
-  $('overTitle').textContent = won ? 'しょうり！' : 'まけちゃった…';
-  $('overScore').textContent = `${m.f.label}　あなた ${m.games.me} - ${m.games.cpu} CPU`;
+  $('overTitle').textContent = won ? 'しょうり！' : `${cpu.info.name}の かち`;
+  $('overScore').textContent = `${m.f.label}　${me.info.name} ${m.games.me} - ${m.games.cpu} ${cpu.info.name}`;
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   saveRecord();
   screens.go('over');
   $('shotBtns').style.display = 'none';
   if (won) sfx.bgm('victory'); // 勝ったときのファンファーレ（ファイルがあれば）
 }
+window.__game.showOver = showOver; // 動作確認用（けっかの画面を撮る）
 
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
@@ -886,14 +922,14 @@ function finishShot(o, r) {
   } else if (ch && ch.type !== 'lane') {
     // ロブ・ドロップチャンス：そのボタンで、ポンで打てたか
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
-    if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}で うとう`, 'miss');
-    else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ ポンで うとう', o.good ? 'just' : 'miss');
+    if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
+    else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ ポンで', o.good ? 'just' : 'miss');
   } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(r.want !== ch.lane ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
+    showCombo(r.want !== ch.lane ? 'おしい！ きんいろへ' : 'おしい！ ポンで', 'miss');
   } else if (r.lob) {
-    showCombo('あっ！ ロブに なった', 'miss');
+    showCombo('ロブに なった', 'miss');
   } else if (r.slip) {
-    showCombo('あっ！ コースが ずれた', 'miss');
+    showCombo('コースが ずれた', 'miss');
   } else if (o.dive) {
     showCombo('とびこみ！', 'miss');
   }
@@ -998,7 +1034,7 @@ function tryCpuHit() {
     if (!G.specialRoll) { if (dive) startDive(cpu, ball.p); return; }
     G.special = false;
     fx.setSpecial(false);
-    showTip('かえされた！ でも チャンス！', 'miss');
+    showTip('かえされた！', 'miss');
   }
   const stretch = dive || G.specialRoll ? 1 : clamp((d - CP.sweet) / (CP.reach - CP.sweet), 0, 1) + clamp(cpu.vel.length() / CP.speed - 0.6, 0, 0.4);
   // 一流の考え方：ラリーはクロス（ななめ）が基本、向きを変えるのは余裕があるとき、みじかい球は攻める、
@@ -1068,7 +1104,7 @@ function tryCpuHit() {
   } else if (comfy && !G.specialRoll) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
-    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip('CPUの ひっさつゲージが たまった！ きをつけて', 'miss'); }
+    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip(`${cpu.info.name}の ひっさつ ★が たまった！`, 'miss', true); }
   }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
@@ -1495,8 +1531,9 @@ function updateSigns(dt) {
   } else s.burst.visible = false;
 
   // いま！・ジャスト表示
-  $('now').style.display = isJust ? 'block' : 'none';
-  if (isJust) placeOver($('now'), me.pos.x, 2.5, me.pos.z);
+  const nowOn = isJust && G.coach; // 「いま！」は コーチ ON のときだけ（輪と音は いつも）
+  $('now').style.display = nowOn ? 'block' : 'none';
+  if (nowOn) placeOver($('now'), me.pos.x, 2.5, me.pos.z);
   $('combo').style.display = comboTimer > 0 ? 'block' : 'none';
   if (comboTimer > 0) placeOver($('combo'), me.pos.x, 3.1, me.pos.z);
 
@@ -1506,17 +1543,19 @@ function updateSigns(dt) {
   if (ch) G.chanceSeen = true;
   const chKey = ch ? ch.type + ch.lane + (ch.power ? 'p' : '') : '';
   if (chKey !== G.chanceWas) {
-    if (ch) {
-      const LOB = TOUCH ? 'ロブボタン' : 'Q', DROP = TOUCH ? 'ドロップボタン' : 'E';
-      const head = ch.power ? 'ひっさつチャンス！' : '';
-      $('chance').textContent = ch.type === 'pinch' ? 'ピンチ！ たかく ふかく クロス（ななめ）へ'
-        : ch.type === 'lob' ? (ch.why === 'defense' ? `ピンチ！ たかい ロブ（${LOB}）で たてなおそう` : `あいてが ネットに ちかい！ ロブ（${LOB}）で あたまの うえへ`)
-          : ch.type === 'drop' ? `あいてが うしろ！ コートの 中から ドロップ（${DROP}）`
-            : ch.why === 'attack' ? `${head || 'みじかい球！'} 前に 入って きんいろへ せめよう`
-              : ch.why === 'pass' ? `${head || 'あいてが ネット！'} きんいろへ ぬこう（パッシング）`
-                : `${head || 'チャンス！'} あいた きんいろの ほうへ`;
-      $('chance').className = ch.type === 'lane' && ch.power ? 'show power' : ch.type === 'pinch' || ch.why === 'defense' ? 'show pinch' : 'show';
-      if (ch.type === 'lane' && ch.power) sfx.charge(); else sfx.chance(); // ひっさつチャンスは、力がたまる音
+    // みじかい バッジ（長い説明は「あそびかた」）。コーチ OFF のときは ひっさつチャンス だけ
+    const power = ch && ch.type === 'lane' && ch.power;
+    if (ch && (G.coach || power)) {
+      const LOB = TOUCH ? '' : '（Q）', DROP = TOUCH ? '' : '（E）';
+      $('chance').textContent = power ? 'ひっさつチャンス！'
+        : ch.type === 'pinch' ? 'ピンチ！ ふかく クロス'
+          : ch.type === 'lob' ? (ch.why === 'defense' ? `ピンチ！ ロブ${LOB}` : `ロブ チャンス！${LOB}`)
+            : ch.type === 'drop' ? `ドロップ チャンス！${DROP}`
+              : ch.why === 'attack' ? 'チャンス！ せめよう'
+                : ch.why === 'pass' ? 'パッシング チャンス！'
+                  : 'チャンス！';
+      $('chance').className = power ? 'show power' : ch.type === 'pinch' || ch.why === 'defense' ? 'show pinch' : 'show';
+      if (power) sfx.charge(); else sfx.chance(); // ひっさつチャンスは、力がたまる音
     } else $('chance').className = '';
     G.chanceWas = chKey;
   }
@@ -1709,6 +1748,7 @@ function render(dt, gdt) {
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';
+  if (tipWait && msgTimer <= 0) { const [t, c] = tipWait; tipWait = null; showTip(t, c); }
   if (comboTimer > 0) comboTimer -= dt;
 }
 
