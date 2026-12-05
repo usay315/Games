@@ -62,6 +62,35 @@ void main(){vec4 c=texture2D(inputBuffer,vUv);if(${nan})c=vec4(0.0,0.0,0.0,1.0);
   });
 }
 
+// 「なし」「いちばん軽い」（ポストプロセスなし）の色の仕上げ（6-C）：ポストプロセスの色の効果（あざやかさ・コントラスト・明るさ）と
+// 同じ計算を、three.js のトーンマップ（CustomToneMapping）の中でする。描く回数はふえない（材質の色を出すときに一緒に計算）
+// ・式と順番は postprocessing と同じ：あざやかさ（光の量のまま・1 で頭うち）→ 画面の色（sRGB）にして 明るさ・コントラスト → 光の量にもどして ACES
+//   （BrightnessContrastEffect は画面の色で計算する。光の量のまま計算すると、暗いところが暗くなりすぎて、色がこくなりすぎた）
+// ・grade に PC.offGrade を足す（AO・ビネットがないぶん、少しだけくっきり）。ACES のときだけ（ほかのトーンマップは そのまま）
+// ・pow は負の数で NaN になる GPU があるので、0 で下をおさえる（あざやかさを上げると、色の1つが負になることがある）
+// ・値はシェーダーに書きこむので、組み直さないと変わらない（lookdev のつまみは「なし」では すぐには効かない）
+const CHUNK0 = THREE.ShaderChunk.tonemapping_pars_fragment, CUSTOM0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+const glf = (x) => (Number.isFinite(x) ? x : 0).toFixed(5);
+function gradeToneMapping(toneMapping, grade) {
+  const add = PC.offGrade || {}, S = (grade?.saturation || 0) + (add.saturation || 0), B = (grade?.brightness || 0) + (add.brightness || 0), C = (grade?.contrast || 0) + (add.contrast || 0);
+  if (toneMapping !== 'ACESFilmic' || !CHUNK0.includes(CUSTOM0) || (!S && !B && !C) || S >= 1 || C >= 1) return TM[toneMapping] ?? THREE.NoToneMapping;
+  const sat = S > 0 ? `color += diff * (1.0 - 1.0 / (1.001 - ${glf(S)}));` : `color += diff * ${glf(-S)};`;
+  const con = C > 0 ? `color /= ${glf(1 - C)};` : `color *= ${glf(1 + C)};`;
+  const bc = B || C ? `color = mix( pow( max( color, vec3( 0.0 ) ), vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), color * 12.92, vec3( lessThanEqual( color, vec3( 0.0031308 ) ) ) );
+	color += ${glf(B - 0.5)};
+	${con}
+	color += 0.5;
+	color = mix( pow( max( color * 0.9478672986 + vec3( 0.0521327014 ), vec3( 0.0 ) ), vec3( 2.4 ) ), color * 0.0773993808, vec3( lessThanEqual( color, vec3( 0.04045 ) ) ) );` : '';
+  THREE.ShaderChunk.tonemapping_pars_fragment = CHUNK0.replace(CUSTOM0, `vec3 CustomToneMapping( vec3 color ) {
+	vec3 diff = vec3( ( color.r + color.g + color.b ) / 3.0 ) - color;
+	${S ? `${sat}
+	color = min( color, 1.0 );` : ''}
+	${bc}
+	return ACESFilmicToneMapping( color );
+}`);
+  return THREE.CustomToneMapping;
+}
+
 // renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off・lowest）
 export async function createPost(renderer, scene, camera, { touch = false, force = null } = {}) {
   const V = { ...PC, ...(await lookdevValues()) };
@@ -95,7 +124,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     renderer.toneMappingExposure = V.exposure;
     alphaK.value = T().post && lib ? V.alphaGamma : 1;
     if (!T().post || !lib) {
-      renderer.toneMapping = TM[V.toneMapping] ?? THREE.NoToneMapping;
+      renderer.toneMapping = gradeToneMapping(V.toneMapping, V.grade); // 色の仕上げも、トーンマップの中で
       renderer.setSize(size.w, size.h);
       return;
     }

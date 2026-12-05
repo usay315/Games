@@ -208,7 +208,10 @@ export const CONFIG = {
     readyBounce: 0.035,   // 待つ構えで、ひざでリズムをとる大きさ（ラジアン）。0＝止まる
     readyBounceSpeed: 5,  // そのリズムの速さ（|sin| なので 5 で 1秒に約1.6回）
     offHand: 1,           // 待つ構えで、ラケットを持たない手をラケットののどにそえる強さ（0〜1）
-    blobSize: 1.3,        // 足元の丸い影の大きさ（m。画質「軽い」「なし」のとき）
+    blobSize: 1.3,        // 足元の丸い影の大きさ（m）。どの画質でもいつも出す
+    blobAlpha: { noShadow: 1, shadow: 0.7, ao: 0.45 }, // そのこさ：本物の影なし（いちばん軽い）・影あり（軽い・なし）・影と AO あり（高・ふつう）
+    diveRise: 0.22,       // 飛びこみ：寝た姿勢から、しゃがんだ姿勢まで起き上がる時間（秒）
+    diveSettle: 0.25,     // 飛びこみ：しゃがんだ姿勢から、構えにもどる時間（秒）。動けるようになる瞬間に構えになる
     // Phase 5：スイング（ため → ボールが届く瞬間に合わせて前へ振る → 反対の肩まで振りぬく）
     swingFwd: 0.075,      // ためから当たるまでの前への振りの時間（秒）。ボールが届くこの秒数前から振りはじめる
     swingLate: 0.02,      // 先読みできずに当たったとき（押した瞬間にもう届く・サーブ）、当たる姿勢になるまでの時間
@@ -277,6 +280,8 @@ export const CONFIG = {
     bloomIntensity: 0.4, bloomThreshold: 0.92, bloomSmoothing: 0.15,       // Bloom：明るいところだけ光がにじむ
     vignetteOffset: 0.35, vignetteDarkness: 0.35,                           // 四隅を少し暗く
     alphaGamma: 1.4,      // 半とうめいの重ね（レーン・軌道など）を、ポストプロセスなしのときと同じくらいの見え方に（1＝そのまま）
+    // 「なし」「いちばん軽い」：ポストプロセスと同じ色の仕上げ（assets/lookdev/default.json の grade）に、これを足す（AO・ビネットがないぶん、少しくっきり）
+    offGrade: { saturation: 0.04, contrast: 0.03 },
     // 画質（タイトルで選ぶ）。pixelRatio：画面の細かさの上限（iPad は 2）
     quality: {
       high:   { label: '高',     ao: true,  aoHalfRes: false, post: true,  pixelRatio: 2 },
@@ -311,6 +316,11 @@ export const CONFIG = {
     dustColor: 0xd8c7a6,
     bloomSpecial: 2.2,    // 必殺ショットのとき、Bloom を何倍まで強めるか
     bloomPoint: 1.4,      // 得点のとき
+    // 6-C ひっさつの衝撃：当たった瞬間に止まる → スロー（special.slowmo）。カメラは一瞬だけ小さく強くゆれ、帯は太く
+    specialStop: 0.08,    // 止まる長さ（秒。ふつうのヒットストップ hitstop の倍）
+    specialKick: 0.12,    // 当たった瞬間のカメラのゆれ（m）。型ごとの長いゆれ（specialKinds の shake）に足す
+    specialKickTime: 0.15, // そのゆれが消えるまで（秒。止まる・スローでも、ほんとうの時間で）
+    specialRibbon: 2.6,   // ひっさつの帯の太さ（ふつうの帯の何倍か。前は 1.8）
   },
 
   // 音（js/sound.js）。大きさは 1 ＝ そのまま

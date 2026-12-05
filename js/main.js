@@ -119,7 +119,8 @@ const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの�
 const swA = new THREE.Vector3(), swB = new THREE.Vector3();
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
 const KIND_NAME = { spin: 'スピン', flat: 'つよく', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
-// 足元の丸い影：画質「軽い」「なし」では AO（接地のうすい陰）がないので、足が地面についている感じを足す（ふたり。2回描く）
+// 足元の丸い影：足が地面についている感じを足す（ふたり。2回描く）。どの画質でもいつも出す（6-C）
+//   こさは画質で：本物の影がない（いちばん軽い）＝こい・影はあるが AO（接地のうすい陰）がない＝中くらい・AO もある＝うすい
 const blobs = (() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -130,7 +131,7 @@ const blobs = (() => {
   const geo = new THREE.PlaneGeometry(CONFIG.anim.blobSize, CONFIG.anim.blobSize).rotateX(-Math.PI / 2);
   return [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.position.y = 0.01; m.renderOrder = 1; scene.add(m); return m; });
 })();
-const blobOn = () => !CONFIG.post.quality[post.tier].ao;
+const blobAlpha = () => { const q = CONFIG.post.quality[post.tier], A = CONFIG.anim.blobAlpha; return q.shadows === false ? A.noShadow : q.ao ? A.ao : A.shadow; };
 patchTransparent(scene); // 半とうめいの重ね方を、ポストプロセスのあり・なしでそろえる
 // 軌道の色の見本（点数板の下）
 $('kindLegend').innerHTML = Object.entries(KIND_NAME).map(([k, n]) => `<span><i style="background:#${kindColor(k).toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
@@ -220,7 +221,7 @@ const G = {
   serveFlight: false, cord: false, tossT: 0, cpuServeAt: 0,
   match: null, rally: 0, streak: 0, assist: PL.assistDefault,
   misses: {}, beep: 0, tj: null, cpuStretch: 0, special: false,
-  timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
+  timeScale: 1, slowTimer: 0, slowNext: null, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
@@ -477,7 +478,7 @@ function toast(text) {
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
   G.special = false; G.specialBy = null; fx.setSpecial(false);
-  G.timeScale = 1; G.slowTimer = 0;
+  G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
   traj.clear();
 }
@@ -667,7 +668,8 @@ function placeOver(el, x, y, z) {
   el.style.top = `${clamp(((1 - tmpV.y) / 2) * H, 60, H - 50)}px`;
 }
 
-function slowmo(scale, seconds) { G.timeScale = scale; G.slowTimer = seconds; }
+// then：[scale, seconds] があれば、終わったあと続けてそのスローに（ひっさつ：止まる → スロー）
+function slowmo(scale, seconds, then = null) { G.timeScale = scale; G.slowTimer = seconds; G.slowNext = then; }
 
 // ---------- サーブ ----------
 // sx：サーバーが立つ側（xの向き）。ねらうサービスボックスは対角の -sx 側
@@ -1082,7 +1084,8 @@ function finishShot(o, r) {
     post.pulse(FX.bloomSpecial, 0.9); // Bloom を一瞬強める
     fx.flash(cssOf(sk.color));
     fx.shake(sk.shake);
-    slowmo(SP.slowmo, SP.slowmoTime);
+    fx.kick();
+    slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); // 当たった瞬間に止まる → スロー
     showMsg(`${sk.name}！`, 'special');
   } else if (o.smash) {
     showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
@@ -1112,7 +1115,7 @@ function startDive(a, tp) {
   a.vel.set((dx / L) * PL.diveSpeed, 0, (dz / L) * PL.diveSpeed);
   a.recover = (a === me ? PL.diveRecover : CP.diveRecover) * a.mod.recover;
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
-  a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1) }); // キャラから見た左右
+  a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1), dur: a.recover }); // キャラから見た左右。dur：起き上がって動けるようになるまで
   sfx.dive();
   sfx.gasp(0.5);
 }
@@ -1277,7 +1280,8 @@ function tryCpuHit() {
     post.pulse(FX.bloomSpecial, 0.9);
     fx.flash(cssOf(csk.color));
     fx.shake(Math.min(0.25, csk.shake));
-    slowmo(SP.slowmo, SP.slowmoTime);
+    fx.kick();
+    slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
     showMsg(`${cpu.info.name}の ${csk.name}！`, 'bad', 'かえせるかな？');
   } else if (comfy && !G.specialRoll) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
@@ -1848,11 +1852,10 @@ function render(dt, gdt) {
     swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, kindColor(ball.kind));
   });
   // 足元の丸い影：とび上がると小さく・うすく
-  const showBlob = blobOn();
+  blobs[0].material.opacity = blobAlpha(); // ふたりで同じ材質
   [me, cpu].forEach((a, i) => {
     const b = blobs[i], p = a.char.root.position;
-    b.visible = showBlob;
-    if (!showBlob) return;
+    b.visible = a.char.root.visible !== false;
     b.position.set(p.x, 0.01, p.z);
     b.scale.setScalar(Math.max(0.5, 1 - p.y * 0.35));
   });
@@ -1863,7 +1866,7 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, bp, G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind)); // 小さな玉の軌跡は必殺ショットのときだけ
+  const shake = fx.update(gdt, bp, G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショットのときだけ
   traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay');
 
   // カメラは自分の後ろから、左右・前後に少しついていく
@@ -1967,7 +1970,9 @@ function tick(dt) {
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-  if (G.slowTimer > 0) G.slowTimer -= dt; else G.timeScale = 1;
+  if (G.slowTimer > 0) G.slowTimer -= dt;
+  else if (G.slowNext) { [G.timeScale, G.slowTimer] = G.slowNext; G.slowNext = null; }
+  else G.timeScale = 1;
   const gdt = G.paused ? 0 : dt * G.timeScale; // 「やめる？」をたしかめているあいだは止める
   acc += gdt;
   while (acc >= STEP) { acc -= STEP; tick(STEP); }
