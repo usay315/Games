@@ -72,6 +72,10 @@
   - 料金の目安（第三者のまとめ。公式ページはこの作業環境から開けず、未確認）
     - 色つきのモデル1つ：約 20〜50 クレジット。骨入れ：約 25 クレジット。100 クレジット ≒ 1 ドル
     - 第1弾（6つ）で約 120〜300 クレジット（約 1〜3 ドル）。実際の量は `tripo spend` で分かる
+  - **実際（2026-12-05）**：第1弾の6つ（木3種・審判台・ベンチ・照明塔）を作った
+    - 1つ **$0.30**（v3.1・色つき・PBR・低ポリ）、合計 $1.80
+    - 6つとも決まりの検査に通った。一覧の画像：`docs/img/tripo-batch1.png`
+    - 1つあたり、作るのに約1分半。ダウンロード → 軽くする → 検査まで自動
   - 出典：[WaveSpeed のレビュー](https://wavespeed.ai/blog/3d-model-access/tripo-ai-review/)、[Tripo のクレジットの説明](https://www.tripo3d.ai/getting-started/zero-to-3d-getting-started-credits-pricing-guide)、[AWS Marketplace の掲載](https://aws.amazon.com/marketplace/pp/prodview-hwlbvx7vubh7c)
 
 ## 決めてほしいこと

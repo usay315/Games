@@ -71,6 +71,25 @@ async function ensureRaw(m, a, opts, todo, state) {
   return false;
 }
 
+// モデルの出典：どこで作ったか（Tripo API の仕事・GitHub のリリース・仮置き・受け取り箱）を credits に書く
+async function modelCredit(m, a, state) {
+  const rec = await tripo.taskRecord(a.id);
+  const T = { ...(m.tripo || {}), ...(a.source?.tripo || {}) };
+  const repo = m.repo || 'usay315/Games';
+  let entry;
+  if (rec?.final || rec?.generate) {
+    entry = { source: 'Tripo API で生成', url: 'https://www.tripo3d.ai/', license: 'Tripo の利用規約（有料・API）',
+      note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` };
+  } else if (state[a.id]?.placeholder && a.source?.placeholder) {
+    const p = a.source.placeholder;
+    entry = { source: 'Tripo（1回目・仮置き）', url: `https://github.com/${repo}/releases/tag/${p.tag}`, license: 'Tripo の利用規約', note: `${p.file}。${p.note || ''}` };
+  } else if (a.source?.release) {
+    const r = a.source.release;
+    entry = { source: 'Tripo（GitHub のリリースに置いた生成物）', url: `https://github.com/${repo}/releases/tag/${r.tag}`, license: 'Tripo の利用規約', note: r.file };
+  } else entry = { source: '受け取り箱（assets/_inbox）', license: '要確認', note: '出どころを書く' };
+  await addCredit({ file: a.out, author: '', ...entry });
+}
+
 function optimizeOptions(m, a) {
   const c = contractFor(m, a);
   const o = a.optimize || {};
@@ -135,6 +154,7 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
       }
     }
     if (want('validate') && exists(abs(a.out))) { const v = await validateAsset(m, a); printResult(v); res.valid = v.ok; }
+    if (exists(abs(a.out)) && !opts.dryRun) await modelCredit(m, a, state);
     return res;
   }
   if (a.kind === 'sfx' || a.kind === 'bgm') {

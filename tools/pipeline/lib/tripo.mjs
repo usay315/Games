@@ -203,6 +203,9 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
 }
 
 // これまでに使った量（仕事ごとの記録の合計。単位ごと）
+// 素材ごとの仕事の記録（出典を書くときに使う）
+export async function taskRecord(id) { return (await readJSON(tasksFile(), {}))[id] || null; }
+
 export async function spendReport() {
   const tasks = await readJSON(tasksFile(), {});
   const total = {};
