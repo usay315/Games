@@ -72,6 +72,22 @@
     "note": "1k"
   },
   {
+    "file": "assets/audio/bgm/menu.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "music_v1「upbeat bright instrumental music for a kids tennis video game menu, funky bass, claps, playful synth lead, 120 bpm, loopable, no vocals」"
+  },
+  {
+    "file": "assets/audio/bgm/victory.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "music_v1「short triumphant instrumental fanfare for winning a tennis match in a kids video game, brass and bells, joyful, no vocals」"
+  },
+  {
     "file": "assets/audio/sfx/point_jingle0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",

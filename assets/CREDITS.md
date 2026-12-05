@@ -2,6 +2,8 @@
 
 | ファイル | 出典 | 作者 | ライセンス | メモ |
 |---|---|---|---|---|
+| assets/audio/bgm/menu.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | music_v1「upbeat bright instrumental music for a kids tennis video game menu, funky bass, claps, playful synth lead, 120 bpm, loopable, no vocals」 |
+| assets/audio/bgm/victory.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | music_v1「short triumphant instrumental fanfare for winning a tennis match in a kids video game, brass and bells, joyful, no vocals」 |
 | assets/audio/sfx/point_jingle0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |
 | assets/audio/sfx/point_jingle1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |
 | assets/audio/sfx/point_jingle2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |

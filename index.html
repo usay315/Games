@@ -122,7 +122,50 @@
   #loading .lbar { height: 12px; border-radius: 999px; background: #e8eef7; overflow: hidden; margin-bottom: 3px; }
   #loading i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ffd23f, #ff7a3d); transition: width .2s; }
   #title.loading #loading { display: block; }
-  #title.loading .formats { opacity: .35; pointer-events: none; }
+  #title.loading #startBtn { opacity: .35; pointer-events: none; }
+
+  /* 画面（タイトル・メニュー・フリーたいせん…）：うしろでコートが回る。試合の表示はかくす */
+  body.menuing :is(#board, #top, #assistBtn, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip) { display: none !important; }
+  .screen { background: linear-gradient(180deg, rgba(29,42,58,.05), rgba(29,42,58,.35)); }
+  #backBtn { position: fixed; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: none;
+    border: 0; padding: 8px 16px; font-weight: 900; font-size: 16px; color: var(--ink); }
+  #quitBtn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right));
+    border: 0; padding: 6px 12px; font-weight: 800; font-size: 13px; color: #5a6a80; }
+  #quitAsk { display: none; z-index: 40; }
+  .big.sub { background: #eef2f8; color: var(--ink); box-shadow: 0 5px 0 #b9c6d8; }
+  .big.sub:active { box-shadow: 0 2px 0 #b9c6d8; }
+  #toast { position: fixed; z-index: 50; left: 50%; bottom: 18%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
+    background: var(--ink); color: #fff; font-weight: 900; font-size: 18px; padding: 10px 22px; border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .card .note { font-size: 13px; color: #5a6a80; margin: 4px 0 0; }
+  /* タイトルのロゴ */
+  #title { flex-direction: column; gap: 18px; background: linear-gradient(180deg, rgba(255,255,255,0) 40%, rgba(29,42,58,.35)); }
+  .logo { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; transform: rotate(-6deg); font-weight: 900; line-height: 1;
+    font-size: clamp(54px, 12vw, 120px); letter-spacing: -2px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); }
+  .logo span { -webkit-text-stroke: 6px #1d2a3a; paint-order: stroke fill; }
+  .logo .l1 { color: #ffd23f; } .logo .l2 { color: #ff7a3d; margin-left: .1em; }
+  .logo small { font-size: .28em; color: #fff; -webkit-text-stroke: 4px #1d2a3a; paint-order: stroke fill; margin-left: .2em; }
+  .big.start { font-size: clamp(22px, 4vw, 32px); padding: 14px 48px; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  /* メニュー：大きな4つのボタン */
+  .menuWrap { width: min(760px, 100%); }
+  .menuHead { color: #fff; font-weight: 900; font-size: clamp(22px, 4vw, 32px); text-align: center; margin-bottom: 12px; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .menuHead #record { display: inline-block; margin-left: 12px; font-size: .55em; background: rgba(255,255,255,.9); color: var(--ink); border-radius: 999px; padding: 2px 12px; text-shadow: none; vertical-align: middle; }
+  .menuHead #record:empty { display: none; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mode { position: relative; border: 0; border-radius: 22px; padding: 22px 16px; min-height: 120px; color: #fff; text-align: left; overflow: hidden;
+    box-shadow: 0 7px 0 rgba(0,0,0,.25); display: flex; flex-direction: column; justify-content: flex-end; }
+  .mode:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .mode b { font-size: clamp(20px, 3.4vw, 30px); text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .mode small { font-size: 14px; font-weight: 800; opacity: .95; }
+  .mode.free { background: linear-gradient(135deg, #ff9a3d, #ff5a3d); }
+  .mode.tower { background: linear-gradient(135deg, #8a6cff, #5b3cd8); }
+  .mode.practice { background: linear-gradient(135deg, #2fc4a0, #138a8a); }
+  .mode.zukan { background: linear-gradient(135deg, #3da0ff, #2160c8); }
+  .mode.soon { filter: saturate(.55); }
+  .mode i { position: absolute; top: 12px; right: -34px; transform: rotate(35deg); background: #fff; color: var(--ink); font-style: normal; font-weight: 900; font-size: 12px; padding: 3px 40px; }
+  .menuFoot { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .menuFoot button { border: 0; padding: 8px 18px; font-weight: 900; font-size: 15px; color: var(--ink); }
   .levels { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
   .levels button { border: 0; border-radius: 999px; padding: 6px 16px; font: inherit; font-weight: 900; background: #eef2f8; color: var(--ink); cursor: pointer; }
   .levels button.on { background: #ff7a3d; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
@@ -192,6 +235,8 @@
     .overlay { padding: 6px; align-items: flex-start; overflow-y: auto; }
     .overlay .card { padding: 8px 14px; margin: auto; }
     .card h1 { font-size: 20px; margin-bottom: 2px; }
+    .mode { min-height: 78px; padding: 12px 12px; border-radius: 16px; } .mode small { font-size: 11px; } .modes { gap: 8px; }
+    .menuHead { margin: 4px 0 6px; } #title { gap: 8px; justify-content: center; }
     details { margin: 0 0 2px; font-size: 12px; } .pickLabel { font-size: 12px; margin-top: 2px; }
     .chars { gap: 5px; margin: 2px 0 4px; }
     .chr { width: 84px; padding: 2px 4px; border-width: 2px; } .chr img { width: 40px; height: 40px; }
@@ -213,25 +258,26 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261212e",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261212e",
-    "./js/main.js": "./js/main.js?v=20261212e",
-    "./js/config.js": "./js/config.js?v=20261212e",
-    "./js/ball.js": "./js/ball.js?v=20261212e",
-    "./js/scene.js": "./js/scene.js?v=20261212e",
-    "./js/input.js": "./js/input.js?v=20261212e",
-    "./js/sound.js": "./js/sound.js?v=20261212e",
-    "./js/match.js": "./js/match.js?v=20261212e",
-    "./js/signs.js": "./js/signs.js?v=20261212e",
-    "./js/effects.js": "./js/effects.js?v=20261212e",
-    "./js/avatar.js": "./js/avatar.js?v=20261212e",
-    "./js/portraits.js": "./js/portraits.js?v=20261212e",
-    "./js/stadium.js": "./js/stadium.js?v=20261212e",
-    "./js/replay.js": "./js/replay.js?v=20261212e",
-    "./js/assets.js": "./js/assets.js?v=20261212e",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261212e",
-    "./js/post.js": "./js/post.js?v=20261212e",
-    "./js/light.js": "./js/light.js?v=20261212e"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261213a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261213a",
+    "./js/main.js": "./js/main.js?v=20261213a",
+    "./js/config.js": "./js/config.js?v=20261213a",
+    "./js/ball.js": "./js/ball.js?v=20261213a",
+    "./js/scene.js": "./js/scene.js?v=20261213a",
+    "./js/input.js": "./js/input.js?v=20261213a",
+    "./js/sound.js": "./js/sound.js?v=20261213a",
+    "./js/match.js": "./js/match.js?v=20261213a",
+    "./js/signs.js": "./js/signs.js?v=20261213a",
+    "./js/effects.js": "./js/effects.js?v=20261213a",
+    "./js/avatar.js": "./js/avatar.js?v=20261213a",
+    "./js/portraits.js": "./js/portraits.js?v=20261213a",
+    "./js/stadium.js": "./js/stadium.js?v=20261213a",
+    "./js/replay.js": "./js/replay.js?v=20261213a",
+    "./js/assets.js": "./js/assets.js?v=20261213a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261213a",
+    "./js/post.js": "./js/post.js?v=20261213a",
+    "./js/light.js": "./js/light.js?v=20261213a",
+    "./js/screens.js": "./js/screens.js?v=20261213a"
 } }
 </script>
 </head>
@@ -264,10 +310,51 @@
 <div id="joyBase"><div id="joyKnob"></div></div>
 <div id="rotateHint">よこむきにすると あそびやすいよ</div>
 
-<div id="title" class="overlay loading">
+<button id="backBtn" class="pill">← もどる</button>
+<button id="quitBtn" class="pill">やめる</button>
+<div id="toast"></div>
+
+<!-- タイトル：コートの上をカメラが回る -->
+<div id="title" class="overlay screen loading">
+  <div class="logo"><span class="l1">テニス</span><span class="l2">ゲーム</span><small>（仮）</small></div>
+  <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
+  <button class="big start" id="startBtn">スタート</button>
+</div>
+
+<!-- メニュー：あそびかたを えらぶ（4つまで） -->
+<div id="menu" class="overlay screen">
+  <div class="menuWrap">
+    <div class="menuHead">なにで あそぶ？<span id="record"></span></div>
+    <div class="modes">
+      <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
+      <button class="mode tower soon" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i>じゅんびちゅう</i></button>
+      <button class="mode practice soon" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i>じゅんびちゅう</i></button>
+      <button class="mode zukan soon" data-mode="zukan"><b>ずかん</b><small>キャラ・きろく</small><i>じゅんびちゅう</i></button>
+    </div>
+    <div class="menuFoot"><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">がしつ</button></div>
+  </div>
+</div>
+
+<!-- フリーたいせん：キャラ・あいて・つよさ・しあいの長さ -->
+<div id="free" class="overlay screen">
   <div class="card">
-    <h1>テニスゲーム（仮）</h1>
-    <details><summary>あそびかた</summary>
+    <h1>フリーたいせん</h1>
+    <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars"></div>
+    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div>
+    <div class="pickLabel">CPUの つよさ</div><div id="pickLevel" class="levels"></div>
+    <div class="pickLabel">しあいの ながさ</div>
+    <div class="formats">
+      <button class="big" data-format="game1">1ゲーム</button>
+      <button class="big" data-format="game3">3ゲーム先取</button>
+      <button class="big" data-format="set1">1セット（6ゲーム）</button>
+    </div>
+  </div>
+</div>
+
+<!-- あそびかた -->
+<div id="help" class="overlay screen">
+  <div class="card">
+    <h1>あそびかた</h1>
     <ul class="touch">
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
       <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると じぶんの いる ところから まっすぐ。かたむけた ぶんだけ ひだり・みぎへ。いっぱい かたむけると てまえに おちて あいてを はしらせる。ゆっくりは まんなかくらい、はやいと おくへ つよく）</li>
@@ -285,17 +372,24 @@
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）</li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b></li>
     </ul>
-    </details>
-    <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars"></div>
-    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div>
-    <div class="pickLabel">CPUの つよさ</div><div id="pickLevel" class="levels"></div>
-    <div class="pickLabel">がしつ</div><div id="pickQuality" class="levels"></div>
-    <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
-    <div class="formats">
-      <button class="big" data-format="game1">1ゲーム</button>
-      <button class="big" data-format="game3">3ゲーム先取</button>
-      <button class="big" data-format="set1">1セット（6ゲーム）</button>
-    </div>
+    
+  </div>
+</div>
+
+<!-- がしつ -->
+<div id="settings" class="overlay screen">
+  <div class="card">
+    <h1>がしつ</h1>
+    <div id="pickQuality" class="levels"></div>
+    <p class="note">うごきが かくかく するときは「かるい」に。「じどう」は おそいと 1だんずつ さがるよ</p>
+  </div>
+</div>
+
+<!-- しあいを やめる？ -->
+<div id="quitAsk" class="overlay">
+  <div class="card">
+    <h1>しあいを やめる？</h1>
+    <div class="formats"><button class="big" id="quitYes">やめる</button><button class="big sub" id="quitNo">つづける</button></div>
   </div>
 </div>
 <div id="vs"><div class="vsSide" id="vsMe"><img id="vsMeImg" alt=""><div class="vsName" id="vsMeName"></div></div><div class="vsSide" id="vsCpu"><img id="vsCpuImg" alt=""><div class="vsName" id="vsCpuName"></div></div><div class="vsMark">VS</div></div>
@@ -303,9 +397,9 @@
   <div class="card">
     <h1 id="overTitle"></h1>
     <div id="overScore"></div>
-    <button class="big" id="againBtn">もういちど</button>
+    <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261212e"></script>
+<script type="module" src="js/main.js?v=20261213a"></script>
 </body>
 </html>
