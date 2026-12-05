@@ -219,7 +219,7 @@
   #free { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 25%, rgba(8,12,24,.5)); }
   #free .card.pick { max-width: 600px; margin: auto 0; padding: 14px 18px; }
   #free .card.pick h1 { font-size: 26px; margin-bottom: 2px; }
-  .chars.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .chars.grid { display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 6px; }
   .chars.grid .chr { width: auto; padding: 3px 2px 4px; position: relative; cursor: pointer; }
   .chars.grid .chr img { width: 56px; height: 56px; }
   .chars.grid .chr .nm { font-size: 14px; line-height: 1.2; white-space: nowrap; }
@@ -237,11 +237,12 @@
   #pickInfo .hand.L, #cpuInfo .hand.L { border-color: #5aa8ff; background: rgba(47,140,255,.25); color: #cfe5ff; }
   #pickInfo .st { font-size: 12px; color: var(--fg2); white-space: nowrap; } #pickInfo .st i { font-style: normal; color: #ffd98a; letter-spacing: 1px; }
   #pickInfo .gd { font-size: 13px; color: var(--fg2); } #pickInfo .gd b { color: #ffe9a8; }
+  #pickInfo .st span, #pickInfo .gd span { white-space: nowrap; margin-right: .8em; } /* 名前と星・とくい・ひっさつは ひとかたまりで折り返す */
   #cpuInfo { font-size: 13px; color: var(--fg2); margin: -2px 0 2px; } #cpuInfo b { color: var(--fg); } #cpuInfo .hand { margin-left: 6px; }
   .chars.small { gap: 3px; flex-wrap: nowrap; } .chars.small .chr { width: 46px; flex: 0 1 46px; min-width: 0; padding: 2px 1px; } .chars.small img { width: 34px; height: 34px; } .chars.small .chr .nm { font-size: 9px; white-space: nowrap; overflow: hidden; }
   .chars.small .chr .any { width: 34px; height: 34px; line-height: 34px; font-size: 20px; }
   /* たてむき：キャラは上、板は下 */
-  @media (orientation: portrait) { #free { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #free .card.pick { margin: 0 auto; } }
+  @media (orientation: portrait) { #free { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #free .card.pick { margin: 0 auto; } #pickInfo .st { white-space: normal; } }
   /* 利き手：くわしい の行のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
   .flip { transform: scaleX(-1); }
   /* おうちの かたへ：タイトルの みぎしたの かぎを 長押しで、ぜんぶの キャラを かいほう（子どもが うっかり押さないよう、うすく小さく） */

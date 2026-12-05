@@ -6,6 +6,7 @@
 //   カードに出すのは power・speed・tech の3つの星と「とくい」（good）の1行。curve・reach は中だけで使う
 // ・special：ひっさつの型（fire・drive・ghost・laser・star・thunder。数字は js/config.js の specialKinds）と名前。color は軌跡の色（なければ型の色）
 // ・modelId：assets/pipeline.json の id（model・mixamo は、読みこんだモデルを main.js が入れる場所）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
+// ・wip：Tripo のモデルがまだない（手づくりの仮の見た目）。モデルができるまで、キャラ選び・おまかせに出さない（?wip で出す）。モデルを入れたら消してよい
 // ・unlockWins：解放に要る勝ち数（0 ＝ 始めから）
 // ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
 // ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミケは「マイク」と読まれないように Meekay
@@ -51,7 +52,7 @@ export const CHARACTERS = {
   kage: {
     call: 'Kage', name: 'カゲ', type: 'スピード', good: 'すばやく きりかえす', tagline: 'はやさと きりかえし なら まけない！',
     stats: { power: 1, speed: 5, tech: 3, curve: 3, reach: 3 }, special: { kind: 'drive', name: 'しゅりけんショット', color: 0x9b5cff },
-    modelId: 'char.kage', unlockWins: 0, pose: 'speed',
+    modelId: 'char.kage', wip: true, unlockWins: 0, pose: 'speed',
     build: 0.92, height: 0.98, voice: 1.1,
     skin: 0xf3c9a5, hair: 0x1b1b24, hairStyle: 'spiky', eye: 0x5a3aa8, eyeShape: 'tsuri', boldBrow: true,
     headband: 0x23305e, scarf: 0x6a3fd0, extras: ['bandTails', 'scarf'],
@@ -61,7 +62,7 @@ export const CHARACTERS = {
   rex: {
     call: 'Rex', name: 'レックス', type: 'パワー', good: 'ドカンと つよい', tagline: 'ドカンと つよい ボール！',
     stats: { power: 5, speed: 2, tech: 1, curve: 3, reach: 4 }, special: { kind: 'fire', name: 'メテオファイア', color: 0xff5a1f },
-    modelId: 'char.rex', unlockWins: 0, pose: 'power',
+    modelId: 'char.rex', wip: true, unlockWins: 0, pose: 'power',
     build: 1.15, height: 1.0, voice: 0.8,
     skin: 0xff8a3d, hair: 0xffc24a, hairStyle: 'none', eye: 0x3a2a14, eyeShape: 'round', grin: true, ears: false,
     headband: 0xe23b3b, spikes: 0xffc24a, tail: { color: 0xff8a3d, len: 0.42, r: 0.11, up: -0.35 }, extras: ['backSpikes', 'tail'],
@@ -71,7 +72,7 @@ export const CHARACTERS = {
   pico: {
     call: 'Pico', name: 'ピコ', type: 'トリッキー', good: 'よく まがる', tagline: 'ぐにゃっと まがる ふしぎな ボール',
     stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0x7dff6a },
-    modelId: 'char.pico', unlockWins: 0, pose: 'tech',
+    modelId: 'char.pico', wip: true, unlockWins: 0, pose: 'tech',
     build: 0.88, height: 0.92, voice: 1.35,
     skin: 0xc9b4ff, hair: 0xc9b4ff, hairStyle: 'none', eye: 0x1fa874, eyeShape: 'round', eyeBig: 1.25, grin: true, ears: false,
     antenna: 0x7dff6a, extras: ['antennas'],
@@ -81,7 +82,7 @@ export const CHARACTERS = {
   robo: {
     call: 'Robomaru', name: 'ロボマル', type: 'ディフェンス', good: 'とどく はんいが ひろい', tagline: 'どんな ボールも とどく！',
     stats: { power: 3, speed: 2, tech: 2, curve: 3, reach: 5 }, special: { kind: 'laser', name: 'レーザービーム', color: 0x4de8ff },
-    modelId: 'char.robo', unlockWins: 0, pose: 'balance',
+    modelId: 'char.robo', wip: true, unlockWins: 0, pose: 'balance',
     build: 1.1, height: 1.0, voice: 0.9,
     skin: 0xeef3f8, hair: 0x3a9bff, hairStyle: 'none', eye: 0x5ff0ff, face: 'screen', ears: false, nose: false,
     extras: ['robotHead'],
@@ -91,7 +92,7 @@ export const CHARACTERS = {
   mike: {
     call: 'Meekay', name: 'ミケ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コートの すみを ねらいうち',
     stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xff8fd0 },
-    modelId: 'char.mike', unlockWins: 0, pose: 'tech',
+    modelId: 'char.mike', wip: true, unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.94, voice: 1.3,
     skin: 0xfff4e6, hair: 0xf29a3a, hair2: 0x2b2b30, hairStyle: 'none', eye: 0x3fae5a, eyeShape: 'round', face: 'cat', ears: false, nose: 0xff8fb0,
     hat: { color: 0xb69cff, star: 0xffd23f }, tail: { color: 0xf29a3a, color2: 0x2b2b30, len: 0.36, r: 0.045, up: 0.9 },
@@ -102,7 +103,7 @@ export const CHARACTERS = {
   king: {
     call: 'King', name: 'キング', type: 'パワー', good: 'ぜんぶ つよい', tagline: 'さいきょうの チャンピオン',
     stats: { power: 5, speed: 3, tech: 3, curve: 3, reach: 4 }, special: { kind: 'thunder', name: 'サンダースマッシュ', color: 0xffd23f },
-    modelId: 'char.king', unlockWins: 3, pose: 'power',
+    modelId: 'char.king', wip: true, unlockWins: 3, pose: 'power',
     build: 1.32, height: 1.08, voice: 0.65,
     skin: 0x4a4450, faceSkin: 0xc9a68c, hair: 0x2a2630, hairStyle: 'none', eye: 0x3a2618, boldBrow: true, grin: true,
     visor: 0xffc21a, extras: ['chestStar'],

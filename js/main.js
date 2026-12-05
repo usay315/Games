@@ -44,6 +44,9 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.bi
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => k !== 'yu' || YU === 'rigged').map((k) => CHARACTERS[k].modelId).filter(Boolean);
 const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
 for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c.mixamo = MODELS[c.modelId];
+// キャラ選びに出すキャラ：wip（Tripo のモデルがまだないキャラ）は、モデルができてから出す（手づくりの仮の見た目では出さない）
+// ?wip で全員（作る人の確かめ用）
+const ROSTER = Object.keys(CHARACTERS).filter((k) => !CHARACTERS[k].wip || CHARACTERS[k].mixamo || Q.has('wip'));
 if (!Q.has('classic')) setRacketModel(MODELS['prop.racket']); // Tripo のラケット（?classic・読めなかったときは手づくり）
 // 利き手：自分のキャラ・CPU のキャラで別々に、キャラごとに決める（タイトルのカードで切りかえ、ブラウザに覚える）。'R'＝右きき、'L'＝左きき
 // 保存の形：{ me: { gaku: 'L' }, cpu: { rin: 'L' } }。前の形（{ gaku: 'L' }：自分・CPU 共通）は、両方に入れる
@@ -234,7 +237,7 @@ function startMatch(format) {
   G.closeUp = null; G.paused = false;
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
-  const keys = Object.keys(CHARACTERS).filter((k) => k !== sel.me && canUse(k)); // おまかせ：まだ使えないキャラ（キング）は出さない
+  const keys = ROSTER.filter((k) => k !== sel.me && canUse(k)); // おまかせ：まだ使えないキャラ（キング）は出さない
   const cpuKey = sel.cpu === 'random' ? keys[Math.floor(Math.random() * keys.length)] : sel.cpu;
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
@@ -263,7 +266,7 @@ function startMatch(format) {
 }
 
 // ---------- キャラ選び・VS画面 ----------
-const portraits = makePortraits(STYLE);
+const portraits = makePortraits(STYLE, { only: ROSTER });
 window.__game.portraits = portraits; // 動作確認用
 // 勝ち・負けの数（キャラの解放に使う）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
@@ -271,7 +274,7 @@ const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) ||
 const saveRecord = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } };
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
-const canUse = (k) => isUnlocked(k, record.wins || 0, unlockAll);
+const canUse = (k) => ROSTER.includes(k) && isUnlocked(k, record.wins || 0, unlockAll);
 const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 try {
   const lv = localStorage.getItem('tennis.level'); if (lv && CONFIG.cpuLevels[lv]) sel.level = lv;
@@ -300,13 +303,14 @@ function buildPicker() {
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${handBtn('me', sel.me)}</div>`
-      + `<div class="st">パワー <i>${stars(c.stats.power)}</i>　スピード <i>${stars(c.stats.speed)}</i>　テクニック <i>${stars(c.stats.tech)}</i></div>`
-      + `<div class="gd">とくい：<b>${c.good}</b>　ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></div>`;
+      + `<div class="st"><span>パワー <i>${stars(c.stats.power)}</i></span> <span>スピード <i>${stars(c.stats.speed)}</i></span> <span>テクニック <i>${stars(c.stats.tech)}</i></span></div>`
+      + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`;
     $('cpuInfo').innerHTML = sel.cpu === 'random' ? 'あいて：<b>おまかせ</b>' : `あいて：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
   };
   const cards = () => {
-    $('pickMe').innerHTML = Object.keys(CHARACTERS).map((k) => card(k)).join('');
-    $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + Object.keys(CHARACTERS).map((k) => card(k, true)).join('');
+    $('pickMe').innerHTML = ROSTER.map((k) => card(k)).join('');
+    $('pickMe').style.setProperty('--cols', Math.min(5, ROSTER.length)); // 4人なら4列
+    $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + ROSTER.map((k) => card(k, true)).join('');
     info();
     mark();
   };
@@ -837,12 +841,12 @@ function showOver() {
   G.overT = 0;
   $('overTitle').textContent = won ? 'しょうり！' : `${cpu.info.name}の かち`;
   $('overScore').textContent = `${m.f.label}　${me.info.name} ${m.games.me} - ${m.games.cpu} ${cpu.info.name}`;
-  const before = Object.keys(CHARACTERS).filter(canUse);
+  const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   saveRecord();
   // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
-  const fresh = Object.keys(CHARACTERS).filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
-  const next = Object.entries(CHARACTERS).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
+  const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
+  const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
   $('overUnlock').innerHTML = fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '';
   if (fresh.length) { refreshPicker(); sfx.charge(); }
