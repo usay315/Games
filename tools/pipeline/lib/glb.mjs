@@ -4,7 +4,7 @@ import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { NodeIO, Logger } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRDracoMeshCompression, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { dedup, prune, weld, simplify, textureCompress, resample, getBounds, draco, meshopt, unpartition, flatten, join, normals } from '@gltf-transform/functions';
+import { dedup, prune, weld, simplify, textureCompress, resample, getBounds, draco, meshopt, unpartition, flatten, join, normals, clearNodeParent, clearNodeTransform } from '@gltf-transform/functions';
 import draco3d from 'draco3dgltf';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -122,6 +122,130 @@ export function normalizeDoc(doc, { height, ground = true, center = true, yaw = 
   return { scale: s, before: { min: b.min, max: b.max } };
 }
 
+// ---------- 長い物（ラケット）の向きをそろえる ----------
+// Tripo の出力は、置き方（寝かせる・立てる・ななめ）がばらばら。点のちらばり（主成分）で向きを決める
+// ・いちばん長い向き → Y。太い端（ラケットの頭）を -Y、細い端（グリップの端）を +Y に
+// ・いちばん薄い向き → Z（ラケットの面の向き）、残り（はば）→ X
+// ・長さ（Y の大きさ）を length(m) に、細い端を y = top に。X・Z はまん中を 0 に
+// ゲームでは、原点（グリップを握る所）を手の骨につけるだけでよい（docs/ASSET_CONTRACT.md）
+export function alignLongDoc(doc, { length, top = 0 } = {}) {
+  const root = doc.getRoot();
+  const scene = root.getDefaultScene() || root.listScenes()[0];
+  const pts = [];
+  const v = [0, 0, 0];
+  scene.traverse((node) => {
+    const mesh = node.getMesh();
+    if (!mesh) return;
+    const m = node.getWorldMatrix();
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      const n = pos.getCount(), step = Math.max(1, Math.floor(n / 20000));
+      for (let i = 0; i < n; i += step) {
+        pos.getElement(i, v);
+        pts.push([m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]]);
+      }
+    }
+  });
+  if (pts.length < 4) throw new Error('向きそろえ：形の点がない');
+  const c = [0, 1, 2].map((k) => pts.reduce((a, p) => a + p[k], 0) / pts.length);
+  const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const p of pts) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += (p[i] - c[i]) * (p[j] - c[j]);
+  const { vals, vecs } = eigSym3(C);
+  const ord = [0, 1, 2].sort((a, b) => vals[b] - vals[a]); // 大きい順：長さ・はば・あつみ
+  const u = vecs[ord[0]], w = vecs[ord[1]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  // 太い端はどちらか：両はし 30% の点の、はばの向きの広がりをくらべる
+  const t = pts.map((p) => dot(p, u)), tmin = Math.min(...t), tmax = Math.max(...t), L = tmax - tmin;
+  const spread = (sel) => { const q = pts.filter((p, i) => sel(t[i])).map((p) => dot(p, w)); return q.length ? Math.max(...q) - Math.min(...q) : 0; };
+  const headUp = spread((x) => x > tmax - 0.3 * L) > spread((x) => x < tmin + 0.3 * L);
+  const ey = headUp ? u.map((x) => -x) : u, ex = w;
+  const ez = [ex[1] * ey[2] - ex[2] * ey[1], ex[2] * ey[0] - ex[0] * ey[2], ex[0] * ey[1] - ex[1] * ey[0]]; // 右手系
+  const R = [ex, ey, ez];
+  const rp = pts.map((p) => R.map((r) => dot(r, p)));
+  const lo = [0, 1, 2].map((k) => Math.min(...rp.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...rp.map((p) => p[k])));
+  const s = length ? length / (hi[1] - lo[1]) : 1;
+  const parent = doc.createNode('__align').setScale([s, s, s]).setRotation(quatFromRows(R))
+    .setTranslation([-s * (lo[0] + hi[0]) / 2, top - s * hi[1], -s * (lo[2] + hi[2]) / 2]);
+  for (const child of scene.listChildren()) { scene.removeChild(child); parent.addChild(child); }
+  scene.addChild(parent);
+  // 骨がなければ、変形を形の点に焼きこむ（ノードは回さない。three.js の箱の大きさ・当たりがそのまま正しくなる）
+  if (!root.listSkins().length) {
+    const meshNodes = [];
+    parent.traverse((n) => { if (n.getMesh()) meshNodes.push(n); });
+    for (const n of meshNodes) { clearNodeParent(n); clearNodeTransform(n); }
+    parent.dispose();
+  }
+  return { scale: s, size: [0, 1, 2].map((k) => (hi[k] - lo[k]) * s), headWasUp: headUp };
+}
+
+// ---------- ラケットの頭の内側（ガット）を抜く ----------
+// Tripo のガットは、軽くすると穴だらけ・ぼこぼこになる。頭の内側の三角形を消して、ゲームで透ける糸の絵をはる
+// 頭のだ円（まん中の y・はばの半分 a・高さの半分 b）は、y ごとの X のはばから決める。だ円の k 倍より内側の三角形を消す
+// 頭の大きさは、メッシュのノードの extras.racketHead に書く（three.js では userData.racketHead）
+// alignLongDoc のあと（頭が -Y・面が Z・変形が焼きこまれている）に使う
+export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
+  const nodes = doc.getRoot().listNodes().filter((n) => n.getMesh());
+  const pos = [];
+  for (const n of nodes) for (const prim of n.getMesh().listPrimitives()) {
+    const a = prim.getAttribute('POSITION'), v = [0, 0, 0];
+    for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); pos.push([v[0], v[1]]); }
+  }
+  const ymin = Math.min(...pos.map((p) => p[1])), ymax = Math.max(...pos.map((p) => p[1])), L = ymax - ymin;
+  // 下（頭のがわ）60% の中で、いちばんはばの広い高さ＝頭のまん中
+  const bins = new Map();
+  for (const [x, y] of pos) { if (y > ymin + 0.6 * L) continue; const b = Math.round(y / 0.005); bins.set(b, Math.max(bins.get(b) || 0, Math.abs(x))); }
+  let cy = ymin, a = 0;
+  for (const [b, w] of bins) if (w > a) { a = w; cy = b * 0.005; }
+  const b = cy - ymin;
+  const inside = (x, y) => (x / (a * k)) ** 2 + ((y - cy) / (b * k)) ** 2 < 1;
+  let removed = 0;
+  for (const n of nodes) for (const prim of n.getMesh().listPrimitives()) {
+    const P = prim.getAttribute('POSITION'), I = prim.getIndices();
+    if (!I) continue;
+    const v = [0, 0, 0], keep = [];
+    const inn = (i) => { P.getElement(i, v); return inside(v[0], v[1]); };
+    const arr = I.getArray();
+    for (let t = 0; t < arr.length; t += 3) {
+      if (inn(arr[t]) && inn(arr[t + 1]) && inn(arr[t + 2])) { removed++; continue; }
+      keep.push(arr[t], arr[t + 1], arr[t + 2]);
+    }
+    I.setArray(new (arr.constructor)(keep));
+  }
+  const head = { cy: +cy.toFixed(4), a: +a.toFixed(4), b: +b.toFixed(4), k };
+  for (const n of nodes) n.setExtras({ ...n.getExtras(), racketHead: head });
+  return { ...head, removed };
+}
+
+// 3×3 の対称行列の固有値・固有ベクトル（ヤコビ法）
+function eigSym3(A) {
+  const a = A.map((r) => r.slice()), V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sweep = 0; sweep < 50; sweep++) {
+    if (Math.abs(a[0][1]) + Math.abs(a[0][2]) + Math.abs(a[1][2]) < 1e-14) break;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      if (Math.abs(a[p][q]) < 1e-18) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+      const tt = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const cs = 1 / Math.sqrt(tt * tt + 1), sn = tt * cs;
+      for (let k = 0; k < 3; k++) { const x = a[k][p], y = a[k][q]; a[k][p] = cs * x - sn * y; a[k][q] = sn * x + cs * y; }
+      for (let k = 0; k < 3; k++) { const x = a[p][k], y = a[q][k]; a[p][k] = cs * x - sn * y; a[q][k] = sn * x + cs * y; }
+      for (let k = 0; k < 3; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = cs * x - sn * y; V[k][q] = sn * x + cs * y; }
+    }
+  }
+  return { vals: [a[0][0], a[1][1], a[2][2]], vecs: [0, 1, 2].map((j) => [V[0][j], V[1][j], V[2][j]]) };
+}
+
+// 回転の行列（行が新しい X・Y・Z の向き）→ クォータニオン [x, y, z, w]
+function quatFromRows(R) {
+  const [[m00, m01, m02], [m10, m11, m12], [m20, m21, m22]] = R;
+  const tr = m00 + m11 + m22;
+  if (tr > 0) { const S = Math.sqrt(tr + 1) * 2; return [(m21 - m12) / S, (m02 - m20) / S, (m10 - m01) / S, 0.25 * S]; }
+  if (m00 > m11 && m00 > m22) { const S = Math.sqrt(1 + m00 - m11 - m22) * 2; return [0.25 * S, (m01 + m10) / S, (m02 + m20) / S, (m21 - m12) / S]; }
+  if (m11 > m22) { const S = Math.sqrt(1 + m11 - m00 - m22) * 2; return [(m01 + m10) / S, 0.25 * S, (m12 + m21) / S, (m02 - m20) / S]; }
+  const S = Math.sqrt(1 + m22 - m00 - m11) * 2;
+  return [(m02 + m20) / S, (m12 + m21) / S, 0.25 * S, (m10 - m01) / S];
+}
+
 // ---------- テカリを抑える ----------
 // 粗さの下限（roughness-min）・金属の上限（metal-max）。絵（metallicRoughness テクスチャ）があれば絵の画素も直す
 async function tameShine(doc, { roughMin, metalMax }) {
@@ -147,7 +271,9 @@ async function tameShine(doc, { roughMin, metalMax }) {
 
 // ---------- 軽くする（ひとまとめ） ----------
 // opts: height, faces（三角形の上限）, tex（絵の一辺の上限 px）, compress（draco|meshopt|none）, format（webp|jpeg|png|keep）,
-//       roughMin, metalMax, yaw, keepAnimations, join（同じ材質のメッシュをまとめる）
+//       roughMin, metalMax, yaw, keepAnimations, join（同じ材質のメッシュをまとめる）,
+//       align（'long'＝長い物の向きそろえ：ラケット。height を長さに使う）, top（align のとき、細い端の y）,
+//       hollow（align のあと、ラケットの頭の内側＝ガットを抜く。true か、だ円の何倍の内側か）
 export async function optimize(inFile, outFile, opts = {}) {
   const io = await getIO();
   const doc = await io.read(abs(inFile));
@@ -178,7 +304,15 @@ export async function optimize(inFile, outFile, opts = {}) {
     steps.push(`simplify（${tris.toLocaleString()} → 目標 ${opts.faces.toLocaleString()}）`);
   }
   // 大きさ・足元は、形を減らしたあとに合わせる（減らすと一番下の点が消えて、少し浮くことがあるため）
-  if (opts.height || opts.ground !== false) {
+  if (opts.align === 'long') {
+    const n = alignLongDoc(doc, { length: opts.height, top: opts.top ?? 0 });
+    steps.push(`向きそろえ（長い物：×${n.scale.toFixed(4)}・${n.size.map((x) => x.toFixed(3)).join('×')}m）`);
+    if (opts.hollow) {
+      const h = hollowHeadDoc(doc, { k: opts.hollow === true ? undefined : opts.hollow });
+      await doc.transform(prune());
+      steps.push(`頭の内側を抜く（三角形 ${h.removed}・頭 y=${h.cy} はば ${h.a} 高さ ${h.b}）`);
+    }
+  } else if (opts.height || opts.ground !== false) {
     const n = normalizeDoc(doc, { height: opts.height, ground: opts.ground !== false, center: opts.center !== false, yaw: opts.yaw || 0 });
     steps.push(`normalize（×${n.scale.toFixed(4)}${opts.yaw ? `・${opts.yaw}°` : ''}）`);
   }
@@ -215,10 +349,10 @@ export async function cli(args) {
     return r;
   }
   if (sub === 'optimize') {
-    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度]');
+    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m]');
     const r = await optimize(a, b, {
       height: num(args.height), faces: num(args.faces), tex: num(args.tex), compress: args.compress, format: args.format,
-      roughMin: num(args['roughness-min']), metalMax: num(args['metal-max']), yaw: num(args.yaw, 0),
+      roughMin: num(args['roughness-min']), metalMax: num(args['metal-max']), yaw: num(args.yaw, 0), align: args.align, top: num(args.top),
       ground: args['no-ground'] ? false : true, center: args['no-center'] ? false : true,
     });
     log.ok(`${rel(abs(a))} → ${rel(abs(b))}`);

@@ -472,6 +472,29 @@
       "out": "assets/models/props/ball_basket.glb"
     },
     {
+      "id": "prop.racket",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.61,
+      "count": 2,
+      "note": "選手が右手に持つラケット（Phase 5）。原点＝グリップの端、頭が -Y、面が Z（optimize.align: long で自動でそろえる）。白いフレームにして、ゲームでキャラの色をかける。ないときは手づくりのラケット",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a kids tennis racket with a white oval frame, light gray strings in a simple grid, a short black grip with tape, simple rounded frame",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/racket.glb",
+      "out": "assets/models/props/racket.glb",
+      "optimize": {
+        "align": "long",
+        "top": 0.01,
+        "hollow": 0.9,
+        "_note": "長さ（height）0.61m は手づくりのラケット（js/avatar.js）と同じ。ゲームで anim.racketScale 倍"
+      }
+    },
+    {
       "id": "tree.round",
       "kind": "model",
       "contract": "tree",

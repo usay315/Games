@@ -280,6 +280,14 @@
     "note": "v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05）"
   },
   {
+    "file": "assets/models/props/racket.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 447169b7-9011-467c-a9da-2572099ee34f（2026-12-05）"
+  },
+  {
     "file": "assets/models/props/scoreboard.glb",
     "author": "",
     "source": "Tripo API で生成",

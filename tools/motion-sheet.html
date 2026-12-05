@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動きのシート（コマ割り）</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
+  header { padding: 8px 12px; font-size: 13px; color: #bbb; height: 40px; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
+  header b { color: #fff; font-size: 16px; margin-right: 10px; }
+  #wrap { position: relative; }
+  canvas#c { display: block; }
+  #labels { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .row { position: absolute; left: 0; padding: 6px 8px; box-sizing: border-box; font-size: 12px; line-height: 1.45; color: #ccc; border-top: 1px solid #2a2d35; }
+  .row b { display: block; color: #fff; font-size: 14px; margin-bottom: 2px; }
+  .row .ok { color: #7fe08a; } .row .ng { color: #ff8b6b; } .row .mid { color: #ffd166; }
+  .t { position: absolute; font: 11px ui-monospace, monospace; color: #ddd; text-shadow: 0 1px 2px #000; }
+  .hitcell { position: absolute; box-sizing: border-box; border: 3px solid #ffd23f; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><b>動きのシート</b><span id="note">読みこみ中…</span></header>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
+<script type="module">
+// 動きを決まった時間ごとに止めて、コマ割りで並べる（ゲームと同じ js/avatar.js・js/mixamo.js で動かす）
+// 使い方：tools/motion-sheet.html ?char=yu|gaku|haru|rin ?hand=L（左きき） ?view=game|side|front ?rows=fore,back ?cell=150 ?classic（手づくりのキャラ）
+// ・黄色の玉＝ボール（うすい線＝通り道）。ピンクの点＝ラケットの芯。黄色のわく＝ボールを打ち出すコマ（ゲームの「当たった」瞬間）
+// ・左の数字：打ち出すコマでの、ラケットの芯とボールのずれ／いちばん近づいた時間とずれ（コマの外も 1/120秒ごとに調べる）
+// ・?poses=1：スイングのキーのポーズ（js/avatar.js の POSE_LIB）を1つずつ止めて、4方向（うしろ・横・正面・真上）から
+// ・道具の撮影：node tools/pipeline/cli.mjs shots --preset motion（window.__motion を使う）
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { CONFIG } from '../js/config.js';
+import { createAvatar, CHARACTERS, STYLES, POSE_LIB, setRacketModel } from '../js/avatar.js';
+import { loadModels } from '../js/assets.js';
+
+const Q = new URLSearchParams(location.search);
+const KEY = CHARACTERS[Q.get('char')] ? Q.get('char') : 'yu';
+const HAND = Q.get('hand') === 'L' ? 'L' : 'R', H = HAND === 'L' ? -1 : 1;
+const POSES = Q.has('poses');
+const CELL = Math.max(80, Number(Q.get('cell')) || (POSES ? 230 : 150)), LABEL = 190, HEAD = 40;
+const DT = 1 / 120;
+
+// キャラの読みこみ（ゲームと同じ：骨と動きの入ったモデルと Tripo のラケット。?classic で手づくり）
+let model = null;
+if (!Q.has('classic')) {
+  const M = await loadModels([`char.${KEY}`, 'prop.racket']);
+  model = M[`char.${KEY}`];
+  if (model) CHARACTERS[KEY].mixamo = model;
+  setRacketModel(M['prop.racket']); // Tripo のラケット（ないときは手づくり）
+}
+const info = { ...CHARACTERS[KEY], hand: HAND };
+
+// ---------- 場面 ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setScissorTest(true);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x5a6a4a, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(3, 6, 4);
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0x3f7f52 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const grid = new THREE.GridHelper(14, 28, 0x9fd0a8, 0x5d9a6c);
+grid.position.y = 0.002;
+scene.add(grid);
+// ボール・通り道・ラケットの芯
+const ballM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe6ff3a }));
+const pathGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, () => new THREE.Vector3()));
+const pathL = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0xf7ff9a, transparent: true, opacity: 0.55 }));
+const dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3fa4, depthTest: false }));
+dot.renderOrder = 10;
+scene.add(ballM, pathL, dot);
+
+const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+const VIEWS = { // k：近さ（1＝ふつう。小さいほど寄る）
+  game: (lookY, k) => { cam.position.set(1.0 * k, lookY + 1.7 * k, -0.6 + 5.0 * k); cam.lookAt(0, lookY, -0.6); }, // ゲームのカメラ（うしろ・上から）
+  side: (lookY, k) => { cam.position.set(5.0 * k * H, lookY + 0.4 * k, -0.6); cam.lookAt(0, lookY, -0.6); }, // ラケットを持つ手の側から
+  front: (lookY, k) => { cam.position.set(0.9 * k, lookY + 0.6 * k, -0.4 - 5.4 * k); cam.lookAt(0, lookY, -0.4); }, // 正面（ネットの向こう）から
+  top: (lookY, k) => { cam.position.set(0, 6.5 * k, -0.25); cam.up.set(0, 0, -1); cam.lookAt(0, 0.8, -0.3); cam.up.set(0, 1, 0); }, // 真上から（上＝前）
+};
+
+// ---------- 並べる動き ----------
+// 打つ動き：ゲームと同じ呼び方（構える＝act、ボールを打ち出す＝hit）。lead＝構えてから打ち出すまで（ゲームで測った値）
+// c＝打ち出す瞬間のボール（キャラから見た位置。右ききの右が +x、前が -z）。vin＝来るボールの速さ、vout＝打ったあと
+const SWING_T = [-0.3, -0.175, -0.1, -0.05, -0.025, 0, 0.025, 0.05, 0.1, 0.175, 0.3, 0.5];
+const RUN_T = Array.from({ length: 12 }, (_, i) => 1.2 + i * 0.045);
+const ROWS = [
+  { id: 'fore', label: 'フォア（自分）', note: '押してから0.34秒・1.5m先で打ち出す', act: 'fore', lead: 0.34, c: [0.35, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'fore-cpu', label: 'フォア（CPU）', note: '0.65秒前に構え・0.9m まで引きつけ', act: 'fore', lead: 0.65, c: [0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'back', label: 'バック（自分）', note: '押してから0.34秒', act: 'back', lead: 0.34, c: [-0.45, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'back-cpu', label: 'バック（CPU）', note: '0.65秒前に構え', act: 'back', lead: 0.65, c: [-0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'fore-now', label: 'フォア（すぐ打つ）', note: '押したときもう届く（構えなし）', act: 'fore', lead: 0, predict: false, c: [0.4, 0.9, -1.4], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'volley', label: 'フォアボレー', note: 'ネット前・バウンドなし', act: 'fore', o: { volley: true }, lead: 0.3, c: [0.5, 1.2, -1.4], vin: [0, -1, 14], vout: [0, 1, -16], frames: SWING_T },
+  { id: 'serve', label: 'サーブ（自分）', note: 'トスから0.66秒（いちばん上）でスワイプ（先読みなし）', act: 'serve', lead: 0.66, predict: false, c: [-0.3, 3.45, -0.3], toss: true, vout: [0, -2, -24], frames: [-0.66, -0.5, -0.36, -0.24, -0.12, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.6] },
+  { id: 'smash', label: 'スマッシュ', note: '高い球：押したときから構える', act: 'smash', lead: 0.3, c: [0.3, 2.6, -0.9], vin: [0, -3, 8], vout: [0, -4, -22], frames: SWING_T },
+  { id: 'dive', label: '飛びこみ', note: "act('dive', { side: 1 })", act: 'dive', o: { side: 1 }, noHit: true, frames: [0, 0.06, 0.12, 0.18, 0.26, 0.34, 0.44, 0.55, 0.65, 0.75, 0.85, 0.95] },
+  { id: 'split', label: 'スプリットステップ', note: '相手が打った瞬間', act: 'split', noHit: true, frames: [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.28, 0.32, 0.36] },
+  { id: 'side-r', label: '横へ（右）', note: '3.5 m/s・ネットを向いたまま', vel: [3.5, 0, 0], frames: RUN_T },
+  { id: 'side-fast', label: '横へ（右・速い）', note: '6 m/s：走る', vel: [6, 0, 0], frames: RUN_T },
+  { id: 'side-l', label: '横へ（左）', note: '3.5 m/s', vel: [-3.5, 0, 0], frames: RUN_T },
+  { id: 'back-run', label: 'うしろへ', note: '2.5 m/s：小また', vel: [0, 0, 2.5], frames: RUN_T },
+  { id: 'back-fast', label: 'うしろへ（速い）', note: '4.5 m/s：走る', vel: [0, 0, 4.5], frames: RUN_T },
+  { id: 'fwd-run', label: '前へ', note: '5.5 m/s', vel: [0, 0, -5.5], frames: RUN_T },
+  { id: 'diag', label: 'ななめうしろ', note: '右うしろへ 4 m/s', vel: [2.8, 0, 2.8], frames: RUN_T },
+  { id: 'clip-dive', label: 'Tripo：dive', note: 'モデルについてきた動き', clip: 'dive' },
+  { id: 'clip-jump', label: 'Tripo：jump', note: 'モデルについてきた動き', clip: 'jump' },
+  { id: 'clip-turn', label: 'Tripo：turn', note: 'モデルについてきた動き', clip: 'turn' },
+];
+const pick = Q.get('rows') ? Q.get('rows').split(',') : null;
+const POSE_VIEWS = ['game', 'side', 'front', 'top'];
+const rows = POSES
+  ? Object.entries(POSE_LIB).flatMap(([g, v]) => (v.hipY !== undefined ? [[g, null, v]] : Object.entries(v).map(([k, p]) => [g, k, p])))
+    .filter(([g, k]) => !pick || pick.includes(`${g}.${k}`) || pick.includes(g)).map(([g, k, p]) => ({ id: `${g}.${k ?? ''}`, label: k ? `${g}.${k}` : g, note: 'うしろ・横・正面・真上', pose: p }))
+  : ROWS.filter((r) => (!pick || pick.includes(r.id)) && (!r.clip || (model && model.gltf.animations.some((a) => a.name.toLowerCase().includes(r.clip)))));
+const COLS = POSES ? POSE_VIEWS.length : Math.max(...rows.map((r) => (r.frames || []).length), 12);
+const W = LABEL + COLS * CELL, HH = rows.length * CELL;
+renderer.setSize(W, HH);
+document.getElementById('labels').style.width = `${W}px`;
+
+// ---------- ボールの位置（キャラから見た位置 → ワールド。キャラは原点で -Z を向く） ----------
+const g = CONFIG.physics?.gravity ?? 9.8;
+function ballAt(r, t, out) {
+  const [cx, cy, cz] = r.c;
+  if (t <= 0 && r.toss) { // トス：手（1.3m）から上がって、いちばん上で打つ
+    const tt = t + r.lead, v0 = Math.sqrt(2 * g * (cy - 1.3));
+    return out.set(cx * H, 1.3 + v0 * tt - 0.5 * g * tt * tt, cz);
+  }
+  const v = t <= 0 ? r.vin : r.vout;
+  return out.set((cx + v[0] * t) * H, Math.max(0.03, cy + v[1] * t - 0.5 * g * t * t * (t <= 0 ? 1 : 0.2)), cz + v[2] * t);
+}
+
+// ---------- 1列ずつ動かして描く ----------
+const labels = document.getElementById('labels');
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), ballP = new THREE.Vector3(), center = new THREE.Vector3();
+let curView = Q.get('view') || 'game';
+
+function racketCenter(c, out) {
+  if (c.racketCenter) return c.racketCenter(out);
+  c.racketEnds(tmpA, tmpB);
+  return out.copy(tmpA).lerp(tmpB, 0.53); // のど（-0.3）と先（-0.6）の間の芯（-0.46）
+}
+
+function drawCell(row, col, lookY, k, view = curView) {
+  const x = LABEL + col * CELL, y = HH - (row + 1) * CELL;
+  renderer.setViewport(x, y, CELL, CELL);
+  renderer.setScissor(x, y, CELL, CELL);
+  renderer.setClearColor(row % 2 ? 0x223042 : 0x1d2938);
+  VIEWS[view](lookY, k);
+  renderer.render(scene, cam);
+}
+
+function runRow(r, ri) {
+  const el = document.createElement('div');
+  el.className = 'row';
+  Object.assign(el.style, { top: `${ri * CELL}px`, width: `${LABEL}px`, height: `${CELL}px` });
+  el.innerHTML = `<b>${r.label}</b>${r.note}`;
+  labels.appendChild(el);
+  const isBall = !!r.c;
+  ballM.visible = pathL.visible = isBall;
+  dot.visible = !r.clip;
+  if (isBall) { // 通り道
+    const pts = pathGeo.attributes.position;
+    for (let i = 0; i < pts.count; i++) { ballAt(r, -0.45 + (i / (pts.count - 1)) * 0.75, ballP); pts.setXYZ(i, ballP.x, ballP.y, ballP.z); }
+    pts.needsUpdate = true;
+  }
+  const lookY = r.id === 'serve' ? 1.9 : r.id === 'smash' ? 1.6 : r.id === 'dive' ? 0.7 : 1.0;
+  const zoom = r.id === 'serve' || r.id === 'smash' ? 0.95 : r.c ? 0.85 : 0.7;
+
+  // ポーズを1つ止めて、4方向から
+  if (r.pose) {
+    ballM.visible = pathL.visible = false; dot.visible = true;
+    const c = createAvatar(info, STYLES.pop);
+    scene.add(c.root);
+    c.forceBlink(false);
+    c.holdPose(r.pose);
+    for (let i = 0; i < 30; i++) { c.root.position.set(0, 0, 0); c.update(1 / 60, { vel: new THREE.Vector3(), ball: new THREE.Vector3(0, 1.2, -6), rally: true, time: i / 60 }); }
+    racketCenter(c, dot.position);
+    el.innerHTML += `<br>ラケットの芯（右＋・上・前−）<br>${dot.position.toArray().map((v) => v.toFixed(2)).join(', ')}`;
+    const ly = r.label.startsWith('SERVE') ? 1.4 : 1.0;
+    POSE_VIEWS.forEach((v, i) => { drawCell(ri, i, ly, 0.75, v); addTime(ri, i, v); });
+    scene.remove(c.root);
+    return;
+  }
+  // Tripo の動き：モデルを別に出して、時間を決めて止める
+  if (r.clip) {
+    const holder = new THREE.Group();
+    holder.rotation.y = Math.PI;
+    holder.scale.setScalar(CONFIG.models.charHeight * (info.height || 1) / (model.info.height || 1));
+    const sc = cloneSkinned(model.gltf.scene);
+    sc.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshLambertMaterial({ map: o.material.map || null, side: THREE.DoubleSide }); o.frustumCulled = false; } });
+    holder.add(sc);
+    scene.add(holder);
+    const clip = model.gltf.animations.find((a) => a.name.toLowerCase() === r.clip) || model.gltf.animations.find((a) => a.name.toLowerCase().includes(r.clip));
+    const mixer = new THREE.AnimationMixer(sc);
+    const action = mixer.clipAction(clip).play();
+    const n = COLS;
+    for (let i = 0; i < n; i++) {
+      const t = (clip.duration * i) / (n - 1);
+      action.time = Math.min(t, clip.duration - 1e-3);
+      mixer.update(0);
+      drawCell(ri, i, lookY, zoom);
+      addTime(ri, i, `${t.toFixed(2)}s`);
+    }
+    el.innerHTML += `<br>長さ ${clip.duration.toFixed(2)}秒`;
+    scene.remove(holder);
+    return;
+  }
+
+  const c = createAvatar(info, STYLES.pop);
+  scene.add(c.root);
+  c.forceBlink(false);
+  const vel = new THREE.Vector3(...(r.vel || [0, 0, 0]));
+  // 時間は 1/120秒きざみ（0 ちょうど＝打ち出すコマを通るように、整数で数える）
+  const k0 = r.vel ? 0 : -Math.ceil((0.3 - Math.min(r.frames[0], -(r.lead || 0))) / DT); // 0.3秒は待つ姿勢から
+  const kEnd = Math.round(r.frames[r.frames.length - 1] / DT) + 1;
+  let t = k0 * DT, fi = 0, acted = false, hitDone = false, best = { d: Infinity, t: 0 }, atHit = null, atC = null;
+  const step = (dt) => {
+    if (isBall) ballAt(r, t, ballP); else ballP.set(0, 1.2, -6);
+    c.root.position.set(0, 0, 0); c.root.rotation.y = 0; // ゲームも毎コマ、場所と向きを入れ直す
+    c.update(dt, { vel, ball: ballP, rally: true, time: t });
+  };
+  for (let k = k0; k <= kEnd && fi < r.frames.length; k++) {
+    t = k * DT;
+    // ゲームと同じ順：構える → （ボールが届いたら）打ち出す
+    if (r.act && !acted && t >= (r.c ? -r.lead : 0) - 1e-9) { c.act(r.act, r.o || {}); acted = true; }
+    // 先読み：ゲーム（js/main.js）と同じく、当たる 0.25秒前から毎コマ「あと何秒・どこ」を知らせる（サーブ・すぐ打つは先読みなし）
+    if (r.c && acted && !hitDone && r.predict !== false && t < 0 && -t <= 0.25 && c.expect) c.expect(-t, ballAt(r, 0, new THREE.Vector3()));
+    if (r.c && !hitDone && t >= -1e-9) {
+      hitDone = true;
+      c.hit(ballAt(r, 0, new THREE.Vector3()));
+    }
+    step(k === k0 ? 0 : DT);
+    if (isBall && t > -0.2 && t < 0.2) {
+      ballAt(r, t, ballP);
+      const d = racketCenter(c, center).distanceTo(ballP);
+      if (d < best.d) best = { d, t };
+      if (k === 0) atHit = d;
+    }
+    // 当たるコマ：ゲーム（js/main.js の ballDrawPos）は、ラケットが当たるまでボールを打ち出した場所に止めて描く。そのときのずれ
+    if (isBall && hitDone && !atC && c.contactIn) {
+      const u = c.contactIn();
+      if (u == null || u <= 1e-6) atC = { d: racketCenter(c, center).distanceTo(ballAt(r, 0, tmpA)), t };
+    }
+    if (t >= r.frames[fi] - DT / 2) {
+      if (isBall) { ballAt(r, t, ballP); ballM.position.copy(ballP); }
+      racketCenter(c, dot.position);
+      drawCell(ri, fi, lookY, zoom);
+      addTime(ri, fi, `${t > 0 ? '+' : ''}${t.toFixed(3)}s`, r.c && k === 0);
+      fi++;
+    }
+  }
+  if (isBall) {
+    const cls = (d) => (d < 0.15 ? 'ok' : d < 0.4 ? 'mid' : 'ng');
+    el.innerHTML += `<br>打ち出すコマのずれ <span class="${cls(atHit)}">${Math.round(atHit * 100)}cm</span>`
+      + (atC ? `<br>当たるコマのずれ <span class="${cls(atC.d)}">${Math.round(atC.d * 100)}cm</span>（+${atC.t.toFixed(3)}秒）` : '')
+      + `<br>いちばん近い <span class="${cls(best.d)}">${Math.round(best.d * 100)}cm</span>（${best.t >= 0 ? '+' : ''}${best.t.toFixed(3)}秒）`;
+    results[r.id] = { atHit: +atHit.toFixed(3), atContact: atC ? +atC.d.toFixed(3) : null, contactT: atC ? +atC.t.toFixed(3) : null, best: +best.d.toFixed(3), bestT: +best.t.toFixed(3) };
+  }
+  scene.remove(c.root);
+}
+
+function addTime(ri, ci, text, hit) {
+  const t = document.createElement('div');
+  t.className = 't';
+  Object.assign(t.style, { left: `${LABEL + ci * CELL + 4}px`, top: `${(ri + 1) * CELL - 16}px` });
+  t.textContent = text;
+  labels.appendChild(t);
+  if (hit) {
+    const b = document.createElement('div');
+    b.className = 'hitcell';
+    Object.assign(b.style, { left: `${LABEL + ci * CELL}px`, top: `${ri * CELL}px`, width: `${CELL}px`, height: `${CELL}px` });
+    labels.appendChild(b);
+  }
+}
+
+const results = {};
+function render(view) {
+  curView = VIEWS[view] ? view : 'game';
+  labels.innerHTML = '';
+  renderer.setScissor(0, 0, W, HH); renderer.setViewport(0, 0, W, HH);
+  renderer.setClearColor(0x15171c); renderer.clear();
+  rows.forEach((r, i) => runRow(r, i));
+  document.getElementById('note').textContent = `${info.name}（${HAND === 'L' ? '左きき' : '右きき'}${model ? '' : '・手づくり'}）・${{ game: 'ゲームのカメラ（うしろ）', side: 'ラケットの側から', front: '正面から' }[curView]}　黄色＝ボール・ピンク＝ラケットの芯・黄色のわく＝打ち出すコマ`;
+  return { width: W, height: HH + HEAD, results };
+}
+render(curView);
+window.__motion = { ready: true, views: () => ['game', 'side'], render, results };
+</script>
+</body>
+</html>

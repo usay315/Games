@@ -105,15 +105,16 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
   const procNames = Object.keys(bones); // avatar.js の DEF の順（親が先）
   const RQ = new Map(order.map((b) => [b, new THREE.Quaternion()]));
   const want = new THREE.Quaternion(), parentInv = new THREE.Quaternion();
-  let runW = 0, actW = 0, fullW = 0;
+  let runW = 0, actW = 0, fullW = 0, stepW = 0;
 
-  // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
+  // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, step（0〜1：横歩き・うしろ歩き）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
   function update(dt, pose) {
     const k = dt > 0 ? Math.min(1, dt / blend) : 1, ka = dt > 0 ? Math.min(1, dt / 0.1) : 1;
     runW += ((pose.run || 0) - runW) * k;
     actW += ((pose.act ? 1 : 0) - actW) * ka;
     fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
-    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, actW * (1 - runW));
+    stepW += ((pose.step || 0) - stepW) * k;
+    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, actW * (1 - runW), stepW); // 横歩き・うしろ歩きの脚は手づくり
     if (pose.full) { wArm = wLeg = 1; }
     else {
       if (idle) idle.setEffectiveWeight(1 - runW);
@@ -149,5 +150,7 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
     }
   }
 
-  return { holder, mixer, bones: B, headBone: B.Head || null, holdRacket, update };
+  // 腕をボールへのばすとき（js/avatar.js の IK）に回す骨：肩・ひじ・手首
+  const armChain = [B.RightArm, B.RightForeArm, B.RightHand].every(Boolean) ? [B.RightArm, B.RightForeArm, B.RightHand] : null;
+  return { holder, mixer, bones: B, headBone: B.Head || null, holdRacket, update, armChain };
 }

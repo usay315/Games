@@ -26,6 +26,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | ゲームの画面を自動で撮る | `node tools/pipeline/cli.mjs shots --preset game` |
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
+| 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |
 | 手元で開く（iPad からも同じ Wi‑Fi で） | `node tools/pipeline/cli.mjs serve` |
 
 ## コマンドの中身
@@ -40,6 +41,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに | なし（ffmpeg） |
 | `glb inspect <file>` | 三角形・大きさ・絵・骨・動きを表示 | なし |
 | `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |
+| `glb optimize <in> <out> --height 0.61 --align long --top 0.01` | 長い物（ラケット）：向きをそろえる（原点＝細い端・太い端が -Y・面が Z）。下の「長い物」 | なし |
 | `browser login/record/run <レシピ>` | API がないサービスをブラウザで自動操作（下の「ブラウザの自動操作」） | 各サービス |
 
 ## 素材の流れ
@@ -92,6 +94,20 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `optimize.tex`（絵の一辺の px）を書くと、決まりの上限より小さくできる。例：ガク・ハル・リンは `tex: 1024`（4人とも 2048px だと、`budget` の GPU の絵が上限をこえる）
 - 減らしたら `shots --preset models` で形を見る
 
+## 長い物（ラケット）
+- Tripo の出力は置き方がばらばら。マニフェストに `optimize.align: "long"` と `top`（細い端の y）を書くと、`build` が向きをそろえる
+  - いちばん長い向き → Y（太い端＝頭が -Y）、いちばん薄い向き → Z（面）、はば → X。長さは `height`。点のちらばり（主成分）で決めるので、ななめに置かれていてもよい
+  - 変形は形の点に焼きこむ（骨がないとき）。原点はグリップの端の近く。ゲームは手の骨につけるだけ
+- `optimize.hollow`（0.9 など）：ラケットの頭の内側の三角形を消す（軽くするとガットが穴だらけになるため）。頭のだ円（まん中の y・はば・高さ）は GLB のノードの extras（three.js では `userData.racketHead`）に書く。ゲームはそこに透ける糸の絵をはる
+- `validate` は、長い物だけ「足元 y=0」のかわりに「いちばん上が y=top」（`origin`）を調べる
+- 確かめる：`shots --preset motion`（手に持ったところ）
+
+## 動きのシート（tools/motion-sheet.html）
+- 手づくりの動き（`js/avatar.js`）を、キャラに当てて、決まった時間ごとにコマ割りで並べる。ゲームと同じ順（構える → 先読み → 打ち出す）で、1/120秒きざみで動かす
+- 行ごとに「打ち出すコマのずれ」（打ち出す瞬間のラケットの芯とボール）・「当たるコマのずれ」（ゲームはラケットが当たるまで、ボールの絵を打ち出した所に止めて描く。そのときのずれ）・「いちばん近い」を cm で出す。緑 15cm 未満・黄 40cm 未満・赤
+- `?view=game|side|front|top`・`?char=gaku`・`?hand=L`・`?rows=fore,back,serve`・`?cell=220`（コマの大きさ）・`?classic`（手づくりの体）・`?poses=1`（ポーズの見本を4方向から。ラケットの芯の場所を出す）
+- `shots --preset motion` で、ゲームのカメラと横からの2枚を撮る（結果の数字も `motion-report.json` に入る）
+
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
 2. `browser record <レシピ>`：1回だけ人が操作すると、操作がコードに記録される → Claude がレシピ（`recipes/<名前>.mjs`）に仕上げる
@@ -100,7 +116,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - 公式 API があるものは API を使う（画面の変更で壊れない）。画面の自動操作は、各サービスの利用規約を先に確かめる。Suno は規約で自動操作を禁じているので対象にしない
 
 ## 自動撮影（shots）
-- ブラウザを自動で動かし、ゲーム・lookdev・モデル一覧の画面を PNG で残す（`assets/_report/shots/…`）。見比べ用の HTML も作る
+- ブラウザを自動で動かし、ゲーム・lookdev・モデル一覧・動きのシートの画面を PNG で残す（`assets/_report/shots/…`）。見比べ用の HTML も作る
 - ゲームのコードを変えずに、**描画の回数（draw call）と三角形の数**を数える（WebGL の呼び出しを数える）
 - CDN（cdn.jsdelivr.net）に出られない場所でも、npm から同じ版の three.js などを取ってきて代わりに出す
 - この作業環境には GPU がないので fps は参考にならない。fps と見た目の最終判断はタブレットで

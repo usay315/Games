@@ -29,7 +29,7 @@
 ### キャラ（骨と動き）
 - 骨は **Mixamo の名前**（`mixamorig:Hips` など。頭の `mixamorig:` は three.js の読みこみで消えることがあるので、検査では無視する）。必須の骨20本：Hips, Spine, Spine1, Spine2, Neck, Head, Left/Right の Shoulder・Arm・ForeArm・Hand・UpLeg・Leg・Foot
 - 動き（アニメーションの名前）：`idle`・`run` は必須。テニスの動き（`forehand`・`backhand`・`serve`・`smash`）は Tripo のプリセットにないので、別に用意する（`docs/toolchain.md`）
-- ラケットは右手（`RightHand` の骨）に付ける。ラケットのモデルの原点はグリップの握る所
+- ラケットは右手（`RightHand` の骨）に付ける。ラケットのモデル（`prop.racket`）は、原点がグリップの端・頭が -Y・面が Z・長さ 0.61m（`optimize.align: long` で自動でそろえる）。ガットは形でなく、ゲームで透ける絵をはる（`optimize.hollow`）
 - 元の絵（デザイン画）：T ポーズ（腕は体から 45°）、無地の背景、服は体にそった形（ゆったりした重ね着は骨入れでくずれやすい）
   - T ポーズでない絵は、Tripo の API で T ポーズに直せる（マニフェストの `source.tripo.tpose`。`tools/pipeline/README.md`）
 
