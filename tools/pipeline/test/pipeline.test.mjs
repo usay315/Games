@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { Document } from '@gltf-transform/core';
 import { getIO, optimize, inspect, normalizeDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
-import { buildPayload } from '../lib/tripo.mjs';
+import { buildPayload, tposePayload } from '../lib/tripo.mjs';
 import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
@@ -122,6 +122,14 @@ test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャ
   assert.equal(img.route, '/v3/generation/image-to-model');
   assert.equal(img.payload.input, '@file:x.png');
   assert.equal(img.payload.model, 'P2-20260801');
+});
+
+test('tripo：T ポーズの絵（1枚の絵＋テンプレート／いくつかの絵＋指示）', () => {
+  const one = tposePayload({ tpose: { from: 'a.png' } });
+  assert.deepEqual(one, { input: '@file:a.png', template: 't_pose' });
+  const many = tposePayload({ tpose: { inputs: ['style.png', 'ref.png'], prompt: 'draw it' } });
+  assert.deepEqual(many, { inputs: ['@file:style.png', '@file:ref.png'], prompt: 'draw it' });
+  assert.throws(() => tposePayload({ tpose: { inputs: ['a.png'] } }), /prompt/);
 });
 
 test('elevenlabs：送る中身（効果音・BGM）', () => {

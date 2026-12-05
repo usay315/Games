@@ -83,7 +83,7 @@ async function modelCredit(m, a, state) {
   if (rec?.final || rec?.generate) {
     entry = { source: 'Tripo API で生成', url: 'https://www.tripo3d.ai/', license: 'Tripo の利用規約（有料・API）',
       note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` +
-        (rec.tpose ? `。元の絵：${T.tpose?.from || ''} を Tripo で T ポーズにした ${rec.tpose_image || T.image}（task ${rec.tpose}）` : '') };
+        (rec.tpose ? `。元の絵：${T.tpose?.from || (T.tpose?.inputs || []).join('・')} を Tripo で T ポーズにした ${rec.tpose_image || T.image}（task ${rec.tpose}）` : '') };
   } else if (state[a.id]?.placeholder && a.source?.placeholder) {
     const p = a.source.placeholder;
     entry = { source: 'Tripo（1回目・仮置き）', url: `https://github.com/${repo}/releases/tag/${p.tag}`, license: 'Tripo の利用規約', note: `${p.file}。${p.note || ''}` };

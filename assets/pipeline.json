@@ -130,6 +130,14 @@
       "ids": [
         "char.yu"
       ]
+    },
+    "4": {
+      "note": "ガク・ハル・リン（ユウの絵柄で描き直した T ポーズの絵 → 3D・骨入れ・動き）。T ポーズの絵ができたら一度止まる",
+      "ids": [
+        "char.gaku",
+        "char.haru",
+        "char.rin"
+      ]
     }
   },
   "assets": [
@@ -566,6 +574,99 @@
       "optimize": {
         "yaw": -90,
         "_note": "Tripo の出力は正面が +X を向いていた（validate の facing と model-sheet ?view=front&anim=none で確認）。骨ごと -90° 回して +Z に"
+      }
+    },
+    {
+      "id": "char.gaku",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ガク（パワー）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのガク（assets/_design/gaku_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/gaku_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png",
+              "assets/_design/gaku_ref.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a sturdy, confident boy tennis player with tan skin, short black spiky hair, a white headband, dark brown eyes and a bold grin; red sporty tennis shirt with black trim, black shorts, white wristbands, black sneakers with red accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/gaku.glb",
+      "out": "assets/models/chars/gaku.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
+      }
+    },
+    {
+      "id": "char.haru",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ハル（スピード）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのハル（assets/_design/haru_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/haru_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png",
+              "assets/_design/haru_ref.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a slim, cheerful girl tennis player with fair skin, golden blonde hair in a high ponytail, blue eyes; purple sporty tennis shirt with cyan trim, white pleated tennis skirt, cyan wristbands, white sneakers with purple accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/haru.glb",
+      "out": "assets/models/chars/haru.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
+      }
+    },
+    {
+      "id": "char.rin",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "リン（テクニック）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのリン（assets/_design/rin_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/rin_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png",
+              "assets/_design/rin_ref.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a calm, smart girl tennis player with light skin, a dark navy bob haircut, teal green eyes, a white sun visor; teal sporty tennis shirt with white trim, navy pleated tennis skirt, teal wristbands, white sneakers with teal accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/rin.glb",
+      "out": "assets/models/chars/rin.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
       }
     },
     {
