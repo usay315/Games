@@ -13,6 +13,14 @@
 - 見た目と fps の最終判断は、人がタブレット（iPad の Safari）でする
 - 子どもテストの結果は `docs/plan.md` に書く
 
+## 公開（GitHub Pages）
+- 公開元は **main**（2026-12-05 に `ccr-dca48aee-3hzxcl` から切りかえた）。`https://usay315.github.io/Games/`
+- **main にマージすると、そのまま公開中のゲームが変わる**
+  - ゲームを変えるときも「ブランチ → プルリクエスト → main」。main に直接は入れない
+  - マージのあと、人がタブレットで公開中のゲームを確かめる。おかしければ、元に戻すプルリクエストを出す
+- `ccr-dca48aee-3hzxcl` は古いブランチ。もう公開されないので、作業にも使わない
+- 道具のページ（`tools/lookdev.html`・`tools/model-sheet.html`）も同じ場所から開ける
+
 ## 素材（3D モデル・空・質感・音）
 - 素材の一覧表は `assets/pipeline.json`、決まりは `docs/ASSET_CONTRACT.md`
 - 素材を足すときは、マニフェストに書いてから `build` する。手で置かない
