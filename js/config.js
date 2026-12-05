@@ -27,12 +27,19 @@ export const CONFIG = {
   // 球種：回転の量（rad/s。プラス＝トップスピン、マイナス＝バックスピン）と、軌跡の色
   //   回転があると空気の力で曲がり（トップスピンは沈む、バックスピンは浮く）、バウンドも変わる
   //   （トップスピンは高く前にはねる、スライスは低くすべる、ドロップは止まる）
+  // 軌道の線・ボールの帯の ふち（js/trajectory.js・js/effects.js）：コートと にた色の線でも 見えるように、こい紺の ふちを しく
+  //   caseWidth：線より これだけ太く（画面の点）・caseAlpha：ふちの こさ（線の こさに かける）・ribbonEdge：帯の はばの うち ふちの わりあい（かた方）
+  //   away：ひっさつの帯・輪の色が コートと にた色あい（hue 度より近い）なら、明るさを light まで上げる（キャラの色は そのまま、うすい色で 見せる）
+  traj: { caseColor: 0x0d1426, caseWidth: 7, caseAlpha: 0.8, ribbonEdge: 0.22, ribbonEdgeAlpha: 0.85, away: { hue: 40, light: 0.8 } },
+
+  //   色（線・帯・ラケットの光）：3つの コート（青・赤土・みどり）の どれとも ちがう 色あいに する（12/5。青い線が ハードに、
+  //   オレンジが クレーに、みどりが しばふに まぎれて 見づらい、と言われた）。白は コートの線と まぎれるので つかわない
   kinds: {
-    flat:  { spin: 50,   color: 0xff3b5c }, // 強打・サーブ：回転が少なく速い（軌道は赤。白だとコートの線とまぎれる）
-    spin:  { spin: 300,  color: 0xff9a3d }, // トップスピン：ネットの上を高く越えて、沈んで、高くはねる
-    slice: { spin: -170, color: 0x4dabff }, // スライス：低く浮いて飛び、低くすべる
-    lob:   { spin: 180,  color: 0xc77dff }, // ロブ：高く上げて頭をこえる（トップスピンロブ）
-    drop:  { spin: -260, color: 0x3dff8a }, // ドロップ：強い逆回転で、ネットぎわに止まる
+    flat:  { spin: 50,   color: 0xff2f6d }, // 強打・サーブ：回転が少なく速い（あか）
+    spin:  { spin: 300,  color: 0xffe03a }, // トップスピン：ネットの上を高く越えて、沈んで、高くはねる（きいろ）
+    slice: { spin: -170, color: 0x5fffd0 }, // スライス：低く浮いて飛び、低くすべる（ミント）
+    lob:   { spin: 180,  color: 0xb57bff }, // ロブ：高く上げて頭をこえる（トップスピンロブ。むらさき）
+    drop:  { spin: -260, color: 0xffa3ec }, // ドロップ：強い逆回転で、ネットぎわに止まる（うすい ピンク）
   },
 
   player: {
@@ -241,6 +248,8 @@ export const CONFIG = {
       free: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
       stage: { rx: 16, rz: 21, y: 5.5, ly: 3.4, speed: 0.06 }, // コート＆てんき：少し見上げて、空とコートの両方が見えるように
       tower: { rx: 15, rz: 20, y: 3.5, ly: 5.5, speed: 0.05 },  // タワーの地図：下から見上げる（空と照明塔）
+      practice: { rx: 11, rz: 17, y: 8, ly: -1.5, speed: 0.04 }, // れんしゅう：コートの上のマトが見えるように、上から
+      zukan: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
     preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
@@ -250,6 +259,31 @@ export const CONFIG = {
   //   ease：負けるたびに、その階の CPU のつよさを これだけ下げる（easeMax まで。勝てば もとにもどる）。0 で なし
   //   warn：ボスの らんにゅう（「けいこく！」）の秒。voice：「チャレンジャー！」の声を出す
   tower: { ease: 0.15, easeMax: 0.45, warn: 2.2, voice: true },
+
+  // れんしゅう（js/practice.js・js/main.js）。あいては ロボマル（自分が ロボマルなら alt）
+  //   feed：ロボマルが出す球。自分のコートの x（まん中から ±x m）・z（ネットから m）に、time 秒で とどく（ゆっくり）。delay：出すまでの秒
+  //   next：1きゅう おわってから つぎまでの秒
+  //   target（マトあて）：balls きゅう。マトは3つ（r：半径 m・pts：てん・color：いろ）。center：まん中（半径 × center）に あたると centerBonus てん
+  //     combo：つづけて あてると 2こめから combo てんずつ ふえる（comboMax まで）。hitPad：あたりの はんいを これだけ ひろげる（m。子ども用）
+  //     ふかい マト（deep）は ネットから deepZ m より おく。wall：まわりの 光の かべの 高さ・label：数字の 大きさ（うしろから 見ても わかるように）
+  //   rally（100かいラリー）：goal かい（2人の 打った数）。marks：おいわいする かず
+  //     ロボマルは あなたの近くへ ゆっくり かえす（time 秒・x：あなたの位置 × follow ± spread・z：ふかさ・err：ぶれ）
+  //     speed・reach：ロボマルの 走る速さ・届く距離に かける（とりにくい球も ひろう）
+  practice: {
+    partner: 'robo', alt: 'haru',
+    feed: { x: 2.8, z: [7.0, 10.2], time: [1.35, 1.6], delay: 1.0 },
+    next: 1.1,
+    target: {
+      balls: 20, hitPad: 0.12, center: 0.4, centerBonus: 10, combo: 5, comboMax: 20, deepZ: 7,
+      wall: 0.35, label: 1.5, labelY: 1.3, // マトの まわりの 光の かべの 高さ・上の 数字の 大きさ・高さ（m）
+      marks: [
+        { r: 1.15, pts: 10, color: 0x3da0ff },
+        { r: 0.85, pts: 20, color: 0x3fbf4a },
+        { r: 0.6, pts: 30, color: 0xff4d6a, deep: true },
+      ],
+    },
+    rally: { goal: 100, marks: [10, 20, 30, 50, 75], time: [1.4, 1.65], follow: 0.6, spread: 1.0, z: [7.6, 9.6], err: 0.2, speed: 1.4, reach: 1.3 },
+  },
 
   // ダーク・ゴールドのキャラ（タワーのボス。js/variants.js）。新しいモデルは作らず、いまのキャラに色と光をかける
   //   desat：絵の色をうすめる量（0〜1）・tint：かける色・bright：明るさ・emissive：自分で少し光る色

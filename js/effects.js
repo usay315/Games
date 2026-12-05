@@ -22,17 +22,42 @@ function dotTexture() {
   return t;
 }
 
+// ひっさつの帯・輪の色を、コートの上で 見えるように：色あいが コートと近い（CONFIG.traj.away.hue 度より）なら 明るくする
+//   色あいは そのまま（ほのおは オレンジ、レーザーは 水色のまま）。ほかの色は そのまま かえす
+export function awayFrom(color, ground, A = CONFIG.traj.away) {
+  const c = new THREE.Color(color), a = {}, b = {};
+  c.getHSL(a, THREE.SRGBColorSpace); new THREE.Color(ground).getHSL(b, THREE.SRGBColorSpace);
+  const dh = Math.abs(a.h - b.h) * 360, d = Math.min(dh, 360 - dh);
+  if (d >= A.hue || a.s < 0.25 || a.l >= A.light) return color;
+  return c.setHSL(a.h, a.s, A.light, THREE.SRGBColorSpace).getHex();
+}
+
+// 帯の よこの ふち：はしは こい紺、まん中は白（帯の色を かける）。コートと にた色の帯でも ふちで見える（CONFIG.traj）
+function edgeTexture() {
+  const T = CONFIG.traj, c = document.createElement('canvas');
+  c.width = 4; c.height = 64;
+  const g = c.getContext('2d'), e = Math.round(64 * T.ribbonEdge), k = new THREE.Color(T.caseColor);
+  g.fillStyle = `rgba(${Math.round(k.r * 255)},${Math.round(k.g * 255)},${Math.round(k.b * 255)},${T.ribbonEdgeAlpha})`;
+  g.fillRect(0, 0, 4, 64);
+  g.fillStyle = '#ffffff'; g.fillRect(0, e, 4, 64 - 2 * e);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // ボールの帯：通った点（時刻つき）を、カメラの方を向いた帯にする（描画1回）
 function createRibbon(scene) {
   const N = 32;
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 4);
+  const pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 4), uv = new Float32Array(N * 2 * 2);
+  for (let i = 0; i < N; i++) uv.set([i / (N - 1), 0, i / (N - 1), 1], i * 4); // v：帯の よこ（0 と 1 が ふち）
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const idx = [];
   for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: edgeTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
   mesh.visible = false;
