@@ -17,7 +17,7 @@ const ROOT = (p) => new URL(`../${p}`, import.meta.url).href.split('?')[0] + new
 export const OLD_LOOK = {
   version: 1,
   env: { hdri: 'assets/hdri/sky_day_1k.hdr', on: false, intensity: 0.5, background: 'game', blurriness: 0, bgIntensity: 1 },
-  hemi: { on: true, intensity: 1.0 },
+  hemi: { on: true, intensity: 1.0, sky: '#d2e6fa', ground: '#5e8a50' }, // sky・ground：空と地面の光の色（js/scene.js と同じ。てんきで変える）
   sun: { azimuth: 315, elevation: 60, intensity: 1.75, color: '#fff2df', mapSize: 2048, radius: 1, bias: -0.0004, normalBias: 0.02, fit: 0 },
   renderer: { toneMapping: 'None', exposure: 1.0 },
   fog: { on: true, color: '#b4bcca', near: 70, far: 170 },
@@ -98,6 +98,8 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
 
   function apply() {
     hemi.visible = S.hemi.on; hemi.intensity = S.hemi.intensity;
+    if (S.hemi.sky) hemi.color.set(S.hemi.sky);
+    if (S.hemi.ground) hemi.groundColor.set(S.hemi.ground);
     sun.intensity = S.sun.intensity; sun.color.set(S.sun.color);
     if (sun.shadow.mapSize.x !== S.sun.mapSize) { sun.shadow.mapSize.set(S.sun.mapSize, S.sun.mapSize); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     sun.shadow.radius = S.sun.radius; sun.shadow.bias = S.sun.bias; sun.shadow.normalBias = S.sun.normalBias;

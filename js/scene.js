@@ -245,7 +245,32 @@ export function createWorld(scene, models = {}) {
   wall(AL, -AW / 2, 0, Math.PI / 2);
   wall(AL, AW / 2, 0, -Math.PI / 2);
 
-  const world = { sun, hemi, sky };
+  // ---------- コートの種類（js/stages.js の COURTS）：面と外まわりの色・つや・すり減りの色・しばふの刈りあと ----------
+  //   形・線・描画の数は変えない。色と材質の数字だけを入れかえる
+  const court0 = { surface: surface.material.color.getHex(), apron: apronMat.color.getHex(), rough: surface.material.roughness, apronRough: apronMat.roughness };
+  let mow = null;
+  // 刈りあと：ネットと平行な、明るい帯と暗い帯。period（m）ごとに1組。ネットとベースラインが帯のさかいめに来る
+  //   面と外まわりは UV の始まりがちがうので、同じ絵を2枚（ずらす量を変えて）使い、帯がつながるようにする
+  const mowTex = (period, dark) => {
+    if (mow) return mow;
+    const t0 = canvasTex(4, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h / 2); g.fillStyle = `rgb(${dark},${dark},${dark})`; g.fillRect(0, h / 2, w, h / 2); }, { repeat: true });
+    const r = 2.4 / period, phase = (v) => -(((v * r) % 1) + 1) % 1; // その v を帯のさかいめに
+    const onCourt = t0, onApron = t0.clone();
+    onCourt.repeat.set(1, r); onCourt.offset.set(0, phase(C.length / 2 / 2.4));
+    onApron.repeat.set(1, r); onApron.offset.set(0, phase(AL / 2 / 2.4));
+    return (mow = { onCourt, onApron });
+  };
+  function setCourt(c = {}) {
+    const S = surface.material, A = apronMat;
+    S.color.setHex(c.surface ?? court0.surface); A.color.setHex(c.apron ?? court0.apron);
+    S.roughness = c.rough ?? court0.rough; A.roughness = c.apronRough ?? court0.apronRough;
+    const m = c.mow ? mowTex(c.mow.period, c.mow.dark) : null;
+    const mapS = m?.onCourt ?? null, mapA = m?.onApron ?? null;
+    if (S.map !== mapS) { S.map = mapS; S.needsUpdate = true; }
+    if (A.map !== mapA) { A.map = mapA; A.needsUpdate = true; }
+    wearMesh.material.color.setHex(c.wear ?? 0xffffff);
+  }
+  const world = { sun, hemi, sky, setCourt };
   // ---------- 木（観客席の外） ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });

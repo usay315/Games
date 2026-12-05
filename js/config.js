@@ -239,6 +239,7 @@ export const CONFIG = {
       title: { rx: 13.5, rz: 20.5, y: 11, ly: 0, speed: 0.08 },
       menu: { rx: 13, rz: 18.5, y: 7, ly: 1, speed: 0.05 },
       free: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
+      stage: { rx: 16, rz: 21, y: 5.5, ly: 3.4, speed: 0.06 }, // コート＆てんき：少し見上げて、空とコートの両方が見えるように
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
     preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
@@ -270,6 +271,9 @@ export const CONFIG = {
     crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）
     wave: { speed: 1.9, width: 0.45, lift: 0.4 }, // 観客のウェーブ：まわる速さ（1秒あたりの角度）・立つはば（角度）・立つ高さ（m）
     nearStand: { z: 32.5, rows: 4, width: 22 }, // 手前の観客席（自分のうしろ）：いちばん前の段の位置（ふだんのカメラより うしろ）・段の数・はば（m）
+    // よるの照明塔のランプ（js/stadium.js）：塔の頭（はば 約5.8m・高さ 8.5〜14m の箱）のコート側の面に、光の玉を ならべる
+    //   face：柱からコート側の面までの距離（m）・cols・rows：玉の横の位置・高さ（m）・core：玉の大きさ・halo：かさ（ぼんやりした光）の大きさ・高さ・こさ
+    lamps: { face: 3.45, cols: [-1.8, 0, 1.8], rows: [9.5, 10.9, 12.3, 13.6], core: 1.5, halo: 12, haloY: 11.5, haloAlpha: 0.4, color: 0xfff3d8 },
   },
 
   // 画面の仕上げ（ポストプロセス：js/post.js）。assets/lookdev/default.json があれば、その post・renderer の値が上書きする

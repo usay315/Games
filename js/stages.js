@@ -1,0 +1,93 @@
+// コート3つ × てんき3つ（docs/modes-screens.md の「中身の表」）
+// ・コート：面の色・つや（js/scene.js の setCourt）と、球の手ざわり（CONFIG.physics の まさつ・はね返り にかける数字）
+//   ボールの計算（js/ball.js）・CPU の読み・軌道の線は、どれも CONFIG.physics を見るので、ずれない
+// ・てんき：光（js/light.js の値。はれ＝assets/lookdev/default.json）・背景の空の絵・照明塔のランプ
+//   ゆうがた・よるの素材は、えらんだときに読む（マニフェストの "load": "select"）。試合の前の「コート＆てんき」の画面で読み終える
+// ・ここに書いた表は、あとでタワー（階ごとのコート・てんき）からも使う
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { assetInfo, loadTexture } from './assets.js';
+
+// コート：surface・apron（外まわり）の色、rough（つや）、wear（すり減りの色）、mow（しばふの刈りあと：帯1組の長さ m・暗い帯の明るさ）
+//   bounce・friction：はね返り・まさつに かける数字。dust：バウンドの砂ぼこりの色（null は いつもの色）
+//   ハードを 1 として、クレーは「遅く・高く」、しばふは「速く・低く」（はねたあとの速さ・高さが およそ1〜2割かわる）
+export const COURTS = {
+  hard:  { name: 'ハード', sub: 'ふつうに はずむ', swatch: 0x2f74c9, bounce: 1.0, friction: 1.0, dust: null },
+  clay:  { name: 'クレー', sub: 'ゆっくり・たかく はずむ', swatch: 0xc4673f, surface: 0xc4673f, apron: 0xb65e3a, rough: 0.95, apronRough: 0.95, wear: 0xffd8c0,
+    bounce: 1.06, friction: 1.25, dust: 0xc8643c },
+  grass: { name: 'しばふ', sub: 'はやく・ひくく すべる', swatch: 0x4f9c45, surface: 0x5fae4a, apron: 0x56a242, rough: 0.92, apronRough: 0.92, wear: 0xc9a46e,
+    mow: { period: CONFIG.court.length / 8, dark: 214 }, bounce: 0.9, friction: 0.8, dust: 0x9fc47a },
+};
+
+// てんき：look は光の値（default.json に重ねる。書いていない所は「はれ」のまま）
+//   hdri：空の光（マニフェストの id。ないときは昼の空の光を、look.env.intensity で弱めて使う）
+//   sky：背景の空の絵 { id, u（絵の中の太陽・月の横の位置 0〜1）, az（それを置く方角。0＝手前、90＝右、180＝奥） }
+//   lights：照明塔のランプを光らせる
+//   太陽の方角：ゆうがたは左の奥（試合のカメラから、夕やけの空が左上に見える）。よるの「太陽」は照明（手前の上から白い光）
+export const WEATHERS = {
+  sunny:  { name: 'はれ', icon: '☀️' },
+  sunset: { name: 'ゆうがた', icon: '🌇', hdri: 'env.sunset', sky: { id: 'sky.sunset', u: 0.643, az: 250 },
+    look: { env: { intensity: 0.55 }, hemi: { intensity: 0.55, sky: '#f0a890', ground: '#5d4a3a' },
+      sun: { azimuth: 250, elevation: 14, intensity: 2.4, color: '#ff9e58' }, fog: { color: '#cf9a90', near: 50, far: 160 } } },
+  night:  { name: 'よる', icon: '🌙', sky: { id: 'sky.night', u: 0.598, az: 200 }, lights: true,
+    look: { env: { intensity: 0.2 }, hemi: { intensity: 0.35, sky: '#53639a', ground: '#1c232e' },
+      sun: { azimuth: 330, elevation: 62, intensity: 2.1, color: '#eef2ff' }, fog: { color: '#0e1424', near: 26, far: 82 } } },
+};
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return a; };
+
+// world：createWorld の返り値（setCourt・sky）、light：createLight の返り値、fx：createEffects、stadium：createStadium
+export function createStage({ world, light, fx, stadium }) {
+  const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution };
+  const sunny = clone(light.look);                       // はれ＝決めた値
+  const dome = world.sky, daySky = dome.material.map, dayRot = dome.rotation.y;
+  const skies = new Map();                               // 空の絵（id → Promise<Texture|null>）。1回だけ読む
+  const skyTex = (id) => {
+    if (!skies.has(id)) skies.set(id, assetInfo(id).then((a) => (a?.out ? loadTexture(a.out) : null)).then((t) => {
+      if (t) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; }
+      return t;
+    }));
+    return skies.get(id);
+  };
+  const state = { court: 'hard', weather: 'sunny' };
+  let chain = Promise.resolve();
+
+  function setCourt(key) {
+    const c = COURTS[key] || COURTS.hard;
+    state.court = COURTS[key] ? key : 'hard';
+    world.setCourt(c);
+    P.friction = phys0.friction * c.friction;
+    P.restitution = phys0.restitution * c.bounce;
+    fx.setDust(c.dust ?? undefined);
+  }
+
+  // てんき：読みこみは順番に（つぎつぎ押しても、最後に押したものになる）。読めなかった絵・光は、はれ のまま
+  function setWeather(key) {
+    state.weather = WEATHERS[key] ? key : 'sunny';
+    const want = state.weather;
+    chain = chain.then(async () => {
+      if (state.weather !== want) return;
+      const w = WEATHERS[want], look = merge(clone(sunny), w.look || {});
+      const [tex, hdri] = await Promise.all([w.sky ? skyTex(w.sky.id) : daySky, w.hdri ? assetInfo(w.hdri) : null]);
+      if (state.weather !== want) return;
+      if (hdri?.out) look.env.hdri = hdri.out;
+      await light.set(look);
+      // 空の絵：太陽・月が、決めた方角に来るように回す（js/scene.js の空のドームの UV）
+      dome.material.map = tex || daySky;
+      dome.rotation.y = tex && w.sky ? THREE.MathUtils.degToRad(w.sky.az) - 2 * Math.PI * w.sky.u + Math.PI / 2 : dayRot;
+      stadium.setNight(!!w.lights);
+    }).catch((e) => console.warn('てんきを変えられなかった', e?.message || e));
+    return chain;
+  }
+
+  return {
+    state,
+    // { court, weather } をえらぶ。返り値：てんきの読みこみが終わる Promise
+    set({ court = state.court, weather = state.weather } = {}) {
+      if (court !== state.court || !COURTS[state.court]) setCourt(court);
+      return weather !== state.weather ? setWeather(weather) : chain;
+    },
+    get ready() { return chain; },
+  };
+}

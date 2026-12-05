@@ -165,6 +165,38 @@ export function createStadium(scene, models = {}) {
   }
   props('prop.light_tower', towers, { receiveShadow: false });
 
+  // よる（てんき「よる」。js/stages.js）：照明塔のランプを光らせる。光の玉（芯）と、まわりのぼんやりした光（かさ）
+  //   点の絵（Points）を2つだけ＝描画2回。トーンマップをかけない明るさにして、Bloom でにじませる。霧にかすませない
+  //   コートを照らす光そのものは、てんきの「太陽」（上からの白い光）
+  let lamps = null;
+  const makeLamps = () => {
+    const L = MD.lamps;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(cv);
+    // 塔ごとに：コートのまん中への向き（d）と、それに直角な横の向き（s）。玉は面の上に cols × rows、かさは面の前に1つ
+    const core = [], halo = [];
+    for (const [x, z] of towers) {
+      const len = Math.hypot(x, z), dx = -x / len, dz = -z / len, sx = -dz, sz = dx;
+      const fx = x + dx * L.face, fz = z + dz * L.face;
+      for (const c of L.cols) for (const y of L.rows) core.push(fx + sx * c, y, fz + sz * c);
+      halo.push(fx + dx * 0.6, L.haloY, fz + dz * 0.6);
+    }
+    const group = new THREE.Group();
+    for (const [pos, size, opacity] of [[core, L.core, 1], [halo, L.halo, L.haloAlpha]]) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, color: L.color, size, opacity, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+      pts.frustumCulled = false;
+      group.add(pts);
+    }
+    scene.add(group);
+    return group;
+  };
+
   // ボールボーイ（ネットのそばでしゃがんで待つ）
   for (const [x, z] of [[DW + 0.7, 1.2], [-(DW + 0.7), -1.2]]) {
     const kid = new THREE.Group();
@@ -198,6 +230,8 @@ export function createStadium(scene, models = {}) {
     wave() { if (!wave) wave = { a: Math.PI, left: Math.PI * 2 + W.width * 2 }; },
     // 画質「いちばん軽い」：観客の動きを3コマに1回だけ計算する（古いタブレットの CPU を休ませる）
     setLite(on) { lite = !!on; },
+    // よる：照明塔のランプを光らせる（はじめて よる にしたときに作る）
+    setNight(on) { if (on && !lamps) lamps = makeLamps(); if (lamps) lamps.visible = !!on; },
     update(dt, t) {
       cheer = Math.max(0, cheer - dt * 0.5);
       if (wave) { wave.a += W.speed * dt; wave.left -= W.speed * dt; if (wave.left <= 0) wave = null; }
