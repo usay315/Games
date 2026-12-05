@@ -164,6 +164,52 @@ function createDust(scene) {
   };
 }
 
+// ラケットの光の帯（スウッシュ）：打ったあと swooshTime 秒、ラケットの「のど」から「先」までが通った面を、うすい帯で残す
+//   面はラケットが本当に通った所（カメラの向きに合わせない）。新しいほど濃く、swooshFade 秒で消える。ふたり分（描画は出ている間だけ）
+export function createSwoosh(scene) {
+  const AN = CONFIG.anim, N = 20;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 4);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+  mesh.visible = false;
+  scene.add(mesh);
+  const pts = []; // { a（のど）, b（先）, t }
+  const c = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
+  let clock = 0, color = 0xffffff, on = false;
+  return {
+    // since：当たってから何秒か（振っていなければ null）。a・b：いまのラケットの、のど・先（ワールド座標）
+    update(dt, since, a, b, kindColor) {
+      clock += dt;
+      const rec = since !== null && since >= 0 && since < AN.swooshTime;
+      if (rec && !on) { pts.length = 0; color = kindColor; } // 新しく振った
+      on = rec;
+      if (rec) { pts.unshift({ a: a.clone(), b: b.clone(), t: clock }); if (pts.length > N) pts.pop(); }
+      while (pts.length && clock - pts[pts.length - 1].t > AN.swooshFade + (rec ? AN.swooshTime : 0)) pts.pop();
+      mesh.visible = pts.length >= 2;
+      if (!mesh.visible) return;
+      const n = pts.length;
+      c.setHex(color).lerp(WHITE, 0.45);
+      for (let i = 0; i < N; i++) {
+        const q = pts[Math.min(i, n - 1)];
+        const age = rec ? i / Math.max(1, n - 1) : Math.min(1, (clock - q.t) / AN.swooshFade);
+        const al = i < n ? 0.55 * (1 - age) * (1 - i / N) : 0;
+        pos.set([q.a.x, q.a.y, q.a.z, q.b.x, q.b.y, q.b.z], i * 6);
+        col.set([c.r, c.g, c.b, al * 0.35, c.r, c.g, c.b, al], i * 8); // 先のほうを濃く
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    },
+    hide() { pts.length = 0; on = false; mesh.visible = false; },
+  };
+}
+
 export function createEffects(scene) {
   const N = 18;
   const trail = Array.from({ length: N }, () => {

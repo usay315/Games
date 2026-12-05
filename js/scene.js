@@ -81,6 +81,10 @@ export function createWorld(scene, models = {}) {
   sky.renderOrder = -1;
   scene.add(sky);
 
+  // ---------- 遠くの景色：ぐるりと360°の山・丘・森・街のシルエット（キャンバスで描いた絵を、大きな筒の内がわに） ----------
+  //   前は観客席と木のむこうが、すぐ空と地平線だった。霧で少しかすむので、遠くに見える
+  scene.add(scenery());
+
   // ---------- 光：やわらかい空の光＋あたたかい太陽（向き・強さ・影の範囲は js/light.js が決めた値にする） ----------
   const hemi = new THREE.HemisphereLight(0xd2e6fa, 0x5e8a50, 1.0);
   scene.add(hemi);
@@ -208,8 +212,10 @@ export function createWorld(scene, models = {}) {
 
   // ---------- コートを囲む低い壁（オリジナルの看板） ----------
   // 1区画に文字が収まるよう、はばを測って縮める（前は「テニスゲーム」「ひっさつショット」がはみ出して切れていた）
-  const boards = canvasTex(2048, 256, (g, w, h) => {
-    const items = [['テニスゲーム', '#ffd23f'], ['JUST!', '#ffffff'], ['ACE', '#7ee0ff'], ['ひっさつショット', '#ff9ab8'], ['NICE SHOT', '#ffffff']];
+  const boards = canvasTex(4096, 256, (g, w, h) => {
+    // 名前はみな作りもの（本当の会社・大会の名前は使わない）
+    const items = [['テニスゲーム', '#ffd23f'], ['JUST!', '#ffffff'], ['ACE TOUR', '#7ee0ff'], ['ひっさつショット', '#ff9ab8'],
+      ['NICE SHOT', '#ffffff'], ['PRO COURT', '#ffd23f'], ['GRAND OPEN', '#9dffb0'], ['ナイスラリー', '#ffb77a']];
     const pw = w / items.length;
     items.forEach(([t, c], i) => {
       g.fillStyle = i % 2 ? '#183153' : '#1d3a63'; g.fillRect(i * pw, 0, pw, h);
@@ -223,8 +229,8 @@ export function createWorld(scene, models = {}) {
   }, { repeat: true });
   const wallH = 1.0;
   const wall = (w, x, z, ry) => {
-    // 看板1組（5区画）は約10m。壁の長さにちょうど何組か入るよう、1組の長さを合わせる（はしで区画が切れない）
-    const sets = Math.max(1, Math.round(w / 10));
+    // 看板1組（8区画）は約16m。壁の長さにちょうど何組か入るよう、1組の長さを合わせる（はしで区画が切れない）
+    const sets = Math.max(1, Math.round(w / 16));
     const geo = uvMeters(new THREE.PlaneGeometry(w, wallH), w, 1, w / sets);
     geo.attributes.uv.array.forEach((v, i, arr) => { if (i % 2 === 1) arr[i] = arr[i] * (w / sets); });
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7 }));
@@ -235,12 +241,13 @@ export function createWorld(scene, models = {}) {
     scene.add(m, back);
   };
   wall(AW, 0, -AL / 2, 0);
+  wall(AW, 0, AL / 2, Math.PI); // 手前（自分のうしろ）：ふだんのカメラより前だが低いので映らない。得点のアップで、自分のうしろに見える
   wall(AL, -AW / 2, 0, Math.PI / 2);
   wall(AL, AW / 2, 0, -Math.PI / 2);
 
   const world = { sun, hemi, sky };
   // ---------- 木（観客席の外） ----------
-  if (models['tree.round'] || models['tree.tall']) { tripoTrees(scene, models); return world; }
+  if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
   const leaf = [0x3f8f45, 0x4b9e4c, 0x367f3c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
   for (let i = 0; i < 22; i++) {
@@ -258,31 +265,72 @@ export function createWorld(scene, models = {}) {
   return world;
 }
 
+// 遠くの景色の筒：半径 R・高さ H。絵は左右がつながる（u の 0 と 1 が同じ）ように、整数回の波を重ねて描く
+//   u＝0 は +Z（自分のうしろ）、u＝0.5 は -Z（相手のうしろ。ふだんのカメラの正面）。正面のむこうに街を少し
+function scenery() {
+  const R = 105, H = 26, Y0 = -1;
+  const tex = canvasTex(4096, 512, (g, w, h) => {
+    const PX = h / H, base = h + Y0 * PX; // 地面の高さ（y＝0）がキャンバスのどこか
+    const TAU = Math.PI * 2;
+    // 波を重ねた尾根の線（m）。f：[回数, 大きさ, ずれ] のならび
+    const ridge = (u, f) => f.reduce((y, [n, a, ph]) => y + a * Math.sin(TAU * n * u + ph), 0);
+    const fill = (color, hAt) => {
+      g.fillStyle = color; g.beginPath(); g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) g.lineTo(x, base - hAt(x / w) * PX);
+      g.lineTo(w, h); g.closePath(); g.fill();
+    };
+    g.clearRect(0, 0, w, h);
+    // 遠い山（青っぽく、とがった峰）
+    fill('#8ea6bf', (u) => 10 + ridge(u, [[2, 4, 0.4], [5, 3, 1.3], [11, 1.6, 2.1], [23, 0.7, 0.3]]) + 4 * Math.pow(Math.max(0, Math.sin(TAU * 3 * u + 0.9)), 6));
+    // 街：相手のうしろ（u＝0.4〜0.6）に、ビルの四角
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let u = 0.38; u < 0.62; u += 0.004 + rnd() * 0.006) {
+      const k = Math.sin(Math.PI * (u - 0.38) / 0.24); // まん中ほど高い
+      const bw = (4 + rnd() * 6) * (w / (TAU * R)), bh = (3 + rnd() * 9) * k + 2; // はば（キャンバスの点）・高さ（m）
+      g.fillStyle = rnd() < 0.5 ? '#a7b6c6' : '#9aabbd';
+      g.fillRect(u * w, base - bh * PX, bw, bh * PX);
+    }
+    // 丘（青みどり）
+    fill('#7d9f8c', (u) => 5 + ridge(u, [[3, 2.2, 2.0], [7, 1.2, 0.7], [17, 0.5, 1.1]]));
+    // 森のふち（こい緑。木の頭の小さな丸）
+    g.fillStyle = '#5d8a5c';
+    for (let x = 0; x < w; x += 9) {
+      const u = x / w, y = 2.6 + ridge(u, [[4, 0.9, 0.2], [9, 0.5, 2.6]]) + ((x * 7919) % 13) / 13 * 0.9;
+      g.beginPath(); g.arc(x, base - y * PX, (1.2 + ((x * 104729) % 7) / 7 * 0.8) * PX, 0, TAU); g.fill();
+    }
+    g.fillRect(0, base - 2.8 * PX, w, h);
+  }, { color: true });
+  tex.wrapS = THREE.RepeatWrapping;
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 96, 1, true),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, alphaTest: 0.5 }));
+  ring.position.y = Y0 + H / 2;
+  return ring;
+}
+
 // Tripo の木：種類ごとに InstancedMesh（材質ごとに描画1回）。向きと大きさを少しずつばらつかせる
 // 遠くにあるので影は落とさない（影の計算を減らす）
 function tripoTrees(scene, models) {
   const DW = C.doublesWidth / 2;
   const zBack = -(HALF_L + C.backRoom + 2.6); // 奥の観客席（js/stadium.js と同じ）
-  const spots = { 'tree.round': [], 'tree.tall': [], 'tree.shrub': [] };
-  const kind = (i) => (models['tree.tall'] && (i % 3 === 1 || !models['tree.round']) ? 'tree.tall' : 'tree.round');
+  const NS = CONFIG.models.nearStand;         // 手前の観客席（js/stadium.js と同じ）
+  const spots = {};
+  // 木の種類をまぜる（丸い木だけだと、形がそろって見えるので、とがった松・ヤシ・白い幹の木も）。モデルがない種類はとばす
+  const mix = (list) => { const ok = list.filter((id) => models[id]); return (i) => ok.length ? ok[i % ok.length] : null; };
+  // group：まとめて描く単位。手前の木は別にする（ふだんのカメラには映らないので、画面の外として描かない）
+  const put = (id, x, z, group = '') => { if (id) (spots[`${id}|${group}`] ||= []).push([x, z]); };
   // 横：観客席の外に2〜3列
-  for (let i = 0; i < 22; i++) {
-    const side = i % 2 ? 1 : -1;
-    spots[kind(i)].push([side * (DW + 10.5 + (i % 3) * 2.6 + Math.random()), -26 + i * 2.6]);
-  }
+  const side = mix(['tree.round', 'tree.pine', 'tree.tall', 'tree.birch', 'tree.pine', 'tree.round']);
+  for (let i = 0; i < 22; i++) put(side(i), (i % 2 ? 1 : -1) * (DW + 10.5 + (i % 3) * 2.6 + Math.random()), -26 + i * 2.6);
   // 奥：スコアボードのうしろに1列
-  for (let i = 0; i < 12; i++) {
-    const x = -24 + i * (48 / 11) + (Math.random() - 0.5) * 1.5;
-    spots[kind(i + 1)].push([x, zBack - 8 - (i % 2) * 2.4 - Math.random()]);
-  }
+  const back = mix(['tree.pine', 'tree.round', 'tree.palm', 'tree.tall', 'tree.birch', 'tree.pine']);
+  for (let i = 0; i < 12; i++) put(back(i), -24 + i * (48 / 11) + (Math.random() - 0.5) * 1.5, zBack - 8 - (i % 2) * 2.4 - Math.random());
+  // 手前：手前の観客席のうしろに1列（得点のアップで、自分のうしろに見える）
+  const near = mix(['tree.palm', 'tree.pine', 'tree.round', 'tree.birch', 'tree.palm', 'tree.tall']);
+  for (let i = 0; i < 10; i++) put(near(i), -20 + i * (40 / 9) + (Math.random() - 0.5) * 1.5, NS.z + NS.rows * 1.1 + 4 + (i % 2) * 2.4 + Math.random(), 'near');
   // 低い木：観客席と木のあいだ
-  for (let i = 0; i < 24; i++) {
-    const side = i % 2 ? 1 : -1;
-    spots['tree.shrub'].push([side * (DW + 8.7 + Math.random() * 0.9), -21 + (i >> 1) * 3.6 + Math.random()]);
-  }
-  for (const [id, list] of Object.entries(spots)) {
-    const m = models[id];
-    if (!m || !list.length) continue;
+  for (let i = 0; i < 24; i++) put(models['tree.shrub'] ? 'tree.shrub' : null, (i % 2 ? 1 : -1) * (DW + 8.7 + Math.random() * 0.9), -21 + (i >> 1) * 3.6 + Math.random());
+  for (const [key, list] of Object.entries(spots)) {
+    const m = models[key.split('|')[0]];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
     scene.add(...instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false }));
   }

@@ -304,6 +304,30 @@
     "note": "v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05）"
   },
   {
+    "file": "assets/models/trees/tree_birch.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task e803331a-8679-4d14-8b3b-6ca01a1c7581（2026-12-05）"
+  },
+  {
+    "file": "assets/models/trees/tree_palm.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task a5208289-188b-42e4-9ef5-4d6d9452fc68（2026-12-05）"
+  },
+  {
+    "file": "assets/models/trees/tree_pine.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 3bd2251d-0cf3-4309-809c-3dd3ffbffd74（2026-12-05）"
+  },
+  {
     "file": "assets/models/trees/tree_round.glb",
     "author": "",
     "source": "Tripo API で生成",

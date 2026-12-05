@@ -8,11 +8,11 @@ import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
 import { createReplay } from './replay.js';
-import { createInput, laneOf } from './input.js';
+import { createInput } from './input.js';
 import { initSound, sfx } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
 import { createSigns, LANE_X } from './signs.js';
-import { createEffects } from './effects.js';
+import { createEffects, createSwoosh } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
@@ -35,7 +35,7 @@ const Q = new URLSearchParams(location.search);
 // ユウだけ：?yu=2 で前の版（パーツ集から組み立てた版）、?yu=1 でその前の版（顔くっきり版）
 // ?classic で、ぜんぶ手づくりのキャラ
 const YU = Q.has('classic') ? 'classic' : Q.get('yu') === '1' ? 'hd' : Q.get('yu') === '2' ? 'v2' : 'rigged';
-const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.shrub', 'prop.umpire_chair', 'prop.bench', 'prop.light_tower',
+const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch', 'tree.shrub', 'prop.umpire_chair', 'prop.bench', 'prop.light_tower',
   'prop.scoreboard', 'prop.ball_basket', 'crowd.kid', 'crowd.woman', 'crowd.man', 'crowd.grandpa', 'crowd.flag'];
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => k !== 'yu' || YU === 'rigged').map((k) => `char.${k}`);
 const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
@@ -101,8 +101,22 @@ let markIdx = 0;
 const signs = createSigns(scene);
 const fx = createEffects(scene);
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
+const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
+const swA = new THREE.Vector3(), swB = new THREE.Vector3();
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
 const KIND_NAME = { spin: 'スピン', flat: 'つよく', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
+// 足元の丸い影：画質「軽い」「なし」では AO（接地のうすい陰）がないので、足が地面についている感じを足す（ふたり。2回描く）
+const blobs = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(10,20,30,0.55)'); gr.addColorStop(0.55, 'rgba(10,20,30,0.3)'); gr.addColorStop(1, 'rgba(10,20,30,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  const geo = new THREE.PlaneGeometry(CONFIG.anim.blobSize, CONFIG.anim.blobSize).rotateX(-Math.PI / 2);
+  return [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.position.y = 0.01; m.renderOrder = 1; scene.add(m); return m; });
+})();
+const blobOn = () => !CONFIG.post.quality[post.tier].ao;
 patchTransparent(scene); // 半とうめいの重ね方を、ポストプロセスのあり・なしでそろえる
 // 軌道の色の見本（点数板の下）
 $('kindLegend').innerHTML = Object.entries(KIND_NAME).map(([k, n]) => `<span><i style="background:#${kindColor(k).toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
@@ -171,7 +185,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj, light }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj, light, shootTo }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -524,6 +538,7 @@ function endPoint(winner, text) {
   G.closeUp = { who: wa, t: 0 }; // 少ししてから、勝った人をアップで
   const longRally = G.rally >= 10;
   stadium.cheer(G.special ? 1.5 : r.game || longRally ? 1.2 : 0.8);
+  if (r.game || longRally) stadium.wave(); // ゲームをとったとき・長いラリーのあとは、観客がウェーブ
   sfx.crowd(G.special || r.game ? 1.4 : longRally ? 1.2 : 0.8);
   sfx.call(scoreCall(r, winner), 1.3);
   if (la.recover <= 0) la.char.act('sad');
@@ -669,10 +684,21 @@ const hittable = () => G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveF
 //   good：「ポン」の前後 special.timing 秒以内に押せたか / chance：打った瞬間のチャンス
 // o.aim：-1（左）〜 1（右）の細かいコース（なければ o.lane）
 // 返り値 { special, lane（実際に飛んだレーン）, aim（実際のコース）, kind（実際の球種）, lob（意図しないロブになった）, slip（コースがずれた） }
+// コース：自分の位置から決める（数字は config.js の shot）
+//   まっすぐ振ると、打った所からまっすぐ飛ぶ（右はしにいれば、相手コートの右はしへ）
+//   左・右にかたむけるほど、そのがわのサイドラインのきわへ。いちばんかたむけると、ラインのすぐ内がわ
+const EDGE = HALF_W - SH.edgeMargin;
+const courseX = (aim) => {
+  const x0 = clamp(ball.p.x, -EDGE, EDGE);
+  return aim >= 0 ? lerp(x0, EDGE, aim) : lerp(x0, -EDGE, -aim);
+};
+// 落ちる所が、相手コートの左・まん中・右のどのレーンか（3つに分けた区切り）
+const laneAt = (x) => (x > LANE_X / 2 ? 1 : x < -LANE_X / 2 ? -1 : 0);
 function shootTo(o) {
   const ch = o.chance;
   let aim = o.aim ?? o.lane ?? 0;
-  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && laneOf(aim) === ch.lane;
+  const want = laneAt(courseX(aim)); // ねらったレーン（ずれる前）
+  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane;
   let kind = o.kind || 'spin', lob = false, slip = false;
   if (o.smash || o.jump) kind = 'flat';
   else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
@@ -684,8 +710,9 @@ function shootTo(o) {
     }
     if (Math.random() < SH.lobRate * bad) { lob = true; kind = 'lob'; }
   }
-  const lane = laneOf(aim);
-  const tx = aim * LANE_X * SH.laneAim;
+  const tx = courseX(aim), lane = laneAt(tx);
+  // 鋭い角度（横に大きく動く球を、いちばんかたむけて打つ）：奥ではなく手前に落ちて、相手を横に走らせる
+  const angle = clamp(Math.abs(tx - clamp(ball.p.x, -EDGE, EDGE)) / SH.angleSpan, 0, 1) * THREE.MathUtils.smoothstep(Math.abs(aim), SH.angleFrom, 1);
   let tz, T, err;
   if (special) {
     kind = 'flat'; tz = -SP.depth; T = SP.time; err = 0.08;
@@ -699,7 +726,8 @@ function shootTo(o) {
   } else if (kind === 'drop') {
     tz = -rand(1.6, 3.0); T = rand(1.25, 1.45); err = 0.3 + (1 - o.q) * 1.2;
   } else {
-    tz = -lerp(SH.depthSlow, SH.depthFast, o.power) + (kind === 'slice' ? 0.6 : 0);
+    // 前後：ゆっくり振ると、まん中くらい（サービスラインのあたり）。はやく振ると奥。鋭い角度は手前へ
+    tz = -Math.max(SH.depthMin, lerp(SH.depthSlow, SH.depthFast, o.power) - angle * SH.angleShort) + (kind === 'slice' ? 0.6 : 0);
     T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT + (1 - o.q) * 0.3;
     err = (1 - o.q) * lerp(SH.errorBase, SH.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
@@ -708,7 +736,7 @@ function shootTo(o) {
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
-  return { special, lane, aim, kind, lob, slip };
+  return { special, lane, want, aim, tx, kind, lob, slip };
 }
 
 // 打った結果の表示（レーンが光る・ジャスト・必殺ショット・球種・チャンスをのがした理由・不安定な球）
@@ -716,7 +744,7 @@ function finishShot(o, r) {
   const ch = o.chance;
   // 戦術のふりかえり用：ピンチだったか、向きを変えた（ストレート）か、どこから打ったか
   const side = Math.sign(me.pos.x);
-  G.lastShot = { pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive, line: Math.abs(me.pos.x) > 1 && Math.abs(r.aim ?? 0) > 1 / 3 && Math.sign(r.aim) === side, kind: r.kind, z: me.pos.z, chance: ch?.why || ch?.type || null };
+  G.lastShot = { pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive, line: Math.abs(me.pos.x) > 1 && r.lane === side, kind: r.kind, z: me.pos.z, chance: ch?.why || ch?.type || null };
   G.special = r.special;
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
@@ -748,7 +776,7 @@ function finishShot(o, r) {
     if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}で うとう`, 'miss');
     else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ ポンで うとう', o.good ? 'just' : 'miss');
   } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(laneOf(o.aim ?? o.lane) !== ch.lane ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
+    showCombo(r.want !== ch.lane ? 'おしい！ きんいろに うとう' : 'おしい！ ポンで うとう', 'miss');
   } else if (r.lob) {
     showCombo('あっ！ ロブに なった', 'miss');
   } else if (r.slip) {
@@ -1341,8 +1369,24 @@ function playReplay(dt) {
 }
 
 const spinAxis = new THREE.Vector3();
-const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3();
-let camBlend = 0, closeWho = null;
+const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3();
+let camBlend = 0, closeWho = null, cutinOn = false;
+// カットインのあいだだけ、カメラの少し上から勝った人を照らす（下から見上げると、顔が暗くなるので）。
+// 光の数が変わるとシェーダーを作り直して止まるので、はじめから置いておき、明るさだけ変える
+const cutFill = new THREE.DirectionalLight(0xfff4e8, 0);
+scene.add(cutFill, cutFill.target);
+// カットインのあいだは、上下の黒い帯を出し、点数板・ボタン・操作の説明をかくす（index.html の body.cutin）
+function setCutin(on) {
+  if (on === cutinOn) return;
+  cutinOn = on;
+  document.body.classList.toggle('cutin', on);
+}
+// カットインは、画面を押す（スペース・Enter）と、つぎへ進む
+function skipCutin() {
+  if (G.phase === 'point' && G.closeUp && G.closeUp.t > CONFIG.cutin.start + CONFIG.cutin.skipAfter) G.timer = Math.min(G.timer, 0.05);
+}
+renderer.domElement.addEventListener('pointerdown', skipCutin);
+addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') skipCutin(); });
 function render(dt, gdt) {
   if (G.phase === 'replay') playReplay(dt);
   else {
@@ -1362,6 +1406,21 @@ function render(dt, gdt) {
   const wl = ball.w.length();
   if (wl > 1) ballView.mesh.rotateOnWorldAxis(spinAxis.copy(ball.w).divideScalar(wl), Math.min(wl * 0.075, 26) * gdt);
   ballView.shadow.scale.setScalar(1 + ball.p.y * 0.15);
+  // ラケットの光の帯（打ったあと、少しだけ）。リプレイでは出さない
+  [me, cpu].forEach((a, i) => {
+    if (G.phase === 'replay') { swooshes[i].hide(); return; }
+    a.char.racketEnds(swA, swB);
+    swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, kindColor(ball.kind));
+  });
+  // 足元の丸い影：とび上がると小さく・うすく
+  const showBlob = blobOn();
+  [me, cpu].forEach((a, i) => {
+    const b = blobs[i], p = a.char.root.position;
+    b.visible = showBlob;
+    if (!showBlob) return;
+    b.position.set(p.x, 0.01, p.z);
+    b.scale.setScalar(Math.max(0.5, 1 - p.y * 0.35));
+  });
   for (const m of marks) {
     if (!m.visible) continue;
     m.userData.life -= dt;
@@ -1377,17 +1436,31 @@ function render(dt, gdt) {
   if (view.portrait) camN.set(px * 0.35, 13, HALF_L + 13 + dz);
   else camN.set(px * 0.4, 9.5, HALF_L + 12 + dz);
   lookN.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
-  // アップ：得点のあとと試合のあとは、勝った人を前から映す
-  if (G.closeUp) { G.closeUp.t += dt; closeWho = G.closeUp.who; }
-  const want = G.closeUp && G.closeUp.t > 0.35 && (G.phase === 'point' || G.phase === 'over') ? 1 : 0;
+  // アップ（カットイン）：得点のあとと試合のあとは、勝った人を正面の低いところから見上げる（数字は config.js の cutin）
+  //   前は少し上から映していて、自分が勝つと、うしろの何もない芝生と地平線だけが映っていた
+  const CI = CONFIG.cutin;
+  if (G.closeUp) {
+    const t0 = G.closeUp.t;
+    G.closeUp.t += dt; closeWho = G.closeUp.who;
+    if (t0 <= CI.start && G.closeUp.t > CI.start && G.closeUp.who === me && G.phase === 'point') {
+      fx.burst(confettiAt.copy(me.pos).setY(2.8), CI.confetti, 0.8); // 頭の上から紙ふぶき
+    }
+  }
+  const want = G.closeUp && G.closeUp.t > CI.start && (G.phase === 'point' || G.phase === 'over') ? 1 : 0;
   camBlend += (want - camBlend) * Math.min(1, dt * 5);
+  setCutin(want > 0);
   if (camBlend > 0.001 && closeWho) {
-    const f = closeWho === me ? -1 : 1;
-    camC.set(closeWho.pos.x - f * 0.7, 1.5, closeWho.pos.z + f * 2.7);
-    lookC.set(closeWho.pos.x, 1.15, closeWho.pos.z);
+    const f = closeWho === me ? -1 : 1; // 正面（ネットの方）
+    const u = G.closeUp ? THREE.MathUtils.smootherstep((G.closeUp.t - CI.start) / CI.dur, 0, 1) : 1;
+    const L = ([a, b]) => a + (b - a) * u, sx = closeWho.pos.x > 0 ? -1 : 1; // コートのまん中の側から
+    camC.set(closeWho.pos.x + sx * L(CI.side), L(CI.camY), closeWho.pos.z + f * L(CI.dist));
+    lookC.set(closeWho.pos.x, CI.lookY, closeWho.pos.z);
     camN.lerp(camC, camBlend);
     lookN.lerp(lookC, camBlend);
+    cutFill.position.copy(camC).setY(camC.y + 1.6);
+    cutFill.target.position.copy(lookC);
   }
+  cutFill.intensity = closeWho ? CI.fill * camBlend : 0;
   // リプレイは横から
   if (G.phase === 'replay') {
     // 観客席の上から。ふたりとボールがぜんぶ入るよう、はなれ具合に合わせて引く
