@@ -29,7 +29,7 @@
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script type="module">
 // 動きを決まった時間ごとに止めて、コマ割りで並べる（ゲームと同じ js/avatar.js・js/mixamo.js で動かす）
-// 使い方：tools/motion-sheet.html ?char=yu|gaku|haru|rin ?hand=L（左きき） ?view=game|side|front ?rows=fore,back ?cell=150 ?classic（手づくりのキャラ）
+// 使い方：tools/motion-sheet.html ?char=yu|gaku|haru|rin ?hand=L（左きき） ?view=game|side|front ?rows=fore,back,wait ?cell=150 ?classic（手づくりのキャラ）
 // ・黄色の玉＝ボール（うすい線＝通り道）。ピンクの点＝ラケットの芯。黄色のわく＝ボールを打ち出すコマ（ゲームの「当たった」瞬間）
 // ・左の数字：打ち出すコマでの、ラケットの芯とボールのずれ／いちばん近づいた時間とずれ（コマの外も 1/120秒ごとに調べる）
 // ・?poses=1：スイングのキーのポーズ（js/avatar.js の POSE_LIB）を1つずつ止めて、4方向（うしろ・横・正面・真上）から
@@ -105,6 +105,7 @@ const ROWS = [
   { id: 'serve', label: 'サーブ（自分）', note: 'トスから0.66秒（いちばん上）でスワイプ（先読みなし）', act: 'serve', lead: 0.66, predict: false, c: [-0.3, 3.45, -0.3], toss: true, vout: [0, -2, -24], frames: [-0.66, -0.5, -0.36, -0.24, -0.12, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.6] },
   { id: 'smash', label: 'スマッシュ', note: '高い球：押したときから構える', act: 'smash', lead: 0.3, c: [0.3, 2.6, -0.9], vin: [0, -3, 8], vout: [0, -4, -22], frames: SWING_T },
   { id: 'dive', label: '飛びこみ', note: "act('dive', { side: 1 })", act: 'dive', o: { side: 1 }, noHit: true, frames: [0, 0.06, 0.12, 0.18, 0.26, 0.34, 0.44, 0.55, 0.65, 0.75, 0.85, 0.95] },
+  { id: 'wait', label: '待つ（構え）', note: 'ボールを待つ・止まっている', vel: [0, 0, 0], frames: Array.from({ length: 12 }, (_, i) => 0.6 + i * 0.1) },
   { id: 'split', label: 'スプリットステップ', note: '相手が打った瞬間', act: 'split', noHit: true, frames: [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.28, 0.32, 0.36] },
   { id: 'side-r', label: '横へ（右）', note: '3.5 m/s・ネットを向いたまま', vel: [3.5, 0, 0], frames: RUN_T },
   { id: 'side-fast', label: '横へ（右・速い）', note: '6 m/s：走る', vel: [6, 0, 0], frames: RUN_T },

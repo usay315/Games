@@ -78,6 +78,9 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
   for (const b of order) { rest.set(b, b.quaternion.clone()); restRQ.set(b, rq(b)); }
   const baseQ = rq(hips.parent); // Hips の親（Armature）：動かない
   const hipsRest = hips.position.clone();
+  // 脚の長さ：手づくりの骨（太もも・すね 0.41 m ずつ）とのちがい。腰を下げる量（hipY）を、この割合で写す（足が地面にうまったり、うかんだりしないように）
+  const legLen = B.RightUpLeg && B.RightLeg && B.RightFoot ? rpos(B.RightUpLeg).distanceTo(rpos(B.RightLeg)) + rpos(B.RightLeg).distanceTo(rpos(B.RightFoot)) : 0.82;
+  const legK = THREE.MathUtils.clamp(legLen / 0.82, 0.6, 1.4);
   // 根っこの「上へ 1m」が、Hips の親の中ではどれだけか
   const upLocal = new THREE.Vector3(0, 1, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(
     hips.parent.matrixWorld.clone().invert().multiply(root.matrixWorld)));
@@ -114,7 +117,8 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
     actW += ((pose.act ? 1 : 0) - actW) * ka;
     fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
     stepW += ((pose.step || 0) - stepW) * k;
-    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, actW * (1 - runW), stepW); // 横歩き・うしろ歩きの脚は手づくり
+    // 止まっている・横歩き・うしろ歩きの脚は手づくり（待つ構え：ひざを曲げる）。走るときだけ、モデルの走る動き
+    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, 1 - runW, stepW);
     if (pose.full) { wArm = wLeg = 1; }
     else {
       if (idle) idle.setEffectiveWeight(1 - runW);
@@ -127,7 +131,7 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
     }
     // 腰の位置：前後左右はいつも休みの場所（動きの中のずれを消す）。上下は、動きの値と手づくりの値を脚の重みでまぜる
     const clipY = pose.full ? hipsRest.y : hips.position.y;
-    hips.position.copy(hipsRest).addScaledVector(upLocal, pose.hipY || 0);
+    hips.position.copy(hipsRest).addScaledVector(upLocal, (pose.hipY || 0) * legK);
     hips.position.y = clipY + (hips.position.y - clipY) * wLeg;
 
     // 手づくりの骨の向き（根っこから見た向き）
@@ -152,5 +156,8 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
 
   // 腕をボールへのばすとき（js/avatar.js の IK）に回す骨：肩・ひじ・手首
   const armChain = [B.RightArm, B.RightForeArm, B.RightHand].every(Boolean) ? [B.RightArm, B.RightForeArm, B.RightHand] : null;
-  return { holder, mixer, bones: B, headBone: B.Head || null, holdRacket, update, armChain };
+  // ラケットを持たない手（待つ構えで、ラケットののどにそえる）。手のひらの目じるしは、中指のつけね（なければ手首）
+  const offChain = [B.LeftArm, B.LeftForeArm, B.LeftHand].every(Boolean) ? [B.LeftArm, B.LeftForeArm, B.LeftHand] : null;
+  const offEff = B.LeftHandMiddle1 || B.LeftHandIndex1 || B.LeftHand || null;
+  return { holder, mixer, bones: B, headBone: B.Head || null, holdRacket, update, armChain, offChain, offEff, legK };
 }
