@@ -34,7 +34,7 @@ const HELP = `
     browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]
   見る
     shots [--page index.html] [--preset game|lookdev|models|motion] [--query char=gaku] [--out dir]
-                                             ブラウザを自動で動かして画面を撮る（motion＝動きのシート：コマ割り）
+                                             ブラウザを自動で動かして画面を撮る（game＝タイトル→メニュー→1ゲーム、motion＝動きのシート：コマ割り）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
 `;
 

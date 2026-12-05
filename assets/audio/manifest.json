@@ -18,5 +18,11 @@
     "sfx/ui_tap0.mp3",
     "sfx/ui_tap1.mp3",
     "sfx/ui_tap2.mp3"
+  ],
+  "victory": [
+    "bgm/victory.mp3"
+  ],
+  "menu": [
+    "bgm/menu.mp3"
   ]
 }

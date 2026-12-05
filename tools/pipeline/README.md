@@ -23,7 +23,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 何をするかだけ見る（お金を使わない） | `node tools/pipeline/cli.mjs build --dry-run` |
 | 決まりに合っているか | `node tools/pipeline/cli.mjs validate` |
 | 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
-| ゲームの画面を自動で撮る | `node tools/pipeline/cli.mjs shots --preset game` |
+| ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム） | `node tools/pipeline/cli.mjs shots --preset game` |
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |

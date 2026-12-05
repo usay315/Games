@@ -16,6 +16,7 @@ import { createEffects, createSwoosh } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
+import { createScreens } from './screens.js';
 import { createPost, patchTransparent } from './post.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
@@ -194,9 +195,8 @@ const input = createInput(renderer.domElement, onShot, onPress);
 for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => startMatch(b.dataset.format));
 }
-$('againBtn').addEventListener('click', () => { $('over').style.display = 'none'; $('title').style.display = 'flex'; G.phase = 'title'; sfx.bgm('menu'); });
-// ボタンの音（タイトル・試合のあと）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'over']) {
+// ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
+for (const id of ['title', 'menu', 'free', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     if (!e.target.closest('button, summary')) return;
     initSound();
@@ -206,10 +206,13 @@ for (const id of ['title', 'over']) {
 }
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
 
+let lastFormat = 'game1';
 function startMatch(format) {
   initSound();
   sfx.bgm(null); // 試合中は BGM を止める（観客の音・打つ音を聞きやすく）
-  $('title').style.display = 'none';
+  lastFormat = format;
+  screens.hide();
+  G.closeUp = null; G.paused = false;
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
   const keys = Object.keys(CHARACTERS);
@@ -297,6 +300,84 @@ post.onChange((st, why) => {
   if (why === 'auto') showTip(`がしつを「${st.label}」に しました（うごきを なめらかに）`, 'miss');
 });
 buildQuality();
+
+// ---------- 画面（タイトル → メニュー → フリーたいせん → 試合 → けっか）----------
+// 画面ごとの出し入れは js/screens.js。試合中（G.phase が serve・rally など）は、どの画面も出さない
+// タイトル・メニューのあいだは G.phase = 'title'（試合は止まっている。カメラはコートのまわりを回る）
+const screens = createScreens({ backBtn: $('backBtn') });
+const REC_KEY = 'tennis.record'; // 勝ち・負けの数（あとで、キャラの解放に使う）
+const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const saveRecord = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } };
+let toastTimer = 0;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
+}
+// 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
+function clearCourt() {
+  G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
+  G.special = false; G.specialBy = null; fx.setSpecial(false);
+  G.timeScale = 1; G.slowTimer = 0;
+  ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
+  traj.clear();
+}
+screens
+  .add('title', { el: $('title'), enter() { G.phase = 'title'; } })
+  .add('menu', {
+    el: $('menu'), back: 'title',
+    enter() {
+      if (G.match || G.phase !== 'title') clearCourt();
+      $('record').textContent = record.wins ? `しょうり ${record.wins}かい` : '';
+    },
+  })
+  .add('free', { el: $('free'), back: 'menu' })
+  .add('help', { el: $('help'), back: 'menu' })
+  .add('settings', { el: $('settings'), back: 'menu', enter: buildQuality })
+  .add('over', { el: $('over') });
+screens.go('title');
+const startGame = () => {
+  if ($('title').classList.contains('loading')) return;
+  initSound();
+  sfx.bgm('menu');
+  screens.go('menu');
+};
+$('startBtn').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+$('title').addEventListener('click', startGame); // がめんの どこを タップしても はじまる
+window.addEventListener('keydown', (e) => { if (screens.current === 'title' && (e.code === 'Enter' || e.code === 'Space')) startGame(); });
+// Esc：メニューでは「もどる」、試合中は「やめる？」（もう一度で つづける）
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape') return;
+  if ($('quitAsk').style.display === 'flex') $('quitNo').click();
+  else if (screens.current) screens.back();
+  else $('quitBtn').click();
+});
+$('menu').addEventListener('click', (e) => {
+  const m = e.target.closest('[data-mode]');
+  if (m) { if (m.dataset.mode === 'free') screens.go('free'); else toast('じゅんびちゅう！ もうすこし まってね'); return; }
+  const g = e.target.closest('[data-go]');
+  if (g) screens.go(g.dataset.go);
+});
+$('againBtn').addEventListener('click', () => startMatch(lastFormat)); // おなじ キャラ・おなじ ながさで もういちど
+$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go('menu'); });
+// しあいを やめる：たしかめてから。たしかめているあいだは止める
+const PLAYING = ['serve', 'toss', 'rally', 'point'];
+$('quitBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!PLAYING.includes(G.phase)) return;
+  initSound(); sfx.tap();
+  G.paused = true;
+  $('quitAsk').style.display = 'flex';
+});
+$('quitNo').addEventListener('click', () => { $('quitAsk').style.display = 'none'; G.paused = false; });
+$('quitYes').addEventListener('click', () => {
+  $('quitAsk').style.display = 'none';
+  $('shotBtns').style.display = 'none';
+  clearCourt();
+  sfx.bgm('menu');
+  screens.go('menu');
+});
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 
 function showVS(done) {
@@ -588,7 +669,9 @@ function showOver() {
   G.overT = 0;
   $('overTitle').textContent = won ? 'しょうり！' : 'まけちゃった…';
   $('overScore').textContent = `${m.f.label}　あなた ${m.games.me} - ${m.games.cpu} CPU`;
-  $('over').style.display = 'flex';
+  record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
+  saveRecord();
+  screens.go('over');
   $('shotBtns').style.display = 'none';
   if (won) sfx.bgm('victory'); // 勝ったときのファンファーレ（ファイルがあれば）
 }
@@ -617,7 +700,7 @@ function onBallStruck() {
 
 // ---------- 自分のショット ----------
 function onShot(shot) {
-  if (!G.match || G.phase === 'title' || G.phase === 'over') return;
+  if (!G.match || G.phase === 'title' || G.phase === 'over' || G.paused) return;
   // タッチは指がふれた瞬間をタイミングにする（スワイプの向きが決まるまでの遅れを取りのぞく）
   shot.pressAt = shot.touch && G.clock - me.pressAt < 0.5 ? me.pressAt : G.clock;
   const srvMe = currentServer(G.match) === 'me';
@@ -649,6 +732,7 @@ function onShot(shot) {
 
 // 指が右側にふれた瞬間：ボールが来ているなら、すぐ構えて打てる状態にする
 function onPress() {
+  if (G.paused) return; // 「やめる？」をたしかめているあいだは打たない
   me.pressAt = G.clock;
   if (G.phase === 'rally' && G.live && G.hitter === 'cpu' && !me.pending) {
     startSwing(me, isFore(me, ball.p.x), 0);
@@ -1472,6 +1556,10 @@ function playReplay(dt) {
 const spinAxis = new THREE.Vector3();
 const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3();
 let camBlend = 0, closeWho = null, cutinOn = false;
+// タイトル・メニューの回るカメラ：コートのまわりを楕円で回る（いまの角度・横と縦のはなれ具合・高さ・見る高さ）
+// pos・look は、いま映している場所。試合のあとは、試合のカメラから なめらかに うつる
+const orbit = { a: 0.6, rx: 13.5, rz: 20.5, y: 11, ly: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), on: false };
+window.__game.orbit = orbit; // 動作確認用（回るカメラの角度を変えて撮る）
 // カットインのあいだだけ、カメラの少し上から勝った人を照らす（下から見上げると、顔が暗くなるので）。
 // 光の数が変わるとシェーダーを作り直して止まるので、はじめから置いておき、明るさだけ変える
 const cutFill = new THREE.DirectionalLight(0xfff4e8, 0);
@@ -1574,6 +1662,20 @@ function render(dt, gdt) {
     camN.set(dist * 0.82, dist * 0.5, cz);
     lookN.set(0, 0.4, cz);
   }
+  // タイトル・メニュー：コートのまわりを、ゆっくり回るカメラ（画面ごとの高さ・はなれ具合は config.js の screens.cam）
+  //   楕円の大きさは、照明塔（コートのななめ外・高さ 14m）より内側、観客席より外側。木・スコアボードにも入らない
+  if (G.phase === 'title' && !G.closeUp) {
+    const C = CONFIG.screens.cam[screens.current] || CONFIG.screens.cam.menu, k = Math.min(1, dt * 1.5);
+    orbit.a += dt * C.speed;
+    for (const n of ['rx', 'rz', 'y', 'ly']) orbit[n] += (C[n] - orbit[n]) * k;
+    const kp = orbit.on ? Math.min(1, dt * 2.5) : 1;
+    orbit.pos.lerp(camN.set(Math.sin(orbit.a) * orbit.rx, orbit.y, Math.cos(orbit.a) * orbit.rz), kp);
+    orbit.look.lerp(lookN.set(0, orbit.ly, 0), kp);
+    camN.copy(orbit.pos); lookN.copy(orbit.look);
+    orbit.on = true;
+  } else {
+    orbit.pos.copy(camN); orbit.look.copy(lookN); // 試合のカメラを覚えておく（メニューにもどるとき、ここから回りはじめる）
+  }
   camera.position.copy(camN);
   camera.lookAt(lookN);
   camera.position.x += shake.x;
@@ -1613,7 +1715,7 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (G.slowTimer > 0) G.slowTimer -= dt; else G.timeScale = 1;
-  const gdt = dt * G.timeScale;
+  const gdt = G.paused ? 0 : dt * G.timeScale; // 「やめる？」をたしかめているあいだは止める
   acc += gdt;
   while (acc >= STEP) { acc -= STEP; tick(STEP); }
   render(dt, gdt);
