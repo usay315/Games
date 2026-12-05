@@ -139,7 +139,7 @@
   /* 利き手：カードの下のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
   .chr .hand { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 2px solid #c9d6e8; background: #fff; font-size: 11px; font-weight: 800; color: #4a5a70; cursor: pointer; }
   .chr .hand.L { border-color: #2f8cff; background: #e6f1ff; color: #1b5fc0; }
-  .chr .hd { font-size: 9px; font-weight: 800; color: #1b5fc0; }
+  .chars.small .chr .hand { font-size: 8px; padding: 0 3px; border-width: 1px; white-space: nowrap; letter-spacing: -0.3px; }
   .flip { transform: scaleX(-1); }
   /* VS画面 */
   #vs { position: fixed; inset: 0; display: none; pointer-events: none; }
@@ -191,6 +191,7 @@
     .chars.small .chr { width: 56px; } .chars.small img { width: 32px; height: 32px; }
     .chr .any { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
     .chr .hand { font-size: 9px; padding: 0 5px; margin-top: 1px; border-width: 1px; }
+    .chars.small .chr .hand { font-size: 7px; padding: 0 2px; }
     .levels { margin: 2px 0 6px; } .levels button { padding: 3px 12px; font-size: 12px; }
     .big { padding: 7px 14px; font-size: 13px; }
     #vs img { height: 58vh; } #vs .vsName { font-size: 22px; }
@@ -204,24 +205,24 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261212a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261212a",
-    "./js/main.js": "./js/main.js?v=20261212a",
-    "./js/config.js": "./js/config.js?v=20261212a",
-    "./js/ball.js": "./js/ball.js?v=20261212a",
-    "./js/scene.js": "./js/scene.js?v=20261212a",
-    "./js/input.js": "./js/input.js?v=20261212a",
-    "./js/sound.js": "./js/sound.js?v=20261212a",
-    "./js/match.js": "./js/match.js?v=20261212a",
-    "./js/signs.js": "./js/signs.js?v=20261212a",
-    "./js/effects.js": "./js/effects.js?v=20261212a",
-    "./js/avatar.js": "./js/avatar.js?v=20261212a",
-    "./js/portraits.js": "./js/portraits.js?v=20261212a",
-    "./js/stadium.js": "./js/stadium.js?v=20261212a",
-    "./js/replay.js": "./js/replay.js?v=20261212a",
-    "./js/assets.js": "./js/assets.js?v=20261212a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261212a",
-    "./js/post.js": "./js/post.js?v=20261212a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261212b",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261212b",
+    "./js/main.js": "./js/main.js?v=20261212b",
+    "./js/config.js": "./js/config.js?v=20261212b",
+    "./js/ball.js": "./js/ball.js?v=20261212b",
+    "./js/scene.js": "./js/scene.js?v=20261212b",
+    "./js/input.js": "./js/input.js?v=20261212b",
+    "./js/sound.js": "./js/sound.js?v=20261212b",
+    "./js/match.js": "./js/match.js?v=20261212b",
+    "./js/signs.js": "./js/signs.js?v=20261212b",
+    "./js/effects.js": "./js/effects.js?v=20261212b",
+    "./js/avatar.js": "./js/avatar.js?v=20261212b",
+    "./js/portraits.js": "./js/portraits.js?v=20261212b",
+    "./js/stadium.js": "./js/stadium.js?v=20261212b",
+    "./js/replay.js": "./js/replay.js?v=20261212b",
+    "./js/assets.js": "./js/assets.js?v=20261212b",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261212b",
+    "./js/post.js": "./js/post.js?v=20261212b"
 } }
 </script>
 </head>
@@ -294,6 +295,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261212a"></script>
+<script type="module" src="js/main.js?v=20261212b"></script>
 </body>
 </html>
