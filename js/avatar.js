@@ -285,6 +285,10 @@ const SERVE = {
 const DIVE = (s, land) => ({ roll: land ? 1.12 : 0.95, drop: land ? -0.06 : 0.06, hipY: 0, spine: [-0.1, 0, 0], head: [0.2, 0, s * 0.3],
   rUA: [1.3, 0, s > 0 ? 1.5 : -0.4], rLA: [0.2, 0, 0], lUA: [1.0, 0, s > 0 ? 0.3 : -1.5], lLA: [0.4, 0, 0],
   rUL: [-0.25, 0, 0.25], rLL: [land ? -0.7 : -0.4, 0, 0], lUL: [-0.1, 0, -0.25], lLL: [land ? -0.9 : -0.6, 0, 0] });
+// 飛びこみから起き上がるとちゅう：体はまだ飛んだ側へかたむき、ひざを深く曲げてしゃがむ（ここから構えへ）
+const GETUP = (s) => ({ roll: 0.32, drop: 0, hipY: -0.3, hips: [0, 0, 0], spine: [-0.5, 0, 0], chest: [-0.12, 0, 0], neck: [0.15, 0, 0], head: [0.4, 0, s * 0.12],
+  rUA: [0.7, 0, s > 0 ? 0.55 : 0.15], rLA: [1.0, 0, 0], lUA: [0.8, 0, s > 0 ? -0.15 : -0.55], lLA: [1.0, 0, 0],
+  rUL: [1.0, 0, 0.28], rLL: [-1.75, 0, 0], rF: [0.75, 0, -0.1], lUL: [1.0, 0, -0.28], lLL: [-1.75, 0, 0], lF: [0.75, 0, 0.1] });
 const CHEER = [
   P({ hipY: -0.12, lUA: [1.3, 0, -0.25], lLA: [2.1, 0, 0], rUA: [0.3, 0, 0.4], rLA: [0.6, 0, 0], spine: [-0.2, 0, 0] }),
   P({ hipY: 0.12, lUA: [2.9, 0, -0.35], lLA: [0.7, 0, 0], rUA: [0.4, 0, 0.6], rLA: [0.3, 0, 0], spine: [0.08, 0, 0], head: [0.35, 0, 0],
@@ -1215,8 +1219,10 @@ export function createAvatar(p, S = STYLES.sporty) {
           post: [[-0.07, SERVE.trophy], [0, SERVE.c], [0.16, SERVE.ft], [0.44, SERVE.ft], [0.69, null]], face: 'effort',
           rk: RACKET_PATH.serve, rkT: [[-0.07, 'tb'], [0, 'c'], [0.16, 'ft'], [0.44, 'ft']] };
       } else if (name === 'dive') {
-        const sd = (o.side || 1) * H;
-        def = { keys: [[0, null], [0.15, DIVE(sd)], [0.32, DIVE(sd, true)], [0.55, DIVE(sd, true)], [0.9, null]], face: 'effort', side: o.side || 1 };
+        // 寝た姿勢 → しゃがむ（GETUP）→ 構え。dur：起き上がるまでの時間（main.js の recover。動けるようになる瞬間に、ちょうど構えにもどる）
+        // さいごの diveSettle 秒で、しゃがんだ姿勢から構えへ（前は 0.1秒ほどで、寝た姿勢から一気に立ち上がっていた）
+        const sd = (o.side || 1) * H, R = Math.max(0.6, o.dur ?? 0.9), S = AN.diveSettle, up = Math.max(0.36, R - S - AN.diveRise);
+        def = { keys: [[0, null], [0.15, DIVE(sd)], [0.32, DIVE(sd, true)], [up, DIVE(sd, true)], [R - S, GETUP(sd)], [R, null]], face: 'effort', side: o.side || 1 };
       } else if (name === 'cheer') {
         def = { keys: [[0, null], [0.15, CHEER[0]], [0.4, CHEER[1]], [0.6, CHEER[0]], [0.85, CHEER[1]], [1.3, null]], face: 'happy' };
       } else if (name === 'sad') {

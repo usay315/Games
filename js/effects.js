@@ -50,7 +50,7 @@ function createRibbon(scene) {
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
-          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? 1.8 : 1), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
+          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? FX.specialRibbon : 1), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
           if (pts.length > N) pts.pop();
         }
       }
@@ -259,7 +259,7 @@ export function createEffects(scene) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < CN; i++) confMesh.setMatrixAt(i, hidden);
   const tmpC = new THREE.Color();
-  let ci = 0, shake = 0, special = null, clock = 0;
+  let ci = 0, shake = 0, special = null, clock = 0, kickA = 0, kickT = 0, kickLeft = 0;
   const flashEl = document.getElementById('flash');
   const ribbon = createRibbon(scene), rings = createHitRings(scene), dust = createDust(scene), bolt = createBolt(scene);
   const tc = new THREE.Color(), tc2 = new THREE.Color();
@@ -292,6 +292,8 @@ export function createEffects(scene) {
       dust.update(dt);
     },
     shake(a) { shake = Math.max(shake, a); },
+    // 一瞬だけ、カメラを小さく強くゆらす（ひっさつの当たった瞬間）。止まっている・スローのあいだも、ほんとうの時間で time 秒で消える
+    kick(a = FX.specialKick, time = FX.specialKickTime) { kickA = a; kickT = kickLeft = time; },
     flash(color = '#fff') {
       flashEl.style.background = color;
       flashEl.className = '';
@@ -312,8 +314,8 @@ export function createEffects(scene) {
       confMesh.instanceColor.needsUpdate = true;
       confMesh.visible = true;
     },
-    // 毎フレーム。カメラのゆれ量（x, y）を返す
-    update(dt, ballPos, showTrail, color = 0xffffff) {
+    // 毎フレーム。カメラのゆれ量（x, y）を返す。rdt：ほんとうの時間（スローでも そのまま進む。kick に使う）
+    update(dt, ballPos, showTrail, color = 0xffffff, rdt = dt) {
       clock += dt;
       hist.unshift(ballPos.clone());
       if (hist.length > N * 3) hist.pop();
@@ -351,7 +353,9 @@ export function createEffects(scene) {
       }
       if (confMesh.visible) { confMesh.instanceMatrix.needsUpdate = true; if (!live) confMesh.visible = false; }
       shake = Math.max(0, shake - dt * 0.8);
-      return { x: (Math.random() - 0.5) * shake, y: (Math.random() - 0.5) * shake };
+      kickLeft = Math.max(0, kickLeft - rdt);
+      const a = shake + (kickT > 0 ? kickA * (kickLeft / kickT) ** 2 : 0);
+      return { x: (Math.random() - 0.5) * a, y: (Math.random() - 0.5) * a };
     },
   };
 }
