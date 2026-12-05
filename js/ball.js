@@ -21,11 +21,11 @@ export function isIn(x, z, side) {
 }
 
 export function createBallState() {
-  return { p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), netHit: false, kind: 'flat' };
+  return { p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), netHit: false, kind: 'flat', bounceK: null };
 }
 // 予測用にボールの状態を写す
 export function copyBall(dst, src) {
-  dst.p.copy(src.p); dst.v.copy(src.v); dst.w.copy(src.w); dst.netHit = src.netHit; dst.kind = src.kind;
+  dst.p.copy(src.p); dst.v.copy(src.v); dst.w.copy(src.w); dst.netHit = src.netHit; dst.kind = src.kind; dst.bounceK = src.bounceK;
   return dst;
 }
 
@@ -101,6 +101,8 @@ export function stepBall(b, dt, events) {
   if (b.p.y < P.ballRadius && b.v.y < 0) {
     b.p.y = P.ballRadius;
     const vin = bounce(b);   // ぶつかった速さ（音の大きさに使う）
+    // ひっさつショットの はずみ（1回目のバウンドだけ）：bounceK＝{ h：高さ, v：前への速さ }にかける。スターは ほとんど進まない、ほのおは大きくはねる
+    if (b.bounceK) { b.v.y *= b.bounceK.h ?? 1; b.v.x *= b.bounceK.v ?? 1; b.v.z *= b.bounceK.v ?? 1; b.bounceK = null; }
     events?.push({ type: 'bounce', x: b.p.x, z: b.p.z, vy: vin });
   }
 }
