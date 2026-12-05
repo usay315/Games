@@ -20,7 +20,7 @@ export function makePortraits(style) {
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   const zero = new THREE.Vector3(), head = new THREE.Vector3();
   for (const [key, c] of Object.entries(CHARACTERS)) {
-    const a = createAvatar(c, style);
+    const a = createAvatar({ ...c, hand: 'R' }, style); // 右ききで撮る（左ききは画面で左右反転して見せる）
     scene.add(a.root);
     a.root.updateMatrixWorld(true);
     (a.headBone || a.bones.head).getWorldPosition(head);
