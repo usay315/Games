@@ -51,7 +51,7 @@ export const CHARACTERS = {
     shoes: 0xffffff, shoeAccent: 0x17a2a2, racket: 0xffffff, band: 0x17a2a2,
   },
   kage: {
-    call: 'Kage', name: 'カゲ', type: 'スピード', good: 'すばやく きりかえす', tagline: 'はやさと きりかえし なら まけない！',
+    call: 'Shinobu', name: 'シノブ', type: 'スピード', good: 'すばやく きりかえす', tagline: 'はやさと きりかえし なら まけない！',
     stats: { power: 1, speed: 5, tech: 3, curve: 3, reach: 3 }, special: { kind: 'drive', name: 'しゅりけんショット', color: 0x9b5cff },
     modelId: 'char.kage', unlockWins: 0, pose: 'speed',
     build: 0.92, height: 0.98, voice: 1.1,

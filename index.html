@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216h') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -189,7 +189,7 @@
   .mode.zukan { background: linear-gradient(135deg, #3da0ff, #2160c8); }
   .mode.soon { filter: saturate(.55); }
   .mode i { position: absolute; top: 12px; right: -34px; transform: rotate(35deg); background: var(--glass); color: #fff; font-style: normal; font-weight: 900; font-size: 12px; padding: 3px 40px; }
-  .mode #towerProg { top: 10px; right: 12px; transform: none; padding: 3px 12px; border-radius: 999px; background: rgba(15,23,42,.45); border: 1px solid rgba(255,255,255,.35); font-size: 13px; } /* タワーの いまの階 */
+  .mode .prog { top: 10px; right: 12px; transform: none; padding: 3px 12px; border-radius: 999px; background: rgba(15,23,42,.45); border: 1px solid rgba(255,255,255,.35); font-size: 13px; } /* タワーの いまの階 */
   .menuFoot { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
   .menuFoot button { padding: 8px 18px; font-weight: 900; font-size: 15px; }
   .levels { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
@@ -339,7 +339,75 @@
   #overTitle { font-size: clamp(28px, 6vw, 44px); margin-bottom: 2px; }
   #overScore { font-family: var(--display); font-size: 17px; margin-bottom: 12px; color: #fff; }
   /* スマホの横向きなど、高さの低い画面：文字・ボタンを小さく、はしに寄せて、コートとボールが見えるようにする */
+
+  /* れんしゅう：マトあて・100かいラリー（右に板。うしろの コートに マト） */
+  #practice { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 35%, rgba(8,12,24,.5)); }
+  #practice .card { max-width: 460px; margin: auto 0; padding: 12px 16px 14px; }
+  #practice .card h1 { font-size: 26px; margin-bottom: 4px; }
+  .pModes { display: grid; gap: 10px; margin: 4px 0; }
+  .pMode { position: relative; display: grid; grid-template-columns: 56px 1fr; column-gap: 10px; text-align: left; align-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 16px;
+    padding: 10px 14px; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  .pMode i { grid-row: 1 / 4; font-style: normal; font-size: 40px; text-align: center; }
+  .pMode b { font-family: var(--display); font-weight: 400; font-size: 24px; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .pMode small { font-size: 13px; font-weight: 800; opacity: .95; }
+  .pMode .best { font-size: 13px; font-weight: 900; color: #ffe9a8; }
+  .pMode.target { background: linear-gradient(135deg, #ff7a5a, #e0404f); }
+  .pMode.rally { background: linear-gradient(135deg, #2fc4a0, #138a8a); }
+  .pMode:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  .pMode.wait { opacity: .6; }
+  #practiceMe { flex-wrap: wrap; } #practiceMe .chr { flex: 0 0 42px; width: 42px; }
+  /* れんしゅうの てん（試合の点数板の かわり）・マトに あたった てん */
+  #pHud { display: none; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 5px 18px; text-align: center; }
+  body.practicing #pHud { display: block; }
+  body.practicing :is(#board, #top) { display: none !important; }
+  body.menuing :is(#pHud, #pPop) { display: none !important; }
+  body.cutin #pHud { opacity: 0; }
+  #pBig { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; color: #fff; line-height: 1.2; }
+  #pSub { font-size: 12px; font-weight: 900; color: var(--fg2); white-space: nowrap; }
+  #pPop { position: fixed; z-index: 5; transform: translate(-50%, -100%); pointer-events: none; opacity: 0; font-family: var(--display); font-weight: 400; font-size: 42px; color: #ffd23f;
+    text-align: center; white-space: nowrap; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 4px 0 var(--ink); }
+  #pPop small { display: block; font-size: .5em; color: #fff; }
+  #pPop.show { animation: rise 1.2s ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -100%) scale(1.15); } 30% { transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -190%); } }
+  /* ずかん：右に カード（10人＋ボス）・くわしい・きろく・トロフィー。左に 3D */
+  #zukan { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 25%, rgba(8,12,24,.5)); }
+  #zukan .card.zk { max-width: 600px; margin: auto 0; padding: 12px 16px 14px; }
+  #zukan .card h1 { font-size: 26px; margin-bottom: 2px; }
+  #zkCount { margin-left: 10px; font-size: .62em; color: var(--good); }
+  .zTabs { margin: 2px 0 6px; }
+  #zkGrid .chr.boss { border-color: rgba(255,210,63,.55); }
+  #zkGrid .chr .bt { position: absolute; top: 2px; left: 2px; font-style: normal; font-size: 9px; font-weight: 900; color: #1a1300; background: #ffd23f; border-radius: 999px; padding: 0 5px; }
+  #zkInfo { background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 10px; margin: 4px 0 0; text-align: left; }
+  #zkInfo .pi { display: flex; align-items: center; gap: 8px; } #zkInfo .pi b { font-family: var(--display); font-weight: 400; font-size: 22px; color: #fff; }
+  #zkInfo .ty { font-size: 12px; font-weight: 800; color: #fff; border-radius: 999px; padding: 0 8px; }
+  #zkInfo .tl { font-size: 13px; font-weight: 800; color: #ffe9a8; margin: 1px 0 3px; }
+  #zkInfo .st5 { display: grid; grid-template-columns: repeat(3, auto); gap: 0 14px; justify-content: start; font-size: 12px; color: var(--fg2); white-space: nowrap; }
+  #zkInfo .st5 i { font-style: normal; color: #ffd98a; letter-spacing: 1px; }
+  #zkInfo .gd { font-size: 13px; color: var(--fg2); margin-top: 2px; } #zkInfo .gd b { color: #ffe9a8; } #zkInfo .gd span { white-space: nowrap; margin-right: .8em; }
+  #zkInfo .rc { font-size: 13px; font-weight: 900; color: #fff; margin-top: 3px; }
+  #zkStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 8px; }
+  #zkStats div { background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 10px; padding: 4px 6px; }
+  #zkStats span { display: block; font-size: 11px; font-weight: 800; color: var(--fg2); }
+  #zkStats b { font-family: var(--display); font-weight: 400; font-size: 15px; color: #fff; }
+  #zkTrophies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #zkTrophies .tr { border: 1px dashed var(--edge); border-radius: 12px; padding: 6px 4px; background: rgba(0,0,0,.2); }
+  #zkTrophies .tr i { display: block; font-style: normal; font-size: 28px; line-height: 1.2; filter: grayscale(1) opacity(.35); }
+  #zkTrophies .tr b { display: block; font-size: 11px; font-weight: 900; line-height: 1.25; color: var(--fg2); }
+  #zkTrophies .tr small { display: block; font-size: 10px; font-weight: 800; color: var(--fg2); opacity: .85; line-height: 1.25; margin-top: 2px; }
+  #zkTrophies .tr.got { border-style: solid; border-color: rgba(255,210,63,.6); background: rgba(255,210,63,.14); }
+  #zkTrophies .tr.got i { filter: none; } #zkTrophies .tr.got b { color: #fff; } #zkTrophies .tr.got small { color: var(--good); }
+  @media (orientation: portrait) { #practice, #zukan { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #practice .card, #zukan .card.zk { margin: 0 auto; } }
+  /* スマホの たて：てんの板は 右上の ボタン（アシスト・やめる）の下へ。ずかんの カードは 4れつ（6れつ だと はみ出す） */
+  @media (max-width: 600px) and (orientation: portrait) { #pHud { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } #zkGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } #zkInfo .st5 { grid-template-columns: repeat(2, auto); } }
   @media (max-height: 520px) {
+    #practice .card { padding: 6px 12px 8px; } #practice .card h1 { font-size: 18px; } .pModes { gap: 6px; }
+    .pMode { padding: 5px 10px; grid-template-columns: 38px 1fr; } .pMode i { font-size: 26px; } .pMode b { font-size: 16px; } .pMode small, .pMode .best { font-size: 10px; }
+    #practiceMe .chr { flex-basis: 32px; width: 32px; } #practiceMe .chr img { width: 24px; height: 24px; }
+    #pHud { top: 4px; padding: 2px 12px; } #pBig { font-size: 17px; } #pSub { font-size: 10px; } #pPop { font-size: 26px; }
+    #zukan .card.zk { max-width: 58vw; padding: 6px 10px; margin: 0; } #zukan .card h1 { font-size: 16px; } .zTabs { margin: 1px 0 3px; }
+    #zkInfo { padding: 3px 8px; } #zkInfo .pi b { font-size: 15px; } #zkInfo .st5, #zkInfo .gd, #zkInfo .tl, #zkInfo .rc { font-size: 10px; } #zkInfo .tl { margin: 0; }
+    #zkStats { gap: 3px; margin-bottom: 4px; } #zkStats div { padding: 2px 4px; } #zkStats span { font-size: 9px; } #zkStats b { font-size: 11px; }
+    #zkTrophies { grid-template-columns: repeat(6, 1fr); gap: 3px; } #zkTrophies .tr { padding: 3px 2px; } #zkTrophies .tr i { font-size: 18px; } #zkTrophies .tr b { font-size: 8.5px; } #zkTrophies .tr small { display: none; }
     #tower .card { padding: 6px 12px 8px; } #tower .card h1 { font-size: 18px; margin-bottom: 2px; }
     .tBody { grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; } #towerList { gap: 2px; max-height: calc(100vh - 70px); }
     .fl { min-height: 27px; grid-template-columns: 42px 24px minmax(0, 1fr) 18px 18px 30px; padding: 1px 5px; border-radius: 8px; }
@@ -408,30 +476,32 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261216h",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261216h",
-    "./js/main.js": "./js/main.js?v=20261216h",
-    "./js/config.js": "./js/config.js?v=20261216h",
-    "./js/ball.js": "./js/ball.js?v=20261216h",
-    "./js/scene.js": "./js/scene.js?v=20261216h",
-    "./js/input.js": "./js/input.js?v=20261216h",
-    "./js/sound.js": "./js/sound.js?v=20261216h",
-    "./js/match.js": "./js/match.js?v=20261216h",
-    "./js/signs.js": "./js/signs.js?v=20261216h",
-    "./js/effects.js": "./js/effects.js?v=20261216h",
-    "./js/avatar.js": "./js/avatar.js?v=20261216h",
-    "./js/portraits.js": "./js/portraits.js?v=20261216h",
-    "./js/stadium.js": "./js/stadium.js?v=20261216h",
-    "./js/replay.js": "./js/replay.js?v=20261216h",
-    "./js/assets.js": "./js/assets.js?v=20261216h",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261216h",
-    "./js/post.js": "./js/post.js?v=20261216h",
-    "./js/light.js": "./js/light.js?v=20261216h",
-    "./js/screens.js": "./js/screens.js?v=20261216h",
-    "./js/logo.js": "./js/logo.js?v=20261216h",
-    "./js/characters.js": "./js/characters.js?v=20261216h",
-    "./js/stages.js": "./js/stages.js?v=20261216h",
-    "./js/variants.js": "./js/variants.js?v=20261216h"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261217a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261217a",
+    "./js/main.js": "./js/main.js?v=20261217a",
+    "./js/config.js": "./js/config.js?v=20261217a",
+    "./js/ball.js": "./js/ball.js?v=20261217a",
+    "./js/scene.js": "./js/scene.js?v=20261217a",
+    "./js/input.js": "./js/input.js?v=20261217a",
+    "./js/sound.js": "./js/sound.js?v=20261217a",
+    "./js/match.js": "./js/match.js?v=20261217a",
+    "./js/signs.js": "./js/signs.js?v=20261217a",
+    "./js/effects.js": "./js/effects.js?v=20261217a",
+    "./js/avatar.js": "./js/avatar.js?v=20261217a",
+    "./js/portraits.js": "./js/portraits.js?v=20261217a",
+    "./js/stadium.js": "./js/stadium.js?v=20261217a",
+    "./js/replay.js": "./js/replay.js?v=20261217a",
+    "./js/assets.js": "./js/assets.js?v=20261217a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261217a",
+    "./js/post.js": "./js/post.js?v=20261217a",
+    "./js/light.js": "./js/light.js?v=20261217a",
+    "./js/screens.js": "./js/screens.js?v=20261217a",
+    "./js/logo.js": "./js/logo.js?v=20261217a",
+    "./js/characters.js": "./js/characters.js?v=20261217a",
+    "./js/stages.js": "./js/stages.js?v=20261217a",
+    "./js/variants.js": "./js/variants.js?v=20261217a",
+    "./js/practice.js": "./js/practice.js?v=20261217a",
+    "./js/trophies.js": "./js/trophies.js?v=20261217a"
 } }
 </script>
 </head>
@@ -445,6 +515,8 @@
   <div id="kindLegend"></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>
+<div id="pHud" class="pill"><b id="pBig"></b><span id="pSub"></span></div>
+<div id="pPop"></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
 <div id="cine"></div>
 <div id="msg"></div>
@@ -482,9 +554,9 @@
     <div class="menuHead">なにで あそぶ？<span id="record"></span></div>
     <div class="modes">
       <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
-      <button class="mode tower" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i id="towerProg">いま 1かい</i></button>
-      <button class="mode practice soon" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i>じゅんびちゅう</i></button>
-      <button class="mode zukan soon" data-mode="zukan"><b>ずかん</b><small>キャラ・きろく</small><i>じゅんびちゅう</i></button>
+      <button class="mode tower" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i class="prog" id="towerProg">いま 1かい</i></button>
+      <button class="mode practice" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i class="prog" id="practiceProg">NEW</i></button>
+      <button class="mode zukan" data-mode="zukan"><b>ずかん</b><small>キャラ・きろく・トロフィー</small><i class="prog" id="zukanProg">🏅 0/12</i></button>
     </div>
     <div class="menuFoot"><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">せってい</button></div>
   </div>
@@ -534,6 +606,29 @@
   </div>
 </div>
 
+<!-- れんしゅう：マトあて・100かいラリー（あいては ロボマル。js/practice.js）。うしろの コートに マトが 見える -->
+<div id="practice" class="overlay screen">
+  <div class="card">
+    <h1>れんしゅう</h1>
+    <div class="pModes">
+      <button class="pMode target" data-practice="target"><i>🎯</i><b>マトあて</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
+      <button class="pMode rally" data-practice="rally"><i>🔁</i><b>100かいラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
+    </div>
+    <div class="pickLabel">じぶんの キャラ</div>
+    <div id="practiceMe" class="chars small"></div>
+  </div>
+</div>
+
+<!-- ずかん：キャラ（10人＋ボス。左に 3D）・きろく・トロフィー（js/trophies.js） -->
+<div id="zukan" class="overlay screen">
+  <div class="card zk">
+    <h1>ずかん<span id="zkCount"></span></h1>
+    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="rec">きろく・トロフィー</button></div>
+    <div id="zkChars"><div id="zkGrid" class="chars grid"></div><div id="zkInfo"></div></div>
+    <div id="zkRec"><div id="zkStats"></div><div id="zkTrophies"></div></div>
+  </div>
+</div>
+
 <!-- あそびかた -->
 <div id="help" class="overlay screen">
   <div class="card">
@@ -555,6 +650,8 @@
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）。<b>ロブ チャンス</b>は あいての あたまの うえへ、<b>ドロップ チャンス</b>は コートの 中から</li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
+      <li><b>れんしゅう</b>：<b>マトあて</b>は ロボマルの ボールを うって、あいての コートの マトに あてる（ちいさい マトほど たかい てん。まんなかの きんいろは おまけ・つづけて あてると コンボ）。<b>100かいラリー</b>は ロボマルと いっしょに つづける</li>
+      <li><b>ずかん</b>：キャラの つよさ・きろく・トロフィー。タワーの ボスを たおすと ずかんに でる</li>
       <li><b>キャラ</b>：10にん。<b>カーブ</b>が とくいな キャラは スライス・ドロップが まがる。<b>リーチ</b>が とくいな キャラは とどく はんいが ひろい。<b>キング</b>は 3かい かつと つかえる</li>
     </ul>
     <p class="note">おうちの かたへ：タイトルの みぎしたの 🔒 を 2びょう ながおし すると、ぜんぶの キャラを つかえます（もう いちどで もとに もどります）</p>
@@ -594,6 +691,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261216h"></script>
+<script type="module" src="js/main.js?v=20261217a"></script>
 </body>
 </html>
