@@ -10,7 +10,9 @@
 2. 選んだ絵を添付して、横・うしろも作る（プロンプトC）。ツールが1枚にしか対応していなければ正面だけでOK
 3. **Meshy と Tripo の両方**の「Image to 3D」に入れる
 4. **GLB（テクスチャ付き）**でダウンロードして送る
-   - チャットに添付できなければ、GitHub のリポジトリ画面で `models` フォルダを開き「Add file → Upload files」（ブランチ `ccr-dca48aee-3hzxcl`）
+   - チャットに添付できなければ、GitHub のリポジトリ画面で `models` フォルダを開き「Add file → Upload files」
+     - 保存するときは「Create a new branch for this commit and start a pull request」（新しいブランチ）を選ぶ
+     - main に直接入れると、そのまま公開中のゲームに入ってしまうため（公開元は main）
    - 骨入れ（自動リグ）はしなくてOK。ゲームの骨にはこちらでつなぐ
    - 選んだ絵（PNG）も一緒に送ってくれると助かる
 
