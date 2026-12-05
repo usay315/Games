@@ -15,6 +15,7 @@ import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, status
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects, createSwoosh } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
+import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
@@ -97,6 +98,7 @@ const world = createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
 const avatars = new Map(); // 作ったキャラ（setChar）。'me.yu.R' → キャラ
+const onStage = new Map(); // いま画面に出ているキャラ：'me' → 'yu'（setChar）
 const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
 let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
@@ -162,6 +164,19 @@ function setChar(a, key) {
   a.spinY = 0; a.lookAt = null;
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
+  onStage.set(a.role, key);
+  releaseChars();
+}
+
+// 画面に出ていないキャラ（Tripo のモデル）の絵を GPU からおろす
+// ・キャラ選びで何人も見ると、見たキャラの絵が GPU にたまる（10人ぶんで iPad のメモリをこえる）
+// ・おろしても、また出すときに three.js が のせなおす。GPU にのるのは、いつも自分と あいての2人ぶん
+function releaseChars() {
+  const keep = new Set(onStage.values());
+  for (const [k, c] of Object.entries(CHARACTERS)) {
+    if (!c.mixamo || keep.has(k)) continue;
+    for (const t of modelTextures(c.mixamo.gltf)) t.dispose();
+  }
 }
 
 // ステータス（1〜5）が効くところ。3 がふつう

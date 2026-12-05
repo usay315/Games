@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createAvatar, CHARACTERS, SHOW_POSE } from './avatar.js';
 import { CONFIG } from './config.js';
+import { modelTextures } from './mixamo.js';
 
 // body：全身の絵（VS 画面）のポーズ。'show'＝ラケットを横で立てて見せる（顔にかからない）・'pose'＝決めポーズ・'ready'＝構え・{…}＝そのポーズ
 export function makePortraits(style, { body = 'show', only = null } = {}) {
@@ -55,6 +56,8 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     r.render(scene, cam);
     out[key] = { face, body: r.domElement.toDataURL() };
     scene.remove(a.root);
+    // 撮りおわったキャラの絵は GPU からおろす（10人ぶん のせたままにしない。ゲームの画面では、出すときに のせなおす）
+    if (c.mixamo) for (const t of modelTextures(c.mixamo.gltf)) t.dispose();
   }
   r.dispose();
   r.forceContextLoss?.();

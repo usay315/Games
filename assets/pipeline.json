@@ -103,7 +103,11 @@
     "maxTris": 400000,
     "maxDraws": 180,
     "maxTexGPU": 268435456,
-    "maxDownload": 25000000
+    "maxDownload": 25000000,
+    "onScreen": {
+      "char.": 2
+    },
+    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える"
   },
   "batches": {
     "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",

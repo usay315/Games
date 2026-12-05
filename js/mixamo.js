@@ -29,6 +29,17 @@ const CALIB = [['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand'], ['Le
 const FULL = new Set(['dive', 'cheer', 'sad', 'pose', 'dance', 'split', 'serve', 'smash']);
 const RUN_CYCLE = 1.58; // run の動きの、1秒あたりの周回数（左右1歩ずつで1周。モデルの動きを調べた値）
 
+// モデルの絵（テクスチャ）をぜんぶ集める。画面に出ていないキャラの絵を GPU からおろすのに使う
+// （dispose しても、また描くときに three.js が のせなおす。10人ぶん のせたままだと iPad のメモリをこえる）
+export function modelTextures(gltf) {
+  const out = new Set();
+  gltf?.scene?.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture) out.add(v);
+  });
+  return out;
+}
+
 // model：{ gltf, info }（js/assets.js の loadModel）。root：キャラの根っこ。bones：手づくりの骨
 export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {}) {
   const { gltf, info } = model;

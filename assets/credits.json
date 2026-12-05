@@ -245,6 +245,22 @@
     "note": "v3.1-20260211 task 5e26b19d-fe9c-4dd2-b978-bc720c911c5b（2026-12-05）。元の絵：models/tripo_yu_design.png・assets/_design/haru_ref.png を Tripo で T ポーズにした assets/_design/haru_tpose.png（task 781b8ab0-9d76-489a-a19f-5c3bc7c185e4）"
   },
   {
+    "file": "assets/models/chars/kage.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 68699a6a-df1d-497d-a58f-1e44d2d442a6（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/kage_tpose.png（task 4a3a426a-c9a2-43c9-8dbc-c47693c55e16）"
+  },
+  {
+    "file": "assets/models/chars/rex.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 09d17a6f-d617-483a-9134-78cb9afb1a0a（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/rex_tpose.png（task f206a0c2-2be7-4fa9-867d-3a4be1d3d420）"
+  },
+  {
     "file": "assets/models/chars/rin.glb",
     "author": "",
     "source": "Tripo API で生成",

@@ -13,6 +13,7 @@ import { buildPayload, tposePayload } from '../lib/tripo.mjs';
 import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
+import { totals, groupOf } from '../lib/budget.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
@@ -136,6 +137,23 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   await io.write(fixed, sd);
   assert.equal((await validateFile(fixed, c, {})).checks.find((x) => x.name === 'facing').level, 'pass', '骨ごと回るので、回したあとは正面 +Z');
   assert.equal(MIXAMO_CORE.length, 20);
+});
+
+test('budget：同時に画面に出る数（onScreen）の組は、重い順にその数だけ数える。ダウンロードはぜんぶ', () => {
+  const rows = [
+    { id: 'tree.round', tris: 1000, draws: 1, texGPU: 10, bytes: 100 },
+    { id: 'char.yu', tris: 14000, draws: 1, texGPU: 64, bytes: 1000 },
+    { id: 'char.gaku', tris: 13000, draws: 2, texGPU: 16, bytes: 800 },
+    { id: 'char.rex', tris: 15000, draws: 1, texGPU: 16, bytes: 900 },
+    { id: 'char.kage', missing: true },
+    { id: 'bgm.menu', bytes: 50 },
+  ];
+  const all = totals(rows);
+  assert.deepEqual(all, { tris: 43000, draws: 5, texGPU: 106, download: 2850 });
+  const two = totals(rows, { 'char.': 2 });
+  assert.deepEqual(two, { tris: 1000 + 15000 + 14000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 2850 });
+  assert.equal(groupOf('char.rex', { 'char.': 2, _note: 'x' }), 'char.');
+  assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
 });
 
 test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャラ用も）', () => {
