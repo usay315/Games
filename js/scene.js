@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, netHeight } from './ball.js';
+import { modelParts, instanced, place } from './assets.js';
 
 const C = CONFIG.court;
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
@@ -43,7 +44,8 @@ export function concreteMaterial(color) {
   return new THREE.MeshStandardMaterial({ color, map: concrete.map, normalMap: concrete.nor, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.9 });
 }
 
-export function createWorld(scene) {
+// models：{ 素材id: { gltf, info } | null }（js/assets.js の loadModels）。木のモデルがなければ今の形で描く
+export function createWorld(scene, models = {}) {
   const DW = C.doublesWidth / 2, SL = C.serviceLine;
   const AW = C.doublesWidth + 8, AL = C.length + 2 * (C.backRoom + 2); // コートのまわりの面（エプロン）
 
@@ -207,6 +209,7 @@ export function createWorld(scene) {
   wall(AL, AW / 2, 0, -Math.PI / 2);
 
   // ---------- 木（観客席の外） ----------
+  if (models['tree.round'] || models['tree.tall']) { tripoTrees(scene, models); return; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
   const leaf = [0x3f8f45, 0x4b9e4c, 0x367f3c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
   for (let i = 0; i < 22; i++) {
@@ -220,6 +223,36 @@ export function createWorld(scene) {
     l.position.set(x, 2.4 + s * 0.5, z); l.scale.y = 1.15;
     l.castShadow = true;
     scene.add(t, l);
+  }
+}
+
+// Tripo の木：種類ごとに InstancedMesh（材質ごとに描画1回）。向きと大きさを少しずつばらつかせる
+// 遠くにあるので影は落とさない（影の計算を減らす）
+function tripoTrees(scene, models) {
+  const DW = C.doublesWidth / 2;
+  const zBack = -(HALF_L + C.backRoom + 2.6); // 奥の観客席（js/stadium.js と同じ）
+  const spots = { 'tree.round': [], 'tree.tall': [], 'tree.shrub': [] };
+  const kind = (i) => (models['tree.tall'] && (i % 3 === 1 || !models['tree.round']) ? 'tree.tall' : 'tree.round');
+  // 横：観客席の外に2〜3列
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 ? 1 : -1;
+    spots[kind(i)].push([side * (DW + 10.5 + (i % 3) * 2.6 + Math.random()), -26 + i * 2.6]);
+  }
+  // 奥：スコアボードのうしろに1列
+  for (let i = 0; i < 12; i++) {
+    const x = -24 + i * (48 / 11) + (Math.random() - 0.5) * 1.5;
+    spots[kind(i + 1)].push([x, zBack - 8 - (i % 2) * 2.4 - Math.random()]);
+  }
+  // 低い木：観客席と木のあいだ
+  for (let i = 0; i < 24; i++) {
+    const side = i % 2 ? 1 : -1;
+    spots['tree.shrub'].push([side * (DW + 8.7 + Math.random() * 0.9), -21 + (i >> 1) * 3.6 + Math.random()]);
+  }
+  for (const [id, list] of Object.entries(spots)) {
+    const m = models[id];
+    if (!m || !list.length) continue;
+    const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
+    scene.add(...instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false }));
   }
 }
 

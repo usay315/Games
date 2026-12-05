@@ -2,15 +2,22 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { concreteMaterial } from './scene.js';
+import { modelParts, instanced, single, place } from './assets.js';
 
 const C = CONFIG.court;
 const SHIRTS = [0xff7a3d, 0x7b5cff, 0x17a2a2, 0xe23b3b, 0xffd23f, 0x4dabff, 0xff4d9a, 0x3dbb6a, 0xffffff, 0x2f3e5c];
 const SKINS = [0xffd9b8, 0xf6cfae, 0xe4ae86, 0xc98e66, 0xffe0c7];
+// Tripo の観客の色のばらつき（絵の色にかける。うすい色だけ）
+const TINTS = [0xffffff, 0xfff1e2, 0xe6efff, 0xffe6ef, 0xeaffe6, 0xfff7d6, 0xf0e8ff];
+const CROWD = ['crowd.kid', 'crowd.woman', 'crowd.man', 'crowd.grandpa', 'crowd.flag'];
+const MD = CONFIG.models;
 
-export function createStadium(scene) {
+// models：{ 素材id: { gltf, info } | null }（js/assets.js の loadModels）。ないものは今の形で描く
+export function createStadium(scene, models = {}) {
   const DW = C.doublesWidth / 2, HL = C.length / 2;
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
-  const seats = [];
+  const parts = (id, opts) => (models[id] ? modelParts(models[id].gltf, { height: models[id].info.height, ...opts }) : null);
+  const seats = [], seatYaw = []; // 席の場所と、コートの方を向く向き
   const block = (x, z, w, d, h, color) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concreteMaterial(color)); // コンクリートの質感
     m.position.set(x, h / 2, z);
@@ -22,7 +29,7 @@ export function createStadium(scene) {
     for (let i = 0; i < 3; i++) {
       const x = s * (DW + 5.2 + i * 1.1), h = 0.45 + i * 0.6;
       block(x, 0, 1.1, 2 * (HL + 2), h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
-      for (let z = -HL; z <= HL; z += 1.4) if (Math.random() < 0.85) seats.push(new THREE.Vector3(x, h, z + (i % 2) * 0.7));
+      for (let z = -HL; z <= HL; z += 1.4) if (Math.random() < 0.85) { seats.push(new THREE.Vector3(x, h, z + (i % 2) * 0.7)); seatYaw.push(-s * Math.PI / 2); }
     }
   }
   // 奥の観客席（CPUのうしろ）とスコアボード
@@ -30,52 +37,110 @@ export function createStadium(scene) {
   for (let i = 0; i < 3; i++) {
     const z = zf - i * 1.1, h = 0.45 + i * 0.6;
     block(0, z, 2 * (DW + 4), 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
-    for (let x = -(DW + 3); x <= DW + 3; x += 1.3) if (Math.random() < 0.85) seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z));
+    for (let x = -(DW + 3); x <= DW + 3; x += 1.3) if (Math.random() < 0.85) { seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z)); seatYaw.push(0); }
   }
+  // スコアボード：Tripo のモデルがあれば、その黒い画面に文字の板（CanvasTexture）を重ねる
+  const sbParts = parts('prop.scoreboard');
+  const SS = MD.scoreScreen;
   const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 160;
+  cv.width = 512; cv.height = sbParts ? Math.round(512 * SS.h / SS.w) : 160;
   const g = cv.getContext('2d');
   const boardTex = new THREE.CanvasTexture(cv);
   boardTex.colorSpace = THREE.SRGBColorSpace;
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 2.35), new THREE.MeshBasicMaterial({ map: boardTex }));
-  board.position.set(0, 4.3, zf - 3.4);
+  boardTex.anisotropy = 4;
+  const board = new THREE.Mesh(sbParts ? new THREE.PlaneGeometry(SS.w, SS.h) : new THREE.PlaneGeometry(7.5, 2.35), new THREE.MeshBasicMaterial({ map: boardTex }));
+  if (sbParts) {
+    const sb = single(sbParts, { castShadow: false });
+    sb.position.set(0, 0, zf - 3.45);
+    scene.add(sb);
+    board.position.set(0, SS.y, zf - 3.45 + SS.z);
+  } else {
+    board.position.set(0, 4.3, zf - 3.4);
+    block(0, zf - 3.45, 7.9, 0.1, 5.6, 0x1d2a3a);
+  }
   scene.add(board);
-  block(0, zf - 3.45, 7.9, 0.1, 5.6, 0x1d2a3a);
 
   // 観客（たくさんいるので、まとめて1回で描く）
   const N = seats.length;
-  const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.3, 4, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 12, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
-  const col = new THREE.Color(), m4 = new THREE.Matrix4(), phase = [];
-  seats.forEach((p, i) => {
-    bodies.setColorAt(i, col.setHex(SHIRTS[i % SHIRTS.length]));
-    heads.setColorAt(i, col.setHex(SKINS[(i * 7) % SKINS.length]));
-    phase.push(Math.random() * Math.PI * 2);
-  });
-  scene.add(bodies, heads);
+  const col = new THREE.Color(), m4 = new THREE.Matrix4(), phase = seats.map(() => Math.random() * Math.PI * 2);
+  const kinds = CROWD.filter((id) => models[id]);
+  let crowd = null, bodies = null, heads = null;
+  if (kinds.length) {
+    // Tripo の観客（いすにすわった人）：種類ごとに InstancedMesh。どの席にどの種類かは、マニフェストの count の割合で
+    const wsum = kinds.reduce((t, id) => t + (models[id].info.count || 1), 0);
+    const pick = () => { let r = Math.random() * wsum; for (const id of kinds) if ((r -= models[id].info.count || 1) < 0) return id; return kinds[0]; };
+    const who = seats.map(pick);
+    const yaw = seats.map((_, i) => seatYaw[i] + (Math.random() - 0.5) * 0.5); // 少しずつ向きをばらつかせる
+    const q = yaw.map((y) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), y));
+    const sc = seats.map(() => 0.94 + Math.random() * 0.1);
+    crowd = kinds.map((id) => {
+      const idx = seats.map((_, i) => i).filter((i) => who[i] === id);
+      const ims = instanced(parts(id), idx.map((i) => place(seats[i].x, seats[i].y, seats[i].z, yaw[i], sc[i])),
+        { receiveShadow: false, colors: idx.map((i) => new THREE.Color(TINTS[i % TINTS.length])) });
+      scene.add(...ims);
+      return { ims, idx };
+    });
+    const pos = new THREE.Vector3(), scl = new THREE.Vector3();
+    crowd.pose = (i, j) => m4.compose(pos.set(seats[i].x, seats[i].y + j, seats[i].z), q[i], scl.setScalar(sc[i]));
+  } else {
+    bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.3, 4, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
+    heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 12, 8), new THREE.MeshToonMaterial({ color: 0xffffff }), N);
+    seats.forEach((p, i) => {
+      bodies.setColorAt(i, col.setHex(SHIRTS[i % SHIRTS.length]));
+      heads.setColorAt(i, col.setHex(SKINS[(i * 7) % SKINS.length]));
+    });
+    scene.add(bodies, heads);
+  }
 
   // 審判台と審判
   const chair = new THREE.Group();
   chair.position.set(DW + 1.5, 0, 0);
   scene.add(chair);
-  const white = mat(0xf4f4f4);
-  for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.65, 0.06), white);
-    leg.position.set(x, 0.82, z);
-    chair.add(leg);
-  }
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.75), white);
-  seat.position.y = 1.68;
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.75), white);
-  back.position.set(0.34, 1.98, 0);
   const ump = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.35, 4, 10), new THREE.MeshToonMaterial({ color: 0x23395b }));
-  ump.position.set(0.05, 2.05, 0);
   const uHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshToonMaterial({ color: 0xf6cfae }));
-  uHead.position.set(0.05, 2.5, 0);
   const uCap = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xffffff }));
-  uCap.position.set(0.05, 2.53, 0);
-  chair.add(seat, back, ump, uHead, uCap);
-  for (const m of chair.children) m.castShadow = true;
+  const ucParts = parts('prop.umpire_chair');
+  if (ucParts) {
+    // Tripo の審判台（正面 +Z）をコートの方（-X）に向け、席に審判をすわらせる（数字は config.js の models）
+    chair.rotation.y = -Math.PI / 2;
+    chair.add(single(ucParts));
+    const { y, z } = MD.umpireSeat;
+    ump.scale.setScalar(0.9); uHead.scale.setScalar(0.9); uCap.scale.setScalar(0.9);
+    ump.position.set(0, y + 0.33, z);
+    uHead.position.set(0, y + 0.74, z);
+    uCap.position.set(0, y + 0.77, z);
+    chair.add(ump, uHead, uCap); // 審判の影は、台のかさの影にかくれるので落とさない
+  } else {
+    const white = mat(0xf4f4f4);
+    for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.65, 0.06), white);
+      leg.position.set(x, 0.82, z);
+      chair.add(leg);
+    }
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.75), white);
+    seat.position.y = 1.68;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.75), white);
+    back.position.set(0.34, 1.98, 0);
+    ump.position.set(0.05, 2.05, 0);
+    uHead.position.set(0.05, 2.5, 0);
+    uCap.position.set(0.05, 2.53, 0);
+    chair.add(seat, back, ump, uHead, uCap);
+    for (const m of chair.children) m.castShadow = true;
+  }
+
+  // 小物（Tripo のモデルがあるときだけ）：ベンチ・ボールかご・照明塔
+  const props = (id, list, opts) => {
+    const p = parts(id);
+    if (p) scene.add(...instanced(p, list.map(([x, z, yaw]) => place(x, 0, z, yaw)), opts));
+  };
+  props('prop.bench', [[DW + 2.8, 3.4, -Math.PI / 2], [DW + 2.8, -3.4, -Math.PI / 2]], { castShadow: true });
+  props('prop.ball_basket', [[DW + 2.9, -1.6, -Math.PI / 2 + 0.3], [-(DW + 1.6), -2.4, Math.PI / 2 - 0.4]], { castShadow: true });
+  const towers = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * (DW + 9.5), z = sz * (HL + 4.5);
+    towers.push([x, z, Math.atan2(-x, -z)]); // 正面（+Z）をコートのまん中に向ける
+  }
+  props('prop.light_tower', towers, { receiveShadow: false });
 
   // ボールボーイ（ネットのそばでしゃがんで待つ）
   for (const [x, z] of [[DW + 0.7, 1.2], [-(DW + 0.7), -1.2]]) {
@@ -88,7 +153,7 @@ export function createStadium(scene) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0x3dbb6a }));
     cap.position.y = 0.8;
     kid.add(b, h, cap);
-    for (const m of kid.children) m.castShadow = true;
+    b.castShadow = h.castShadow = true; // ぼうしの影は頭の影と重なるので落とさない
     scene.add(kid);
   }
 
@@ -98,9 +163,18 @@ export function createStadium(scene) {
     cheer(level = 1) { cheer = Math.max(cheer, level); },
     update(dt, t) {
       cheer = Math.max(0, cheer - dt * 0.5);
+      const hop = (i, amp) => (cheer > 0 ? Math.max(0, Math.sin(t * 9 + phase[i])) * amp * Math.min(1, cheer) : Math.sin(t * 1.5 + phase[i]) * 0.012);
+      if (crowd) {
+        // いすごと少しはねる（静かなときはゆらゆら）
+        for (const { ims, idx } of crowd) {
+          idx.forEach((i, k) => { crowd.pose(i, Math.max(0, hop(i, MD.crowdHop))); for (const im of ims) im.setMatrixAt(k, m4); });
+          for (const im of ims) im.instanceMatrix.needsUpdate = true;
+        }
+        return;
+      }
       for (let i = 0; i < N; i++) {
         const p = seats[i];
-        const j = cheer > 0 ? Math.max(0, Math.sin(t * 9 + phase[i])) * 0.25 * Math.min(1, cheer) : Math.sin(t * 1.5 + phase[i]) * 0.012;
+        const j = hop(i, 0.25);
         m4.makeTranslation(p.x, p.y + 0.36 + j, p.z); bodies.setMatrixAt(i, m4);
         m4.makeTranslation(p.x, p.y + 0.76 + j, p.z); heads.setMatrixAt(i, m4);
       }
@@ -109,10 +183,11 @@ export function createStadium(scene) {
     },
     // スコアボード：[ [名前, ゲーム, ポイント], [名前, ゲーム, ポイント] ]
     setScore(rows) {
-      g.fillStyle = '#16202c'; g.fillRect(0, 0, 512, 160);
-      g.font = '900 54px sans-serif'; g.textBaseline = 'middle';
+      const H = cv.height;
+      g.fillStyle = '#16202c'; g.fillRect(0, 0, 512, H);
+      g.font = `900 ${Math.min(64, Math.round(H * 0.34))}px sans-serif`; g.textBaseline = 'middle';
       rows.forEach(([name, games, pts], i) => {
-        const y = 42 + i * 76;
+        const y = H * (0.27 + i * 0.47);
         g.fillStyle = i === 0 ? '#ffb77a' : '#c7b8ff'; g.textAlign = 'left'; g.fillText(name, 24, y);
         g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText(String(games), 330, y);
         g.fillStyle = '#ffd23f'; g.fillText(String(pts), 440, y);
