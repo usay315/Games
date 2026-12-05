@@ -161,7 +161,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -942,16 +942,18 @@ function computeChance() {
 const simC = createBallState();
 // これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
 const simP = createBallState(), evP = [];
+// 2回目のバウンドまで。高いロブは2回目まで4秒以上かかるので、8秒まで見る。奥・手前は観客席の前の壁まで
+const PATH_END_Z = HALF_L + CONFIG.court.backRoom + 2.6; // 観客席の前（js/stadium.js と同じ）
 function predictPath() {
   copyBall(simP, ball); simP.netHit = ball.netHit;
   const out = [ball.p.x, ball.p.y, ball.p.z];
   let bounces = 0;
-  for (let i = 1; i < 60 * 4; i++) {
+  for (let i = 1; i < 60 * 8; i++) {
     evP.length = 0;
     stepBall(simP, 1 / 60, evP);
     for (const e of evP) if (e.type === 'bounce') bounces++;
     if (i % 2 === 0 || evP.length) out.push(simP.p.x, simP.p.y, simP.p.z);
-    if (bounces >= 2 || simP.netHit || Math.abs(simP.p.z) > HALF_L + CONFIG.court.backRoom + 1) break;
+    if (bounces >= 2 || simP.netHit || Math.abs(simP.p.z) > PATH_END_Z) break;
   }
   return out;
 }
