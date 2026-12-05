@@ -37,6 +37,7 @@
   - Suno は規約で自動操作を禁じているので、対象にしない
 
 ## 道具を変えるとき
+- 変更は「ブランチ → プルリクエスト → main」。プルリクエストでは道具のテストが GitHub Actions で自動で走る（`.github/workflows/tools-test.yml`）
 - 道具の地図と更新履歴は `tools/README.md`。道具を足したり変えたりしたら、そこに1行書く
 - コマンドを変えたら `tools/pipeline/README.md` と `cli.mjs` のヘルプもそろえる
 

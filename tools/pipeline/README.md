@@ -93,3 +93,5 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 cd tools/pipeline && npm test
 ```
 GLB の正規化・検査（骨・動き・正面の向き）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）・Tripo の流れ（にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない）を確かめる。
+
+GitHub でも自動で走る（`.github/workflows/tools-test.yml`）：プルリクエストと main への反映のたび、`tools/pipeline/` か `assets/pipeline.json` が変わっていれば動く。鍵は使わず、お金のかかるサービスにも送らない。結果はプルリクエストの画面の「Checks」で見られる。

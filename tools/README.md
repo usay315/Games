@@ -68,3 +68,4 @@ tools/model-sheet.html …… モデルを並べて大きさ・向きを確か�
 | 2026-12-05 | 素材パイプライン・lookdev・モデル一覧・自動撮影・ブラウザ自動操作を作った |
 | 2026-12-05 | Tripo を API で動かす準備：使いすぎ防止（1回の上限・残高の差で数える）、`tripo spend`、`build --batch`、にせの API のテスト |
 | 2026-12-05 | 本物の API につないで確認：残高が USD で返ってくるので、上限を単位ごと（`maxSpendPerRun`）に直した。残高 $0 では送らずに止まることを確認 |
+| 2026-12-05 | GitHub Actions で道具のテストを自動で走らせる（`.github/workflows/tools-test.yml`）。これからの更新は「ブランチ → プルリクエスト → main」 |
