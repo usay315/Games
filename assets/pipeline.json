@@ -604,7 +604,8 @@
       "out": "assets/models/chars/gaku.glb",
       "optimize": {
         "yaw": -90,
-        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
+        "tex": 1024,
+        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
       }
     },
     {
@@ -635,7 +636,8 @@
       "out": "assets/models/chars/haru.glb",
       "optimize": {
         "yaw": -90,
-        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
+        "tex": 1024,
+        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
       }
     },
     {
@@ -666,7 +668,8 @@
       "out": "assets/models/chars/rin.glb",
       "optimize": {
         "yaw": -90,
-        "_note": "ユウと同じ向きで出てくるはず（validate の facing で確かめる）"
+        "tex": 1024,
+        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
       }
     },
     {
