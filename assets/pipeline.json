@@ -765,6 +765,192 @@
       }
     },
     {
+      "id": "char.kage",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "カゲ（スピード・にんじゃ）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/kage_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cool ninja kid tennis player, a boy with light skin, short spiky black hair, sharp energetic purple eyes and a confident smile, a dark navy headband with two short tails at the back, a short purple scarf around the neck, dark blue sleeveless sporty tennis shirt with purple trim, black shorts, purple wristbands, black and purple sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/kage.glb",
+      "out": "assets/models/chars/kage.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.rex",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "レックス（パワー・きょうりゅう）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/rex_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cute friendly orange dinosaur kid standing upright like a child, a round head with a short rounded snout, big round eyes and a happy grin, small rounded yellow spikes along the back of the head and back, a short thick tail that does not touch the ground, a red headband and red wristbands, white sporty tennis shirt with red trim, navy shorts, red sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/rex.glb",
+      "out": "assets/models/chars/rex.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.pico",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ピコ（トリッキー・うちゅうじん）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/pico_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a playful little alien kid with smooth lavender skin and no hair, two short antennas with glowing green ball tips, big shiny green eyes and a mischievous smile, a neon green tennis shirt with white trim, white shorts, green sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/pico.glb",
+      "out": "assets/models/chars/pico.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.robo",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ロボマル（ディフェンス・ロボット）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/robo_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a friendly small robot kid with a round helmet-like head, a dark visor-shaped face screen showing two simple glowing cyan eyes and a smile, small round blue ear disks, rounded white armor with sky-blue racing stripes, dark navy shorts-like armor, round joints, blue boots. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/robo.glb",
+      "out": "assets/models/chars/robo.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.mike",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ミケ（テクニック・ねこ）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/mike_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cute calico cat kid standing upright like a child, a white cat face with orange and black calico patches, pointed cat ears, whiskers, big green eyes and a sweet smile, a short fluffy tail, a small lavender pointed wizard hat with a yellow star, a pastel pink tennis shirt and a lavender tennis skirt with tiny star patterns, pink sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/mike.glb",
+      "out": "assets/models/chars/mike.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.king",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "キング（パワー・ゴリラ。3しょうで解放）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/king_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a big friendly gorilla champion with dark gray fur and a lighter tan face, a confident grin, a golden sun visor (no crown), an orange tennis jersey with gold trim and a big gold star on the chest, white shorts, white wristbands, black sneakers with gold accents. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/king.glb",
+      "out": "assets/models/chars/king.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
       "id": "sfx.special_charge",
       "kind": "sfx",
       "count": 1,
