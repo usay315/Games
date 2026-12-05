@@ -36,7 +36,7 @@ document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title
     if (txt) txt.textContent = `じゅんび中… ${Math.round(shown * 100)}%`;
   });
 }
-// キャラ：ふだんは骨と動きの入ったモデル（js/characters.js の modelId。いまは char.yu・char.gaku・char.haru・char.rin）。ないキャラは手づくりの仮の見た目
+// キャラ：ふだんは骨と動きの入ったモデル（js/characters.js の modelId。いまは ユウ・ガク・ハル・リン・カゲ・レックス）。ないキャラは手づくりの仮の見た目
 // ユウだけ：?yu=2 で前の版（パーツ集から組み立てた版）、?yu=1 でその前の版（顔くっきり版）
 // ?classic で、ぜんぶ手づくりのキャラ
 const YU = Q.has('classic') ? 'classic' : Q.get('yu') === '1' ? 'hd' : Q.get('yu') === '2' ? 'v2' : 'rigged';

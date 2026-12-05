@@ -35,7 +35,8 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     const rig = (c.model && c.model.rig) || (c.mixamo && { faceDY: CONFIG.models.faceDY[key] ?? 0.17 });
     const hy = rig ? head.y + (rig.faceDY ?? 0.17) : head.y + 0.15 * style.head; // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
-    cam.position.set(rig ? 0.1 : 0.18, hy + 0.04, rig ? -1.05 : -1.05 * style.head - 0.35);
+    const far = CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
+    cam.position.set(rig ? 0.1 * far : 0.18, hy + 0.04, rig ? -1.05 * far : -1.05 * style.head - 0.35);
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 0 });
     a.root.updateMatrixWorld(true);
     r.setSize(128, 128);

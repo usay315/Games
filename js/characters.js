@@ -52,7 +52,7 @@ export const CHARACTERS = {
   kage: {
     call: 'Kage', name: 'カゲ', type: 'スピード', good: 'すばやく きりかえす', tagline: 'はやさと きりかえし なら まけない！',
     stats: { power: 1, speed: 5, tech: 3, curve: 3, reach: 3 }, special: { kind: 'drive', name: 'しゅりけんショット', color: 0x9b5cff },
-    modelId: 'char.kage', wip: true, unlockWins: 0, pose: 'speed',
+    modelId: 'char.kage', unlockWins: 0, pose: 'speed',
     build: 0.92, height: 0.98, voice: 1.1,
     skin: 0xf3c9a5, hair: 0x1b1b24, hairStyle: 'spiky', eye: 0x5a3aa8, eyeShape: 'tsuri', boldBrow: true,
     headband: 0x23305e, scarf: 0x6a3fd0, extras: ['bandTails', 'scarf'],
@@ -62,7 +62,7 @@ export const CHARACTERS = {
   rex: {
     call: 'Rex', name: 'レックス', type: 'パワー', good: 'ドカンと つよい', tagline: 'ドカンと つよい ボール！',
     stats: { power: 5, speed: 2, tech: 1, curve: 3, reach: 4 }, special: { kind: 'fire', name: 'メテオファイア', color: 0xff5a1f },
-    modelId: 'char.rex', wip: true, unlockWins: 0, pose: 'power',
+    modelId: 'char.rex', unlockWins: 0, pose: 'power',
     build: 1.15, height: 1.0, voice: 0.8,
     skin: 0xff8a3d, hair: 0xffc24a, hairStyle: 'none', eye: 0x3a2a14, eyeShape: 'round', grin: true, ears: false,
     headband: 0xe23b3b, spikes: 0xffc24a, tail: { color: 0xff8a3d, len: 0.42, r: 0.11, up: -0.35 }, extras: ['backSpikes', 'tail'],
