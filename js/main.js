@@ -10,7 +10,7 @@ import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
 import { createReplay } from './replay.js';
 import { createInput } from './input.js';
-import { initSound, sfx } from './sound.js';
+import { initSound, sfx, getVolume, setVolume } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects, createSwoosh } from './effects.js';
@@ -247,7 +247,7 @@ $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist 
 let lastFormat = 'game1';
 function startMatch(format) {
   initSound();
-  sfx.bgm(null); // 試合中は BGM を止める（観客の音・打つ音を聞きやすく）
+  sfx.bgm('match', { vol: CONFIG.sound.matchBgm }); // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）
   lastFormat = format;
   screens.hide();
   G.closeUp = null; G.paused = false;
@@ -416,6 +416,21 @@ $('pickQuality').onclick = (e) => { const b = e.target.closest('[data-q]'); if (
 function buildSettings() {
   buildQuality();
   for (const b of $('pickCoach').querySelectorAll('[data-c]')) b.classList.toggle('on', (b.dataset.c === 'on') === G.coach);
+  const v = getVolume();
+  for (const [id, k] of [['volMusic', 'music'], ['volSfx', 'sfx']]) {
+    $(id).value = Math.round(v[k] * 100);
+    $(id + 'N').textContent = `${Math.round(v[k] * 100)}%`;
+  }
+}
+// おんがく・こうかおん（0〜100%。この端末に覚える）。こうかおん は、動かしたら打つ音で ためし に鳴らす
+for (const [id, k] of [['volMusic', 'music'], ['volSfx', 'sfx']]) {
+  $(id).step = CONFIG.sound.volumeStep;
+  $(id).addEventListener('input', () => {
+    initSound();
+    setVolume(k, Number($(id).value) / 100);
+    $(id + 'N').textContent = `${$(id).value}%`;
+  });
+  if (k === 'sfx') $(id).addEventListener('change', () => sfx.hit(0.6, { kind: 'spin' }));
 }
 $('pickCoach').onclick = (e) => {
   const b = e.target.closest('[data-c]');
@@ -579,6 +594,8 @@ function updateHud() {
     const st = [statusText(m), m.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・');
     $('status').textContent = st;
     $('status').style.display = st ? 'block' : 'none';
+    // 試合の BGM：どちらかのマッチポイントのときは、もりあがる曲へ（決まったら、けっかの画面で切りかえる）
+    if (!m.winner) sfx.bgm(st.includes('マッチポイント') ? 'matchpoint' : 'match', { vol: CONFIG.sound.matchBgm, fade: CONFIG.sound.mpFade });
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
   if (m) { const pl = pointLabels(m); stadium.setScore([[me.info.name, m.games.me, pl.me || '-'], [cpu.info.name, m.games.cpu, pl.cpu || '-']]); }
@@ -868,7 +885,7 @@ function showOver() {
   if (fresh.length) { refreshPicker(); sfx.charge(); }
   screens.go('over');
   $('shotBtns').style.display = 'none';
-  if (won) sfx.bgm('victory'); // 勝ったときのファンファーレ（ファイルがあれば）
+  sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
 }
 
 // だれかが打った直後に呼ぶ
@@ -1141,7 +1158,7 @@ function tryPlayerHit(dt) {
     G.hitter = 'me';
     me.lastHitZ = me.pos.z; me.home = null;
     G.bounces = 0;
-    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, speed: ball.v.length() });
+    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: ball.v.length() });
     sfx.swing(p.power, me.pos);
     if (dive) startDive(me, ball.p);
     else if (smash) { me.char.act('smash'); me.char.hit(ball.p); if (jump) me.char.jump(); }
@@ -1271,7 +1288,7 @@ function tryCpuHit() {
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
   cpu.char.hit(ball.p);
   snapBall(cpu);
-  sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, speed: inSpeed });
+  sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, smash: cSmash, speed: inSpeed });
   G.squash = 0.12;
   if (cSmash) { sfx.voice(cpu.info.voice); slowmo(FX.hitstopScale, FX.hitstop); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ

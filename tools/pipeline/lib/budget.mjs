@@ -6,6 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { inspect } from './glb.mjs';
 import { loadManifest, abs, exists, log, fmtBytes } from './util.mjs';
+import { outFiles } from './audio.mjs';
 
 async function dirBytes(p) {
   const st = await fsp.stat(p);
@@ -44,6 +45,12 @@ export async function budget() {
   const rows = [];
   for (const a of m.assets) {
     const out = abs(a.out);
+    if (a.kind === 'sfx' || a.kind === 'bgm') { // 音：いくつか作る音は、ぜんぶのファイルを足す
+      const fs = outFiles(a).filter(exists);
+      if (!fs.length) rows.push({ id: a.id, missing: true });
+      else rows.push({ id: a.id, bytes: (await Promise.all(fs.map(dirBytes))).reduce((s, v) => s + v, 0) });
+      continue;
+    }
     if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
     const bytes = await dirBytes(out);
     if (a.kind !== 'model') { rows.push({ id: a.id, bytes }); continue; }

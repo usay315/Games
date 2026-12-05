@@ -24,5 +24,36 @@
   ],
   "menu": [
     "bgm/menu.mp3"
+  ],
+  "just": [
+    "sfx/just0.mp3",
+    "sfx/just1.mp3",
+    "sfx/just2.mp3"
+  ],
+  "hit_smash": [
+    "sfx/hit_smash0.mp3",
+    "sfx/hit_smash1.mp3"
+  ],
+  "hit_slice": [
+    "sfx/hit_slice0.mp3",
+    "sfx/hit_slice1.mp3"
+  ],
+  "hit_lob": [
+    "sfx/hit_lob0.mp3",
+    "sfx/hit_lob1.mp3"
+  ],
+  "hit_drop": [
+    "sfx/hit_drop0.mp3",
+    "sfx/hit_drop1.mp3"
+  ],
+  "crowd_bed": [
+    "amb/crowd_bed0.mp3",
+    "amb/crowd_bed1.mp3"
+  ],
+  "match": [
+    "bgm/match.mp3"
+  ],
+  "matchpoint": [
+    "bgm/matchpoint.mp3"
   ]
 }

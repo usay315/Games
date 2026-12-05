@@ -16,13 +16,17 @@
 </head>
 <body>
 <h1>効果音の確認</h1>
-<p>ボタンを押すと鳴ります。気になる音（大きすぎ・変な音・テニスっぽくない）があれば、名前を教えてください。音は Freesound の CC0 の録音です（出典：assets/sfx/CREDITS.md）。</p>
+<p>ボタンを押すと鳴ります。気になる音（大きすぎ・変な音・テニスっぽくない）があれば、名前を教えてください。録音は Freesound の CC0、ElevenLabs で作った音は assets/audio（出典：assets/CREDITS.md）。</p>
 <div id="raw"></div>
+<h2>ElevenLabs で作った音（assets/audio）</h2>
+<div id="eleven"></div>
+<h2>観客のざわめき（2つから選ぶ）</h2>
+<p>いま：<b id="crowdNow"></b>　<a href="?crowd=0">0 にする</a>　<a href="?crowd=1">1 にする</a>（ゲームでは <code>?crowd=1</code> をつけると 1 になる。決まったら js/config.js の <code>CONFIG.sound.crowd</code>）</p>
 <h2>ゲームでの鳴り方（強さ・場所・球種つき）</h2>
 <div class="row game" id="game"></div>
 <script type="module">
 import { initSound, sfx } from '../js/sound.js';
-const NAMES = { hit: '打つ音', hitHard: '強打・スマッシュ', bounce: 'バウンド', bounceSoft: '弱いバウンド', net: 'ネット', squeak: 'シューズ', swing: 'スイング', applause: '拍手', cheer: '大歓声', ooh: 'おぉー', gasp: 'どよめき', ambience: '観客のざわめき（くり返し）' };
+const NAMES = { just: 'ジャスト', hit_smash: '球種：スマッシュ', hit_slice: '球種：スライス', hit_lob: '球種：ロブ', hit_drop: '球種：ドロップ', crowd_bed: '観客のざわめき（新）', match: 'BGM：試合', matchpoint: 'BGM：マッチポイント', menu: 'BGM：メニュー', victory: 'BGM：勝ったとき', special_charge: 'ひっさつチャンス', special_hit: 'ひっさつショット', point_jingle: '得点', ui_tap: 'ボタン', hit: '打つ音', hitHard: '強打・スマッシュ', bounce: 'バウンド', bounceSoft: '弱いバウンド', net: 'ネット', squeak: 'シューズ', swing: 'スイング', applause: '拍手', cheer: '大歓声', ooh: 'おぉー', gasp: 'どよめき', ambience: '観客のざわめき（くり返し）' };
 const m = await (await fetch('../assets/sfx/manifest.json?v=' + Date.now())).json();
 const raw = document.getElementById('raw');
 let cur = null;
@@ -35,12 +39,30 @@ for (const [k, files] of Object.entries(m)) {
     row.appendChild(b);
   }
 }
+// ElevenLabs の音（そのまま鳴らす）
+const em = await (await fetch('../assets/audio/manifest.json?v=' + Date.now())).json();
+const eleven = document.getElementById('eleven');
+for (const [k, files] of Object.entries(em)) {
+  const row = document.createElement('div'); row.className = 'row'; row.style.marginBottom = '6px';
+  const lb = document.createElement('b'); lb.textContent = (NAMES[k] || k) + '：'; row.appendChild(lb);
+  for (const f of [].concat(files)) {
+    const b = document.createElement('button'); b.textContent = f.split('/').pop().replace('.mp3', '');
+    b.onclick = () => { if (cur) cur.pause(); cur = new Audio('../assets/audio/' + f); cur.play(); };
+    row.appendChild(b);
+  }
+  eleven.appendChild(row);
+}
+const q = new URLSearchParams(location.search).get('crowd');
+document.getElementById('crowdNow').textContent = q === null ? '0（CONFIG のまま）' : q;
 const far = { x: 1, y: 1, z: -12 }, near = { x: 0.5, y: 1, z: 12 }, left = { x: -4, y: 1, z: 10 }, right = { x: 4, y: 1, z: 10 };
 const G = [
   ['自分のスピン（ふつう）', () => sfx.hit(0.5, { pos: near, kind: 'spin' })],
   ['自分の強打', () => sfx.hit(0.95, { pos: near, kind: 'flat', hard: true })],
   ['自分のスライス', () => sfx.hit(0.5, { pos: near, kind: 'slice' })],
   ['自分のドロップ', () => sfx.hit(0.3, { pos: near, kind: 'drop' })],
+  ['自分のロブ', () => sfx.hit(0.35, { pos: near, kind: 'lob' })],
+  ['自分のスマッシュ', () => sfx.hit(0.95, { pos: near, kind: 'flat', hard: true, smash: true })],
+  ['ジャスト（打つ音＋きらっ）', () => { sfx.hit(0.6, { pos: near, kind: 'spin' }); sfx.perfect(); }],
   ['CPUのスピン（遠く）', () => sfx.hit(0.6, { pos: far, kind: 'spin' })],
   ['CPUのスマッシュ（遠く）', () => sfx.hit(0.9, { pos: far, kind: 'flat', hard: true })],
   ['バウンド（近く・強い）', () => sfx.bounce(near, 9)],
@@ -56,6 +78,12 @@ const G = [
   ['審判：Fifteen, love', () => sfx.call('Fifteen, love')], ['審判：Deuce', () => sfx.call('Deuce')],
   ['審判：Advantage, Yu', () => sfx.call('Advantage, Yu')], ['審判：Out!', () => sfx.call('Out!')],
   ['審判：Game, Haru', () => sfx.call('Game, Haru')],
+  ['BGM：メニュー', () => sfx.bgm('menu')],
+  ['BGM：試合', () => sfx.bgm('match', { vol: 0.6 })],
+  ['BGM：マッチポイントへ（1.5秒）', () => sfx.bgm('matchpoint', { vol: 0.6, fade: 1.5 })],
+  ['BGM：試合へもどる', () => sfx.bgm('match', { vol: 0.6, fade: 1.5 })],
+  ['BGM：勝ったとき', () => sfx.bgm('victory')],
+  ['BGM：止める', () => sfx.bgm(null)],
 ];
 const g = document.getElementById('game');
 for (const [label, fn] of G) {

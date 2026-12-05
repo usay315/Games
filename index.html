@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216d') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216e') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -195,6 +195,9 @@
   .levels button { border: 1px solid var(--edge); border-radius: 999px; padding: 6px 16px; font: inherit; font-weight: 900; background: rgba(255,255,255,.1); color: var(--fg); cursor: pointer; }
   .levels button.on { background: linear-gradient(#ffb066, #ff6a2b); border-color: rgba(255,255,255,.5); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
   .levels button:disabled { opacity: .4; cursor: default; }
+  .vol { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 4px 0 6px; font-weight: 900; }
+  .vol span { width: 6.5em; text-align: right; } .vol b { width: 3.2em; text-align: left; font-weight: 900; }
+  .vol input { width: min(46vw, 260px); height: 28px; accent-color: #ff6a2b; }
   #pickQuality { flex-wrap: wrap; }
   /* ボタン：ゲームセンター風（太い字・ふちどり・少しななめ・押すと沈む） */
   .big { border: 2px solid rgba(255,255,255,.45); border-radius: 12px; padding: 12px 24px; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: 1px;
@@ -313,6 +316,7 @@
     .chars.small .chr .any { width: 24px; height: 24px; line-height: 24px; font-size: 14px; }
     #free .levels { margin: 1px 0 3px; } #free .formats { gap: 6px; }
     .levels { margin: 2px 0 6px; } .levels button { padding: 3px 12px; font-size: 12px; }
+    .vol { margin: 1px 0 2px; font-size: 12px; } .vol input { height: 22px; }
     .big { padding: 7px 14px; font-size: 13px; }
     #vs img { height: 58vh; } #vs .vsName { font-size: 22px; }
   }
@@ -325,28 +329,28 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261216d",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261216d",
-    "./js/main.js": "./js/main.js?v=20261216d",
-    "./js/config.js": "./js/config.js?v=20261216d",
-    "./js/ball.js": "./js/ball.js?v=20261216d",
-    "./js/scene.js": "./js/scene.js?v=20261216d",
-    "./js/input.js": "./js/input.js?v=20261216d",
-    "./js/sound.js": "./js/sound.js?v=20261216d",
-    "./js/match.js": "./js/match.js?v=20261216d",
-    "./js/signs.js": "./js/signs.js?v=20261216d",
-    "./js/effects.js": "./js/effects.js?v=20261216d",
-    "./js/avatar.js": "./js/avatar.js?v=20261216d",
-    "./js/portraits.js": "./js/portraits.js?v=20261216d",
-    "./js/stadium.js": "./js/stadium.js?v=20261216d",
-    "./js/replay.js": "./js/replay.js?v=20261216d",
-    "./js/assets.js": "./js/assets.js?v=20261216d",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261216d",
-    "./js/post.js": "./js/post.js?v=20261216d",
-    "./js/light.js": "./js/light.js?v=20261216d",
-    "./js/screens.js": "./js/screens.js?v=20261216d",
-    "./js/logo.js": "./js/logo.js?v=20261216d",
-    "./js/characters.js": "./js/characters.js?v=20261216d"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261216e",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261216e",
+    "./js/main.js": "./js/main.js?v=20261216e",
+    "./js/config.js": "./js/config.js?v=20261216e",
+    "./js/ball.js": "./js/ball.js?v=20261216e",
+    "./js/scene.js": "./js/scene.js?v=20261216e",
+    "./js/input.js": "./js/input.js?v=20261216e",
+    "./js/sound.js": "./js/sound.js?v=20261216e",
+    "./js/match.js": "./js/match.js?v=20261216e",
+    "./js/signs.js": "./js/signs.js?v=20261216e",
+    "./js/effects.js": "./js/effects.js?v=20261216e",
+    "./js/avatar.js": "./js/avatar.js?v=20261216e",
+    "./js/portraits.js": "./js/portraits.js?v=20261216e",
+    "./js/stadium.js": "./js/stadium.js?v=20261216e",
+    "./js/replay.js": "./js/replay.js?v=20261216e",
+    "./js/assets.js": "./js/assets.js?v=20261216e",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261216e",
+    "./js/post.js": "./js/post.js?v=20261216e",
+    "./js/light.js": "./js/light.js?v=20261216e",
+    "./js/screens.js": "./js/screens.js?v=20261216e",
+    "./js/logo.js": "./js/logo.js?v=20261216e",
+    "./js/characters.js": "./js/characters.js?v=20261216e"
 } }
 </script>
 </head>
@@ -459,6 +463,9 @@
     <h2 class="setH">コーチ</h2>
     <div id="pickCoach" class="levels"><button data-c="on">ON</button><button data-c="off">OFF</button></div>
     <p class="note">ON：「チャンス！」「いま！」や みじかい コツが でる。OFF：ひっさつチャンス だけ</p>
+    <h2 class="setH">おと</h2>
+    <label class="vol"><span>おんがく</span><input type="range" id="volMusic" min="0" max="100" step="10" value="100"><b id="volMusicN">100%</b></label>
+    <label class="vol"><span>こうかおん</span><input type="range" id="volSfx" min="0" max="100" step="10" value="100"><b id="volSfxN">100%</b></label>
   </div>
 </div>
 
@@ -478,6 +485,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261216d"></script>
+<script type="module" src="js/main.js?v=20261216e"></script>
 </body>
 </html>

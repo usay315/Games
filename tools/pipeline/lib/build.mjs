@@ -230,7 +230,7 @@ export async function status() {
   const m = await loadManifest();
   const rows = [];
   for (const a of m.assets) {
-    const out = exists(abs(a.out));
+    const out = a.kind === 'sfx' || a.kind === 'bgm' ? audio.outFiles(a).every(exists) : exists(abs(a.out));
     const raw = a.raw ? exists(abs(a.raw)) : a.kind === 'sfx' || a.kind === 'bgm' ? exists(abs(`assets/_raw/audio/${a.id}_0.mp3`)) : null;
     const src = a.source?.polyhaven ? 'Poly Haven' : a.source?.release ? 'リリース' : a.source?.tripo ? 'Tripo' : a.source?.elevenlabs ? 'ElevenLabs' : a.kind === 'font' ? 'フォント' : a.kind === 'icon' ? 'ロゴ（コード）' : '?';
     rows.push({ id: a.id, kind: a.kind, src, raw, out });
