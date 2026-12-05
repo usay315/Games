@@ -63,7 +63,9 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   const saved = store.get(KEY);
   let choice = force && PC.quality[force] ? force : saved && (saved === 'auto' || PC.quality[saved]) ? saved : 'auto';
   const autoStart = touch ? PC.touchDefault : PC.pcDefault;
-  let tier = choice === 'auto' ? (ORDER.includes(store.get(AUTO_KEY)) ? store.get(AUTO_KEY) : autoStart) : choice;
+  // 「じどう」：前に下げた画質と、はじめの画質の、軽いほう
+  const lower = (a, b) => ORDER[Math.max(ORDER.indexOf(a), ORDER.indexOf(b))];
+  let tier = choice === 'auto' ? (ORDER.includes(store.get(AUTO_KEY)) ? lower(store.get(AUTO_KEY), autoStart) : autoStart) : choice;
   if (!lib) tier = 'off';
 
   let composer = null, fx = {}, size = { w: 1, h: 1 };
@@ -109,10 +111,10 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   // Bloom を一瞬強める（必殺ショット・得点）。k：何倍まで、dur：もとに戻るまでの秒数
   let pulse = { k: 1, t: 0, dur: 1 };
   // 「じどう」のときの速さの見はり
-  let watch = { t: -PC.warmup, n: 0, sum: 0 };
+  let watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
   const setTier = (t, why) => {
     tier = lib ? t : 'off';
-    watch = { t: -PC.warmup, n: 0, sum: 0 };
+    watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
     build();
     for (const f of listeners) f(api.state(), why);
   };
@@ -147,16 +149,17 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       watch.t += dt;
       if (watch.t < 0) return;
       watch.n++; watch.sum += dt;
+      if (dt > PC.slowFrame) watch.slow++;
       if (watch.t >= PC.fpsWindow) {
-        const fps = watch.n / watch.sum;
+        const fps = watch.n / watch.sum, slow = watch.slow / watch.n;
         const i = ORDER.indexOf(tier);
-        if (fps < PC.minFps && i >= 0 && i < ORDER.length - 1) {
+        if ((fps < PC.minFps || slow > PC.maxSlow) && i >= 0 && i < ORDER.length - 1) {
           store.set(AUTO_KEY, ORDER[i + 1]);
-          console.info(`画質を下げた：${tier} → ${ORDER[i + 1]}（${fps.toFixed(1)} fps）`);
+          console.info(`画質を下げた：${tier} → ${ORDER[i + 1]}（${fps.toFixed(1)} fps・コマ落ち ${Math.round(slow * 100)}%）`);
           setTier(ORDER[i + 1], 'auto');
           return;
         }
-        watch = { t: 0, n: 0, sum: 0 };
+        watch = { t: 0, n: 0, sum: 0, slow: 0 };
       }
     },
   };

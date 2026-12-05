@@ -67,8 +67,8 @@ $('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
-const post = await createPost(renderer, scene, camera, { touch: TOUCH, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
+// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
+const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
 createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）

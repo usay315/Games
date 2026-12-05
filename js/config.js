@@ -180,10 +180,12 @@ export const CONFIG = {
       light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25 },
       off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 2 },
     },
-    touchDefault: 'normal', // タブレット・スマホのはじめの画質（「じどう」のとき）
+    touchDefault: 'light',  // タブレット・スマホのはじめの画質（「じどう」のとき）。iPad で ふつう はギリギリ、軽い で軽快だった（2026-12-05）
     pcDefault: 'high',      // パソコンのはじめの画質
-    minFps: 45,             // 「じどう」のとき：これより遅い状態が続いたら、画質を1段下げる（軽い まで）
-    fpsWindow: 3,           // 何秒の平均で見るか
+    minFps: 50,             // 「じどう」のとき：平均がこれより遅いか、
+    slowFrame: 0.025,       //   この秒数より長くかかったコマ（コマ落ち）が
+    maxSlow: 0.1,           //   この割合より多い状態が続いたら、画質を1段下げる（軽い まで）
+    fpsWindow: 3,           // 何秒ごとに見るか
     warmup: 4,              // 画質を変えてから、測りはじめるまでの秒数（はじめの読みこみ・準備のぶん）
   },
 
