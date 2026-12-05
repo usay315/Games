@@ -1,7 +1,168 @@
 // 演出：ボールの軌跡、紙ふぶき、画面フラッシュ、カメラのゆれ
+// ＋打った感じ（Phase 3）：ボールの帯の軌跡（球種の色・速さで太さ）、打点の輪、バウンドの砂ぼこり
 import * as THREE from 'three';
+import { CONFIG } from './config.js';
+
+const FX = CONFIG.fx;
+const SPECIAL_COLOR = 0xffb020;
+const GLOW = 2.4; // 必殺ショットの帯・輪は明るさを 1 より上に（Bloom で光る）
 
 const COLORS = [0xff7a3d, 0xffd23f, 0x3dff8a, 0x4dd6ff, 0xff4d9a, 0xffffff];
+
+// まるい点の絵（砂ぼこりの粒）
+function dotTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ボールの帯：通った点（時刻つき）を、カメラの方を向いた帯にする（描画1回）
+function createRibbon(scene) {
+  const N = 32;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 4);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+  mesh.visible = false;
+  scene.add(mesh);
+  const pts = []; // { p, w（太さ）, c（色）, t（時刻） }
+  let clock = 0;
+  const tan = new THREE.Vector3(), side = new THREE.Vector3(), toCam = new THREE.Vector3(), c = new THREE.Color();
+  return {
+    reset() { pts.length = 0; },
+    update(dt, ballPos, ballVel, show, color, special, camera) {
+      clock += dt;
+      const spd = ballVel.length();
+      if (show && spd > 3) {
+        const [s0, s1] = FX.ribbonSpeed, [w0, w1] = FX.ribbonWidth;
+        const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
+        const last = pts[0];
+        if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
+          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? 1.8 : 1), c: special ? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
+          if (pts.length > N) pts.pop();
+        }
+      }
+      while (pts.length && clock - pts[pts.length - 1].t > FX.ribbonTime) pts.pop();
+      mesh.visible = show && pts.length >= 2;
+      if (!mesh.visible) return;
+      const n = pts.length;
+      for (let i = 0; i < N; i++) {
+        const q = pts[Math.min(i, n - 1)];
+        const a = pts[Math.max(0, Math.min(i, n - 1) - 1)], b = pts[Math.min(n - 1, Math.min(i, n - 1) + 1)];
+        tan.subVectors(a.p, b.p);
+        if (tan.lengthSq() < 1e-8) tan.set(0, 0, 1);
+        toCam.subVectors(camera.position, q.p);
+        side.crossVectors(tan, toCam).normalize();
+        const age = Math.min(1, (clock - q.t) / FX.ribbonTime), fade = i < n ? 1 - age : 0;
+        const w = q.w * 0.5 * fade;
+        pos[i * 6] = q.p.x + side.x * w; pos[i * 6 + 1] = q.p.y + side.y * w; pos[i * 6 + 2] = q.p.z + side.z * w;
+        pos[i * 6 + 3] = q.p.x - side.x * w; pos[i * 6 + 4] = q.p.y - side.y * w; pos[i * 6 + 5] = q.p.z - side.z * w;
+        c.setHex(q.c).multiplyScalar(q.g);
+        const al = 0.8 * fade * fade;
+        col.set([c.r, c.g, c.b, al, c.r, c.g, c.b, al], i * 8);
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    },
+  };
+}
+
+// 打点の輪：打った場所で、球種の色の輪がぱっと広がって消える
+function createHitRings(scene) {
+  const rings = Array.from({ length: 4 }, () => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.visible = false;
+    m.renderOrder = 3;
+    scene.add(m);
+    return { m, t: 1, size: 1 };
+  });
+  let i = 0;
+  return {
+    spawn(pos, color, power, special) {
+      const r = rings[i++ % rings.length];
+      r.m.position.copy(pos);
+      r.m.material.color.setHex(special ? SPECIAL_COLOR : color).multiplyScalar(special ? GLOW : 1.15);
+      r.t = 0; r.size = FX.hitRing * (0.6 + 0.4 * power) * (special ? 1.6 : 1);
+      r.m.visible = true;
+    },
+    update(dt, camera) {
+      for (const r of rings) {
+        if (!r.m.visible) continue;
+        r.t += dt / 0.28;
+        if (r.t >= 1) { r.m.visible = false; continue; }
+        const e = 1 - (1 - r.t) * (1 - r.t);
+        r.m.scale.setScalar(0.12 + r.size * e);
+        r.m.quaternion.copy(camera.quaternion);
+        r.m.material.opacity = 0.9 * (1 - r.t);
+      }
+    },
+  };
+}
+
+// バウンドの砂ぼこり：少ない数の粒（Points：描画1回）
+function createDust(scene) {
+  const M = 48;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(M * 3), col = new Float32Array(M * 4);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.22, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false }));
+  pts.frustumCulled = false;
+  pts.visible = false;
+  scene.add(pts);
+  const P = Array.from({ length: M }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1 }));
+  const base = new THREE.Color(FX.dustColor);
+  let k = 0, alive = 0;
+  return {
+    // pos：バウンドした場所、vy：ぶつかった速さ（上下）、vel：ボールの速さ（向き）
+    spawn(x, z, vy = 6, vel = null) {
+      const n = Math.max(3, Math.round(FX.dust * Math.min(1, vy / 9)));
+      for (let j = 0; j < n; j++) {
+        const q = P[k++ % M];
+        const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 1.1;
+        q.p.set(x, 0.04, z);
+        q.v.set(Math.cos(a) * s, 0.35 + Math.random() * 0.9, Math.sin(a) * s);
+        if (vel) { q.v.x += vel.x * 0.06; q.v.z += vel.z * 0.06; }
+        q.max = q.life = 0.45 + Math.random() * 0.3;
+      }
+      alive = M;
+    },
+    update(dt) {
+      if (!alive) { pts.visible = false; return; }
+      let live = 0;
+      for (let j = 0; j < M; j++) {
+        const q = P[j];
+        if (q.life > 0) {
+          q.life -= dt;
+          q.v.y -= 2.2 * dt;
+          q.v.multiplyScalar(1 - 2.5 * dt);
+          q.p.addScaledVector(q.v, dt);
+          if (q.p.y < 0.02) q.p.y = 0.02;
+          live++;
+        }
+        const al = q.life > 0 ? 0.55 * Math.min(1, q.life / q.max * 1.6) : 0;
+        pos[j * 3] = q.p.x; pos[j * 3 + 1] = q.p.y; pos[j * 3 + 2] = q.p.z;
+        col[j * 4] = base.r; col[j * 4 + 1] = base.g; col[j * 4 + 2] = base.b; col[j * 4 + 3] = al;
+      }
+      alive = live;
+      pts.visible = live > 0;
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    },
+  };
+}
 
 export function createEffects(scene) {
   const N = 18;
@@ -12,18 +173,36 @@ export function createEffects(scene) {
     return m;
   });
   const hist = [];
-  const conf = Array.from({ length: 80 }, () => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.11),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true }));
-    m.visible = false;
-    scene.add(m);
-    return { m, v: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 };
-  });
+  // 紙ふぶき：80枚を1つの InstancedMesh で（描画1回）。消えるときは小さくなる
+  const CN = 80;
+  const confMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.18, 0.11), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), CN);
+  confMesh.frustumCulled = false;
+  confMesh.visible = false;
+  confMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < CN; i++) confMesh.setColorAt(i, new THREE.Color(0xffffff));
+  scene.add(confMesh);
+  const conf = Array.from({ length: CN }, (_, i) => ({ i, o: new THREE.Object3D(), v: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0, on: false }));
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < CN; i++) confMesh.setMatrixAt(i, hidden);
+  const tmpC = new THREE.Color();
   let ci = 0, shake = 0, special = false;
   const flashEl = document.getElementById('flash');
+  const ribbon = createRibbon(scene), rings = createHitRings(scene), dust = createDust(scene);
 
   return {
     setSpecial(on) { special = on; },
+    // 打った瞬間：打点の輪を出し、帯を新しく始める。power：0〜1
+    hit(pos, color, power = 0.5) { rings.spawn(pos, color, power, special); ribbon.reset(); },
+    // 必殺ショットになった（打ち直しで決まったときも）：輪を金色で出しなおす
+    specialHit(pos) { rings.spawn(pos, SPECIAL_COLOR, 1, true); },
+    // バウンド：砂ぼこり
+    bounce(x, z, vy, vel) { dust.spawn(x, z, vy, vel); },
+    // 毎フレーム（打った感じ）：帯・輪・砂ぼこり
+    feel(dt, ballPos, ballVel, showRibbon, color, camera) {
+      ribbon.update(dt, ballPos, ballVel, showRibbon, color, special, camera);
+      rings.update(dt, camera);
+      dust.update(dt);
+    },
     shake(a) { shake = Math.max(shake, a); },
     flash(color = '#fff') {
       flashEl.style.background = color;
@@ -34,14 +213,16 @@ export function createEffects(scene) {
     burst(pos, n = 50, speed = 1) {
       for (let i = 0; i < n; i++) {
         const c = conf[ci++ % conf.length];
-        c.m.position.copy(pos).setY(Math.max(pos.y, 0.3));
+        c.o.position.copy(pos).setY(Math.max(pos.y, 0.3));
+        c.o.rotation.set(0, 0, 0);
         c.v.set((Math.random() - 0.5) * 7 * speed, (3 + Math.random() * 6) * speed, (Math.random() - 0.5) * 7 * speed);
         c.spin.set(Math.random() * 12, Math.random() * 12, Math.random() * 12);
-        c.m.material.color.setHex(COLORS[i % COLORS.length]);
-        c.m.material.opacity = 1;
-        c.m.visible = true;
+        confMesh.setColorAt(c.i, tmpC.setHex(COLORS[i % COLORS.length]));
+        c.on = true;
         c.life = 1.4;
       }
+      confMesh.instanceColor.needsUpdate = true;
+      confMesh.visible = true;
     },
     // 毎フレーム。カメラのゆれ量（x, y）を返す
     update(dt, ballPos, showTrail, color = 0xffffff) {
@@ -57,17 +238,22 @@ export function createEffects(scene) {
         m.material.color.setHex(special ? 0xffb020 : color);
         m.material.opacity = (special ? 0.85 : 0.45) * k;
       });
+      let live = 0;
       for (const c of conf) {
-        if (!c.m.visible) continue;
+        if (!c.on) continue;
         c.life -= dt;
         c.v.y -= 9.8 * dt;
         c.v.multiplyScalar(1 - 1.5 * dt);
-        c.m.position.addScaledVector(c.v, dt);
-        c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt;
-        if (c.m.position.y < 0.02) { c.m.position.y = 0.02; c.v.set(0, 0, 0); }
-        c.m.material.opacity = Math.min(1, c.life * 1.5);
-        if (c.life <= 0) c.m.visible = false;
+        c.o.position.addScaledVector(c.v, dt);
+        c.o.rotation.x += c.spin.x * dt; c.o.rotation.y += c.spin.y * dt; c.o.rotation.z += c.spin.z * dt;
+        if (c.o.position.y < 0.02) { c.o.position.y = 0.02; c.v.set(0, 0, 0); }
+        c.o.scale.setScalar(Math.min(1, c.life * 1.5));
+        if (c.life <= 0) { c.on = false; confMesh.setMatrixAt(c.i, hidden); continue; }
+        c.o.updateMatrix();
+        confMesh.setMatrixAt(c.i, c.o.matrix);
+        live++;
       }
+      if (confMesh.visible) { confMesh.instanceMatrix.needsUpdate = true; if (!live) confMesh.visible = false; }
       shake = Math.max(0, shake - dt * 0.8);
       return { x: (Math.random() - 0.5) * shake, y: (Math.random() - 0.5) * shake };
     },

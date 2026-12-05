@@ -164,4 +164,40 @@ export const CONFIG = {
     scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ
     crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）
   },
+
+  // 画面の仕上げ（ポストプロセス：js/post.js）。assets/lookdev/default.json があれば、その post・renderer の値が上書きする
+  post: {
+    toneMapping: 'None',  // トーンマップ（None・Linear・Reinhard・ACESFilmic・AgX）。光の調整（Phase 1）までは今の見た目のまま
+    exposure: 1.0,
+    aoRadius: 1.5, aoIntensity: 2.0, aoFalloff: 1.0, aoQuality: 'Medium', // AO：足元・柱・つなぎ目のうすい陰
+    bloomIntensity: 0.4, bloomThreshold: 0.92, bloomSmoothing: 0.15,       // Bloom：明るいところだけ光がにじむ
+    vignetteOffset: 0.35, vignetteDarkness: 0.35,                           // 四隅を少し暗く
+    alphaGamma: 1.4,      // 半とうめいの重ね（レーン・軌道など）を、ポストプロセスなしのときと同じくらいの見え方に（1＝そのまま）
+    // 画質（タイトルで選ぶ）。pixelRatio：画面の細かさの上限（iPad は 2）
+    quality: {
+      high:   { label: '高',     ao: true,  aoHalfRes: false, post: true,  pixelRatio: 2 },
+      normal: { label: 'ふつう', ao: true,  aoHalfRes: true,  post: true,  pixelRatio: 1.5 },
+      light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25 },
+      off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 2 },
+    },
+    touchDefault: 'normal', // タブレット・スマホのはじめの画質（「じどう」のとき）
+    pcDefault: 'high',      // パソコンのはじめの画質
+    minFps: 45,             // 「じどう」のとき：これより遅い状態が続いたら、画質を1段下げる（軽い まで）
+    fpsWindow: 3,           // 何秒の平均で見るか
+    warmup: 4,              // 画質を変えてから、測りはじめるまでの秒数（はじめの読みこみ・準備のぶん）
+  },
+
+  // 打った感じの演出（js/effects.js）
+  fx: {
+    hitstop: 0.04,        // ヒットストップ：つよく打ったとき・ジャストのとき、一瞬止まる長さ（秒）
+    hitstopScale: 0.05,   // 止まっているあいだの時間の進み（0＝完全に止まる）
+    ribbonTime: 0.22,     // ボールの帯の長さ（何秒ぶんの通り道）
+    ribbonWidth: [0.04, 0.2], // 帯の太さ（遅い球〜速い球。m）
+    ribbonSpeed: [10, 38],    // 帯の太さを変える、球の速さのはば（m/s）
+    hitRing: 1.3,         // 打点の輪の広がる大きさ（m）
+    dust: 10,             // バウンドの砂ぼこりの粒の数（いちばん強いバウンドのとき）
+    dustColor: 0xd8c7a6,
+    bloomSpecial: 2.2,    // 必殺ショットのとき、Bloom を何倍まで強めるか
+    bloomPoint: 1.4,      // 得点のとき
+  },
 };

@@ -4,7 +4,7 @@
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { abs, rel, log, secret, exists, ensureDir, loadManifest, findAsset, readJSON, writeJSON, num } from './util.mjs';
+import { abs, rel, log, secret, exists, ensureDir, loadManifest, findAsset, readJSON, writeJSON, num, addCredit } from './util.mjs';
 
 const BASE = process.env.ELEVENLABS_BASE_URL || 'https://api.elevenlabs.io';
 
@@ -148,6 +148,12 @@ export async function processAsset(m, a) {
   const keyName = a.id.split('.').slice(1).join('_');
   all[keyName] = outs.map((o) => path.relative(abs('assets/audio'), abs(o.out)).split(path.sep).join('/'));
   if (outs.length) await writeJSON(mf, all);
+  // 出典：ElevenLabs で作った音（どの文で作ったか）
+  const model = a.kind === 'bgm' ? (src.model || m.elevenlabs?.music_model || 'music_v1') : (src.model || m.elevenlabs?.sfx_model || 'eleven_text_to_sound_v2');
+  for (const o of outs) {
+    await addCredit({ file: rel(abs(o.out)), source: 'ElevenLabs で生成', url: 'https://elevenlabs.io/', author: '',
+      license: 'ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）', note: `${model}「${src.text || src.prompt || ''}」` });
+  }
   return outs;
 }
 

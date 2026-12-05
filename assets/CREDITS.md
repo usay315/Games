@@ -2,6 +2,18 @@
 
 | ファイル | 出典 | 作者 | ライセンス | メモ |
 |---|---|---|---|---|
+| assets/audio/sfx/point_jingle0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |
+| assets/audio/sfx/point_jingle1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |
+| assets/audio/sfx/point_jingle2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」 |
+| assets/audio/sfx/special_charge0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」 |
+| assets/audio/sfx/special_charge1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」 |
+| assets/audio/sfx/special_charge2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」 |
+| assets/audio/sfx/special_hit0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」 |
+| assets/audio/sfx/special_hit1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」 |
+| assets/audio/sfx/special_hit2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」 |
+| assets/audio/sfx/ui_tap0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
+| assets/audio/sfx/ui_tap1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
+| assets/audio/sfx/ui_tap2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
 | assets/models/chars/yu.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task ecd3d027-ff1f-44d1-9c82-3a68f66b9adf（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/yu_tpose.png（task 5c6a3660-e639-4ea8-9065-c2bf620097a3） |

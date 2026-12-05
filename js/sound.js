@@ -4,13 +4,21 @@
 // ・録音を読みこむまで・読みこめないときは、その場で作る音で鳴らす
 // ・審判のコールは、ブラウザの読み上げ（英語の声）
 // ・合図の音（ジャスト・チャンスなど）は、その場で作る音のまま
-let ctx = null, sfxBus = null, crowdBus = null, uiBus = null;
+// ・ElevenLabs で作った音（assets/audio。一覧は assets/audio/manifest.json：tools/pipeline が書く）
+//   special_charge（ひっさつチャンス）・special_hit（ひっさつショット）・point_jingle（得点）・ui_tap（ボタン）
+//   BGM（menu・victory）は、ファイルがあれば鳴らす（いまは ElevenLabs の有料プランが要るので、まだない）
+let ctx = null, sfxBus = null, crowdBus = null, uiBus = null, bgmBus = null;
 const B = {};                 // 種類 → 録音（AudioBuffer）の配列
 const last = {};              // 同じ録音が続かないように
+const GAIN = new WeakMap();   // 録音ごとの音量のそろえ（ElevenLabs の音は、通りごとに大きさがちがう）
 let amb = null;               // 観客のざわめき（くり返し）
-const VER = '?v=20261207a';
+let bgm = null;               // 鳴っている BGM { name, s, g }
+let bgmWant = null;           // 鳴らしたい BGM（読みこみが終わったら鳴らす）
+const VER = new URL(import.meta.url).search || '?v=20261207a';
 const LISTEN_Z = 18;          // 聞いている位置（自分のうしろのカメラ）
 const SFX = (f) => new URL(`../assets/sfx/${f}`, import.meta.url).href; // ゲームでも tools のページでも同じ場所
+const AUD = (f) => new URL(`../assets/audio/${f}`, import.meta.url).href;
+const BGM_KEYS = new Set(['menu', 'victory']);
 
 export function initSound() {
   if (!ctx) {
@@ -22,7 +30,9 @@ export function initSound() {
     sfxBus = ctx.createGain(); sfxBus.connect(master);
     crowdBus = ctx.createGain(); crowdBus.gain.value = 0.75; crowdBus.connect(master);
     uiBus = ctx.createGain(); uiBus.gain.value = 0.8; uiBus.connect(master);
+    bgmBus = ctx.createGain(); bgmBus.gain.value = 0.45; bgmBus.connect(master);
     load();
+    loadAudio();
   }
   if (ctx.state === 'suspended') ctx.resume();
   primeSpeech();
@@ -38,6 +48,26 @@ async function load() {
         .catch(() => {}))));
     startAmbience();
   } catch (e) { /* 録音がなくても遊べる */ }
+}
+
+// ElevenLabs の音：assets/audio/manifest.json → B[キー]。効果音は「平均の大きさ」をそろえる
+const decode = (url) => fetch(url + VER).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  .then((ab) => new Promise((ok, ng) => ctx.decodeAudioData(ab, ok, ng)));
+function levelGain(b, target = 0.13) {
+  const d = b.getChannelData(0);
+  let sum = 0, peak = 0;
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); sum += v * v; if (v > peak) peak = v; }
+  const rms = Math.sqrt(sum / d.length) || 1e-4;
+  return Math.max(0.3, Math.min(3, target / rms, 1.6 / (peak || 1))); // 少し超えても、まとめの圧縮（コンプレッサー）がおさえる
+}
+async function loadAudio() {
+  try {
+    const m = await (await fetch(AUD('manifest.json') + VER)).json();
+    await Promise.all(Object.entries(m).flatMap(([k, files]) => [].concat(files).map((f) => decode(AUD(f))
+      .then((b) => { if (!BGM_KEYS.has(k)) GAIN.set(b, levelGain(b)); (B[k] = B[k] || []).push(b); })
+      .catch(() => {}))));
+    if (bgmWant) sfx.bgm(bgmWant);
+  } catch (e) { /* 音がなくても遊べる */ }
 }
 
 function pick(k) {
@@ -63,7 +93,7 @@ function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = 
     const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = f;
     node.connect(q); node = q;
   }
-  const g = ctx.createGain(); g.gain.value = vol;
+  const g = ctx.createGain(); g.gain.value = vol * (GAIN.get(b) || 1);
   node.connect(g); node = g;
   if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; }
   node.connect(bus || sfxBus);
@@ -143,11 +173,13 @@ function primeSpeech() {
 
 export const sfx = {
   // 打つ音。o = { pos（ボールの位置）, kind（球種）, hard（スマッシュ・強打） }
+  //   o.speed：来た球の速さ（m/s）。速い球ほど少し高く・大きく（毎回少しずつランダムに）
   hit(power = 0.5, o = {}) {
     const w = where(o.pos);
     const hard = o.hard || power >= 0.85;
-    const rate = (o.kind === 'slice' ? 0.94 : o.kind === 'drop' ? 0.9 : o.kind === 'lob' ? 0.96 : 1) * (0.97 + power * 0.07) * jitter(0.03);
-    const vol = (0.42 + 0.58 * power) * w.g * (o.kind === 'drop' ? 0.55 : 1);
+    const sp = o.speed === undefined ? 0.5 : Math.max(0, Math.min(1, (o.speed - 8) / 26));
+    const rate = (o.kind === 'slice' ? 0.94 : o.kind === 'drop' ? 0.9 : o.kind === 'lob' ? 0.96 : 1) * (0.97 + power * 0.07) * (0.96 + sp * 0.08) * jitter(0.04);
+    const vol = (0.42 + 0.58 * power) * (0.85 + sp * 0.25) * jitter(0.06) * w.g * (o.kind === 'drop' ? 0.55 : 1);
     const lp = w.lp || (o.kind === 'slice' || o.kind === 'drop' ? 6000 : 0);   // 切る球は、こすれたやわらかい音
     const ok = play(hard ? 'hitHard' : 'hit', { vol, rate, pan: w.pan, lp });
     if (ok && hard) play('hit', { vol: vol * 0.55, rate: rate * 0.9, pan: w.pan, lp: w.lp });   // 芯の音を重ねて厚みを出す
@@ -209,11 +241,32 @@ export const sfx = {
     }, delay * 1000);
   },
   // ---------- 合図の音 ----------
-  win: () => { tone(660, 0.15, 'triangle', 0.22); setTimeout(() => tone(990, 0.25, 'triangle', 0.22), 110); },
+  // 得点：短いジングル（ElevenLabs）。ないときは2つの音
+  win: () => { if (!play('point_jingle', { vol: 0.55, bus: uiBus })) { tone(660, 0.15, 'triangle', 0.22); setTimeout(() => tone(990, 0.25, 'triangle', 0.22), 110); } },
   lose: () => { tone(330, 0.2, 'triangle', 0.18); setTimeout(() => tone(247, 0.3, 'triangle', 0.18), 150); },
   perfect: () => tone(1320, 0.12, 'sine', 0.15),
   chance: () => { tone(988, 0.1, 'triangle', 0.2); setTimeout(() => tone(1319, 0.16, 'triangle', 0.22), 90); },
   tick: () => tone(880, 0.05, 'sine', 0.18),
   pon: () => { tone(1320, 0.14, 'sine', 0.26); tone(660, 0.14, 'triangle', 0.11); },
-  special: () => { tone(300, 0.5, 'sawtooth', 0.12, 1200); tone(1500, 0.4, 'triangle', 0.2, -600); },
+  // ひっさつショット：強い打球＋きらきら（ElevenLabs）。ないときは作る音
+  special: () => { if (!play('special_hit', { vol: 0.9 })) { tone(300, 0.5, 'sawtooth', 0.12, 1200); tone(1500, 0.4, 'triangle', 0.2, -600); } },
+  // ひっさつチャンス：力がたまる音（ElevenLabs）。ないときは chance と同じ
+  charge: () => { if (!play('special_charge', { vol: 0.6, bus: uiBus })) sfx.chance(); },
+  // ボタン：ぽん（ElevenLabs）。ないときは小さな音
+  tap: () => { if (!play('ui_tap', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) tone(1100, 0.04, 'sine', 0.08); },
+  // BGM：name（'menu'・'victory'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない
+  bgm(name, { loop = name !== 'victory', vol = 1 } = {}) {
+    bgmWant = name;
+    if (!ctx) return;
+    if (bgm && bgm.name === name) return;
+    if (bgm) { const old = bgm; old.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(() => { try { old.s.stop(); } catch (e) { /* もう止まっている */ } }, 2000); bgm = null; }
+    const b = name && B[name] && B[name][0];
+    if (!b) return;
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = loop;
+    const g = ctx.createGain(); g.gain.value = 0.0001;
+    s.connect(g); g.connect(bgmBus); s.start();
+    g.gain.setTargetAtTime(vol, ctx.currentTime, 0.5);
+    bgm = { name, s, g };
+    s.onended = () => { if (bgm && bgm.s === s) bgm = null; };
+  },
 };

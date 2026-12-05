@@ -1,0 +1,22 @@
+{
+  "special_charge": [
+    "sfx/special_charge0.mp3",
+    "sfx/special_charge1.mp3",
+    "sfx/special_charge2.mp3"
+  ],
+  "special_hit": [
+    "sfx/special_hit0.mp3",
+    "sfx/special_hit1.mp3",
+    "sfx/special_hit2.mp3"
+  ],
+  "point_jingle": [
+    "sfx/point_jingle0.mp3",
+    "sfx/point_jingle1.mp3",
+    "sfx/point_jingle2.mp3"
+  ],
+  "ui_tap": [
+    "sfx/ui_tap0.mp3",
+    "sfx/ui_tap1.mp3",
+    "sfx/ui_tap2.mp3"
+  ]
+}

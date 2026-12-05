@@ -118,6 +118,8 @@
   .levels { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
   .levels button { border: 0; border-radius: 999px; padding: 6px 16px; font: inherit; font-weight: 900; background: #eef2f8; color: var(--ink); cursor: pointer; }
   .levels button.on { background: #ff7a3d; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .levels button:disabled { opacity: .4; cursor: default; }
+  #pickQuality { flex-wrap: wrap; }
   .big { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 18px; font-weight: 900;
     background: var(--accent); color: #fff; box-shadow: 0 5px 0 #c4531f; }
   .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c4531f; }
@@ -193,23 +195,27 @@
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261210a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261210a",
-    "./js/main.js": "./js/main.js?v=20261210a",
-    "./js/config.js": "./js/config.js?v=20261210a",
-    "./js/ball.js": "./js/ball.js?v=20261210a",
-    "./js/scene.js": "./js/scene.js?v=20261210a",
-    "./js/input.js": "./js/input.js?v=20261210a",
-    "./js/sound.js": "./js/sound.js?v=20261210a",
-    "./js/match.js": "./js/match.js?v=20261210a",
-    "./js/signs.js": "./js/signs.js?v=20261210a",
-    "./js/effects.js": "./js/effects.js?v=20261210a",
-    "./js/avatar.js": "./js/avatar.js?v=20261210a",
-    "./js/portraits.js": "./js/portraits.js?v=20261210a",
-    "./js/stadium.js": "./js/stadium.js?v=20261210a",
-    "./js/replay.js": "./js/replay.js?v=20261210a",
-    "./js/assets.js": "./js/assets.js?v=20261210a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261210a"
+    "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
+    "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
+    "./js/model-loader.js": "./js/model-loader.js?v=20261211a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261211a",
+    "./js/main.js": "./js/main.js?v=20261211a",
+    "./js/config.js": "./js/config.js?v=20261211a",
+    "./js/ball.js": "./js/ball.js?v=20261211a",
+    "./js/scene.js": "./js/scene.js?v=20261211a",
+    "./js/input.js": "./js/input.js?v=20261211a",
+    "./js/sound.js": "./js/sound.js?v=20261211a",
+    "./js/match.js": "./js/match.js?v=20261211a",
+    "./js/signs.js": "./js/signs.js?v=20261211a",
+    "./js/effects.js": "./js/effects.js?v=20261211a",
+    "./js/avatar.js": "./js/avatar.js?v=20261211a",
+    "./js/portraits.js": "./js/portraits.js?v=20261211a",
+    "./js/stadium.js": "./js/stadium.js?v=20261211a",
+    "./js/replay.js": "./js/replay.js?v=20261211a",
+    "./js/assets.js": "./js/assets.js?v=20261211a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261211a",
+    "./js/post.js": "./js/post.js?v=20261211a"
 } }
 </script>
 </head>
@@ -265,6 +271,7 @@
     <div class="pickLabel">じぶんの キャラ</div><div id="pickMe" class="chars"></div>
     <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div>
     <div class="pickLabel">CPUの つよさ</div><div id="pickLevel" class="levels"></div>
+    <div class="pickLabel">がしつ</div><div id="pickQuality" class="levels"></div>
     <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
     <div class="formats">
       <button class="big" data-format="game1">1ゲーム</button>
@@ -281,6 +288,6 @@
     <button class="big" id="againBtn">もういちど</button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261210a"></script>
+<script type="module" src="js/main.js?v=20261211a"></script>
 </body>
 </html>

@@ -72,6 +72,102 @@
     "note": "1k"
   },
   {
+    "file": "assets/audio/sfx/point_jingle0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/point_jingle1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/point_jingle2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short cheerful victory jingle for winning a point, bright synth and bells, kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/special_charge0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/special_charge1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/special_charge2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/special_hit0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/special_hit1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/special_hit2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」"
+  },
+  {
+    "file": "assets/audio/sfx/ui_tap0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」"
+  },
+  {
+    "file": "assets/audio/sfx/ui_tap1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」"
+  },
+  {
+    "file": "assets/audio/sfx/ui_tap2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」"
+  },
+  {
     "file": "assets/hdri/sky_day_1k.hdr",
     "source": "Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)",
     "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",

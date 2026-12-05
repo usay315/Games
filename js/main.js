@@ -15,6 +15,7 @@ import { createEffects } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
+import { createPost, patchTransparent } from './post.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -41,6 +42,7 @@ else if (YU !== 'classic') {
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
+const FX = CONFIG.fx;
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
@@ -54,7 +56,10 @@ const TOUCH = matchMedia('(pointer: coarse)').matches;
 const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
 
 // ---------- 描画の準備 ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// ジャギー消し：ポストプロセスを使うときは SMAA（js/post.js）。画質「なし」で始めるときだけ、描画のアンチエイリアス
+let savedQ = null;
+try { savedQ = localStorage.getItem('tennis.quality'); } catch (e) { /* 保存できなくても遊べる */ }
+const renderer = new THREE.WebGLRenderer({ antialias: (Q.get('quality') || savedQ) === 'off' || Q.get('post') === '0' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -62,6 +67,8 @@ $('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
+const post = await createPost(renderer, scene, camera, { touch: TOUCH, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
 createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
@@ -80,6 +87,7 @@ const fx = createEffects(scene);
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
 const KIND_NAME = { spin: 'スピン', flat: 'つよく', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
+patchTransparent(scene); // 半とうめいの重ね方を、ポストプロセスのあり・なしでそろえる
 // 軌道の色の見本（点数板の下）
 $('kindLegend').innerHTML = Object.entries(KIND_NAME).map(([k, n]) => `<span><i style="background:#${kindColor(k).toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
 
@@ -102,6 +110,7 @@ function setChar(a, key) {
   a.char = createAvatar(a.info, STYLE);
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
+  patchTransparent(a.char.root);
 }
 
 // ステータス（1〜5）が効くところ。3 がふつう
@@ -121,7 +130,7 @@ function statMods(st) {
 const view = { portrait: false };
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h);
+  post.setSize(w, h);
   camera.aspect = w / h;
   view.portrait = h > w;
   camera.fov = view.portrait ? 60 : 45;
@@ -144,7 +153,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, scene, renderer }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -152,11 +161,21 @@ const input = createInput(renderer.domElement, onShot, onPress);
 for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => startMatch(b.dataset.format));
 }
-$('againBtn').addEventListener('click', () => { $('over').style.display = 'none'; $('title').style.display = 'flex'; G.phase = 'title'; });
+$('againBtn').addEventListener('click', () => { $('over').style.display = 'none'; $('title').style.display = 'flex'; G.phase = 'title'; sfx.bgm('menu'); });
+// ボタンの音（タイトル・試合のあと）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
+for (const id of ['title', 'over']) {
+  $(id).addEventListener('click', (e) => {
+    if (!e.target.closest('button, summary')) return;
+    initSound();
+    sfx.tap();
+    if (G.phase === 'title' && !e.target.closest('[data-format]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+  }, true);
+}
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
 
 function startMatch(format) {
   initSound();
+  sfx.bgm(null); // 試合中は BGM を止める（観客の音・打つ音を聞きやすく）
   $('title').style.display = 'none';
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
@@ -216,6 +235,18 @@ function buildPicker() {
   mark();
 }
 buildPicker();
+// 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
+function buildQuality() {
+  const st = post.state();
+  const opts = [['auto', st.choice === 'auto' ? `じどう（${CONFIG.post.quality[st.tier].label}）` : 'じどう'], ...Object.entries(CONFIG.post.quality).map(([k, v]) => [k, v.label])];
+  $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && k !== 'off' && k !== 'auto' ? ' disabled' : ''}>${l}</button>`).join('');
+}
+$('pickQuality').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) post.choose(b.dataset.q); };
+post.onChange((st, why) => {
+  buildQuality();
+  if (why === 'auto') showTip(`がしつを「${st.label}」に しました（うごきを なめらかに）`, 'miss');
+});
+buildQuality();
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 
 function showVS(done) {
@@ -464,6 +495,7 @@ function endPoint(winner, text) {
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
     sfx.win();
+    post.pulse(G.special ? FX.bloomSpecial : FX.bloomPoint, 0.7);
     fx.burst(ball.p, G.special || r.game ? 80 : 45, G.special ? 1.4 : 1);
     fx.flash(G.special ? '#ffd23f' : '#ffffff');
     fx.shake(G.special ? 0.4 : 0.15);
@@ -501,11 +533,13 @@ function showOver() {
   $('overScore').textContent = `${m.f.label}　あなた ${m.games.me} - ${m.games.cpu} CPU`;
   $('over').style.display = 'flex';
   $('shotBtns').style.display = 'none';
+  if (won) sfx.bgm('victory'); // 勝ったときのファンファーレ（ファイルがあれば）
 }
 
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
   traj.start(ball.p, kindColor(ball.kind), predictPath());
+  fx.hit(ball.p, kindColor(ball.kind), clamp((ball.v.length() - 10) / 28, 0, 1)); // 打点の輪・帯を新しく
   G.rally++;
   G.beep = 0;
   G.justAt = null;
@@ -655,12 +689,14 @@ function finishShot(o, r) {
   judgeFeedback(o.res);
   G.squash = 0.12;
   if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice);
-  if (!r.special && (o.res === 'just' || o.smash || o.jump)) slowmo(0.08, 0.06); // 一瞬止まる
+  if (!r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) slowmo(FX.hitstopScale, FX.hitstop); // ヒットストップ：一瞬止まる
   if (r.special) {
     G.charge = 0;
     updateHud();
     sfx.special();
     fx.setSpecial(true);
+    fx.specialHit(ball.p);
+    post.pulse(FX.bloomSpecial, 0.9); // Bloom を一瞬強める
     fx.flash('#ffd23f');
     fx.shake(0.3);
     slowmo(SP.slowmo, SP.slowmoTime);
@@ -736,7 +772,7 @@ function tryPlayerHit(dt) {
     G.hitter = 'me';
     me.lastHitZ = me.pos.z; me.home = null;
     G.bounces = 0;
-    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump });
+    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, speed: ball.v.length() });
     sfx.swing(p.power, me.pos);
     if (dive) startDive(me, ball.p);
     else if (smash) { me.char.act('smash'); me.char.hit(); if (jump) me.char.jump(); }
@@ -822,6 +858,7 @@ function tryCpuHit() {
   T *= cpu.mod.shotT;
   const err = CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1);
   const sv = solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T, kind);
+  const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ）
   ball.v.copy(sv); ball.w.copy(sv.w);
   ball.kind = kind;
   G.hitter = 'cpu';
@@ -830,9 +867,9 @@ function tryCpuHit() {
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung) cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley });
   cpu.char.hit();
-  sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash });
+  sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, speed: inSpeed });
   G.squash = 0.12;
-  if (cSmash) { sfx.voice(cpu.info.voice); slowmo(0.08, 0.06); }
+  if (cSmash) { sfx.voice(cpu.info.voice); slowmo(FX.hitstopScale, FX.hitstop); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
   if (atNet || (hz > -9 && Math.random() < CP.netRush) || (attack && Math.random() < (inside ? 0.6 : CP.approachRate))) cpu.target.set(ball.p.x * 0.3, 0, -3.8); // 攻めたら（とくにコートの中から）ネットに出る
@@ -1071,7 +1108,10 @@ function updateBall(dt) {
       if (G.serveFlight) fault('ネット！');
       else endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ネット！');
     } else if (e.type === 'bounce') {
-      if (Math.abs(ball.v.y) > 0.5 || e.vy > 0.8) sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4);
+      if (Math.abs(ball.v.y) > 0.5 || e.vy > 0.8) {
+        sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4);
+        fx.bounce(e.x, e.z, e.vy ?? Math.abs(ball.v.y) * 1.4, ball.v); // 砂ぼこり
+      }
       leaveMark(e.x, e.z);
       if (!G.live) continue;
       const rs = G.hitter === 'me' ? -1 : 1; // 受ける側のコート
@@ -1200,7 +1240,7 @@ function updateSigns(dt) {
               : ch.why === 'pass' ? `${head || 'あいてが ネット！'} きんいろへ ぬこう（パッシング）`
                 : `${head || 'チャンス！'} あいた きんいろの ほうへ`;
       $('chance').className = ch.type === 'lane' && ch.power ? 'show power' : ch.type === 'pinch' || ch.why === 'defense' ? 'show pinch' : 'show';
-      sfx.chance();
+      if (ch.type === 'lane' && ch.power) sfx.charge(); else sfx.chance(); // ひっさつチャンスは、力がたまる音
     } else $('chance').className = '';
     G.chanceWas = chKey;
   }
@@ -1322,7 +1362,8 @@ function render(dt, gdt) {
   camera.position.y += shake.y;
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
-  renderer.render(scene, camera);
+  fx.feel(gdt, ball.p, ball.v, G.phase === 'rally' || G.phase === 'point', kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
+  post.render(dt, ['serve', 'toss', 'rally', 'point'].includes(G.phase)); // 試合中だけ、速さを見はる（画質「じどう」）
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';
