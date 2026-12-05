@@ -57,6 +57,11 @@
 - タイトルコールの声はどれが好きか（3つから）
 - 「フィーバー！」になったとき、もりあがるか・わかるか
 
+## いまの状態（12/5）
+- 6-A で、おすすめの **フィーバー！ラリーカップ（FEVER RALLY CUP・ちぢめてフィーバーカップ）** をいったん入れた（タイトルのロゴ・ページの名前・ホーム画面のアイコン）
+- 変えるときは `js/config.js` の `CONFIG.ui`（`title`・`titleEn`・`short`）と、`index.html` の `<title>`・`apple-mobile-web-app-title`、`manifest.webmanifest`。そのあと `node tools/pipeline/cli.mjs build font.display icon.app`
+- 「フィーバー」の見せ方（照明・ネオン・BGM）・タイトルコール・看板・トロフィーは、まだ（6-B・10-B などで）
+
 ## 決めてほしいこと
 1. 名前：フィーバー！ラリーカップ（FEVER RALLY CUP。おすすめ）／フィーバーカップ／FEVER TENNIS CUP のまま
 2. 「フィーバー」は、いまの「ひっさつチャンス」の見せ方にする（ルールはふやさない）、でよいか

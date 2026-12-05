@@ -16,8 +16,12 @@
 | assets/audio/sfx/ui_tap0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
 | assets/audio/sfx/ui_tap1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
 | assets/audio/sfx/ui_tap2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
+| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（317文字・woff2） |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
+| assets/icons/icon-180.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
+| assets/icons/icon-192.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
+| assets/icons/icon-512.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
 | assets/models/chars/gaku.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task c564f98b-21a3-4055-b44c-14482ec5d014（2026-12-05）。元の絵：models/tripo_yu_design.png・assets/_design/gaku_ref.png を Tripo で T ポーズにした assets/_design/gaku_tpose.png（task 301a5a98-546b-4f38-8927-bbecc4b1cbe5） |
 | assets/models/chars/haru.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 5e26b19d-fe9c-4dd2-b978-bc720c911c5b（2026-12-05）。元の絵：models/tripo_yu_design.png・assets/_design/haru_ref.png を Tripo で T ポーズにした assets/_design/haru_tpose.png（task 781b8ab0-9d76-489a-a19f-5c3bc7c185e4） |
 | assets/models/chars/rin.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 1f51fb66-48f9-42af-9c26-ee6c0995712c（2026-12-05）。元の絵：models/tripo_yu_design.png・assets/_design/rin_ref.png を Tripo で T ポーズにした assets/_design/rin_tpose.png（task fa66c496-3abb-456b-bb14-2cda6f7db966） |

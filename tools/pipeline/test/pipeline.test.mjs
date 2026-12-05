@@ -11,6 +11,9 @@ import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
 import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
+import { stripComments, collectChars } from '../lib/fonts.mjs';
+import { iconPath } from '../lib/icons.mjs';
+import { logoSVG, splitTitle } from '../../../js/logo.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -167,6 +170,27 @@ test('elevenlabs：送る中身（効果音・BGM）', () => {
   const b = musicRequest(m, { prompt: 'happy', length_ms: 30000 });
   assert.equal(b.path, '/v1/music');
   assert.deepEqual(b.body, { prompt: 'happy', music_length_ms: 30000, force_instrumental: true, model_id: 'music_v1' });
+});
+
+test('fonts：使う文字を集める（コメントの文字は入れない・文字列の中の // は残す）', () => {
+  const js = "// 注釈の漢字\nconst a = 'しあい'; /* 説明の字 */ const u = 'https://x.y/z'; const t = `画質${a}`;";
+  const html = '<!-- 見えない --><b>スタート</b><style>/* 色 */ .x{}</style>';
+  assert.equal(stripComments("a // b\nc"), 'a \nc');
+  assert.ok(stripComments(js).includes("'https://x.y/z'"));
+  const cs = collectChars([js, html], '★');
+  for (const ch of 'しあい画質スタート★AZ09!') assert.ok(cs.includes(ch), ch);
+  for (const ch of '注釈漢字説明見色') assert.ok(!cs.includes(ch), ch);
+  assert.equal(new Set(cs).size, cs.length); // 同じ文字は1つ
+});
+
+test('icons：ロゴの SVG（名前を2行に分ける・アイコンは正方形）と、大きさごとの出す場所', () => {
+  assert.deepEqual(splitTitle('フィーバー！ラリーカップ'), ['フィーバー！', 'ラリーカップ']);
+  assert.deepEqual(splitTitle('テニスカップ'), ['テニスカップ', '']);
+  const t = logoSVG({ title: 'フィーバー！ラリーカップ', titleEn: 'FEVER RALLY CUP' });
+  assert.ok(t.startsWith('<svg') && t.includes('ラリーカップ') && t.includes('FEVER RALLY CUP'));
+  const i = logoSVG({ title: 'フィーバー！ラリーカップ', short: 'フィーバーカップ', mode: 'icon', id: 'ic' });
+  assert.ok(i.includes('viewBox="0 0 512 512"') && i.includes('>フィーバー<') && i.includes('>カップ<'));
+  assert.equal(iconPath({ out: 'assets/icons/icon-512.png' }, 180), 'assets/icons/icon-180.png');
 });
 
 test('audio post：前後の無音を切り、ピークをそろえる', () => {

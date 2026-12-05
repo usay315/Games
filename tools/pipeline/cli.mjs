@@ -29,6 +29,8 @@ const HELP = `
   まとめて
     build [素材id…] [--batch 1] [--only fetch,optimize,validate] [--dry-run] [--max-spend N]   マニフェストどおりに全部
                                              （--batch：manifest の batches の順番。--max-spend：1回で使ってよい Tripo の量。残高の単位（USD など）で）
+                                             フォント（kind: font）：ゲームで使う文字だけにしぼって woff2 に。ゲームの文を変えたら build font.display
+                                             アイコン（kind: icon）：ロゴ（js/logo.js）をブラウザで撮って PNG に。名前・ロゴを変えたら build icon.app
     status                                   マニフェストの素材がどこまでできているか
   ブラウザの自動操作（API がないサービス用。Mac で）
     browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]

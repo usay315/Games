@@ -865,6 +865,45 @@
       "post": {
         "lufs": -18
       }
+    },
+    {
+      "id": "font.display",
+      "kind": "font",
+      "note": "見出し・ボタン・点数・バッジ・ロゴの太い字（6-A）。ふつうの文は端末の文字（ヒラギノ丸ゴ）のまま",
+      "source": {
+        "family": "Dela Gothic One",
+        "author": "artakana（The Dela Gothic Project Authors）",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/delagothicone/DelaGothicOne-Regular.ttf",
+        "page": "https://fonts.google.com/specimen/Dela+Gothic+One",
+        "license": "SIL Open Font License 1.1"
+      },
+      "raw": "assets/_raw/fonts/DelaGothicOne-Regular.ttf",
+      "chars": {
+        "from": [
+          "index.html",
+          "js/*.js",
+          "manifest.webmanifest"
+        ],
+        "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
+      },
+      "out": "assets/fonts/display.woff2",
+      "maxBytes": 300000
+    },
+    {
+      "id": "icon.app",
+      "kind": "icon",
+      "note": "ホーム画面・タブのアイコン（6-A）。ゲームのロゴ（js/logo.js の SVG・名前は CONFIG.ui）をブラウザで撮って PNG に。先に font.display",
+      "source": {
+        "logo": "js/logo.js",
+        "config": "js/config.js",
+        "font": "assets/fonts/display.woff2"
+      },
+      "sizes": [
+        180,
+        192,
+        512
+      ],
+      "out": "assets/icons/icon-512.png"
     }
   ],
   "repo": "usay315/Games"

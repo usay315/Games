@@ -184,6 +184,14 @@
     "note": "eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」"
   },
   {
+    "file": "assets/fonts/display.woff2",
+    "source": "Google Fonts：Dela Gothic One",
+    "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
+    "author": "artakana（The Dela Gothic Project Authors）",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（317文字・woff2）"
+  },
+  {
     "file": "assets/hdri/sky_day_1k.hdr",
     "source": "Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)",
     "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
@@ -198,6 +206,27 @@
     "author": "Jarod Guest, Sergej Majboroda",
     "license": "CC0",
     "note": "1k"
+  },
+  {
+    "file": "assets/icons/icon-180.png",
+    "source": "このゲームのロゴ（js/logo.js の SVG をブラウザで撮った）",
+    "author": "",
+    "license": "—",
+    "note": "文字は Dela Gothic One（SIL OFL 1.1）"
+  },
+  {
+    "file": "assets/icons/icon-192.png",
+    "source": "このゲームのロゴ（js/logo.js の SVG をブラウザで撮った）",
+    "author": "",
+    "license": "—",
+    "note": "文字は Dela Gothic One（SIL OFL 1.1）"
+  },
+  {
+    "file": "assets/icons/icon-512.png",
+    "source": "このゲームのロゴ（js/logo.js の SVG をブラウザで撮った）",
+    "author": "",
+    "license": "—",
+    "note": "文字は Dela Gothic One（SIL OFL 1.1）"
   },
   {
     "file": "assets/models/chars/gaku.glb",

@@ -1,0 +1,78 @@
+// タイトルのロゴ（SVG をコードで作る。画像ファイルなし・AI の絵なし）
+// ・名前は CONFIG.ui.title（日本語）と CONFIG.ui.titleEn（英字）。変えれば、ロゴもホーム画面のアイコンも変わる
+// ・文字は Dela Gothic One（assets/fonts/display.woff2。ゲームで使う文字だけにしぼってある）
+// ・アイコン（mode: 'icon'）は tools/pipeline の icon の段が、ブラウザで撮って PNG にする
+const FONT = "'Dela Gothic One', 'Hiragino Sans', sans-serif";
+const INK = '#14213a';
+
+// 「！」のあとで2行に分ける（なければ1行）
+export function splitTitle(title) {
+  const i = title.indexOf('！');
+  return i > 0 && i < title.length - 1 ? [title.slice(0, i + 1), title.slice(i + 1)] : [title, ''];
+}
+
+// テニスボール（黄緑・白い線）と、うしろの いなずま
+function ball(cx, cy, r, id) {
+  return `
+  <g>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}b)" stroke="${INK}" stroke-width="${r * 0.1}"/>
+    <path d="M${cx - r * 0.95} ${cy - r * 0.3} Q${cx - r * 0.1} ${cy - r * 0.05} ${cx - r * 0.3} ${cy + r * 0.95}" fill="none" stroke="#fff" stroke-width="${r * 0.11}" stroke-linecap="round"/>
+    <path d="M${cx + r * 0.3} ${cy - r * 0.95} Q${cx + r * 0.1} ${cy + r * 0.05} ${cx + r * 0.95} ${cy + r * 0.3}" fill="none" stroke="#fff" stroke-width="${r * 0.11}" stroke-linecap="round"/>
+    <ellipse cx="${cx - r * 0.35}" cy="${cy - r * 0.45}" rx="${r * 0.28}" ry="${r * 0.16}" transform="rotate(-35 ${cx - r * 0.35} ${cy - r * 0.45})" fill="#fff" opacity=".55"/>
+  </g>`;
+}
+const bolt = (x, y, s) => `<path d="M${x} ${y} l${s * 0.55} ${-s * 0.05} l${-s * 0.2} ${s * 0.42} l${s * 0.5} ${-s * 0.06} l${-s * 0.95} ${s * 0.7} l${s * 0.28} ${-s * 0.5} l${-s * 0.45} ${s * 0.05} z"
+  fill="#ff4f9a" stroke="${INK}" stroke-width="${s * 0.06}" stroke-linejoin="round"/>`;
+
+// 文字：うしろに影 → 太いふち → 色（グラデーション）
+function word(text, x, y, size, width, fill, id, stroke = 0.16) {
+  const common = `x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" text-anchor="middle" textLength="${width}" lengthAdjust="spacingAndGlyphs"`;
+  return `
+  <text ${common} fill="${INK}" stroke="${INK}" stroke-width="${size * stroke}" stroke-linejoin="round" transform="translate(0 ${size * 0.07})">${text}</text>
+  <text ${common} fill="${fill}" stroke="${INK}" stroke-width="${size * stroke}" stroke-linejoin="round" paint-order="stroke fill">${text}</text>
+  <text ${common} fill="url(#${id}s)" opacity=".7">${text}</text>`;
+}
+
+function defs(id) {
+  return `<defs>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b8"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient>
+    <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset=".5" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ff3d8a"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${id}b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f4ff9a"/><stop offset=".6" stop-color="#c8e81e"/><stop offset="1" stop-color="#8fb000"/></radialGradient>
+    <linearGradient id="${id}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25306b"/><stop offset=".6" stop-color="#3b1f6e"/><stop offset="1" stop-color="#6a1f63"/></linearGradient>
+  </defs>`;
+}
+
+// mode：'title'（タイトル画面・横長）か 'icon'（ホーム画面のアイコン・正方形）
+export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 'lg' }) {
+  if (mode === 'icon') {
+    // アイコンは みじかい名前を2行（「フィーバー」「カップ」）。角は端末が丸くするので、四角いまま
+    const s = short || title, k = s.lastIndexOf('ー');
+    const [a, b] = k > 0 && k < s.length - 1 ? [s.slice(0, k + 1), s.slice(k + 1)] : splitTitle(s);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs(id)}
+  <rect width="512" height="512" fill="url(#${id}bg)"/>
+  <g opacity=".22" stroke="#ff4f9a" stroke-width="10">${[0, 1, 2, 3, 4].map((k) => `<line x1="${-40 + k * 130}" y1="560" x2="${160 + k * 130}" y2="-40"/>`).join('')}</g>
+  ${bolt(330, 40, 150)}
+  ${ball(150, 150, 92, id)}
+  <g transform="skewX(-8) translate(36 0)">
+    ${word(a, 256, b ? 345 : 380, 118, 430, `url(#${id}g)`, id)}
+    ${b ? word(b, 256, 470, 108, 300, `url(#${id}p)`, id) : ''}
+  </g>
+</svg>`;
+  }
+  const [l1, l2] = splitTitle(title);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="${title}">${defs(id)}
+  <g transform="rotate(-4 500 280)">
+    ${bolt(70, 250, 190)}
+    ${ball(150, 175, 105, id)}
+    <g transform="skewX(-10) translate(60 0)">
+      ${word(l1, 600, l2 ? 235 : 330, 200, l2 ? 690 : 820, `url(#${id}g)`, id)}
+      ${l2 ? word(l2, 560, 420, 160, 800, `url(#${id}p)`, id) : ''}
+    </g>
+    ${titleEn ? `<g transform="translate(560 ${l2 ? 500 : 440})">
+      <rect x="-250" y="-40" width="500" height="64" rx="32" fill="${INK}" stroke="#ff4f9a" stroke-width="6"/>
+      <text x="0" y="8" font-family="${FONT}" font-size="40" text-anchor="middle" fill="#fff" letter-spacing="10">${titleEn}</text>
+    </g>` : ''}
+  </g>
+</svg>`;
+}
