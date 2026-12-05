@@ -240,9 +240,31 @@ export const CONFIG = {
       menu: { rx: 13, rz: 18.5, y: 7, ly: 1, speed: 0.05 },
       free: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
       stage: { rx: 16, rz: 21, y: 5.5, ly: 3.4, speed: 0.06 }, // コート＆てんき：少し見上げて、空とコートの両方が見えるように
+      tower: { rx: 15, rz: 20, y: 3.5, ly: 5.5, speed: 0.05 },  // タワーの地図：下から見上げる（空と照明塔）
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
     preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
+  },
+
+  // チャンピオン・タワー（js/stages.js の TOWER）
+  //   ease：負けるたびに、その階の CPU のつよさを これだけ下げる（easeMax まで。勝てば もとにもどる）。0 で なし
+  //   warn：ボスの らんにゅう（「けいこく！」）の秒。voice：「チャレンジャー！」の声を出す
+  tower: { ease: 0.15, easeMax: 0.45, warn: 2.2, voice: true },
+
+  // ダーク・ゴールドのキャラ（タワーのボス。js/variants.js）。新しいモデルは作らず、いまのキャラに色と光をかける
+  //   desat：絵の色をうすめる量（0〜1）・tint：かける色・bright：明るさ・emissive：自分で少し光る色
+  //   rim：体のふちの光（color・pow：大きいほど ふちだけ・k：強さ・pulse：ゆっくり明るく・暗く の幅・speed）
+  //   spark：まわりの光のつぶ（n：数・size：大きさ m・r：半径 m・h：高さ m・speed：のぼる速さ m/秒・color）
+  //   vs：VS の画面の うしろの色
+  //   eyes：光る目（顔は絵なので、頭の骨に光る点を2つ。color・size m・x：顔のはば に対する目の位置・y：顔のまん中からの高さ m）。null は なし
+  //   こわすぎないよう、ダークは黒・赤ではなく、むらさき・ピンクの光
+  variants: {
+    gold: { name: 'ゴールド', desat: 0.75, tint: 0xffdc70, bright: 1.6, emissive: 0x2a1b00, vs: '#c98f1c',
+      rim: { color: 0xffe9a0, pow: 2.4, k: 0.85, pulse: 0.25, speed: 2.2 },
+      spark: { n: 36, size: 0.1, r: 0.55, h: 2.1, speed: 0.55, color: 0xffe27a }, eyes: null },
+    dark: { name: 'ダーク', desat: 0.6, tint: 0xa48cff, bright: 0.55, emissive: 0x0a0418, vs: '#4b2f8f',
+      rim: { color: 0xc98cff, pow: 2.2, k: 0.65, pulse: 0.3, speed: 1.8 },
+      spark: { n: 30, size: 0.14, r: 0.6, h: 1.9, speed: 0.35, color: 0xa874ff }, eyes: { color: 0xff8ae8, size: 0.06, x: 0.27, y: -0.075 } },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく

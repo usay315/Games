@@ -3,7 +3,7 @@
 //   ボールの計算（js/ball.js）・CPU の読み・軌道の線は、どれも CONFIG.physics を見るので、ずれない
 // ・てんき：光（js/light.js の値。はれ＝assets/lookdev/default.json）・背景の空の絵・照明塔のランプ
 //   ゆうがた・よるの素材は、えらんだときに読む（マニフェストの "load": "select"）。試合の前の「コート＆てんき」の画面で読み終える
-// ・ここに書いた表は、あとでタワー（階ごとのコート・てんき）からも使う
+// ・チャンピオン・タワー：10階の表（TOWER）。階ごとに あいて・コート・てんき・CPU のつよさ・しあいの長さ（docs/modes-screens.md）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { assetInfo, loadTexture } from './assets.js';
@@ -33,6 +33,41 @@ export const WEATHERS = {
     look: { env: { intensity: 0.2 }, hemi: { intensity: 0.35, sky: '#53639a', ground: '#1c232e' },
       sun: { azimuth: 330, elevation: 62, intensity: 2.1, color: '#eef2ff' }, fog: { color: '#0e1424', near: 26, far: 82 } } },
 };
+
+// チャンピオン・タワー（下から1かい → 10かい）
+//   cpu：あいて（自分と同じキャラのときは alt）、variant：ダーク・ゴールド（CONFIG.variants）、boss：ボスの階（らんにゅう・ボスの曲）
+//   level：CPU のつよさ（0＝よわい、1＝ふつう、2＝つよい、2 より上＝もっと。CONFIG.cpuLevels のあいだ・その先を計算する：towerLevel）
+//   format：しあいの長さ（js/match.js。ふつうの階は1ゲーム、ボスは3ゲーム先取）
+//   ボスのあとの階（6かい）は、ひとやすみで少しだけ よわい
+export const TOWER = [
+  { floor: 1, cpu: 'haru', alt: 'rin', court: 'hard', weather: 'sunny', level: 0, format: 'game1' },
+  { floor: 2, cpu: 'rin', alt: 'haru', court: 'hard', weather: 'sunny', level: 0.3, format: 'game1' },
+  { floor: 3, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.6, format: 'game1' },
+  { floor: 4, cpu: 'robo', alt: 'gaku', court: 'grass', weather: 'sunny', level: 0.9, format: 'game1' },
+  { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true },
+  { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1' },
+  { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.6, format: 'game1' },
+  { floor: 8, cpu: 'rex', alt: 'gaku', court: 'hard', weather: 'night', level: 1.8, format: 'game1' },
+  { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 2.0, format: 'game1' },
+  { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 2.4, format: 'game3', boss: true, final: true },
+];
+// その階の あいて（ボスは、自分と同じキャラでも そのまま：「ダークな じぶん」）
+export const towerCpu = (f, me) => (f.boss || f.cpu !== me ? f.cpu : f.alt);
+
+// CPU のつよさ（数）→ CONFIG.cpuLevels と同じ形。0〜2 は よわい・ふつう・つよい のあいだ、2 より上は ふつう→つよい の 変わり方の まま のばす
+export function towerLevel(x, levels = CONFIG.cpuLevels) {
+  const L = [levels.easy, levels.normal, levels.hard];
+  const i = x < 1 ? 0 : 1, t = Math.max(0, x) - i, out = {};
+  for (const [k, v] of Object.entries(L[1])) {
+    if (typeof v !== 'number') continue;
+    out[k] = +(L[i][k] + (L[i + 1][k] - L[i][k]) * t).toFixed(3);
+  }
+  out.specialNeed = Math.round(out.specialNeed);
+  out.reaction = Math.max(0.35, out.reaction); // 反応・ミスは 0 に近づけすぎない（人が返せる球にする）
+  out.error = Math.max(0.3, out.error);
+  out.returnRate = Math.min(0.8, out.returnRate);
+  return out;
+}
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return a; };

@@ -38,9 +38,10 @@
     "_noteBudget": "maxSpendPerRun：1回の build / tripo gen で使ってよい量の上限。残高の単位ごと（API の残高は USD で返ってくる：2026-12 確認）。残高の差で数える。その回だけ変えるなら --max-spend"
   },
   "elevenlabs": {
-    "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）。商用は有料プランで",
+    "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）、声（せりふ）は tts_model。商用は有料プランで",
     "sfx_model": "eleven_text_to_sound_v2",
     "music_model": "music_v1",
+    "tts_model": "eleven_multilingual_v2",
     "output_format": "mp3_44100_128"
   },
   "contracts": {
@@ -1251,6 +1252,80 @@
         }
       },
       "out": "assets/audio/bgm/matchpoint.mp3",
+      "post": {
+        "lufs": -20,
+        "loop": "best"
+      }
+    },
+    {
+      "id": "sfx.boss_siren",
+      "kind": "sfx",
+      "count": 1,
+      "note": "タワー：ボスの らんにゅう（「けいこく！」）のサイレン。小さい子が こわがらないよう、明るく短く",
+      "source": {
+        "elevenlabs": {
+          "text": "bright cartoon arcade warning alarm, two-tone beeping siren that rises in pitch, playful and exciting, not scary, clean game sound effect, no voice",
+          "duration": 1.6,
+          "influence": 0.6,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/boss_siren.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.boss_voice",
+      "kind": "sfx",
+      "count": 1,
+      "note": "タワー：ボスの らんにゅうの声「チャレンジャー！」。元気な声で、こわくない（いまの鍵は声のモデル text_to_speech が使えないので、効果音のモデルで作る）",
+      "source": {
+        "elevenlabs": {
+          "text": "cheerful energetic young male video game announcer shouts one word \"Challenger!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/boss_voice.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.tower_up",
+      "kind": "sfx",
+      "count": 1,
+      "note": "タワー：地図で1つ上の階へ のぼるときの音",
+      "source": {
+        "elevenlabs": {
+          "text": "short cheerful ascending magical chime arpeggio, climbing up, sparkly and happy, kids video game level up sound",
+          "duration": 1.2,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/tower_up.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "bgm.boss",
+      "kind": "bgm",
+      "count": 1,
+      "note": "タワー：ボス戦（5かい・10かい）の BGM。もりあがるけれど、こわくない",
+      "source": {
+        "elevenlabs": {
+          "prompt": "energetic heroic boss battle music for a kids tennis video game, bright brass stabs and fast plucked strings, driving drums and claps, 138 bpm, D minor turning to F major, exciting and determined but fun, not scary or dark, seamless loop, no vocals",
+          "length_ms": 60000,
+          "instrumental": true
+        }
+      },
+      "out": "assets/audio/bgm/boss.mp3",
       "post": {
         "lufs": -20,
         "loop": "best"

@@ -55,5 +55,17 @@
   ],
   "matchpoint": [
     "bgm/matchpoint.mp3"
+  ],
+  "boss_siren": [
+    "sfx/boss_siren.mp3"
+  ],
+  "tower_up": [
+    "sfx/tower_up.mp3"
+  ],
+  "boss": [
+    "bgm/boss.mp3"
+  ],
+  "boss_voice": [
+    "sfx/boss_voice.mp3"
   ]
 }
