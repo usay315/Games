@@ -1,16 +1,18 @@
 // 画面の仕上げ（ポストプロセス）：AO（接地のうすい陰）・Bloom（光のにじみ）・トーンマップ・ビネット・SMAA（ジャギー消し）
 // ・組み方は tools/lookdev.js と同じ：RenderPass → N8AOPostPass → EffectPass（Bloom・色・トーンマップ・ビネット）→ EffectPass（SMAA）
 // ・値：CONFIG.post（js/config.js）。assets/lookdev/default.json（js/light.js の loadLook）の post・renderer・grade が上書きする
-// ・画質：高（ぜんぶ）／ふつう（AO は半分の解像度）／軽い（AO なし）／なし（ポストプロセスなし）
-//   「じどう」は、はじめの画質から、遅い状態が続いたら1段ずつ下げる（軽い まで）
+// ・画質：高（ぜんぶ）／ふつう（AO は半分の解像度）／軽い（AO なし・Bloom は半分・ジャギー消しは FXAA）／なし（ポストプロセスなし）／いちばん軽い（なし＋影なし・画面を あらく）
+//   「じどう」は、はじめの画質から、遅い状態が続いたら1段ずつ下げる（いちばん軽い まで）
+// ・黒い画面の見はり：ポストプロセスの画面が、ふつうに描いた画面よりずっと暗いとき（Safari の GPU で起きた）は、
+//   その画質はこの きかい では使えないと覚えて「なし」にする。光の量が こわれた点（NaN・無限大）は、Bloom の前に消す
 // ・postprocessing・n8ao が読めないときは、ポストプロセスなしで描く（ゲームは止まらない）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadLook } from './light.js';
 
 const PC = CONFIG.post;
-const ORDER = ['high', 'normal', 'light'];      // 「じどう」で下げていく順
-const KEY = 'tennis.quality', AUTO_KEY = 'tennis.qualityAuto';
+const ORDER = ['high', 'normal', 'light', 'off', 'lowest']; // 「じどう」で下げていく順
+const KEY = 'tennis.quality', AUTO_KEY = 'tennis.qualityAuto', BROKEN_KEY = 'tennis.postBroken';
 const TM = { None: THREE.NoToneMapping, Linear: THREE.LinearToneMapping, Reinhard: THREE.ReinhardToneMapping, ACESFilmic: THREE.ACESFilmicToneMapping, AgX: THREE.AgXToneMapping };
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -47,7 +49,20 @@ async function lookdevValues() {
   return { ...(j.post || {}), toneMapping: j.renderer.toneMapping, exposure: j.renderer.exposure, grade: j.grade };
 }
 
-// renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off）
+// 光の量の こわれた点を消す材質（NaN・無限大は黒に、とても大きい値は maxHDR まで）
+function sanitizeMaterial(renderer) {
+  const nan = renderer.capabilities.isWebGL2 ? 'any(isnan(c)) || any(isinf(c))' : 'any(notEqual(c, c))';
+  return new THREE.ShaderMaterial({
+    name: 'Sanitize',
+    uniforms: { inputBuffer: { value: null } },
+    vertexShader: 'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,1.0,1.0);}',
+    fragmentShader: `uniform sampler2D inputBuffer;varying vec2 vUv;
+void main(){vec4 c=texture2D(inputBuffer,vUv);if(${nan})c=vec4(0.0,0.0,0.0,1.0);gl_FragColor=vec4(clamp(c.rgb,0.0,${PC.maxHDR.toFixed(1)}),c.a);}`,
+    depthWrite: false, depthTest: false, toneMapped: false,
+  });
+}
+
+// renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off・lowest）
 export async function createPost(renderer, scene, camera, { touch = false, force = null } = {}) {
   const V = { ...PC, ...(await lookdevValues()) };
   let lib = null;
@@ -62,8 +77,12 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   const autoStart = touch ? PC.touchDefault : PC.pcDefault;
   // 「じどう」：前に下げた画質と、はじめの画質の、軽いほう
   const lower = (a, b) => ORDER[Math.max(ORDER.indexOf(a), ORDER.indexOf(b))];
-  let tier = choice === 'auto' ? (ORDER.includes(store.get(AUTO_KEY)) ? lower(store.get(AUTO_KEY), autoStart) : autoStart) : choice;
-  if (!lib) tier = 'off';
+  // この きかい で黒くなった画質（覚えておく。「じどう」では使わない）
+  const broken = new Set((() => { try { return JSON.parse(store.get(BROKEN_KEY) || '[]'); } catch { return []; } })());
+  const usable = (t) => (PC.quality[t].post ? !!lib && !broken.has(t) : true);
+  const safe = (t) => { let i = ORDER.indexOf(t); while (i >= 0 && i < ORDER.length - 1 && !usable(ORDER[i])) i++; return i >= 0 ? ORDER[i] : t; };
+  let tier = choice === 'auto' ? safe(ORDER.includes(store.get(AUTO_KEY)) ? lower(store.get(AUTO_KEY), autoStart) : autoStart) : choice;
+  if (!lib && PC.quality[tier].post) tier = 'off';
 
   let composer = null, fx = {}, size = { w: 1, h: 1 };
   const listeners = [];
@@ -71,7 +90,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
 
   function build() {
     if (composer) { composer.dispose(); composer = null; }
-    fx = {};
+    fx = {}; check = null;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T().pixelRatio));
     renderer.toneMappingExposure = V.exposure;
     alphaK.value = T().post && lib ? V.alphaGamma : 1;
@@ -81,7 +100,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       return;
     }
     renderer.toneMapping = THREE.NoToneMapping; // トーンマップは EffectPass の中で1回だけ
-    const { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, ToneMappingEffect, ToneMappingMode,
+    const { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEffect, SMAAPreset, FXAAEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode,
       HueSaturationEffect, BrightnessContrastEffect, N8AOPostPass } = lib;
     composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
     composer.addPass(new RenderPass(scene, camera));
@@ -92,17 +111,56 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       ao.setQualityMode(V.aoQuality);
       composer.addPass(ao);
     }
+    // 光の量が こわれた点（NaN・無限大・とても大きい値）を消す。Bloom がそれを画面じゅうに広げると、真っ黒になる
+    composer.addPass(new ShaderPass(sanitizeMaterial(renderer)));
     const effects = [];
-    effects.push(fx.bloom = new BloomEffect({ mipmapBlur: true, intensity: V.bloomIntensity, luminanceThreshold: V.bloomThreshold, luminanceSmoothing: V.bloomSmoothing }));
+    effects.push(fx.bloom = new BloomEffect({ mipmapBlur: true, intensity: V.bloomIntensity, luminanceThreshold: V.bloomThreshold, luminanceSmoothing: V.bloomSmoothing, resolutionScale: T().bloomScale ?? 1 }));
     if (V.grade?.saturation) effects.push(fx.hue = new HueSaturationEffect({ saturation: V.grade.saturation }));
     if (V.grade?.brightness || V.grade?.contrast) effects.push(fx.bc = new BrightnessContrastEffect({ brightness: V.grade.brightness || 0, contrast: V.grade.contrast || 0 }));
     const TMP = { None: ToneMappingMode.LINEAR, Linear: ToneMappingMode.LINEAR, Reinhard: ToneMappingMode.REINHARD, ACESFilmic: ToneMappingMode.ACES_FILMIC, AgX: ToneMappingMode.AGX };
     effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
     effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
     composer.addPass(new EffectPass(camera, ...effects));
-    // SMAA は「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）
-    composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH })));
+    // ジャギー消しは「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）。軽いときは FXAA（1回で描ける）
+    composer.addPass(new EffectPass(camera, T().aa === 'fxaa' && FXAAEffect ? new FXAAEffect() : new SMAAEffect({ preset: SMAAPreset.HIGH })));
     composer.setSize(size.w, size.h);
+    check = { f: 0, n: 0, dark: 0 };
+  }
+  // ポストプロセスの画面が黒くなっていないか（組み直したあと、はじめの数秒だけ見る）
+  let check = null;
+  const gl = renderer.getContext(), px = new Uint8Array(4);
+  const brightness = () => {
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    let sum = 0;
+    for (const fy of [0.3, 0.5, 0.7]) for (const fx2 of [0.2, 0.4, 0.6, 0.8]) {
+      gl.readPixels(Math.floor(w * fx2), Math.floor(h * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      sum += (px[0] * 0.3 + px[1] * 0.59 + px[2] * 0.11) / 255;
+    }
+    return sum / 12;
+  };
+  function checkBlack() {
+    if (!check || !composer || ++check.f % PC.blackCheck.every) return;
+    const now = brightness();
+    if (now < PC.blackCheck.dark) {
+      // ふつうに描いて（ポストプロセスなし）くらべる。この1コマは、ふつうの画面がうつる
+      renderer.toneMapping = TM[V.toneMapping] ?? THREE.NoToneMapping;
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      const ref = brightness();
+      renderer.toneMapping = THREE.NoToneMapping;
+      if (ref > PC.blackCheck.dark && now < ref * PC.blackCheck.ratio) check.dark++;
+      else check.dark = 0;
+    } else check.dark = 0;
+    if (check.dark >= PC.blackCheck.times) {
+      console.warn(`画質「${PC.quality[tier].label}」の画面が黒い（${now.toFixed(3)}）：この きかい では使わない`);
+      broken.add(tier);
+      store.set(BROKEN_KEY, JSON.stringify([...broken]));
+      if (choice !== 'auto') { choice = 'auto'; store.set(KEY, 'auto'); }
+      check = null;
+      setTier(safe(tier), 'broken');
+      return;
+    }
+    if (++check.n >= PC.blackCheck.count) check = null; // しばらく大丈夫なら、もう見ない
   }
 
   // Bloom を一瞬強める（必殺ショット・得点）。k：何倍まで、dur：もとに戻るまでの秒数
@@ -110,7 +168,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   // 「じどう」のときの速さの見はり
   let watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
   const setTier = (t, why) => {
-    tier = lib ? t : 'off';
+    tier = !lib && PC.quality[t].post ? 'off' : t;
     watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
     build();
     for (const f of listeners) f(api.state(), why);
@@ -119,13 +177,17 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   const api = {
     get tier() { return tier; },
     get choice() { return choice; },
-    state: () => ({ choice, tier, label: PC.quality[tier].label, available: !!lib }),
+    state: () => ({ choice, tier, label: PC.quality[tier].label, available: !!lib, broken: [...broken] }),
     onChange(fn) { listeners.push(fn); },
     // 画質を選ぶ（'auto'・'high'・'normal'・'light'・'off'）
     choose(c) {
       choice = c;
       store.set(KEY, c);
-      if (c === 'auto') { store.set(AUTO_KEY, null); setTier(autoStart, 'choose'); } else setTier(c, 'choose');
+      if (c === 'auto') { store.set(AUTO_KEY, null); setTier(safe(autoStart), 'choose'); } else {
+        // 前に黒くなった画質を、自分で選びなおしたとき：もう一度ためす（だめなら、また「なし」にもどる）
+        if (broken.delete(c)) store.set(BROKEN_KEY, JSON.stringify([...broken]));
+        setTier(c, 'choose');
+      }
     },
     setSize(w, h) {
       size = { w, h };
@@ -142,6 +204,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       if (fx.hue) fx.hue.saturation = g.saturation;
       if (fx.bc) { fx.bc.brightness = g.brightness || 0; fx.bc.contrast = g.contrast || 0; }
     },
+    // 画面が黒くないか、もう一度しばらく見る（読みこみが終わったとき・試合が始まったとき。はじめの数秒は、まだ物がそろっていないことがある）
+    recheck() { if (composer) check = { f: 0, n: 0, dark: 0 }; },
     pulse(k, dur = 0.6) { if (k >= pulse.k * (1 - pulse.t / pulse.dur)) pulse = { k, t: 0, dur }; },
     // 毎フレーム。dt：実際の秒数。active：試合中など、速さを見はってよいとき
     render(dt, active = true) {
@@ -150,7 +214,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
         const e = 1 - pulse.t / pulse.dur;
         fx.bloom.intensity = V.bloomIntensity * (1 + (pulse.k - 1) * e * e);
       }
-      if (composer) composer.render(dt); else renderer.render(scene, camera);
+      if (composer) { composer.render(dt); checkBlack(); } else renderer.render(scene, camera);
       // 「じどう」：fpsWindow 秒の平均が minFps より遅ければ、1段下げる（覚えておく）
       if (choice !== 'auto' || !active || document.hidden || dt <= 0 || dt > 0.25) return;
       watch.t += dt;
@@ -161,9 +225,11 @@ export async function createPost(renderer, scene, camera, { touch = false, force
         const fps = watch.n / watch.sum, slow = watch.slow / watch.n;
         const i = ORDER.indexOf(tier);
         if ((fps < PC.minFps || slow > PC.maxSlow) && i >= 0 && i < ORDER.length - 1) {
-          store.set(AUTO_KEY, ORDER[i + 1]);
-          console.info(`画質を下げた：${tier} → ${ORDER[i + 1]}（${fps.toFixed(1)} fps・コマ落ち ${Math.round(slow * 100)}%）`);
-          setTier(ORDER[i + 1], 'auto');
+          const step = fps < PC.minFps * PC.jumpBelow ? 2 : 1; // とても遅いときは2段いっぺんに下げる（カクカクの時間を短く）
+          const next = safe(ORDER[Math.min(ORDER.length - 1, i + step)]);
+          store.set(AUTO_KEY, next);
+          console.info(`画質を下げた：${tier} → ${next}（${fps.toFixed(1)} fps・コマ落ち ${Math.round(slow * 100)}%）`);
+          setTier(next, 'auto');
           return;
         }
         watch = { t: 0, n: 0, sum: 0, slow: 0 };

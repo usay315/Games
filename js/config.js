@@ -249,14 +249,20 @@ export const CONFIG = {
     quality: {
       high:   { label: '高',     ao: true,  aoHalfRes: false, post: true,  pixelRatio: 2 },
       normal: { label: 'ふつう', ao: true,  aoHalfRes: true,  post: true,  pixelRatio: 1.5 },
-      light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25 },
-      off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 2 },
+      light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25, bloomScale: 0.5, aa: 'fxaa' }, // Bloom は半分の大きさ・ジャギー消しは FXAA（1回で描ける）
+      off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 1.5 }, // 2 だと Retina の画面ぜんぶを描くので重い（12/5：古い iPad mini でカクカク）
+      lowest: { label: 'いちばん軽い', ao: false, aoHalfRes: true, post: false, pixelRatio: 1, shadows: false, lite: true }, // 古いタブレット用：影なし・観客と木を へらす・画面を あらく
     },
+    maxHDR: 32,             // 光の量の上限（これより明るい点は、Bloom の前にここまで下げる。こわれた点 NaN・無限大は黒に）
+    // 黒い画面の見はり：組み直してから every コマごとに、画面のまん中あたり12点の明るさを見る（count 回まで）
+    //   dark より暗く、ふつうに描いた画面の ratio 倍より暗いことが times 回つづいたら、その画質は使わない
+    blackCheck: { every: 20, count: 8, dark: 0.12, ratio: 0.45, times: 2 },
     touchDefault: 'light',  // タブレット・スマホのはじめの画質（「じどう」のとき）。iPad で ふつう はギリギリ、軽い で軽快だった（2026-12-05）
     pcDefault: 'high',      // パソコンのはじめの画質
     minFps: 50,             // 「じどう」のとき：平均がこれより遅いか、
     slowFrame: 0.025,       //   この秒数より長くかかったコマ（コマ落ち）が
-    maxSlow: 0.1,           //   この割合より多い状態が続いたら、画質を1段下げる（軽い まで）
+    maxSlow: 0.1,           //   この割合より多い状態が続いたら、画質を1段下げる（いちばん軽い まで）
+    jumpBelow: 0.6,         //   平均が minFps のこの倍より遅いときは、2段いっぺんに下げる
     fpsWindow: 3,           // 何秒ごとに見るか
     warmup: 4,              // 画質を変えてから、測りはじめるまでの秒数（はじめの読みこみ・準備のぶん）
   },
