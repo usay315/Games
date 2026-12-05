@@ -332,7 +332,9 @@ function tripoTrees(scene, models) {
   for (const [key, list] of Object.entries(spots)) {
     const m = models[key.split('|')[0]];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
-    scene.add(...instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false }));
+    const ims = instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false });
+    if (key.startsWith('tree.shrub')) for (const im of ims) im.userData.liteHide = true; // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
+    scene.add(...ims);
   }
 }
 

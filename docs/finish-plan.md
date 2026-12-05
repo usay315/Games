@@ -85,6 +85,7 @@ Gemini の S の指摘。こわれやすいので、先に「動きのシート�
 - 子どもテストで「打った感じ」がよくなったか、遅れて見えないかを確かめる
 
 ### Phase 6：画面の文字・コーチ・光る演出・音
+- 12/5：Gemini の3回目の指摘（プレイ動画）で、6-A 画面・6-B 音・6-C 見せ場と動き の3つに分けた。中身と順番は `docs/polish-plan.md`
 - 文字（フォント）
   - 見出し・点数：Dela Gothic One または M PLUS 1p（太字）。数字・英字：Russo One・Barlow Condensed。少しななめ（-8°）
   - どれも OFL（無料で配れる）。Google Fonts からとって `assets/fonts` に置き、使う文字だけにしぼって軽くする（道具：fonttools の pyftsubset。`tools/pipeline` に `fonts` の段を足す）。出典は道具が書く

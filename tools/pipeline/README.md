@@ -105,7 +105,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 ## 動きのシート（tools/motion-sheet.html）
 - 手づくりの動き（`js/avatar.js`）を、キャラに当てて、決まった時間ごとにコマ割りで並べる。ゲームと同じ順（構える → 先読み → 打ち出す）で、1/120秒きざみで動かす
 - 行ごとに「打ち出すコマのずれ」（打ち出す瞬間のラケットの芯とボール）・「当たるコマのずれ」（ゲームはラケットが当たるまで、ボールの絵を打ち出した所に止めて描く。そのときのずれ）・「いちばん近い」を cm で出す。緑 15cm 未満・黄 40cm 未満・赤
-- `?view=game|side|front|top`・`?char=gaku`・`?hand=L`・`?rows=fore,back,serve`・`?cell=220`（コマの大きさ）・`?classic`（手づくりの体）・`?poses=1`（ポーズの見本を4方向から。ラケットの芯の場所を出す）
+- `?view=game|side|front|top`・`?char=gaku`・`?hand=L`・`?rows=fore,back,serve`（行の名前：fore・fore-cpu・back・back-cpu・fore-now・volley・serve・smash・dive・wait（待つ構え）・split・side-r など）・`?cell=220`（コマの大きさ）・`?classic`（手づくりの体）・`?poses=1`（ポーズの見本を4方向から。ラケットの芯の場所を出す）
 - `shots --preset motion` で、ゲームのカメラと横からの2枚を撮る（結果の数字も `motion-report.json` に入る）
 
 ## ブラウザの自動操作（API がないとき）

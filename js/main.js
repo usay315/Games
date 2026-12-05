@@ -75,7 +75,9 @@ const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向き
 // ジャギー消し：ポストプロセスを使うときは SMAA（js/post.js）。画質「なし」で始めるときだけ、描画のアンチエイリアス
 let savedQ = null;
 try { savedQ = localStorage.getItem('tennis.quality'); } catch (e) { /* 保存できなくても遊べる */ }
-const renderer = new THREE.WebGLRenderer({ antialias: (Q.get('quality') || savedQ) === 'off' || Q.get('post') === '0' });
+// 描画のアンチエイリアス（MSAA）は、ふつうの細かさの画面（パソコンの画面など）だけ。Retina の画面では、細かいのでいらない
+//   （iPad で MSAA を使うと、画素が4倍になったのと同じくらい重い。古い iPad mini がカクカクした原因の1つ）
+const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(Q.get('quality') || savedQ) || Q.get('post') === '0') });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -187,7 +189,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, ballView, scene, renderer, post, fx, sfx, traj, light, shootTo }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -228,6 +230,7 @@ function startMatch(format) {
   $('icCpu').classList.toggle('flip', cpu.hand === 'L');
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
+  post.recheck();
   G.streak = 0;
   G.charge = 0;
   G.cpuCharge = 0; G.cpuWarned = false;
@@ -292,14 +295,31 @@ buildPicker();
 function buildQuality() {
   const st = post.state();
   const opts = [['auto', st.choice === 'auto' ? `じどう（${CONFIG.post.quality[st.tier].label}）` : 'じどう'], ...Object.entries(CONFIG.post.quality).map(([k, v]) => [k, v.label])];
-  $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && k !== 'off' && k !== 'auto' ? ' disabled' : ''}>${l}</button>`).join('');
+  // この きかい で黒くなった画質には「くらくなる」と出す（押せば、もう一度ためせる）
+  $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && CONFIG.post.quality[k]?.post ? ' disabled' : ''}>${l}${st.broken.includes(k) ? '<small>（くらくなる）</small>' : ''}</button>`).join('');
 }
 $('pickQuality').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) post.choose(b.dataset.q); };
+// 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
+let shadowsOn = true;
+function applyDetail() {
+  const q = CONFIG.post.quality[post.tier];
+  const sh = q.shadows !== false;
+  if (sh !== shadowsOn) {
+    shadowsOn = sh;
+    renderer.shadowMap.enabled = sh;
+    scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 影のある・なしで、材質を作り直す
+  }
+  scene.traverse((o) => { if (o.userData.liteHide) o.visible = !q.lite; });
+  stadium.setLite(q.lite);
+}
 post.onChange((st, why) => {
   buildQuality();
+  applyDetail();
   if (why === 'auto') showTip(`がしつを「${st.label}」に しました（うごきを なめらかに）`, 'miss');
+  if (why === 'broken') showTip(`この きかいでは 画面が くらく なったので、がしつを「${st.label}」に しました`, 'miss');
 });
 buildQuality();
+applyDetail();
 
 // ---------- 画面（タイトル → メニュー → フリーたいせん → 試合 → けっか）----------
 // 画面ごとの出し入れは js/screens.js。試合中（G.phase が serve・rally など）は、どの画面も出さない
@@ -379,6 +399,7 @@ $('quitYes').addEventListener('click', () => {
   screens.go('menu');
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
+post.recheck();
 
 function showVS(done) {
   const side = (a, img, nm, box) => {
@@ -1515,7 +1536,8 @@ function updateSigns(dt) {
 function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw;
-  a.char.update(dt, { vel: a.vel, ball: ball.p, rally: G.phase === 'rally', time: performance.now() / 1000 });
+  const serving = G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu');
+  a.char.update(dt, { vel: a.vel, ball: ball.p, rally: G.phase === 'rally', time: performance.now() / 1000, serving });
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;

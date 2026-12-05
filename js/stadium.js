@@ -190,14 +190,18 @@ export function createStadium(scene, models = {}) {
     return Math.abs(d) < W.width ? Math.cos((d / W.width) * Math.PI / 2) ** 2 * W.lift : 0;
   };
   let cheer = 0;
+  let lite = false, liteN = 0;
   return {
     // 得点したときにもりあがる（level：0〜1.5）
     cheer(level = 1) { cheer = Math.max(cheer, level); },
     // ウェーブを1周（ゲームをとったとき・長いラリーのあと）
     wave() { if (!wave) wave = { a: Math.PI, left: Math.PI * 2 + W.width * 2 }; },
+    // 画質「いちばん軽い」：観客の動きを3コマに1回だけ計算する（古いタブレットの CPU を休ませる）
+    setLite(on) { lite = !!on; },
     update(dt, t) {
       cheer = Math.max(0, cheer - dt * 0.5);
       if (wave) { wave.a += W.speed * dt; wave.left -= W.speed * dt; if (wave.left <= 0) wave = null; }
+      if (lite && (++liteN % 3)) return;
       const hop = (i, amp) => (cheer > 0 ? Math.max(0, Math.sin(t * 9 + phase[i])) * amp * Math.min(1, cheer) : Math.sin(t * 1.5 + phase[i]) * 0.012) + waveLift(i);
       if (crowd) {
         // いすごと少しはねる（静かなときはゆらゆら）。旗の人は、旗をふるように体を左右にゆらす
