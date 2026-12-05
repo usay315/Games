@@ -261,22 +261,6 @@
     "note": "v3.1-20260211 task dfe77592-47db-47fa-a1bb-f2dfb46a7b95（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/king_tpose.png（task a9a619ca-1c86-44b0-8801-c42f265ac758）"
   },
   {
-    "file": "assets/models/chars/mike.glb",
-    "author": "",
-    "source": "Tripo API で生成",
-    "url": "https://www.tripo3d.ai/",
-    "license": "Tripo の利用規約（有料・API）",
-    "note": "v3.1-20260211 task 36a0170d-b33c-4770-afcf-28a4c4778654（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/mike_tpose.png（task a0e36cfd-083a-438a-a6ea-c179ea26bf98）"
-  },
-  {
-    "file": "assets/models/chars/pico.glb",
-    "author": "",
-    "source": "Tripo API で生成",
-    "url": "https://www.tripo3d.ai/",
-    "license": "Tripo の利用規約（有料・API）",
-    "note": "v3.1-20260211 task d410b602-e894-4cb6-ba14-c0d60d34eb39（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/pico_tpose.png（task e26eaacb-3441-430d-92e4-292251e074a7）"
-  },
-  {
     "file": "assets/models/chars/rex.glb",
     "author": "",
     "source": "Tripo API で生成",

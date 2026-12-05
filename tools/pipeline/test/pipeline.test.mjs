@@ -14,6 +14,7 @@ import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audi
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
+import { staleCredits } from '../lib/util.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
@@ -154,6 +155,18 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
   assert.deepEqual(two, { tris: 1000 + 15000 + 14000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 2850 });
   assert.equal(groupOf('char.rex', { 'char.': 2, _note: 'x' }), 'char.');
   assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
+});
+
+test('credits：マニフェストから消して、ファイルもない素材の出典だけ消す', () => {
+  const all = [
+    { file: 'assets/models/chars/pico.glb' },   // マニフェストから消した・ファイルもない → 消す
+    { file: 'assets/models/chars/rui.glb' },    // マニフェストにある → 残す
+    { file: 'models/tripo_yu_design.png' },     // マニフェストの外だが、ファイルがある → 残す
+    { file: 'assets/_raw/models/pico.glb' },    // 元データ → 残す
+  ];
+  const outs = new Set(['assets/models/chars/rui.glb']);
+  const has = new Set(['models/tripo_yu_design.png']);
+  assert.deepEqual(staleCredits(all, outs, (f) => has.has(f)).map((c) => c.file), ['assets/models/chars/pico.glb']);
 });
 
 test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャラ用も）', () => {

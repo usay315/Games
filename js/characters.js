@@ -7,10 +7,10 @@
 // ・special：ひっさつの型（fire・drive・ghost・laser・star・thunder。数字は js/config.js の specialKinds）と名前。color は軌跡の色（なければ型の色）
 // ・modelId：assets/pipeline.json の id（model・mixamo は、読みこんだモデルを main.js が入れる場所）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
 // ・wip：作りなおし中。キャラ選び・おまかせに出さず、モデルも読まない（?wip で出す）。できたら消す
-//   （12/5：ピコ（うちゅうじん）・ミケ（ねこ）は「人の形にすると違和感が強い」ので、別のキャラに変える相談中）
+//   12/5：ピコ（うちゅうじん）・ミケ（ねこ）は「人の形にすると違和感が強い」→ ルイ（マジシャン）・ミオ（めいたんてい）に変えた
 // ・unlockWins：解放に要る勝ち数（0 ＝ 始めから）
 // ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
-// ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミケは「マイク」と読まれないように Meekay
+// ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミオは「マイオ」と読まれないように Meeo、ルイは Louie
 // ・見た目（手づくり）：skin 肌・hair 髪（hairStyle：spiky・ponytail・bob・short・none …）・eye 目の色・shirt / accent 服・bottoms・skirt・shoes・racket・band リストバンド
 //   extras：小物（js/avatar.js の addExtras）。faceSkin：顔のまわりだけ別の色（ゴリラの顔など）。face：'cat'（ひげ・ねこの口）・'screen'（ロボの画面の顔）
 export const CHARACTERS = {
@@ -70,15 +70,14 @@ export const CHARACTERS = {
     shirt: 0xffffff, accent: 0xe23b3b, bottoms: 0x2f3e5c, skirt: false,
     shoes: 0xe23b3b, shoeAccent: 0xffffff, racket: 0xe23b3b, band: 0xe23b3b,
   },
-  pico: {
-    call: 'Pico', name: 'ピコ', type: 'トリッキー', good: 'よく まがる', tagline: 'ぐにゃっと まがる ふしぎな ボール',
-    stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0x7dff6a },
-    modelId: 'char.pico', wip: true, unlockWins: 0, pose: 'tech',
-    build: 0.88, height: 0.92, voice: 1.35,
-    skin: 0xc9b4ff, hair: 0xc9b4ff, hairStyle: 'none', eye: 0x1fa874, eyeShape: 'round', eyeBig: 1.25, grin: true, ears: false,
-    antenna: 0x7dff6a, extras: ['antennas'],
-    shirt: 0x4ee04e, accent: 0xffffff, bottoms: 0xffffff, skirt: false,
-    shoes: 0x4ee04e, shoeAccent: 0xffffff, racket: 0x7dff6a, band: 0xc7ff3d,
+  rui: {
+    call: 'Louie', name: 'ルイ', type: 'トリッキー', good: 'よく まがる', tagline: 'タネも しかけも ない まきゅう！',
+    stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0xff5fd2 },
+    modelId: 'char.rui', wip: true, unlockWins: 0, pose: 'tech',
+    build: 0.9, height: 0.96, voice: 1.2,
+    skin: 0xf6cfae, hair: 0x3a2a22, hairStyle: 'short', eye: 0x5a3aa8, grin: true,
+    shirt: 0x6a3fd0, accent: 0xe23b3b, bottoms: 0x23233a, skirt: false,
+    shoes: 0x23233a, shoeAccent: 0xe23b3b, racket: 0xff5fd2, band: 0xffffff,
   },
   robo: {
     call: 'Robomaru', name: 'ロボマル', type: 'ディフェンス', good: 'とどく はんいが ひろい', tagline: 'どんな ボールも とどく！',
@@ -90,16 +89,14 @@ export const CHARACTERS = {
     shirt: 0xf4f7fb, accent: 0x3a9bff, bottoms: 0x3a4a6a, skirt: false,
     shoes: 0x3a9bff, shoeAccent: 0xffffff, racket: 0x3a9bff, band: 0x3a9bff,
   },
-  mike: {
-    call: 'Meekay', name: 'ミケ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コートの すみを ねらいうち',
-    stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xff8fd0 },
-    modelId: 'char.mike', wip: true, unlockWins: 0, pose: 'tech',
+  mio: {
+    call: 'Meeo', name: 'ミオ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コースを よみきって ねらいうち！',
+    stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xffc23a },
+    modelId: 'char.mio', wip: true, unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.94, voice: 1.3,
-    skin: 0xfff4e6, hair: 0xf29a3a, hair2: 0x2b2b30, hairStyle: 'none', eye: 0x3fae5a, eyeShape: 'round', face: 'cat', ears: false, nose: 0xff8fb0,
-    hat: { color: 0xb69cff, star: 0xffd23f }, tail: { color: 0xf29a3a, color2: 0x2b2b30, len: 0.36, r: 0.045, up: 0.9 },
-    extras: ['catEars', 'calico', 'wizardHat', 'tail'],
-    shirt: 0xffb3d1, accent: 0xc5b3ff, bottoms: 0xc5b3ff, skirt: true,
-    shoes: 0xffb3d1, shoeAccent: 0xffffff, racket: 0xff8fc0, band: 0xc5b3ff,
+    skin: 0xffe0c7, hair: 0xa8673a, hairStyle: 'bob', eye: 0x2d6a8a,
+    shirt: 0xfff4e0, accent: 0x8a5a3a, bottoms: 0x8a5a3a, skirt: true,
+    shoes: 0x6a4028, shoeAccent: 0xffc23a, racket: 0xffc23a, band: 0x8a5a3a,
   },
   king: {
     call: 'King', name: 'キング', type: 'パワー', good: 'ぜんぶ つよい', tagline: 'さいきょうの チャンピオン',

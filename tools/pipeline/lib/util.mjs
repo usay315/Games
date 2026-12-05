@@ -135,6 +135,24 @@ export async function addCredit(entry) {
   const all = await readJSON(CREDITS_JSON, []);
   const i = all.findIndex((c) => c.file === entry.file);
   if (i >= 0) all[i] = { ...all[i], ...entry }; else all.push(entry);
+  await writeCredits(all);
+}
+
+// マニフェストから消した素材の出典を消す（例：作りなおしで別のキャラに変えた）
+// 消すのは「マニフェストの out にない」かつ「ファイルもない」もの。元データ（assets/_raw/）と、マニフェストの外のファイル（いまもある物）は残す
+export function staleCredits(all, outs, fileExists) {
+  return all.filter((c) => !c.file.startsWith('assets/_raw/') && !outs.has(c.file) && !fileExists(c.file));
+}
+export async function pruneCredits(manifest) {
+  const all = await readJSON(CREDITS_JSON, []);
+  const outs = new Set(manifest.assets.map((a) => a.out).filter(Boolean));
+  const stale = new Set(staleCredits(all, outs, (f) => exists(abs(f))));
+  if (!stale.size) return [];
+  await writeCredits(all.filter((c) => !stale.has(c)));
+  return [...stale].map((c) => c.file);
+}
+
+async function writeCredits(all) {
   all.sort((a, b) => a.file.localeCompare(b.file));
   await writeJSON(CREDITS_JSON, all);
   const lines = ['# 素材の出典（自動生成：tools/pipeline が書く。手で直さない）', '',
