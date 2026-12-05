@@ -253,6 +253,14 @@
     "note": "v3.1-20260211 task 68699a6a-df1d-497d-a58f-1e44d2d442a6（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/kage_tpose.png（task 4a3a426a-c9a2-43c9-8dbc-c47693c55e16）"
   },
   {
+    "file": "assets/models/chars/pico.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task d410b602-e894-4cb6-ba14-c0d60d34eb39（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/pico_tpose.png（task e26eaacb-3441-430d-92e4-292251e074a7）"
+  },
+  {
     "file": "assets/models/chars/rex.glb",
     "author": "",
     "source": "Tripo API で生成",
