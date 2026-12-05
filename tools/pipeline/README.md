@@ -25,7 +25,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
 | ゲームの文を変えたあと（太い字のフォントを作り直す） | `node tools/pipeline/cli.mjs build font.display` |
 | ゲームの名前・ロゴを変えたあと（ホーム画面のアイコンを作り直す） | `node tools/pipeline/cli.mjs build font.display icon.app` |
-| ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム） | `node tools/pipeline/cli.mjs shots --preset game` |
+| ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム → コート＆てんき → 試合） | `node tools/pipeline/cli.mjs shots --preset game` |
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |
@@ -36,6 +36,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 |---|---|---|
 | `polyhaven search hdris --cat skies --q midday --html out.html` | 空・テクスチャ・モデルを探す。`--html` でサムネイル付きの見比べページ | Poly Haven の公開 API（キー不要） |
 | `polyhaven get <id> --res 1k` | 取ってくる。出典を `assets/CREDITS.md` に自動で書く | 同上 |
+| `polyhaven sky <id>` | 色調整ずみの JPG（tonemapped）を `assets/_raw/sky/` に取る。ゲーム用の背景の空は、マニフェストの `kind: sky` で `build`（下の「背景の空」） | 同上 |
 | `tripo gen <素材id> [--dry-run] [--max-spend N]` | （T ポーズの絵 →）生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
 | `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
@@ -105,6 +106,15 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `optimize.hollow`（0.9 など）：ラケットの頭の内側の三角形を消す（軽くするとガットが穴だらけになるため）。頭のだ円（まん中の y・はば・高さ）は GLB のノードの extras（three.js では `userData.racketHead`）に書く。ゲームはそこに透ける糸の絵をはる
 - `validate` は、長い物だけ「足元 y=0」のかわりに「いちばん上が y=top」（`origin`）を調べる
 - 確かめる：`shots --preset motion`（手に持ったところ）
+
+## 背景の空（kind: sky）
+- てんき（ゆうがた・よる）の背景の空の絵。空のドームにはる JPG（いまの昼の空 `assets/tex/sky.jpg` と同じ形：横長 4:1）
+- Poly Haven の色調整ずみの JPG（8k）を `assets/_raw/sky/<name>.jpg` に取って、上半分（地平線より上）を切り出し、はば `sky.width`（4096）に縮める
+- 色の調整（マニフェストの `sky`）：`modulate`（`brightness`・`saturation`・`hue`）、`tint`（[r, g, b] をかける）、`levels`（`black`・`white`・`gamma`。色ごとに [r, g, b] でも書ける）
+  - 例：ゆうがた `{ "modulate": { "saturation": 1.35 }, "tint": [1.08, 0.98, 0.9] }`（ピンクの雲・オレンジの地平線を少し強く）
+  - 例：よる `{ "levels": { "black": 60, "gamma": 2.2 } }`（元の絵は明るすぎるので、空を紺に。月と星は明るいまま）
+- 光と映りこみ（HDRI）は別の素材（`kind: hdri`）。同じ空を使うときは、両方をマニフェストに書く
+- `"load": "select"`：えらんだときだけゲームが読む素材（てんき）。`budget` のダウンロードの合計には入れたまま、そのうちの量を別に出す
 
 ## フォント（kind: font）
 - 見出し・ボタンの太い字は、無料のフォント（SIL OFL）。元のフォント（日本語は 2〜5MB）を取って、**ゲームで使う文字だけ**にしぼり、woff2 にする（約 30KB）

@@ -19,6 +19,7 @@ import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
+import { COURTS, WEATHERS, createStage } from './stages.js';
 import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
 
@@ -114,6 +115,7 @@ const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22))
 let markIdx = 0;
 const signs = createSigns(scene);
 const fx = createEffects(scene);
+const stage = createStage({ world, light, fx, stadium }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
 const swA = new THREE.Vector3(), swB = new THREE.Vector3();
@@ -231,16 +233,18 @@ window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx,
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
 
+// しあいの ながさ をえらんだら、つぎは「コート＆てんき」（試合はそこの「しあい スタート」から）
+let pendingFormat = 'game1';
 for (const b of document.querySelectorAll('[data-format]')) {
-  b.addEventListener('click', () => startMatch(b.dataset.format));
+  b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     if (!e.target.closest('button, summary')) return;
     initSound();
     sfx.tap();
-    if (G.phase === 'title' && !e.target.closest('[data-format]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
   }, true);
 }
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
@@ -405,6 +409,43 @@ $('free').addEventListener('pointerdown', (e) => { if (e.target === $('free')) p
 window.addEventListener('pointermove', (e) => { if (preview.drag) preview.spin = preview.drag.s + (e.clientX - preview.drag.x) * 0.012; });
 window.addEventListener('pointerup', () => { preview.drag = null; });
 
+// コート＆てんき：3つずつのカード。おすと、うしろの 3D（コートの色・空・光）が すぐ かわる。ゆうがた・よるの空は ここで読む
+//   「しあい スタート」は、読みおわってから（試合の前に読みおえる。試合のとちゅうで止まらない）
+const STAGE_KEY = 'tennis.stage';
+const stageSel = { court: 'hard', weather: 'sunny' };
+try {
+  const s0 = JSON.parse(localStorage.getItem(STAGE_KEY) || '{}') || {};
+  if (COURTS[s0.court]) stageSel.court = s0.court;
+  if (WEATHERS[s0.weather]) stageSel.weather = s0.weather;
+} catch (e) { /* 保存できなくても遊べる */ }
+const hex = (n) => '#' + new THREE.Color(n).getHexString();
+let stageLoading = 0;
+function paintStage() {
+  for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
+  for (const b of $('pickWeather').children) b.classList.toggle('on', b.dataset.weather === stageSel.weather);
+  $('stageGo').classList.toggle('wait', stageLoading > 0);
+  $('stageGo').textContent = stageLoading > 0 ? 'じゅんび ちゅう…' : 'しあい スタート！';
+}
+function applyStage() {
+  try { localStorage.setItem(STAGE_KEY, JSON.stringify(stageSel)); } catch (e) { /* 保存できなくても遊べる */ }
+  stageLoading++; paintStage();
+  return stage.set(stageSel).finally(() => { stageLoading--; paintStage(); });
+}
+function enterStage() {
+  if (G.match || G.phase !== 'title') clearCourt();
+  $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${hex(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
+  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile" data-weather="${k}"><i class="ic">${w.icon}</i><b>${w.name}</b></button>`).join('');
+  applyStage();
+}
+$('pickCourt').onclick = (e) => { const b = e.target.closest('[data-court]'); if (b) { stageSel.court = b.dataset.court; applyStage(); } };
+$('pickWeather').onclick = (e) => { const b = e.target.closest('[data-weather]'); if (b) { stageSel.weather = b.dataset.weather; applyStage(); } };
+$('stageGo').addEventListener('click', async () => {
+  if (screens.current !== 'stage') return;
+  await stage.ready;
+  if (screens.current === 'stage') startMatch(pendingFormat);
+});
+window.__game.stage = stage; // 動作確認用
+
 // 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
 function buildQuality() {
   const st = post.state();
@@ -496,6 +537,7 @@ screens
     enter() { refreshPicker(); preview.start(); },
     exit() { preview.stop(); },
   })
+  .add('stage', { el: $('stage'), back: 'free', enter: enterStage })
   .add('help', { el: $('help'), back: 'menu' })
   .add('settings', { el: $('settings'), back: 'menu', enter: buildSettings })
   .add('over', { el: $('over') });

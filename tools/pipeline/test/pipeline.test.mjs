@@ -14,6 +14,8 @@ import { sfxRequest, musicRequest, post as audioPost, levels, findLoop, outFiles
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
+import { levelsLUT, makeSky } from '../lib/polyhaven.mjs';
+import sharp from 'sharp';
 import { staleCredits } from '../lib/util.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 
@@ -148,13 +150,38 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
     { id: 'char.rex', tris: 15000, draws: 1, texGPU: 16, bytes: 900 },
     { id: 'char.kage', missing: true },
     { id: 'bgm.menu', bytes: 50 },
+    { id: 'sky.night', bytes: 300, select: true }, // えらんだときだけ読む：ダウンロードの合計に入れ、select にも出す
   ];
   const all = totals(rows);
-  assert.deepEqual(all, { tris: 43000, draws: 5, texGPU: 106, download: 2850 });
+  assert.deepEqual(all, { tris: 43000, draws: 5, texGPU: 106, download: 3150, select: 300 });
   const two = totals(rows, { 'char.': 2 });
-  assert.deepEqual(two, { tris: 1000 + 15000 + 14000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 2850 });
+  assert.deepEqual(two, { tris: 1000 + 15000 + 14000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 3150, select: 300 });
   assert.equal(groupOf('char.rex', { 'char.': 2, _note: 'x' }), 'char.');
   assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
+});
+
+test('空の絵（kind: sky）：レベル補正の表は 黒より下が 0・白で 255・ガンマで暗い所がより暗い', () => {
+  const [r, g, b] = levelsLUT({ black: [60, 60, 40], white: 255, gamma: 2 });
+  assert.equal(r[60], 0); assert.equal(r[0], 0); assert.equal(r[255], 255);
+  assert.ok(b[60] > 0, '色ごとに黒の位置が変えられる');
+  assert.equal(levelsLUT({ black: 60 })[0][158], 128, 'ガンマ 1：黒と白のまん中は 128');
+  assert.equal(r[158], 64, 'ガンマ 2：まん中は 1/4 の明るさ（暗い所がより暗い）');
+  for (let i = 1; i < 256; i++) assert.ok(g[i] >= g[i - 1], '明るさの順はかわらない');
+  assert.deepEqual([...levelsLUT()[0]], [...Array(256).keys()], 'なにも書かなければ そのまま');
+});
+
+test('空の絵（kind: sky）：上半分を切り出して はばを合わせ、色を整える', async () => {
+  const src = path.join(tmp, 'sky_src.png'), dst = path.join(tmp, 'sky', 'sky_out.jpg');
+  // 上半分＝空（明るい青）、下半分＝地面（茶色）の 2:1 の絵
+  const W = 64, H = 32, px = Buffer.alloc(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.set(y < H / 2 ? [120, 160, 220] : [110, 80, 40], (y * W + x) * 3);
+  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png().toFile(src);
+  const size = await makeSky(src, dst, { width: 32, levels: { black: 100, gamma: 1 }, tint: [1, 1, 1] });
+  assert.ok(size > 0);
+  const { data, info } = await sharp(dst).raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, 32); assert.equal(info.height, 8, '上半分（2:1 の絵なら はば÷4）');
+  const mid = (info.height / 2 * info.width + info.width / 2) * info.channels;
+  assert.ok(data[mid + 2] > 150 && data[mid] < 70, `空の色だけが残り、黒の位置で暗くなる（${data.slice(mid, mid + 3).join(',')}）`);
 });
 
 test('credits：マニフェストから消して、ファイルもない素材の出典だけ消す', () => {

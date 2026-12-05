@@ -35,6 +35,7 @@
 
 ## 空・テクスチャ
 - HDRI：Poly Haven の `.hdr`。光と映りこみ用は 1k で十分（背景は今の空の JPG を使える）
+- 背景の空（`kind: sky`）：Poly Haven の色調整ずみの JPG の上半分を、横 4096px（4:1）の JPG に。てんき（ゆうがた・よる）のように、えらんだときだけ読む物は `"load": "select"`
 - PBR テクスチャ：`_diff`（色）・`_nor_gl`（法線：OpenGL 形式）・`_rough`（粗さ）。ゲーム用は 1024px 以下（芝生など細かく繰り返す物は 512px）
 
 ## 音
@@ -48,6 +49,7 @@
 | モデル | `assets/_raw/models/` | `assets/models/<種類>/<名前>.glb` |
 | テクスチャ | `assets/_raw/tex/` | `assets/tex/pbr/<名前>/` |
 | HDRI | （そのまま） | `assets/hdri/` |
+| 背景の空 | `assets/_raw/sky/` | `assets/tex/sky_<名前>.jpg` |
 | 音 | `assets/_raw/audio/` | `assets/audio/sfx/`・`assets/audio/bgm/` |
 - 外から受け取るファイルは `assets/_inbox/<素材id>.glb`（例：`assets/_inbox/prop.umpire_chair.glb`）
 - 大きい元データ（Tripo の高精細版など）は GitHub のリリースに置き、マニフェストの `source.release` から取る

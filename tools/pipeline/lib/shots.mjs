@@ -49,8 +49,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 撮る手順（プリセット）
 const PRESETS = {
-  // ゲーム：タイトル → メニュー → フリーたいせん → 1ゲームを始める → サーブ前 → しばらく後
-  // （画面の切りかえ係が入る前の版は、タイトルに試合のボタンがじかにある。どちらでも動くようにする）
+  // ゲーム：タイトル → メニュー → フリーたいせん → 1ゲーム → コート＆てんき → しあい スタート → サーブ前 → しばらく後
+  // （画面の切りかえ係が入る前の版は、タイトルに試合のボタンがじかにある。コート＆てんきの画面がない版は、1ゲームで始まる。どれでも動くようにする）
   async game(page, shot) {
     await page.waitForSelector('canvas', { timeout: 60000 });
     await sleep(2500); await shot('title');
@@ -61,7 +61,10 @@ const PRESETS = {
     };
     await page.waitForSelector('#title:not(.loading)', { timeout: 60000 }).catch(() => {});
     if (await click('#startBtn')) { await shot('menu'); await click('[data-mode="free"]'); await shot('free'); }
-    if (await click('button[data-format="game1"]', 4500)) { await shot('serve'); await page.keyboard.press('Space'); await sleep(1500); await shot('rally'); }
+    if (await click('button[data-format="game1"]', 2500)) {
+      const stage = await page.$('#stageGo');
+      if (stage && (await stage.isVisible())) { await shot('stage'); await click('#stageGo', 4500); } else await sleep(2000);
+      await shot('serve'); await page.keyboard.press('Space'); await sleep(1500); await shot('rally'); }
   },
   // ライティング調整ページ：ページが用意する視点を順に
   async lookdev(page, shot) {

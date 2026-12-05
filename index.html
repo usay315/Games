@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216f') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216g') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -246,6 +246,20 @@
   .chars.small .chr .any { width: 34px; height: 34px; line-height: 34px; font-size: 20px; }
   /* たてむき：キャラは上、板は下 */
   @media (orientation: portrait) { #free { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #free .card.pick { margin: 0 auto; } #pickInfo .st { white-space: normal; } }
+  /* コート＆てんき：板は下に（上のコートと空が見えるように）。3つずつのカード */
+  #stage { align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 45%, rgba(8,12,24,.5)); }
+  #stage .card { max-width: 620px; padding: 10px 18px 14px; }
+  #stage .card h1 { font-size: 24px; margin-bottom: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .tile { border: 2px solid var(--edge); border-radius: 12px; background: rgba(255,255,255,.08); padding: 6px 4px; font: inherit; color: var(--fg); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .tile.on { border-color: var(--good); background: rgba(255,210,63,.16); box-shadow: 0 0 14px rgba(255,210,63,.35); }
+  .tile b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+  .tile small { font-size: 11px; color: var(--fg2); font-weight: 800; }
+  .tile .sw { width: 60px; height: 30px; border-radius: 4px; border: 2px solid #fff; /* 小さなコート：面の色・まん中の線 */
+    background: linear-gradient(90deg, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)), var(--sw); }
+  .tile .ic { font-style: normal; font-size: 28px; line-height: 1.1; }
+  #stageGo.wait { opacity: .6; }
   /* 利き手：くわしい の行のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
   .flip { transform: scaleX(-1); }
   /* おうちの かたへ：タイトルの みぎしたの かぎを 長押しで、ぜんぶの キャラを かいほう（子どもが うっかり押さないよう、うすく小さく） */
@@ -315,6 +329,8 @@
     .chars.small { gap: 2px; } .chars.small .chr { width: 36px; padding: 1px; } .chars.small img { width: 24px; height: 24px; } .chars.small .chr .nm { font-size: 8px; }
     .chars.small .chr .any { width: 24px; height: 24px; line-height: 24px; font-size: 14px; }
     #free .levels { margin: 1px 0 3px; } #free .formats { gap: 6px; }
+    #stage .card { padding: 4px 12px 8px; } #stage .card h1 { display: none; } .tiles { gap: 5px; margin: 2px 0 4px; }
+    .tile { padding: 2px; } .tile b { font-size: 13px; } .tile small { font-size: 9px; } .tile .ic { font-size: 18px; } .tile .sw { width: 40px; height: 18px; }
     .levels { margin: 2px 0 6px; } .levels button { padding: 3px 12px; font-size: 12px; }
     .vol { margin: 1px 0 2px; font-size: 12px; } .vol input { height: 22px; }
     .big { padding: 7px 14px; font-size: 13px; }
@@ -329,28 +345,29 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261216f",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261216f",
-    "./js/main.js": "./js/main.js?v=20261216f",
-    "./js/config.js": "./js/config.js?v=20261216f",
-    "./js/ball.js": "./js/ball.js?v=20261216f",
-    "./js/scene.js": "./js/scene.js?v=20261216f",
-    "./js/input.js": "./js/input.js?v=20261216f",
-    "./js/sound.js": "./js/sound.js?v=20261216f",
-    "./js/match.js": "./js/match.js?v=20261216f",
-    "./js/signs.js": "./js/signs.js?v=20261216f",
-    "./js/effects.js": "./js/effects.js?v=20261216f",
-    "./js/avatar.js": "./js/avatar.js?v=20261216f",
-    "./js/portraits.js": "./js/portraits.js?v=20261216f",
-    "./js/stadium.js": "./js/stadium.js?v=20261216f",
-    "./js/replay.js": "./js/replay.js?v=20261216f",
-    "./js/assets.js": "./js/assets.js?v=20261216f",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261216f",
-    "./js/post.js": "./js/post.js?v=20261216f",
-    "./js/light.js": "./js/light.js?v=20261216f",
-    "./js/screens.js": "./js/screens.js?v=20261216f",
-    "./js/logo.js": "./js/logo.js?v=20261216f",
-    "./js/characters.js": "./js/characters.js?v=20261216f"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261216g",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261216g",
+    "./js/main.js": "./js/main.js?v=20261216g",
+    "./js/config.js": "./js/config.js?v=20261216g",
+    "./js/ball.js": "./js/ball.js?v=20261216g",
+    "./js/scene.js": "./js/scene.js?v=20261216g",
+    "./js/input.js": "./js/input.js?v=20261216g",
+    "./js/sound.js": "./js/sound.js?v=20261216g",
+    "./js/match.js": "./js/match.js?v=20261216g",
+    "./js/signs.js": "./js/signs.js?v=20261216g",
+    "./js/effects.js": "./js/effects.js?v=20261216g",
+    "./js/avatar.js": "./js/avatar.js?v=20261216g",
+    "./js/portraits.js": "./js/portraits.js?v=20261216g",
+    "./js/stadium.js": "./js/stadium.js?v=20261216g",
+    "./js/replay.js": "./js/replay.js?v=20261216g",
+    "./js/assets.js": "./js/assets.js?v=20261216g",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261216g",
+    "./js/post.js": "./js/post.js?v=20261216g",
+    "./js/light.js": "./js/light.js?v=20261216g",
+    "./js/screens.js": "./js/screens.js?v=20261216g",
+    "./js/logo.js": "./js/logo.js?v=20261216g",
+    "./js/characters.js": "./js/characters.js?v=20261216g",
+    "./js/stages.js": "./js/stages.js?v=20261216g"
 } }
 </script>
 </head>
@@ -426,6 +443,16 @@
   </div>
 </div>
 
+<!-- コート＆てんき：おすと、うしろの 3D が すぐ かわる（js/stages.js）。ゆうがた・よるの空は ここで読む（試合の前に） -->
+<div id="stage" class="overlay screen">
+  <div class="card">
+    <h1>コートと てんき</h1>
+    <div class="pickLabel">コート</div><div id="pickCourt" class="tiles"></div>
+    <div class="pickLabel">てんき</div><div id="pickWeather" class="tiles"></div>
+    <button id="stageGo" class="big start">しあい スタート！</button>
+  </div>
+</div>
+
 <!-- あそびかた -->
 <div id="help" class="overlay screen">
   <div class="card">
@@ -485,6 +512,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261216f"></script>
+<script type="module" src="js/main.js?v=20261216g"></script>
 </body>
 </html>

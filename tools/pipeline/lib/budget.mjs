@@ -2,6 +2,7 @@
 // ・instanced: true の素材は、何個ならべても描画1回分（InstancedMesh）として数える
 // ・budget.onScreen：{ "id の頭": 同時に画面に出る数 }。例 { "char.": 2 }＝キャラは10人いても、画面に出るのは2人
 //   その素材は、重い順に その数だけ数える（三角形・描画・GPU の絵）。ダウンロードは ぜんぶ数える
+// ・"load": "select" の素材（夕方・夜の空など）は、えらんだときだけ読む。ダウンロードの合計には入れたまま、そのうちの量（select）を別に出す
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { inspect } from './glb.mjs';
@@ -23,11 +24,12 @@ export function groupOf(id, onScreen = {}) {
 
 // rows（1行＝1素材の重さ）から合計を出す。onScreen の組は、重い順に その数だけ
 export function totals(rows, onScreen = {}) {
-  const t = { tris: 0, draws: 0, texGPU: 0, download: 0 };
+  const t = { tris: 0, draws: 0, texGPU: 0, download: 0, select: 0 };
   const groups = {};
   for (const r of rows) {
     if (r.missing) continue;
     t.download += r.bytes || 0;
+    if (r.select) t.select += r.bytes || 0;
     if (r.tris === undefined) continue;
     const g = groupOf(r.id, onScreen);
     if (g) { (groups[g] ||= []).push(r); continue; }
@@ -53,7 +55,7 @@ export async function budget() {
     }
     if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
     const bytes = await dirBytes(out);
-    if (a.kind !== 'model') { rows.push({ id: a.id, bytes }); continue; }
+    if (a.kind !== 'model') { rows.push({ id: a.id, bytes, select: a.load === 'select' }); continue; }
     const r = await inspect(a.out);
     const n = a.count || 1;
     const d = a.instanced ? r.prims : r.prims * n;
@@ -68,7 +70,7 @@ export async function cli() {
   log.info('素材                     個数     三角形     描画   GPUの絵   ファイル');
   for (const r of rows) {
     if (r.missing) { log.info(`${r.id.padEnd(24)} （まだない）`); continue; }
-    log.info(`${r.id.padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`);
+    log.info(`${(r.id + (r.select ? '（えらぶと）' : '')).padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`);
   }
   const line = (name, v, lim, f = (x) => x.toLocaleString()) => {
     const over = lim && v > lim;
@@ -80,4 +82,5 @@ export async function cli() {
   line('描画回数', total.draws, limit.maxDraws);
   line('GPUの絵', total.texGPU, limit.maxTexGPU, fmtBytes);
   line('ダウンロード', total.download, limit.maxDownload, fmtBytes);
+  if (total.select) log.info(`・そのうち、えらんだときだけ読む（"load": "select"）：${fmtBytes(total.select)}。はじめに読むのは ${fmtBytes(total.download - total.select)}`);
 }

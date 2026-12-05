@@ -161,6 +161,7 @@ function createDust(scene) {
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
     },
+    setColor(hex) { base.setHex(hex); },
   };
 }
 
@@ -285,6 +286,8 @@ export function createEffects(scene) {
     },
     // バウンド：砂ぼこり
     bounce(x, z, vy, vel) { dust.spawn(x, z, vy, vel); },
+    // 砂ぼこりの色（コートの種類：クレーは赤い土。js/stages.js）
+    setDust(hex = FX.dustColor) { dust.setColor(hex); },
     // 毎フレーム（打った感じ）：帯・輪・砂ぼこり
     feel(dt, ballPos, ballVel, showRibbon, color, camera) {
       ribbon.update(dt, ballPos, ballVel, showRibbon, color, special, camera);
