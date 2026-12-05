@@ -10,7 +10,7 @@ import { getBounds } from '@gltf-transform/functions';
 import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
-import { sfxRequest, musicRequest, post as audioPost, levels, findLoop, outFiles } from '../lib/audio.mjs';
+import { sfxRequest, musicRequest, ttsRequest, post as audioPost, levels, findLoop, outFiles } from '../lib/audio.mjs';
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
@@ -220,7 +220,7 @@ test('tripo：T ポーズの絵（1枚の絵＋テンプレート／いくつか
   assert.throws(() => tposePayload({ tpose: { inputs: ['a.png'] } }), /prompt/);
 });
 
-test('elevenlabs：送る中身（効果音・BGM）', () => {
+test('elevenlabs：送る中身（効果音・BGM・声）', () => {
   const m = { elevenlabs: { sfx_model: 'eleven_text_to_sound_v2', music_model: 'music_v1', output_format: 'mp3_44100_128' } };
   const s = sfxRequest(m, { text: 'pop', duration: 0.5, loop: true });
   assert.equal(s.path, '/v1/sound-generation');
@@ -228,6 +228,10 @@ test('elevenlabs：送る中身（効果音・BGM）', () => {
   const b = musicRequest(m, { prompt: 'happy', length_ms: 30000 });
   assert.equal(b.path, '/v1/music');
   assert.deepEqual(b.body, { prompt: 'happy', music_length_ms: 30000, force_instrumental: true, model_id: 'music_v1' });
+  const v = ttsRequest(m, { tts: 'やった！', voice: 'abc123', settings: { stability: 0.3 } });
+  assert.equal(v.path, '/v1/text-to-speech/abc123');
+  assert.deepEqual(v.body, { text: 'やった！', model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.3 } });
+  assert.throws(() => ttsRequest(m, { tts: 'x' }), /voice/);
 });
 
 test('fonts：使う文字を集める（コメントの文字は入れない・文字列の中の // は残す）', () => {

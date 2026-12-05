@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216g') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261216h') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -189,6 +189,7 @@
   .mode.zukan { background: linear-gradient(135deg, #3da0ff, #2160c8); }
   .mode.soon { filter: saturate(.55); }
   .mode i { position: absolute; top: 12px; right: -34px; transform: rotate(35deg); background: var(--glass); color: #fff; font-style: normal; font-weight: 900; font-size: 12px; padding: 3px 40px; }
+  .mode #towerProg { top: 10px; right: 12px; transform: none; padding: 3px 12px; border-radius: 999px; background: rgba(15,23,42,.45); border: 1px solid rgba(255,255,255,.35); font-size: 13px; } /* タワーの いまの階 */
   .menuFoot { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
   .menuFoot button { padding: 8px 18px; font-weight: 900; font-size: 15px; }
   .levels { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
@@ -260,6 +261,62 @@
     background: linear-gradient(90deg, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)), var(--sw); }
   .tile .ic { font-style: normal; font-size: 28px; line-height: 1.1; }
   #stageGo.wait { opacity: .6; }
+  /* チャンピオン・タワー：板は右に（左にコートと空）。地図は下が1かい。ボスの階は金・むらさき */
+  #tower { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); }
+  #tower .card { max-width: 660px; margin: auto 0; padding: 12px 16px 14px; }
+  #tower .card h1 { font-size: 24px; margin-bottom: 4px; }
+  #towerCups { margin-left: 10px; font-size: .7em; color: var(--good); } #towerCups:empty { display: none; }
+  .tBody { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
+  #towerList { display: flex; flex-direction: column; gap: 3px; max-height: min(66vh, 560px); overflow-y: auto; padding: 2px 4px 2px 2px; }
+  .fl { display: grid; grid-template-columns: 52px 34px minmax(0, 1fr) 22px 22px 34px; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 10px;
+    background: rgba(255,255,255,.07); border: 1px solid var(--edge); text-align: left; min-height: 38px; }
+  .fl .no { font-family: var(--display); font-weight: 400; font-size: 18px; color: #fff; white-space: nowrap; } .fl .no small { font-size: 10px; margin-left: 1px; }
+  .fl img { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .fl .nm { font-family: var(--display); font-size: 15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fl .nm small { display: block; font-family: inherit; font-size: 10px; color: var(--fg2); }
+  .fl .sw { width: 20px; height: 13px; border-radius: 3px; border: 1.5px solid #fff; background: var(--sw); }
+  .fl .wi { font-style: normal; font-size: 16px; text-align: center; }
+  .fl .st { font-weight: 900; font-size: 12px; text-align: center; color: var(--good); }
+  .fl.done { opacity: .55; } .fl.done .st { color: #7dffa0; font-size: 16px; }
+  .fl.now { background: rgba(255,210,63,.18); border-color: var(--good); box-shadow: 0 0 14px rgba(255,210,63,.35); opacity: 1; }
+  .fl.now .st { background: var(--good); color: var(--ink); border-radius: 999px; padding: 1px 0; }
+  .fl.boss.gold { background: linear-gradient(90deg, rgba(255,200,60,.35), rgba(255,200,60,.08)); border-color: #ffd86a; }
+  .fl.boss.dark { background: linear-gradient(90deg, rgba(150,100,255,.4), rgba(150,100,255,.08)); border-color: #c98cff; }
+  .fl.boss.now { box-shadow: 0 0 18px rgba(255,210,63,.55); }
+  .fl.justDone .st { animation: stamp .5s cubic-bezier(.2,1.6,.4,1) .15s both; }
+  .fl.arrive { animation: arrive .7s cubic-bezier(.2,1.5,.4,1) .35s both; }
+  @keyframes stamp { 0% { transform: scale(3); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes arrive { 0% { transform: translateY(40px) scale(.9); opacity: .3; } 100% { transform: none; opacity: 1; } }
+  img.hide { filter: brightness(0) opacity(.55); }
+  .tSide { display: flex; flex-direction: column; gap: 4px; }
+  #towerNext { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 8px; text-align: left; }
+  #towerNext img { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.12); flex: none; }
+  #towerNext b { font-family: var(--display); font-weight: 400; font-size: 17px; color: #fff; display: block; }
+  #towerNext small { display: block; font-size: 11px; font-weight: 800; color: var(--fg2); } #towerNext .bossNote { color: #ffd98a; }
+  #towerMe { flex-wrap: wrap; justify-content: flex-start; gap: 3px; } #towerMe .chr { flex: 0 0 38px; width: 38px; }
+  #towerMe .chr img { width: 30px; height: 30px; } #towerMe .chr .nm { font-size: 8px; }
+  #towerGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 6px; }
+  #towerGo.wait { opacity: .6; }
+  #overUnlock .tw { color: #fff; font-family: var(--display); font-weight: 400; font-size: 20px; }
+  @media (orientation: portrait) { #tower { justify-content: center; align-items: flex-end; } #tower .card { margin: 0 auto; } .tBody { grid-template-columns: 1fr; } #towerList { max-height: 40vh; } }
+  /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
+  img.v-gold, #vs img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
+  img.v-dark, #vs img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
+  /* ボスの らんにゅう：「けいこく！」。上下の しましまの帯・ピンクの ひかり（こわくないよう明るく、みじかく） */
+  #warn { position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none; flex-direction: column; justify-content: space-between; align-items: stretch; }
+  #warn.show { display: flex; animation: wflash .42s ease-in-out 3; }
+  @keyframes wflash { 50% { background: rgba(255,90,170,.22); } }
+  #warn .band { height: clamp(26px, 7vh, 52px); background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #ff5ca8 20px 40px); box-shadow: 0 0 0 3px rgba(15,23,42,.7); animation: wslide .5s linear infinite, bandIn .25s ease-out; }
+  #warn.dark .band { background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #8a5cff 20px 40px); }
+  @keyframes wslide { to { background-position: 56.6px 0; } }
+  @keyframes bandIn { from { transform: scaleX(0); } }
+  #warn .wt { font-family: var(--display); font-size: clamp(56px, 11vw, 112px); color: #ffd23f; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-align: center;
+    transform: rotate(-5deg); animation: wpop .35s cubic-bezier(.2,1.6,.4,1), wblink .9s steps(2) .35s; margin-top: -10vh; }
+  @keyframes wpop { 0% { transform: rotate(-5deg) scale(2.6); opacity: 0; } 100% { transform: rotate(-5deg) scale(1); opacity: 1; } }
+  @keyframes wblink { 50% { opacity: .35; } }
+  #warn .ws { font-family: var(--display); font-size: clamp(22px, 4.6vw, 42px); color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-align: center;
+    opacity: 0; animation: wsub .35s cubic-bezier(.2,1.6,.4,1) .9s forwards; margin-bottom: 4vh; }
+  @keyframes wsub { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   /* 利き手：くわしい の行のボタンで切りかえ。左ききの顔・全身の絵は左右反転して見せる */
   .flip { transform: scaleX(-1); }
   /* おうちの かたへ：タイトルの みぎしたの かぎを 長押しで、ぜんぶの キャラを かいほう（子どもが うっかり押さないよう、うすく小さく） */
@@ -283,6 +340,12 @@
   #overScore { font-family: var(--display); font-size: 17px; margin-bottom: 12px; color: #fff; }
   /* スマホの横向きなど、高さの低い画面：文字・ボタンを小さく、はしに寄せて、コートとボールが見えるようにする */
   @media (max-height: 520px) {
+    #tower .card { padding: 6px 12px 8px; } #tower .card h1 { font-size: 18px; margin-bottom: 2px; }
+    .tBody { grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; } #towerList { gap: 2px; max-height: calc(100vh - 70px); }
+    .fl { min-height: 27px; grid-template-columns: 42px 24px minmax(0, 1fr) 18px 18px 30px; padding: 1px 5px; border-radius: 8px; }
+    .fl img { width: 24px; height: 24px; } .fl .no { font-size: 14px; } .fl .nm { font-size: 12px; } .fl .nm small { font-size: 8px; } .fl .wi { font-size: 13px; }
+    #towerNext img { width: 40px; height: 40px; } #towerNext b { font-size: 14px; } #towerGo { padding: 8px; font-size: 17px; }
+    #towerMe .chr { flex-basis: 32px; width: 32px; } #towerMe .chr img { width: 24px; height: 24px; }
     #board { padding: 4px 8px; }
     #board .row { grid-template-columns: 9px 20px 40px 20px 26px; line-height: 1.3; font-size: 12px; }
     #board .ic { width: 17px; height: 17px; }
@@ -345,29 +408,30 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261216g",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261216g",
-    "./js/main.js": "./js/main.js?v=20261216g",
-    "./js/config.js": "./js/config.js?v=20261216g",
-    "./js/ball.js": "./js/ball.js?v=20261216g",
-    "./js/scene.js": "./js/scene.js?v=20261216g",
-    "./js/input.js": "./js/input.js?v=20261216g",
-    "./js/sound.js": "./js/sound.js?v=20261216g",
-    "./js/match.js": "./js/match.js?v=20261216g",
-    "./js/signs.js": "./js/signs.js?v=20261216g",
-    "./js/effects.js": "./js/effects.js?v=20261216g",
-    "./js/avatar.js": "./js/avatar.js?v=20261216g",
-    "./js/portraits.js": "./js/portraits.js?v=20261216g",
-    "./js/stadium.js": "./js/stadium.js?v=20261216g",
-    "./js/replay.js": "./js/replay.js?v=20261216g",
-    "./js/assets.js": "./js/assets.js?v=20261216g",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261216g",
-    "./js/post.js": "./js/post.js?v=20261216g",
-    "./js/light.js": "./js/light.js?v=20261216g",
-    "./js/screens.js": "./js/screens.js?v=20261216g",
-    "./js/logo.js": "./js/logo.js?v=20261216g",
-    "./js/characters.js": "./js/characters.js?v=20261216g",
-    "./js/stages.js": "./js/stages.js?v=20261216g"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261216h",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261216h",
+    "./js/main.js": "./js/main.js?v=20261216h",
+    "./js/config.js": "./js/config.js?v=20261216h",
+    "./js/ball.js": "./js/ball.js?v=20261216h",
+    "./js/scene.js": "./js/scene.js?v=20261216h",
+    "./js/input.js": "./js/input.js?v=20261216h",
+    "./js/sound.js": "./js/sound.js?v=20261216h",
+    "./js/match.js": "./js/match.js?v=20261216h",
+    "./js/signs.js": "./js/signs.js?v=20261216h",
+    "./js/effects.js": "./js/effects.js?v=20261216h",
+    "./js/avatar.js": "./js/avatar.js?v=20261216h",
+    "./js/portraits.js": "./js/portraits.js?v=20261216h",
+    "./js/stadium.js": "./js/stadium.js?v=20261216h",
+    "./js/replay.js": "./js/replay.js?v=20261216h",
+    "./js/assets.js": "./js/assets.js?v=20261216h",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261216h",
+    "./js/post.js": "./js/post.js?v=20261216h",
+    "./js/light.js": "./js/light.js?v=20261216h",
+    "./js/screens.js": "./js/screens.js?v=20261216h",
+    "./js/logo.js": "./js/logo.js?v=20261216h",
+    "./js/characters.js": "./js/characters.js?v=20261216h",
+    "./js/stages.js": "./js/stages.js?v=20261216h",
+    "./js/variants.js": "./js/variants.js?v=20261216h"
 } }
 </script>
 </head>
@@ -418,7 +482,7 @@
     <div class="menuHead">なにで あそぶ？<span id="record"></span></div>
     <div class="modes">
       <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
-      <button class="mode tower soon" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i>じゅんびちゅう</i></button>
+      <button class="mode tower" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i id="towerProg">いま 1かい</i></button>
       <button class="mode practice soon" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i>じゅんびちゅう</i></button>
       <button class="mode zukan soon" data-mode="zukan"><b>ずかん</b><small>キャラ・きろく</small><i>じゅんびちゅう</i></button>
     </div>
@@ -450,6 +514,23 @@
     <div class="pickLabel">コート</div><div id="pickCourt" class="tiles"></div>
     <div class="pickLabel">てんき</div><div id="pickWeather" class="tiles"></div>
     <button id="stageGo" class="big start">しあい スタート！</button>
+  </div>
+</div>
+
+<!-- チャンピオン・タワー：10かいの地図（下が1かい）。つぎの あいて・じぶんの キャラ・ちょうせん -->
+<div id="tower" class="overlay screen">
+  <div class="card">
+    <h1>チャンピオン・タワー<span id="towerCups"></span></h1>
+    <div class="tBody">
+      <div id="towerList"></div>
+      <div class="tSide">
+        <div class="pickLabel">つぎの あいて</div>
+        <div id="towerNext"></div>
+        <div class="pickLabel">じぶんの キャラ</div>
+        <div id="towerMe" class="chars small"></div>
+        <button id="towerGo" class="big start">ちょうせん！</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -503,6 +584,7 @@
     <div class="formats"><button class="big" id="quitYes">やめる</button><button class="big sub" id="quitNo">つづける</button></div>
   </div>
 </div>
+<div id="warn"><div class="band"></div><div class="wt">けいこく！</div><div class="ws" id="warnSub"></div><div class="band"></div></div>
 <div id="vs"><div class="vsSide" id="vsMe"><img id="vsMeImg" alt=""><div class="vsName" id="vsMeName"></div></div><div class="vsSide" id="vsCpu"><img id="vsCpuImg" alt=""><div class="vsName" id="vsCpuName"></div></div><div class="vsMark">VS</div></div>
 <div id="over" class="overlay">
   <div class="card">
@@ -512,6 +594,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261216g"></script>
+<script type="module" src="js/main.js?v=20261216h"></script>
 </body>
 </html>

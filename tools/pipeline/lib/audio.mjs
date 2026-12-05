@@ -1,4 +1,4 @@
-// 音：ElevenLabs で効果音（/v1/sound-generation）・BGM（/v1/music）を作り、ffmpeg で後処理する
+// 音：ElevenLabs で効果音（/v1/sound-generation）・BGM（/v1/music）・声（/v1/text-to-speech）を作り、ffmpeg で後処理する
 // ・仕様の出どころ：公式 SDK @elevenlabs/elevenlabs-js 2.81.0（npm）の型定義（2026-12 時点）
 // ・Suno は公式の API がなく、利用規約で自動操作（ロボット）を禁じているので使わない。BGM も ElevenLabs Music で作る
 import path from 'node:path';
@@ -48,6 +48,24 @@ export function musicRequest(m, src) {
     },
   };
 }
+
+// 声（短いせりふ）：tts（読む文）、voice（声の id。GET /v1/voices の一覧から）、model、settings（stability・style など）
+//   効果音のモデルは、ことばを はっきり言えないので、せりふは声のモデルで作る
+export function ttsRequest(m, src) {
+  if (!src.voice) throw new Error('声の素材には voice（声の id）がいる');
+  return {
+    path: `/v1/text-to-speech/${encodeURIComponent(src.voice)}`,
+    query: { output_format: m.elevenlabs?.output_format || 'mp3_44100_128' },
+    body: {
+      text: src.tts,
+      model_id: src.model || m.elevenlabs?.tts_model || 'eleven_multilingual_v2',
+      ...(src.settings ? { voice_settings: src.settings } : {}),
+    },
+  };
+}
+const requestOf = (m, a, src) => (a.kind === 'bgm' ? musicRequest(m, src) : src.tts ? ttsRequest(m, src) : sfxRequest(m, src));
+const modelOf = (m, a, src) => src.model || (a.kind === 'bgm' ? m.elevenlabs?.music_model || 'music_v1'
+  : src.tts ? m.elevenlabs?.tts_model || 'eleven_multilingual_v2' : m.elevenlabs?.sfx_model || 'eleven_text_to_sound_v2');
 
 // ---------- 後処理（ffmpeg） ----------
 function ff(args) {
@@ -211,7 +229,7 @@ export const outFiles = (a) => { const n = a.source?.elevenlabs?.variations || 1
 export async function generateAsset(m, a, { dryRun = false, force = false } = {}) {
   const src = a.source.elevenlabs;
   const n = src.variations || 1;
-  const req = a.kind === 'bgm' ? musicRequest(m, src) : sfxRequest(m, src);
+  const req = requestOf(m, a, src);
   if (dryRun) { log.info(`[dry-run] ${a.id} ×${n}: POST ${BASE}${req.path}?${new URLSearchParams(req.query)}\n  ${JSON.stringify(req.body)}`); return { dryRun: true, req }; }
   const raws = [];
   for (let i = 0; i < n; i++) {
@@ -244,10 +262,10 @@ export async function processAsset(m, a) {
   all[keyName] = outs.map((o) => path.relative(abs('assets/audio'), abs(o.out)).split(path.sep).join('/'));
   if (outs.length) await writeJSON(mf, all);
   // 出典：ElevenLabs で作った音（どの文で作ったか）
-  const model = a.kind === 'bgm' ? (src.model || m.elevenlabs?.music_model || 'music_v1') : (src.model || m.elevenlabs?.sfx_model || 'eleven_text_to_sound_v2');
+  const model = modelOf(m, a, src) + (src.tts && src.voiceName ? `・声 ${src.voiceName}` : '');
   for (const o of outs) {
     await addCredit({ file: rel(abs(o.out)), source: 'ElevenLabs で生成', url: 'https://elevenlabs.io/', author: '',
-      license: 'ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）', note: `${model}「${src.text || src.prompt || ''}」` });
+      license: 'ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）', note: `${model}「${src.text || src.prompt || src.tts || ''}」` });
   }
   return outs;
 }

@@ -19,7 +19,8 @@ import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
-import { COURTS, WEATHERS, createStage } from './stages.js';
+import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel } from './stages.js';
+import { applyVariant } from './variants.js';
 import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
 
@@ -150,13 +151,16 @@ function makeActor(role, key, z, yaw) {
 
 // キャラを入れかえる（見た目とステータス）
 // 一度作ったキャラは とっておいて使い回す（avatars。キャラ選びで何回も えらびなおしても、GPU のデータがふえつづけない）。自分・CPU・利き手で別々
-function setChar(a, key) {
+// variant：'gold' | 'dark'（タワーのボス。js/variants.js。ふつうのキャラとは別に作る）
+function setChar(a, key, variant = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
+  a.variant = CONFIG.variants[variant] ? variant : null;
+  a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
   a.mod = statMods(a.info.stats);
-  const ck = `${a.role}.${key}.${a.hand}`;
+  const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : ''}`;
   a.char = avatars.get(ck);
   if (a.char) a.char.holdPose(null); // 前の動き（勝利ダンスなど）を止める
   else {
@@ -164,6 +168,7 @@ function setChar(a, key) {
     avatars.set(ck, a.char);
     patchTransparent(a.char.root);
     light?.patch(a.char.root);
+    if (a.variant) a.char.vfx = applyVariant(a.char, a.variant, key);
   }
   a.spinY = 0; a.lookAt = null;
   a.char.root.rotation.y = a.yaw;
@@ -239,38 +244,44 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     if (!e.target.closest('button, summary')) return;
     initSound();
     sfx.tap();
-    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
   }, true);
 }
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
 
 let lastFormat = 'game1';
-function startMatch(format) {
+let towerRun = null; // いま遊んでいるタワーの階（TOWER の1行）。フリーたいせんは null
+// opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ） }
+function startMatch(format, opt = null) {
   initSound();
-  sfx.bgm('match', { vol: CONFIG.sound.matchBgm }); // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）
+  towerRun = opt?.floor || null;
+  G.bossBgm = !!towerRun?.boss;
+  // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）。ボスは、らんにゅうの サイレンのあとで ボスの曲
+  sfx.bgm(G.bossBgm ? null : 'match', { vol: CONFIG.sound.matchBgm });
   lastFormat = format;
   screens.hide();
   G.closeUp = null; G.paused = false;
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
   const keys = ROSTER.filter((k) => k !== sel.me && canUse(k)); // おまかせ：まだ使えないキャラ（キング）は出さない
-  const cpuKey = sel.cpu === 'random' ? keys[Math.floor(Math.random() * keys.length)] : sel.cpu;
+  const cpuKey = opt ? opt.cpu : sel.cpu === 'random' ? keys[Math.floor(Math.random() * keys.length)] : sel.cpu;
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
   setChar(me, sel.me);
-  setChar(cpu, cpuKey);
+  setChar(cpu, cpuKey, opt?.variant);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
-  LV = CONFIG.cpuLevels[sel.level];
+  LV = opt?.lv || CONFIG.cpuLevels[sel.level];
   cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
   $('icMe').src = portraits[sel.me]?.face || '';
   $('icCpu').src = portraits[cpuKey]?.face || '';
   $('icMe').classList.toggle('flip', me.hand === 'L'); // 顔写真は右ききで撮ってある。左ききは左右反転
   $('icCpu').classList.toggle('flip', cpu.hand === 'L');
+  for (const v of Object.keys(CONFIG.variants)) $('icCpu').classList.toggle(`v-${v}`, cpu.variant === v); // ボスの顔の色
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
   post.recheck();
@@ -279,11 +290,31 @@ function startMatch(format) {
   G.cpuCharge = 0; G.cpuWarned = false;
   G.phase = 'vs';
   updateHud();
-  showVS(() => {
+  const vs = () => showVS(() => {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
     setupServe();
-    showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.info.name}の サーブ`, 'info');
+    showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
   });
+  if (towerRun?.boss) showWarn(vs); else vs();
+}
+
+// ボスの らんにゅう：「けいこく！」とサイレン → ボスを正面のアップで（決めポーズ・「チャレンジャー！」）→ VS
+//   小さい子が こわがらないよう、短く・明るい色で（CONFIG.tower.warn 秒）
+function showWarn(done) {
+  $('warnSub').textContent = `${cpu.name}が あらわれた！`;
+  $('warn').className = `show ${cpu.variant || ''}`;
+  sfx.siren();
+  if (CONFIG.tower.voice) setTimeout(() => { if (G.phase === 'vs') sfx.bossVoice(); }, 1000);
+  G.closeUp = { who: cpu, t: CONFIG.cutin.start }; // カットインのカメラで、ボスを正面から
+  cpu.lookAt = camera.position;
+  cpu.char.act('pose');
+  setTimeout(() => {
+    $('warn').className = '';
+    if (G.phase !== 'vs') return; // やめた
+    G.closeUp = null; cpu.lookAt = null;
+    sfx.bgm('boss', { vol: CONFIG.sound.matchBgm });
+    done();
+  }, CONFIG.tower.warn * 1000);
 }
 
 // ---------- キャラ選び・VS画面 ----------
@@ -446,6 +477,84 @@ $('stageGo').addEventListener('click', async () => {
 });
 window.__game.stage = stage; // 動作確認用
 
+// ---------- チャンピオン・タワー（10かい。5かい・10かいは ボス）----------
+// 地図：下が1かい、上が10かい（フィーバーカップ けっしょう）。いまの階・のぼった階・まだの階。まだ行っていないボスは「？？？」
+// 保存（この端末）：いまの階・ゆうしょうの数・階ごとの負けの数（負けるたびに、その階だけ少し やさしく：CONFIG.tower.ease）
+const TOWER_KEY = 'tennis.tower';
+const tower = { floor: 1, clears: 0, lose: {} };
+try { Object.assign(tower, JSON.parse(localStorage.getItem(TOWER_KEY) || '{}') || {}); } catch (e) { /* 保存できなくても遊べる */ }
+tower.floor = Math.min(TOWER.length, Math.max(1, Math.floor(tower.floor) || 1));
+if (!tower.lose || typeof tower.lose !== 'object') tower.lose = {};
+const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch (e) { /* 保存できなくても遊べる */ } };
+const towerFloor = () => TOWER[tower.floor - 1];
+const towerEase = (f) => Math.min(CONFIG.tower.easeMax, CONFIG.tower.ease * (tower.lose[f.floor] || 0));
+const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}かい`, vs: f.boss ? 'ボス' : `タワー ${f.floor}かい` });
+const fmtName = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
+const hidden = (f) => f.boss && f.floor >= tower.floor; // まだ勝っていないボスは ひみつ（らんにゅうで わかる）
+let towerLoading = 0;
+function paintTower({ climb = false } = {}) {
+  const cur = tower.floor;
+  $('towerCups').textContent = tower.clears ? `🏆×${tower.clears}` : '';
+  $('towerList').innerHTML = TOWER.slice().reverse().map((f) => {
+    const key = towerCpu(f, sel.me), c = CHARACTERS[key], V = CONFIG.variants[f.variant], hide = hidden(f);
+    const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
+      climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
+    const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
+    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.boss ? 'ボス' : '';
+    return `<div class="${cls}"><b class="no">${f.floor}<small>かい</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
+      + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${WEATHERS[f.weather].icon}</i>`
+      + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? 'いま' : ''}</span></div>`;
+  }).join('');
+  // つぎの あいて
+  const f = towerFloor(), key = towerCpu(f, sel.me), hide = hidden(f), V = CONFIG.variants[f.variant];
+  $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
+    + `<div><b>${f.floor}かい：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
+    + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${fmtName[f.format] || ''}</small>`
+    + `${hide ? '<small class="bossNote">ボスの かい！ だれが くるかな？</small>' : ''}${towerEase(f) ? '<small>（すこし やさしく なっているよ）</small>' : ''}</div>`;
+  // じぶんの キャラ（つかえる キャラだけ）
+  $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
+  $('towerGo').classList.toggle('wait', towerLoading > 0);
+  $('towerGo').textContent = towerLoading > 0 ? 'じゅんび ちゅう…' : `${f.floor}かいに ちょうせん！`;
+}
+function enterTower(params = {}) {
+  if (G.match || G.phase !== 'title') clearCourt();
+  // コート・てんきは、その階のもの（ゆうがた・よるの空は ここで読む。フリーたいせんの えらんだものは かえない）
+  const f = towerFloor();
+  towerLoading++;
+  stage.set({ court: f.court, weather: f.weather }).finally(() => { towerLoading--; if (screens.current === 'tower') paintTower(); });
+  paintTower(params);
+  if (params.climb) setTimeout(() => { if (screens.current === 'tower') sfx.towerUp(); }, 250);
+  if (params.champion) { sfx.charge(); toast('🏆 フィーバーカップ ゆうしょう！ おめでとう！'); }
+  $('towerList').querySelector('.now')?.scrollIntoView({ block: 'center' });
+}
+$('towerMe').onclick = (e) => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  sel.me = b.dataset.k; saveSel();
+  paintTower();
+};
+$('towerGo').addEventListener('click', async () => {
+  if (screens.current !== 'tower') return;
+  await stage.ready;
+  if (screens.current === 'tower') startTower();
+});
+function startTower() {
+  const f = towerFloor();
+  startMatch(f.format, { floor: f, cpu: towerCpu(f, sel.me), variant: f.variant, lv: towerLV(f) });
+}
+// 試合のあと（showOver）：勝ったら1つのぼる（10かいで勝ったら ゆうしょう → 1かいから）。負けたら その階の負けを数える
+function towerResult(won) {
+  const f = towerRun;
+  if (won) {
+    delete tower.lose[f.floor];
+    if (f.final) { tower.clears = (tower.clears || 0) + 1; tower.floor = 1; tower.lose = {}; } else tower.floor = f.floor + 1;
+  } else tower.lose[f.floor] = (tower.lose[f.floor] || 0) + 1;
+  saveTower();
+  if (won) return f.final ? '🏆 フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>' : `<span class="tw">▲ つぎは ${f.floor + 1}かい！</span>`;
+  return `<small>${f.floor}かいから もういちど できるよ${towerEase(f) ? '（すこし やさしく なるよ）' : ''}</small>`;
+}
+window.__game.tower = { state: tower, TOWER, start: startTower, save: saveTower }; // 動作確認用
+
 // 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
 function buildQuality() {
   const st = post.state();
@@ -530,6 +639,7 @@ screens
     enter() {
       if (G.match || G.phase !== 'title') clearCourt();
       $('record').textContent = record.wins ? `しょうり ${record.wins}かい` : '';
+      $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
     },
   })
   .add('free', {
@@ -538,6 +648,7 @@ screens
     exit() { preview.stop(); },
   })
   .add('stage', { el: $('stage'), back: 'free', enter: enterStage })
+  .add('tower', { el: $('tower'), back: 'menu', enter: enterTower })
   .add('help', { el: $('help'), back: 'menu' })
   .add('settings', { el: $('settings'), back: 'menu', enter: buildSettings })
   .add('over', { el: $('over') });
@@ -584,12 +695,17 @@ window.addEventListener('keydown', (e) => {
 });
 $('menu').addEventListener('click', (e) => {
   const m = e.target.closest('[data-mode]');
-  if (m) { if (m.dataset.mode === 'free') screens.go('free'); else toast('じゅんびちゅう！ もうすこし まってね'); return; }
+  if (m) { if (m.dataset.mode === 'free' || m.dataset.mode === 'tower') screens.go(m.dataset.mode); else toast('じゅんびちゅう！ もうすこし まってね'); return; }
   const g = e.target.closest('[data-go]');
   if (g) screens.go(g.dataset.go);
 });
-$('againBtn').addEventListener('click', () => startMatch(lastFormat)); // おなじ キャラ・おなじ ながさで もういちど
-$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go('menu'); });
+// もういちど：おなじ キャラ・おなじ ながさで（タワーは、勝ったら地図へ・負けたら その階を もういちど）
+let overWon = false;
+$('againBtn').addEventListener('click', () => {
+  if (!towerRun) return startMatch(lastFormat);
+  if (overWon) { sfx.bgm('menu'); screens.go('tower', { climb: !towerRun.final, champion: !!towerRun.final }); } else startTower();
+});
+$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go(towerRun && !overWon ? 'tower' : 'menu'); });
 // しあいを やめる：たしかめてから。たしかめているあいだは止める
 const PLAYING = ['serve', 'toss', 'rally', 'point'];
 $('quitBtn').addEventListener('click', (e) => {
@@ -604,8 +720,9 @@ $('quitYes').addEventListener('click', () => {
   $('quitAsk').style.display = 'none';
   $('shotBtns').style.display = 'none';
   clearCourt();
+  $('warn').className = '';
   sfx.bgm('menu');
-  screens.go('menu');
+  screens.go(towerRun ? 'tower' : 'menu'); // タワーの試合は、タワーの地図へ
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 post.recheck();
@@ -614,8 +731,9 @@ function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
     $(img).classList.toggle('flip', a.hand === 'L');
-    $(nm).innerHTML = `${a.info.name}<small>${a.info.type}${a === cpu ? `・CPU ${LV.label}` : ''}</small>`;
-    $(box).style.background = '#' + new THREE.Color(a.info.shirt).getHexString();
+    $(nm).innerHTML = `${a.name}<small>${a.info.type}${a === cpu ? `・${LV.vs || `CPU ${LV.label}`}` : ''}</small>`;
+    for (const v of Object.keys(CONFIG.variants)) $(img).classList.toggle(`v-${v}`, a.variant === v);
+    $(box).style.background = a.variant ? CONFIG.variants[a.variant].vs : '#' + new THREE.Color(a.info.shirt).getHexString(); // ボスは金・むらさき
   };
   side(me, 'vsMeImg', 'vsMeName', 'vsMe');
   side(cpu, 'vsCpuImg', 'vsCpuName', 'vsCpu');
@@ -638,10 +756,11 @@ function updateHud() {
     $('status').textContent = st;
     $('status').style.display = st ? 'block' : 'none';
     // 試合の BGM：どちらかのマッチポイントのときは、もりあがる曲へ（決まったら、けっかの画面で切りかえる）
-    if (!m.winner) sfx.bgm(st.includes('マッチポイント') ? 'matchpoint' : 'match', { vol: CONFIG.sound.matchBgm, fade: CONFIG.sound.mpFade });
+    //   ボス戦は、ずっと ボスの曲（らんにゅうの あいだは まだ鳴らさない）
+    if (!m.winner && G.phase !== 'vs') sfx.bgm(G.bossBgm ? 'boss' : st.includes('マッチポイント') ? 'matchpoint' : 'match', { vol: CONFIG.sound.matchBgm, fade: CONFIG.sound.mpFade });
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
-  if (m) { const pl = pointLabels(m); stadium.setScore([[me.info.name, m.games.me, pl.me || '-'], [cpu.info.name, m.games.cpu, pl.cpu || '-']]); }
+  if (m) { const pl = pointLabels(m); stadium.setScore([[me.name, m.games.me, pl.me || '-'], [cpu.name, m.games.cpu, pl.cpu || '-']]); }
   $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
   $('chargeRow').classList.toggle('full', G.charge >= me.mod.charge);
   const cn = cpuSpecialNeed();
@@ -660,7 +779,7 @@ function updateGuide() {
   if (p === 'serve' || p === 'toss') {
     if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス →「ポン」で ↖ ↑ ↗ に スワイプ'
       : '[A D] 立つ位置　[スペース] トス →「ポン」で [J K L] サーブ';
-    else t = `${cpu.info.name}の サーブ。かまえて まとう`;
+    else t = `${cpu.name}の サーブ。かまえて まとう`;
   } else if (p === 'rally' || p === 'point') {
     t = TOUCH ? 'ひだり：はしる　みぎ：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
       : '[WASD] はしる　[J K L] スピン　[M , .] スライス　[U I O] つよく　[Q] ロブ　[E] ドロップ';
@@ -862,7 +981,7 @@ function endPoint(winner, text) {
   landMarker.visible = false;
   const r = pointWon(G.match, winner);
   // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
-  const cn = cpu.info.name, err = /^(アウト|ネット|ダブルフォルト)/.test(text), why = err ? text.replace(/！$/, '') : '';
+  const cn = cpu.name, err = /^(アウト|ネット|ダブルフォルト)/.test(text), why = err ? text.replace(/！$/, '') : '';
   const main = winner === 'me' ? (err ? 'あなたの ポイント！' : text)
     : text.includes('エース') ? `${cn}の サービスエース！` : G.special && G.specialBy === 'cpu' ? `${cn}の ${specOf(cpu).name}！` : `${cn}の ポイント！`;
   let sub = '';
@@ -916,17 +1035,24 @@ function showOver() {
   const m = G.match, won = m.winner === 'me';
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
-  $('overTitle').textContent = won ? 'しょうり！' : `${cpu.info.name}の かち`;
-  $('overScore').textContent = `${m.f.label}　${me.info.name} ${m.games.me} - ${m.games.cpu} ${cpu.info.name}`;
+  $('overTitle').textContent = won ? (towerRun?.final ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の かち`;
+  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : ''}${m.f.label}　${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`;
   const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   saveRecord();
   // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
-  $('overUnlock').innerHTML = fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
-    : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '';
+  const tw = towerRun ? towerResult(won) : '';
+  $('overUnlock').innerHTML = tw + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
+    : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '');
+  // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
+  overWon = won;
+  $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : 'つぎの かいへ') : 'もういちど';
+  $('menuBtn').textContent = towerRun && !won ? 'タワーへ' : 'メニューへ';
   if (fresh.length) { refreshPicker(); sfx.charge(); }
+  // タワーの ゆうしょう：紙ふぶきを3回
+  if (won && towerRun?.final) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
@@ -1324,11 +1450,11 @@ function tryCpuHit() {
     fx.shake(Math.min(0.25, csk.shake));
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
-    showMsg(`${cpu.info.name}の ${csk.name}！`, 'bad', 'かえせるかな？');
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', 'かえせるかな？');
   } else if (comfy && !G.specialRoll) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
-    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip(`${cpu.info.name}の ひっさつ ★が たまった！`, 'miss', true); }
+    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip(`${cpu.name}の ひっさつ ★が たまった！`, 'miss', true); }
   }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
@@ -1802,6 +1928,7 @@ function syncActor(a, dt) {
   a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
   const serving = G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu');
   a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally', time: performance.now() / 1000, serving });
+  a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
@@ -1926,7 +2053,7 @@ function render(dt, gdt) {
       fx.burst(confettiAt.copy(me.pos).setY(2.8), CI.confetti, 0.8); // 頭の上から紙ふぶき
     }
   }
-  const want = G.closeUp && G.closeUp.t > CI.start && (G.phase === 'point' || G.phase === 'over') ? 1 : 0;
+  const want = G.closeUp && G.closeUp.t > CI.start && (G.phase === 'point' || G.phase === 'over' || G.phase === 'vs') ? 1 : 0; // vs：ボスの らんにゅう
   camBlend += (want - camBlend) * Math.min(1, dt * 5);
   setCutin(want > 0);
   if (camBlend > 0.001 && closeWho) {

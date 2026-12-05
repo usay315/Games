@@ -8,7 +8,8 @@
 //   special_charge（ひっさつチャンス）・special_hit（ひっさつショット）・point_jingle（得点）・ui_tap（ボタン）
 //   just（ジャストの「きらっ」）・hit_smash / hit_slice / hit_lob / hit_drop（球種ごとの打つ音。録音の打つ音に重ねる）
 //   crowd_bed（観客のざわめき。2つのうち CONFIG.sound.crowd か ?crowd= の1つだけ読む。前の録音 ambience より先に使う）
-//   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory
+//   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
+//   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 // ・BGM は mp3 のまま持っておき、鳴らすときだけ音に戻す（1分の曲で 20MB ほどになるので。古い iPad のメモリのため）
 // ・音の大きさ：「おんがく」「こうかおん」（せってい。この端末に覚える）。打つ音・観客の声のときは BGM を少し下げる（ダッキング）
 // ・数字は js/config.js の CONFIG.sound
@@ -36,7 +37,7 @@ const VER = new URL(import.meta.url).search || '?v=20261207a';
 const LISTEN_Z = 18;          // 聞いている位置（自分のうしろのカメラ）
 const SFX = (f) => new URL(`../assets/sfx/${f}`, import.meta.url).href; // ゲームでも tools のページでも同じ場所
 const AUD = (f) => new URL(`../assets/audio/${f}`, import.meta.url).href;
-const BGM_KEYS = new Set(['menu', 'victory', 'match', 'matchpoint']);
+const BGM_KEYS = new Set(['menu', 'victory', 'match', 'matchpoint', 'boss']);
 // 観客のざわめき：2つのうちどちらか（?crowd=1 で もう1つ）
 const crowdPick = () => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('crowd') : null; return q !== null && q !== '' && !isNaN(+q) ? +q : SND.crowd; };
 
@@ -339,9 +340,14 @@ export const sfx = {
   special: () => { duck(SND.duckCrowd, SND.duckCrowdHold); if (!play('special_hit', { vol: 0.9 })) { tone(300, 0.5, 'sawtooth', 0.12, 1200); tone(1500, 0.4, 'triangle', 0.2, -600); } },
   // ひっさつチャンス：力がたまる音（ElevenLabs）。ないときは chance と同じ
   charge: () => { if (!play('special_charge', { vol: 0.6, bus: uiBus })) sfx.chance(); },
+  // タワー：ボスの らんにゅう（サイレン → 声）。こわくないよう、明るい音で短く。ないときは作る音
+  siren: () => { duck(0.5, 1.6); if (!play('boss_siren', { vol: 0.7, bus: uiBus })) for (let i = 0; i < 2; i++) setTimeout(() => tone(700, 0.3, 'square', 0.08, 500), i * 380); },
+  bossVoice: () => { duck(0.5, 1.2); play('boss_voice', { vol: 0.9, bus: uiBus }); },
+  // タワー：地図で1つ上の階へ
+  towerUp: () => { if (!play('tower_up', { vol: 0.6, bus: uiBus })) { sfx.chance(); setTimeout(sfx.chance, 160); } },
   // ボタン：ぽん（ElevenLabs）。ないときは小さな音
   tap: () => { if (!play('ui_tap', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) tone(1100, 0.04, 'sine', 0.08); },
-  // BGM：name（'menu'・'match'・'matchpoint'・'victory'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない
+  // BGM：name（'menu'・'match'・'matchpoint'・'victory'・'boss'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない
   //   vol：大きさ（1 ＝ メニューの BGM と同じ）、fade：切りかえの秒
   bgm(name, { loop = name !== 'victory', vol: v = 1, fade = 1.2 } = {}) {
     bgmWant = name; bgmWantOpt = { loop, vol: v, fade };

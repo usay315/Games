@@ -40,7 +40,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | `tripo gen <素材id> [--dry-run] [--max-spend N]` | （T ポーズの絵 →）生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
 | `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
-| `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
+| `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）・声（せりふ。Text to Speech：マニフェストの `"tts"`＝読む文・`"voice"`＝声の id）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
 | `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに。`--loop best`（マニフェストでは `"post": { "loop": "best" }`）：拍のある曲は、曲の中の「同じに聞こえる2か所」（はじめの近く・終わりの近く）を探して、その間だけを使う（拍・和音がつながる。`findLoop`） | なし（ffmpeg） |
 | `glb inspect <file>` | 三角形・大きさ・絵・骨・動きを表示 | なし |
 | `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |

@@ -104,6 +104,14 @@
     "note": "eleven_text_to_sound_v2「a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed」"
   },
   {
+    "file": "assets/audio/bgm/boss.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "music_v1「energetic heroic boss battle music for a kids tennis video game, bright brass stabs and fast plucked strings, driving drums and claps, 138 bpm, D minor turning to F major, exciting and determined but fun, not scary or dark, seamless loop, no vocals」"
+  },
+  {
     "file": "assets/audio/bgm/match.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -134,6 +142,22 @@
     "author": "",
     "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
     "note": "music_v1「short triumphant instrumental fanfare for winning a tennis match in a kids video game, brass and bells, joyful, no vocals」"
+  },
+  {
+    "file": "assets/audio/sfx/boss_siren.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「bright cartoon arcade warning alarm, two-tone beeping siren that rises in pitch, playful and exciting, not scary, clean game sound effect, no voice」"
+  },
+  {
+    "file": "assets/audio/sfx/boss_voice.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「cheerful energetic young male video game announcer shouts one word \"Challenger!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo」"
   },
   {
     "file": "assets/audio/sfx/hit_drop0.mp3",
@@ -296,6 +320,14 @@
     "note": "eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」"
   },
   {
+    "file": "assets/audio/sfx/tower_up.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short cheerful ascending magical chime arpeggio, climbing up, sparkly and happy, kids video game level up sound」"
+  },
+  {
     "file": "assets/audio/sfx/ui_tap0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -325,7 +357,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（336文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（342文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",
