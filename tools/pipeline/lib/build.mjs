@@ -36,7 +36,8 @@ async function takeFromInbox(a) {
 // ・仮置きで用意した raw は state に印をつけ、あとで Tripo のキーが使えるようになったら作り直す
 async function ensureRaw(m, a, opts, todo, state) {
   const releaseUrl = (rs) => `https://github.com/${m.repo || 'usay315/Games'}/releases/download/${rs.tag}/${rs.file}`;
-  const tripoReady = a.source?.tripo && secret('TRIPO_API_KEY') && opts.generate !== false && !(a.source.tripo.image && !exists(abs(a.source.tripo.image)));
+  // 元の絵がなくても、T ポーズの作り方（tpose）が書いてあれば Tripo で作れる
+  const tripoReady = a.source?.tripo && secret('TRIPO_API_KEY') && opts.generate !== false && !(a.source.tripo.image && !exists(abs(a.source.tripo.image)) && !a.source.tripo.tpose);
   if (exists(abs(a.raw)) && !(state[a.id]?.placeholder && tripoReady)) {
     if (state[a.id]?.placeholder) todo.push({ id: a.id, what: `いまは仮（${a.source.placeholder.note || '色なし'}）。Tripo で作って assets/_inbox/${a.id}.glb に置くと差しかわる` });
     return true;
@@ -53,10 +54,12 @@ async function ensureRaw(m, a, opts, todo, state) {
     if (tripoReady) {
       // 前に送った仕事があれば使い回す（仮置きでも作り直しの二重払いはしない）。わざと作り直すのは tripo gen <id> --force
       const r = await tripo.generateAsset(m, a, { dryRun: opts.dryRun });
+      // T ポーズの絵ができたところで止まった：人（か Claude）が絵を見てから、もう一度 build
+      if (r.review) { todo.push({ id: a.id, what: `T ポーズの絵 ${r.review} を見る。よければもう一度 build（3D・骨・動き）` }); return false; }
       if (!r.dryRun && state[a.id]) { delete state[a.id].placeholder; state[a.id].key = null; }
       return !r.dryRun;
     }
-    if (a.source.tripo.image && !exists(abs(a.source.tripo.image))) todo.push({ id: a.id, what: `デザイン画 ${a.source.tripo.image} を用意する` });
+    if (a.source.tripo.image && !exists(abs(a.source.tripo.image))) todo.push({ id: a.id, what: a.source.tripo.tpose ? `Tripo の鍵があれば ${a.source.tripo.tpose.from} から T ポーズの絵を作る` : `デザイン画 ${a.source.tripo.image} を用意する` });
     else todo.push({ id: a.id, what: `Tripo で作って assets/_inbox/${a.id}.glb に置く（貼りつけ用：pipe tripo sheet ${a.id}）` });
   }
   const ph = a.source?.placeholder;
@@ -79,7 +82,8 @@ async function modelCredit(m, a, state) {
   let entry;
   if (rec?.final || rec?.generate) {
     entry = { source: 'Tripo API で生成', url: 'https://www.tripo3d.ai/', license: 'Tripo の利用規約（有料・API）',
-      note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` };
+      note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` +
+        (rec.tpose ? `。元の絵：${T.tpose?.from || ''} を Tripo で T ポーズにした ${rec.tpose_image || T.image}（task ${rec.tpose}）` : '') };
   } else if (state[a.id]?.placeholder && a.source?.placeholder) {
     const p = a.source.placeholder;
     entry = { source: 'Tripo（1回目・仮置き）', url: `https://github.com/${repo}/releases/tag/${p.tag}`, license: 'Tripo の利用規約', note: `${p.file}。${p.note || ''}` };

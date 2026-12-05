@@ -110,6 +110,22 @@ export async function wait(taskId, { timeout = 30 * 60e3 } = {}) {
   }
 }
 const modelUrl = (t) => t.output?.model_url || t.output?.pbr_model || t.output?.model || t.output?.base_model;
+const imageUrl = (t) => t.output?.generated_image_url || t.output?.generated_image || t.output?.image_url || t.output?.image;
+
+// T ポーズの絵を作る（image-to-image の t_pose テンプレート。Studio の「T ポーズに直す」と同じ。名前は t_pose：2026-12 に API の返事で確認。ほかに character_completion・3d_enhance・variants・figure）
+// マニフェスト：source.tripo.tpose = { from: 元の絵, template?: 't_pose', prompt?: 付け足す指示, review?: false で止まらない }
+const I2I = '/v3/generation/image-to-image';
+export function tposePayload(T) {
+  const p = T.tpose || {};
+  if (!p.from) throw new Error('source.tripo.tpose.from（元の絵）がない');
+  return { input: `@file:${p.from}`, template: p.template || 't_pose', ...(p.prompt ? { prompt: p.prompt } : {}), ...(p.extra || {}) };
+}
+// 動きをつける（retarget）。形も一緒に出す（export_with_geometry。既定の false だと動きだけのファイルになる）。
+// その場で動く（animate_in_place。ゲームがキャラを動かすので、走っても前に進まない方がよい）。manifest の tripo.retarget で変えられる
+const noNotes = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !k.startsWith('_'))); // 「_note」などのメモは送らない
+export function animatePayload(m, T, input) {
+  return { input, animations: (T.animations || m.tripo?.animations || []).slice(0, 5), export_with_geometry: true, animate_in_place: true, ...noNotes(m.tripo?.retarget) };
+}
 
 
 // ---------- マニフェストの素材から、送る中身を作る ----------
@@ -164,10 +180,13 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   const T = a.source.tripo || {};
   const plan = [];
   const { route, payload } = buildPayload(m, a);
+  // 元の絵（T ポーズ）がなく、作り方（tpose）が書いてあれば、先に絵を作る
+  const needTpose = T.mode === 'image' && T.tpose && !exists(abs(T.image));
+  if (needTpose) plan.push({ step: 'tpose', route: I2I, payload: tposePayload(T), note: `→ ${T.image}${T.tpose.review === false ? '' : '（できたら止まる。絵を見てから、もう一度 build）'}` });
   plan.push({ step: 'generate', route, payload });
-  if (T.rig) plan.push({ step: 'rig', route: '/v3/animations/rig', payload: { input: '<generate の task_id>', ...m.tripo.rig } });
-  if (T.animate) plan.push({ step: 'animate', route: '/v3/animations/retarget', payload: { input: '<rig の task_id>', animations: (T.animations || m.tripo.animations || []).slice(0, 5) } });
-  if (dryRun) { log.info(`[dry-run] ${a.id}`); for (const p of plan) log.info(`  ${p.step}: POST ${base()}${p.route}\n  ${JSON.stringify(p.payload)}`); return { dryRun: true, plan }; }
+  if (T.rig) plan.push({ step: 'rig', route: '/v3/animations/rig', payload: { input: '<generate の task_id>', ...noNotes(m.tripo.rig) } });
+  if (T.animate) plan.push({ step: 'animate', route: '/v3/animations/retarget', payload: animatePayload(m, T, '<rig の task_id>') });
+  if (dryRun) { log.info(`[dry-run] ${a.id}`); for (const p of plan) log.info(`  ${p.step}: POST ${base()}${p.route}${p.note ? ` ${p.note}` : ''}\n  ${JSON.stringify(p.payload)}`); return { dryRun: true, plan }; }
 
   const save = async () => { tasks[a.id] = rec; await writeJSON(tasksFile(), tasks); };
   // 1つの仕事：前に送ったものがあれば使い回す。新しく送るときは上限を確かめ、終わったら使った量を記録する
@@ -185,11 +204,29 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
     log.info(`\n  ${name}：${fmtMoney(cost, guard.unit)} 使った（残り ${fmtMoney(guard.now, guard.unit)}）`);
     return t;
   };
+  if (needTpose) {
+    const t = await step('tpose', I2I, tposePayload(T));
+    const u = imageUrl(t);
+    if (!u) throw new Error(`${a.id}: T ポーズの仕事の出力に絵がない ${JSON.stringify(t.output).slice(0, 200)}`);
+    // 返ってくる形式（png・jpg・webp）によらず PNG にそろえて置く
+    const dest = abs(T.image), tmp = `${dest}.download`;
+    await ensureDir(path.dirname(dest));
+    await download(u, tmp);
+    const sharp = (await import('sharp')).default;
+    await sharp(tmp).png().toFile(dest);
+    fs.rmSync(tmp, { force: true });
+    rec.tpose_image = T.image; await save();
+    log.ok(`\n${a.id}：T ポーズの絵 → ${T.image}`);
+    if (T.tpose.review !== false) {
+      log.warn(`${a.id}：絵を見て、よければもう一度 build する（3D はまだ作っていない）。気に入らなければ絵を消して tripo gen ${a.id} --force`);
+      return { review: T.image, tasks: rec };
+    }
+  }
   let last = await step('generate', route, payload);
   let finalId = rec.generate;
-  if (T.rig) { last = await step('rig', '/v3/animations/rig', { input: finalId, ...m.tripo.rig }); finalId = rec.rig; }
+  if (T.rig) { last = await step('rig', '/v3/animations/rig', { input: finalId, ...noNotes(m.tripo.rig) }); finalId = rec.rig; }
   if (T.animate) {
-    last = await step('animate', '/v3/animations/retarget', { input: finalId, animations: (T.animations || m.tripo.animations || []).slice(0, 5) });
+    last = await step('animate', '/v3/animations/retarget', animatePayload(m, T, finalId));
     finalId = rec.animate;
   }
   const url = modelUrl(last);
@@ -209,14 +246,14 @@ export async function taskRecord(id) { return (await readJSON(tasksFile(), {}))[
 export async function spendReport() {
   const tasks = await readJSON(tasksFile(), {});
   const total = {};
-  log.info('素材                     生成      骨入れ    動き      合計      いつ');
+  log.info('素材                     T ポーズ  生成      骨入れ    動き      合計      いつ');
   for (const [id, r] of Object.entries(tasks)) {
     const unit = r.cost_unit || 'credits';
-    const c = ['generate', 'rig', 'animate'].map((k) => r[`${k}_cost`] ?? r[`${k}_credits`]);
+    const c = ['tpose', 'generate', 'rig', 'animate'].map((k) => r[`${k}_cost`] ?? r[`${k}_credits`]);
     const sum = round(c.reduce((x, y) => x + (Number(y) || 0), 0));
     total[unit] = round((total[unit] || 0) + sum);
     const f = (x) => (x == null ? '-' : fmtMoney(x, unit)).padStart(8);
-    log.info(`${id.padEnd(24)} ${f(c[0])}  ${f(c[1])}  ${f(c[2])}  ${f(sum)}   ${(r.generate_at || '').slice(0, 10)}`);
+    log.info(`${id.padEnd(24)} ${f(c[0])}  ${f(c[1])}  ${f(c[2])}  ${f(c[3])}  ${f(sum)}   ${(r.tpose_at || r.generate_at || '').slice(0, 10)}`);
   }
   log.info(`\n合計 ${Object.entries(total).map(([u, v]) => fmtMoney(v, u)).join('・') || 'なし'}（記録：${rel(tasksFile())}）`);
   return { total, tasks };

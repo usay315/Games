@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
+| assets/models/chars/yu.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task ecd3d027-ff1f-44d1-9c82-3a68f66b9adf（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/yu_tpose.png（task 5c6a3660-e639-4ea8-9065-c2bf620097a3） |
 | assets/models/crowd/crowd_flag.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.150.glb |
 | assets/models/crowd/crowd_grandpa.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.149.glb |
 | assets/models/crowd/crowd_kid.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.146.glb |

@@ -17,7 +17,7 @@ const HELP = `
     polyhaven search hdris --cat outdoor,skies --q sunny [--html out.html]
     polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]
   作る（APIキーが要る。--dry-run で送る中身だけ見る）
-    tripo balance | tripo spend（使った量） | tripo gen <素材id> [--dry-run] [--max-spend N] [--force]
+    tripo balance | tripo spend（使った量） | tripo gen <素材id> [--dry-run] [--max-spend N] [--force]（キャラは T ポーズの絵ができたら一度止まる）
     tripo sheet [素材id…]（Studio に貼る用） | tripo status <task_id>
     audio gen <素材id> [--dry-run]           ElevenLabs で効果音・BGM を作る
     audio post <in> <out> [--lufs -16] [--loop] [--trim]  音の後処理（無音を切る・音量をそろえる・ループ）

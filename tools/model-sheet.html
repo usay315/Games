@@ -24,7 +24,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><b>モデル一覧</b>オレンジの棒＝身長 1.75m の人。グリッド＝1m。<span id="note"></span></header>
+<header><b>モデル一覧</b>オレンジの棒＝身長 1.75m の人。グリッド＝1m。動きは ?anim=run など（none で止める）。<span id="note"></span></header>
 <div id="grid"></div>
 <script type="module">
 // 使い方：tools/model-sheet.html（マニフェストのゲーム用モデル） ?raw=1（元データ） ?files=a.glb,b.glb ?ids=crowd.kid,prop.bench ?spin=1（回す）
@@ -86,6 +86,8 @@ for (const it of items) {
   let tris = 0;
   o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   scene.add(o);
+  // 骨入りのモデルは、骨の位置を計算してから測る（しないと大きさがおかしくなる）
+  o.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.y, size.z, 1.75);
   // 地面・1m グリッド・1.75m の人
@@ -111,8 +113,11 @@ for (const it of items) {
     <span class="${groundOk ? 'ok' : 'ng'}">足元 y=${box.min.y.toFixed(3)}</span>　三角形 ${Math.round(tris).toLocaleString()}　${(bytes / 1024).toFixed(0)}KB<br>
     <span class="dim">${gltf.animations.length ? `動き：${gltf.animations.map((a) => a.name).join(', ')}` : ''}</span></div>`;
   grid.appendChild(div);
-  const mixer = gltf.animations.length ? new THREE.AnimationMixer(o) : null;
-  if (mixer) mixer.clipAction(gltf.animations[0]).play();
+  // 動き：?anim=run などで選ぶ。?anim=none で動かさない（骨入れのときの形＝T ポーズ）。何も付けなければ idle（なければ最初の動き）
+  const want = Q.get('anim');
+  const clip = want === 'none' ? null : gltf.animations.find((a) => a.name === (want || 'idle')) || (want ? null : gltf.animations[0]);
+  const mixer = clip ? new THREE.AnimationMixer(o) : null;
+  if (mixer) mixer.clipAction(clip).play();
   cells.push({ div, scene, cam, o, mixer });
 }
 if (!cells.length) grid.innerHTML = '<p style="padding:20px">モデルがまだない（node tools/pipeline/cli.mjs build を先に）</p>';

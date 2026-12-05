@@ -33,7 +33,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 |---|---|---|
 | `polyhaven search hdris --cat skies --q midday --html out.html` | 空・テクスチャ・モデルを探す。`--html` でサムネイル付きの見比べページ | Poly Haven の公開 API（キー不要） |
 | `polyhaven get <id> --res 1k` | 取ってくる。出典を `assets/CREDITS.md` に自動で書く | 同上 |
-| `tripo gen <素材id> [--dry-run] [--max-spend N]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
+| `tripo gen <素材id> [--dry-run] [--max-spend N]` | （T ポーズの絵 →）生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
 | `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
 | `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
@@ -73,7 +73,16 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - 料金表には頼らず、**残高の差**で数える。新しい仕事を送る前に「ここまでに使った量＋いちばん高かった仕事の量」が上限をこえるなら、送らずに止まる
 - 使った量は仕事ごとに `assets/_raw/tripo-tasks.json` に残る。合計は `tripo spend`
 - 同じ素材の仕事は使い回す（途中でダウンロードが失敗しても、もう一度 `build` すれば、払い直さずに続きから）。わざと作り直すときだけ `tripo gen <素材id> --force`
-- 作る順番は `assets/pipeline.json` の `batches`（第1弾：木3種・審判台・ベンチ・照明塔）
+- 作る順番は `assets/pipeline.json` の `batches`（第1弾：木3種・審判台・ベンチ・照明塔、第2弾：スコアボード・ボールかご、第3弾：ユウ）
+
+## キャラ（骨・動きつき）を Tripo で作る
+- 元の絵が T ポーズでなければ、Tripo の API（image-to-image の `t_pose` テンプレート）で直す。マニフェストの `source.tripo.tpose: { "from": 元の絵 }`
+  - `image`（T ポーズの絵）がなければ、`from` から作って `image` に置き、**そこで一度止まる**。絵を見て、よければもう一度 `build`
+  - 気に入らなければ、絵を消して `tripo gen <素材id> --force`
+- 骨入れは Mixamo 形式（`tripo.rig`）。動きはプリセットを5つまで（`tripo.animations`）
+  - 動きつけは「形も一緒に出す」「その場で動く」（`tripo.retarget`）。形を出さない設定だと、動きだけのファイルになる
+- Tripo の出力は横（+X）を向くことがある。`validate` の facing が `optimize.yaw` の値を教えるので、マニフェストに書いて `build`（骨ごと回る）
+- 確かめる：`tools/model-sheet.html?ids=char.yu&view=front&anim=none`（T ポーズ）、`&anim=run`（動き）
 
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
@@ -92,6 +101,6 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 ```bash
 cd tools/pipeline && npm test
 ```
-GLB の正規化・検査（骨・動き・正面の向き）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）・Tripo の流れ（にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない）を確かめる。
+GLB の正規化・検査（骨・動き・正面の向き。横向きも見つける）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）・Tripo の流れ（にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない・キャラの T ポーズの絵→3D→骨→動き）を確かめる。
 
 GitHub でも自動で走る（`.github/workflows/tools-test.yml`）：プルリクエストと main への反映のたび、`tools/pipeline/` か `assets/pipeline.json` が変わっていれば動く。鍵は使わず、お金のかかるサービスにも送らない。結果はプルリクエストの画面の「Checks」で見られる。
