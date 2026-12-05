@@ -76,6 +76,8 @@
     - 1つ **$0.30**（v3.1・色つき・PBR・低ポリ）、合計 $1.80
     - 6つとも決まりの検査に通った。一覧の画像：`docs/img/tripo-batch1.png`
     - 1つあたり、作るのに約1分半。ダウンロード → 軽くする → 検査まで自動
+  - **第2弾（2026-12-05）**：スコアボード・ボールかご。1つ $0.30、合計 $0.60。これで小物・木はすべて Tripo の色つきになった
+    - 審判台・ベンチ・スコアボードは正面が +X を向いて出てきた。軽くするときに -90° 回して +Z にそろえた（`docs/img/tripo-front.png`）
   - 出典：[WaveSpeed のレビュー](https://wavespeed.ai/blog/3d-model-access/tripo-ai-review/)、[Tripo のクレジットの説明](https://www.tripo3d.ai/getting-started/zero-to-3d-getting-started-credits-pricing-guide)、[AWS Marketplace の掲載](https://aws.amazon.com/marketplace/pp/prodview-hwlbvx7vubh7c)
 
 ## 決めてほしいこと

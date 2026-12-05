@@ -130,10 +130,10 @@
   {
     "file": "assets/models/props/ball_basket.glb",
     "author": "",
-    "source": "Tripo（1回目・仮置き）",
-    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
-    "license": "Tripo の利用規約",
-    "note": "x.215.glb。1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05）"
   },
   {
     "file": "assets/models/props/bench.glb",
@@ -154,10 +154,10 @@
   {
     "file": "assets/models/props/scoreboard.glb",
     "author": "",
-    "source": "Tripo（1回目・仮置き）",
-    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
-    "license": "Tripo の利用規約",
-    "note": "x.216.glb。1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05）"
   },
   {
     "file": "assets/models/props/umpire_chair.glb",

@@ -334,7 +334,11 @@
         }
       },
       "raw": "assets/_raw/models/umpire_chair.glb",
-      "out": "assets/models/props/umpire_chair.glb"
+      "out": "assets/models/props/umpire_chair.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
     },
     {
       "id": "prop.bench",
@@ -355,7 +359,11 @@
         }
       },
       "raw": "assets/_raw/models/bench.glb",
-      "out": "assets/models/props/bench.glb"
+      "out": "assets/models/props/bench.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
     },
     {
       "id": "prop.light_tower",
@@ -398,7 +406,11 @@
         }
       },
       "raw": "assets/_raw/models/scoreboard.glb",
-      "out": "assets/models/props/scoreboard.glb"
+      "out": "assets/models/props/scoreboard.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
     },
     {
       "id": "prop.ball_basket",

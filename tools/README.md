@@ -31,7 +31,7 @@ tools/model-sheet.html …… モデルを並べて大きさ・向きを確か�
 | `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用）・`tripo-studio`（下書き・予備） |
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
-| `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ） | |
+| `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認） | |
 
 ### `tools/pipeline/lib/` の中身
 | ファイル | 役目 |
@@ -70,3 +70,4 @@ tools/model-sheet.html …… モデルを並べて大きさ・向きを確か�
 | 2026-12-05 | 本物の API につないで確認：残高が USD で返ってくるので、上限を単位ごと（`maxSpendPerRun`）に直した。残高 $0 では送らずに止まることを確認 |
 | 2026-12-05 | GitHub Actions で道具のテストを自動で走らせる（`.github/workflows/tools-test.yml`）。これからの更新は「ブランチ → プルリクエスト → main」 |
 | 2026-12-05 | Tripo 第1弾を API で作った（6つ・$1.80）。モデルのダウンロード先 `openapi-dl.data.tripo3d.com` を通信の許可に足した。Tripo で作ったモデルも出典（credits）に自動で書くようにした |
+| 2026-12-05 | Tripo 第2弾（スコアボード・ボールかご、$0.60）。モデル一覧に `?view=front/back/side/top` を足した。審判台・ベンチ・スコアボードが +X 向きだったので `optimize.yaw: -90` で +Z に直した |

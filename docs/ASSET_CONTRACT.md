@@ -8,7 +8,7 @@
 | 単位 | 1 = 1m。実際の大きさ（`height` に書いた高さ ±3%） | ✔ height |
 | 足元 | いちばん下が y = 0（±1cm） | ✔ ground |
 | まん中 | 左右・前後のまん中が原点 | ✔ center（警告） |
-| 正面 | +Z を向く（glTF の決まり）。骨入りのキャラは「左腕が +X 側」で判定 | ✔ facing（キャラ） |
+| 正面 | +Z を向く（glTF の決まり）。骨入りのキャラは「左腕が +X 側」で判定。小物は `tools/model-sheet.html?view=front` で目で確かめる（Tripo の小物は +X 向きで出てくることがある → マニフェストの `optimize.yaw: -90`） | ✔ facing（キャラ） |
 | 形式 | GLB 1ファイル。形は Draco 圧縮（`DRACOLoader` で読む） | ✔ compressed |
 | 絵 | WebP。一辺の上限：キャラ 2048 / 小物 1024 / 観客・木・小さい物 512 | ✔ texSize |
 | 色 | 絵（テクスチャ）があること（色なしは不可） | ✔ textured |

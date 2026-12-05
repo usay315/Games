@@ -9,10 +9,10 @@
 | assets/models/crowd/crowd_kid.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.146.glb |
 | assets/models/crowd/crowd_man.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.148.glb |
 | assets/models/crowd/crowd_woman.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.147.glb |
-| assets/models/props/ball_basket.glb | [Tripo（1回目・仮置き）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.215.glb。1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮 |
+| assets/models/props/ball_basket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05） |
 | assets/models/props/bench.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05） |
 | assets/models/props/light_tower.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05） |
-| assets/models/props/scoreboard.glb | [Tripo（1回目・仮置き）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.216.glb。1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮 |
+| assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
 | assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |
 | assets/models/trees/shrub.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05） |
 | assets/models/trees/tree_round.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 57fcbfea-a52e-4a4c-9f4b-cdcc985ed158（2026-12-05） |
