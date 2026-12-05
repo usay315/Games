@@ -1,0 +1,166 @@
+// 画面の仕上げ（ポストプロセス）：AO（接地のうすい陰）・Bloom（光のにじみ）・トーンマップ・ビネット・SMAA（ジャギー消し）
+// ・組み方は tools/lookdev.js と同じ：RenderPass → N8AOPostPass → EffectPass（Bloom・色・トーンマップ・ビネット）→ EffectPass（SMAA）
+// ・値：CONFIG.post（js/config.js）。assets/lookdev/default.json があれば、その post・renderer が上書きする
+// ・画質：高（ぜんぶ）／ふつう（AO は半分の解像度）／軽い（AO なし）／なし（ポストプロセスなし）
+//   「じどう」は、はじめの画質から、遅い状態が続いたら1段ずつ下げる（軽い まで）
+// ・postprocessing・n8ao が読めないときは、ポストプロセスなしで描く（ゲームは止まらない）
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+
+const PC = CONFIG.post;
+const ORDER = ['high', 'normal', 'light'];      // 「じどう」で下げていく順
+const KEY = 'tennis.quality', AUTO_KEY = 'tennis.qualityAuto';
+const TM = { None: THREE.NoToneMapping, Linear: THREE.LinearToneMapping, Reinhard: THREE.ReinhardToneMapping, ACESFilmic: THREE.ACESFilmicToneMapping, AgX: THREE.AgXToneMapping };
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 保存できなくても遊べる */ } },
+};
+
+// 半とうめいの重ね方を、いままでの見た目にそろえる
+// ・ポストプロセスなし：色を画面の色（sRGB）のまま重ねる。あり：光の量（リニア）で重ねる → うすい重ね（レーン・軌道など）が明るく出る
+// ・ポストプロセスありのときは、とうめい度を alpha^alphaGamma にして、いままでと同じくらいの見え方にする
+const alphaK = { value: 1 };
+const patched = new WeakSet();
+function patchMaterial(m) {
+  if (!m || !m.transparent || patched.has(m)) return;
+  patched.add(m);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    const tag = sh.fragmentShader.includes('#include <dithering_fragment>') ? '#include <dithering_fragment>' : sh.fragmentShader.includes('#include <premultiplied_alpha_fragment>') ? '#include <premultiplied_alpha_fragment>' : null;
+    if (!tag) return;
+    sh.uniforms.alphaK = alphaK;
+    sh.fragmentShader = 'uniform float alphaK;\n' + sh.fragmentShader.replace(tag, `${tag}\n  gl_FragColor.a = pow(max(gl_FragColor.a, 0.0), alphaK);`);
+  };
+  m.customProgramCacheKey = () => `${prev ? prev.toString() : ''}|alphaK`; // 元の onBeforeCompile ごとに別のシェーダー
+  m.needsUpdate = true;
+}
+// root の中の半とうめいの材質ぜんぶ（あとから足したものは、もう一度よぶ）
+export function patchTransparent(root) {
+  root.traverse((o) => { for (const m of [].concat(o.material || [])) patchMaterial(m); });
+}
+
+// 決めた値（lookdev で作る assets/lookdev/default.json）。ないときは CONFIG.post のまま
+async function lookdevValues() {
+  try {
+    const r = await fetch(new URL('../assets/lookdev/default.json', import.meta.url).href.split('?')[0] + new URL(import.meta.url).search);
+    if (!r.ok) return {};
+    const j = await r.json();
+    return { ...(j.post || {}), ...(j.renderer?.toneMapping ? { toneMapping: j.renderer.toneMapping } : {}), ...(j.renderer?.exposure ? { exposure: j.renderer.exposure } : {}), grade: j.grade };
+  } catch { return {}; }
+}
+
+// renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off）
+export async function createPost(renderer, scene, camera, { touch = false, force = null } = {}) {
+  const V = { ...PC, ...(await lookdevValues()) };
+  let lib = null;
+  try {
+    const [pp, n8] = await Promise.all([import('postprocessing'), import('n8ao')]);
+    lib = { ...pp, N8AOPostPass: n8.N8AOPostPass };
+  } catch (e) { console.warn('ポストプロセスを読みこめなかった（なしで描く）', e?.message || e); }
+
+  // 画質：選んだもの（なければ「じどう」）
+  const saved = store.get(KEY);
+  let choice = force && PC.quality[force] ? force : saved && (saved === 'auto' || PC.quality[saved]) ? saved : 'auto';
+  const autoStart = touch ? PC.touchDefault : PC.pcDefault;
+  let tier = choice === 'auto' ? (ORDER.includes(store.get(AUTO_KEY)) ? store.get(AUTO_KEY) : autoStart) : choice;
+  if (!lib) tier = 'off';
+
+  let composer = null, fx = {}, size = { w: 1, h: 1 };
+  const listeners = [];
+  const T = () => PC.quality[tier];
+
+  function build() {
+    if (composer) { composer.dispose(); composer = null; }
+    fx = {};
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T().pixelRatio));
+    renderer.toneMappingExposure = V.exposure;
+    alphaK.value = T().post && lib ? V.alphaGamma : 1;
+    if (!T().post || !lib) {
+      renderer.toneMapping = TM[V.toneMapping] ?? THREE.NoToneMapping;
+      renderer.setSize(size.w, size.h);
+      return;
+    }
+    renderer.toneMapping = THREE.NoToneMapping; // トーンマップは EffectPass の中で1回だけ
+    const { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, ToneMappingEffect, ToneMappingMode,
+      HueSaturationEffect, BrightnessContrastEffect, N8AOPostPass } = lib;
+    composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
+    composer.addPass(new RenderPass(scene, camera));
+    if (T().ao) {
+      const ao = fx.ao = new N8AOPostPass(scene, camera, size.w, size.h);
+      ao.configuration.gammaCorrection = false; // 色の変換はあとの EffectPass がする
+      Object.assign(ao.configuration, { aoRadius: V.aoRadius, intensity: V.aoIntensity, distanceFalloff: V.aoFalloff, halfRes: T().aoHalfRes });
+      ao.setQualityMode(V.aoQuality);
+      composer.addPass(ao);
+    }
+    const effects = [];
+    effects.push(fx.bloom = new BloomEffect({ mipmapBlur: true, intensity: V.bloomIntensity, luminanceThreshold: V.bloomThreshold, luminanceSmoothing: V.bloomSmoothing }));
+    if (V.grade?.saturation) effects.push(new HueSaturationEffect({ saturation: V.grade.saturation }));
+    if (V.grade?.brightness || V.grade?.contrast) effects.push(new BrightnessContrastEffect({ brightness: V.grade.brightness || 0, contrast: V.grade.contrast || 0 }));
+    const TMP = { None: ToneMappingMode.LINEAR, Linear: ToneMappingMode.LINEAR, Reinhard: ToneMappingMode.REINHARD, ACESFilmic: ToneMappingMode.ACES_FILMIC, AgX: ToneMappingMode.AGX };
+    effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
+    effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
+    composer.addPass(new EffectPass(camera, ...effects));
+    // SMAA は「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）
+    composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH })));
+    composer.setSize(size.w, size.h);
+  }
+
+  // Bloom を一瞬強める（必殺ショット・得点）。k：何倍まで、dur：もとに戻るまでの秒数
+  let pulse = { k: 1, t: 0, dur: 1 };
+  // 「じどう」のときの速さの見はり
+  let watch = { t: -PC.warmup, n: 0, sum: 0 };
+  const setTier = (t, why) => {
+    tier = lib ? t : 'off';
+    watch = { t: -PC.warmup, n: 0, sum: 0 };
+    build();
+    for (const f of listeners) f(api.state(), why);
+  };
+
+  const api = {
+    get tier() { return tier; },
+    get choice() { return choice; },
+    state: () => ({ choice, tier, label: PC.quality[tier].label, available: !!lib }),
+    onChange(fn) { listeners.push(fn); },
+    // 画質を選ぶ（'auto'・'high'・'normal'・'light'・'off'）
+    choose(c) {
+      choice = c;
+      store.set(KEY, c);
+      if (c === 'auto') { store.set(AUTO_KEY, null); setTier(autoStart, 'choose'); } else setTier(c, 'choose');
+    },
+    setSize(w, h) {
+      size = { w, h };
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T().pixelRatio));
+      if (composer) composer.setSize(w, h); else renderer.setSize(w, h);
+    },
+    pulse(k, dur = 0.6) { if (k >= pulse.k * (1 - pulse.t / pulse.dur)) pulse = { k, t: 0, dur }; },
+    // 毎フレーム。dt：実際の秒数。active：試合中など、速さを見はってよいとき
+    render(dt, active = true) {
+      if (fx.bloom) {
+        pulse.t = Math.min(pulse.dur, pulse.t + dt);
+        const e = 1 - pulse.t / pulse.dur;
+        fx.bloom.intensity = V.bloomIntensity * (1 + (pulse.k - 1) * e * e);
+      }
+      if (composer) composer.render(dt); else renderer.render(scene, camera);
+      // 「じどう」：fpsWindow 秒の平均が minFps より遅ければ、1段下げる（覚えておく）
+      if (choice !== 'auto' || !active || document.hidden || dt <= 0 || dt > 0.25) return;
+      watch.t += dt;
+      if (watch.t < 0) return;
+      watch.n++; watch.sum += dt;
+      if (watch.t >= PC.fpsWindow) {
+        const fps = watch.n / watch.sum;
+        const i = ORDER.indexOf(tier);
+        if (fps < PC.minFps && i >= 0 && i < ORDER.length - 1) {
+          store.set(AUTO_KEY, ORDER[i + 1]);
+          console.info(`画質を下げた：${tier} → ${ORDER[i + 1]}（${fps.toFixed(1)} fps）`);
+          setTier(ORDER[i + 1], 'auto');
+          return;
+        }
+        watch = { t: 0, n: 0, sum: 0 };
+      }
+    },
+  };
+  size = { w: window.innerWidth, h: window.innerHeight };
+  build();
+  return api;
+}
