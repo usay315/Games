@@ -4,7 +4,7 @@
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import crypto from 'node:crypto';
-import { abs, rel, log, exists, loadManifest, contractFor, readJSON, writeJSON, download, secret, ensureDir, list, fmtBytes, addCredit, CREDITS_JSON } from './util.mjs';
+import { abs, rel, log, exists, loadManifest, contractFor, readJSON, writeJSON, download, secret, ensureDir, list, fmtBytes, addCredit, pruneCredits, CREDITS_JSON } from './util.mjs';
 import * as ph from './polyhaven.mjs';
 import * as tripo from './tripo.mjs';
 import * as audio from './audio.mjs';
@@ -212,7 +212,10 @@ export async function build(ids = [], opts = {}) {
       if (e.budget) { log.warn('上限・残高のため、ここで止めた（できた所までは保存ずみ。もう一度 build すると続きから）'); break; }
     }
   }
-  if (!opts.dryRun) await writeJSON(STATE, state);
+  if (!opts.dryRun) {
+    await writeJSON(STATE, state);
+    for (const f of await pruneCredits(m)) log.info(`出典から消した（マニフェストにもファイルにもない）：${f}`);
+  }
   const b = tripo.budgetState();
   if (b.start !== null && b.cap !== null) log.info(`\nTripo：この実行で ${tripo.fmtMoney(b.spent, b.unit)} 使った（上限 ${tripo.fmtMoney(b.cap, b.unit)}、残り ${tripo.fmtMoney(b.now, b.unit)}）`);
   if (todo.length) {

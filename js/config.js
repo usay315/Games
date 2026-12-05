@@ -61,6 +61,9 @@ export const CONFIG = {
     angleSpan: 4.0,       // 横にこれだけ（m）動く球で、いちばん手前に落ちる
     angleShort: 3.6,      // 鋭い角度のとき、手前にする量（m）
     netMargin: 0.25,      // ネットの上をどれくらい余裕をもって越えるか
+    curveSpin: 320,       // カーブ（キャラの curve 5）：スライス・ドロップの横回転。ねらった所へ、外から曲がりこんで落ちる
+    reachStat: 0.07,      // リーチ：ステータス1つで、ラケットが届く距離を何倍ふやすか（ロボマル 5 で 1.14倍）
+    diveStat: 0.15,       // リーチ：ステータス1つで、飛びこめる距離を何 m ふやすか
     errorBase: 0.5,       // タイミングがずれたときのブレ（ゆっくり）
     errorPower: 2.4,      // タイミングがずれたときのブレ（はやい）
     slipRate: 0.5,        // ジャストでないとき、コースが別のレーンにずれる確率（ずれが大きいほど上がる）
@@ -116,6 +119,21 @@ export const CONFIG = {
   },
 
   // CPU の必殺ショット：余裕をもって打てた球でゲージがたまり、たまったら、くずされていない球で打つ
+  // ひっさつショットの型（キャラごと。js/characters.js の special.kind）。出し方（ゲージ・レーン・ジャスト）は全員同じ
+  //   time：届くまでの時間にかける（自分のひっさつ）。cpuTime：CPU のひっさつ（子どもが返せるよう、1 に近く）
+  //   kind：球種（回転）。side：横回転（大きいほど曲がる。ねらった所に落ちるよう計算する）
+  //   bounce：1回目のバウンドのあと { h：高さ, v：前への速さ } にかける
+  //   color：軌跡・光の色（キャラの special.color があれば、そちら）。shake：画面のゆれ（0.3 まで。酔わないように）
+  //   blink：きえる球の うすさ の下限（半分より うすくしない。影と落ちる所の印は消さない）
+  specialKinds: {
+    fire:    { label: 'ほのお',   time: 0.95, cpuTime: 1.0,  kind: 'flat', bounce: { h: 1.3, v: 1.1 }, color: 0xff6a1f, shake: 0.3 },
+    drive:   { label: 'ドライブ', time: 0.85, cpuTime: 0.97, kind: 'spin', color: 0x9b5cff, shake: 0.2 },
+    ghost:   { label: 'きえる',   time: 1.0,  cpuTime: 1.05, kind: 'flat', side: 650, color: 0x7dff6a, shake: 0.15, blink: 0.5 },
+    laser:   { label: 'レーザー', time: 0.82, cpuTime: 0.97, kind: 'flat', color: 0x4de8ff, shake: 0.2 },
+    star:    { label: 'スター',   time: 1.05, cpuTime: 1.1,  kind: 'flat', bounce: { h: 0.55, v: 0.25 }, color: 0xff8fd0, shake: 0.15 },
+    thunder: { label: 'かみなり', time: 0.9,  cpuTime: 1.0,  kind: 'flat', color: 0xffd23f, shake: 0.3 },
+  },
+
   cpuSpecial: {
     need: 6,              // ゲージの数（キャラのテクニックで ±1・CPU のつよさの specialNeed で変わる。2〜9）
     time: 0.85,           // 届くまでの時間（自分の必殺ショット 0.75 より少しおそく：返せるチャンスを残す。つよさの shotTime をかける）
@@ -173,6 +191,7 @@ export const CONFIG = {
     title: 'フィーバー！ラリーカップ', titleEn: 'FEVER RALLY CUP', short: 'フィーバーカップ', // short：ホーム画面のアイコンの下の名前
     guideServes: 2,       // 操作の帯：はじめの サーブ これだけ出して、うすく消える
     guideIdle: 8,         // これだけ（秒）さわらないと、また出す
+    unlockHold: 2,        // タイトルの かぎを これだけ（秒）長押しで「ぜんぶ かいほう」（おうちの人用。もう一度で もとにもどす）
   },
 
   // 動きの仕上げ（js/avatar.js・js/effects.js）
@@ -218,6 +237,8 @@ export const CONFIG = {
       menu: { rx: 13, rz: 18.5, y: 7, ly: 1, speed: 0.05 },
       free: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
     },
+    // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
+    preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく
@@ -239,7 +260,8 @@ export const CONFIG = {
   models: {
     charHeight: 1.89,     // 骨入りのキャラ（ユウ・ガク・ハル・リン）の身長。キャラの height（js/avatar.js の CHARACTERS）倍。ユウ（1.0）は前のユウと同じ
     charBlend: 0.2,       // 動き（待つ・走る）を切りかえる時間（秒）
-    faceDY: { yu: 0.17, gaku: 0.17, haru: 0.17, rin: 0.17 }, // 顔写真：頭の骨から顔のまん中までの高さ（キャラごと）
+    faceDY: { yu: 0.17, gaku: 0.17, haru: 0.17, rin: 0.17, kage: 0.17, rex: 0.22, robo: 0.2 }, // 顔写真：頭の骨から顔のまん中までの高さ（キャラごと）
+    faceFar: { rex: 1.5, robo: 1.3 }, // 顔写真：カメラの遠さ（1 ＝ ふつう。頭の大きいキャラは大きく）
     umpireSeat: { y: 1.79, z: 0.2 },  // 審判台（高さ 3.0m）の席の高さと、審判の前後の位置（台の正面の向きで）
     scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ
     crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）

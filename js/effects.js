@@ -50,7 +50,7 @@ function createRibbon(scene) {
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
-          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? 1.8 : 1), c: special ? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
+          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? 1.8 : 1), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
           if (pts.length > N) pts.pop();
         }
       }
@@ -93,7 +93,7 @@ function createHitRings(scene) {
     spawn(pos, color, power, special) {
       const r = rings[i++ % rings.length];
       r.m.position.copy(pos);
-      r.m.material.color.setHex(special ? SPECIAL_COLOR : color).multiplyScalar(special ? GLOW : 1.15);
+      r.m.material.color.setHex(special ? special.color ?? SPECIAL_COLOR : color).multiplyScalar(special ? GLOW : 1.15);
       r.t = 0; r.size = FX.hitRing * (0.6 + 0.4 * power) * (special ? 1.6 : 1);
       r.m.visible = true;
     },
@@ -210,6 +210,34 @@ export function createSwoosh(scene) {
   };
 }
 
+// いなずま（かみなりの ひっさつ）：空から打点まで ギザギザの線を一瞬だけ（描画1回）
+function createBolt(scene) {
+  const P = 12, pos = new Float32Array(P * 3), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  const line = new THREE.Line(geo, mat);
+  line.frustumCulled = false; line.visible = false; line.renderOrder = 4;
+  scene.add(line);
+  let t = 1;
+  return {
+    strike(at, color) {
+      for (let i = 0; i < P; i++) {
+        const k = i / (P - 1), j = i && i < P - 1 ? 0.5 : 0;
+        pos.set([at.x + (Math.random() - 0.5) * j, at.y + (1 - k) * 9, at.z + (Math.random() - 0.5) * j], i * 3);
+      }
+      geo.attributes.position.needsUpdate = true;
+      mat.color.setHex(color ?? 0xffd23f).multiplyScalar(GLOW);
+      t = 0; line.visible = true;
+    },
+    update(dt) {
+      if (!line.visible) return;
+      t += dt / 0.25;
+      mat.opacity = t < 1 ? (Math.sin(t * 40) > -0.3 ? 1 - t : 0.2) : 0; // ちかちか
+      if (t >= 1) line.visible = false;
+    },
+  };
+}
+
 export function createEffects(scene) {
   const N = 18;
   const trail = Array.from({ length: N }, () => {
@@ -231,16 +259,30 @@ export function createEffects(scene) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < CN; i++) confMesh.setMatrixAt(i, hidden);
   const tmpC = new THREE.Color();
-  let ci = 0, shake = 0, special = false;
+  let ci = 0, shake = 0, special = null, clock = 0;
   const flashEl = document.getElementById('flash');
-  const ribbon = createRibbon(scene), rings = createHitRings(scene), dust = createDust(scene);
+  const ribbon = createRibbon(scene), rings = createHitRings(scene), dust = createDust(scene), bolt = createBolt(scene);
+  const tc = new THREE.Color(), tc2 = new THREE.Color();
 
   return {
-    setSpecial(on) { special = on; },
+    // ひっさつショットの見た目：sk＝{ kind（fire・drive・ghost・laser・star・thunder）, color } か null。true は前の金色
+    setSpecial(sk) { special = sk === true ? { kind: 'gold', color: SPECIAL_COLOR } : sk || null; },
     // 打った瞬間：打点の輪を出し、帯を新しく始める。power：0〜1
     hit(pos, color, power = 0.5) { rings.spawn(pos, color, power, special); ribbon.reset(); },
-    // 必殺ショットになった（打ち直しで決まったときも）：輪を金色で出しなおす
-    specialHit(pos) { rings.spawn(pos, SPECIAL_COLOR, 1, true); },
+    // 必殺ショットになった（打ち直しで決まったときも）：輪を型の色で出しなおす。かみなりは空から いなずま
+    specialHit(pos) {
+      rings.spawn(pos, special?.color ?? SPECIAL_COLOR, 1, special || { color: SPECIAL_COLOR });
+      if (special?.kind === 'thunder') bolt.strike(pos, special.color);
+    },
+    // ひっさつショットの1回目のバウンド：ほのおは爆発（輪と砂ぼこりを大きく）、スターは星の輪
+    specialBounce(pos, vel) {
+      if (!special) return;
+      if (special.kind === 'fire') {
+        rings.spawn(pos, special.color, 1, special);
+        for (let k = 0; k < 3; k++) dust.spawn(pos.x, pos.z, 9 + k * 3, vel);
+        shake = Math.max(shake, 0.15);
+      } else if (special.kind === 'star') rings.spawn(pos, 0xffffff, 0.8, special);
+    },
     // バウンド：砂ぼこり
     bounce(x, z, vy, vel) { dust.spawn(x, z, vy, vel); },
     // 毎フレーム（打った感じ）：帯・輪・砂ぼこり
@@ -272,18 +314,26 @@ export function createEffects(scene) {
     },
     // 毎フレーム。カメラのゆれ量（x, y）を返す
     update(dt, ballPos, showTrail, color = 0xffffff) {
+      clock += dt;
       hist.unshift(ballPos.clone());
-      if (hist.length > N) hist.pop();
+      if (hist.length > N * 3) hist.pop();
+      // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる
+      //   ドライブ＝間をあけた残像・レーザー＝細く長い光・スター＝にじ色の星・ほのお＝赤から黄色へ・きえる＝点々
+      const kd = special?.kind, step = kd === 'drive' ? 3 : 1;
       trail.forEach((m, i) => {
-        const p = hist[i];
-        m.visible = showTrail && !!p;
+        const p = hist[i * step];
+        m.visible = showTrail && !!p && !(kd === 'ghost' && i % 2);
         if (!m.visible) return;
         const k = 1 - i / N;
         m.position.copy(p);
-        m.scale.setScalar((special ? 0.2 : 0.07) * k);
-        m.material.color.setHex(special ? 0xffb020 : color);
+        const size = !special ? 0.07 : kd === 'drive' ? 0.13 : kd === 'laser' ? 0.09 : kd === 'fire' ? 0.24 : 0.2;
+        m.scale.setScalar(size * (kd === 'drive' || kd === 'laser' ? Math.sqrt(k) : k));
+        if (kd === 'star') m.material.color.setHex(COLORS[(i + Math.floor(clock * 20)) % COLORS.length]);
+        else if (kd === 'fire') m.material.color.copy(tc.setHex(0xffd23f).lerp(tc2.setHex(special.color), i / N));
+        else m.material.color.setHex(special ? special.color : color);
         m.material.opacity = (special ? 0.85 : 0.45) * k;
       });
+      bolt.update(dt);
       let live = 0;
       for (const c of conf) {
         if (!c.on) continue;

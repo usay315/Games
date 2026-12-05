@@ -24,7 +24,7 @@
 | 木（tree） | 4,000 | 512 | 300KB | `InstancedMesh`（種類ごとに描画1回） |
 | 観客（crowd） | 2,000 | 512 | 200KB | `InstancedMesh`。数百人なら遠くは板（ビルボード）か軽い版に |
 
-画面全体の上限（iPad で 60fps の目安）：三角形 40万・描画 180回・GPU の絵 256MB・ダウンロード 25MB（`budget` で確認）。
+画面全体の上限（iPad で 60fps の目安）：三角形 40万・描画 180回・GPU の絵 256MB・ダウンロード 25MB（`budget` で確認）。キャラ（`char.`）は、同時に画面に出る2体ぶんだけ数える（`budget.onScreen`）。
 
 ### キャラ（骨と動き）
 - 骨は **Mixamo の名前**（`mixamorig:Hips` など。頭の `mixamorig:` は three.js の読みこみで消えることがあるので、検査では無視する）。必須の骨20本：Hips, Spine, Spine1, Spine2, Neck, Head, Left/Right の Shoulder・Arm・ForeArm・Hand・UpLeg・Leg・Foot

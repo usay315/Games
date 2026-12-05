@@ -103,7 +103,11 @@
     "maxTris": 400000,
     "maxDraws": 180,
     "maxTexGPU": 268435456,
-    "maxDownload": 25000000
+    "maxDownload": 25000000,
+    "onScreen": {
+      "char.": 2
+    },
+    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える"
   },
   "batches": {
     "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
@@ -762,6 +766,192 @@
         "yaw": -90,
         "tex": 1024,
         "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
+      }
+    },
+    {
+      "id": "char.kage",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "カゲ（スピード・にんじゃ）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/kage_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cool ninja kid tennis player, a boy with light skin, short spiky black hair, sharp energetic purple eyes and a confident smile, a dark navy headband with two short tails at the back, a short purple scarf around the neck, dark blue sleeveless sporty tennis shirt with purple trim, black shorts, purple wristbands, black and purple sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/kage.glb",
+      "out": "assets/models/chars/kage.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.rex",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "レックス（パワー・きょうりゅう）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/rex_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cute friendly orange dinosaur kid standing upright like a child, a round head with a short rounded snout, big round eyes and a happy grin, small rounded yellow spikes along the back of the head and back, a short thick tail that does not touch the ground, a red headband and red wristbands, white sporty tennis shirt with red trim, navy shorts, red sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/rex.glb",
+      "out": "assets/models/chars/rex.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.rui",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ルイ（トリッキー・マジシャン）（1体まるごと）。ピコ（うちゅうじん）の代わり（12/5：人の形の宇宙人は違和感が強い）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/rui_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cheerful magician boy about 9 years old with short dark-brown hair and a confident smile, a small black top hat with a red band, a very short black shoulder cape with red lining that covers only the shoulders and upper back (no long cape, nothing hanging behind the legs), a purple vest with small gold star buttons over a white shirt with a red bow tie, white gloves, dark navy shorts, black sneakers with red laces. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/rui.glb",
+      "out": "assets/models/chars/rui.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.robo",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ロボマル（ディフェンス・ロボット）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/robo_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a friendly small robot kid with a round helmet-like head, a dark visor-shaped face screen showing two simple glowing cyan eyes and a smile, small round blue ear disks, rounded white armor with sky-blue racing stripes, dark navy shorts-like armor, round joints, blue boots. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/robo.glb",
+      "out": "assets/models/chars/robo.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.mio",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ミオ（テクニック・めいたんてい）（1体まるごと）。ミケ（ねこ）の代わり（12/5：人の大きさで直立する ねこは、身近だからこそ違和感）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/mio_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a smart detective girl about 9 years old with a short caramel-brown bob and big curious eyes, a small brown-and-beige checkered detective cap, a short beige cape over a white blouse with a tiny gold magnifying-glass brooch, a brown-and-beige checkered tennis skirt, white knee socks, brown sneakers with gold laces. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/mio.glb",
+      "out": "assets/models/chars/mio.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+      }
+    },
+    {
+      "id": "char.king",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "キング（パワー・ゴリラ。3しょうで解放）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/king_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a big friendly gorilla champion with dark gray fur and a lighter tan face, a confident grin, a golden sun visor (no crown), an orange tennis jersey with gold trim and a big gold star on the chest, white shorts, white wristbands, black sneakers with gold accents. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/king.glb",
+      "out": "assets/models/chars/king.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
       }
     },
     {
