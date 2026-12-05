@@ -123,10 +123,24 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     const s = a.source;
     // テクスチャは元データ（assets/_raw/tex/…）に取ってから、ゲーム用に縮小・変換して out に書く
     const rawDir = a.kind === 'pbr' ? `assets/_raw/tex/${a.name || a.id}` : null;
-    const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || a.out;
+    // 空の絵（kind: sky）：色調整ずみの JPG を assets/_raw/sky/ に取ってから、上半分を切り出して色を整える（a.sky）
+    const rawSky = a.kind === 'sky' ? `assets/_raw/sky/${a.name || a.id}.jpg` : null;
+    const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || rawSky || a.out;
     if (want('fetch')) {
-      if (opts.dryRun) log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${s.res} → ${out}`);
+      if (opts.dryRun) log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${rawSky ? '色調整ずみの JPG' : s.res} → ${out}`);
+      else if (rawSky) { await ph.getSky(s.polyhaven, { out: path.dirname(rawSky), name: a.name || a.id }); res.steps.push('fetch'); }
       else { await ph.get(s.polyhaven, { res: s.res || '1k', maps: s.maps, out, name: a.name }); res.steps.push('fetch'); }
+    }
+    if (rawSky && want('optimize')) {
+      const k = { width: 4096, top: 0.5, ...(a.sky || {}) };
+      if (opts.dryRun) log.info(`[dry-run] ${a.id}: 上 ${k.top * 100}% を はば ${k.width}px に・色の調整 ${JSON.stringify({ modulate: k.modulate, tint: k.tint, levels: k.levels })} → ${a.out}`);
+      else if (exists(abs(rawSky))) {
+        const size = await ph.makeSky(abs(rawSky), abs(a.out), k);
+        const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rawSky);
+        if (credit) await addCredit({ ...credit, file: a.out, note: `色調整ずみの JPG の上 ${k.top * 100}%・${k.width}px・色を調整` });
+        log.ok(`${a.out}  ${fmtBytes(size)}`);
+        res.steps.push('sky');
+      }
     }
     if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {
       const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };

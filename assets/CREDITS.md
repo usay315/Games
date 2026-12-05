@@ -34,6 +34,7 @@
 | assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（329文字・woff2） |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
+| assets/hdri/sky_sunset_1k.hdr | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 1k |
 | assets/icons/icon-180.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
 | assets/icons/icon-192.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
 | assets/icons/icon-512.png | このゲームのロゴ（js/logo.js の SVG をブラウザで撮った） |  | — | 文字は Dela Gothic One（SIL OFL 1.1） |
@@ -73,3 +74,5 @@
 | assets/tex/pbr/grass/grass_diff.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_nor_gl.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_rough.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
+| assets/tex/sky_night.jpg | [Poly Haven: Kloppenheim 02 (Pure Sky)](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
+| assets/tex/sky_sunset.jpg | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |

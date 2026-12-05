@@ -1,5 +1,21 @@
 [
   {
+    "file": "assets/_raw/sky/sky_night.jpg",
+    "source": "Poly Haven: Kloppenheim 02 (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloppenheim_02_puresky",
+    "author": "Greg Zaal, Jarod Guest",
+    "license": "CC0",
+    "note": "色調整ずみの JPG"
+  },
+  {
+    "file": "assets/_raw/sky/sky_sunset.jpg",
+    "source": "Poly Haven: Belfast Sunset (Pure Sky)",
+    "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+    "author": "Greg Zaal, Dimitrios Savva, Jarod Guest",
+    "license": "CC0",
+    "note": "色調整ずみの JPG"
+  },
+  {
     "file": "assets/_raw/tex/apron/apron_diff.jpg",
     "source": "Poly Haven: Asphalt 02",
     "url": "https://polyhaven.com/a/asphalt_02",
@@ -328,6 +344,14 @@
     "note": "1k"
   },
   {
+    "file": "assets/hdri/sky_sunset_1k.hdr",
+    "source": "Poly Haven: Belfast Sunset (Pure Sky)",
+    "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+    "author": "Greg Zaal, Dimitrios Savva, Jarod Guest",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
     "file": "assets/icons/icon-180.png",
     "source": "このゲームのロゴ（js/logo.js の SVG をブラウザで撮った）",
     "author": "",
@@ -635,5 +659,21 @@
     "author": "Charlotte Baglioni",
     "license": "CC0",
     "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/sky_night.jpg",
+    "source": "Poly Haven: Kloppenheim 02 (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloppenheim_02_puresky",
+    "author": "Greg Zaal, Jarod Guest",
+    "license": "CC0",
+    "note": "色調整ずみの JPG の上 50%・4096px・色を調整"
+  },
+  {
+    "file": "assets/tex/sky_sunset.jpg",
+    "source": "Poly Haven: Belfast Sunset (Pure Sky)",
+    "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+    "author": "Greg Zaal, Dimitrios Savva, Jarod Guest",
+    "license": "CC0",
+    "note": "色調整ずみの JPG の上 50%・4096px・色を調整"
   }
 ]

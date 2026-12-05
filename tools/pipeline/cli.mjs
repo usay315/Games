@@ -16,6 +16,7 @@ const HELP = `
   取る・探す
     polyhaven search hdris --cat outdoor,skies --q sunny [--html out.html]
     polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]
+    polyhaven sky <id> [--name 名前]        色調整ずみの JPG を assets/_raw/sky/ に（背景の空の絵。ゲーム用はマニフェストの kind: sky で build）
   作る（APIキーが要る。--dry-run で送る中身だけ見る）
     tripo balance | tripo spend（使った量） | tripo gen <素材id> [--dry-run] [--max-spend N] [--force]（キャラは T ポーズの絵ができたら一度止まる）
     tripo sheet [素材id…]（Studio に貼る用） | tripo status <task_id>
@@ -25,7 +26,7 @@ const HELP = `
     glb inspect <file.glb>
     glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01]
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
-    budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ）
+    budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ。"load": "select" の素材は、えらんだときだけ読む量も出す）
   まとめて
     build [素材id…] [--batch 1] [--only fetch,optimize,validate] [--dry-run] [--max-spend N]   マニフェストどおりに全部
                                              （--batch：manifest の batches の順番。--max-spend：1回で使ってよい Tripo の量。残高の単位（USD など）で）

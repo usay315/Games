@@ -168,6 +168,58 @@
       "out": "assets/hdri/sky_noon_alt_1k.hdr"
     },
     {
+      "id": "env.sunset",
+      "kind": "hdri",
+      "load": "select",
+      "note": "ゆうがたの空の光（てんき「ゆうがた」をえらんだときだけ読む）。背景の絵は sky.sunset",
+      "source": {
+        "polyhaven": "belfast_sunset_puresky",
+        "res": "1k"
+      },
+      "name": "sky_sunset",
+      "out": "assets/hdri/sky_sunset_1k.hdr"
+    },
+    {
+      "id": "sky.sunset",
+      "kind": "sky",
+      "load": "select",
+      "note": "ゆうがたの背景の空（空のドームにはる。env.sunset と同じ空）。ピンクの雲とオレンジの地平線を少し強く",
+      "source": {
+        "polyhaven": "belfast_sunset_puresky"
+      },
+      "sky": {
+        "width": 4096,
+        "modulate": {
+          "saturation": 1.35
+        },
+        "tint": [
+          1.08,
+          0.98,
+          0.9
+        ]
+      },
+      "name": "sky_sunset",
+      "out": "assets/tex/sky_sunset.jpg"
+    },
+    {
+      "id": "sky.night",
+      "kind": "sky",
+      "load": "select",
+      "note": "よるの背景の空（月と星）。元の JPG は明るすぎるので、黒の位置とガンマで紺に（月と星は明るいまま）。光は昼の HDRI を弱めて使う（夜の HDRI は暗すぎて光にならない）",
+      "source": {
+        "polyhaven": "kloppenheim_02_puresky"
+      },
+      "sky": {
+        "width": 4096,
+        "levels": {
+          "black": 60,
+          "gamma": 2.2
+        }
+      },
+      "name": "sky_night",
+      "out": "assets/tex/sky_night.jpg"
+    },
+    {
       "id": "tex.court",
       "kind": "pbr",
       "note": "コート面の塗装（いまと同じ素材の 1k 版。lookdev で比べてから使う）",

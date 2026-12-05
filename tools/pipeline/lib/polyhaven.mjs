@@ -2,6 +2,7 @@
 // API：https://api.polyhaven.com （User-Agent を付ける決まり。util.mjs の UA）
 import path from 'node:path';
 import fsp from 'node:fs/promises';
+import sharp from 'sharp';
 import { getJSON, download, ensureDir, abs, rel, log, addCredit, list, fmtBytes } from './util.mjs';
 
 const API = 'https://api.polyhaven.com';
@@ -86,6 +87,51 @@ export async function get(id, { res = '2k', maps = ['diff', 'nor_gl', 'rough'], 
   return { id, kind, name: inf.name, files: done.map((d) => rel(d.dest)) };
 }
 
+// ---------- 背景の空の絵（kind: sky）：てんきの背景（空のドームにはる JPG） ----------
+// Poly Haven の色調整ずみの JPG（tonemapped：HDR を見た目に合わせて JPG にしたもの）を元データに取る
+export async function getSky(id, { out = 'assets/_raw/sky', name, note } = {}) {
+  const inf = await info(id);
+  const e = (await files(id)).tonemapped;
+  if (!e) throw new Error(`${id} に 色調整ずみの JPG（tonemapped）がない`);
+  const dest = path.join(abs(out), `${name || id}.jpg`);
+  const r = await download(e.url, dest, { md5: e.md5 });
+  await addCredit({ file: rel(dest), source: `Poly Haven: ${inf.name}`, url: `https://polyhaven.com/a/${id}`,
+    author: authorsOf(inf), license: 'CC0', note: note || '色調整ずみの JPG' });
+  log.ok(`${r.skipped ? '（同じものがある）' : ''}${rel(dest)}  ${fmtBytes(e.size)}`);
+  return { id, file: rel(dest) };
+}
+
+// レベル補正の表（色ごと 0〜255 → 0〜255）：black より暗い所は黒、white より明るい所は白、あいだは gamma のカーブ
+//   gamma が 1 より大きいと暗い所がより暗く（夜の空：空は紺に、月と星は明るいまま）
+export function levelsLUT({ black = 0, white = 255, gamma = 1 } = {}) {
+  const ch = (v) => (Array.isArray(v) ? v : [v, v, v]);
+  const B = ch(black), W = ch(white), G = ch(gamma);
+  return [0, 1, 2].map((c) => Uint8Array.from({ length: 256 }, (_, i) => {
+    const t = Math.min(1, Math.max(0, (i - B[c]) / Math.max(1, W[c] - B[c])));
+    return Math.round(255 * t ** G[c]);
+  }));
+}
+
+// 空の絵を作る：上の top（割合。0.5＝上半分＝地平線より上）を切り出し、はば width px に。色の調整は
+//   modulate：{ brightness, saturation, hue }（sharp）、tint：[r, g, b] をかける、levels：levelsLUT の値
+export async function makeSky(src, dst, { width = 4096, top = 0.5, quality = 82, modulate, tint, levels } = {}) {
+  const m = await sharp(src).metadata();
+  const h = Math.round(m.height * top);
+  let img = sharp(src).extract({ left: 0, top: 0, width: m.width, height: h })
+    .resize(width, Math.round((width * h) / m.width), { kernel: 'lanczos3' });
+  if (modulate) img = img.modulate(modulate);
+  if (tint) img = img.linear(tint, [0, 0, 0]);
+  if (levels) {
+    const { data, info: inf } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const L = levelsLUT(levels);
+    for (let i = 0; i < data.length; i++) data[i] = L[i % inf.channels][data[i]];
+    img = sharp(data, { raw: inf });
+  }
+  await ensureDir(path.dirname(dst));
+  await img.jpeg({ quality, mozjpeg: true }).toFile(dst);
+  return (await fsp.stat(dst)).size;
+}
+
 export async function cli(args) {
   const [, sub, id] = args._;
   if (sub === 'search') {
@@ -99,6 +145,10 @@ export async function cli(args) {
     if (!id) throw new Error('使い方：pipe polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]');
     return get(id, { res: args.res || '2k', maps: list(args.maps, ['diff', 'nor_gl', 'rough']), format: args.format || 'jpg', out: args.out, name: args.name });
   }
+  if (sub === 'sky') {
+    if (!id) throw new Error('使い方：pipe polyhaven sky <id> [--name 名前]（色調整ずみの JPG を assets/_raw/sky/ に取る。ゲーム用の絵はマニフェストの kind: sky で build）');
+    return getSky(id, { name: args.name });
+  }
   if (sub === 'info') { const i = await info(id); log.info(JSON.stringify(i, null, 2)); return i; }
-  throw new Error('使い方：pipe polyhaven search|get|info …');
+  throw new Error('使い方：pipe polyhaven search|get|sky|info …');
 }
