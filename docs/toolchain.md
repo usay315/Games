@@ -41,7 +41,7 @@
 | モデル一覧 | `tools/model-sheet.html` | 1.75m の人と並べ、高さ・足元・三角形・大きさ・動きを表示（`?raw=1` で元データ） |
 | 自動撮影 | `shots --preset game/lookdev/models` | <ul><li>ブラウザを自動で動かして撮る</li><li>描画の回数・三角形の数も数える（ゲームのコードは変えない）</li></ul> |
 | ブラウザ自動操作 | `browser login/record/run` | <ul><li>API がないサービス用。ログインは1回だけ人がする</li><li>ダウンロードは `assets/_inbox/` に届き、そのまま軽量化・検査まで進む</li></ul> |
-| テスト | `cd tools/pipeline && npm test` | 7件すべて通る |
+| テスト | `cd tools/pipeline && npm test` | 8件すべて通る（にせの Tripo API で、キャラの T ポーズ→3D→骨→動きの流れも） |
 
 ## 試して分かったこと
 - **いまのゲームはすでに重め**
@@ -78,6 +78,13 @@
     - 1つあたり、作るのに約1分半。ダウンロード → 軽くする → 検査まで自動
   - **第2弾（2026-12-05）**：スコアボード・ボールかご。1つ $0.30、合計 $0.60。これで小物・木はすべて Tripo の色つきになった
     - 審判台・ベンチ・スコアボードは正面が +X を向いて出てきた。軽くするときに -90° 回して +Z にそろえた（`docs/img/tripo-front.png`）
+  - **第3弾（2026-12-05）**：ユウ（骨・動きつき）。合計 **$1.20**
+    - 流れ：前のデザイン画（`models/tripo_yu_design.png`）→ Tripo の API で T ポーズの絵（$0.05）→ 3D（$0.40）→ 骨入れ・Mixamo 形式（$0.25）→ 動き5つ（$0.50）
+    - できたもの：`assets/models/chars/yu.glb`（1.3MB・三角形 14,000・骨 65本・動き idle/run/jump/dive/turn）。決まりの検査に通った
+    - 見比べ：`docs/img/tripo-yu.png`（元の絵 → T ポーズの絵 → 3D）
+    - これも +X 向きで出てきたので、骨ごと -90° 回した
+    - 気をつけること：ジャケットが前の開いたゆったりした形のまま。動かしたときに服がくずれないか、タブレットで見る
+    - テニスの動き（フォア・バック・サーブ・スマッシュ）は Tripo のプリセットにないので、まだない
   - 出典：[WaveSpeed のレビュー](https://wavespeed.ai/blog/3d-model-access/tripo-ai-review/)、[Tripo のクレジットの説明](https://www.tripo3d.ai/getting-started/zero-to-3d-getting-started-credits-pricing-guide)、[AWS Marketplace の掲載](https://aws.amazon.com/marketplace/pp/prodview-hwlbvx7vubh7c)
 
 ## 決めてほしいこと

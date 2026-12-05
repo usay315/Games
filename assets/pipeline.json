@@ -8,7 +8,7 @@
     "characterSuffix": ", full body, T-pose with arms 45 degrees away from the body, legs slightly apart, plain background, front view, stylized chibi proportions about 4 heads tall, clothing tight to the body"
   },
   "tripo": {
-    "_note": "Tripo API（v3）の既定値。Studio の画面で作るときも同じ設定にする。model_version は SDK の既定（v3.1）。キャラは P2（四角形主体・関節の輪）を試す",
+    "_note": "Tripo API（v3）の既定値。Studio の画面で作るときも同じ設定にする。model_version は SDK の既定（v3.1）。キャラも同じ v3.1（P2 の版の名前は SDK に出てこないので使わない：2026-12 確認）",
     "model_version": "v3.1-20260211",
     "texture_quality": "standard",
     "pbr": true,
@@ -25,6 +25,11 @@
       "preset:dive",
       "preset:turn"
     ],
+    "retarget": {
+      "export_with_geometry": true,
+      "animate_in_place": true,
+      "_note": "動きつけ：形も一緒に出す（false だと動きだけのファイルになる）・その場で動く（走っても前に進まない）"
+    },
     "maxSpendPerRun": {
       "USD": 3,
       "credits": 300
@@ -121,7 +126,7 @@
       ]
     },
     "3": {
-      "note": "ユウ（デザイン画 assets/_design/yu_tpose.png が要る。骨入れ・動きつき）",
+      "note": "ユウ（前のデザイン画を T ポーズにしてから 3D・骨入れ・動き）。T ポーズの絵ができたら一度止まる",
       "ids": [
         "char.yu"
       ]
@@ -501,19 +506,27 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ユウ（1体まるごと）。デザイン画は T ポーズで用意（docs/pipeline-review.md の 4）。テニスのスイングは Tripo のプリセットにないので、別に用意する",
+      "note": "ユウ（1体まるごと）。元の絵は前のデザイン画（models/tripo_yu_design.png）を Tripo の API で T ポーズに直したもの（docs/pipeline-review.md の 4）。テニスのスイングは Tripo のプリセットにないので、別に用意する",
       "source": {
         "tripo": {
           "mode": "image",
           "image": "assets/_design/yu_tpose.png",
+          "tpose": {
+            "from": "models/tripo_yu_design.png",
+            "template": "t_pose",
+            "_note": "image がなければ、Tripo API の image-to-image（t_pose テンプレート）で from を T ポーズにして image に置く。できたら止まるので、絵を見てからもう一度 build"
+          },
           "face_limit": 15000,
           "rig": true,
-          "animate": true,
-          "model_version": "P2-20260801"
+          "animate": true
         }
       },
       "raw": "assets/_raw/models/yu.glb",
-      "out": "assets/models/chars/yu.glb"
+      "out": "assets/models/chars/yu.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（validate の facing と model-sheet ?view=front&anim=none で確認）。骨ごと -90° 回して +Z に"
+      }
     },
     {
       "id": "sfx.special_charge",

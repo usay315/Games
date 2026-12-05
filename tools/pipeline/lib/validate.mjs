@@ -76,7 +76,13 @@ export async function validateFile(file, c = {}, expect = {}) {
         return n ? n.getWorldMatrix() : null;
       };
       const L = world('LeftArm'), R = world('RightArm');
-      if (L && R) add(L[12] > R[12] ? PASS : FAIL, 'facing', L[12] > R[12] ? '正面は +Z（glTF の決まりどおり）' : '正面が +Z でない（左腕が -X 側）。--yaw 180 で回す');
+      if (L && R) {
+        // 右腕 → 左腕 の向き。+X が主なら正面は +Z。前後（Z）の方が大きければ横向き（Tripo は +X 向きで出ることがある）
+        const dx = L[12] - R[12], dz = L[14] - R[14];
+        const fix = Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? -90 : 90) : dx > 0 ? 0 : 180;
+        const where = { 0: '', 180: 'うしろ（-Z）', '-90': '横（+X）', 90: '横（-X）' }[fix];
+        add(fix === 0 ? PASS : FAIL, 'facing', fix === 0 ? '正面は +Z（glTF の決まりどおり）' : `正面が${where}を向いている。マニフェストの optimize.yaw: ${fix} で回す`);
+      }
     }
   }
   if (c.clips && c.clips.length) {

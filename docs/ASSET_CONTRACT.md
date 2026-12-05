@@ -8,7 +8,7 @@
 | 単位 | 1 = 1m。実際の大きさ（`height` に書いた高さ ±3%） | ✔ height |
 | 足元 | いちばん下が y = 0（±1cm） | ✔ ground |
 | まん中 | 左右・前後のまん中が原点 | ✔ center（警告） |
-| 正面 | +Z を向く（glTF の決まり）。骨入りのキャラは「左腕が +X 側」で判定。小物は `tools/model-sheet.html?view=front` で目で確かめる（Tripo の小物は +X 向きで出てくることがある → マニフェストの `optimize.yaw: -90`） | ✔ facing（キャラ） |
+| 正面 | +Z を向く（glTF の決まり）。骨入りのキャラは「左腕が +X 側」で判定（横向き・うしろ向きなら、直す `optimize.yaw` の値も出す）。小物は `tools/model-sheet.html?view=front` で目で確かめる（Tripo の小物は +X 向きで出てくることがある → マニフェストの `optimize.yaw: -90`） | ✔ facing（キャラ） |
 | 形式 | GLB 1ファイル。形は Draco 圧縮（`DRACOLoader` で読む） | ✔ compressed |
 | 絵 | WebP。一辺の上限：キャラ 2048 / 小物 1024 / 観客・木・小さい物 512 | ✔ texSize |
 | 色 | 絵（テクスチャ）があること（色なしは不可） | ✔ textured |
@@ -31,6 +31,7 @@
 - 動き（アニメーションの名前）：`idle`・`run` は必須。テニスの動き（`forehand`・`backhand`・`serve`・`smash`）は Tripo のプリセットにないので、別に用意する（`docs/toolchain.md`）
 - ラケットは右手（`RightHand` の骨）に付ける。ラケットのモデルの原点はグリップの握る所
 - 元の絵（デザイン画）：T ポーズ（腕は体から 45°）、無地の背景、服は体にそった形（ゆったりした重ね着は骨入れでくずれやすい）
+  - T ポーズでない絵は、Tripo の API で T ポーズに直せる（マニフェストの `source.tripo.tpose`。`tools/pipeline/README.md`）
 
 ## 空・テクスチャ
 - HDRI：Poly Haven の `.hdr`。光と映りこみ用は 1k で十分（背景は今の空の JPG を使える）

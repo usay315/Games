@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Document } from '@gltf-transform/core';
-import { getIO, optimize, inspect } from '../lib/glb.mjs';
+import { getIO, optimize, inspect, normalizeDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload } from '../lib/tripo.mjs';
 import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
@@ -28,7 +28,7 @@ function boxDoc(doc, name = 'box', scale = 1) {
 }
 
 // Mixamo 形式の骨と動き（Idle・Run）を持つ、正面 +Z の人形
-async function riggedFixture(file, { flip = false } = {}) {
+async function riggedFixture(file, { flip = false, side = false } = {}) {
   const doc = new Document();
   doc.createBuffer();
   const scene = doc.createScene('s');
@@ -40,7 +40,8 @@ async function riggedFixture(file, { flip = false } = {}) {
   };
   const sgn = flip ? -1 : 1;
   const joints = {};
-  for (const [n, p] of Object.entries(pos)) joints[n] = doc.createNode(`mixamorig:${n}`).setTranslation([p[0] * sgn, p[1], p[2]]);
+  // side：正面が +X を向いた形（Tripo のキャラで実際にあった。左腕が -Z 側）
+  for (const [n, p] of Object.entries(pos)) joints[n] = doc.createNode(`mixamorig:${n}`).setTranslation(side ? [p[2], p[1], -p[0] * sgn] : [p[0] * sgn, p[1], p[2]]);
   const root = doc.createNode('Armature');
   for (const j of Object.values(joints)) root.addChild(j); // 平らな階層で十分（位置の検査用）
   const skin = doc.createSkin('skin');
@@ -93,6 +94,17 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   assert.match(by.clips.msg, /forehand/);
   const r2 = await validateFile(bad, c, {});
   assert.equal(r2.checks.find((x) => x.name === 'facing').level, 'fail');
+  // 横向き（正面が +X）：左右の腕の X の差がわずかでも、見逃さずに yaw -90 を出す。回せば通る
+  const side = path.join(tmp, 'rig_side.glb'), fixed = path.join(tmp, 'rig_side_fixed.glb');
+  await riggedFixture(side, { side: true });
+  const f3 = (await validateFile(side, c, {})).checks.find((x) => x.name === 'facing');
+  assert.equal(f3.level, 'fail');
+  assert.match(f3.msg, /yaw: -90/);
+  // 回す処理（optimize の yaw）だけを通す。テスト用の人形は骨が形につながっていないので、optimize 全体だと骨ごと消える
+  const io = await getIO(), sd = await io.read(side);
+  normalizeDoc(sd, { yaw: -90 });
+  await io.write(fixed, sd);
+  assert.equal((await validateFile(fixed, c, {})).checks.find((x) => x.name === 'facing').level, 'pass', '骨ごと回るので、回したあとは正面 +Z');
   assert.equal(MIXAMO_CORE.length, 20);
 });
 
@@ -155,18 +167,30 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
   const http = await import('node:http');
   const tripo = await import('../lib/tripo.mjs');
   const glb = fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url));
-  let bal = 1000, n = 0, usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
-  const auth = [], sent = [];
+  const sharp = (await import('sharp')).default;
+  const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#88ccff' } }).jpeg().toBuffer(); // T ポーズの絵（わざと JPEG で返す）
+  let bal = 1000, n = 0, up = 0, usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
+  const auth = [], sent = [], posted = [], kind = {};
   const server = http.createServer((req, res) => {
     const ok = (data) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ code: 0, data })); };
+    const files = `http://127.0.0.1:${server.address().port}/files`;
     auth.push([req.url, req.headers.authorization]);
     if (req.url === '/v3/account/balance') return ok(usd ? { balance: bal, currency: 'USD', frozen: 0, balance_amount: (bal / 100).toFixed(2), frozen_amount: '0.00' } : { balance: bal, frozen: 0 });
     if (req.method === 'POST' && req.url === '/v3/generation/text-to-model') {
       let body = ''; req.on('data', (c) => (body += c));
       return req.on('end', () => { sent.push(JSON.parse(body)); bal -= 30; ok({ task_id: `t${++n}` }); });
     }
-    if (req.url.startsWith('/v3/tasks/')) return ok({ task_id: req.url.split('/').pop(), status: 'success', progress: 100, output: { model_url: `http://127.0.0.1:${server.address().port}/files/m.glb` } });
+    if (req.method === 'POST' && req.url === '/v3/files') { req.resume(); return req.on('end', () => ok({ file_token: `ft${++up}` })); }
+    if (req.method === 'POST' && /^\/v3\/(generation|animations)\//.test(req.url)) {
+      let body = ''; req.on('data', (c) => (body += c));
+      return req.on('end', () => { const id = `t${++n}`; posted.push([req.url, JSON.parse(body), id]); kind[id] = req.url; bal -= req.url.endsWith('image-to-image') ? 5 : 30; ok({ task_id: id }); });
+    }
+    if (req.url.startsWith('/v3/tasks/')) {
+      const id = req.url.split('/').pop();
+      return ok({ task_id: id, status: 'success', progress: 100, output: kind[id]?.endsWith('image-to-image') ? { generated_image_url: `${files}/i.jpg` } : { model_url: `${files}/m.glb` } });
+    }
     if (req.url === '/files/m.glb') return res.end(glb);
+    if (req.url === '/files/i.jpg') return res.end(jpg);
     res.statusCode = 404; res.end('{}');
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -205,6 +229,35 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     await assert.rejects(tripo.generateAsset(m, asset('d')), (e) => e.budget === true, '$0.30＋$0.30 は上限 $0.50 をこえるので止まる');
     assert.equal(n, 2);
     assert.deepEqual(tripo.money({ balance: 0, currency: 'USD', balance_amount: '12.34' }), { value: 12.34, unit: 'USD' });
+
+    // キャラ：T ポーズの絵がなければ、元の絵から先に作って止まる → 2回目で 3D・骨・動き
+    const design = path.join(tmp, 'design.png');
+    fs.writeFileSync(design, await sharp({ create: { width: 8, height: 8, channels: 3, background: '#ffffff' } }).png().toBuffer());
+    const tposeImg = path.join(tmp, '_design', 'yu_tpose.png');
+    const mc = { style: {}, tripo: { rig: { rig_type: 'biped', spec: 'mixamo' }, animations: ['preset:idle', 'preset:run'], retarget: { _note: 'メモ' } } };
+    const ch = { id: 'yu', contract: 'character', source: { tripo: { mode: 'image', image: tposeImg, tpose: { from: design, _note: 'メモ' }, rig: true, animate: true } }, raw: path.join(tmp, 'yu.glb') };
+    const dry = await tripo.generateAsset(mc, ch, { dryRun: true });
+    assert.deepEqual(dry.plan.map((p) => p.step), ['tpose', 'generate', 'rig', 'animate'], 'dry-run に T ポーズの段も出る');
+    tripo.setBudget({ caps: { USD: 3 } });
+    const r1 = await tripo.generateAsset(mc, ch);
+    assert.equal(r1.review, tposeImg, '絵ができたら止まる');
+    const [route1, body1] = posted.at(-1);
+    assert.equal(route1, '/v3/generation/image-to-image');
+    assert.equal(body1.template, 't_pose');
+    assert.match(body1.input, /^ft\d+$/, '元の絵をアップロードして file_token で渡す');
+    assert.equal((await sharp(tposeImg).metadata()).format, 'png', '返ってきた絵（JPEG）を PNG にして置く');
+    assert.ok(!fs.existsSync(ch.raw), '絵を見るまで 3D は作らない');
+    const r2 = await tripo.generateAsset(mc, ch);
+    assert.equal(r2.raw, ch.raw);
+    assert.deepEqual(posted.slice(-3).map((p) => p[0]), ['/v3/generation/image-to-model', '/v3/animations/rig', '/v3/animations/retarget']);
+    assert.equal(posted.filter((p) => p[0].endsWith('image-to-image')).length, 1, 'T ポーズの絵は二度作らない');
+    const [, gen, genId] = posted.at(-3), [, rig, rigId] = posted.at(-2), [, ret] = posted.at(-1);
+    assert.match(gen.input, /^ft\d+$/, 'T ポーズの絵から 3D を作る');
+    assert.deepEqual(rig, { input: genId, rig_type: 'biped', spec: 'mixamo' });
+    assert.deepEqual(ret, { input: rigId, animations: ['preset:idle', 'preset:run'], export_with_geometry: true, animate_in_place: true }, '動きは形つき・その場で。メモ（_note）は送らない');
+    const ry = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8')).yu;
+    assert.equal(ry.tpose_cost, 0.05);
+    assert.deepEqual([ry.generate_cost, ry.rig_cost, ry.animate_cost], [0.3, 0.3, 0.3]);
   } finally {
     for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
     server.close();
