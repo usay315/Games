@@ -25,7 +25,7 @@
 - お金がかかる生成（Tripo・ElevenLabs）
   - 先に `--dry-run` で中身を見せる
   - 送った仕事は `assets/_raw/tripo-tasks.json` に記録され、同じものは二度送らない
-  - Tripo は API のクレジットで動かす（Studio の手作業はしない）。1回の上限は `tripo.maxCreditsPerRun`。上げるときは人に聞く
+  - Tripo は API のクレジットで動かす（Studio の手作業はしない）。1回の上限は `tripo.maxSpendPerRun`（API の残高は USD。いまは $3）。上げるときは人に聞く
   - クラウドでは `TRIPO_API_KEY=proxy`（仮の値）で動かす。本物の鍵は作業環境のネットワークの秘密にあり、通信の途中で差しかわる
 - 出典は `assets/credits.json`・`assets/CREDITS.md` に自動で書かれる。手で直さない
 - プロンプトの絵柄の一文（`style.suffix`）は全素材で同じものを使う。既存のゲームやブランドの名前・絵柄は入れない

@@ -25,9 +25,12 @@
       "preset:dive",
       "preset:turn"
     ],
-    "maxCreditsPerRun": 300,
+    "maxSpendPerRun": {
+      "USD": 3,
+      "credits": 300
+    },
     "minBalance": 0,
-    "_noteBudget": "maxCreditsPerRun：1回の build / tripo gen で使ってよいクレジットの上限（残高の差で数える。--max-credits で変える）"
+    "_noteBudget": "maxSpendPerRun：1回の build / tripo gen で使ってよい量の上限。残高の単位ごと（API の残高は USD で返ってくる：2026-12 確認）。残高の差で数える。その回だけ変えるなら --max-spend"
   },
   "elevenlabs": {
     "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）。商用は有料プランで",

@@ -33,7 +33,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 |---|---|---|
 | `polyhaven search hdris --cat skies --q midday --html out.html` | 空・テクスチャ・モデルを探す。`--html` でサムネイル付きの見比べページ | Poly Haven の公開 API（キー不要） |
 | `polyhaven get <id> --res 1k` | 取ってくる。出典を `assets/CREDITS.md` に自動で書く | 同上 |
-| `tripo gen <素材id> [--dry-run] [--max-credits N]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
+| `tripo gen <素材id> [--dry-run] [--max-spend N]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
 | `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
 | `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
@@ -66,7 +66,10 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - Tripo の API のクレジットは、Tripo Studio（Web 画面）の月額プランのクレジットとは別（Tripo のヘルプより）
 
 ## お金を使いすぎないしくみ（Tripo）
-- 1回の `build`・`tripo gen` で使ってよいクレジットに上限がある：`assets/pipeline.json` の `tripo.maxCreditsPerRun`（いまは 300）。その回だけ変えるなら `--max-credits 500`
+- 1回の `build`・`tripo gen` で使ってよい量に上限がある：`assets/pipeline.json` の `tripo.maxSpendPerRun`
+  - 残高の単位ごとに書く。Tripo の API の残高は **USD（ドル）** で返ってくる（2026-12 に確認）。いまは `{"USD": 3, "credits": 300}`
+  - 単位の上限が書かれていなければ送らない（知らない単位で使いすぎないため）
+  - その回だけ変えるなら `--max-spend 5`（残高の単位で）
 - 料金表には頼らず、**残高の差**で数える。新しい仕事を送る前に「ここまでに使った量＋いちばん高かった仕事の量」が上限をこえるなら、送らずに止まる
 - 使った量は仕事ごとに `assets/_raw/tripo-tasks.json` に残る。合計は `tripo spend`
 - 同じ素材の仕事は使い回す（途中でダウンロードが失敗しても、もう一度 `build` すれば、払い直さずに続きから）。わざと作り直すときだけ `tripo gen <素材id> --force`

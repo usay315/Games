@@ -164,7 +164,7 @@ export async function build(ids = [], opts = {}) {
   if (opts.batch) ids = [...ids, ...batchIds(m, opts.batch)];
   const pick = ids.length ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(id + '.'))) : m.assets;
   // お金のかかる生成の上限（1回の実行で使ってよいクレジット）
-  tripo.setBudget({ maxCredits: opts.maxCredits ?? m.tripo?.maxCreditsPerRun, minBalance: m.tripo?.minBalance });
+  tripo.setBudget({ caps: m.tripo?.maxSpendPerRun ?? m.tripo?.maxCreditsPerRun, override: opts.maxSpend, minBalance: m.tripo?.minBalance });
   const results = [];
   for (const a of pick) {
     log.step(a.id);
@@ -176,7 +176,7 @@ export async function build(ids = [], opts = {}) {
   }
   if (!opts.dryRun) await writeJSON(STATE, state);
   const b = tripo.budgetState();
-  if (b.start !== null) log.info(`\nTripo：この実行で ${b.spent} クレジット使った（上限 ${b.cap}、残り ${b.now}）`);
+  if (b.start !== null && b.cap !== null) log.info(`\nTripo：この実行で ${tripo.fmtMoney(b.spent, b.unit)} 使った（上限 ${tripo.fmtMoney(b.cap, b.unit)}、残り ${tripo.fmtMoney(b.now, b.unit)}）`);
   if (todo.length) {
     log.info('\n── 人（またはキーの登録）が要ること ──');
     for (const t of todo) log.info(`・${t.id}：${t.what}`);
@@ -208,7 +208,7 @@ export async function cli(args) {
   }
   const ids = args._.slice(1);
   const r = await build(ids, { dryRun: !!args['dry-run'], force: !!args.force, only: args.only ? list(args.only) : null, generate: args['no-generate'] ? false : true,
-    batch: args.batch, maxCredits: args['max-credits'] });
+    batch: args.batch, maxSpend: args['max-spend'] ?? args['max-credits'] });
   if (r.results.some((x) => x.error || x.valid === false)) process.exitCode = 1;
   return r;
 }

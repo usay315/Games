@@ -155,12 +155,12 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
   const http = await import('node:http');
   const tripo = await import('../lib/tripo.mjs');
   const glb = fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url));
-  let bal = 1000, n = 0;
+  let bal = 1000, n = 0, usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
   const auth = [], sent = [];
   const server = http.createServer((req, res) => {
     const ok = (data) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ code: 0, data })); };
     auth.push([req.url, req.headers.authorization]);
-    if (req.url === '/v3/account/balance') return ok({ balance: bal, frozen: 0 });
+    if (req.url === '/v3/account/balance') return ok(usd ? { balance: bal, currency: 'USD', frozen: 0, balance_amount: (bal / 100).toFixed(2), frozen_amount: '0.00' } : { balance: bal, frozen: 0 });
     if (req.method === 'POST' && req.url === '/v3/generation/text-to-model') {
       let body = ''; req.on('data', (c) => (body += c));
       return req.on('end', () => { sent.push(JSON.parse(body)); bal -= 30; ok({ task_id: `t${++n}` }); });
@@ -175,7 +175,7 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
   try {
     const m = { style: { suffix: ', STYLE' }, tripo: {} };
     const asset = (id) => ({ id, contract: 'prop', source: { tripo: { mode: 'text', prompt: id } }, raw: path.join(tmp, `${id}.glb`) });
-    tripo.setBudget({ maxCredits: 50 });
+    tripo.setBudget({ caps: { credits: 50 } });
     await tripo.generateAsset(m, asset('a'));
     assert.deepEqual(fs.readFileSync(path.join(tmp, 'a.glb')), glb, 'できたモデルを raw に保存する');
     assert.equal(sent[0].prompt, 'a, STYLE');
@@ -183,14 +183,28 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     assert.ok(auth.filter(([u]) => u.startsWith('/files/')).every(([, h]) => !h), 'ダウンロード先には鍵を渡さない');
     const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8'));
     assert.equal(rec.a.generate, 't1');
-    assert.equal(rec.a.generate_credits, 30, '残高の差で使った量を記録する');
+    assert.equal(rec.a.generate_cost, 30, '残高の差で使った量を記録する');
+    assert.equal(rec.a.cost_unit, 'credits');
     // 30 使った＋次も 30 かかるかもしれない → 上限 50 をこえるので、送らずに止まる
     await assert.rejects(tripo.generateAsset(m, asset('b')), (e) => e.budget === true);
     assert.equal(n, 1, '上限のときは送らない');
     // 同じ素材をもう一度：前の仕事を使い回し、新しく送らない（お金を使わない）
-    tripo.setBudget({ maxCredits: 1000 });
+    tripo.setBudget({ caps: { credits: 1000 } });
     await tripo.generateAsset(m, asset('a'));
     assert.equal(n, 1, '二重に送らない');
+    // 残高が USD のアカウント：上限も USD で数える（30 クレジット＝$0.30 ずつ減る）
+    usd = true;
+    tripo.setBudget({ caps: { credits: 1000 } });
+    await assert.rejects(tripo.generateAsset(m, asset('c')), (e) => e.budget && /USD/.test(e.message), 'USD の上限が書かれていなければ送らない');
+    assert.equal(n, 1);
+    tripo.setBudget({ caps: { USD: 0.5 } });
+    await tripo.generateAsset(m, asset('c'));
+    const rc = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8')).c;
+    assert.equal(rc.generate_cost, 0.3);
+    assert.equal(rc.cost_unit, 'USD');
+    await assert.rejects(tripo.generateAsset(m, asset('d')), (e) => e.budget === true, '$0.30＋$0.30 は上限 $0.50 をこえるので止まる');
+    assert.equal(n, 2);
+    assert.deepEqual(tripo.money({ balance: 0, currency: 'USD', balance_amount: '12.34' }), { value: 12.34, unit: 'USD' });
   } finally {
     for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
     server.close();

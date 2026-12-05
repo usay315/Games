@@ -2,7 +2,7 @@
 // ・仕様の出どころ：公式 Python SDK tripo3d 1.0.1（PyPI）の client.py / models.py（2026-12 時点）
 // ・API のクレジットは Tripo Studio（Web の画面）の月額クレジットとは別。API 用に買う必要がある
 // ・同じ素材で2回お金を使わないよう、送った仕事（task）は assets/_raw/tripo-tasks.json に記録し、あれば使い回す
-// ・使いすぎ防止：1回の実行で使ってよいクレジットに上限がある（manifest の tripo.maxCreditsPerRun、--max-credits で変える）
+// ・使いすぎ防止：1回の実行で使ってよい量に上限がある（manifest の tripo.maxSpendPerRun。単位ごと：USD・credits。--max-spend で変える）
 //   料金表に頼らず「残高の差」で数えるので、料金が変わっても正しく止まる。使った量は仕事ごとに記録する（tripo spend で合計）
 // ・クラウドの作業環境：鍵はネットワークの秘密として登録し、TRIPO_API_KEY には仮の値（例：proxy）を入れる。
 //   通信の途中で本物の鍵に差しかわる（鍵の値はこのプログラムにもログにも出てこない）
@@ -35,34 +35,50 @@ async function api(method, p, body) {
 }
 
 export const balance = () => api('GET', '/v3/account/balance');
-// 残高（数）。返事の形がちがって読めないときは NaN
-export const credits = (b) => Number(b?.balance ?? b?.available_balance ?? b?.credit ?? NaN);
+// 残高：アカウントによって「お金（USD など）」か「クレジット」で返ってくる。お金の欄があればそちらを使う
+// 例（2026-12 に実際に返ってきた形）：{"balance":0,"currency":"USD","frozen":0,"balance_amount":"0.00","frozen_amount":"0.00"}
+export function money(b) {
+  if (b?.currency && b?.balance_amount != null) return { value: Number(b.balance_amount), unit: String(b.currency) };
+  return { value: Number(b?.balance ?? NaN), unit: 'credits' };
+}
+export const fmtMoney = (v, unit) => (unit === 'USD' ? `$${Number(v).toFixed(2)}` : unit === 'credits' ? `${Math.round(v * 100) / 100} クレジット` : `${v} ${unit}`);
+const round = (x) => Math.round(x * 10000) / 10000;
 
 // ---------- 使いすぎ防止 ----------
-const guard = { start: null, cap: Infinity, minBalance: 0, maxTask: 0 };
-export function setBudget({ maxCredits, minBalance } = {}) {
-  if (maxCredits != null && maxCredits !== '') guard.cap = Number(maxCredits);
+// 上限は単位ごと（manifest の tripo.maxSpendPerRun：{"USD": 3, "credits": 300}）。
+// 単位の上限が書かれていなければ、送らずに止まる（知らない単位で使いすぎないため）
+const guard = { start: null, now: null, unit: null, caps: {}, override: null, cap: null, minBalance: 0, maxTask: 0 };
+export function setBudget({ caps, override, minBalance } = {}) {
+  Object.assign(guard, { start: null, now: null, unit: null, cap: null, maxTask: 0 });
+  if (caps && typeof caps === 'object') guard.caps = caps;
+  else if (caps != null) guard.caps = { credits: Number(caps) }; // 数だけの書き方はクレジットとみなす
+  guard.override = override != null && override !== '' && override !== true ? Number(override) : null;
   if (minBalance != null) guard.minBalance = Number(minBalance);
 }
-export const budgetState = () => ({ ...guard, spent: guard.start === null ? 0 : guard.start - (guard.now ?? guard.start) });
+export const budgetState = () => ({ ...guard, spent: guard.start === null ? 0 : round(guard.start - guard.now) });
 export class BudgetError extends Error { constructor(msg) { super(msg); this.budget = true; } }
-async function readCredits() {
-  const now = credits(await balance());
-  if (!Number.isFinite(now)) throw new BudgetError('残高が読めないので止めた（tripo balance で返事の形を確かめる）');
-  if (guard.start === null) guard.start = now;
-  guard.now = now;
-  return now;
+async function readMoney() {
+  const { value, unit } = money(await balance());
+  if (!Number.isFinite(value)) throw new BudgetError('残高が読めないので止めた（tripo balance --raw で返事の形を確かめる）');
+  if (guard.start === null) {
+    guard.start = value; guard.unit = unit;
+    guard.cap = guard.override ?? (guard.caps[unit] != null ? Number(guard.caps[unit]) : null);
+    if (guard.cap === null) throw new BudgetError(`残高の単位が ${unit}。assets/pipeline.json の tripo.maxSpendPerRun に "${unit}" の上限を書くまで送らない`);
+  } else if (unit !== guard.unit) throw new BudgetError(`残高の単位が途中で変わった（${guard.unit} → ${unit}）ので止めた`);
+  guard.now = value;
+  return value;
 }
 // 新しい仕事を送る前に：この実行で使った量＋いちばん高かった仕事の量が上限をこえるなら止める
 async function checkBudget(label) {
-  const now = await readCredits();
-  const spent = guard.start - now;
-  if (spent + guard.maxTask > guard.cap || spent >= guard.cap) {
-    throw new BudgetError(`この実行で使ったクレジット ${spent}（上限 ${guard.cap}）。${label} は送らずに止めた。続けるなら --max-credits を上げる`);
+  const now = await readMoney();
+  const spent = round(guard.start - now), f = (v) => fmtMoney(v, guard.unit);
+  if (spent >= guard.cap || spent + guard.maxTask > guard.cap) {
+    throw new BudgetError(`この実行で使ったのは ${f(spent)}（上限 ${f(guard.cap)}）。${label} は送らずに止めた。続けるなら --max-spend を上げる`);
   }
-  if (now <= guard.minBalance) throw new BudgetError(`残高が ${now} しかない。API のクレジットを買い足す（${label} は送っていない）`);
+  if (now <= guard.minBalance) throw new BudgetError(`残高が ${f(now)}。API の残高を買い足す（${label} は送っていない）`);
   return now;
 }
+
 export const getTask = (id) => api('GET', `/v3/tasks/${id}`);
 
 export async function upload(file) {
@@ -94,6 +110,7 @@ export async function wait(taskId, { timeout = 30 * 60e3 } = {}) {
   }
 }
 const modelUrl = (t) => t.output?.model_url || t.output?.pbr_model || t.output?.model || t.output?.base_model;
+
 
 // ---------- マニフェストの素材から、送る中身を作る ----------
 export function buildPayload(m, a) {
@@ -162,10 +179,10 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
     await save();
     log.step(`${a.id} ${name} を送った（${rec[name]}）`);
     const t = await wait(rec[name]);
-    const cost = before - (await readCredits());
-    rec[`${name}_credits`] = cost; guard.maxTask = Math.max(guard.maxTask, cost);
+    const cost = round(before - (await readMoney()));
+    rec[`${name}_cost`] = cost; rec.cost_unit = guard.unit; guard.maxTask = Math.max(guard.maxTask, cost);
     await save();
-    log.info(`\n  ${name}：${cost} クレジット使った（残り ${guard.now}）`);
+    log.info(`\n  ${name}：${fmtMoney(cost, guard.unit)} 使った（残り ${fmtMoney(guard.now, guard.unit)}）`);
     return t;
   };
   let last = await step('generate', route, payload);
@@ -185,18 +202,20 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   return { raw: a.raw, tasks: rec };
 }
 
-// これまでに使ったクレジット（仕事ごとの記録の合計）
+// これまでに使った量（仕事ごとの記録の合計。単位ごと）
 export async function spendReport() {
   const tasks = await readJSON(tasksFile(), {});
-  let total = 0;
-  log.info('素材                     生成   骨入れ   動き   合計   いつ');
+  const total = {};
+  log.info('素材                     生成      骨入れ    動き      合計      いつ');
   for (const [id, r] of Object.entries(tasks)) {
-    const c = ['generate', 'rig', 'animate'].map((k) => r[`${k}_credits`]);
-    const sum = c.reduce((s, x) => s + (Number(x) || 0), 0); total += sum;
-    const f = (x) => String(x ?? '-').padStart(5);
+    const unit = r.cost_unit || 'credits';
+    const c = ['generate', 'rig', 'animate'].map((k) => r[`${k}_cost`] ?? r[`${k}_credits`]);
+    const sum = round(c.reduce((x, y) => x + (Number(y) || 0), 0));
+    total[unit] = round((total[unit] || 0) + sum);
+    const f = (x) => (x == null ? '-' : fmtMoney(x, unit)).padStart(8);
     log.info(`${id.padEnd(24)} ${f(c[0])}  ${f(c[1])}  ${f(c[2])}  ${f(sum)}   ${(r.generate_at || '').slice(0, 10)}`);
   }
-  log.info(`\n合計 ${total} クレジット（記録：${rel(tasksFile())}）`);
+  log.info(`\n合計 ${Object.entries(total).map(([u, v]) => fmtMoney(v, u)).join('・') || 'なし'}（記録：${rel(tasksFile())}）`);
   return { total, tasks };
 }
 
@@ -204,7 +223,8 @@ export async function cli(args) {
   const [, sub, id] = args._;
   if (sub === 'balance') {
     const b = await balance();
-    log.info(`残高 ${credits(b)} クレジット${b.frozen ? `（使用中 ${b.frozen}）` : ''}`);
+    const { value, unit } = money(b);
+    log.info(`残高 ${fmtMoney(value, unit)}${Number(b.frozen_amount ?? b.frozen) ? `（使用中 ${b.frozen_amount ?? b.frozen}）` : ''}`);
     if (args.raw) log.info(JSON.stringify(b));
     return b;
   }
@@ -223,8 +243,8 @@ export async function cli(args) {
   if (sub === 'gen') {
     const a = findAsset(m, id);
     if (!a.source?.tripo) throw new Error(`${id} には source.tripo がない`);
-    setBudget({ maxCredits: args['max-credits'] ?? m.tripo?.maxCreditsPerRun, minBalance: m.tripo?.minBalance });
+    setBudget({ caps: m.tripo?.maxSpendPerRun ?? m.tripo?.maxCreditsPerRun, override: args['max-spend'] ?? args['max-credits'], minBalance: m.tripo?.minBalance });
     return generateAsset(m, a, { dryRun: !!args['dry-run'], force: !!args.force });
   }
-  throw new Error('使い方：pipe tripo balance | spend | gen <素材id> [--dry-run] [--max-credits N] | sheet [素材id…] [--out file] | status <task_id> | download <task_id> [dest]');
+  throw new Error('使い方：pipe tripo balance | spend | gen <素材id> [--dry-run] [--max-spend N] | sheet [素材id…] [--out file] | status <task_id> | download <task_id> [dest]');
 }
