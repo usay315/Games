@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, predict } from './ball.js';
 import { createWorld, createBall, createRing } from './scene.js';
+import { createLight } from './light.js';
 import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
@@ -82,13 +83,15 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 // 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
 const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
-createWorld(scene, MODELS);
+const world = createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
 const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
+let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
 const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
 const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
+light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
 
 const ball = createBallState();
 const ballView = createBall(scene);
@@ -125,6 +128,7 @@ function setChar(a, key) {
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
   patchTransparent(a.char.root);
+  light?.patch(a.char.root);
 }
 
 // ステータス（1〜5）が効くところ。3 がふつう
@@ -167,7 +171,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj, light }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);

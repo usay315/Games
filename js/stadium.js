@@ -55,7 +55,7 @@ export function createStadium(scene, models = {}) {
     scene.add(sb);
     board.position.set(0, SS.y, zf - 3.45 + SS.z);
   } else {
-    board.position.set(0, 4.3, zf - 3.4);
+    board.position.set(0, 4.3, zf - 3.37); // うしろの箱の表面（zf - 3.4）から 3cm 前に（同じ位置だと、ちらつく）
     block(0, zf - 3.45, 7.9, 0.1, 5.6, 0x1d2a3a);
   }
   scene.add(board);
