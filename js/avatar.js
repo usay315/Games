@@ -305,6 +305,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const HS = S.head;                         // 頭の大きさ
   const LEG = S.leg || 1;                    // 脚の長さ
   const loose = p.loose || 1;                // 服のゆったり具合
+  const H = p.hand === 'L' ? -1 : 1;         // 利き手：左ききは体ごと左右反転して描く（ラケットは左手に。動きも左右反対に）
   const rigid = (parent, geo, mat, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0], line = true) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...pos); m.scale.set(...scale); m.rotation.set(...rot);
@@ -714,7 +715,7 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   function locomotion(dt, info) {
     const yaw = root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
-    const vx = info.vel.x, vz = info.vel.z, lx = c * vx - s * vz, lz = s * vx + c * vz;
+    const vx = info.vel.x, vz = info.vel.z, lx = (c * vx - s * vz) * H, lz = s * vx + c * vz; // 左ききは骨の左右が反対
     const speed = Math.hypot(lx, lz), a = clamp(speed / 5.5, 0, 1);
     runPhase += dt * (5 + speed * 2.0);
     const back = lz > 0.5 * speed && speed > 0.5;          // うしろに下がる
@@ -754,12 +755,12 @@ export function createAvatar(p, S = STYLES.sporty) {
   }
 
   const api = {
-    root, bones, skeleton,
+    root, bones, skeleton, hand: H, // hand：1＝右きき、-1＝左きき
     headBone: mix ? mix.headBone : null, // 顔写真で使う頭の骨（骨入りのモデルのとき）
     // name：'fore' | 'back' | 'serve' | 'smash' | 'dive' | 'cheer' | 'sad' | 'split' | 'pose'（決めポーズ） | 'dance'（くり返す）
     act(name, o = {}) {
       if (name === 'split' && act && act.name !== 'split') return;
-      const lane = o.lane || 0, vol = o.volley ? 0.5 : 1;
+      const lane = (o.lane || 0) * H, vol = o.volley ? 0.5 : 1; // lane・side はコートの左右。左ききは骨の左右が反対
       let def;
       if (name === 'fore' || name === 'back') {
         const S = name === 'fore' ? FORE : BACK;
@@ -773,7 +774,7 @@ export function createAvatar(p, S = STYLES.sporty) {
         def = { pre: [[0, null], [pre, SERVE.trophy]], hold: name === 'serve' ? 1.2 : 0.35,
           post: [[0, SERVE.trophy], [0.06, SERVE.c], [0.22, SERVE.ft], [0.5, SERVE.ft], [0.75, null]], face: 'effort' };
       } else if (name === 'dive') {
-        const D = DIVE(o.side || 1);
+        const D = DIVE((o.side || 1) * H);
         def = { keys: [[0, null], [0.15, D], [0.55, D], [0.9, null]], face: 'effort', side: o.side || 1 };
       } else if (name === 'cheer') {
         def = { keys: [[0, null], [0.15, CHEER[0]], [0.4, CHEER[1]], [0.6, CHEER[0]], [0.85, CHEER[1]], [1.3, null]], face: 'happy' };
@@ -826,15 +827,15 @@ export function createAvatar(p, S = STYLES.sporty) {
       const side = act?.def.side || 1;
       root.rotation.z = -side * 1.25 * (pose.roll || 0);
       root.position.y += pose.drop || 0;
-      root.scale.set(1, 1, 1);
+      root.scale.set(H, 1, 1);
       if (jumpT < 0.8) {
         jumpT += dt;
         if (jumpT < 0.6) {
           root.position.y += jumpH * (jumpT < 0.1 ? jumpT / 0.1 : Math.max(0, 1 - ((jumpT - 0.1) / 0.5) ** 2));
-          if (jumpT < 0.2) root.scale.set(0.96, 1.07, 0.96); // とびあがりで伸びる
+          if (jumpT < 0.2) root.scale.set(0.96 * H, 1.07, 0.96); // とびあがりで伸びる
         } else {
           const kk = 1 - (jumpT - 0.6) / 0.2; // 着地でぐっと沈む
-          root.scale.set(1 + 0.06 * kk, 1 - 0.1 * kk, 1 + 0.06 * kk);
+          root.scale.set((1 + 0.06 * kk) * H, 1 - 0.1 * kk, 1 + 0.06 * kk);
           bones.hips.position.y -= 0.07 * kk;
         }
       }
@@ -861,7 +862,7 @@ export function createAvatar(p, S = STYLES.sporty) {
         tailState.prev.copy(tmp);
         if (dt > 0) {
           const yaw = root.rotation.y, cy = Math.cos(yaw), sy = Math.sin(yaw);
-          const lx = (cy * mx - sy * mz) / dt, lz = (sy * mx + cy * mz) / dt;
+          const lx = (cy * mx - sy * mz) / dt * H, lz = (sy * mx + cy * mz) / dt;
           tailState.vx += (-tailState.ax * 60 - tailState.vx * 8 + lz * 2.5) * dt;
           tailState.vz += (-tailState.az * 60 - tailState.vz * 8 - lx * 2.5) * dt;
           tailState.ax = clamp(tailState.ax + tailState.vx * dt, -0.8, 0.9);

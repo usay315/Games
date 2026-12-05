@@ -39,6 +39,11 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.shrub', 'prop.umpire_chair',
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => k !== 'yu' || YU === 'rigged').map((k) => `char.${k}`);
 const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
 for (const k of Object.keys(CHARACTERS)) if (MODELS[`char.${k}`]) CHARACTERS[k].mixamo = MODELS[`char.${k}`];
+// 利き手（キャラごと。タイトルのキャラのカードで切りかえ、ブラウザに覚える）：'R'＝右きき、'L'＝左きき
+const HAND_KEY = 'tennis.hand';
+let hands = {};
+try { hands = JSON.parse(localStorage.getItem(HAND_KEY) || '{}') || {}; } catch (e) { /* 保存できなくても遊べる */ }
+for (const k of Object.keys(CHARACTERS)) CHARACTERS[k].hand = hands[k] === 'L' ? 'L' : 'R';
 // ユウの骨入りモデルがない（?yu=1・?yu=2・読めなかった）ときは、前の版のユウ
 if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
   try { CHARACTERS.yu.model = await loadRiggedModel(YU === 'hd' ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
@@ -191,6 +196,8 @@ function startMatch(format) {
   cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
   $('icMe').src = portraits[sel.me]?.face || '';
   $('icCpu').src = portraits[cpuKey]?.face || '';
+  $('icMe').classList.toggle('flip', me.info.hand === 'L'); // 顔写真は右ききで撮ってある。左ききは左右反転
+  $('icCpu').classList.toggle('flip', cpu.info.hand === 'L');
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
   G.streak = 0;
@@ -214,12 +221,17 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function buildPicker() {
   const card = (k, small) => {
     const c = CHARACTERS[k];
-    return `<button class="chr" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""><div class="nm">${c.name}</div>`
-      + (small ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div><div class="st">パワー ${stars(c.stats.power)}<br>スピード ${stars(c.stats.speed)}<br>テクニック ${stars(c.stats.tech)}</div>`)
+    const L = c.hand === 'L';
+    return `<button class="chr" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}><div class="nm">${c.name}</div>`
+      + (small ? (L ? '<div class="hd">ひだりきき</div>' : '') : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div><div class="st">パワー ${stars(c.stats.power)}<br>スピード ${stars(c.stats.speed)}<br>テクニック ${stars(c.stats.tech)}</div>`
+        + `<span class="hand ${c.hand}" data-hand="${k}">${L ? 'ひだりきき' : 'みぎきき'} ⇄</span>`)
       + '</button>';
   };
-  $('pickMe').innerHTML = Object.keys(CHARACTERS).map((k) => card(k)).join('');
-  $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + Object.keys(CHARACTERS).map((k) => card(k, true)).join('');
+  const cards = () => {
+    $('pickMe').innerHTML = Object.keys(CHARACTERS).map((k) => card(k)).join('');
+    $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + Object.keys(CHARACTERS).map((k) => card(k, true)).join('');
+  };
+  cards();
   const mark = () => {
     for (const b of $('pickMe').children) b.classList.toggle('on', b.dataset.k === sel.me);
     for (const b of $('pickCpu').children) b.classList.toggle('on', b.dataset.k === sel.cpu);
@@ -233,7 +245,18 @@ function buildPicker() {
     try { localStorage.setItem('tennis.level', sel.level); } catch (err) { /* 保存できなくても遊べる */ }
     mark();
   };
-  $('pickMe').onclick = (e) => { const b = e.target.closest('.chr'); if (b) { sel.me = b.dataset.k; mark(); } };
+  $('pickMe').onclick = (e) => {
+    const h = e.target.closest('[data-hand]');
+    if (h) { // 利き手を切りかえる（そのキャラは、自分でも CPU でも同じ利き手）
+      const c = CHARACTERS[h.dataset.hand];
+      c.hand = c.hand === 'L' ? 'R' : 'L';
+      hands[h.dataset.hand] = c.hand;
+      try { localStorage.setItem(HAND_KEY, JSON.stringify(hands)); } catch (err) { /* 保存できなくても遊べる */ }
+      cards();
+    }
+    const b = e.target.closest('.chr');
+    if (b) { sel.me = b.dataset.k; mark(); }
+  };
   $('pickCpu').onclick = (e) => { const b = e.target.closest('.chr'); if (b) { sel.cpu = b.dataset.k; mark(); } };
   mark();
 }
@@ -255,6 +278,7 @@ $('title').classList.remove('loading'); // 読みこみが終わった：ボタ�
 function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
+    $(img).classList.toggle('flip', a.info.hand === 'L');
     $(nm).innerHTML = `${a.info.name}<small>${a.info.type}${a === cpu ? `・CPU ${LV.label}` : ''}</small>`;
     $(box).style.background = '#' + new THREE.Color(a.info.shirt).getHexString();
   };
@@ -371,7 +395,7 @@ function setupServe() {
 function holdBallInHand() {
   const srvMe = currentServer(G.match) === 'me';
   const s = srvMe ? me : cpu;
-  ball.p.set(s.pos.x + (srvMe ? -0.3 : 0.3), SV.tossHand, s.pos.z + (srvMe ? -0.3 : 0.3));
+  ball.p.set(s.pos.x + (srvMe ? -0.3 : 0.3) * (s.info.hand === 'L' ? -1 : 1), SV.tossHand, s.pos.z + (srvMe ? -0.3 : 0.3)); // トスはラケットを持たない手から
 }
 
 function toss() {
@@ -589,7 +613,7 @@ function onShot(shot) {
     cpu.planTimer = 0;
     return;
   }
-  startSwing(me, ball.p.x >= me.pos.x, shot.aim ?? shot.lane);
+  startSwing(me, isFore(me, ball.p.x), shot.aim ?? shot.lane);
   me.pending = { ...shot, window: PL.swingWindow };
 }
 
@@ -597,7 +621,7 @@ function onShot(shot) {
 function onPress() {
   me.pressAt = G.clock;
   if (G.phase === 'rally' && G.live && G.hitter === 'cpu' && !me.pending) {
-    startSwing(me, ball.p.x >= me.pos.x, 0);
+    startSwing(me, isFore(me, ball.p.x), 0);
     me.pending = { lane: null, power: 0.45, pressAt: G.clock, window: PL.swingWindow + 0.1, touch: true };
   }
 }
@@ -868,7 +892,7 @@ function tryCpuHit() {
   G.bounces = 0;
   G.cpuStretch = stretch;
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
-  else if (!cpu.swung) cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley });
+  else if (!cpu.swung) cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
   cpu.char.hit();
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, speed: inSpeed });
   G.squash = 0.12;
@@ -1068,7 +1092,7 @@ function updateCpu(dt) {
   // ボールが近づいたらテイクバックを始める
   if (G.live && G.hitter === 'me' && !cpu.swung && cpu.recover <= 0 && ball.p.z < 0 && Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) < 3.2) {
     cpu.swung = true;
-    cpu.char.act(ball.p.x <= cpu.pos.x ? 'fore' : 'back', { volley: G.bounces === 0 });
+    cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley: G.bounces === 0 });
   }
   if (cpu.recover > 0) { cpu.recover -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed * cpu.mod.speed, CP.accel * 0.6, dt, -HALF_L - BACK, -1); return; }
   if (G.live && G.hitter === 'me' && !ball.netHit) {
@@ -1088,6 +1112,11 @@ function updateCpu(dt) {
 }
 
 // lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）
+// ボールがラケットを持つ手の側（フォア）か。自分は奥（-Z）、CPU は手前を向いているので、右手の側が反対。左ききはさらに反対
+function isFore(a, bx) {
+  return (bx - a.pos.x) * (a === me ? 1 : -1) * (a.info.hand === 'L' ? -1 : 1) >= 0;
+}
+
 // テイクバックを始める（当たった瞬間に char.hit() で振りぬく）
 function startSwing(a, forehand, lane) {
   a.char.act(forehand ? 'fore' : 'back', { lane: lane || 0, volley: G.live && G.bounces === 0 && !G.serveFlight });
