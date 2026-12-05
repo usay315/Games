@@ -1,0 +1,39 @@
+# このリポジトリで作業するときの決まり
+
+子ども向けの3Dテニスゲーム（three.js・ビルドなし・GitHub Pages）。企画と進み具合は `docs/plan.md`。
+
+## ゲーム本体
+- ファイル：`index.html`・`js/*.js`・`models/`
+- 調整用の数字は `js/config.js` にまとめる
+- 頼まれていないときは、ゲーム本体を変えない。道具・調査・準備の作業は `tools/`・`docs/`・`assets/` の中で行う
+- ゲームを変えたら、`index.html` の `?v=` の値を新しくする（importmap と script の両方）。古いファイルが使い回されて、新旧が混ざって止まるのを防ぐため
+- three.js は 0.160.0（CDN の importmap）
+  - `scene.environmentIntensity`・`environmentRotation` は使えない
+  - postprocessing は 6.36.7、n8ao は 1.10.3 を使う
+- 見た目と fps の最終判断は、人がタブレット（iPad の Safari）でする
+- 子どもテストの結果は `docs/plan.md` に書く
+
+## 素材（3D モデル・空・質感・音）
+- 素材の一覧表は `assets/pipeline.json`、決まりは `docs/ASSET_CONTRACT.md`
+- 素材を足すときは、マニフェストに書いてから `build` する。手で置かない
+- 外から届いたファイルは `assets/_inbox/<素材id>.glb` に置く
+- 道具の使い方は `tools/pipeline/README.md`
+  - `node tools/pipeline/cli.mjs status`：どこまでできているか
+  - `node tools/pipeline/cli.mjs build [id…] [--dry-run]`：取る・作る・軽くする・検査する
+  - `node tools/pipeline/cli.mjs validate` と `budget`：決まりと重さ
+  - `node tools/pipeline/cli.mjs shots --preset game|lookdev|models`：画面を撮る（描画の回数・三角形も数える）
+- お金がかかる生成（Tripo・ElevenLabs）
+  - 先に `--dry-run` で中身を見せる
+  - 送った仕事は `assets/_raw/tripo-tasks.json` に記録され、同じものは二度送らない
+- 出典は `assets/credits.json`・`assets/CREDITS.md` に自動で書かれる。手で直さない
+- プロンプトの絵柄の一文（`style.suffix`）は全素材で同じものを使う。既存のゲームやブランドの名前・絵柄は入れない
+
+## 鍵とログイン
+- API キーは環境変数か `.env.local`（git に入らない）。コード・ログ・コミットに書かない
+- ブラウザ自動操作のログイン状態は `~/.tennis-pipeline/` に置く（リポジトリの外）
+- 公式 API があるサービスは API を使う。画面の自動操作は、利用規約を先に確かめる
+  - Suno は規約で自動操作を禁じているので、対象にしない
+
+## 道具のテスト
+- `cd tools/pipeline && npm test`
+- `assets/_raw/`・`assets/_inbox/`・`assets/_report/`・`tools/pipeline/node_modules/`・`.cache/` はコミットしない（`.gitignore` ずみ）

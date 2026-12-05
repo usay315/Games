@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モデル一覧（大きさ・向き・見た目のチェック）</title>
+<style>
+  html, body { margin: 0; background: #1b1d22; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
+  header { padding: 10px 14px; font-size: 13px; color: #bbb; }
+  header b { color: #fff; font-size: 16px; margin-right: 10px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 0 12px 12px; position: relative; z-index: 1; }
+  .cell { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; outline: 1px solid #333; }
+  .cell .lab { position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 12px; line-height: 1.45; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  .cell .lab b { font-size: 13px; }
+  .ok { color: #7fe08a; } .ng { color: #ff7b7b; } .dim { color: #aaa; }
+  canvas#c { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header><b>モデル一覧</b>オレンジの棒＝身長 1.75m の人。グリッド＝1m。<span id="note"></span></header>
+<div id="grid"></div>
+<script type="module">
+// 使い方：tools/model-sheet.html（マニフェストのゲーム用モデル） ?raw=1（元データ） ?files=a.glb,b.glb ?ids=crowd.kid,prop.bench ?spin=1（回す）
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+const Q = new URLSearchParams(location.search);
+const ROOT = new URL('../', import.meta.url).href;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.setScissorTest(true);
+const loader = new GLTFLoader()
+  .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'))
+  .setMeshoptDecoder(MeshoptDecoder);
+
+// どれを並べるか
+let items = [];
+const manifest = await fetch(ROOT + 'assets/pipeline.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
+if (Q.get('files')) items = Q.get('files').split(',').map((f) => ({ id: f.split('/').pop(), file: f }));
+else {
+  const ids = Q.get('ids') ? Q.get('ids').split(',') : null;
+  items = manifest.assets.filter((a) => a.kind === 'model' && (!ids || ids.includes(a.id)))
+    .map((a) => ({ id: a.id, file: Q.get('raw') ? a.raw : a.out, height: Q.get('raw') ? null : a.height }));
+}
+document.getElementById('note').textContent = Q.get('raw') ? '（元データ）' : '';
+
+let env = null;
+try {
+  const hdr = manifest.assets.find((a) => a.kind === 'hdri');
+  const t = await new RGBELoader().loadAsync(ROOT + hdr.out);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  env = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+} catch {}
+
+const grid = document.getElementById('grid');
+const cells = [];
+for (const it of items) {
+  let gltf, bytes = 0;
+  try {
+    const r = await fetch(ROOT + it.file);
+    if (!r.ok) continue;
+    const buf = await r.arrayBuffer(); bytes = buf.byteLength;
+    gltf = await loader.parseAsync(buf, ROOT + it.file.replace(/[^/]+$/, ''));
+  } catch (e) { console.warn(it.file, e); continue; }
+  const scene = new THREE.Scene();
+  scene.environment = env;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(3, 6, 4); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun, sun.target);
+  const o = gltf.scene;
+  let tris = 0;
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  scene.add(o);
+  const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3());
+  const span = Math.max(size.x, size.y, size.z, 1.75);
+  // 地面・1m グリッド・1.75m の人
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(span * 1.2, 48), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const g = new THREE.GridHelper(Math.ceil(span * 2), Math.ceil(span * 2), 0x666666, 0x777777); g.position.y = 0.002; scene.add(g);
+  const ref = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75, 8), new THREE.MeshStandardMaterial({ color: 0xff7a2b }));
+  ref.position.set(box.max.x + 0.25 + span * 0.05, 0.875, 0); scene.add(ref);
+  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.1, far: 30 });
+  // 斜め前（正面＝+Z）から
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
+  const c = box.getCenter(new THREE.Vector3()); c.y = size.y * 0.5;
+  const dist = span / Math.tan(THREE.MathUtils.degToRad(35 / 2)) * 0.75;
+  cam.position.set(c.x + dist * 0.55, c.y + dist * 0.35, c.z + dist * 0.8); cam.lookAt(c);
+  sun.target.position.copy(c);
+  // ラベル
+  const div = document.createElement('div'); div.className = 'cell';
+  const hOk = it.height ? Math.abs(size.y - it.height) / it.height <= 0.03 : null;
+  const groundOk = Math.abs(box.min.y) <= 0.01;
+  div.innerHTML = `<div class="lab"><b>${it.id}</b><br>
+    高さ <span class="${hOk === null ? '' : hOk ? 'ok' : 'ng'}">${size.y.toFixed(2)}m${it.height ? `（決まり ${it.height}m）` : ''}</span>　幅 ${size.x.toFixed(2)} 奥 ${size.z.toFixed(2)}<br>
+    <span class="${groundOk ? 'ok' : 'ng'}">足元 y=${box.min.y.toFixed(3)}</span>　三角形 ${Math.round(tris).toLocaleString()}　${(bytes / 1024).toFixed(0)}KB<br>
+    <span class="dim">${gltf.animations.length ? `動き：${gltf.animations.map((a) => a.name).join(', ')}` : ''}</span></div>`;
+  grid.appendChild(div);
+  const mixer = gltf.animations.length ? new THREE.AnimationMixer(o) : null;
+  if (mixer) mixer.clipAction(gltf.animations[0]).play();
+  cells.push({ div, scene, cam, o, mixer });
+}
+if (!cells.length) grid.innerHTML = '<p style="padding:20px">モデルがまだない（node tools/pipeline/cli.mjs build を先に）</p>';
+
+const clock = new THREE.Clock();
+function frame() {
+  const dt = clock.getDelta();
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.clear();
+  for (const c of cells) {
+    const r = c.div.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    const y = innerHeight - r.bottom;
+    renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height);
+    c.cam.aspect = r.width / r.height; c.cam.updateProjectionMatrix();
+    if (Q.get('spin')) c.o.rotation.y += dt * 0.6;
+    c.mixer?.update(dt);
+    renderer.render(c.scene, c.cam);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__sheet = { ready: true, count: cells.length }; }));
+</script>
+</body>
+</html>

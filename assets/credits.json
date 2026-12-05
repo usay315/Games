@@ -1,0 +1,162 @@
+[
+  {
+    "file": "assets/_raw/tex/apron/apron_diff.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/apron/apron_nor_gl.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/apron/apron_rough.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_diff.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_nor_gl.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_rough.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_diff.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_nor_gl.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_rough.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/hdri/sky_day_1k.hdr",
+    "source": "Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "author": "Greg Zaal, Jarod Guest",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/hdri/sky_noon_alt_1k.hdr",
+    "source": "Poly Haven: Sunflowers (Pure Sky)",
+    "url": "https://polyhaven.com/a/sunflowers_puresky",
+    "author": "Jarod Guest, Sergej Majboroda",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_diff.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_nor_gl.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_rough.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_diff.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_nor_gl.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_rough.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_diff.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_nor_gl.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_rough.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  }
+]

@@ -1,0 +1,7 @@
+# 素材パイプライン（tools/pipeline）
+tools/pipeline/node_modules/
+tools/pipeline/.cache/
+assets/_raw/
+assets/_inbox/
+assets/_report/
+.env.local
