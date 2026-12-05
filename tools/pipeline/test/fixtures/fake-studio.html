@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>fake studio</title>
+<!-- ブラウザ自動操作の仕組みを試すための、にせの生成サイト。押すと少し待って GLB（ただの箱）をダウンロードさせる -->
+<label>prompt <textarea aria-label="prompt" id="p"></textarea></label>
+<label>face limit <input aria-label="face limit" id="f" value="5000"></label>
+<button id="g">Generate</button>
+<p id="s"></p>
+<a id="d" hidden download="tripo_result_123.glb">Download GLB</a>
+<script>
+document.getElementById('g').onclick = async () => {
+  document.getElementById('s').textContent = 'Generating…';
+  await new Promise((r) => setTimeout(r, 800));
+  const glb = await fetch('box.glb').then((r) => r.blob());
+  const a = document.getElementById('d');
+  a.href = URL.createObjectURL(glb); a.hidden = false;
+  document.getElementById('s').textContent = 'Done';
+};
+</script>

@@ -1,0 +1,32 @@
+{
+  "parts": [
+    {"name": "torso", "file": "yu2_lo/09_torso.s.glb", "mat": "yu_torso", "ref": [0, 0, 0], "at": [0, 0, 0.762], "s": 0.58, "sz": 0.73, "clip_below": 0.9, "faces": 3000, "paint": {"mat": "yu_inner", "color": [0.05, 0.42, 0.42], "except": {"zmin": 1.37, "absx": 0.09}}, "white_to_skin": true},
+    {"name": "head", "file": "yu2_lo/08_head.s.glb", "mat": "yu_head", "ref": [0.057, -0.003, 0], "at": [0, 0.005, 1.41], "s": 0.49, "faces": 14000, "face": {"zmin": 1.43, "zmax": 1.77, "xmax": 0.12, "res": 1024, "png": "yu_face.png"}},
+    {"name": "armL", "file": "yu2_lo/14_arm_yellow_band.s.glb", "mat": "yu_arm_l", "ref": [-0.072, 0.016, 0.82], "at": [0.155, 0.05, 1.335], "s": 0.7, "tilt": -5, "faces": 4000, "keep_z": [-1, 0.83], "skin_paint": {"mat": "yu_sleeve_l", "color": [0.09, 0.7, 0.7], "zmin": 0.7, "cap": true}},
+    {"name": "armR", "file": "yu2_lo/10_arm_teal_band.s.glb", "mat": "yu_arm_r", "ref": [-0.091, 0.063, 0.82], "at": [0.155, 0.05, 1.335], "s": 0.7, "tilt": -5, "mirror": true, "faces": 4000, "keep_z": [-1, 0.83], "skin_paint": {"mat": "yu_sleeve_r", "color": [0.09, 0.7, 0.7], "zmin": 0.7, "cap": true}},
+    {"name": "legR", "file": "yu2_lo/12_legs_pair.s.glb", "mat": "yu_leg", "split": "x-", "ref": [-0.279, 0.007, 0.95], "at": [-0.11, 0, 0], "s": 0.62, "zmap": [[0, 0.08], [0.1, 0.15], [0.65, 0.43], [0.7, 0.455], [0.98, 0.72]], "tilt": -6, "faces": 2500},
+    {"name": "legL", "file": "yu2_lo/12_legs_pair.s.glb", "mat": "yu_leg", "split": "x-", "ref": [-0.279, 0.007, 0.95], "at": [-0.11, 0, 0], "s": 0.62, "zmap": [[0, 0.08], [0.1, 0.15], [0.65, 0.43], [0.7, 0.455], [0.98, 0.72]], "tilt": -6, "mirror": true, "faces": 2500},
+    {"name": "shoeR", "file": "yu2_lo/07_sneakers_pair.s.glb", "mat": "yu_shoe", "split": "x-", "ref": [-0.225, 0.048, 0], "at": {"part": "legR", "p": [-0.414, -0.04, 0.02], "z": 0}, "s": 0.48, "yaw": 20, "faces": 2500, "cloth": ["legR"]},
+    {"name": "shoeL", "file": "yu2_lo/07_sneakers_pair.s.glb", "mat": "yu_shoe", "split": "x-", "ref": [-0.225, 0.048, 0], "at": {"part": "legL", "p": [-0.414, -0.04, 0.02], "z": 0}, "s": 0.48, "yaw": 20, "mirror": true, "faces": 2500, "cloth": ["legL"]},
+    {"name": "shorts", "file": "yu2_lo/13_shorts.s.glb", "mat": "yu_shorts", "ref": [0, 0.01, 0.741], "at": [0, -0.01, 0.935], "s": 0.5, "faces": 4000, "cloth": ["torso", "legR", "legL"]},
+    {"name": "shirt", "file": "yu2_cloth/01_tshirt_option_a.glb", "mat": "yu_shirt", "ref": [0, 0, 0.978], "at": [0, 0, 1.44], "s": 0.6, "sz": 0.634, "keep_absx": 0.235, "faces": 5000, "cloth": ["torso", "shorts"], "push": 0.006, "sy": 0.52},
+    {"name": "jacket", "file": "yu2_cloth/06_jacket_option_b.glb", "mat": "yu_jacket", "ref": [0, 0, 0], "at": [0, 0, 0.85], "s": 0.62, "cut_tubes": [{"axis": [[0.25, 0.09, 0.74], [0.33, 0.13, 0.46], [0.36, 0.09, 0.22], [0.41, 0.1, -0.02]], "r": 0.11, "keep_t": 0.3}], "faces": 9000, "cloth": ["torso", "shirt", "shorts", "armL", "armR"], "push": 0.007}
+  ],
+  "joints": {
+    "hips": {"at": [0, 0, 0.82]},
+    "neck": {"at": [0, 0, 1.38]},
+    "head": {"at": [0, 0.01, 1.47]},
+    "lUA": {"part": "armL", "p": [-0.09, 0.012, 0.86]},
+    "lLA": {"part": "armL", "p": [0.042, 0.018, 0.48]},
+    "lH": {"part": "armL", "p": [0.12, -0.035, 0.2]},
+    "rUA": {"part": "armR", "p": [-0.105, 0.073, 0.86]},
+    "rLA": {"part": "armR", "p": [0.03, -0.01, 0.48]},
+    "rH": {"part": "armR", "p": [0.128, -0.114, 0.2]},
+    "rUL": {"at": [-0.11, 0, 0.74]},
+    "rLL": {"part": "legR", "p": [-0.31, 0.045, 0.65]},
+    "rF": {"part": "legR", "p": [-0.4, 0.05, 0.1]},
+    "lUL": {"at": [0.11, 0, 0.74]},
+    "lLL": {"part": "legL", "p": [-0.31, 0.045, 0.65]},
+    "lF": {"part": "legL", "p": [-0.4, 0.05, 0.1]}
+  }
+}

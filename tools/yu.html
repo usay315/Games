@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユウ 新デザイン</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; color: #1d2a3a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 12px; left: 16px; background: rgba(255,255,255,.92); border-radius: 14px; padding: 6px 16px; box-shadow: 0 3px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 22px; }
+  #btns { position: fixed; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 60%; }
+  #btns a, #btns button { background: rgba(255,255,255,.88); border: 0; border-radius: 10px; padding: 6px 10px; font: inherit; font-weight: 800; font-size: 14px; color: #1d2a3a; text-decoration: none; cursor: pointer; }
+  #btns a.on { background: #d7ff1f; }
+  #cards { position: fixed; bottom: 14px; left: 0; right: 0; display: flex; justify-content: space-around; gap: 8px; padding: 0 8px; }
+  .card { background: rgba(255,255,255,.93); border-radius: 14px; padding: 6px 14px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .card b { font-size: 20px; } .card div { font-size: 13px; font-weight: 700; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="title"></div>
+<div id="btns"></div>
+<div id="cards"></div>
+<script type="module">
+// ユウの新デザイン2案の見本。?view=front|back|hair|pose|swing|dance
+import * as THREE from 'three';
+import { createWorld } from '../js/scene.js';
+import { createAvatar, STYLES, YU_VARIANTS, HAIR_SAMPLES } from '../js/avatar.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'front';
+const VIEWS = { front: '正面', back: 'うしろ（試合の距離）', hair: '髪型カタログ', pose: '決めポーズ', swing: 'スイング', dance: '勝利ダンス' };
+document.getElementById('title').textContent = `ユウ 新デザイン：${VIEWS[view]}`;
+document.getElementById('btns').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
+const S = STYLES.street;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+createWorld(scene);
+const front = new THREE.DirectionalLight(0xffffff, 1.1);
+front.position.set(2, 6, -14);
+scene.add(front);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const avs = [];
+const add = (preset, x, z = -6) => { const a = createAvatar(preset, S); a.root.position.set(x, 0, z); scene.add(a.root); avs.push(a); return a; };
+let cards = [];
+if (view === 'hair') {
+  const tips = [0x2affc6, 0xff8a00, 0xff2e88, 0xd7ff1f];
+  HAIR_SAMPLES.forEach(([h, label], i) => {
+    add({ ...YU_VARIANTS.A, hairStyle: h, hair2: tips[i], headphones: null }, -(i - 1.5) * 0.95);
+    cards.push(`<div class="card"><b>${label}</b></div>`);
+  });
+  camera.fov = 30; camera.position.set(0, 1.55, -11.8); camera.lookAt(0, 1.3, -6);
+} else if (view === 'back') {
+  add(YU_VARIANTS.A, 1.3, 0); add(YU_VARIANTS.B, -1.3, 0);
+  for (const a of avs) a.root.rotation.y = 0;
+  camera.fov = 45; camera.position.set(0, 9.5, 11.4); camera.lookAt(0, 0, -9);
+  cards = Object.values(YU_VARIANTS).reverse().map((v) => `<div class="card"><b>${v.label}</b></div>`);
+} else {
+  add(YU_VARIANTS.A, 0.9); add(YU_VARIANTS.B, -0.9);
+  camera.fov = 30; camera.position.set(0.3, 1.25, -11.6); camera.lookAt(0, 1.0, -6);
+  cards = Object.values(YU_VARIANTS).map((v) => `<div class="card"><b>${v.label}</b><div>${v.note}</div></div>`);
+}
+document.getElementById('cards').innerHTML = cards.join('');
+const lookAt = view === 'back' ? new THREE.Vector3(0, 1.2, -12) : camera.position;
+const play = () => {
+  for (const a of avs) {
+    if (view === 'pose') a.act('pose');
+    else if (view === 'dance') a.act('dance');
+    else if (view === 'swing') { a.act('fore'); setTimeout(() => a.hit(), 260); }
+  }
+};
+setTimeout(play, 300);
+if (['pose', 'swing'].includes(view)) setInterval(play, 2400);
+const zero = new THREE.Vector3();
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  for (const a of avs) {
+    const pos = a.root.position.clone();
+    a.update(dt, { vel: zero, ball: lookAt, rally: false, time: now / 1000 });
+    a.root.position.copy(pos);
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

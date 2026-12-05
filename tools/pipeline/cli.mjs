@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// 素材パイプラインの入り口。使い方：node tools/pipeline/cli.mjs <コマンド> …（くわしくは tools/pipeline/README.md）
+import { spawnSync } from 'node:child_process';
+import { parseArgs, log } from './lib/util.mjs';
+
+// プロキシの中（クラウドの作業環境など）では、Node の fetch はそのままだと HTTPS_PROXY を使わない。
+// NODE_USE_ENV_PROXY=1 を付けて自分を起動し直す（Mac で直接動かすときは何もしない）
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --disable-warning=UNDICI-EHPA` } });
+  process.exit(r.status ?? 1);
+}
+
+const HELP = `
+素材パイプライン（tools/pipeline）
+
+  取る・探す
+    polyhaven search hdris --cat outdoor,skies --q sunny [--html out.html]
+    polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]
+  作る（APIキーが要る。--dry-run で送る中身だけ見る）
+    tripo balance | tripo spend（使った量） | tripo gen <素材id> [--dry-run] [--max-spend N] [--force]
+    tripo sheet [素材id…]（Studio に貼る用） | tripo status <task_id>
+    audio gen <素材id> [--dry-run]           ElevenLabs で効果音・BGM を作る
+    audio post <in> <out> [--lufs -16] [--loop] [--trim]  音の後処理（無音を切る・音量をそろえる・ループ）
+  軽くする・調べる
+    glb inspect <file.glb>
+    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2]
+    validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
+    budget                                   画面全体の三角形・テクスチャの量の見積もり
+  まとめて
+    build [素材id…] [--batch 1] [--only fetch,optimize,validate] [--dry-run] [--max-spend N]   マニフェストどおりに全部
+                                             （--batch：manifest の batches の順番。--max-spend：1回で使ってよい Tripo の量。残高の単位（USD など）で）
+    status                                   マニフェストの素材がどこまでできているか
+  ブラウザの自動操作（API がないサービス用。Mac で）
+    browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]
+  見る
+    shots [--page index.html] [--preset game|lookdev] [--out dir]   ブラウザを自動で動かして画面を撮る
+    serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
+`;
+
+const args = parseArgs(process.argv.slice(2));
+const cmd = args._[0];
+const routes = {
+  polyhaven: () => import('./lib/polyhaven.mjs'),
+  tripo: () => import('./lib/tripo.mjs'),
+  audio: () => import('./lib/audio.mjs'),
+  glb: () => import('./lib/glb.mjs'),
+  validate: () => import('./lib/validate.mjs'),
+  budget: () => import('./lib/budget.mjs'),
+  build: () => import('./lib/build.mjs'),
+  status: () => import('./lib/build.mjs'),
+  shots: () => import('./lib/shots.mjs'),
+  serve: () => import('./lib/server.mjs'),
+  browser: () => import('./lib/browser.mjs'),
+};
+if (!cmd || args.help || !routes[cmd]) { console.log(HELP); process.exit(cmd && !routes[cmd] ? 1 : 0); }
+try {
+  const mod = await routes[cmd]();
+  await mod.cli(args);
+} catch (e) {
+  log.err(e.message);
+  if (process.env.DEBUG) console.error(e);
+  process.exit(1);
+}

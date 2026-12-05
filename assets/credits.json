@@ -1,0 +1,266 @@
+[
+  {
+    "file": "assets/_raw/tex/apron/apron_diff.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/apron/apron_nor_gl.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/apron/apron_rough.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_diff.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_nor_gl.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/court/court_rough.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_diff.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_nor_gl.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/grass/grass_rough.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/hdri/sky_day_1k.hdr",
+    "source": "Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "author": "Greg Zaal, Jarod Guest",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/hdri/sky_noon_alt_1k.hdr",
+    "source": "Poly Haven: Sunflowers (Pure Sky)",
+    "url": "https://polyhaven.com/a/sunflowers_puresky",
+    "author": "Jarod Guest, Sergej Majboroda",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/models/crowd/crowd_flag.glb",
+    "author": "",
+    "source": "Tripo（GitHub のリリースに置いた生成物）",
+    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
+    "license": "Tripo の利用規約",
+    "note": "x.150.glb"
+  },
+  {
+    "file": "assets/models/crowd/crowd_grandpa.glb",
+    "author": "",
+    "source": "Tripo（GitHub のリリースに置いた生成物）",
+    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
+    "license": "Tripo の利用規約",
+    "note": "x.149.glb"
+  },
+  {
+    "file": "assets/models/crowd/crowd_kid.glb",
+    "author": "",
+    "source": "Tripo（GitHub のリリースに置いた生成物）",
+    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
+    "license": "Tripo の利用規約",
+    "note": "x.146.glb"
+  },
+  {
+    "file": "assets/models/crowd/crowd_man.glb",
+    "author": "",
+    "source": "Tripo（GitHub のリリースに置いた生成物）",
+    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
+    "license": "Tripo の利用規約",
+    "note": "x.148.glb"
+  },
+  {
+    "file": "assets/models/crowd/crowd_woman.glb",
+    "author": "",
+    "source": "Tripo（GitHub のリリースに置いた生成物）",
+    "url": "https://github.com/usay315/Games/releases/tag/tripo-props-1",
+    "license": "Tripo の利用規約",
+    "note": "x.147.glb"
+  },
+  {
+    "file": "assets/models/props/ball_basket.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/bench.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/light_tower.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/scoreboard.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/umpire_chair.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05）"
+  },
+  {
+    "file": "assets/models/trees/shrub.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05）"
+  },
+  {
+    "file": "assets/models/trees/tree_round.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 57fcbfea-a52e-4a4c-9f4b-cdcc985ed158（2026-12-05）"
+  },
+  {
+    "file": "assets/models/trees/tree_tall.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 2d76a81f-7857-4618-b6fb-c03862f96e0a（2026-12-05）"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_diff.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_nor_gl.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_rough.jpg",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_diff.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_nor_gl.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_rough.jpg",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→1024px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_diff.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_nor_gl.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_rough.jpg",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  }
+]

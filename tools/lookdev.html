@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ライティング調整（lookdev）</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, "Hiragino Sans", sans-serif; }
+  #hud { position: fixed; left: 8px; bottom: 8px; color: #fff; font: 12px/1.5 ui-monospace, monospace; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 8px; pointer-events: none; white-space: pre; }
+  #views { position: fixed; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 60vw; }
+  #views button { font: 13px system-ui; padding: 6px 10px; border-radius: 16px; border: 0; background: rgba(255,255,255,.85); }
+  #toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #222; color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .3s; }
+</style>
+<!-- ゲームと同じ three.js（0.160.0）。postprocessing は 0.160 に対応する最後の系統（6.36）を使う -->
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
+    "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js"
+} }
+</script>
+</head>
+<body>
+<div id="views"></div>
+<div id="hud">読みこみ中…</div>
+<div id="toast"></div>
+<script type="module" src="./lookdev.js"></script>
+</body>
+</html>

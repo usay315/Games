@@ -1,0 +1,622 @@
+{
+  "_about": "素材の一覧表（マニフェスト）。ここに書いた素材を tools/pipeline が取る・作る・軽くする・検査する。人が読むメモは note に書く。くわしくは tools/pipeline/README.md と docs/ASSET_CONTRACT.md",
+  "publicDir": ".",
+  "style": {
+    "_note": "Tripo の全プロンプトの最後に必ず付ける一文（絵柄をそろえる）。変えたら全部作り直しになるので、決めたら固定する",
+    "suffix": ", stylized 3D game asset, bright friendly colors, soft rounded bevels, clean hand-painted PBR texture, matte materials, simple readable shapes, no photo grain, no text, no logos, single object, centered, neutral studio lighting, game-ready topology",
+    "negative": "text, letters, logo, brand, watermark, photorealistic, noisy texture, extra limbs, floating parts, base plate, ground plane",
+    "characterSuffix": ", full body, T-pose with arms 45 degrees away from the body, legs slightly apart, plain background, front view, stylized chibi proportions about 4 heads tall, clothing tight to the body"
+  },
+  "tripo": {
+    "_note": "Tripo API（v3）の既定値。Studio の画面で作るときも同じ設定にする。model_version は SDK の既定（v3.1）。キャラは P2（四角形主体・関節の輪）を試す",
+    "model_version": "v3.1-20260211",
+    "texture_quality": "standard",
+    "pbr": true,
+    "smart_low_poly": true,
+    "rig": {
+      "model": "v3.0-20260909",
+      "rig_type": "biped",
+      "spec": "mixamo"
+    },
+    "animations": [
+      "preset:idle",
+      "preset:run",
+      "preset:jump",
+      "preset:dive",
+      "preset:turn"
+    ],
+    "maxSpendPerRun": {
+      "USD": 3,
+      "credits": 300
+    },
+    "minBalance": 0,
+    "_noteBudget": "maxSpendPerRun：1回の build / tripo gen で使ってよい量の上限。残高の単位ごと（API の残高は USD で返ってくる：2026-12 確認）。残高の差で数える。その回だけ変えるなら --max-spend"
+  },
+  "elevenlabs": {
+    "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）。商用は有料プランで",
+    "sfx_model": "eleven_text_to_sound_v2",
+    "music_model": "music_v1",
+    "output_format": "mp3_44100_128"
+  },
+  "contracts": {
+    "character": {
+      "maxTris": 20000,
+      "maxTex": 2048,
+      "maxBytes": 4000000,
+      "maxDraws": 4,
+      "textured": true,
+      "skinned": true,
+      "bones": "mixamo",
+      "clips": [
+        "idle",
+        "run"
+      ],
+      "compressed": true,
+      "roughMin": 0.45,
+      "metalMax": 0.2
+    },
+    "crowd": {
+      "maxTris": 2000,
+      "maxTex": 512,
+      "maxBytes": 200000,
+      "maxDraws": 1,
+      "textured": true,
+      "compressed": true,
+      "roughMin": 0.6
+    },
+    "prop": {
+      "maxTris": 8000,
+      "maxTex": 1024,
+      "maxBytes": 600000,
+      "maxDraws": 3,
+      "textured": true,
+      "compressed": true,
+      "roughMin": 0.45,
+      "metalMax": 0.5
+    },
+    "smallprop": {
+      "maxTris": 3000,
+      "maxTex": 512,
+      "maxBytes": 250000,
+      "maxDraws": 2,
+      "textured": true,
+      "compressed": true,
+      "roughMin": 0.45
+    },
+    "tree": {
+      "maxTris": 4000,
+      "maxTex": 512,
+      "maxBytes": 300000,
+      "maxDraws": 2,
+      "textured": true,
+      "compressed": true,
+      "roughMin": 0.7
+    }
+  },
+  "budget": {
+    "_note": "iPad（Safari）で 60fps を目安にした、画面全体の上限",
+    "maxTris": 400000,
+    "maxDraws": 180,
+    "maxTexGPU": 268435456,
+    "maxDownload": 25000000
+  },
+  "batches": {
+    "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
+    "1": {
+      "note": "木3種と、審判台・ベンチ・照明塔（いちばん目立つ物）",
+      "ids": [
+        "tree.round",
+        "tree.tall",
+        "tree.shrub",
+        "prop.umpire_chair",
+        "prop.bench",
+        "prop.light_tower"
+      ]
+    },
+    "2": {
+      "note": "スコアボード・ボールかご",
+      "ids": [
+        "prop.scoreboard",
+        "prop.ball_basket"
+      ]
+    },
+    "3": {
+      "note": "ユウ（デザイン画 assets/_design/yu_tpose.png が要る。骨入れ・動きつき）",
+      "ids": [
+        "char.yu"
+      ]
+    }
+  },
+  "assets": [
+    {
+      "id": "env.day",
+      "kind": "hdri",
+      "note": "昼の空の光（いまの空の写真と同じ場所の HDR 版）。光と映りこみに使う。背景は今の空の JPG のままでもよい",
+      "source": {
+        "polyhaven": "kloofendal_48d_partly_cloudy_puresky",
+        "res": "1k"
+      },
+      "name": "sky_day",
+      "out": "assets/hdri/sky_day_1k.hdr"
+    },
+    {
+      "id": "env.noon_alt",
+      "kind": "hdri",
+      "note": "見比べ用の別の昼の空（lookdev で切りかえて選ぶ）",
+      "source": {
+        "polyhaven": "sunflowers_puresky",
+        "res": "1k"
+      },
+      "name": "sky_noon_alt",
+      "out": "assets/hdri/sky_noon_alt_1k.hdr"
+    },
+    {
+      "id": "tex.court",
+      "kind": "pbr",
+      "note": "コート面の塗装（いまと同じ素材の 1k 版。lookdev で比べてから使う）",
+      "source": {
+        "polyhaven": "painted_concrete",
+        "res": "1k",
+        "maps": [
+          "diff",
+          "nor_gl",
+          "rough"
+        ]
+      },
+      "name": "court",
+      "out": "assets/tex/pbr/court/"
+    },
+    {
+      "id": "tex.apron",
+      "kind": "pbr",
+      "note": "コートの外まわり（アスファルト）",
+      "source": {
+        "polyhaven": "asphalt_02",
+        "res": "1k",
+        "maps": [
+          "diff",
+          "nor_gl",
+          "rough"
+        ]
+      },
+      "name": "apron",
+      "out": "assets/tex/pbr/apron/",
+      "post": {
+        "max": 1024,
+        "format": "jpg",
+        "quality": 80
+      }
+    },
+    {
+      "id": "tex.grass",
+      "kind": "pbr",
+      "note": "会場のまわりの芝生（いまはキャンバスで描いた絵）",
+      "source": {
+        "polyhaven": "leafy_grass",
+        "res": "1k",
+        "maps": [
+          "diff",
+          "nor_gl",
+          "rough"
+        ]
+      },
+      "name": "grass",
+      "out": "assets/tex/pbr/grass/",
+      "post": {
+        "max": 512,
+        "format": "jpg",
+        "quality": 80
+      }
+    },
+    {
+      "id": "crowd.kid",
+      "kind": "model",
+      "contract": "crowd",
+      "height": 1.05,
+      "count": 120,
+      "instanced": true,
+      "note": "観客（すわって応援する子ども）。Tripo 1回目の小物（tripo-props-1）",
+      "source": {
+        "release": {
+          "tag": "tripo-props-1",
+          "file": "x.146.glb"
+        },
+        "tripo": {
+          "mode": "text",
+          "prompt": "a cheering spectator kid sitting on a stadium seat, raising both arms",
+          "face_limit": 2000
+        }
+      },
+      "raw": "assets/_raw/models/crowd_kid.glb",
+      "out": "assets/models/crowd/crowd_kid.glb"
+    },
+    {
+      "id": "crowd.woman",
+      "kind": "model",
+      "contract": "crowd",
+      "height": 1.25,
+      "count": 90,
+      "instanced": true,
+      "source": {
+        "release": {
+          "tag": "tripo-props-1",
+          "file": "x.147.glb"
+        },
+        "tripo": {
+          "mode": "text",
+          "prompt": "a spectator woman with sunglasses sitting on a stadium seat, clapping",
+          "face_limit": 2000
+        }
+      },
+      "raw": "assets/_raw/models/crowd_woman.glb",
+      "out": "assets/models/crowd/crowd_woman.glb"
+    },
+    {
+      "id": "crowd.man",
+      "kind": "model",
+      "contract": "crowd",
+      "height": 1.3,
+      "count": 90,
+      "instanced": true,
+      "source": {
+        "release": {
+          "tag": "tripo-props-1",
+          "file": "x.148.glb"
+        },
+        "tripo": {
+          "mode": "text",
+          "prompt": "a spectator man with a baseball cap sitting on a stadium seat, clapping",
+          "face_limit": 2000
+        }
+      },
+      "raw": "assets/_raw/models/crowd_man.glb",
+      "out": "assets/models/crowd/crowd_man.glb"
+    },
+    {
+      "id": "crowd.grandpa",
+      "kind": "model",
+      "contract": "crowd",
+      "height": 1.25,
+      "count": 60,
+      "instanced": true,
+      "source": {
+        "release": {
+          "tag": "tripo-props-1",
+          "file": "x.149.glb"
+        },
+        "tripo": {
+          "mode": "text",
+          "prompt": "a spectator grandpa with a sun hat sitting on a stadium seat, smiling",
+          "face_limit": 2000
+        }
+      },
+      "raw": "assets/_raw/models/crowd_grandpa.glb",
+      "out": "assets/models/crowd/crowd_grandpa.glb"
+    },
+    {
+      "id": "crowd.flag",
+      "kind": "model",
+      "contract": "crowd",
+      "height": 1.3,
+      "count": 40,
+      "instanced": true,
+      "source": {
+        "release": {
+          "tag": "tripo-props-1",
+          "file": "x.150.glb"
+        },
+        "tripo": {
+          "mode": "text",
+          "prompt": "a spectator kid sitting on a stadium seat, waving a small blank flag",
+          "face_limit": 2000
+        }
+      },
+      "raw": "assets/_raw/models/crowd_flag.glb",
+      "out": "assets/models/crowd/crowd_flag.glb"
+    },
+    {
+      "id": "prop.umpire_chair",
+      "kind": "model",
+      "contract": "prop",
+      "height": 2.2,
+      "count": 1,
+      "note": "審判台。1回目は色なしだったので、色つきで作り直す（Tripo で texture あり）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a tall tennis umpire chair, white metal frame with a ladder and a small sunshade roof",
+          "face_limit": 8000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.211.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/umpire_chair.glb",
+      "out": "assets/models/props/umpire_chair.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.bench",
+      "kind": "model",
+      "contract": "prop",
+      "height": 1.7,
+      "count": 2,
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a tennis player bench with a small umbrella, a towel and a cooler box beside it",
+          "face_limit": 6000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.212.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/bench.glb",
+      "out": "assets/models/props/bench.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.light_tower",
+      "kind": "model",
+      "contract": "prop",
+      "height": 14.0,
+      "count": 4,
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stadium floodlight tower with a grid of lamps on a tall pole",
+          "face_limit": 5000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.220.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/light_tower.glb",
+      "out": "assets/models/props/light_tower.glb"
+    },
+    {
+      "id": "prop.scoreboard",
+      "kind": "model",
+      "contract": "prop",
+      "height": 5.5,
+      "count": 1,
+      "note": "画面はゲーム側で描く（CanvasTexture）ので、黒い無地の画面のモデル",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stadium electronic scoreboard on two poles with a blank dark screen",
+          "face_limit": 6000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.216.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/scoreboard.glb",
+      "out": "assets/models/props/scoreboard.glb",
+      "optimize": {
+        "yaw": -90,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.ball_basket",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.9,
+      "count": 2,
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a metal tennis ball basket on small wheels, full of yellow tennis balls",
+          "face_limit": 3000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.215.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/ball_basket.glb",
+      "out": "assets/models/props/ball_basket.glb"
+    },
+    {
+      "id": "tree.round",
+      "kind": "model",
+      "contract": "tree",
+      "height": 6.0,
+      "count": 24,
+      "instanced": true,
+      "note": "会場の外の木（3種）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stylized round leafy tree with a short trunk",
+          "face_limit": 3000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.219.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/tree_round.glb",
+      "out": "assets/models/trees/tree_round.glb"
+    },
+    {
+      "id": "tree.tall",
+      "kind": "model",
+      "contract": "tree",
+      "height": 8.0,
+      "count": 16,
+      "instanced": true,
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a stylized tall poplar tree with an oval leafy crown",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/tree_tall.glb",
+      "out": "assets/models/trees/tree_tall.glb"
+    },
+    {
+      "id": "tree.shrub",
+      "kind": "model",
+      "contract": "tree",
+      "height": 1.4,
+      "count": 30,
+      "instanced": true,
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a round green shrub in a square wooden planter box",
+          "face_limit": 2000
+        },
+        "placeholder": {
+          "tag": "tripo-props-1",
+          "file": "x.218.glb",
+          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+        }
+      },
+      "raw": "assets/_raw/models/shrub.glb",
+      "out": "assets/models/trees/shrub.glb"
+    },
+    {
+      "id": "char.yu",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "note": "ユウ（1体まるごと）。デザイン画は T ポーズで用意（docs/pipeline-review.md の 4）。テニスのスイングは Tripo のプリセットにないので、別に用意する",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/yu_tpose.png",
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true,
+          "model_version": "P2-20260801"
+        }
+      },
+      "raw": "assets/_raw/models/yu.glb",
+      "out": "assets/models/chars/yu.glb"
+    },
+    {
+      "id": "sfx.special_charge",
+      "kind": "sfx",
+      "count": 1,
+      "note": "必殺ショットのため（いまは合成音）。打球・バウンドなどは Freesound の本物の録音（assets/sfx）を使い続ける",
+      "source": {
+        "elevenlabs": {
+          "text": "magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect",
+          "duration": 1.2,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/special_charge.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -16
+      }
+    },
+    {
+      "id": "sfx.special_hit",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect",
+          "duration": 1.0,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/special_hit.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -14
+      }
+    },
+    {
+      "id": "sfx.point_jingle",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "short cheerful victory jingle for winning a point, bright synth and bells, kids game",
+          "duration": 2.0,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/point_jingle.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -16
+      }
+    },
+    {
+      "id": "sfx.ui_tap",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "soft rounded UI button tap, bubbly pop, clean",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/ui_tap.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "bgm.menu",
+      "kind": "bgm",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "prompt": "upbeat bright instrumental music for a kids tennis video game menu, funky bass, claps, playful synth lead, 120 bpm, loopable, no vocals",
+          "length_ms": 60000,
+          "instrumental": true
+        }
+      },
+      "out": "assets/audio/bgm/menu.mp3",
+      "post": {
+        "lufs": -20,
+        "loop": true
+      }
+    },
+    {
+      "id": "bgm.victory",
+      "kind": "bgm",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "prompt": "short triumphant instrumental fanfare for winning a tennis match in a kids video game, brass and bells, joyful, no vocals",
+          "length_ms": 9000,
+          "instrumental": true
+        }
+      },
+      "out": "assets/audio/bgm/victory.mp3",
+      "post": {
+        "lufs": -18
+      }
+    }
+  ],
+  "repo": "usay315/Games"
+}

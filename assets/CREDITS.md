@@ -1,0 +1,28 @@
+# 素材の出典（自動生成：tools/pipeline が書く。手で直さない）
+
+| ファイル | 出典 | 作者 | ライセンス | メモ |
+|---|---|---|---|---|
+| assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
+| assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
+| assets/models/crowd/crowd_flag.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.150.glb |
+| assets/models/crowd/crowd_grandpa.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.149.glb |
+| assets/models/crowd/crowd_kid.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.146.glb |
+| assets/models/crowd/crowd_man.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.148.glb |
+| assets/models/crowd/crowd_woman.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.147.glb |
+| assets/models/props/ball_basket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05） |
+| assets/models/props/bench.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05） |
+| assets/models/props/light_tower.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05） |
+| assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
+| assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |
+| assets/models/trees/shrub.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05） |
+| assets/models/trees/tree_round.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 57fcbfea-a52e-4a4c-9f4b-cdcc985ed158（2026-12-05） |
+| assets/models/trees/tree_tall.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 2d76a81f-7857-4618-b6fb-c03862f96e0a（2026-12-05） |
+| assets/tex/pbr/apron/apron_diff.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
+| assets/tex/pbr/apron/apron_nor_gl.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
+| assets/tex/pbr/apron/apron_rough.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
+| assets/tex/pbr/court/court_diff.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
+| assets/tex/pbr/court/court_nor_gl.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
+| assets/tex/pbr/court/court_rough.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
+| assets/tex/pbr/grass/grass_diff.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
+| assets/tex/pbr/grass/grass_nor_gl.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
+| assets/tex/pbr/grass/grass_rough.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |

@@ -1,0 +1,234 @@
+// マニフェスト（assets/pipeline.json）どおりに、素材をまとめて「取る → 作る → 軽くする → 検査」する
+// ・すでにできている所は飛ばす（何度実行しても同じ結果。お金のかかる生成は記録を見て二度しない）
+// ・APIキーがない生成は「やることリスト」に出す（Studio に貼る文と、ダウンロードの置き場所）
+import path from 'node:path';
+import fsp from 'node:fs/promises';
+import crypto from 'node:crypto';
+import { abs, rel, log, exists, loadManifest, contractFor, readJSON, writeJSON, download, secret, ensureDir, list, fmtBytes, addCredit, CREDITS_JSON } from './util.mjs';
+import * as ph from './polyhaven.mjs';
+import * as tripo from './tripo.mjs';
+import * as audio from './audio.mjs';
+import { optimize } from './glb.mjs';
+import sharp from 'sharp';
+import { validateAsset, printResult } from './validate.mjs';
+
+const STATE = abs('assets/_raw/.state.json');
+const INBOX = abs('assets/_inbox');
+const hash = (o) => crypto.createHash('md5').update(JSON.stringify(o)).digest('hex').slice(0, 12);
+
+// 受け取り箱（assets/_inbox）：Tripo Studio などから落としたファイルを「素材id.glb」か raw と同じ名前で置くと、raw に移す
+async function takeFromInbox(a) {
+  if (!exists(INBOX) || !a.raw) return false;
+  const ext = path.extname(a.raw);
+  for (const name of [`${a.id}${ext}`, path.basename(a.raw)]) {
+    const f = path.join(INBOX, name);
+    if (exists(f)) {
+      await ensureDir(path.dirname(abs(a.raw)));
+      await fsp.rename(f, abs(a.raw));
+      log.ok(`受け取り箱から：${name} → ${a.raw}`);
+      return true;
+    }
+  }
+  return false;
+}
+
+// raw を用意する：受け取り箱 → GitHub のリリース → Tripo API → 仮置き（placeholder）の順
+// ・仮置きで用意した raw は state に印をつけ、あとで Tripo のキーが使えるようになったら作り直す
+async function ensureRaw(m, a, opts, todo, state) {
+  const releaseUrl = (rs) => `https://github.com/${m.repo || 'usay315/Games'}/releases/download/${rs.tag}/${rs.file}`;
+  const tripoReady = a.source?.tripo && secret('TRIPO_API_KEY') && opts.generate !== false && !(a.source.tripo.image && !exists(abs(a.source.tripo.image)));
+  if (exists(abs(a.raw)) && !(state[a.id]?.placeholder && tripoReady)) {
+    if (state[a.id]?.placeholder) todo.push({ id: a.id, what: `いまは仮（${a.source.placeholder.note || '色なし'}）。Tripo で作って assets/_inbox/${a.id}.glb に置くと差しかわる` });
+    return true;
+  }
+  if (await takeFromInbox(a)) { if (state[a.id]) delete state[a.id].placeholder; return true; }
+  const rs = a.source?.release;
+  if (rs) {
+    if (opts.dryRun) { log.info(`[dry-run] ${a.id}: ${releaseUrl(rs)} → ${a.raw}`); return false; }
+    await download(releaseUrl(rs), abs(a.raw));
+    log.ok(`リリースから：${rs.tag}/${rs.file} → ${a.raw}`);
+    return true;
+  }
+  if (a.source?.tripo) {
+    if (tripoReady) {
+      // 前に送った仕事があれば使い回す（仮置きでも作り直しの二重払いはしない）。わざと作り直すのは tripo gen <id> --force
+      const r = await tripo.generateAsset(m, a, { dryRun: opts.dryRun });
+      if (!r.dryRun && state[a.id]) { delete state[a.id].placeholder; state[a.id].key = null; }
+      return !r.dryRun;
+    }
+    if (a.source.tripo.image && !exists(abs(a.source.tripo.image))) todo.push({ id: a.id, what: `デザイン画 ${a.source.tripo.image} を用意する` });
+    else todo.push({ id: a.id, what: `Tripo で作って assets/_inbox/${a.id}.glb に置く（貼りつけ用：pipe tripo sheet ${a.id}）` });
+  }
+  const ph = a.source?.placeholder;
+  if (ph) {
+    if (opts.dryRun) { log.info(`[dry-run] ${a.id}: 仮置き ${releaseUrl(ph)} → ${a.raw}`); return false; }
+    await download(releaseUrl(ph), abs(a.raw));
+    state[a.id] = { ...(state[a.id] || {}), placeholder: true };
+    log.warn(`${a.id}：仮置き（${ph.note || ph.file}）`);
+    return true;
+  }
+  if (!a.source?.tripo) todo.push({ id: a.id, what: `${a.raw} を用意する（作り方がマニフェストにない）` });
+  return false;
+}
+
+// モデルの出典：どこで作ったか（Tripo API の仕事・GitHub のリリース・仮置き・受け取り箱）を credits に書く
+async function modelCredit(m, a, state) {
+  const rec = await tripo.taskRecord(a.id);
+  const T = { ...(m.tripo || {}), ...(a.source?.tripo || {}) };
+  const repo = m.repo || 'usay315/Games';
+  let entry;
+  if (rec?.final || rec?.generate) {
+    entry = { source: 'Tripo API で生成', url: 'https://www.tripo3d.ai/', license: 'Tripo の利用規約（有料・API）',
+      note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` };
+  } else if (state[a.id]?.placeholder && a.source?.placeholder) {
+    const p = a.source.placeholder;
+    entry = { source: 'Tripo（1回目・仮置き）', url: `https://github.com/${repo}/releases/tag/${p.tag}`, license: 'Tripo の利用規約', note: `${p.file}。${p.note || ''}` };
+  } else if (a.source?.release) {
+    const r = a.source.release;
+    entry = { source: 'Tripo（GitHub のリリースに置いた生成物）', url: `https://github.com/${repo}/releases/tag/${r.tag}`, license: 'Tripo の利用規約', note: r.file };
+  } else entry = { source: '受け取り箱（assets/_inbox）', license: '要確認', note: '出どころを書く' };
+  await addCredit({ file: a.out, author: '', ...entry });
+}
+
+function optimizeOptions(m, a) {
+  const c = contractFor(m, a);
+  const o = a.optimize || {};
+  return {
+    height: a.height,
+    faces: o.faces ?? (c.maxTris ? Math.floor(c.maxTris * 0.95) : undefined),
+    tex: o.tex ?? c.maxTex,
+    compress: o.compress ?? m.compress ?? 'draco',
+    format: o.format ?? 'webp',
+    roughMin: o.roughMin ?? c.roughMin,
+    metalMax: o.metalMax ?? c.metalMax,
+    yaw: o.yaw ?? 0,
+  };
+}
+
+export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
+  const only = opts.only;
+  const want = (s) => !only || only.includes(s);
+  const res = { id: a.id, steps: [] };
+  if (a.source?.polyhaven) {
+    const s = a.source;
+    // テクスチャは元データ（assets/_raw/tex/…）に取ってから、ゲーム用に縮小・変換して out に書く
+    const rawDir = a.kind === 'pbr' ? `assets/_raw/tex/${a.name || a.id}` : null;
+    const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || a.out;
+    if (want('fetch')) {
+      if (opts.dryRun) log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${s.res} → ${out}`);
+      else { await ph.get(s.polyhaven, { res: s.res || '1k', maps: s.maps, out, name: a.name }); res.steps.push('fetch'); }
+    }
+    if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {
+      const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };
+      await ensureDir(abs(a.out));
+      for (const f of await fsp.readdir(abs(rawDir))) {
+        const isColor = /_diff\./.test(f);
+        const dst = path.join(abs(a.out), f.replace(/\.\w+$/, `.${p.format}`));
+        let img = sharp(path.join(abs(rawDir), f)).resize(p.max, p.max, { fit: 'inside', withoutEnlargement: true });
+        // 法線・粗さは色ではないので、色の圧縮（クロマの間引き）をしない
+        img = p.format === 'webp' ? img.webp({ quality: p.quality, smartSubsample: isColor }) : img.jpeg({ quality: p.quality, chromaSubsampling: isColor ? '4:2:0' : '4:4:4', mozjpeg: true });
+        await img.toFile(dst);
+        const st = await fsp.stat(dst);
+        const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rel(path.join(abs(rawDir), f)));
+        if (credit) await addCredit({ ...credit, file: rel(dst), note: `${credit.note}→${p.max}px` });
+        log.ok(`${rel(dst)}  ${fmtBytes(st.size)}`);
+      }
+      res.steps.push('resize');
+    }
+    return res;
+  }
+  if (a.kind === 'model') {
+    if (want('fetch') || want('generate')) { if (!(await ensureRaw(m, a, opts, todo, state))) return res; }
+    if (!exists(abs(a.raw))) return res;
+    const o = optimizeOptions(m, a);
+    const st = await fsp.stat(abs(a.raw));
+    const key = hash({ o, raw: [st.size, st.mtimeMs] });
+    if (want('optimize')) {
+      if (state[a.id]?.key === key && exists(abs(a.out)) && !opts.force) log.info(`  ${a.id}：軽量化ずみ（変更なし）`);
+      else if (opts.dryRun) log.info(`[dry-run] ${a.id}: optimize ${a.raw} → ${a.out} ${JSON.stringify(o)}`);
+      else {
+        const r = await optimize(a.raw, a.out, o);
+        state[a.id] = { ...(state[a.id] || {}), key, at: new Date().toISOString(), bytes: r.after.bytes, tris: r.after.tris };
+        log.ok(`${a.id}：${fmtBytes(r.before.bytes)} → ${fmtBytes(r.after.bytes)}、三角形 ${r.before.tris.toLocaleString()} → ${r.after.tris.toLocaleString()}`);
+        res.steps.push('optimize');
+      }
+    }
+    if (want('validate') && exists(abs(a.out))) { const v = await validateAsset(m, a); printResult(v); res.valid = v.ok; }
+    if (exists(abs(a.out)) && !opts.dryRun) await modelCredit(m, a, state);
+    return res;
+  }
+  if (a.kind === 'sfx' || a.kind === 'bgm') {
+    const n = a.source?.elevenlabs?.variations || 1;
+    const have = Array.from({ length: n }, (_, i) => exists(abs(`assets/_raw/audio/${a.id}_${i}.mp3`))).every(Boolean);
+    if (!have) {
+      if (secret('ELEVENLABS_API_KEY') && opts.generate !== false && want('generate')) await audio.generateAsset(m, a, { dryRun: opts.dryRun });
+      else { todo.push({ id: a.id, what: `ElevenLabs で作る（キーを登録すれば自動：ELEVENLABS_API_KEY）` }); return res; }
+    }
+    if (want('optimize') && !opts.dryRun) { const outs = await audio.processAsset(m, a); res.steps.push(`post×${outs.length}`); }
+    return res;
+  }
+  return res;
+}
+
+// まとめて作る順番（manifest の batches）。例：build --batch 1
+export function batchIds(m, name) {
+  const b = (m.batches || {})[name];
+  if (!b) throw new Error(`batches に「${name}」がない（あるもの：${Object.keys(m.batches || {}).join(', ') || 'なし'}）`);
+  return b.ids || b;
+}
+
+export async function build(ids = [], opts = {}) {
+  const m = await loadManifest();
+  const state = await readJSON(STATE, {});
+  const todo = [];
+  if (opts.batch) ids = [...ids, ...batchIds(m, opts.batch)];
+  const pick = ids.length ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(id + '.'))) : m.assets;
+  // お金のかかる生成の上限（1回の実行で使ってよいクレジット）
+  tripo.setBudget({ caps: m.tripo?.maxSpendPerRun ?? m.tripo?.maxCreditsPerRun, override: opts.maxSpend, minBalance: m.tripo?.minBalance });
+  const results = [];
+  for (const a of pick) {
+    log.step(a.id);
+    try { results.push(await buildAsset(m, a, opts, todo, state)); }
+    catch (e) {
+      log.err(`${a.id}: ${e.message}`); results.push({ id: a.id, error: e.message });
+      if (e.budget) { log.warn('上限・残高のため、ここで止めた（できた所までは保存ずみ。もう一度 build すると続きから）'); break; }
+    }
+  }
+  if (!opts.dryRun) await writeJSON(STATE, state);
+  const b = tripo.budgetState();
+  if (b.start !== null && b.cap !== null) log.info(`\nTripo：この実行で ${tripo.fmtMoney(b.spent, b.unit)} 使った（上限 ${tripo.fmtMoney(b.cap, b.unit)}、残り ${tripo.fmtMoney(b.now, b.unit)}）`);
+  if (todo.length) {
+    log.info('\n── 人（またはキーの登録）が要ること ──');
+    for (const t of todo) log.info(`・${t.id}：${t.what}`);
+  }
+  return { results, todo };
+}
+
+// どこまでできているか
+export async function status() {
+  const m = await loadManifest();
+  const rows = [];
+  for (const a of m.assets) {
+    const out = exists(abs(a.out));
+    const raw = a.raw ? exists(abs(a.raw)) : a.kind === 'sfx' || a.kind === 'bgm' ? exists(abs(`assets/_raw/audio/${a.id}_0.mp3`)) : null;
+    const src = a.source?.polyhaven ? 'Poly Haven' : a.source?.release ? 'リリース' : a.source?.tripo ? 'Tripo' : a.source?.elevenlabs ? 'ElevenLabs' : '?';
+    rows.push({ id: a.id, kind: a.kind, src, raw, out });
+  }
+  return rows;
+}
+
+export async function cli(args) {
+  if (args._[0] === 'status') {
+    const rows = await status();
+    log.info('素材                     種類    出どころ     元データ  ゲーム用');
+    for (const r of rows) log.info(`${r.id.padEnd(24)} ${r.kind.padEnd(7)} ${r.src.padEnd(11)} ${r.raw === null ? '   -   ' : r.raw ? '  ✔    ' : '  ・    '}  ${r.out ? '✔' : '・'}`);
+    const done = rows.filter((r) => r.out).length;
+    log.info(`\n${rows.length}個中 ${done}個 できている`);
+    return rows;
+  }
+  const ids = args._.slice(1);
+  const r = await build(ids, { dryRun: !!args['dry-run'], force: !!args.force, only: args.only ? list(args.only) : null, generate: args['no-generate'] ? false : true,
+    batch: args.batch, maxSpend: args['max-spend'] ?? args['max-credits'] });
+  if (r.results.some((x) => x.error || x.valid === false)) process.exitCode = 1;
+  return r;
+}

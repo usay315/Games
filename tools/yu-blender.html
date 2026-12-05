@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユウ Blender版</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; color: #1d2a3a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 12px; left: 16px; background: rgba(255,255,255,.92); border-radius: 14px; padding: 6px 16px; box-shadow: 0 3px 0 rgba(0,0,0,.15); font-weight: 900; font-size: 22px; }
+  #btns { position: fixed; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 60%; }
+  #btns a, #btns button { background: rgba(255,255,255,.88); border: 0; border-radius: 10px; padding: 6px 10px; font: inherit; font-weight: 800; font-size: 14px; color: #1d2a3a; text-decoration: none; cursor: pointer; }
+  #btns a.on { background: #d7ff1f; }
+  #cards { position: fixed; bottom: 14px; left: 0; right: 0; display: flex; justify-content: space-around; gap: 8px; padding: 0 8px; }
+  .card { background: rgba(255,255,255,.93); border-radius: 14px; padding: 6px 14px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .card b { font-size: 20px; } .card div { font-size: 13px; font-weight: 700; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="title"></div>
+<div id="btns"></div>
+<div id="cards"></div>
+<script type="module">
+// いまの作り方（プログラムで組み立て）と、Blender で作ったモデルを並べて比べる。?view=front|back|pose|swing|dance
+import * as THREE from 'three';
+import { createWorld } from '../js/scene.js';
+import { createAvatar, STYLES, YU_VARIANTS } from '../js/avatar.js';
+import { loadModelParts } from '../js/model-loader.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'front';
+const VIEWS = { front: '正面', back: 'うしろ（試合の距離）', pose: '決めポーズ', swing: 'スイング', dance: '勝利ダンス' };
+document.getElementById('title').textContent = `ユウ：いまの作り方 と Blender版（${VIEWS[view]}）`;
+document.getElementById('btns').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
+const S = STYLES.street;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+createWorld(scene);
+const light = new THREE.DirectionalLight(0xffffff, 1.1);
+light.position.set(2, 6, -14);
+scene.add(light);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const [partsA, partsB] = await Promise.all([loadModelParts('../models/yu_a.glb'), loadModelParts('../models/yu_b.glb')]);
+const list = [
+  ['A いまの作り方', YU_VARIANTS.A], ['A Blender版', { ...YU_VARIANTS.A, model: partsA }],
+  ['B いまの作り方', YU_VARIANTS.B], ['B Blender版', { ...YU_VARIANTS.B, model: partsB }],
+];
+const back = view === 'back';
+const avs = list.map(([, preset], i) => {
+  const a = createAvatar(preset, S);
+  a.root.position.set(-(i - 1.5) * (back ? 1.6 : 1.15), 0, back ? 0 : -6);
+  scene.add(a.root);
+  return a;
+});
+document.getElementById('cards').innerHTML = (back ? [...list].reverse() : list).map(([l]) => `<div class="card"><b>${l}</b></div>`).join('');
+if (back) { camera.fov = 45; camera.position.set(0, 9.5, 11.4); camera.lookAt(0, 0, -9); }
+else { camera.fov = 30; camera.position.set(0.3, 1.25, -12.8); camera.lookAt(0, 1.0, -6); }
+resize();
+const lookAt = back ? new THREE.Vector3(0, 1.2, -12) : camera.position;
+const play = () => {
+  for (const a of avs) {
+    if (view === 'pose') a.act('pose');
+    else if (view === 'dance') a.act('dance');
+    else if (view === 'swing') { a.act('fore'); setTimeout(() => a.hit(), 260); }
+  }
+};
+setTimeout(play, 300);
+if (['pose', 'swing'].includes(view)) setInterval(play, 2400);
+const zero = new THREE.Vector3();
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  for (const a of avs) {
+    const pos = a.root.position.clone();
+    a.update(dt, { vel: zero, ball: lookAt, rally: false, time: now / 1000 });
+    a.root.position.copy(pos);
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

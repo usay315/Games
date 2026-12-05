@@ -1,0 +1,55 @@
+# 道具（tools/pipeline）のテストを自動で走らせる
+# ・プルリクエストのたび、main に入ったとき、道具かマニフェストが変わっていれば動く
+# ・お金のかかる外部サービス（Tripo・ElevenLabs）には送らない。テストはにせのサイト・にせの API だけを使う
+# ・鍵（API キー）は使わない・置かない
+name: 道具のテスト
+
+on:
+  pull_request:
+    paths:
+      - 'tools/pipeline/**'
+      - 'assets/pipeline.json'
+      - '.github/workflows/tools-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/pipeline/**'
+      - 'assets/pipeline.json'
+      - '.github/workflows/tools-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/pipeline/package-lock.json
+
+      - name: ffmpeg（音の後処理のテスト用）
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -version | head -1
+
+      - name: 部品を入れる
+        run: npm ci
+
+      - name: ブラウザ（自動操作のテスト用）
+        run: npx playwright install --with-deps chromium
+
+      - name: テスト
+        run: npm test
+
+      - name: マニフェストが読めること・どこまでできているか
+        run: node cli.mjs status

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tripoユウの動き</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; color: #1d2a3a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 10px; left: 14px; background: rgba(255,255,255,.92); border-radius: 12px; padding: 5px 14px; font-weight: 900; font-size: 18px; }
+  #btns { position: fixed; top: 10px; right: 12px; display: flex; gap: 6px; }
+  #btns a { background: rgba(255,255,255,.88); border-radius: 10px; padding: 5px 10px; font-weight: 800; font-size: 14px; color: #1d2a3a; text-decoration: none; }
+  #btns a.on { background: #d7ff1f; }
+  #cards { position: fixed; bottom: 12px; left: 0; right: 0; display: flex; justify-content: space-around; padding: 0 8px; }
+  .card { background: rgba(255,255,255,.93); border-radius: 12px; padding: 4px 12px; font-weight: 900; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="title">Tripo のユウを、ゲームの骨で動かす</div>
+<div id="btns"></div>
+<div id="cards"></div>
+<script type="module">
+// ゲームと同じ動き（構え・走る・フォア・サーブ・ダイブ・決めポーズ）を同時に見る。?view=front|side|loop
+// ?m=yu2（パーツ集で組み立てた新しいユウ＝ふだん）| hd（1回目のくっきり版）| rig（1回目の最初の版）
+import * as THREE from 'three';
+import { createWorld } from '../js/scene.js';
+import { createAvatar, STYLES, CHARACTERS } from '../js/avatar.js';
+import { loadRiggedModel } from '../js/model-loader.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'front';
+document.getElementById('btns').innerHTML = [['front', '正面'], ['side', 'ななめ'], ['close', 'アップ'], ['loop', 'くり返し'], ['hd', '1回目と比べる（顔）'], ['hdbody', '1回目と比べる（全身）']].map(([k, v]) => `<a href="?view=${k}" class="${k === view ? 'on' : ''}">${v}</a>`).join('');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+createWorld(scene);
+const light = new THREE.DirectionalLight(0xffffff, 1.0);
+light.position.set(2, 6, -14);
+scene.add(light);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const MODELS = { yu2: '../models/tripo_yu2.glb', hd: '../models/tripo_yu_hd.glb', rig: '../models/tripo_yu_rig.glb' };
+const model = await loadRiggedModel(MODELS[new URLSearchParams(location.search).get('m') || 'yu2']);
+const HD = view.startsWith('hd') ? await loadRiggedModel(MODELS.hd) : null;   // くらべる相手：1回目のくっきり版
+const ACTS = HD ? [['新しいユウ', null], ['1回目（くっきり版）', null]] : [['構え', null], ['走る', 'run'], ['フォア', 'fore'], ['サーブ', 'serve'], ['ダイブ', 'dive'], ['決めポーズ', 'pose']];
+const avs = ACTS.map(([, a], i) => {
+  const av = createAvatar({ ...CHARACTERS.yu, model: HD && i === 1 ? HD : model }, STYLES.pop);
+  av.root.position.set(HD ? -(i - 0.5) * (view === 'hd' ? 0.36 : 1.2) : -(i - 2.5) * 1.5, 0, -6);
+  scene.add(av.root);
+  return av;
+});
+if (new URLSearchParams(location.search).get('debug')) { // 骨のまとまりごとに色分け（胴・頭＝白、右腕＝赤、左腕＝青、右脚＝緑、左脚＝黄）
+  const GC = [[0.9, 0.9, 0.9], [1, 0.2, 0.2], [0.2, 0.4, 1], [0.2, 0.9, 0.3], [1, 0.85, 0.1]];
+  const grp = (b) => (b <= 4 ? 0 : b <= 7 ? 1 : b <= 10 ? 2 : b <= 13 ? 3 : 4);
+  for (const av of avs) av.root.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const g = o.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, col = new Float32Array(si.count * 3);
+    for (let i = 0; i < si.count; i++) for (let k = 0; k < 4; k++) { const get = (at) => [at.getX(i), at.getY(i), at.getZ(i), at.getW(i)][k], c = GC[grp(get(si))], w = get(sw); col[i * 3] += c[0] * w; col[i * 3 + 1] += c[1] * w; col[i * 3 + 2] += c[2] * w; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    o.geometry = g; o.material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  });
+}
+document.getElementById('cards').innerHTML = ACTS.map(([l]) => `<div class="card">${l}</div>`).join('');
+if (view === 'side') { camera.position.set(-7.5, 2.2, -11.5); camera.lookAt(0, 1.0, -6); }
+else if (view === 'hd') { camera.position.set(0.0, 1.56, -7.0); camera.lookAt(0, 1.52, -6); camera.fov = 30; }  // 2人の顔のアップ
+else if (view === 'hdbody') { camera.position.set(0.2, 1.2, -10.2); camera.lookAt(0, 0.95, -6); }
+else if (view === 'close') { camera.position.set(-3.75, 1.3, -9.6); camera.lookAt(-3.75, 1.05, -6); }  // 決めポーズのアップ
+else { camera.position.set(0.3, 1.3, -14.5); camera.lookAt(0, 1.0, -6); }
+if (view !== 'hd') camera.fov = 34;
+resize();
+
+// それぞれの動きが、同じ瞬間（SNAP 秒）に見せたい姿勢になるように始める
+const SNAP = 1.6;
+const plan = [];
+const at = (t, fn) => plan.push([t, fn]);
+const schedule = (base) => {
+  at(base + SNAP - 0.7, () => avs[2].act('fore')); at(base + SNAP - 0.44, () => avs[2].hit());
+  at(base + SNAP - 0.8, () => avs[3].act('serve'));
+  at(base + SNAP - 0.4, () => avs[4].act('dive', { side: 1 }));
+  at(base + SNAP - 0.8, () => avs[5].act('pose'));
+};
+if (!HD) schedule(0);
+if (view === 'loop') for (let k = 1; k < 30; k++) schedule(k * 2.6);
+const zero = new THREE.Vector3(), runV = new THREE.Vector3(0, 0, -5);
+const lookAt = camera.position.clone();
+let t = 0;
+renderer.setAnimationLoop(() => {
+  const dt = 1 / 60;
+  if (view === 'loop' || t < SNAP) {
+    t += dt;
+    for (const p of plan) if (!p.done && t >= p[0]) { p.done = true; p[1](); }
+    avs.forEach((a, i) => {
+      const pos = a.root.position.clone();
+      a.update(dt, { vel: !HD && i === 1 ? runV : zero, ball: lookAt, rally: !HD && i > 0, time: t });
+      a.root.position.copy(pos);
+    });
+  } else window.__ready = true;
+  if (HD && new URLSearchParams(location.search).get('blink')) avs.forEach((a) => a.forceBlink(true));
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+# 素材パイプライン（tools/pipeline）
+
+外部ツール（Poly Haven・Tripo・ElevenLabs）の素材を、**人が手で操作しなくても**「取る → 作る → 軽くする → 検査する → 画面で確かめる」まで進めるための道具。ゲーム本体（`js/`・`index.html`）は変えない。
+
+- 素材の一覧表：`assets/pipeline.json`（マニフェスト）。ここに書けば、あとはコマンド1つ
+- 素材の決まり：`docs/ASSET_CONTRACT.md`
+- 全体の考え方・評価：`docs/toolchain.md`
+
+## はじめに（1回だけ）
+```bash
+cd tools/pipeline && npm install
+```
+Mac で画面の撮影やブラウザ自動操作を使うときは、さらに `npx playwright install chromium`。
+
+## よく使うコマンド（リポジトリのいちばん上で）
+| やりたいこと | コマンド |
+|---|---|
+| どこまでできているか見る | `node tools/pipeline/cli.mjs status` |
+| マニフェストどおりに全部進める | `node tools/pipeline/cli.mjs build` |
+| 一部だけ（例：観客） | `node tools/pipeline/cli.mjs build crowd` |
+| 決めた順番で（例：Tripo の第1弾） | `node tools/pipeline/cli.mjs build --batch 1` |
+| Tripo の残高・使った量 | `node tools/pipeline/cli.mjs tripo balance`・`tripo spend` |
+| 何をするかだけ見る（お金を使わない） | `node tools/pipeline/cli.mjs build --dry-run` |
+| 決まりに合っているか | `node tools/pipeline/cli.mjs validate` |
+| 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
+| ゲームの画面を自動で撮る | `node tools/pipeline/cli.mjs shots --preset game` |
+| ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
+| モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
+| 手元で開く（iPad からも同じ Wi‑Fi で） | `node tools/pipeline/cli.mjs serve` |
+
+## コマンドの中身
+| コマンド | すること | 外部サービス |
+|---|---|---|
+| `polyhaven search hdris --cat skies --q midday --html out.html` | 空・テクスチャ・モデルを探す。`--html` でサムネイル付きの見比べページ | Poly Haven の公開 API（キー不要） |
+| `polyhaven get <id> --res 1k` | 取ってくる。出典を `assets/CREDITS.md` に自動で書く | 同上 |
+| `tripo gen <素材id> [--dry-run] [--max-spend N]` | 生成 →（骨入れ → 動き）→ ダウンロード。送った仕事は `assets/_raw/tripo-tasks.json` に記録し、二重にお金を使わない | Tripo API v3（`TRIPO_API_KEY`） |
+| `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
+| `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
+| `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
+| `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに | なし（ffmpeg） |
+| `glb inspect <file>` | 三角形・大きさ・絵・骨・動きを表示 | なし |
+| `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |
+| `browser login/record/run <レシピ>` | API がないサービスをブラウザで自動操作（下の「ブラウザの自動操作」） | 各サービス |
+
+## 素材の流れ
+```
+            ┌ Poly Haven API ───────────────┐
+マニフェスト ┼ Tripo API（キーがあれば）────┼→ assets/_raw/（元データ・git に入れない）
+            ├ ElevenLabs API（キーがあれば）┤        │ glb optimize / audio post / 画像の縮小
+            ├ GitHub のリリース（過去の生成物）┤        ↓
+            └ assets/_inbox/ に置いたファイル ┘   assets/models・assets/audio・assets/tex/pbr・assets/hdri（ゲーム用）
+                （Studio・ブラウザ自動操作から）          │ validate（決まり）・budget（重さ）
+                                                         ↓
+                                     tools/model-sheet.html・tools/lookdev.html・shots（自動撮影）
+```
+- キーがない生成は止まらずに「人が要ること」の一覧に出る（Studio に貼る文と、ダウンロードの置き場所）
+- `assets/_inbox/<素材id>.glb` に置けば、次の `build` で取りこまれる
+- `placeholder`（仮置き）：色なしの1回目の Tripo 小物などを仮に使う。本物ができたら自動で差しかわる
+
+## APIキー（鍵）
+- Mac：リポジトリのいちばん上に `.env.local` を作り、`TRIPO_API_KEY=tsk_…`、`ELEVENLABS_API_KEY=…` と書く（git には入らない）
+- クラウドの作業環境
+  - 鍵は環境の「ネットワークの秘密」に登録する（Claude に頼めば登録画面を出せる）。登録すると、その送り先（`openapi.tripo3d.ai` など）への通信も許可される
+  - 動かすときは `TRIPO_API_KEY=proxy` のような**仮の値**を渡す。通信の途中で本物の鍵に差しかわるので、本物の鍵はプログラムにもログにも出てこない
+  - できたモデルのダウンロード先は別の住所（`openapi-dl.data.tripo3d.com`）。作業環境の通信の許可に入れてある（2026-12-05）
+- Tripo の API のクレジットは、Tripo Studio（Web 画面）の月額プランのクレジットとは別（Tripo のヘルプより）
+
+## お金を使いすぎないしくみ（Tripo）
+- 1回の `build`・`tripo gen` で使ってよい量に上限がある：`assets/pipeline.json` の `tripo.maxSpendPerRun`
+  - 残高の単位ごとに書く。Tripo の API の残高は **USD（ドル）** で返ってくる（2026-12 に確認）。いまは `{"USD": 3, "credits": 300}`
+  - 単位の上限が書かれていなければ送らない（知らない単位で使いすぎないため）
+  - その回だけ変えるなら `--max-spend 5`（残高の単位で）
+- 料金表には頼らず、**残高の差**で数える。新しい仕事を送る前に「ここまでに使った量＋いちばん高かった仕事の量」が上限をこえるなら、送らずに止まる
+- 使った量は仕事ごとに `assets/_raw/tripo-tasks.json` に残る。合計は `tripo spend`
+- 同じ素材の仕事は使い回す（途中でダウンロードが失敗しても、もう一度 `build` すれば、払い直さずに続きから）。わざと作り直すときだけ `tripo gen <素材id> --force`
+- 作る順番は `assets/pipeline.json` の `batches`（第1弾：木3種・審判台・ベンチ・照明塔）
+
+## ブラウザの自動操作（API がないとき）
+1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
+2. `browser record <レシピ>`：1回だけ人が操作すると、操作がコードに記録される → Claude がレシピ（`recipes/<名前>.mjs`）に仕上げる
+3. `browser run <レシピ> <素材id…>`：マニフェストのプロンプトで自動操作 → ダウンロードを `assets/_inbox/<素材id>.glb` で受け取る → `build`（軽量化・検査）まで自動
+- いまあるレシピ：`fake-studio`（仕組みの動作確認用・テストずみ）、`tripo-studio`（下書き：Tripo の画面がこの作業環境から見えないため、ボタンの場所は記録してから埋める）
+- 公式 API があるものは API を使う（画面の変更で壊れない）。画面の自動操作は、各サービスの利用規約を先に確かめる。Suno は規約で自動操作を禁じているので対象にしない
+
+## 自動撮影（shots）
+- ブラウザを自動で動かし、ゲーム・lookdev・モデル一覧の画面を PNG で残す（`assets/_report/shots/…`）。見比べ用の HTML も作る
+- ゲームのコードを変えずに、**描画の回数（draw call）と三角形の数**を数える（WebGL の呼び出しを数える）
+- CDN（cdn.jsdelivr.net）に出られない場所でも、npm から同じ版の three.js などを取ってきて代わりに出す
+- この作業環境には GPU がないので fps は参考にならない。fps と見た目の最終判断はタブレットで
+
+## テスト
+```bash
+cd tools/pipeline && npm test
+```
+GLB の正規化・検査（骨・動き・正面の向き）・Tripo/ElevenLabs の送る中身・音の後処理・ブラウザ自動操作（にせのサイト）・Tripo の流れ（にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない）を確かめる。
+
+GitHub でも自動で走る（`.github/workflows/tools-test.yml`）：プルリクエストと main への反映のたび、`tools/pipeline/` か `assets/pipeline.json` が変わっていれば動く。鍵は使わず、お金のかかるサービスにも送らない。結果はプルリクエストの画面の「Checks」で見られる。
