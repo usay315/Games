@@ -57,7 +57,7 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | `tools/tripo/*.py`・`build_yu2.sh` | Tripo のパーツ集を組み立て、自前の骨を入れる（ユウ2回目） | Tripo API の骨入れ（Mixamo 形式）に置きかえる予定（`docs/pipeline-review.md`） |
 | `tools/blender/*.py` | Blender でユウを作る試し | 参考として残す |
 | `tools/yu*.html`・`lineup.html` | キャラの見た目・動きの確認ページ | 参考として残す |
-| `tools/sfx.html` | 効果音の確認ページ | そのまま使える |
+| `tools/sfx.html` | 音の確認ページ（録音・ElevenLabs の音・ゲームでの鳴り方・BGM の切りかえ・観客のざわめき `?crowd=0/1`） | そのまま使える |
 
 ## 鍵・お金・ログイン
 - 鍵は `.env.local`（Mac）か、作業環境のネットワークの秘密（クラウド）。git には入れない
@@ -83,3 +83,4 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | 2026-12-05 | 6-A（画面）のために、素材の種類を2つ足した。`font`：無料のフォント（Dela Gothic One）を、ゲームで使う文字だけにしぼって woff2 に（2.4MB → 33KB。`subset-font` を使う）。`icon`：ゲームのロゴ（`js/logo.js` の SVG）をブラウザで撮って、ホーム画面のアイコン（180・192・512）に |
 | 2026-12-05 | `budget` に `onScreen`（同時に画面に出る数）を足した。キャラ10人のうち画面に出るのは2人なので、`char.` は重い順に2体だけ数える（三角形・描画・GPU の絵。ダウンロードは ぜんぶ）。ゲームは出ていないキャラの絵を GPU からおろす（`js/main.js` の `releaseChars`） |
 | 2026-12-05 | `build` のあと、マニフェストから消して ファイルもない素材の出典を、`credits.json`・`CREDITS.md` から消すようにした（`pruneCredits`。作りなおしで別のキャラに変えたときなど。元データ `assets/_raw/` とマニフェストの外の今ある物は残す） |
+| 2026-12-05 | 6-B（音）：`audio post` の `loop: "best"`（拍のある曲を、曲の中の同じに聞こえる2か所でつなぐ。前の「終わりと始まりを重ねる」だと、小節の途中で切れて拍がずれていた）。`budget`・`status` が、いくつか作る音（`just0.mp3`・`just1.mp3` …）も数えるように（前は「まだない」になっていた）。`tools/sfx.html` に ElevenLabs の音・試合の BGM の切りかえ・観客のざわめき 2つの聞きくらべを足した |

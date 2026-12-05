@@ -73,7 +73,95 @@ export function loudness(file) {
   return { lufs: I ? Number(I.at(-1).match(/-?[\d.]+/)[0]) : null, peak: peak ? Number(peak.at(-1).match(/-?[\d.]+/)[0]) : null };
 }
 
-// trim：前後の無音を切る / lufs：長い音の大きさをそろえる（歓声 -18、BGM -20 くらい） / peak：短い音のいちばん大きい所（既定 -1dBFS）\n// loop：終わりと始まりをなめらかにつなぐ
+// ---------- 曲のループ（つなぎ目で拍がずれないように） ----------
+// 曲のはじめの近く（start）と終わりの近く（end）で、いちばん「同じに聞こえる所」を探す。start〜end だけを使ってくり返すと、
+// end のあとに来るはずの音 ≒ start のあとの音 なので、拍も和音もつながる
+// ・x：1チャンネルの音（Float32Array）、sr：1秒の数。sr を 11025 くらいに下げてから渡すと速い
+// ・比べるのは、低い・中くらい・高い音の大きさの動き（打楽器の拍と、音色のおおまかな形）
+// ・win：比べる長さ（秒）。startMax：start はこの秒より前。tail：end は「終わりから tail 秒」の中で探す
+export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } = {}) {
+  const n = Math.floor(x.length / hop);
+  const F = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  const kl = 1 - Math.exp(-2 * Math.PI * 200 / sr), kh = 1 - Math.exp(-2 * Math.PI * 2000 / sr);
+  let lp = 0, lp2 = 0;
+  for (let f = 0; f < n; f++) {
+    let el = 0, em = 0, eh = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) {
+      lp += kl * (x[i] - lp); lp2 += kh * (x[i] - lp2);
+      el += lp * lp; em += (lp2 - lp) ** 2; eh += (x[i] - lp2) ** 2;
+    }
+    F[0][f] = Math.log(1e-9 + el / hop); F[1][f] = Math.log(1e-9 + em / hop); F[2][f] = Math.log(1e-9 + eh / hop);
+  }
+  const W = Math.max(8, Math.round(win * sr / hop));
+  const corr = (a, b) => { // 3つの帯の相関の平均（-1〜1）
+    let s = 0;
+    for (const B of F) {
+      let ma = 0, mb = 0;
+      for (let i = 0; i < W; i++) { ma += B[a + i]; mb += B[b + i]; }
+      ma /= W; mb /= W;
+      let ab = 0, aa = 0, bb = 0;
+      for (let i = 0; i < W; i++) { const p = B[a + i] - ma, q = B[b + i] - mb; ab += p * q; aa += p * p; bb += q * q; }
+      s += ab / Math.sqrt(aa * bb + 1e-12);
+    }
+    return s / 3;
+  };
+  const sMax = Math.min(Math.round(startMax * sr / hop), n - 3 * W);
+  const eMax = n - W, eMin = Math.max(sMax + 2 * W, n - Math.round(tail * sr / hop));
+  let best = { score: -Infinity, s: 0, e: eMax };
+  for (let s = 0; s <= sMax; s++) for (let e = eMin; e <= eMax; e++) {
+    const c = corr(s, e) + 1e-6 * (e - s); // 同じくらいなら、長いループ（ほんの少しだけ）
+    if (c > best.score) best = { score: c, s, e };
+  }
+  // 細かく合わせる：音の形（波）が重なる所まで、end を ±1 hop の中でずらす
+  const N = Math.min(hop * 8, x.length - best.e * hop - hop);
+  let bk = 0, bc = -Infinity;
+  for (let k = -hop; k <= hop; k++) {
+    const e0 = best.e * hop + k, s0 = best.s * hop;
+    if (e0 < 0 || e0 + N > x.length) continue;
+    let ab = 0, aa = 0, bb = 0;
+    for (let i = 0; i < N; i++) { ab += x[s0 + i] * x[e0 + i]; aa += x[s0 + i] ** 2; bb += x[e0 + i] ** 2; }
+    const c = ab / Math.sqrt(aa * bb + 1e-12);
+    if (c > bc) { bc = c; bk = k; }
+  }
+  return { start: best.s * hop / sr, end: (best.e * hop + bk) / sr, score: +best.score.toFixed(3) };
+}
+
+// 音を PCM（f32le）で読む・書く（ffmpeg）
+function readPCM(file, { sr = 44100, ch } = {}) {
+  const args = ['-v', 'error', '-i', abs(file), ...(ch ? ['-ac', String(ch)] : []), '-ar', String(sr), '-f', 'f32le', '-'];
+  const r = spawnSync('ffmpeg', args, { maxBuffer: 1 << 30 });
+  if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
+  return new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.byteLength / 4);
+}
+function channels(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels', '-of', 'csv=p=0', abs(file)], { encoding: 'utf8' });
+  return Number(r.stdout.trim()) || 1;
+}
+
+// wav（file）を、findLoop の start〜end だけにして、はじめの xf 秒で end のあとの音から start の音へ移る（つなぎ目のプツッをなくす）
+export function loopBest(file, opts = {}) {
+  const ch = channels(file), sr = 44100;
+  const x = readPCM(file, { sr, ch });
+  const mono = readPCM(file, { sr: 11025, ch: 1 });
+  const L = findLoop(mono, 11025, opts);
+  const s = Math.round(L.start * sr), e = Math.round(L.end * sr);
+  const xf = Math.min(Math.round((opts.xf ?? 0.03) * sr), Math.floor((x.length / ch - e) - 1), e - s);
+  const out = new Float32Array((e - s) * ch);
+  for (let i = 0; i < e - s; i++) {
+    for (let c = 0; c < ch; c++) {
+      const a = x[(s + i) * ch + c];
+      out[i * ch + c] = i < xf ? a * (i / xf) + x[(e + i) * ch + c] * (1 - i / xf) : a;
+    }
+  }
+  const tmp = abs(file) + '.best.wav';
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(sr), '-ac', String(ch), '-i', 'pipe:0', tmp], { input: Buffer.from(out.buffer) });
+  if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
+  return { tmp, ...L };
+}
+
+// trim：前後の無音を切る / lufs：長い音の大きさをそろえる（歓声 -18、BGM -20 くらい） / peak：短い音のいちばん大きい所（既定 -1dBFS）
+// loop：true ＝ 終わりと始まりを重ねてなめらかにつなぐ（ざわめきなど、拍のない音）
+//       'best' ＝ 曲の中の「同じに聞こえる2か所」の間だけを使う（拍のある曲。findLoop）
 // mono：効果音は1チャンネルで軽く / kbps：mp3 のビットレート
 export async function post(inFile, outFile, { trim = false, lufs, peak, loop = false, mono, kbps, fadeOut } = {}) {
   await ensureDir(path.dirname(abs(outFile)));
@@ -92,7 +180,12 @@ export async function post(inFile, outFile, { trim = false, lufs, peak, loop = f
   if (fadeOut) filters.push(`afade=t=out:st=0:d=${fadeOut}`);
   const tmpOut = abs(outFile) + '.tmp.wav';
   ff(['-i', abs(inFile), ...(filters.length ? ['-af', filters.join(',')] : []), '-ar', '44100', tmpOut]);
-  if (loop) {
+  let loopInfo = null;
+  if (loop === 'best') {
+    const r = loopBest(tmpOut);
+    await fsp.rename(r.tmp, tmpOut);
+    loopInfo = { start: +r.start.toFixed(3), end: +r.end.toFixed(3), score: r.score };
+  } else if (loop) {
     // 最後の 0.5 秒と最初の 0.5 秒を重ねて（クロスフェード）、ループの継ぎ目のプツッをなくす
     const d = duration(tmpOut), x = Math.min(0.5, d / 4);
     const looped = abs(outFile) + '.loop.wav';
@@ -106,12 +199,14 @@ export async function post(inFile, outFile, { trim = false, lufs, peak, loop = f
   ff(['-i', tmpOut, ...(mono ? ['-ac', '1'] : []), ...enc, abs(outFile)]);
   await fsp.rm(tmpOut, { force: true });
   const L = loudness(outFile), V = levels(outFile);
-  return { out: outFile, duration: +duration(outFile).toFixed(3), ...L, mean: V.mean, max: V.max };
+  return { out: outFile, duration: +duration(outFile).toFixed(3), ...L, mean: V.mean, max: V.max, ...(loopInfo ? { loop: loopInfo } : {}) };
 }
 
 // 1つの素材：variations の数だけ作る → raw に保存 → 後処理して out（special_hit0.mp3, special_hit1.mp3 …）
 const rawName = (a, i) => abs(`assets/_raw/audio/${a.id}_${i}.mp3`);
 const outName = (a, i, n) => (n > 1 ? abs(a.out).replace(/(\.\w+)$/, `${i}$1`) : abs(a.out));
+// ゲーム用のファイル（いくつか作る音は、名前に 0・1・2 … がつく）。budget・status で使う
+export const outFiles = (a) => { const n = a.source?.elevenlabs?.variations || 1; return Array.from({ length: n }, (_, i) => outName(a, i, n)); };
 
 export async function generateAsset(m, a, { dryRun = false, force = false } = {}) {
   const src = a.source.elevenlabs;
@@ -160,9 +255,9 @@ export async function processAsset(m, a) {
 export async function cli(args) {
   const [, sub, a1, a2] = args._;
   if (sub === 'post') {
-    if (!a1 || !a2) throw new Error('使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop] [--mono] [--fade-out 秒]');
-    const r = await post(a1, a2, { trim: !!args.trim, lufs: num(args.lufs), peak: num(args.peak), loop: !!args.loop, mono: !!args.mono, kbps: num(args.kbps), fadeOut: num(args['fade-out']) });
-    log.ok(`${a1} → ${a2}  ${r.duration}秒  ${r.duration >= 0.4 ? `${r.lufs} LUFS  ` : ''}平均 ${r.mean} dB  ピーク ${r.max} dBFS`);
+    if (!a1 || !a2) throw new Error('使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop | --loop best] [--mono] [--fade-out 秒]');
+    const r = await post(a1, a2, { trim: !!args.trim, lufs: num(args.lufs), peak: num(args.peak), loop: args.loop === 'best' ? 'best' : !!args.loop, mono: !!args.mono, kbps: num(args.kbps), fadeOut: num(args['fade-out']) });
+    log.ok(`${a1} → ${a2}  ${r.duration}秒  ${r.duration >= 0.4 ? `${r.lufs} LUFS  ` : ''}平均 ${r.mean} dB  ピーク ${r.max} dBFS${r.loop ? `  ループ ${r.loop.start}〜${r.loop.end}秒（似ている度合い ${r.loop.score}）` : ''}`);
     return r;
   }
   if (sub === 'measure') { const L = loudness(a1), V = levels(a1); log.info(`${a1}: ${duration(a1).toFixed(2)}秒 ${L.lufs} LUFS  平均 ${V.mean} dB  ピーク ${V.max} dBFS`); return { ...L, ...V }; }

@@ -1037,7 +1037,7 @@
       "out": "assets/audio/bgm/menu.mp3",
       "post": {
         "lufs": -20,
-        "loop": true
+        "loop": "best"
       }
     },
     {
@@ -1054,6 +1054,154 @@
       "out": "assets/audio/bgm/victory.mp3",
       "post": {
         "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.crowd_bed",
+      "kind": "sfx",
+      "count": 1,
+      "note": "6-B：観客のざわめき（前の録音は人の声がくり返して聞こえた）。2つ作って子どもと選ぶ（?crowd=0 / 1）。ステレオで残す",
+      "source": {
+        "elevenlabs": {
+          "text": "a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed",
+          "duration": 22,
+          "variations": 2,
+          "loop": true,
+          "influence": 0.6
+        }
+      },
+      "out": "assets/audio/amb/crowd_bed.mp3",
+      "post": {
+        "lufs": -25,
+        "loop": true,
+        "mono": false,
+        "kbps": 112
+      }
+    },
+    {
+      "id": "sfx.just",
+      "kind": "sfx",
+      "count": 1,
+      "note": "6-B：ジャストの音（毎回ちがう通り）。打つ音に重ねる",
+      "source": {
+        "elevenlabs": {
+          "text": "bright magical sparkle chime, a short crisp twinkle with a shiny bell tone, rewarding perfect timing sound for a kids game",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/just.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.hit_smash",
+      "kind": "sfx",
+      "count": 1,
+      "note": "6-B：球種ごとの打つ音（録音の打つ音に重ねる）。0.5秒だと音がほぼ入らない通りがあったので 1秒で作って前後を切る",
+      "source": {
+        "elevenlabs": {
+          "text": "powerful tennis overhead smash, a hard crisp crack of tight racket strings hitting the ball with a sharp whoosh, close up, single hit, dry",
+          "duration": 1,
+          "variations": 2,
+          "influence": 0.7
+        }
+      },
+      "out": "assets/audio/sfx/hit_smash.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.hit_slice",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "tennis slice shot, racket strings brushing under the ball, a soft scraping pock with a short airy swish, close up, single hit, dry",
+          "duration": 0.5,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/hit_slice.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.hit_lob",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "soft tennis lob, a gentle hollow racket pock lifting the ball high with a light upward whoosh, close up, single hit, dry",
+          "duration": 1,
+          "variations": 2,
+          "influence": 0.7
+        }
+      },
+      "out": "assets/audio/sfx/hit_lob.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.hit_drop",
+      "kind": "sfx",
+      "count": 1,
+      "source": {
+        "elevenlabs": {
+          "text": "a soft but clear short tennis racket pock for a gentle drop shot, light touch, close up, single hit, dry",
+          "duration": 1,
+          "variations": 2,
+          "influence": 0.7
+        }
+      },
+      "out": "assets/audio/sfx/hit_drop.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "bgm.match",
+      "kind": "bgm",
+      "count": 1,
+      "note": "6-B：試合中の BGM。効果音より小さく鳴らす",
+      "source": {
+        "elevenlabs": {
+          "prompt": "light cheerful instrumental background music for a kids tennis video game during a match, soft marimba melody, plucked acoustic guitar, light shaker and finger snaps, warm round bass, 108 bpm, C major, calm and steady, sits quietly under sound effects, seamless loop, no vocals",
+          "length_ms": 60000,
+          "instrumental": true
+        }
+      },
+      "out": "assets/audio/bgm/match.mp3",
+      "post": {
+        "lufs": -20,
+        "loop": "best"
+      }
+    },
+    {
+      "id": "bgm.matchpoint",
+      "kind": "bgm",
+      "count": 1,
+      "note": "6-B：マッチポイントの BGM（試合の曲のもりあがる版）。1.5秒かけて切りかえ",
+      "source": {
+        "elevenlabs": {
+          "prompt": "exciting instrumental music for match point in a kids tennis video game, bright marimba and plucked acoustic guitar like a calm match theme, now faster at 128 bpm, C major, driving taiko drums and snare rolls added, rising tension but still fun and playful, seamless loop, no vocals",
+          "length_ms": 30000,
+          "instrumental": true
+        }
+      },
+      "out": "assets/audio/bgm/matchpoint.mp3",
+      "post": {
+        "lufs": -20,
+        "loop": "best"
       }
     },
     {

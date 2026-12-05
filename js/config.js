@@ -312,4 +312,19 @@ export const CONFIG = {
     bloomSpecial: 2.2,    // 必殺ショットのとき、Bloom を何倍まで強めるか
     bloomPoint: 1.4,      // 得点のとき
   },
+
+  // 音（js/sound.js）。大きさは 1 ＝ そのまま
+  sound: {
+    crowd: 0,             // 観客のざわめき：2つ作ったうちのどちらか（0・1。?crowd=1 で もう1つを ためせる）
+    matchBgm: 0.6,        // 試合中の BGM の大きさ（メニューの BGM を 1 として）。効果音より小さく
+    mpFade: 1.5,          // マッチポイントの曲へ切りかえる秒（もどるときも）
+    duckHit: 0.75,        // 打つ音のとき、BGM をこの大きさまで少し下げる
+    duckHitHold: 0.15,    //   下げておく秒
+    duckCrowd: 0.55,      // 観客の声・審判のコールのとき
+    duckCrowdHold: 1.4,
+    hitLayer: { smash: 0.7, slice: 0.6, lob: 0.55, drop: 0.5 }, // 球種ごとの打つ音（ElevenLabs）を、録音の打つ音に重ねる大きさ
+    just: 0.5,            // ジャストの「きらっ」
+    squeak: 0.32,         // シューズのキュッ
+    volumeStep: 10,       // せってい の「おんがく」「こうかおん」の目もり（%）
+  },
 };

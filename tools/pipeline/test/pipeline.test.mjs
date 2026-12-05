@@ -10,7 +10,7 @@ import { getBounds } from '@gltf-transform/functions';
 import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
-import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
+import { sfxRequest, musicRequest, post as audioPost, levels, findLoop, outFiles } from '../lib/audio.mjs';
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
@@ -233,6 +233,31 @@ test('audio post：前後の無音を切り、ピークをそろえる', () => {
     assert.ok(r.duration < 0.65 && r.duration > 0.45, `長さ ${r.duration}`);
     assert.ok(Math.abs(levels(out).max - -1) < 1.0, `ピーク ${levels(out).max}`);
   });
+});
+
+test('audio outFiles：いくつか作る音は 0・1・2 … の名前（budget・status が数える）', () => {
+  const many = outFiles({ out: 'assets/audio/sfx/just.mp3', source: { elevenlabs: { variations: 3 } } }).map((f) => path.basename(f));
+  assert.deepEqual(many, ['just0.mp3', 'just1.mp3', 'just2.mp3']);
+  const one = outFiles({ out: 'assets/audio/bgm/match.mp3', source: { elevenlabs: {} } }).map((f) => path.basename(f));
+  assert.deepEqual(one, ['match.mp3']);
+});
+
+test('audio findLoop：拍のある曲で、1小節の長さの倍数の所でつなぐ', () => {
+  // 1小節 1.7秒（4拍。拍ごとに強さと音の高さがちがう）をくり返す 24秒の「曲」。はじめの 0.8秒は前奏（ちがう音）
+  const sr = 11025, bar = 1.7, n = Math.round(24 * sr), x = new Float32Array(n);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    if (t < 0.8) { x[i] = 0.3 * rnd(); continue; }
+    const tb = (t - 0.8) % bar, beat = Math.floor(tb / (bar / 4)), tt = tb - beat * (bar / 4);
+    const amp = [1, 0.4, 0.7, 0.4][beat], f = [220, 330, 262, 392][beat];
+    x[i] = amp * Math.exp(-tt * 18) * (0.6 * rnd() + Math.sin(2 * Math.PI * f * t));
+  }
+  const L = findLoop(x, sr);
+  const bars = (L.end - L.start) / bar;
+  assert.ok(L.start < 6 && L.end > 24 - 16, `start ${L.start} end ${L.end}`);
+  assert.ok(Math.abs(bars - Math.round(bars)) < 0.01, `ループの長さ ${(L.end - L.start).toFixed(3)}秒 ＝ ${bars.toFixed(3)}小節`);
+  assert.ok(L.score > 0.9, `似ている度合い ${L.score}`);
 });
 
 test('browser：にせの生成サイトを操作し、ダウンロードを「素材id」の名前で受け取る', async (t) => {
