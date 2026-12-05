@@ -13,7 +13,7 @@ export const boneCore = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '').repl
 
 const PASS = 'pass', WARN = 'warn', FAIL = 'fail';
 
-// 1つのファイルを調べる。c＝決まり（contract）、expect＝{ height }
+// 1つのファイルを調べる。c＝決まり（contract）、expect＝{ height, align, top }（align: 'long' は長い物：マニフェストの optimize.align）
 export async function validateFile(file, c = {}, expect = {}) {
   const checks = [];
   const add = (level, name, msg) => checks.push({ level, name, msg });
@@ -34,7 +34,10 @@ export async function validateFile(file, c = {}, expect = {}) {
     add(h >= lo && h <= hi ? PASS : FAIL, 'height', `高さ ${h.toFixed(3)}m（決まり ${lo}〜${hi}m）`);
   }
   const g = c.groundTol ?? 0.01;
-  add(Math.abs(r.bounds.min[1]) <= g ? PASS : FAIL, 'ground', `いちばん下 y=${r.bounds.min[1]}（決まり 0 ±${g}m）`);
+  if (expect.align === 'long') { // 長い物（ラケット）：原点はグリップの端の近く（いちばん上が y=top）。足元の決まりはない
+    const top = expect.top ?? 0;
+    add(Math.abs(r.bounds.max[1] - top) <= g ? PASS : FAIL, 'origin', `いちばん上 y=${r.bounds.max[1]}（決まり ${top} ±${g}m：グリップの端）`);
+  } else add(Math.abs(r.bounds.min[1]) <= g ? PASS : FAIL, 'ground', `いちばん下 y=${r.bounds.min[1]}（決まり 0 ±${g}m）`);
   const cx = (r.bounds.min[0] + r.bounds.max[0]) / 2, cz = (r.bounds.min[2] + r.bounds.max[2]) / 2;
   const off = Math.hypot(cx, cz), lim = Math.max(0.02, 0.1 * Math.max(r.bounds.size[0], r.bounds.size[2]));
   if (c.centered !== false) add(off <= lim ? PASS : WARN, 'center', `左右・前後のまん中のずれ ${off.toFixed(3)}m`);
@@ -104,7 +107,7 @@ export function printResult(res) {
 // マニフェストの素材（out のファイル）を調べる
 export async function validateAsset(m, a) {
   const c = contractFor(m, a);
-  return validateFile(a.out, c, { height: a.height });
+  return validateFile(a.out, c, { height: a.height, align: a.optimize?.align, top: a.optimize?.top });
 }
 
 export async function cli(args) {

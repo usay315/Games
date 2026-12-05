@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Document } from '@gltf-transform/core';
-import { getIO, optimize, inspect, normalizeDoc } from '../lib/glb.mjs';
+import { getBounds } from '@gltf-transform/functions';
+import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
 import { sfxRequest, musicRequest, post as audioPost, levels } from '../lib/audio.mjs';
@@ -79,6 +80,32 @@ test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、
   assert.ok(st.extensions.includes('KHR_draco_mesh_compression'));
   assert.ok(st.materials[0].rough >= 0.6 - 1e-6 && st.materials[0].metal <= 0.2 + 1e-6);
   assert.ok(r.steps.some((s) => s.startsWith('normalize')));
+});
+
+test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
+  const doc = new Document();
+  const scene = doc.createScene('s');
+  // ラケットのかわり：細い柄（0.05×0.3×0.03）と、広い頭（0.26×0.32×0.03）。頭が +X 側で、ななめに置く
+  const holder = doc.createNode('holder').setRotation([0.2, 0.35, 0.1, 0.91]).setTranslation([3, 1, -2]);
+  holder.addChild(doc.createNode('grip').setMesh(boxDoc(doc, 'grip')).setScale([0.3, 0.05, 0.03]).setTranslation([0.15, 0, 0]));
+  holder.addChild(doc.createNode('head').setMesh(boxDoc(doc, 'head')).setScale([0.32, 0.26, 0.03]).setTranslation([0.46, 0, 0]));
+  scene.addChild(holder);
+  doc.getRoot().setDefaultScene(scene);
+  const n = alignLongDoc(doc, { length: 0.6, top: 0.01 });
+  const b = getBounds(scene);
+  assert.ok(Math.abs(b.max[1] - 0.01) < 1e-4, `細い端は y=0.01（${b.max[1]}）`);
+  assert.ok(Math.abs(b.max[1] - b.min[1] - 0.6) < 1e-4, '長さ 0.6');
+  assert.ok(Math.abs(b.max[0] - 0.13 * n.scale / 1) < 0.02, 'はば（X）は頭のはば');
+  assert.ok(b.max[2] - b.min[2] < 0.05, 'あつみ（Z）がいちばん薄い');
+  // 頭（はばの広いほう）が -Y：y の小さい半分のほうが、X に広い
+  const pts = [];
+  scene.traverse((node) => {
+    const mesh = node.getMesh(); if (!mesh) return;
+    const m = node.getWorldMatrix(), pos = mesh.listPrimitives()[0].getAttribute('POSITION'), v = [0, 0, 0];
+    for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, v); pts.push([m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]]); }
+  });
+  const wide = (sel) => Math.max(...pts.filter(sel).map((p) => Math.abs(p[0])));
+  assert.ok(wide((p) => p[1] < -0.3) > wide((p) => p[1] > -0.2) * 2, '頭が -Y 側');
 });
 
 test('validate：骨・動き・正面の向き・高さを判定する', async () => {

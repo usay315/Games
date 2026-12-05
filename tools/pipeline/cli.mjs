@@ -23,7 +23,7 @@ const HELP = `
     audio post <in> <out> [--lufs -16] [--loop] [--trim]  音の後処理（無音を切る・音量をそろえる・ループ）
   軽くする・調べる
     glb inspect <file.glb>
-    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2]
+    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01]
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
     budget                                   画面全体の三角形・テクスチャの量の見積もり
   まとめて
@@ -33,7 +33,8 @@ const HELP = `
   ブラウザの自動操作（API がないサービス用。Mac で）
     browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]
   見る
-    shots [--page index.html] [--preset game|lookdev] [--out dir]   ブラウザを自動で動かして画面を撮る
+    shots [--page index.html] [--preset game|lookdev|models|motion] [--query char=gaku] [--out dir]
+                                             ブラウザを自動で動かして画面を撮る（motion＝動きのシート：コマ割り）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
 `;
 

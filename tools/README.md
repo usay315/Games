@@ -21,6 +21,7 @@ assets/models・assets/hdri・assets/tex/pbr・assets/audio …… ゲームが�
         ▼
 tools/lookdev.html ………… 光と色を決めるページ（決めた値 → assets/lookdev/default.json）
 tools/model-sheet.html …… モデルを並べて大きさ・向きを確かめるページ
+tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットとボールのずれを測るページ
 ```
 
 ## いま使う道具（2026-12 から）
@@ -32,6 +33,7 @@ tools/model-sheet.html …… モデルを並べて大きさ・向きを確か�
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
+| `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本） | `tools/pipeline/README.md` の「動きのシート」 |
 
 ### `tools/pipeline/lib/` の中身
 | ファイル | 役目 |
@@ -75,3 +77,4 @@ tools/model-sheet.html …… モデルを並べて大きさ・向きを確か�
 | 2026-12-05 | Phase 2（ゲームに Tripo のモデルを入れる）のために：マニフェストの `optimize.simplifyError`（形のくずれの上限）を `build` に通した。観客を1人 約500三角形、木を約1,200三角形に減らした。審判台を高さ 3.0m（審判がかさの下に入る）、スコアボードを 7.0m（画面が奥の観客席の上に出る）で作り直した |
 | 2026-12-05 | Phase 3 の音（効果音4つ×3通り）を ElevenLabs で作った。ElevenLabs で作った音も出典（credits）に自動で書くようにした（`audio post` のあと）。BGM は無料プランでは作れない（音楽の API は有料プランだけ） |
 | 2026-12-05 | Tripo 第4弾（ガク・ハル・リン）。T ポーズの絵の段で、いくつかの絵＋指示（`tpose.inputs`・`prompt`）を使えるようにした（ユウのデザイン画の絵柄で、ゲームのキャラを描き直す）。3体で $3.45。絵は `optimize.tex: 1024`（4人で GPU の絵の上限に収めるため） |
+| 2026-12-05 | Phase 5：動きのシート（`tools/motion-sheet.html`、`shots --preset motion`）を作った。ラケットを Tripo で作った（$0.30）。`optimize.align: long`（長い物の向きそろえ：原点＝グリップの端・頭が -Y・面が Z。点のちらばりで決めるので、ななめでもよい）と `optimize.hollow`（ラケットの頭の内側＝くずれたガットを抜き、頭の大きさを GLB に書く）を足した。`validate` は長い物だけ、足元のかわりにグリップの端（`origin`）を調べる |

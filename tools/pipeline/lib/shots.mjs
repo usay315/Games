@@ -67,6 +67,17 @@ const PRESETS = {
     await page.waitForFunction(() => window.__sheet && window.__sheet.ready, null, { timeout: 120000 });
     await sleep(500); await shot('sheet');
   },
+  // 動きのシート：視点ごとにコマ割りを描き直し、シートの大きさに画面を合わせて1枚ずつ。ずれの数字は report の motion に
+  async motion(page, shot) {
+    await page.waitForFunction(() => window.__motion && window.__motion.ready, null, { timeout: 180000 });
+    const views = await page.evaluate(() => window.__motion.views());
+    for (const v of views) {
+      const r = await page.evaluate((n) => window.__motion.render(n), v);
+      await page.setViewportSize({ width: r.width, height: r.height });
+      await sleep(300);
+      await shot(v, { motion: r.results });
+    }
+  },
 };
 
 export async function shots({ page: pagePath, preset, out, width = 1280, height = 720, scale = 1, query = '' } = {}) {
@@ -84,11 +95,11 @@ export async function shots({ page: pagePath, preset, out, width = 1280, height 
   const dir = abs(out || `assets/_report/shots/${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`);
   await ensureDir(dir);
   const results = [];
-  const shot = async (name) => {
+  const shot = async (name, extra = {}) => {
     const f = path.join(dir, `${preset}-${name}.png`);
     await page.screenshot({ path: f });
     const stats = await page.evaluate(() => window.__gpuStats && window.__gpuStats.last);
-    results.push({ name, file: rel(f), stats });
+    results.push({ name, file: rel(f), stats, ...extra });
     log.ok(`${rel(f)}${stats ? `  描画 ${stats.draws}回・三角形 ${stats.tris.toLocaleString()}` : ''}`);
   };
   try {
@@ -114,7 +125,7 @@ ${results.map((r) => `<figure><img src="${path.basename(r.file)}"><figcaption>${
 
 export async function cli(args) {
   const preset = args.preset || 'game';
-  const pagePath = args.page || { game: 'index.html', lookdev: 'tools/lookdev.html', models: 'tools/model-sheet.html' }[preset];
+  const pagePath = args.page || { game: 'index.html', lookdev: 'tools/lookdev.html', models: 'tools/model-sheet.html', motion: 'tools/motion-sheet.html' }[preset];
   // lookdev は調整パネルを隠して撮る（見比べに要らない。ソフトウェア描画だとパネルの下が黒く写ることもある）
   const query = args.query ?? (preset === 'lookdev' ? 'gui=0' : '');
   const r = await shots({ page: pagePath, preset, out: args.out, width: num(args.width, 1280), height: num(args.height, 720), scale: num(args.scale, 1), query });

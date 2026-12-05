@@ -107,6 +107,9 @@ function optimizeOptions(m, a) {
     roughMin: o.roughMin ?? c.roughMin,
     metalMax: o.metalMax ?? c.metalMax,
     yaw: o.yaw ?? 0,
+    align: o.align, // 'long'：長い物（ラケット）の向きそろえ。height を長さに使う
+    top: o.top,
+    hollow: o.hollow, // ラケットの頭の内側（ガット）を抜く
   };
 }
 

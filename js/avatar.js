@@ -101,6 +101,23 @@ function makeMats(S) {
   matCache.set(S, m);
   return m;
 }
+// Tripo で作ったラケット（素材 prop.racket）。main.js が読みこんだら setRacketModel で入れる。ないときは手づくりのラケット
+// GLB は道具（tools/pipeline の optimize.align: long・hollow）で、原点＝グリップの端・頭が -Y・面が Z・ガットなしにそろえてある
+let RACKET_GLB = null;
+export function setRacketModel(m) { RACKET_GLB = m?.gltf?.scene || m?.scene || m || null; }
+
+// ガット：透ける格子の絵（ラケットごとに使い回す）
+let stringTex = null;
+function racketStrings() {
+  if (stringTex) return stringTex;
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 64;
+  const sg = sc.getContext('2d');
+  sg.strokeStyle = 'rgba(255,255,255,0.9)'; sg.lineWidth = 1.5;
+  for (let i = 4; i < 64; i += 7) { sg.beginPath(); sg.moveTo(i, 0); sg.lineTo(i, 64); sg.moveTo(0, i); sg.lineTo(64, i); sg.stroke(); }
+  return (stringTex = new THREE.CanvasTexture(sc));
+}
+
 function addOutline(mesh, mat, skeleton) {
   const o = mesh.isSkinnedMesh ? new THREE.SkinnedMesh(mesh.geometry, mat) : new THREE.Mesh(mesh.geometry, mat);
   if (mesh.isSkinnedMesh) { o.bind(skeleton, mesh.bindMatrix); o.frustumCulled = false; }
@@ -201,24 +218,38 @@ const READY = {
   rUL: [0.38, 0, 0.1], rLL: [-0.7, 0, 0], rF: [0.32, 0, 0], lUL: [0.38, 0, -0.1], lLL: [-0.7, 0, 0], lF: [0.32, 0, 0],
 };
 const P = (o) => o;
+// フォア（右きき）：ため（腰より肩を大きくひねる・ラケットは頭の高さで後ろ）→ 当たる（前足に体重・胸はネットへ）
+// → 振りぬき（胸が左を向き、ラケットは左の肩の上まで）。over＝当たった直後の通り道
 const FORE = {
-  tb: P({ hipY: -0.08, hips: [0, -0.55, 0], spine: [-0.15, -0.3, 0], chest: [-0.05, -0.7, 0], head: [0.05, 0.9, 0],
-    rUA: [-0.55, 0, 0.95], rLA: [0.75, 0, 0], rH: [0.35, 0, 0], lUA: [1.35, 0, 0.35], lLA: [0.15, 0, 0],
-    rUL: [0.3, 0, 0.18], rLL: [-0.8, 0, 0], rF: [0.5, 0, 0], lUL: [0.5, 0, -0.05], lLL: [-0.55, 0, 0], lF: [0.05, 0, 0] }),
-  c: P({ hipY: -0.06, hips: [0, 0.25, 0], spine: [-0.15, 0.15, 0], chest: [-0.05, 0.35, 0], head: [0.1, -0.35, 0],
-    rUA: [0.95, 0, 1.0], rLA: [0.3, 0, 0], rH: [0, 0, 0], lUA: [0.5, 0, -0.65], lLA: [0.6, 0, 0],
-    rUL: [0.2, 0, 0.12], rLL: [-0.5, 0, 0], rF: [0.3, 0, 0], lUL: [0.45, 0, -0.08], lLL: [-0.5, 0, 0], lF: [0.05, 0, 0] }),
-  ft: P({ hipY: -0.04, hips: [0, 0.5, 0], spine: [-0.1, 0.3, 0], chest: [-0.05, 0.7, 0], head: [0.1, -0.7, 0],
-    rUA: [1.7, 0, -0.35], rLA: [1.6, 0, 0], rH: [0.3, 0, 0], lUA: [0.4, 0, -0.85], lLA: [1.2, 0, 0] }),
+  tb: P({ hipY: -0.1, hips: [0, -0.5, 0], spine: [-0.12, -0.3, 0], chest: [-0.05, -0.6, 0], neck: [0.08, 0.35, 0], head: [0.05, 0.55, 0],
+    rUA: [-0.25, 0, 1.05], rLA: [1.35, 0, 0], rH: [-0.2, 0, 0], lUA: [1.35, 0, 0.45], lLA: [0.2, 0, 0],
+    rUL: [0.32, 0, 0.18], rLL: [-0.85, 0, 0], rF: [0.5, 0, 0], lUL: [0.45, 0, -0.06], lLL: [-0.5, 0, 0], lF: [0.05, 0, 0] }),
+  c: P({ hipY: -0.08, hips: [0, 0.35, 0], spine: [-0.22, 0.15, 0], chest: [-0.06, 0.22, 0], neck: [0.08, -0.15, 0], head: [0.12, -0.25, 0],
+    rUA: [0.85, 0, 0.8], rLA: [0.35, 0, 0], rH: [0.1, 0, 0.6], lUA: [0.45, 0, -0.7], lLA: [0.95, 0, 0],
+    rUL: [0.12, 0, 0.12], rLL: [-0.45, 0, 0], rF: [0.55, 0, 0], lUL: [0.5, 0, -0.08], lLL: [-0.45, 0, 0], lF: [0.05, 0, 0] }),
+  ft: P({ hipY: -0.05, hips: [0, 0.7, 0], spine: [-0.12, 0.4, 0], chest: [-0.05, 0.95, 0], neck: [0.08, -0.4, 0], head: [0.1, -0.7, 0],
+    rUA: [1.75, 0, -0.5], rLA: [1.45, 0, -0.95], rH: [0.25, 0, 0], lUA: [0.4, 0, -0.75], lLA: [1.6, 0, 0],
+    rUL: [-0.05, 0, 0.12], rLL: [-0.75, 0, 0], rF: [0.95, 0, 0], lUL: [0.35, 0, -0.06], lLL: [-0.3, 0, 0], lF: [0.05, 0, 0] }),
 };
+// バック（右きき・片手）：ため（肩を左へ大きく回し、右肩をネットへ）→ 当たる（体の左前・肩はまだ横向き）
+// → 振りぬき（ラケットは右上へ高く、左手はうしろへ）
 const BACK = {
   tb: P({ hipY: -0.08, hips: [0, 0.55, 0], spine: [-0.15, 0.35, 0], chest: [-0.05, 0.9, 0], head: [0.05, -1.1, 0],
     rUA: [0.7, 0, -1.15], rLA: [0.8, 0, 0], rH: [0.2, 0, 0], lUA: [0.9, 0, -0.2], lLA: [1.1, 0, 0],
     rUL: [0.5, 0, 0.05], rLL: [-0.55, 0, 0], rF: [0.05, 0, 0], lUL: [0.3, 0, -0.18], lLL: [-0.8, 0, 0], lF: [0.5, 0, 0] }),
-  c: P({ hipY: -0.06, hips: [0, -0.1, 0], spine: [-0.15, -0.05, 0], chest: [-0.05, -0.15, 0], head: [0.1, 0.25, 0],
-    rUA: [1.0, 0, 0.6], rLA: [0.1, 0, 0], lUA: [0.3, 0, -0.95], lLA: [0.4, 0, 0] }),
-  ft: P({ hipY: -0.04, hips: [0, -0.3, 0], spine: [-0.1, -0.2, 0], chest: [-0.05, -0.5, 0], head: [0.1, 0.45, 0],
-    rUA: [1.9, 0, 1.15], rLA: [0.3, 0, 0], rH: [0.2, 0, 0], lUA: [0.2, 0, -1.25], lLA: [0.3, 0, 0] }),
+  c: P({ hipY: -0.08, hips: [0, 0.15, 0], spine: [-0.2, 0.1, 0], chest: [-0.05, 0.3, 0], neck: [0.08, -0.2, 0], head: [0.1, -0.3, 0],
+    rUA: [1.15, 0, -0.35], rLA: [0.12, 0, 0], rH: [0, 0, 0], lUA: [0.35, 0, -0.85], lLA: [0.4, 0, 0],
+    rUL: [0.5, 0, 0.05], rLL: [-0.45, 0, 0], rF: [0.1, 0, 0], lUL: [0.1, 0, -0.15], lLL: [-0.5, 0, 0], lF: [0.5, 0, 0] }),
+  ft: P({ hipY: -0.04, hips: [0, -0.25, 0], spine: [-0.1, -0.15, 0], chest: [-0.05, -0.4, 0], head: [0.1, 0.45, 0],
+    rUA: [2.0, 0, 0.95], rLA: [0.25, 0, 0], rH: [0.25, 0, 0], lUA: [0.25, 0, -1.0], lLA: [0.4, 0, 0],
+    rUL: [0.35, 0, 0.05], rLL: [-0.35, 0, 0], rF: [0.05, 0, 0], lUL: [-0.05, 0, -0.12], lLL: [-0.6, 0, 0], lF: [0.8, 0, 0] }),
+};
+// ラケットの芯の通り道（キャラから見た場所 m：右きき・身長 1.0 のキャラ。右＋・上＋・前−）。腕はここへ IK でのばす
+// c（当たる）は、ボールの場所がわかればボールの場所。tb＝ため、over＝当たった直後、ft＝振りぬき
+const RACKET_PATH = {
+  fore: { tb: [0.62, 1.35, 0.6], c: [0.6, 0.95, -0.75], over: [0.05, 1.25, -0.8], ft: [-0.45, 1.6, 0.2] },
+  back: { tb: [-0.62, 1.3, 0.55], c: [-0.65, 0.95, -0.7], over: [0.0, 1.3, -0.8], ft: [0.75, 1.85, 0.2] },
+  serve: { tb: [0.45, 1.85, 0.35], c: [0.25, 2.75, -0.45], ft: [-0.55, 0.95, -0.2] },
 };
 const SERVE = {
   trophy: P({ hipY: -0.13, hips: [0, -0.4, 0], spine: [0.2, -0.25, 0], chest: [0.12, -0.3, 0], neck: [0.2, 0, 0], head: [0.45, 0.5, 0],
@@ -230,9 +261,11 @@ const SERVE = {
   ft: P({ hipY: -0.08, hips: [0, 0.4, 0], spine: [-0.35, 0.4, 0], chest: [-0.2, 0.5, 0], head: [-0.1, -0.3, 0],
     rUA: [0.9, 0, -0.8], rLA: [0.5, 0, 0], lUA: [0.3, 0, -0.35], lLA: [0.5, 0, 0], rUL: [0.65, 0, 0.05], rLL: [-0.6, 0, 0] }),
 };
-const DIVE = (s) => ({ roll: 1, drop: -0.32, hipY: 0, spine: [-0.1, 0, 0], head: [0.2, 0, s * 0.3],
+// 飛びこみ：横に体を投げ出して（宙）→ すべりこむ（地面）。roll＝足もとを中心に横へたおす量、drop＝上下（m）
+// （前は drop が -0.32 で、背の高い骨入りのモデルだとコートにめりこんでいた）
+const DIVE = (s, land) => ({ roll: land ? 1.12 : 0.95, drop: land ? -0.06 : 0.06, hipY: 0, spine: [-0.1, 0, 0], head: [0.2, 0, s * 0.3],
   rUA: [1.3, 0, s > 0 ? 1.5 : -0.4], rLA: [0.2, 0, 0], lUA: [1.0, 0, s > 0 ? 0.3 : -1.5], lLA: [0.4, 0, 0],
-  rUL: [-0.25, 0, 0.25], rLL: [-0.4, 0, 0], lUL: [-0.1, 0, -0.25], lLL: [-0.6, 0, 0] });
+  rUL: [-0.25, 0, 0.25], rLL: [land ? -0.7 : -0.4, 0, 0], lUL: [-0.1, 0, -0.25], lLL: [land ? -0.9 : -0.6, 0, 0] });
 const CHEER = [
   P({ hipY: -0.12, lUA: [1.3, 0, -0.25], lLA: [2.1, 0, 0], rUA: [0.3, 0, 0.4], rLA: [0.6, 0, 0], spine: [-0.2, 0, 0] }),
   P({ hipY: 0.12, lUA: [2.9, 0, -0.35], lLA: [0.7, 0, 0], rUA: [0.4, 0, 0.6], rLA: [0.3, 0, 0], spine: [0.08, 0, 0], head: [0.35, 0, 0],
@@ -279,6 +312,9 @@ const DANCE = [
   P({ hipY: 0.02, hips: [0, -0.3, 0], head: [0.2, 0, 0], rUA: [1.6, 0, 0.9], rLA: [1.2, 0, 0], lUA: [1.6, 0, -0.9], lLA: [1.2, 0, 0] }),
 ];
 
+// 動きのシート（tools/motion-sheet.html ?poses=1）で、ポーズを1つずつ見るため
+export const POSE_LIB = { READY, FORE, BACK, SERVE };
+
 const mixPose = (a, b, e, base) => {
   const out = {};
   for (const k in base) {
@@ -288,12 +324,58 @@ const mixPose = (a, b, e, base) => {
   return out;
 };
 // keys：[[時間, ポーズ または null（＝ふだんの姿勢）], ...]
+// キーの間は、なめらかな曲線（キャットマル・ロム）でつなぐ。とちゅうのキーでは止まらずに通りぬけ、
+// はじめと終わりのキーだけ、ゆっくり動きだして・ゆっくり止まる（前は キーごとに止まっていて、カクカクして見えた）
+const kv = (pose, k, base) => pose?.[k] ?? base[k];
 function sample(keys, time, base) {
+  const n = keys.length;
   let i = 0;
-  while (i < keys.length - 1 && time > keys[i + 1][0]) i++;
-  const [t0, p0] = keys[i], [t1, p1] = keys[Math.min(i + 1, keys.length - 1)];
-  const u = t1 > t0 ? clamp((time - t0) / (t1 - t0), 0, 1) : 1;
-  return mixPose(p0, p1, u * u * (3 - 2 * u), base);
+  while (i < n - 1 && time > keys[i + 1][0]) i++;
+  const j = Math.min(i + 1, n - 1);
+  const t0 = keys[i][0], t1 = keys[j][0], h = t1 - t0;
+  const u = h > 0 ? clamp((time - t0) / h, 0, 1) : 1, u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  const A = keys[i][1], B = keys[j][1], M = i > 0 && h > 0 ? keys[i - 1] : null, N = j < n - 1 && h > 0 ? keys[j + 1] : null;
+  const out = {};
+  for (const k in base) {
+    const a = kv(A, k, base), b = kv(B, k, base), m = M && kv(M[1], k, base), nn = N && kv(N[1], k, base);
+    const f = (x0, x1, xm, xn) => h00 * x0 + h10 * (M ? ((x1 - xm) / (t1 - M[0])) * h : 0) + h01 * x1 + h11 * (N ? ((xn - x0) / (N[0] - t0)) * h : 0);
+    out[k] = Array.isArray(a) ? [f(a[0], b[0], m?.[0], nn?.[0]), f(a[1], b[1], m?.[1], nn?.[1]), f(a[2], b[2], m?.[2], nn?.[2])] : f(a, b, m, nn);
+  }
+  return out;
+}
+// 体の部分ごとの時間のずれ（秒。＋＝先に動く）：腰と脚が先に回り、胸・腕・ラケットの順におくれてついてくる（ムチのような振り）
+const LAG = { hipY: 0.03, hips: 0.035, rUL: 0.03, rLL: 0.03, rF: 0.03, lUL: 0.03, lLL: 0.03, lF: 0.03, spine: 0.022, chest: 0.012, lUA: 0.01, lLA: 0.01, rLA: -0.01, rH: -0.02 };
+function sampleLag(keys, time, base, k) {
+  if (!k) return sample(keys, time, base);
+  const out = {}, got = new Map();
+  for (const n in base) {
+    const l = (LAG[n] || 0) * k;
+    if (!got.has(l)) got.set(l, sample(keys, time + l, base));
+    out[n] = got.get(l)[n];
+  }
+  return out;
+}
+
+// 腕をボールへのばす（CCD という IK）：肩・ひじ・手首の順に、ラケットの芯（eff）が target に近づくよう少しずつ回す
+// chain：[肩, ひじ, 手首] の骨（親から順）。gain：骨ごとに回す割合（肩が多く、手首は少し）
+const _e = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
+const IK_GAIN = [0.65, 0.4, 0.15];
+function reachIK(chain, eff, target, w, saved, iters = 5) {
+  if (!(w > 0.001)) return;
+  chain.forEach((b, i) => saved[i].copy(b.quaternion));
+  for (let it = 0; it < iters; it++) {
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const b = chain[i];
+      eff.getWorldPosition(_e); b.worldToLocal(_e);
+      _t.copy(target); b.worldToLocal(_t);
+      if (_e.lengthSq() < 1e-8 || _t.lengthSq() < 1e-8) continue;
+      _q.setFromUnitVectors(_e.normalize(), _t.normalize());
+      b.quaternion.multiply(_q1.identity().slerp(_q, IK_GAIN[i] ?? 0.3));
+      b.updateMatrixWorld(true);
+    }
+  }
+  if (w < 1) { chain.forEach((b, i) => b.quaternion.slerpQuaternions(saved[i], b.quaternion, w)); chain[0].updateMatrixWorld(true); }
 }
 const addY = (pose, bone, dy) => (pose[bone] ? { ...pose, [bone]: [pose[bone][0], pose[bone][1] + dy, pose[bone][2]] } : pose);
 
@@ -600,27 +682,45 @@ export function createAvatar(p, S = STYLES.sporty) {
   const racket = new THREE.Group();
   racket.rotation.y = Math.PI / 2;
   bones.rH.add(racket);
-  rigid(racket, new THREE.CylinderGeometry(0.017, 0.016, 0.2, 10), toon(0x2b2b33), [0, -0.12, 0]);
-  for (const s of [-1, 1]) rigid(racket, new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), toon(p.racket), [s * 0.03, -0.27, 0], [1, 1, 1], [0, 0, s * 0.3], false);
-  rigid(racket, new THREE.TorusGeometry(0.112, 0.012, 8, 32), toon(p.racket), [0, -0.46, 0], [1, 1.28, 1]);
-  (p.stickers || []).forEach((c, i) => { const a = 0.5 + i * 1.5; rigid(racket, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 12), toon(c), [Math.cos(a) * 0.112, -0.46 + Math.sin(a) * 0.112 * 1.28, 0.013], [1, 1, 1], [Math.PI / 2, 0, 0], false); }); // ステッカー
-  const sc = document.createElement('canvas');
-  sc.width = sc.height = 64;
-  const sg = sc.getContext('2d');
-  sg.strokeStyle = 'rgba(255,255,255,0.9)'; sg.lineWidth = 1.5;
-  for (let i = 4; i < 64; i += 7) { sg.beginPath(); sg.moveTo(i, 0); sg.lineTo(i, 64); sg.moveTo(0, i); sg.lineTo(64, i); sg.stroke(); }
-  rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
+  let rkHead = { cy: -0.46, b: 0.143 }; // 頭のまん中の y と、高さの半分（手づくりのラケット）
+  const stringMat = () => new THREE.MeshBasicMaterial({ map: racketStrings(), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  if (RACKET_GLB && !p.stickers) {
+    // Tripo のラケット：白いフレームにキャラの色をかける（グリップの黒はそのまま）。ガットは透ける格子の絵
+    const g = RACKET_GLB.clone(true);
+    let head = null;
+    g.traverse((o) => {
+      if (o.userData?.racketHead) head = o.userData.racketHead;
+      if (!o.isMesh) return;
+      o.material = o.material.clone();
+      o.material.color.set(p.racket ?? 0xffffff);
+      o.castShadow = true;
+    });
+    racket.add(g);
+    const h = head || { cy: -0.415, a: 0.154, b: 0.185, k: 0.9 };
+    rkHead = h;
+    rigid(racket, new THREE.CircleGeometry(1, 28), stringMat(), [0, h.cy, 0], [h.a * h.k, h.b * h.k, 1], [0, 0, 0], false);
+  } else {
+    // 手づくりのラケット（Tripo のラケットがないとき・ステッカーつきのデザイン案）
+    rigid(racket, new THREE.CylinderGeometry(0.017, 0.016, 0.2, 10), toon(0x2b2b33), [0, -0.12, 0]);
+    for (const s of [-1, 1]) rigid(racket, new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), toon(p.racket), [s * 0.03, -0.27, 0], [1, 1, 1], [0, 0, s * 0.3], false);
+    rigid(racket, new THREE.TorusGeometry(0.112, 0.012, 8, 32), toon(p.racket), [0, -0.46, 0], [1, 1.28, 1]);
+    (p.stickers || []).forEach((c, i) => { const a = 0.5 + i * 1.5; rigid(racket, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 12), toon(c), [Math.cos(a) * 0.112, -0.46 + Math.sin(a) * 0.112 * 1.28, 0.013], [1, 1, 1], [Math.PI / 2, 0, 0], false); }); // ステッカー
+    rigid(racket, new THREE.CircleGeometry(0.108, 28), stringMat(), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
+  }
 
   // ラケットの先と、のど（ガットの下）の目じるし：振ったあとの光の帯（js/effects.js の swoosh）をここからここまで
-  const tipS = new THREE.Object3D(), throatS = new THREE.Object3D();
-  tipS.position.set(0, -0.6, 0); throatS.position.set(0, -0.3, 0);
-  racket.add(tipS, throatS);
+  // 芯（sweetS）：腕をボールへのばすとき（IK）、ここをボールに合わせる
+  const tipS = new THREE.Object3D(), throatS = new THREE.Object3D(), sweetS = new THREE.Object3D();
+  tipS.position.set(0, rkHead.cy - rkHead.b, 0); throatS.position.set(0, rkHead.cy + rkHead.b * 0.6, 0); sweetS.position.set(0, rkHead.cy, 0);
+  racket.add(tipS, throatS, sweetS);
   // ラケットを少し大きく：頭の大きいキャラなので、本物の割合だと小さく見える（グリップを中心に。数字は config.js の anim）
   racket.scale.setScalar(CONFIG.anim.racketScale);
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
   if (mix) mix.holdRacket(racket);
+  // 腕をボールへのばす骨（肩・ひじ・手首）：骨入りのモデルはモデルの骨、手づくりは手づくりの骨
+  const armChain = mix?.armChain || [bones.rUA, bones.rLA, bones.rH], ikSaved = armChain.map(() => new THREE.Quaternion());
 
   // 読みこんだ3Dモデル（Blender で作ったもの）を骨にくっつける。
   // パーツ名の「グループ__」で使う骨を決め、骨までの近さで、関節のなめらかな曲がり方（重み）を計算する
@@ -713,14 +813,17 @@ export function createAvatar(p, S = STYLES.sporty) {
   }
 
   // ---------- 動き ----------
-  const loco = { a: 0, back: false, speed: 0 }; // 走る速さ（js/mixamo.js の動きの切りかえに使う）
-  let runPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
+  const loco = { a: 0, back: false, speed: 0, step: 0 }; // 走る速さ・横歩きとうしろ歩きの強さ（js/mixamo.js の動きの切りかえに使う）
+  let runPhase = 0, stepPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
   const face = { expr: 'normal', blink: false, gx: 0, gy: 0, eye: '#' + C(p.eye).getHexString(), skinCss: '#' + skin.getHexString(), eyeScale: S.eye, eyeShape: p.eyeShape, grin: p.grin, boldBrow: p.boldBrow };
   let faceKey = '';
   const tailState = { ax: 0, az: 0, vx: 0, vz: 0, prev: new THREE.Vector3() };
   const tmp = new THREE.Vector3();
   // 頭の向き（なめらかに追う）と、体のかたむき（走る向きを変えると、内がわにかたむく）
   const AN = CONFIG.anim, look = { yaw: 0, up: 0, w: 0 }, bank = { z: 0, vx: 0, vz: 0, ax: 0 };
+  const aimV = new THREE.Vector3(), lungeV = new THREE.Vector3(); // 腕をのばす先（ボールに当たる場所）・ふみこむ向きと長さ
+  const ikTarget = new THREE.Vector3(), _rkBall = new THREE.Vector3(), RK_BASE = { v: [0, 0, 0] };
+  let ikWeight = 0; // いまのコマで、腕をのばした強さ（リプレイに記録する）
 
   function locomotion(dt, info) {
     const yaw = root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
@@ -728,12 +831,18 @@ export function createAvatar(p, S = STYLES.sporty) {
     const speed = Math.hypot(lx, lz), a = clamp(speed / 5.5, 0, 1);
     runPhase += dt * (5 + speed * 2.0);
     const back = lz > 0.5 * speed && speed > 0.5;          // うしろに下がる
-    loco.a = a; loco.back = back; loco.speed = speed;
-    const th = back ? 0 : clamp(Math.atan2(lx, -lz), -1.3, 1.3) * a; // 進む向きに下半身をひねる
+    // 横歩き（サイドステップ）：ネットを向いたまま、足を交差させずに横へ。速すぎるときは走る（下半身をひねる）
+    // うしろ歩き（バックペダル）：ゆっくり下がるときは、小またで後ろへ
+    const lat = speed > 0.3 ? Math.abs(lx) / speed : 0;
+    const shW = smooth(0.55, 0.8, lat) * smooth(0.3, 0.9, speed) * (1 - smooth(AN.shuffleMax - 0.8, AN.shuffleMax, speed));
+    const bpW = back ? smooth(0.3, 0.9, speed) * (1 - smooth(AN.backpedalMax - 0.6, AN.backpedalMax, speed)) * (1 - shW) : 0;
+    stepPhase += dt * Math.PI * 2 * (1.4 + speed * 0.5);
+    loco.a = a * (1 - shW - bpW); loco.back = back; loco.speed = speed; loco.step = shW + bpW;
+    const th = back ? 0 : clamp(Math.atan2(lx, -lz), -1.3, 1.3) * a * (1 - shW); // 進む向きに下半身をひねる
     const sn = Math.sin(runPhase) * (back ? -1 : 1), cs = Math.cos(runPhase);
     const R = READY, m = (x, y) => x + (y - x) * a;
     const bob = (t) => 0.5 + 0.5 * Math.sin(t);
-    return {
+    let pose = {
       hipY: m(R.hipY - Math.abs(Math.sin(info.time * 5)) * 0.022, -0.02 + 0.04 * Math.abs(cs)), roll: 0, drop: 0, // 待っている間はリズムをとる
       hips: [0, -th, 0], spine: [m(-0.14, -0.3), th * 0.5, 0], chest: [m(-0.05, -0.05), th * 0.5, Math.sin(info.time * 2.5) * 0.06 * (1 - a)], neck: [0.08, 0, 0],
       head: [m(0.06, 0.2), 0, Math.sin(info.time * 2.5 + 0.6) * 0.05 * (1 - a)],
@@ -742,24 +851,85 @@ export function createAvatar(p, S = STYLES.sporty) {
       rUL: [m(0.38, 0.8 * sn + 0.2), 0, m(0.1, 0.03)], rLL: [m(-0.7, -0.3 - 1.1 * bob(runPhase + 2.2)), 0, 0], rF: [m(0.32, 0.25), 0, 0],
       lUL: [m(0.38, -0.8 * sn + 0.2), 0, m(-0.1, -0.03)], lLL: [m(-0.7, -0.3 - 1.1 * bob(runPhase + 2.2 + Math.PI)), 0, 0], lF: [m(0.32, 0.25), 0, 0],
     };
+    if (shW > 0.001 || bpW > 0.001) {
+      // 足の動き：w＝足のひらき（0〜1、両足いっしょにひらいて・とじる）、上げる足は半周ずつ交代（横歩きは進む側の足が先）
+      const ph = stepPhase, w = 0.5 - 0.5 * Math.cos(ph), up1 = Math.max(0, Math.sin(ph)), up2 = Math.max(0, -Math.sin(ph));
+      const leadR = lx >= 0, rUp = leadR ? up1 : up2, lUp = leadR ? up2 : up1;
+      const st = { ...R, hipY: -0.1 - 0.04 * Math.abs(Math.sin(ph)), spine: [-0.2, 0, 0], chest: [-0.06, 0, 0], head: [0.1, 0, 0] };
+      if (shW > 0.001) Object.assign(st, {
+        rUL: [0.4 + 0.45 * rUp, 0, 0.1 + 0.32 * w], rLL: [-0.75 - 0.8 * rUp, 0, 0], rF: [0.35 + 0.25 * rUp, 0, 0],
+        lUL: [0.4 + 0.45 * lUp, 0, -0.1 - 0.32 * w], lLL: [-0.75 - 0.8 * lUp, 0, 0], lF: [0.35 + 0.25 * lUp, 0, 0] });
+      const bp = { ...st, spine: [-0.1, 0, 0], // うしろ歩き：上げた足をうしろへ小さく
+        rUL: [0.35 - 0.25 * Math.sin(ph), 0, 0.1], rLL: [-0.65 - 0.6 * up1, 0, 0], rF: [0.3 + 0.25 * up1, 0, 0],
+        lUL: [0.35 + 0.25 * Math.sin(ph), 0, -0.1], lLL: [-0.65 - 0.6 * up2, 0, 0], lF: [0.3 + 0.25 * up2, 0, 0] };
+      if (shW > 0.001) pose = mixPose(pose, st, shW, pose);
+      if (bpW > 0.001) pose = mixPose(pose, bp, bpW, pose);
+    }
+    return pose;
+  }
+
+  // ラケットの芯の行き先（ワールド座標）と強さ（ikWeight）。ため → 当たる（ボール）→ 振りぬき を、なめらかな曲線でつなぐ
+  function racketPath(a, out) {
+    const R = a.def.rk, sc = p.height || 1, d = a.def;
+    const at = (n) => (n === 'c' && a.aimOn ? root.worldToLocal(_rkBall.copy(a.aim)).toArray() : R[n].map((v) => v * sc));
+    if (a.cAt == null) { // ため
+      out.fromArray(at('tb'));
+      ikWeight = AN.path * smooth(0.03, d.pre[d.pre.length - 1][0] + 0.06, a.t);
+    } else {
+      const keys = [[a.s0, { v: a.rk0 }], ...d.rkT.filter((k) => k[0] > a.s0 + 0.004).map(([t, n]) => [t, { v: at(n) }])];
+      out.fromArray(sample(keys, a.s ?? 0, RK_BASE).v);
+      ikWeight = Math.max(AN.path * (1 - smooth(0.28, 0.48, a.s ?? 0)), a.ikW);
+    }
+    root.localToWorld(out);
+  }
+
+  // 2段の振り（ため → 前へ振る）の、前への振りをはじめる。cAt：当たる姿勢になる時刻（act.t の時計で）
+  // いまの姿勢から始めるので、ためが終わっていなくても、とばずにつながる
+  function startFwd(cAt) {
+    act.cAt = cAt;
+    const s0 = act.t - cAt;
+    act.keys = [[s0, act.last], ...act.def.post.filter((k) => k[0] > s0 + 0.004)];
+    act.s0 = s0;
+    act.rk0 = root.worldToLocal(sweetS.getWorldPosition(new THREE.Vector3())).toArray(); // ラケットの通り道も、いまの場所から
+    if (act.def.jump) { jumpT = 0; jumpH = act.def.jump; } // サーブ・スマッシュ：前へ振りはじめると同時にとぶ（当たるときに上のほう）
   }
 
   function actionPose(base, dt) {
     if (!act) return base;
     act.t += dt;
-    let pose, w;
     const d = act.def;
-    if (d.pre && !act.hitAt) {
-      pose = sample(d.pre, act.t, base);
-      if (act.t > d.pre[d.pre.length - 1][0] + d.hold) api.hit(); // 当たらなくても振りきる
-      w = smooth(0, 0.07, act.t);
-    } else {
-      const t = act.hitAt ? act.t - act.hitAt : act.t, keys = d.post || d.keys, end = keys[keys.length - 1][0];
-      if (d.loop && t >= end) { act.t -= d.loop; act.looped = true; }
-      pose = sample(keys, act.hitAt ? t : act.t, base);
-      w = act.hitAt || act.looped ? 1 : smooth(0, 0.07, t);
-      if (!d.loop && t >= end) { act = null; return base; }
+    act.ikW = 0;
+    if (d.pre) {
+      // 2段の振り：ためて待つ → ボールが届く swingFwd 秒前から前へ振り、当たる瞬間（hit）に「当たる姿勢」になる
+      // 先読み（expect）と当たった（hit）の知らせは、時計を進めたこのコマで受けとる（ゲームの時間とずれない）
+      if (act.want != null && act.cAt == null && !act.hitAt && act.want <= AN.swingFwd) startFwd(act.t + act.want);
+      act.want = null;
+      if (act.hitReq) {
+        act.hitReq = false;
+        const fresh = act.cAt == null;
+        if (fresh) startFwd(act.t + (d.late ?? AN.swingLate)); // 先読みできなかった：すぐ振る（サーブ・スマッシュは late 秒かけて）
+        if (!(fresh && d.late != null)) act.cAt = act.t - Math.max(Math.min(act.t - act.cAt, -0.008), -0.012); // 先読みより早く・おそく当たった：当たる姿勢へすぐ
+      }
+      let pose, w = 1;
+      if (act.cAt == null) {
+        pose = sampleLag(d.pre, act.t, base, AN.lag);
+        w = smooth(0, 0.07, act.t);
+        if (act.t > d.pre[d.pre.length - 1][0] + d.hold) api.hit(); // 当たらなくても振りきる
+      } else {
+        let s = act.t - act.cAt; // 当たる瞬間を 0 とした時間
+        if (!act.hitAt) { if (s > AN.swingWait) api.hit(); s = Math.min(s, -0.008); } // 振りはじめたのに当たらない：直前で少し待つ
+        act.s = s;
+        pose = sampleLag(act.keys, s, base, AN.lag);
+        if (act.aimOn) act.ikW = AN.ik * smooth(AN.ikFrom, AN.ikFrom * 0.15, s) * (1 - smooth(0.02, AN.ikTo, s));
+        if (s >= act.keys[act.keys.length - 1][0]) { act = null; return base; }
+      }
+      return (act.last = mixPose(base, pose, w, base));
     }
+    const keys = d.keys, end = keys[keys.length - 1][0];
+    if (d.loop && act.t >= end) { act.t -= d.loop; act.looped = true; }
+    const pose = sample(keys, act.t, base);
+    const w = act.looped ? 1 : smooth(0, 0.07, act.t);
+    if (!d.loop && act.t >= end) { act = null; return base; }
     return mixPose(base, pose, w, base);
   }
 
@@ -769,22 +939,28 @@ export function createAvatar(p, S = STYLES.sporty) {
     // name：'fore' | 'back' | 'serve' | 'smash' | 'dive' | 'cheer' | 'sad' | 'split' | 'pose'（決めポーズ） | 'dance'（くり返す）
     act(name, o = {}) {
       if (name === 'split' && act && act.name !== 'split') return;
+      if (act && act.name === name && act.def.pre && !act.hitAt) return; // もう構えている（ためを最初からやり直さない）
       const lane = (o.lane || 0) * H, vol = o.volley ? 0.5 : 1; // lane・side はコートの左右。左ききは骨の左右が反対
       let def;
       if (name === 'fore' || name === 'back') {
         const S = name === 'fore' ? FORE : BACK;
         const k = (pose) => (vol < 1 ? mixPose(READY, pose, vol, READY) : pose);
         const ft = addY(k(S.ft), 'chest', -lane * 0.25), over = { ...ft, chest: [ft.chest[0], ft.chest[1] * 1.22, ft.chest[2]] };
-        // ため → 一気に振る → ふりきって、ピタッと止める
+        // ため → 一気に振る → ふりきって、ピタッと止める。post の時間は「当たる瞬間＝0」
+        const F = AN.swingFwd;
+        const R = RACKET_PATH[name], rk = vol < 1 ? { ...R, tb: R.tb.map((v, i) => R.c[i] + (v - R.c[i]) * 0.45) } : R; // ボレーは小さく引く
         def = { pre: [[0, null], [vol < 1 ? 0.1 : 0.2, k(S.tb)]], hold: 0.5,
-          post: [[0, k(S.tb)], [0.05, addY(S.c, 'chest', -lane * 0.25)], [0.15, over], [0.26, ft], [0.5, ft], [0.72, null]] };
+          post: [[-F, k(S.tb)], [0, addY(S.c, 'chest', -lane * 0.25)], [0.1, over], [0.21, ft], [0.45, ft], [0.67, null]],
+          rk, rkT: [[-F, 'tb'], [0, 'c'], [0.1, 'over'], [0.21, 'ft'], [0.45, 'ft']] };
       } else if (name === 'serve' || name === 'smash') {
         const pre = name === 'serve' ? 0.5 : 0.12;
-        def = { pre: [[0, null], [pre, SERVE.trophy]], hold: name === 'serve' ? 1.2 : 0.35,
-          post: [[0, SERVE.trophy], [0.06, SERVE.c], [0.22, SERVE.ft], [0.5, SERVE.ft], [0.75, null]], face: 'effort' };
+        // サーブは少しとび上がって打つ（トスが高いので）。とび上がってから late 秒で当たる姿勢（とび上がりのいちばん上の近く）
+        def = { pre: [[0, null], [pre, SERVE.trophy]], hold: name === 'serve' ? 1.2 : 0.35, late: name === 'serve' ? 0.08 : 0.06, jump: name === 'serve' ? AN.serveJump : AN.smashJump,
+          post: [[-0.07, SERVE.trophy], [0, SERVE.c], [0.16, SERVE.ft], [0.44, SERVE.ft], [0.69, null]], face: 'effort',
+          rk: RACKET_PATH.serve, rkT: [[-0.07, 'tb'], [0, 'c'], [0.16, 'ft'], [0.44, 'ft']] };
       } else if (name === 'dive') {
-        const D = DIVE((o.side || 1) * H);
-        def = { keys: [[0, null], [0.15, D], [0.55, D], [0.9, null]], face: 'effort', side: o.side || 1 };
+        const sd = (o.side || 1) * H;
+        def = { keys: [[0, null], [0.15, DIVE(sd)], [0.32, DIVE(sd, true)], [0.55, DIVE(sd, true)], [0.9, null]], face: 'effort', side: o.side || 1 };
       } else if (name === 'cheer') {
         def = { keys: [[0, null], [0.15, CHEER[0]], [0.4, CHEER[1]], [0.6, CHEER[0]], [0.85, CHEER[1]], [1.3, null]], face: 'happy' };
       } else if (name === 'sad') {
@@ -797,35 +973,74 @@ export function createAvatar(p, S = STYLES.sporty) {
       } else if (name === 'split') {
         def = { keys: [[0, null], [0.1, { hipY: 0.05 }], [0.22, { hipY: -0.1, rUL: [0.45, 0, 0.18], lUL: [0.45, 0, -0.18], rLL: [-0.9, 0, 0], lLL: [-0.9, 0, 0], rF: [0.45, 0, 0], lF: [0.45, 0, 0] }], [0.35, null]] };
       }
-      act = { name, def, t: 0, hitAt: 0 };
+      act = { name, def, t: 0, hitAt: 0, cAt: null, want: null, hitReq: false, aim: aimV, aimOn: false, ikW: 0, last: null, keys: null };
     },
-    // 当たった瞬間：テイクバックから振りぬきへ
-    hit() { if (act && act.def.pre && !act.hitAt) act.hitAt = act.t || 1e-6; },
+    // 先読み（main.js が毎コマ）：あと tc 秒でボールに当たりそう。target：当たる場所（ワールド座標）。腕をそこへのばす
+    expect(tc, target) {
+      if (!act || !act.def.pre || act.hitAt) return;
+      if (target) { act.aim.copy(target); act.aimOn = true; }
+      if (act.cAt == null) act.want = tc;
+    },
+    // 当たった瞬間（ボールを打ち出した）：このコマで「当たる姿勢」になるよう振りぬく。target：ボールの場所
+    hit(target) {
+      if (!act || !act.def.pre || act.hitAt) return;
+      act.hitAt = act.t || 1e-6; act.hitReq = true;
+      if (target) { act.aim.copy(target); act.aimOn = true; }
+    },
+    // ラケットの芯の場所（ワールド座標）：打った瞬間、ボールの絵をここへ寄せる
+    racketCenter(out) { return sweetS.getWorldPosition(out); },
+    // いまの動きの名前（なければ null）
+    actName() { return act ? act.name : null; },
+    // 動作確認用：振りの時計（t＝動きの時間、cAt＝当たる姿勢になる時刻、hitAt＝当たった時刻）
+    swingInfo() { return act ? { name: act.name, t: act.t, cAt: act.cAt, hitAt: act.hitAt, s: act.s } : null; },
+    // 当たったあと、振りが「当たる姿勢」になるまであと何秒か（0 以下＝もうなった。振っていなければ null）
+    contactIn() {
+      if (!act || !act.def.pre || !act.hitAt) return null;
+      return act.cAt == null || act.hitReq ? (act.def.late ?? AN.swingLate) : act.cAt - act.t;
+    },
     // 当たってから何秒か（振っていないときは null）。ラケットの光の帯に使う
     sinceHit() { return act && act.hitAt ? act.t - act.hitAt : null; },
     // ラケットの、のど（throat）と先（tip）の場所（ワールド座標）
     racketEnds(throat, tip) { throatS.getWorldPosition(throat); tipS.getWorldPosition(tip); },
     // 動作確認用：まばたきを固定（true＝目をとじる、false＝開く、null＝ふつう）
     forceBlink(on) { blinkForce = on; },
+    // 動作確認用：ポーズを1つ、止めて見せる（null でやめる）
+    holdPose(pose) { act = pose ? { name: 'hold', def: { keys: [[0, pose], [1e9, pose]] }, t: 1, looped: true } : null; },
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
     // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
     jump(h = 0.5) { jumpT = 0; jumpH = h; },
     // リプレイ用：いまの姿勢を記録・再生する
     snapshot() {
-      const a = new Float32Array(7 + NAMES.length * 3);
+      const a = new Float32Array(11 + NAMES.length * 3);
       a.set([root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, bones.hips.position.y]);
       NAMES.forEach((n, i) => { const r = bones[n].rotation; a[7 + i * 3] = r.x; a[8 + i * 3] = r.y; a[9 + i * 3] = r.z; });
+      const k = 7 + NAMES.length * 3; // 腕をのばした分（モデルの骨は記録しないので、のばす先と強さ）
+      if (ikWeight > 0) a.set([ikTarget.x, ikTarget.y, ikTarget.z, ikWeight], k);
       return a;
     },
     apply(a) {
       root.position.set(a[0], a[1], a[2]); root.rotation.set(a[3], a[4], a[5]); bones.hips.position.y = a[6];
       NAMES.forEach((n, i) => bones[n].rotation.set(a[7 + i * 3], a[8 + i * 3], a[9 + i * 3]));
-      if (mix) mix.update(0, { full: true, hipY: a[6] - rest.hips.y }); // リプレイは、ぜんぶ手づくりの骨の動きで
+      if (mix) {
+        mix.update(0, { full: true, hipY: a[6] - rest.hips.y }); // リプレイは、ぜんぶ手づくりの骨の動きで
+        const k = 7 + NAMES.length * 3;
+        if (a[k + 3] > 0) { root.updateMatrixWorld(true); reachIK(armChain, sweetS, aimV.set(a[k], a[k + 1], a[k + 2]), a[k + 3], ikSaved); }
+      }
     },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time }
     update(dt, info) {
       const base = locomotion(dt, info);
       const pose = actionPose(base, dt);
+      // 遠いボールは体ごとふみこみ（前へかがむ）、低いボールはひざを曲げる。腕をのばす強さ（ikW）に合わせて
+      const ikW = act?.ikW || 0;
+      let lunge = 0;
+      if (ikW > 0) {
+        const dx = act.aim.x - root.position.x, dz = act.aim.z - root.position.z, L = Math.hypot(dx, dz);
+        lunge = clamp(L - AN.lungeReach * (p.height || 1), 0, AN.lungeMax) * ikW;
+        if (L > 1e-3) { lungeV.set(dx / L * lunge, 0, dz / L * lunge); }
+        pose.spine = [pose.spine[0] - 0.5 * lunge, pose.spine[1], pose.spine[2]];
+        pose.hipY -= clamp((0.9 - act.aim.y) * 0.2, 0, 0.12) * ikW + 0.15 * lunge;
+      }
       // 頭と目でボールを追う
       root.updateMatrixWorld();
       tmp.copy(info.ball);
@@ -839,6 +1054,15 @@ export function createAvatar(p, S = STYLES.sporty) {
       look.w += (wantW - look.w) * k;
       pose.head = [pose.head[0] + look.up * look.w, pose.head[1] - look.yaw * 0.6 * look.w, pose.head[2]];
       pose.neck = [pose.neck[0], pose.neck[1] - look.yaw * 0.4 * look.w, pose.neck[2]];
+      // とび上がっているあいだは、ひざを曲げて足をたたむ（空中にいるように見える）
+      if (jumpT < 0.6 && jumpH > 0) {
+        const kk = Math.sin(Math.PI * clamp(jumpT / 0.6, 0, 1)) * clamp(jumpH / 0.4, 0.5, 1);
+        for (const [ul, ll, f] of [['rUL', 'rLL', 'rF'], ['lUL', 'lLL', 'lF']]) {
+          pose[ul] = [pose[ul][0] + 0.45 * kk, pose[ul][1], pose[ul][2]];
+          pose[ll] = [pose[ll][0] - 0.9 * kk, pose[ll][1], pose[ll][2]];
+          pose[f] = [pose[f][0] + 0.35 * kk, pose[f][1], pose[f][2]];
+        }
+      }
       for (const n of NAMES) bones[n].rotation.set(pose[n][0], pose[n][1], pose[n][2]);
       bones.hips.position.y = rest.hips.y + pose.hipY;
       const side = act?.def.side || 1;
@@ -852,6 +1076,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       }
       root.rotation.z = -side * 1.25 * (pose.roll || 0) + bank.z;
       root.position.y += pose.drop || 0;
+      if (lunge > 0) root.position.add(lungeV);
       root.scale.set(H, 1, 1);
       if (jumpT < 0.8) {
         jumpT += dt;
@@ -864,7 +1089,14 @@ export function createAvatar(p, S = STYLES.sporty) {
           bones.hips.position.y -= 0.07 * kk;
         }
       }
-      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, act: act?.name, hipY: bones.hips.position.y - rest.hips.y });
+      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, step: loco.step, act: act?.name, hipY: bones.hips.position.y - rest.hips.y });
+      // 腕をのばす：ラケットの芯を、通り道（RACKET_PATH）の上へ。当たる瞬間はボールの場所へ
+      ikWeight = 0;
+      if (act?.def.rk) {
+        root.updateMatrixWorld(true);
+        racketPath(act, ikTarget);
+        if (ikWeight > 0) reachIK(armChain, sweetS, ikTarget, ikWeight, ikSaved);
+      }
 
       // 表情・まばたき・目線
       if (faceTimer > 0) faceTimer -= dt; else faceOverride = null;
