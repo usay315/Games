@@ -82,7 +82,7 @@ export const CHARACTERS = {
   robo: {
     call: 'Robomaru', name: 'ロボマル', type: 'ディフェンス', good: 'とどく はんいが ひろい', tagline: 'どんな ボールも とどく！',
     stats: { power: 3, speed: 2, tech: 2, curve: 3, reach: 5 }, special: { kind: 'laser', name: 'レーザービーム', color: 0x4de8ff },
-    modelId: 'char.robo', wip: true, unlockWins: 0, pose: 'balance',
+    modelId: 'char.robo', unlockWins: 0, pose: 'balance',
     build: 1.1, height: 1.0, voice: 0.9,
     skin: 0xeef3f8, hair: 0x3a9bff, hairStyle: 'none', eye: 0x5ff0ff, face: 'screen', ears: false, nose: false,
     extras: ['robotHead'],
