@@ -72,7 +72,7 @@ export const CHARACTERS = {
   pico: {
     call: 'Pico', name: 'ピコ', type: 'トリッキー', good: 'よく まがる', tagline: 'ぐにゃっと まがる ふしぎな ボール',
     stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0x7dff6a },
-    modelId: 'char.pico', wip: true, unlockWins: 0, pose: 'tech',
+    modelId: 'char.pico', unlockWins: 0, pose: 'tech',
     build: 0.88, height: 0.92, voice: 1.35,
     skin: 0xc9b4ff, hair: 0xc9b4ff, hairStyle: 'none', eye: 0x1fa874, eyeShape: 'round', eyeBig: 1.25, grin: true, ears: false,
     antenna: 0x7dff6a, extras: ['antennas'],
