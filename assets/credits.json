@@ -189,7 +189,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（331文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（329文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",
@@ -259,6 +259,14 @@
     "url": "https://www.tripo3d.ai/",
     "license": "Tripo の利用規約（有料・API）",
     "note": "v3.1-20260211 task dfe77592-47db-47fa-a1bb-f2dfb46a7b95（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/king_tpose.png（task a9a619ca-1c86-44b0-8801-c42f265ac758）"
+  },
+  {
+    "file": "assets/models/chars/mio.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 747d3651-b8c9-4ddd-9e30-71aa91830071（2026-12-05）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/mio_tpose.png（task 2a0b414f-e781-41f6-b066-505400a7e9d4）"
   },
   {
     "file": "assets/models/chars/rex.glb",

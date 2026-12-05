@@ -73,7 +73,7 @@ export const CHARACTERS = {
   rui: {
     call: 'Louie', name: 'ルイ', type: 'トリッキー', good: 'よく まがる', tagline: 'タネも しかけも ない まきゅう！',
     stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'ghost', name: 'きえる まきゅう', color: 0xff5fd2 },
-    modelId: 'char.rui', wip: true, unlockWins: 0, pose: 'tech',
+    modelId: 'char.rui', unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.96, voice: 1.2,
     skin: 0xf6cfae, hair: 0x3a2a22, hairStyle: 'short', eye: 0x5a3aa8, grin: true,
     shirt: 0x6a3fd0, accent: 0xe23b3b, bottoms: 0x23233a, skirt: false,
@@ -92,7 +92,7 @@ export const CHARACTERS = {
   mio: {
     call: 'Meeo', name: 'ミオ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コースを よみきって ねらいうち！',
     stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'star', name: 'スタードロップ', color: 0xffc23a },
-    modelId: 'char.mio', wip: true, unlockWins: 0, pose: 'tech',
+    modelId: 'char.mio', unlockWins: 0, pose: 'tech',
     build: 0.9, height: 0.94, voice: 1.3,
     skin: 0xffe0c7, hair: 0xa8673a, hairStyle: 'bob', eye: 0x2d6a8a,
     shirt: 0xfff4e0, accent: 0x8a5a3a, bottoms: 0x8a5a3a, skirt: true,
