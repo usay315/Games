@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, predict } from './ball.js';
 import { createWorld, createBall, createRing } from './scene.js';
+import { createLight } from './light.js';
 import { createAvatar, CHARACTERS, STYLES } from './avatar.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
@@ -39,11 +40,16 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.shrub', 'prop.umpire_chair',
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => k !== 'yu' || YU === 'rigged').map((k) => `char.${k}`);
 const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
 for (const k of Object.keys(CHARACTERS)) if (MODELS[`char.${k}`]) CHARACTERS[k].mixamo = MODELS[`char.${k}`];
-// 利き手（キャラごと。タイトルのキャラのカードで切りかえ、ブラウザに覚える）：'R'＝右きき、'L'＝左きき
+// 利き手：自分のキャラ・CPU のキャラで別々に、キャラごとに決める（タイトルのカードで切りかえ、ブラウザに覚える）。'R'＝右きき、'L'＝左きき
+// 保存の形：{ me: { gaku: 'L' }, cpu: { rin: 'L' } }。前の形（{ gaku: 'L' }：自分・CPU 共通）は、両方に入れる
 const HAND_KEY = 'tennis.hand';
-let hands = {};
-try { hands = JSON.parse(localStorage.getItem(HAND_KEY) || '{}') || {}; } catch (e) { /* 保存できなくても遊べる */ }
-for (const k of Object.keys(CHARACTERS)) CHARACTERS[k].hand = hands[k] === 'L' ? 'L' : 'R';
+const hands = { me: {}, cpu: {} };
+try {
+  const h = JSON.parse(localStorage.getItem(HAND_KEY) || '{}') || {};
+  if (h.me || h.cpu) Object.assign(hands, { me: h.me || {}, cpu: h.cpu || {} });
+  else for (const [k, v] of Object.entries(h)) hands.me[k] = hands.cpu[k] = v;
+} catch (e) { /* 保存できなくても遊べる */ }
+const handOf = (role, key) => (hands[role][key] === 'L' ? 'L' : 'R');
 // ユウの骨入りモデルがない（?yu=1・?yu=2・読めなかった）ときは、前の版のユウ
 if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
   try { CHARACTERS.yu.model = await loadRiggedModel(YU === 'hd' ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
@@ -77,13 +83,15 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 // 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
 const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
-createWorld(scene, MODELS);
+const world = createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
 const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
-const me = makeActor('yu', HALF_L + 0.6, 0);
-const cpu = makeActor('haru', -(HALF_L + 0.6), Math.PI);
+let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
+const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
+const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
+light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
 
 const ball = createBallState();
 const ballView = createBall(scene);
@@ -99,9 +107,9 @@ patchTransparent(scene); // 半とうめいの重ね方を、ポストプロセ�
 // 軌道の色の見本（点数板の下）
 $('kindLegend').innerHTML = Object.entries(KIND_NAME).map(([k, n]) => `<span><i style="background:#${kindColor(k).toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
 
-function makeActor(key, z, yaw) {
+function makeActor(role, key, z, yaw) {
   const a = {
-    char: null, yaw, twist: 0, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), target: new THREE.Vector3(0, 0, z),
+    role, char: null, yaw, twist: 0, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), target: new THREE.Vector3(0, 0, z),
     swing: { t: 1, from: 0, to: 0 }, pending: null, react: 0, plan: null, planTimer: 0, runPhase: 0,
     recover: 0, dive: null, lastD: Infinity,
   };
@@ -114,11 +122,13 @@ function setChar(a, key) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
+  a.hand = handOf(a.role, key);
   a.mod = statMods(a.info.stats);
-  a.char = createAvatar(a.info, STYLE);
+  a.char = createAvatar({ ...a.info, hand: a.hand }, STYLE);
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
   patchTransparent(a.char.root);
+  light?.patch(a.char.root);
 }
 
 // ステータス（1〜5）が効くところ。3 がふつう
@@ -161,7 +171,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, scene, renderer, post, fx, sfx, traj, light }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -196,8 +206,8 @@ function startMatch(format) {
   cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
   $('icMe').src = portraits[sel.me]?.face || '';
   $('icCpu').src = portraits[cpuKey]?.face || '';
-  $('icMe').classList.toggle('flip', me.info.hand === 'L'); // 顔写真は右ききで撮ってある。左ききは左右反転
-  $('icCpu').classList.toggle('flip', cpu.info.hand === 'L');
+  $('icMe').classList.toggle('flip', me.hand === 'L'); // 顔写真は右ききで撮ってある。左ききは左右反転
+  $('icCpu').classList.toggle('flip', cpu.hand === 'L');
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
   G.streak = 0;
@@ -219,12 +229,12 @@ let LV = CONFIG.cpuLevels[sel.level]; // CPUのつよさ
 const TYPE_COLOR = { パワー: '#e23b3b', スピード: '#7b5cff', テクニック: '#17a2a2', バランス: '#ff7a3d' };
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function buildPicker() {
+  // small：あいて（CPU）のカード。利き手のボタンは、自分・CPU で別々
   const card = (k, small) => {
-    const c = CHARACTERS[k];
-    const L = c.hand === 'L';
+    const c = CHARACTERS[k], role = small ? 'cpu' : 'me', h = handOf(role, k), L = h === 'L';
     return `<button class="chr" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}><div class="nm">${c.name}</div>`
-      + (small ? (L ? '<div class="hd">ひだりきき</div>' : '') : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div><div class="st">パワー ${stars(c.stats.power)}<br>スピード ${stars(c.stats.speed)}<br>テクニック ${stars(c.stats.tech)}</div>`
-        + `<span class="hand ${c.hand}" data-hand="${k}">${L ? 'ひだりきき' : 'みぎきき'} ⇄</span>`)
+      + (small ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div><div class="st">パワー ${stars(c.stats.power)}<br>スピード ${stars(c.stats.speed)}<br>テクニック ${stars(c.stats.tech)}</div>`)
+      + `<span class="hand ${h}" data-hand="${k}" data-role="${role}">${L ? 'ひだりきき' : 'みぎきき'}${small ? '' : ' ⇄'}</span>`
       + '</button>';
   };
   const cards = () => {
@@ -245,19 +255,17 @@ function buildPicker() {
     try { localStorage.setItem('tennis.level', sel.level); } catch (err) { /* 保存できなくても遊べる */ }
     mark();
   };
-  $('pickMe').onclick = (e) => {
+  // 利き手のボタン：そのキャラの利き手を切りかえる（自分のカードは自分のとき、CPU のカードは CPU のときだけ）。押したキャラを選ぶ
+  const toggleHand = (e) => {
     const h = e.target.closest('[data-hand]');
-    if (h) { // 利き手を切りかえる（そのキャラは、自分でも CPU でも同じ利き手）
-      const c = CHARACTERS[h.dataset.hand];
-      c.hand = c.hand === 'L' ? 'R' : 'L';
-      hands[h.dataset.hand] = c.hand;
-      try { localStorage.setItem(HAND_KEY, JSON.stringify(hands)); } catch (err) { /* 保存できなくても遊べる */ }
-      cards();
-    }
-    const b = e.target.closest('.chr');
-    if (b) { sel.me = b.dataset.k; mark(); }
+    if (!h) return;
+    const { role, hand: k } = h.dataset;
+    hands[role][k] = handOf(role, k) === 'L' ? 'R' : 'L';
+    try { localStorage.setItem(HAND_KEY, JSON.stringify(hands)); } catch (err) { /* 保存できなくても遊べる */ }
+    cards();
   };
-  $('pickCpu').onclick = (e) => { const b = e.target.closest('.chr'); if (b) { sel.cpu = b.dataset.k; mark(); } };
+  $('pickMe').onclick = (e) => { toggleHand(e); const b = e.target.closest('.chr'); if (b) { sel.me = b.dataset.k; mark(); } };
+  $('pickCpu').onclick = (e) => { toggleHand(e); const b = e.target.closest('.chr'); if (b) { sel.cpu = b.dataset.k; mark(); } };
   mark();
 }
 buildPicker();
@@ -278,7 +286,7 @@ $('title').classList.remove('loading'); // 読みこみが終わった：ボタ�
 function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
-    $(img).classList.toggle('flip', a.info.hand === 'L');
+    $(img).classList.toggle('flip', a.hand === 'L');
     $(nm).innerHTML = `${a.info.name}<small>${a.info.type}${a === cpu ? `・CPU ${LV.label}` : ''}</small>`;
     $(box).style.background = '#' + new THREE.Color(a.info.shirt).getHexString();
   };
@@ -395,7 +403,7 @@ function setupServe() {
 function holdBallInHand() {
   const srvMe = currentServer(G.match) === 'me';
   const s = srvMe ? me : cpu;
-  ball.p.set(s.pos.x + (srvMe ? -0.3 : 0.3) * (s.info.hand === 'L' ? -1 : 1), SV.tossHand, s.pos.z + (srvMe ? -0.3 : 0.3)); // トスはラケットを持たない手から
+  ball.p.set(s.pos.x + (srvMe ? -0.3 : 0.3) * (s.hand === 'L' ? -1 : 1), SV.tossHand, s.pos.z + (srvMe ? -0.3 : 0.3)); // トスはラケットを持たない手から
 }
 
 function toss() {
@@ -942,16 +950,18 @@ function computeChance() {
 const simC = createBallState();
 // これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
 const simP = createBallState(), evP = [];
+// 2回目のバウンドまで。高いロブは2回目まで4秒以上かかるので、8秒まで見る。奥・手前は観客席の前の壁まで
+const PATH_END_Z = HALF_L + CONFIG.court.backRoom + 2.6; // 観客席の前（js/stadium.js と同じ）
 function predictPath() {
   copyBall(simP, ball); simP.netHit = ball.netHit;
   const out = [ball.p.x, ball.p.y, ball.p.z];
   let bounces = 0;
-  for (let i = 1; i < 60 * 4; i++) {
+  for (let i = 1; i < 60 * 8; i++) {
     evP.length = 0;
     stepBall(simP, 1 / 60, evP);
     for (const e of evP) if (e.type === 'bounce') bounces++;
     if (i % 2 === 0 || evP.length) out.push(simP.p.x, simP.p.y, simP.p.z);
-    if (bounces >= 2 || simP.netHit || Math.abs(simP.p.z) > HALF_L + CONFIG.court.backRoom + 1) break;
+    if (bounces >= 2 || simP.netHit || Math.abs(simP.p.z) > PATH_END_Z) break;
   }
   return out;
 }
@@ -1114,7 +1124,7 @@ function updateCpu(dt) {
 // lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）
 // ボールがラケットを持つ手の側（フォア）か。自分は奥（-Z）、CPU は手前を向いているので、右手の側が反対。左ききはさらに反対
 function isFore(a, bx) {
-  return (bx - a.pos.x) * (a === me ? 1 : -1) * (a.info.hand === 'L' ? -1 : 1) >= 0;
+  return (bx - a.pos.x) * (a === me ? 1 : -1) * (a.hand === 'L' ? -1 : 1) >= 0;
 }
 
 // テイクバックを始める（当たった瞬間に char.hit() で振りぬく）

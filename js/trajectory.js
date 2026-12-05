@@ -6,7 +6,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
-const MAX_PTS = 240;
+const MAX_PTS = 400; // 通ったところの線の点の数の上限（0.2m ごと。高いロブは2回目のバウンドまで 50m ほど）
 
 function makeLine(scene, width, dashed) {
   const mat = new LineMaterial({ color: 0xffffff, linewidth: width, transparent: true, opacity: 0, depthWrite: false, dashed, dashSize: 0.35, gapSize: 0.25 });

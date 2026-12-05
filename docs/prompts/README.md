@@ -8,6 +8,7 @@
 | 1 | [phase1-light.md](phase1-light.md) | 空（HDRI）・太陽・影・質感、スコアボードと看板の不具合 | `assets/lookdev/default.json`（lookdev で決めた値） |
 | 2 | [phase2-models.md](phase2-models.md) | Tripo のモデル（木・小物・観客）に差しかえ、動きの切りかえ | `build` で作った素材・観客の描き方の決定 |
 | 3 | [phase3-post-audio.md](phase3-post-audio.md) | AO・Bloom・SMAA、打った感じの演出、音 | lookdev の値・`audio gen` の音 |
+| 4〜6 | [../finish-plan.md](../finish-plan.md) | 仕上げ（Gemini の評価を足した）：4 得点のカメラ・背景・観客 → 5 画面の文字・コーチ・光る演出・音 → 6 ラケットと動き | Phase 0〜3・1 が終わっていること |
 
 ## 元のプロンプトから変えたこと
 - Vite 化と `public/`・`src/` への引っ越しはしない

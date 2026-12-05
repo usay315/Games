@@ -167,7 +167,7 @@ export const CONFIG = {
 
   // 画面の仕上げ（ポストプロセス：js/post.js）。assets/lookdev/default.json があれば、その post・renderer の値が上書きする
   post: {
-    toneMapping: 'None',  // トーンマップ（None・Linear・Reinhard・ACESFilmic・AgX）。光の調整（Phase 1）までは今の見た目のまま
+    toneMapping: 'None',  // トーンマップ（None・Linear・Reinhard・ACESFilmic・AgX）。Phase 1 からは assets/lookdev/default.json の値（ACESFilmic）が上書きする
     exposure: 1.0,
     aoRadius: 1.5, aoIntensity: 2.0, aoFalloff: 1.0, aoQuality: 'Medium', // AO：足元・柱・つなぎ目のうすい陰
     bloomIntensity: 0.4, bloomThreshold: 0.92, bloomSmoothing: 0.15,       // Bloom：明るいところだけ光がにじむ

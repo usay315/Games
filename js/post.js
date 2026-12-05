@@ -1,11 +1,12 @@
 // 画面の仕上げ（ポストプロセス）：AO（接地のうすい陰）・Bloom（光のにじみ）・トーンマップ・ビネット・SMAA（ジャギー消し）
 // ・組み方は tools/lookdev.js と同じ：RenderPass → N8AOPostPass → EffectPass（Bloom・色・トーンマップ・ビネット）→ EffectPass（SMAA）
-// ・値：CONFIG.post（js/config.js）。assets/lookdev/default.json があれば、その post・renderer が上書きする
+// ・値：CONFIG.post（js/config.js）。assets/lookdev/default.json（js/light.js の loadLook）の post・renderer・grade が上書きする
 // ・画質：高（ぜんぶ）／ふつう（AO は半分の解像度）／軽い（AO なし）／なし（ポストプロセスなし）
 //   「じどう」は、はじめの画質から、遅い状態が続いたら1段ずつ下げる（軽い まで）
 // ・postprocessing・n8ao が読めないときは、ポストプロセスなしで描く（ゲームは止まらない）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { loadLook } from './light.js';
 
 const PC = CONFIG.post;
 const ORDER = ['high', 'normal', 'light'];      // 「じどう」で下げていく順
@@ -42,12 +43,8 @@ export function patchTransparent(root) {
 
 // 決めた値（lookdev で作る assets/lookdev/default.json）。ないときは CONFIG.post のまま
 async function lookdevValues() {
-  try {
-    const r = await fetch(new URL('../assets/lookdev/default.json', import.meta.url).href.split('?')[0] + new URL(import.meta.url).search);
-    if (!r.ok) return {};
-    const j = await r.json();
-    return { ...(j.post || {}), ...(j.renderer?.toneMapping ? { toneMapping: j.renderer.toneMapping } : {}), ...(j.renderer?.exposure ? { exposure: j.renderer.exposure } : {}), grade: j.grade };
-  } catch { return {}; }
+  const j = await loadLook();
+  return { ...(j.post || {}), toneMapping: j.renderer.toneMapping, exposure: j.renderer.exposure, grade: j.grade };
 }
 
 // renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off）
@@ -97,8 +94,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     }
     const effects = [];
     effects.push(fx.bloom = new BloomEffect({ mipmapBlur: true, intensity: V.bloomIntensity, luminanceThreshold: V.bloomThreshold, luminanceSmoothing: V.bloomSmoothing }));
-    if (V.grade?.saturation) effects.push(new HueSaturationEffect({ saturation: V.grade.saturation }));
-    if (V.grade?.brightness || V.grade?.contrast) effects.push(new BrightnessContrastEffect({ brightness: V.grade.brightness || 0, contrast: V.grade.contrast || 0 }));
+    if (V.grade?.saturation) effects.push(fx.hue = new HueSaturationEffect({ saturation: V.grade.saturation }));
+    if (V.grade?.brightness || V.grade?.contrast) effects.push(fx.bc = new BrightnessContrastEffect({ brightness: V.grade.brightness || 0, contrast: V.grade.contrast || 0 }));
     const TMP = { None: ToneMappingMode.LINEAR, Linear: ToneMappingMode.LINEAR, Reinhard: ToneMappingMode.REINHARD, ACESFilmic: ToneMappingMode.ACES_FILMIC, AgX: ToneMappingMode.AGX };
     effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
     effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
@@ -134,6 +131,16 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       size = { w, h };
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T().pixelRatio));
       if (composer) composer.setSize(w, h); else renderer.setSize(w, h);
+    },
+    // 色・露出（js/light.js の調整パネルから）。トーンマップ・色の効果の有無が変わったときだけ組み直す
+    setTone({ toneMapping, exposure, grade }) {
+      const g = grade || {}, had = { hue: !!fx.hue, bc: !!fx.bc };
+      const need = toneMapping !== V.toneMapping || had.hue !== !!g.saturation || had.bc !== !!(g.brightness || g.contrast);
+      V.toneMapping = toneMapping; V.exposure = exposure; V.grade = { ...g };
+      renderer.toneMappingExposure = exposure;
+      if (need) { build(); return; }
+      if (fx.hue) fx.hue.saturation = g.saturation;
+      if (fx.bc) { fx.bc.brightness = g.brightness || 0; fx.bc.contrast = g.contrast || 0; }
     },
     pulse(k, dur = 0.6) { if (k >= pulse.k * (1 - pulse.t / pulse.dur)) pulse = { k, t: 0, dur }; },
     // 毎フレーム。dt：実際の秒数。active：試合中など、速さを見はってよいとき
