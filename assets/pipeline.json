@@ -218,7 +218,7 @@
       "kind": "model",
       "contract": "crowd",
       "height": 1.05,
-      "count": 120,
+      "count": 35,
       "instanced": true,
       "note": "観客（すわって応援する子ども）。Tripo 1回目の小物（tripo-props-1）",
       "source": {
@@ -233,14 +233,19 @@
         }
       },
       "raw": "assets/_raw/models/crowd_kid.glb",
-      "out": "assets/models/crowd/crowd_kid.glb"
+      "out": "assets/models/crowd/crowd_kid.glb",
+      "optimize": {
+        "faces": 500,
+        "simplifyError": 0.05,
+        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+      }
     },
     {
       "id": "crowd.woman",
       "kind": "model",
       "contract": "crowd",
       "height": 1.25,
-      "count": 90,
+      "count": 30,
       "instanced": true,
       "source": {
         "release": {
@@ -254,14 +259,19 @@
         }
       },
       "raw": "assets/_raw/models/crowd_woman.glb",
-      "out": "assets/models/crowd/crowd_woman.glb"
+      "out": "assets/models/crowd/crowd_woman.glb",
+      "optimize": {
+        "faces": 500,
+        "simplifyError": 0.05,
+        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+      }
     },
     {
       "id": "crowd.man",
       "kind": "model",
       "contract": "crowd",
       "height": 1.3,
-      "count": 90,
+      "count": 30,
       "instanced": true,
       "source": {
         "release": {
@@ -275,14 +285,19 @@
         }
       },
       "raw": "assets/_raw/models/crowd_man.glb",
-      "out": "assets/models/crowd/crowd_man.glb"
+      "out": "assets/models/crowd/crowd_man.glb",
+      "optimize": {
+        "faces": 500,
+        "simplifyError": 0.05,
+        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+      }
     },
     {
       "id": "crowd.grandpa",
       "kind": "model",
       "contract": "crowd",
       "height": 1.25,
-      "count": 60,
+      "count": 20,
       "instanced": true,
       "source": {
         "release": {
@@ -296,14 +311,19 @@
         }
       },
       "raw": "assets/_raw/models/crowd_grandpa.glb",
-      "out": "assets/models/crowd/crowd_grandpa.glb"
+      "out": "assets/models/crowd/crowd_grandpa.glb",
+      "optimize": {
+        "faces": 500,
+        "simplifyError": 0.05,
+        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+      }
     },
     {
       "id": "crowd.flag",
       "kind": "model",
       "contract": "crowd",
       "height": 1.3,
-      "count": 40,
+      "count": 20,
       "instanced": true,
       "source": {
         "release": {
@@ -317,15 +337,20 @@
         }
       },
       "raw": "assets/_raw/models/crowd_flag.glb",
-      "out": "assets/models/crowd/crowd_flag.glb"
+      "out": "assets/models/crowd/crowd_flag.glb",
+      "optimize": {
+        "faces": 500,
+        "simplifyError": 0.05,
+        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+      }
     },
     {
       "id": "prop.umpire_chair",
       "kind": "model",
       "contract": "prop",
-      "height": 2.2,
+      "height": 3.0,
       "count": 1,
-      "note": "審判台。1回目は色なしだったので、色つきで作り直す（Tripo で texture あり）",
+      "note": "審判台。1回目は色なしだったので、色つきで作り直す（Tripo で texture あり）。高さ 3.0m（かさの上まで）で席が約 1.8m。ゲームの審判がかさの下に入る大きさ（Phase 2）",
       "source": {
         "tripo": {
           "mode": "text",
@@ -395,9 +420,9 @@
       "id": "prop.scoreboard",
       "kind": "model",
       "contract": "prop",
-      "height": 5.5,
+      "height": 7.0,
       "count": 1,
-      "note": "画面はゲーム側で描く（CanvasTexture）ので、黒い無地の画面のモデル",
+      "note": "画面はゲーム側で描く（CanvasTexture）ので、黒い無地の画面のモデル。高さ 7.0m で画面は 約5.1×2.5m（奥の観客席の上に出る高さ。Phase 2）",
       "source": {
         "tripo": {
           "mode": "text",
@@ -443,7 +468,7 @@
       "kind": "model",
       "contract": "tree",
       "height": 6.0,
-      "count": 24,
+      "count": 23,
       "instanced": true,
       "note": "会場の外の木（3種）",
       "source": {
@@ -459,14 +484,19 @@
         }
       },
       "raw": "assets/_raw/models/tree_round.glb",
-      "out": "assets/models/trees/tree_round.glb"
+      "out": "assets/models/trees/tree_round.glb",
+      "optimize": {
+        "faces": 1200,
+        "simplifyError": 0.04,
+        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+      }
     },
     {
       "id": "tree.tall",
       "kind": "model",
       "contract": "tree",
       "height": 8.0,
-      "count": 16,
+      "count": 11,
       "instanced": true,
       "source": {
         "tripo": {
@@ -476,14 +506,19 @@
         }
       },
       "raw": "assets/_raw/models/tree_tall.glb",
-      "out": "assets/models/trees/tree_tall.glb"
+      "out": "assets/models/trees/tree_tall.glb",
+      "optimize": {
+        "faces": 1200,
+        "simplifyError": 0.04,
+        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+      }
     },
     {
       "id": "tree.shrub",
       "kind": "model",
       "contract": "tree",
       "height": 1.4,
-      "count": 30,
+      "count": 24,
       "instanced": true,
       "source": {
         "tripo": {
@@ -498,7 +533,12 @@
         }
       },
       "raw": "assets/_raw/models/shrub.glb",
-      "out": "assets/models/trees/shrub.glb"
+      "out": "assets/models/trees/shrub.glb",
+      "optimize": {
+        "faces": 600,
+        "simplifyError": 0.04,
+        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+      }
     },
     {
       "id": "char.yu",

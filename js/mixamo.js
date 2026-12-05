@@ -1,0 +1,153 @@
+// 骨と動きの入ったモデル（Tripo の自動の骨入れ＝Mixamo 形式の骨）を、ゲームのキャラとして動かす
+// ・待つ・走るは、モデルについてきた動き（AnimationMixer。idle・run を走る速さでまぜる）
+// ・テニスのスイング・飛びこみ・ガッツポーズなどは、いままでの手づくりの骨（avatar.js）のポーズを、
+//   骨ごとの「向き」としてこのモデルの骨に写す（リターゲット）。上半身だけ・全身を、重みで切りかえる
+// ・手づくりの骨は見えない「動きの元」として残る（リプレイの記録もそのまま）
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+// 骨の名前は「mixamorig:Hips」「mixamorigHips」などがあるので、頭の部分は無視して比べる
+const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
+
+// Mixamo の骨 → 手づくりの骨（avatar.js の DEF）
+const MAP = {
+  Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'chest', Neck: 'neck', Head: 'head',
+  RightArm: 'rUA', RightForeArm: 'rLA', RightHand: 'rH', LeftArm: 'lUA', LeftForeArm: 'lLA', LeftHand: 'lH',
+  RightUpLeg: 'rUL', RightLeg: 'rLL', RightFoot: 'rF', LeftUpLeg: 'lUL', LeftLeg: 'lLL', LeftFoot: 'lF',
+};
+// どの重みで手づくりのポーズにするか：body＝いつも、arm＝腕、leg＝脚（ほか＝指など。モデルの動きのまま）
+const GROUP = {
+  Hips: 'body', Spine: 'body', Spine1: 'body', Spine2: 'body', Neck: 'body', Head: 'body',
+  RightShoulder: 'arm', RightArm: 'arm', RightForeArm: 'arm', RightHand: 'arm',
+  LeftShoulder: 'arm', LeftArm: 'arm', LeftForeArm: 'arm', LeftHand: 'arm',
+  RightUpLeg: 'leg', RightLeg: 'leg', RightFoot: 'leg', LeftUpLeg: 'leg', LeftLeg: 'leg', LeftFoot: 'leg',
+};
+// 休みの姿勢をそろえる骨：手づくりの骨の休みは「腕も脚もまっすぐ下」。モデルは T ポーズなので、骨→子の向きを下に向ける
+const CALIB = [['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand'], ['LeftArm', 'LeftForeArm'], ['LeftForeArm', 'LeftHand'],
+  ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot'], ['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot']];
+// 全身を手づくりのポーズにする動き（ほかの動き＝スイングは上半身だけ。止まっているときは全身）
+const FULL = new Set(['dive', 'cheer', 'sad', 'pose', 'dance', 'split', 'serve', 'smash']);
+const RUN_CYCLE = 1.58; // run の動きの、1秒あたりの周回数（左右1歩ずつで1周。モデルの動きを調べた値）
+
+// model：{ gltf, info }（js/assets.js の loadModel）。root：キャラの根っこ。bones：手づくりの骨
+export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {}) {
+  const { gltf, info } = model;
+  const scene = cloneSkinned(gltf.scene);
+  const holder = new THREE.Group();
+  holder.name = 'mixamo';
+  holder.rotation.y = Math.PI; // モデルの正面 +Z（glTF の決まり）→ ゲームのキャラの正面 -Z
+  holder.scale.setScalar(height / (info.height || 1));
+  holder.add(scene);
+  root.add(holder);
+
+  // 材質：光の計算が軽い Lambert（色と凹凸の絵だけ）。ジャケットの内がわも見えるので両面
+  const mats = new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (!mats.has(m)) mats.set(m, new THREE.MeshLambertMaterial({ map: m.map || null, normalMap: m.normalMap || null, side: THREE.DoubleSide }));
+    o.material = mats.get(m);
+    o.castShadow = true;
+    o.frustumCulled = false; // 骨で動くので、元の形の箱で見えない判定をしない
+  });
+
+  // 骨
+  const B = {}, order = [];
+  scene.traverse((o) => { if (o.isBone) { B[core(o.name)] = o; order.push(o); } }); // 親が先に来る順
+  const hips = B.Hips;
+  if (!hips) throw new Error('Mixamo 形式の骨（Hips）がない');
+
+  // キャラの根っこから見た向き・位置
+  const rootQi = new THREE.Quaternion(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const rq = (o, out = new THREE.Quaternion()) => { o.matrixWorld.decompose(_p, out, _s); return out.premultiply(rootQi); };
+  const rpos = (o) => root.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+  root.updateMatrixWorld(true);
+  root.matrixWorld.decompose(_p, rootQi, _s); rootQi.invert();
+
+  // 休みの姿勢をそろえる（腕・脚をまっすぐ下へ）
+  const down = new THREE.Vector3(0, -1, 0);
+  for (const [a, b] of CALIB) {
+    if (!B[a] || !B[b]) continue;
+    root.updateMatrixWorld(true);
+    const dir = rpos(B[b]).sub(rpos(B[a])).normalize();
+    const target = new THREE.Quaternion().setFromUnitVectors(dir, down).multiply(rq(B[a]));
+    B[a].quaternion.copy(rq(B[a].parent).invert().multiply(target));
+  }
+  root.updateMatrixWorld(true);
+  const rest = new Map(), restRQ = new Map();
+  for (const b of order) { rest.set(b, b.quaternion.clone()); restRQ.set(b, rq(b)); }
+  const baseQ = rq(hips.parent); // Hips の親（Armature）：動かない
+  const hipsRest = hips.position.clone();
+  // 根っこの「上へ 1m」が、Hips の親の中ではどれだけか
+  const upLocal = new THREE.Vector3(0, 1, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(
+    hips.parent.matrixWorld.clone().invert().multiply(root.matrixWorld)));
+
+  // ラケット：手づくりの右手（休みの姿勢）と同じ向きのまま、モデルの右手の位置に移して、右手の骨につける
+  function holdRacket(racket) {
+    const hand = B.RightHand;
+    if (!hand) return;
+    root.updateMatrixWorld(true);
+    const d = hand.getWorldPosition(new THREE.Vector3()).sub(bones.rH.getWorldPosition(new THREE.Vector3()));
+    racket.position.add(bones.rH.worldToLocal(bones.rH.getWorldPosition(new THREE.Vector3()).add(d)));
+    hand.attach(racket);
+  }
+
+  // 動き（待つ・走る）
+  const mixer = new THREE.AnimationMixer(scene);
+  const clip = (name) => gltf.animations.find((c) => c.name.toLowerCase() === name) || gltf.animations.find((c) => c.name.toLowerCase().includes(name));
+  const idle = clip('idle') && mixer.clipAction(clip('idle')).play();
+  const run = clip('run') && mixer.clipAction(clip('run')).play();
+  if (run) run.setEffectiveWeight(0);
+
+  // 手づくりの骨の、根っこから見た向き（休み＝回転なし）
+  const PQ = {};
+  for (const n of Object.keys(bones)) PQ[n] = new THREE.Quaternion();
+  const procNames = Object.keys(bones); // avatar.js の DEF の順（親が先）
+  const RQ = new Map(order.map((b) => [b, new THREE.Quaternion()]));
+  const want = new THREE.Quaternion(), parentInv = new THREE.Quaternion();
+  let runW = 0, actW = 0, fullW = 0;
+
+  // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
+  function update(dt, pose) {
+    const k = dt > 0 ? Math.min(1, dt / blend) : 1, ka = dt > 0 ? Math.min(1, dt / 0.1) : 1;
+    runW += ((pose.run || 0) - runW) * k;
+    actW += ((pose.act ? 1 : 0) - actW) * ka;
+    fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
+    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, actW * (1 - runW));
+    if (pose.full) { wArm = wLeg = 1; }
+    else {
+      if (idle) idle.setEffectiveWeight(1 - runW);
+      if (run) {
+        run.setEffectiveWeight(runW);
+        const ts = Math.max(0.5, (5 + 2 * (pose.speed || 0)) / (2 * Math.PI * RUN_CYCLE)); // 手づくりの走りと同じ歩数
+        run.setEffectiveTimeScale(pose.back ? -ts : ts);
+      }
+      mixer.update(dt);
+    }
+    // 腰の位置：前後左右はいつも休みの場所（動きの中のずれを消す）。上下は、動きの値と手づくりの値を脚の重みでまぜる
+    const clipY = pose.full ? hipsRest.y : hips.position.y;
+    hips.position.copy(hipsRest).addScaledVector(upLocal, pose.hipY || 0);
+    hips.position.y = clipY + (hips.position.y - clipY) * wLeg;
+
+    // 手づくりの骨の向き（根っこから見た向き）
+    for (const n of procNames) {
+      const b = bones[n];
+      if (b.parent === root) PQ[n].copy(b.quaternion);
+      else PQ[n].multiplyQuaternions(PQ[b.parent.name], b.quaternion);
+    }
+    // モデルの骨へ（親から順に）
+    for (const b of order) {
+      const name = core(b.name), g = GROUP[name], pq = RQ.get(b.parent) || baseQ;
+      const w = g === 'body' ? 1 : g === 'arm' ? wArm : g === 'leg' ? wLeg : 0;
+      if (w > 0) {
+        const pn = MAP[name];
+        if (pn) want.multiplyQuaternions(PQ[pn], restRQ.get(b)).premultiply(parentInv.copy(pq).invert());
+        else want.copy(rest.get(b)); // 肩：休みの向きへ
+        if (w >= 1) b.quaternion.copy(want); else b.quaternion.slerp(want, w);
+      }
+      RQ.get(b).multiplyQuaternions(pq, b.quaternion);
+    }
+  }
+
+  return { holder, mixer, bones: B, headBone: B.Head || null, holdRacket, update };
+}

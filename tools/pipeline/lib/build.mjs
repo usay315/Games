@@ -100,6 +100,7 @@ function optimizeOptions(m, a) {
   return {
     height: a.height,
     faces: o.faces ?? (c.maxTris ? Math.floor(c.maxTris * 0.95) : undefined),
+    simplifyError: o.simplifyError, // 形のくずれの上限（既定は 0.01、骨入りは 0.005）。もっと減らしたいときに上げる
     tex: o.tex ?? c.maxTex,
     compress: o.compress ?? m.compress ?? 'draco',
     format: o.format ?? 'webp',

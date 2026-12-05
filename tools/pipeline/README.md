@@ -84,6 +84,11 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - Tripo の出力は横（+X）を向くことがある。`validate` の facing が `optimize.yaw` の値を教えるので、マニフェストに書いて `build`（骨ごと回る）
 - 確かめる：`tools/model-sheet.html?ids=char.yu&view=front&anim=none`（T ポーズ）、`&anim=run`（動き）
 
+## もっと軽くする（たくさん並べる素材）
+- マニフェストの素材に `optimize.faces`（三角形の数の目安）を書くと、決まり（contract）の上限より少なく減らせる
+- 形がくずれないように止まって、目安まで減らないときは `optimize.simplifyError` を上げる（既定 0.01。骨入りは 0.005）。例：観客は `faces: 500, simplifyError: 0.05`、木は `faces: 1200, simplifyError: 0.04`
+- 減らしたら `shots --preset models` で形を見る
+
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
 2. `browser record <レシピ>`：1回だけ人が操作すると、操作がコードに記録される → Claude がレシピ（`recipes/<名前>.mjs`）に仕上げる

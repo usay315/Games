@@ -153,4 +153,15 @@ export const CONFIG = {
   },
 
   timing: { pointDelay: 1.8, faultDelay: 1.2 },
+
+  // Tripo のモデル（assets/models。一覧は assets/pipeline.json）を置くときの数字
+  //   モデルの大きさはマニフェストの height でそろえてある。ここはゲームの中の置き方だけ
+  models: {
+    yuHeight: 1.89,       // 新しいユウ（骨入り）の身長。前のユウと同じ
+    yuBlend: 0.2,         // 動き（待つ・走る）を切りかえる時間（秒）
+    yuFaceDY: 0.17,       // 顔写真：頭の骨から顔のまん中までの高さ
+    umpireSeat: { y: 1.79, z: 0.2 },  // 審判台（高さ 3.0m）の席の高さと、審判の前後の位置（台の正面の向きで）
+    scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ
+    crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）
+  },
 };

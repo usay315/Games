@@ -14,12 +14,30 @@ import { createSigns, LANE_X } from './signs.js';
 import { createEffects } from './effects.js';
 import { loadRiggedModel } from './model-loader.js';
 import { createTrajectory } from './trajectory.js';
+import { onProgress, loadModels } from './assets.js';
 
-// ユウは Tripo（AIで絵→3D）で作ったモデルを使う。読みこめないとき・URLに ?classic があるときは、いままでのユウ
-// ふだんは2回目（パーツ集から組み立てた版）。?yu=1 で1回目（顔くっきり版）
-if (!new URLSearchParams(location.search).has('classic')) {
-  const v1 = new URLSearchParams(location.search).get('yu') === '1';
-  try { CHARACTERS.yu.model = await loadRiggedModel(v1 ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
+// ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
+// Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
+// ない・読めないものは、いままでの形で描く。URL に ?nomodels をつけると、ぜんぶいままでの形
+const Q = new URLSearchParams(location.search);
+{
+  let shown = 0;
+  const bar = document.querySelector('#loading i'), txt = document.querySelector('#loading span');
+  onProgress((p) => {
+    shown = Math.max(shown, p); // 読むものがあとから増えても、バーは戻さない
+    if (bar) bar.style.width = `${Math.round(shown * 100)}%`;
+    if (txt) txt.textContent = `じゅんび中… ${Math.round(shown * 100)}%`;
+  });
+}
+// ユウ：ふだんは骨と動きの入ったモデル（char.yu）。?yu=2 で前の版（パーツ集から組み立てた版）、
+// ?yu=1 でその前の版（顔くっきり版）、?classic で手づくりのユウ
+const YU = Q.has('classic') ? 'classic' : Q.get('yu') === '1' ? 'hd' : Q.get('yu') === '2' ? 'v2' : 'rigged';
+const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.shrub', 'prop.umpire_chair', 'prop.bench', 'prop.light_tower',
+  'prop.scoreboard', 'prop.ball_basket', 'crowd.kid', 'crowd.woman', 'crowd.man', 'crowd.grandpa', 'crowd.flag'];
+const MODELS = Q.has('nomodels') ? {} : await loadModels(YU === 'rigged' ? [...MODEL_IDS, 'char.yu'] : MODEL_IDS);
+if (MODELS['char.yu']) CHARACTERS.yu.mixamo = MODELS['char.yu'];
+else if (YU !== 'classic') {
+  try { CHARACTERS.yu.model = await loadRiggedModel(YU === 'hd' ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
   catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
 }
 
@@ -44,10 +62,10 @@ $('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-createWorld(scene);
+createWorld(scene, MODELS);
 
 const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
-const stadium = createStadium(scene);
+const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
 const me = makeActor('yu', HALF_L + 0.6, 0);
 const cpu = makeActor('haru', -(HALF_L + 0.6), Math.PI);
@@ -126,7 +144,7 @@ const G = {
   timeScale: 1, slowTimer: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
 };
-window.__game = { G, me, cpu, ball }; // 動作確認用
+window.__game = { G, me, cpu, ball, scene, renderer }; // 動作確認用（tools の画面撮りでも使う）
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -198,6 +216,7 @@ function buildPicker() {
   mark();
 }
 buildPicker();
+$('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 
 function showVS(done) {
   const side = (a, img, nm, box) => {

@@ -2,6 +2,8 @@
 // 骨の名前は VRM（VRoid Studio などで作れる3Dモデル）の人型に対応させてあるので（VRM_NAMES）、
 // あとで .vrm のモデルを読みこんでも、同じ動きのプログラムで動かせる。
 import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { createMixamoBody } from './mixamo.js';
 
 // 絵のスタイル（頭の大きさ・体の長さと太さ・目の大きさ・輪郭線の太さ・かげの段数）
 export const STYLES = {
@@ -306,7 +308,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const rigid = (parent, geo, mat, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0], line = true) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...pos); m.scale.set(...scale); m.rotation.set(...rot);
-    m.castShadow = true;
+    m.castShadow = line; // 影は輪郭線のある大きな部品だけ（鼻・ステッカーなどの小さな部品の影は見えないので、描画を減らす）
     parent.add(m);
     if (line) addOutline(m, M.outline);
     return m;
@@ -317,6 +319,8 @@ export function createAvatar(p, S = STYLES.sporty) {
   const bones = {}, rest = {};
   const ankleH = 0.06 * T;
   const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
+  const MIX = p.mixamo || null;        // 骨と動きの入ったモデル（Tripo の自動の骨入れ。js/mixamo.js が動かす）
+  const EXT = p.model || MIX;          // 体・髪・服は読みこんだモデルのもの
   let faceBlink = null, blinkForce = null; // 骨つきモデルのまばたき（顔の絵を「目をとじた絵」に入れかえる）
   for (const [n, parent, x, y, z] of DEF) {
     const b = new THREE.Bone();
@@ -340,6 +344,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const long = p.sleeve === 'long', armR = long ? loose : 1;
   if (RIG) addRigged(p.model);
   else if (p.model) addModel(p.model);
+  else if (MIX) { /* 体はあとで（ラケットを作ってから）createMixamoBody */ }
   else {
   // 体（胴・首・腕・脚）は1つのなめらかなメッシュにして、関節でしなやかに曲がるよう骨に重みをつける
   const acc = { pos: [], nor: [], col: [], si: [], sw: [], idx: [] };
@@ -424,17 +429,17 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 頭・顔・髪（頭まわりはまとめてスタイルの大きさにする）
   const skinMat = toon(p.skin), hairMat = toon(p.hair), accMat = toon(p.accent);
   const head = group(bones.head, HS), hc = [0, 0.15, 0], hs = [1, 1.04, 0.96];
-  if (!p.model) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
+  if (!EXT) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
   const FW = 320, FH = 200, cv = document.createElement('canvas');
   cv.width = FW; cv.height = FH;
   const fctx = cv.getContext('2d'), ftex = new THREE.CanvasTexture(cv);
   ftex.colorSpace = THREE.SRGBColorSpace;
-  if (!RIG) { // 顔の絵（表情）。骨つきモデルは顔がモデルの絵に入っている
+  if (!RIG && !MIX) { // 顔の絵（表情）。骨つきモデルは顔がモデルの絵に入っている
     rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
       new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
   }
   let tail = null;
-  if (!p.model) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
+  if (!EXT) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
   rigid(head, new THREE.SphereGeometry(0.022, 10, 8), skinMat, [0, 0.095, -0.176], [1, 0.9, 1], [0, 0, 0], false); // 鼻
   for (const s of [-1, 1]) rigid(head, new THREE.SphereGeometry(0.042, 12, 8), skinMat, [s * HEAD_R * 0.98, 0.15, 0.01], [0.6, 1, 0.9]); // 耳
   // 髪：2色のグラデーション（根元 hair → 毛先 hair2）
@@ -605,6 +610,10 @@ export function createAvatar(p, S = STYLES.sporty) {
   for (let i = 4; i < 64; i += 7) { sg.beginPath(); sg.moveTo(i, 0); sg.lineTo(i, 64); sg.moveTo(0, i); sg.lineTo(64, i); sg.stroke(); }
   rigid(racket, new THREE.CircleGeometry(0.108, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthWrite: false }), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
 
+  // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
+  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.yuHeight, blend: CONFIG.models.yuBlend }) : null;
+  if (mix) mix.holdRacket(racket);
+
   // 読みこんだ3Dモデル（Blender で作ったもの）を骨にくっつける。
   // パーツ名の「グループ__」で使う骨を決め、骨までの近さで、関節のなめらかな曲がり方（重み）を計算する
   function addModel(parts) {
@@ -696,6 +705,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   }
 
   // ---------- 動き ----------
+  const loco = { a: 0, back: false, speed: 0 }; // 走る速さ（js/mixamo.js の動きの切りかえに使う）
   let runPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
   const face = { expr: 'normal', blink: false, gx: 0, gy: 0, eye: '#' + C(p.eye).getHexString(), skinCss: '#' + skin.getHexString(), eyeScale: S.eye, eyeShape: p.eyeShape, grin: p.grin, boldBrow: p.boldBrow };
   let faceKey = '';
@@ -708,6 +718,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     const speed = Math.hypot(lx, lz), a = clamp(speed / 5.5, 0, 1);
     runPhase += dt * (5 + speed * 2.0);
     const back = lz > 0.5 * speed && speed > 0.5;          // うしろに下がる
+    loco.a = a; loco.back = back; loco.speed = speed;
     const th = back ? 0 : clamp(Math.atan2(lx, -lz), -1.3, 1.3) * a; // 進む向きに下半身をひねる
     const sn = Math.sin(runPhase) * (back ? -1 : 1), cs = Math.cos(runPhase);
     const R = READY, m = (x, y) => x + (y - x) * a;
@@ -744,6 +755,7 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   const api = {
     root, bones, skeleton,
+    headBone: mix ? mix.headBone : null, // 顔写真で使う頭の骨（骨入りのモデルのとき）
     // name：'fore' | 'back' | 'serve' | 'smash' | 'dive' | 'cheer' | 'sad' | 'split' | 'pose'（決めポーズ） | 'dance'（くり返す）
     act(name, o = {}) {
       if (name === 'split' && act && act.name !== 'split') return;
@@ -794,6 +806,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     apply(a) {
       root.position.set(a[0], a[1], a[2]); root.rotation.set(a[3], a[4], a[5]); bones.hips.position.y = a[6];
       NAMES.forEach((n, i) => bones[n].rotation.set(a[7 + i * 3], a[8 + i * 3], a[9 + i * 3]));
+      if (mix) mix.update(0, { full: true, hipY: a[6] - rest.hips.y }); // リプレイは、ぜんぶ手づくりの骨の動きで
     },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time }
     update(dt, info) {
@@ -825,6 +838,7 @@ export function createAvatar(p, S = STYLES.sporty) {
           bones.hips.position.y -= 0.07 * kk;
         }
       }
+      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, act: act?.name, hipY: bones.hips.position.y - rest.hips.y });
 
       // 表情・まばたき・目線
       if (faceTimer > 0) faceTimer -= dt; else faceOverride = null;
