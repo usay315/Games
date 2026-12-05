@@ -109,9 +109,19 @@ export const CONFIG = {
 
   // CPUのつよさ（タイトルで選ぶ）。数字は「ふつう」に対する倍率（returnRate は必殺ショットを返す確率そのもの）
   cpuLevels: {
-    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15 },
-    normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35 },
-    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55 },
+    // specialNeed：CPU の必殺ショットに要るゲージの数を、これだけふやす・へらす
+    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15, specialNeed: 2 },
+    normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35, specialNeed: 0 },
+    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55, specialNeed: -1 },
+  },
+
+  // CPU の必殺ショット：余裕をもって打てた球でゲージがたまり、たまったら、くずされていない球で打つ
+  cpuSpecial: {
+    need: 6,              // ゲージの数（キャラのテクニックで ±1・CPU のつよさの specialNeed で変わる。2〜9）
+    time: 0.85,           // 届くまでの時間（自分の必殺ショット 0.75 より少しおそく：返せるチャンスを残す。つよさの shotTime をかける）
+    depth: [9.6, 10.6],   // ネットからの深さ（m）
+    side: [2.4, 3.5],     // あなたのいない側の、まん中からの位置（m。シングルスのラインは 4.1m）
+    maxStretch: 0.45,     // これよりくずされているときは打たない
   },
 
   swipe: {

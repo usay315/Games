@@ -73,6 +73,8 @@
   #chance.pinch { background: linear-gradient(#9fd6ff, #4d9be6); color: #fff; box-shadow: 0 4px 0 #2a5f99; } /* ピンチ：立て直す（青） */
   #board .charge { font-size: 13px; color: #9a7a00; margin-top: 2px; }
   #board .charge.full { color: #ff5a1f; animation: fullglow .3s infinite alternate; }
+  #board .charge.cpu { color: #7b5cff; }
+  #board .charge.cpu.full { color: #b23bff; }
   @keyframes fullglow { from { opacity: 1; } to { opacity: .45; } }
   /* ロブ・ドロップのボタン（タブレット・スマホの右手の親指の近く） */
   #shotBtns { display: none; }
@@ -239,6 +241,7 @@
   <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
   <div class="row cpu"><span class="srv" id="srvCpu">●</span><img class="ic" id="icCpu" alt=""><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
   <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
+  <div id="cpuChargeRow" class="charge cpu">CPU ひっさつ <span id="cpuCharge">☆☆☆☆☆☆</span></div>
   <div id="kindLegend"></div>
 </div>
 <div id="top"><div id="status" class="pill"></div><div id="rally"></div></div>

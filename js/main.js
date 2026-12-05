@@ -226,6 +226,7 @@ function startMatch(format) {
   G.match = createMatch(format, first);
   G.streak = 0;
   G.charge = 0;
+  G.cpuCharge = 0; G.cpuWarned = false;
   G.phase = 'vs';
   updateHud();
   showVS(() => {
@@ -329,6 +330,9 @@ function updateHud() {
   if (m) { const pl = pointLabels(m); stadium.setScore([[me.info.name, m.games.me, pl.me || '-'], [cpu.info.name, m.games.cpu, pl.cpu || '-']]); }
   $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
   $('chargeRow').classList.toggle('full', G.charge >= me.mod.charge);
+  const cn = cpuSpecialNeed();
+  $('cpuCharge').textContent = '★'.repeat(Math.min(cn, G.cpuCharge || 0)) + '☆'.repeat(Math.max(0, cn - (G.cpuCharge || 0)));
+  $('cpuChargeRow').classList.toggle('full', (G.cpuCharge || 0) >= cn);
   $('assistBtn').textContent = `いどうアシスト：${G.assist ? 'ON' : 'OFF'}`;
   $('assistBtn').classList.toggle('on', G.assist);
 }
@@ -395,7 +399,7 @@ function setupServe() {
   const { server, sx } = serveSide();
   G.phase = 'serve';
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
-  G.special = false; G.prov = null; G.chance = null; G.chanceSeen = false; G.chanceWas = null; G.myLanes = [];
+  G.special = false; G.specialBy = null; G.prov = null; G.chance = null; G.chanceSeen = false; G.chanceWas = null; G.myLanes = [];
   $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null;
   fx.setSpecial(false);
   G.closeUp = null;
@@ -523,6 +527,7 @@ function scoreCall(r, winner) {
 
 function endPoint(winner, text) {
   if (!G.live) return;
+  const mySpecial = G.special && G.specialBy === 'me'; // 自分の必殺ショットで決めた（CPU の必殺ショットがアウトのときは、ちがう）
   G.live = false; G.serveFlight = false;
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
@@ -531,7 +536,7 @@ function endPoint(winner, text) {
   if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'しあいに まけた…';
   else if (r.game && winner === 'me') sub = r.broke ? 'ブレーク！ ゲーム あなた' : 'ゲーム あなた';
   else if (r.game) sub = r.broke ? 'ブレークされた… ゲーム CPU' : 'ゲーム CPU';
-  showMsg(text, G.special && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
+  showMsg(text, mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', sub);
   // よろこぶ・がっかりする
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
@@ -545,10 +550,10 @@ function endPoint(winner, text) {
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
     sfx.win();
-    post.pulse(G.special ? FX.bloomSpecial : FX.bloomPoint, 0.7);
-    fx.burst(ball.p, G.special || r.game ? 80 : 45, G.special ? 1.4 : 1);
-    fx.flash(G.special ? '#ffd23f' : '#ffffff');
-    fx.shake(G.special ? 0.4 : 0.15);
+    post.pulse(mySpecial ? FX.bloomSpecial : FX.bloomPoint, 0.7);
+    fx.burst(ball.p, mySpecial || r.game ? 80 : 45, mySpecial ? 1.4 : 1);
+    fx.flash(mySpecial ? '#ffd23f' : '#ffffff');
+    fx.shake(mySpecial ? 0.4 : 0.15);
     slowmo(0.4, 0.6);
   } else {
     sfx.lose();
@@ -570,7 +575,7 @@ function endPoint(winner, text) {
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   // 必殺ショットで決めたらリプレイ
-  if (G.special && winner === 'me') { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
+  if (mySpecial && winner === 'me') { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
   updateHud();
 }
 
@@ -746,6 +751,7 @@ function finishShot(o, r) {
   const side = Math.sign(me.pos.x);
   G.lastShot = { pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive, line: Math.abs(me.pos.x) > 1 && r.lane === side, kind: r.kind, z: me.pos.z, chance: ch?.why || ch?.type || null };
   G.special = r.special;
+  G.specialBy = r.special ? 'me' : null;
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
   me.twist = -(r.aim ?? o.lane) * 0.45;
@@ -832,6 +838,8 @@ function tryPlayerHit(dt) {
       q = clamp(1 - Math.max(0, Math.abs(d - PL.sweetSpot) - PL.justTol) / 0.8, 0.2, 1);
     }
     if (res === 'near') q = Math.min(q, 0.45);
+    const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
+    if (backSpecial) { G.special = false; G.specialBy = null; fx.setSpecial(false); }
     G.hitter = 'me';
     me.lastHitZ = me.pos.z; me.home = null;
     G.bounces = 0;
@@ -850,6 +858,7 @@ function tryPlayerHit(dt) {
       finishShot(o, shootTo(o));
     }
     onBallStruck();
+    if (backSpecial) { showCombo('ひっさつを かえした！', 'just'); sfx.crowd(1.1); }
   } else if (p.window <= 0) {
     me.pending = null;
   }
@@ -891,7 +900,12 @@ function tryCpuHit() {
   const comfy = stretch < 0.3;                        // 余裕をもって打てる
   const A = CP.aggression * LV.aggression;
   let tx, tz, T, kind = 'spin', attack = false;
-  if (cSmash) {
+  // 必殺ショット：ゲージがたまっていて、くずされていないとき。あなたのいない側の深いところへ、速く
+  const CS = CONFIG.cpuSpecial;
+  const fire = G.cpuCharge >= cpuSpecialNeed() && !cSmash && !volley && !G.specialRoll && stretch < CS.maxStretch && G.rally >= 2;
+  if (fire) {
+    tx = open * rand(...CS.side); tz = rand(...CS.depth); T = CS.time * LV.shotTime / cpu.mod.shotT; kind = 'flat'; attack = true;
+  } else if (cSmash) {
     tx = open * rand(1.5, 3.4); tz = rand(8.5, 10.5); T = 0.72; kind = 'flat';                    // スマッシュ
   } else if (stretch > 0.6) {
     // ピンチ：むりに向きを変えず、高く深く。相手がネットなら、高いロブで立て直す
@@ -919,7 +933,7 @@ function tryCpuHit() {
     if (Math.random() < CP.sliceRate) { kind = 'slice'; T += 0.15; }
   }
   T *= cpu.mod.shotT;
-  const err = CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1);
+  const err = CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1); // 必殺ショットはぶれにくい
   const sv = solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T, kind);
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ）
   ball.v.copy(sv); ball.w.copy(sv.w);
@@ -927,6 +941,24 @@ function tryCpuHit() {
   G.hitter = 'cpu';
   G.bounces = 0;
   G.cpuStretch = stretch;
+  if (fire) {
+    // CPU の必殺ショット：金色の帯・光・スロー（自分の必殺ショットと同じ演出。光の色は CPU の紫）
+    G.cpuCharge = 0; G.cpuWarned = false;
+    G.special = true; G.specialBy = 'cpu';
+    sfx.special();
+    sfx.voice(cpu.info.voice);
+    fx.setSpecial(true);
+    fx.specialHit(ball.p);
+    post.pulse(FX.bloomSpecial, 0.9);
+    fx.flash('#c7b8ff');
+    fx.shake(0.25);
+    slowmo(SP.slowmo, SP.slowmoTime);
+    showMsg('CPUの ひっさつショット！', 'bad', 'かえせるかな？');
+  } else if (comfy && !G.specialRoll) {
+    // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
+    G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
+    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip('CPUの ひっさつゲージが たまった！ きをつけて', 'miss'); }
+  }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung) cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
   cpu.char.hit();
@@ -940,6 +972,11 @@ function tryCpuHit() {
   else cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ);
   if (dive) startDive(cpu, ball.p);
   onBallStruck();
+}
+
+// CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
+function cpuSpecialNeed() {
+  return clamp(CONFIG.cpuSpecial.need + (cpu.mod.charge - 3) + (LV.specialNeed || 0), 2, 9);
 }
 
 // チャンス：{ type: 'lane'（空いたレーン）| 'lob'（相手がネット）| 'drop'（相手が後ろ）, lane, power（ひっさつゲージ満タン） }
@@ -1203,7 +1240,7 @@ function updateBall(dt) {
       } else if (G.rally === 1) {
         endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを とられた…');
       } else {
-        endPoint(G.hitter, G.special ? 'ひっさつショット！' : G.hitter === 'me' ? 'ナイスショット！' : 'とれなかった…');
+        endPoint(G.hitter, G.special ? (G.hitter === 'me' ? 'ひっさつショット！' : 'CPUの ひっさつショット…') : G.hitter === 'me' ? 'ナイスショット！' : 'とれなかった…');
       }
     }
   }
