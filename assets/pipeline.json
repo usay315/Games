@@ -1641,6 +1641,24 @@
       }
     },
     {
+      "id": "sfx.lamp_on",
+      "kind": "sfx",
+      "count": 1,
+      "note": "画面ごとの場所（B）：よるの スタジアムの 照明塔が 1本ずつ 点く「ガチャン」",
+      "source": {
+        "elevenlabs": {
+          "text": "single heavy stadium floodlight switching on, deep electrical relay clunk with a short hum, no music",
+          "duration": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/lamp_on.mp3",
+      "post": {
+        "trim": true,
+        "peak": -3
+      }
+    },
+    {
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,

@@ -177,25 +177,41 @@ export function createStadium(scene, models = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const tex = new THREE.CanvasTexture(cv);
     // 塔ごとに：コートのまん中への向き（d）と、それに直角な横の向き（s）。玉は面の上に cols × rows、かさは面の前に1つ
-    const core = [], halo = [];
-    for (const [x, z] of towers) {
+    //   点ごとの色（vertexColors）で 塔ごとに 点ける（足し算の 光なので、黒 ＝ 消えている）。描画は 2回のまま
+    const core = [], halo = [], coreT = [], haloT = [];
+    towers.forEach(([x, z], k) => {
       const len = Math.hypot(x, z), dx = -x / len, dz = -z / len, sx = -dz, sz = dx;
       const fx = x + dx * L.face, fz = z + dz * L.face;
-      for (const c of L.cols) for (const y of L.rows) core.push(fx + sx * c, y, fz + sz * c);
-      halo.push(fx + dx * 0.6, L.haloY, fz + dz * 0.6);
-    }
+      for (const c of L.cols) for (const y of L.rows) { core.push(fx + sx * c, y, fz + sz * c); coreT.push(k); }
+      halo.push(fx + dx * 0.6, L.haloY, fz + dz * 0.6); haloT.push(k);
+    });
     const group = new THREE.Group();
-    for (const [pos, size, opacity] of [[core, L.core, 1], [halo, L.halo, L.haloAlpha]]) {
+    group.userData.parts = [];
+    for (const [pos, tw, size, opacity] of [[core, coreT, L.core, 1], [halo, haloT, L.halo, L.haloAlpha]]) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, color: L.color, size, opacity, transparent: true,
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, color: L.color, size, opacity, transparent: true, vertexColors: true,
         blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
       pts.frustumCulled = false;
       group.add(pts);
+      group.userData.parts.push({ geo, tw });
     }
     scene.add(group);
     return group;
   };
+  // ランプの 明るさ（塔ごと 0〜1）を 色に 書く
+  const lampLevel = towers.map(() => 1);
+  const paintLamps = () => {
+    for (const { geo, tw } of lamps.userData.parts) {
+      const c = geo.attributes.color;
+      tw.forEach((k, i) => c.setXYZ(i, lampLevel[k], lampLevel[k], lampLevel[k]));
+      c.needsUpdate = true;
+    }
+  };
+  // 点く 演出：塔ごとに 少しずつ おくれて「ガチャン」（ちかっと して から 点く）。onLamp(k)：音を鳴らす（main.js）
+  const LS = MD.lampsOn;
+  let lampSeq = null;
 
   // ボールボーイ（ネットのそばでしゃがんで待つ）
   for (const [x, z] of [[DW + 0.7, 1.2], [-(DW + 0.7), -1.2]]) {
@@ -231,8 +247,31 @@ export function createStadium(scene, models = {}) {
     // 画質「いちばん軽い」：観客の動きを3コマに1回だけ計算する（古いタブレットの CPU を休ませる）
     setLite(on) { lite = !!on; },
     // よる：照明塔のランプを光らせる（はじめて よる にしたときに作る）
-    setNight(on) { if (on && !lamps) lamps = makeLamps(); if (lamps) lamps.visible = !!on; },
+    //   消えていた所から 点くときは、塔ごとに おくれて「ガチャン」（lampsOn）
+    setNight(on) {
+      const was = !!lamps?.visible;
+      if (on && !lamps) lamps = makeLamps();
+      if (!lamps) return;
+      lamps.visible = !!on;
+      if (on && !was && LS) { lampSeq = { t: 0, fired: towers.map(() => false) }; lampLevel.fill(0); paintLamps(); }
+      if (!on) lampSeq = null;
+    },
+    onLamp: null,
+    get lampSeq() { return lampSeq; },
     update(dt, t) {
+      if (lampSeq) {
+        lampSeq.t += dt;
+        let done = true;
+        towers.forEach((_, k) => {
+          const u = lampSeq.t - LS.delay - k * LS.gap;
+          if (u >= 0 && !lampSeq.fired[k]) { lampSeq.fired[k] = true; this.onLamp?.(k); }
+          // ちかっ（flick 秒 点く → 少し消える → 点く）
+          lampLevel[k] = u < 0 ? 0 : u < LS.flick ? 1 : u < LS.flick * 2.2 ? LS.dim : 1;
+          if (u < LS.flick * 2.2) done = false;
+        });
+        paintLamps();
+        if (done) lampSeq = null;
+      }
       cheer = Math.max(0, cheer - dt * 0.5);
       if (wave) { wave.a += W.speed * dt; wave.left -= W.speed * dt; if (wave.left <= 0) wave = null; }
       if (lite && (++liteN % 3)) return;
