@@ -360,6 +360,14 @@
     "note": "eleven_text_to_sound_v2「short cheerful ascending magical chime arpeggio, climbing up, sparkly and happy, kids video game level up sound」"
   },
   {
+    "file": "assets/audio/sfx/ui_swoosh.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「soft airy swoosh, gentle quick whoosh gliding past, light and friendly, kids game menu camera move」"
+  },
+  {
     "file": "assets/audio/sfx/ui_tap0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -382,6 +390,30 @@
     "author": "",
     "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
     "note": "eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」"
+  },
+  {
+    "file": "assets/audio/sfx/ui_wipe.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「quick playful whoosh of a tennis ball rolling fast across, short bright swish with a soft bounce, kids cartoon game menu transition」"
+  },
+  {
+    "file": "assets/audio/sfx/vs_shatter.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「bright playful glass shatter bursting into sparkles, cheerful not scary, cartoon kids game, quick」"
+  },
+  {
+    "file": "assets/audio/sfx/vs_slash.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen」"
   },
   {
     "file": "assets/fonts/display.woff2",

@@ -70,5 +70,17 @@
   ],
   "waves": [
     "amb/waves.mp3"
+  ],
+  "ui_wipe": [
+    "sfx/ui_wipe.mp3"
+  ],
+  "ui_swoosh": [
+    "sfx/ui_swoosh.mp3"
+  ],
+  "vs_slash": [
+    "sfx/vs_slash.mp3"
+  ],
+  "vs_shatter": [
+    "sfx/vs_shatter.mp3"
   ]
 }

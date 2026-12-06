@@ -20,6 +20,8 @@ import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
+import { shatter, vsLayout } from './transitions.js';
+import { createDirector } from './director.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -284,6 +286,8 @@ function startMatch(format, opt = null) {
   sfx.bgm(towerRun?.boss ? null : G.bossBgm ? 'boss' : 'match', { vol: CONFIG.sound.matchBgm });
   lastFormat = format;
   screens.hide();
+  director.cancel(); swoopWant = null;
+  vsHold.pos.copy(orbit.pos); vsHold.look.copy(orbit.look); // VS の間は いまの カメラのまま
   G.closeUp = null; G.paused = false;
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
@@ -743,6 +747,7 @@ function startPractice(kind) {
   practiceRun = kind;
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
   screens.hide();
+  swoopWant = { dur: CONFIG.screens.vsCam.dur, lift: 1.5, ease: 'inout' }; // れんしゅう：メニューの カメラから すーっと コートへ
   G.closeUp = null; G.paused = false;
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
@@ -1025,7 +1030,19 @@ applyDetail();
 // ---------- 画面（タイトル → メニュー → フリーたいせん → 試合 → けっか）----------
 // 画面ごとの出し入れは js/screens.js。試合中（G.phase が serve・rally など）は、どの画面も出さない
 // タイトル・メニューのあいだは G.phase = 'title'（試合は止まっている。カメラはコートのまわりを回る）
-const screens = createScreens({ backBtn: $('backBtn') });
+// 画面のつなぎ（docs/screens-3d.md の A）：ちがう流れの画面へは ボール・ワイプ（js/screens.js）。画面が変わったら カメラが「シュッ」と 動く（js/director.js）
+//   同じ流れの中（キャラ選び ↔ コートと てんき・メニュー ↔ あそびかた・せってい）は ワイプせず、すーっという音だけ
+const director = createDirector();
+let swoopWant = null, screensShown = false; // つぎのフレームで カメラの「シュッ」を始める（カメラは 描くところで 動かす）
+const screens = createScreens({
+  backBtn: $('backBtn'), wipeEl: $('wipe'), wipeSound: () => sfx.wipe(),
+  onChange(name, prev, { wiped }) {
+    if (!screensShown) { screensShown = true; return; } // さいしょの画面
+    if (name === 'over') return; // けっか：得点のカメラのまま
+    swoopWant = CONFIG.screens.swoop;
+    if (!wiped) sfx.swoosh();
+  },
+});
 let toastTimer = 0;
 function toast(text) {
   $('toast').textContent = text;
@@ -1056,18 +1073,18 @@ screens
     },
   })
   .add('free', {
-    el: $('free'), back: 'menu',
+    el: $('free'), back: 'menu', group: 'free',
     enter() { refreshPicker(); preview.start(); },
     exit() { preview.stop(); },
   })
-  .add('stage', { el: $('stage'), back: 'free', enter: enterStage })
+  .add('stage', { el: $('stage'), back: 'free', group: 'free', enter: enterStage })
   .add('tower', { el: $('tower'), back: 'menu', enter: enterTower })
   .add('cup', { el: $('cup'), back: 'menu', enter: enterCup, exit() { cupAnim = 0; } })
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); } })
-  .add('help', { el: $('help'), back: 'menu' })
-  .add('settings', { el: $('settings'), back: 'menu', enter: buildSettings })
-  .add('over', { el: $('over') });
+  .add('help', { el: $('help'), back: 'menu', group: 'menu' })
+  .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
+  .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
 screens.go('title');
 const startGame = () => {
   if ($('title').classList.contains('loading')) return;
@@ -1155,9 +1172,21 @@ function showVS(done) {
   };
   side(me, 'vsMeImg', 'vsMeName', 'vsMe');
   side(cpu, 'vsCpuImg', 'vsCpuName', 'vsCpu');
-  $('vs').className = 'show';
-  sfx.chance();
-  setTimeout(() => { $('vs').className = ''; done(); }, 2300);
+  const vsEl = $('vs'), variant = cpu.variant || '';
+  vsLayout(vsEl);
+  vsEl.className = `vsBox show ${variant}`;
+  setTimeout(() => sfx.vsSlash(), 110); // まん中の ななめの帯が 切りこむ
+  setTimeout(() => {
+    // VS が われて、選手のうしろの 低い所から 試合のカメラへ 上がる（CONFIG.screens.vsCam）
+    if (G.phase === 'vs') {
+      shatter(vsEl, $('vsShards'));
+      sfx.vsShatter();
+      const VC = CONFIG.screens.vsCam;
+      director.swoop(vsLow.set(me.pos.x * 0.5, VC.y, me.pos.z + VC.back), vsLowLook.set(me.pos.x * 0.3, VC.lookY, me.pos.z - VC.ahead), VC);
+    }
+    vsEl.className = 'vsBox';
+    done();
+  }, 2300);
 }
 
 // ---------- 表示 ----------
@@ -2468,6 +2497,8 @@ let camBlend = 0, closeWho = null, cutinOn = false;
 // タイトル・メニューの回るカメラ：コートのまわりを楕円で回る（いまの角度・横と縦のはなれ具合・高さ・見る高さ）
 // pos・look は、いま映している場所。試合のあとは、試合のカメラから なめらかに うつる
 const orbit = { a: 0.6, rx: 13.5, rz: 20.5, y: 11, ly: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), on: false };
+const vsHold = { pos: new THREE.Vector3(), look: new THREE.Vector3() }; // VS の間 止めておく カメラ（メニューの さいごの 場所）
+const vsLow = new THREE.Vector3(), vsLowLook = new THREE.Vector3();    // VS が われたあと 上がりはじめる 低い所
 window.__game.orbit = orbit; // 動作確認用（回るカメラの角度を変えて撮る）
 // カットインのあいだだけ、カメラの少し上から勝った人を照らす（下から見上げると、顔が暗くなるので）。
 // 光の数が変わるとシェーダーを作り直して止まるので、はじめから置いておき、明るさだけ変える
@@ -2546,6 +2577,8 @@ function render(dt, gdt) {
   if (view.portrait) camN.set(px * 0.35, 13, HALF_L + 13 + dz);
   else camN.set(px * 0.4, 9.5, HALF_L + 12 + dz);
   lookN.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
+  // VS の間：メニューの さいごの カメラのまま 止めておく（2D の絵が すべりこむ うしろで、試合のカメラに パッと 変わらない）
+  if (G.phase === 'vs') { camN.copy(vsHold.pos); lookN.copy(vsHold.look); }
   // アップ（カットイン）：得点のあとと試合のあとは、勝った人を正面の低いところから見上げる（数字は config.js の cutin）
   //   前は少し上から映していて、自分が勝つと、うしろの何もない芝生と地平線だけが映っていた
   const CI = CONFIG.cutin;
@@ -2583,24 +2616,32 @@ function render(dt, gdt) {
   }
   // タイトル・メニュー：コートのまわりを、ゆっくり回るカメラ（画面ごとの高さ・はなれ具合は config.js の screens.cam）
   //   楕円の大きさは、照明塔（コートのななめ外・高さ 14m）より内側、観客席より外側。木・スコアボードにも入らない
+  // 画面が変わった：いまのカメラから「シュッ」と（js/director.js。行き先は 下で 毎フレーム決める）
+  if (swoopWant) { director.swoop(orbit.pos, orbit.look, swoopWant); swoopWant = null; }
+  // 行き先へ：「シュッ」の間は そのとちゅう。ないときは 少しずつ 近づく
+  const follow = (k) => {
+    if (director.apply(dt, camN, lookN)) { orbit.pos.copy(camN); orbit.look.copy(lookN); return; }
+    orbit.pos.lerp(camN, k); orbit.look.lerp(lookN, k);
+    camN.copy(orbit.pos); lookN.copy(orbit.look);
+  };
   if (G.phase === 'title' && !G.closeUp && preview.on) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
     const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
     preview.update(dt);
-    orbit.pos.lerp(camN.set(me.pos.x - sx, PV.y * z, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z), k);
-    orbit.look.lerp(lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z, me.pos.z), k);
-    camN.copy(orbit.pos); lookN.copy(orbit.look);
+    camN.set(me.pos.x - sx, PV.y * z, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z);
+    lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z, me.pos.z);
+    follow(k);
     me.lookAt = camera.position;
   } else if (G.phase === 'title' && !G.closeUp) {
     const C = CONFIG.screens.cam[screens.current] || CONFIG.screens.cam.menu, k = Math.min(1, dt * 1.5);
     orbit.a += dt * C.speed;
-    for (const n of ['rx', 'rz', 'y', 'ly']) orbit[n] += (C[n] - orbit[n]) * k;
-    const kp = orbit.on ? Math.min(1, dt * 2.5) : 1;
-    orbit.pos.lerp(camN.set(Math.sin(orbit.a) * orbit.rx, orbit.y, Math.cos(orbit.a) * orbit.rz), kp);
-    orbit.look.lerp(lookN.set(0, orbit.ly, 0), kp);
-    camN.copy(orbit.pos); lookN.copy(orbit.look);
+    for (const n of ['rx', 'rz', 'y', 'ly']) orbit[n] = director.on ? C[n] : orbit[n] + (C[n] - orbit[n]) * k; // 「シュッ」の間は 行き先の形のまま
+    camN.set(Math.sin(orbit.a) * orbit.rx, orbit.y, Math.cos(orbit.a) * orbit.rz);
+    lookN.set(0, orbit.ly, 0);
+    follow(orbit.on ? Math.min(1, dt * 2.5) : 1);
     orbit.on = true;
   } else {
+    director.apply(dt, camN, lookN); // VS のあと：低い所から 試合のカメラへ 上がる・れんしゅうの はじめ
     orbit.pos.copy(camN); orbit.look.copy(lookN); // 試合のカメラを覚えておく（メニューにもどるとき、ここから回りはじめる）
   }
   camera.position.copy(camN);
