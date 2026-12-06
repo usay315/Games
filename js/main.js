@@ -24,6 +24,7 @@ import { shatter, vsLayout } from './transitions.js';
 import { createDirector } from './director.js';
 import { createEvents } from './events.js';
 import { createFever } from './fever.js';
+import { createShowcase } from './showcase.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -132,6 +133,10 @@ const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => s
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
+// 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー・表彰台とカップ。メニュー・タイトルの間だけ 出す
+const showcase = createShowcase({ scene, home: new THREE.Vector3(0, 0, HALF_L + 0.6) });
+patchTransparent(showcase.root); light.patch(showcase.root);
+stadium.onLamp = (k) => sfx.lampOn(k); // よるの 照明塔が 点く「ガチャン」
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
 const swA = new THREE.Vector3(), swB = new THREE.Vector3();
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
@@ -558,6 +563,7 @@ function paintTower({ climb = false } = {}) {
 }
 function enterTower(params = {}) {
   if (G.match || G.phase !== 'title') clearCourt();
+  paintShowcase();
   // コート・てんきは、その階のもの（ゆうがた・よるの空は ここで読む。フリーたいせんの えらんだものは かえない）
   const f = towerFloor();
   towerLoading++;
@@ -640,6 +646,7 @@ function loadCupStage() {
 }
 function enterCup(params = {}) {
   if (G.match || G.phase !== 'title') clearCourt();
+  paintShowcase();
   const open = CUPS.filter(cupOpen);
   if (!cupSel || !cupOpen(cupOf(cupSel))) cupSel = (open.find((c) => !cupWins(c.id)) || open.at(-1)).id; // まだ ゆうしょう していない カップから
   loadCupStage();
@@ -1046,6 +1053,67 @@ applyDetail();
 // 画面のつなぎ（docs/screens-3d.md の A）：ちがう流れの画面へは ボール・ワイプ（js/screens.js）。画面が変わったら カメラが「シュッ」と 動く（js/director.js）
 //   同じ流れの中（キャラ選び ↔ コートと てんき・メニュー ↔ あそびかた・せってい）は ワイプせず、すーっという音だけ
 const director = createDirector();
+// ---------- 画面ごとの「場所」（js/showcase.js・docs/screens-3d.md の B）----------
+let themeKey = null, rimK = 0;
+// タワーの 進み具合・カップの ゆうしょうを 3D に
+function paintShowcase() {
+  showcase.setTower({ floor: tower.floor, clears: tower.clears });
+  showcase.setCups(Object.fromEntries(CUPS.map((c) => [c.id, cupWins(c.id)])));
+}
+// メニュー：数秒ごとに 4つの場所を 順に見せて、その ボタンを 光らせる
+const tour = { i: 0, t: 0, place: null };
+function tourPaint() {
+  for (const b of $('menu').querySelectorAll('[data-mode]')) b.classList.toggle('tease', b.dataset.mode === tour.place);
+}
+function tourStart() { tour.i = 0; tour.t = 0; tour.place = CONFIG.showcase.menu.order[0]; tourPaint(); }
+function tourStop() { tour.place = null; tourPaint(); }
+function tourStep(dt) {
+  if (screens.current !== 'menu' || !tour.place) return;
+  const M = CONFIG.showcase.menu;
+  if ((tour.t += dt) < M.every) return;
+  tour.t = 0; tour.i = (tour.i + 1) % M.order.length; tour.place = M.order[tour.i];
+  tourPaint();
+  swoopWant = { dur: M.swoop, ease: 'inout' };
+}
+// いまの画面で 決まった カメラを 使うか（ない ときは 回るカメラ）
+function placeView() {
+  const s = screens.current;
+  if (s === 'tower' || s === 'cup') return s;
+  if (s === 'menu' && tour.place) return 'menu' + tour.place[0].toUpperCase() + tour.place.slice(1);
+  return null;
+}
+// ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：ほんとうの ボールの 動き（stepBall）で
+const feed = { t: 0.6, live: false, bounces: 0, after: 0 }, feedEvents = [];
+function updateFeed(dt) {
+  const want = G.phase === 'title' && (screens.current === 'practice' || (screens.current === 'menu' && tour.place === 'practice'));
+  if (!want) {
+    if (feed.live) { ball.p.set(0, -10, 0); ball.v.set(0, 0, 0); ball.w.set(0, 0, 0); }
+    feed.live = false; feed.t = 0.6;
+    return;
+  }
+  if (cpu.key !== 'robo') setChar(cpu, 'robo');
+  if (!feed.live && (feed.t -= dt) <= 0) {
+    const F = CONFIG.practice.feed;
+    holdFeedBall();
+    const v = solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]), 'spin', 0);
+    ball.v.copy(v); ball.w.copy(v.w); ball.kind = 'spin'; ball.netHit = false; ball.bounceK = null; ball.hold = 0;
+    cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back');
+    cpu.char.hit(ball.p);
+    if (screens.current === 'practice') sfx.hit(0.3, { pos: ball.p, kind: 'spin' });
+    feed.live = true; feed.bounces = 0; feed.after = 0;
+  }
+  if (!feed.live) return;
+  for (let n = Math.max(1, Math.round(dt / STEP)); n > 0; n--) {
+    feedEvents.length = 0;
+    stepBall(ball, STEP, feedEvents);
+    for (const e of feedEvents) if (e.type === 'bounce') { feed.bounces++; if (e.vy > 1) fx.bounce(e.x, e.z, e.vy, ball.v); }
+  }
+  if (feed.bounces >= 2 && (feed.after += dt) > 0.5 || ball.p.z > HALF_L + 6) {
+    ball.p.set(0, -10, 0); ball.v.set(0, 0, 0); ball.w.set(0, 0, 0);
+    feed.live = false; feed.t = CONFIG.showcase.feed.every;
+  }
+}
+
 let swoopWant = null, screensShown = false; // つぎのフレームで カメラの「シュッ」を始める（カメラは 描くところで 動かす）
 const screens = createScreens({
   backBtn: $('backBtn'), wipeEl: $('wipe'), wipeSound: () => sfx.wipe(),
@@ -1084,7 +1152,10 @@ screens
       $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : 'NEW';
       $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('zukanProg').textContent = `🏅 ${trophiesNow().length}/${TROPHIES.length}`;
+      paintShowcase();
+      tourStart();
     },
+    exit() { tourStop(); },
   })
   .add('free', {
     el: $('free'), back: 'menu', group: 'free',
@@ -2534,6 +2605,16 @@ function skipCutin() {
 renderer.domElement.addEventListener('pointerdown', skipCutin);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') skipCutin(); });
 function render(dt, gdt) {
+  // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
+  const inMenu = G.phase === 'title';
+  showcase.setVisible(inMenu);
+  if (inMenu) {
+    me.pos.y = showcase.pedTop;
+    if (themeKey !== me.key) { themeKey = me.key; showcase.setTheme(TYPE_COLOR[me.info.type] || '#ff7a3d'); }
+    showcase.update(dt);
+    tourStep(dt);
+  }
+  updateFeed(dt);
   if (G.phase === 'replay') playReplay(dt);
   else {
     foresee();
@@ -2620,7 +2701,17 @@ function render(dt, gdt) {
     cutFill.position.copy(camC).setY(camC.y + 1.6);
     cutFill.target.position.copy(lookC);
   }
-  cutFill.intensity = closeWho ? CI.fill * camBlend : 0;
+  // キャラ選び・ずかん：うしろから テーマ色の光（ふちが 光る）。カットインの 光を 使いまわす（光の数を ふやさない）
+  rimK += ((G.phase === 'title' && preview.on ? 1 : 0) - rimK) * Math.min(1, dt * 3);
+  if (rimK > 0.01 && camBlend < 0.01) {
+    cutFill.color.copy(showcase.theme);
+    cutFill.position.set(me.pos.x + 1.4, me.pos.y + 3.4, me.pos.z + 3.6);
+    cutFill.target.position.set(me.pos.x, me.pos.y + 1, me.pos.z);
+    cutFill.intensity = CONFIG.showcase.pedestal.rim * rimK;
+  } else {
+    cutFill.color.setHex(0xfff4e8);
+    cutFill.intensity = closeWho ? CI.fill * camBlend : 0;
+  }
   // リプレイは横から
   if (G.phase === 'replay') {
     // 観客席の上から。ふたりとボールがぜんぶ入るよう、はなれ具合に合わせて引く
@@ -2645,10 +2736,14 @@ function render(dt, gdt) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
     const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
     preview.update(dt);
-    camN.set(me.pos.x - sx, PV.y * z, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z);
-    lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z, me.pos.z);
+    camN.set(me.pos.x - sx, PV.y * z + me.pos.y, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z); // me.pos.y：台座の 高さ
+    lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z + me.pos.y, me.pos.z);
     follow(k);
     me.lookAt = camera.position;
+  } else if (G.phase === 'title' && !G.closeUp && placeView() && showcase.view(placeView(), view.portrait, camera, performance.now() / 1000, camN, lookN)) {
+    // タワー・トーナメント・メニューの 順ぐり：その場所を 見る カメラ（js/showcase.js の view）
+    follow(Math.min(1, dt * 2.5));
+    orbit.on = true;
   } else if (G.phase === 'title' && !G.closeUp) {
     const C = CONFIG.screens.cam[screens.current] || CONFIG.screens.cam.menu, k = Math.min(1, dt * 1.5);
     orbit.a += dt * C.speed;
@@ -2713,5 +2808,5 @@ function frame(now) {
 }
 updateHud();
 requestAnimationFrame(frame);
-Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx }); // 動作確認用（けっかの画面・ひっさつの型を撮る。ぜんぶ決まってから入れる）
+Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）

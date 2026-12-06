@@ -286,6 +286,30 @@ export const CONFIG = {
     // VS が われる：かけらの数・とぶ時間（ミリ秒）・とぶ遠さ（画面の大きさに対して）・回る角度・白く光る強さ
     shatter: { pieces: 8, ms: 620, fly: 0.75, spin: 28, flash: 0.75 },
   },
+  // 画面ごとの「場所」（js/showcase.js・docs/screens-3d.md の B）。メニュー・タイトルの間だけ 出す（試合では かくす：描く回数を ふやさない）
+  //   view：その画面の カメラ。pos（カメラの場所）・look（見る所）・fx／fy：見る所を 画面の どこに出すか（0 ＝ まん中、1 ＝ はし。板の 反対がわへ）
+  //   横長（land）と 縦長（port）で べつ。sway：カメラを ゆっくり ゆらす はば（m）
+  showcase: {
+    // キャラ選びの台座（キャラの足もと）：高さ・半径。ring：ふちの 光る輪の 明るさ。rim：うしろからの 光（テーマ色）の 強さ
+    pedestal: { h: 0.28, r: 1.25, ring: 2.2, glow: 0.55, rim: 2.6, spin: 0.25 },
+    // タワー：10かいぶんの 段（下から 上へ 細く）。pos：場所（スタジアムの 外・左おく）。floorH：1かいの 高さ（m）
+    tower: { pos: [-12, 0, -44], r: 4.6, shrink: 0.24, floorH: 2.5, won: '#ffd23f', now: '#ff6ad5', lock: '#34467e', blink: 2.2 },
+    // 表彰台とカップ：pos（コートの左おく）・ry（向き）。cups：2い・1い・3い の場所に、スター・レジェンド・ルーキー
+    podium: { pos: [-6.6, 0, -16.6], ry: 0.38, spin: 0.5, dull: '#6b7591' },
+    // ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：every 秒ごと。とぶ先・速さは practice.feed と同じ
+    feed: { every: 1.2 },
+    // メニュー：every 秒ごとに 4つの場所を 順に見せる。そのボタンが 光る
+    menu: { every: 4.2, order: ['free', 'tower', 'cup', 'practice'], swoop: 1.1 },
+    view: {
+      tower: { land: { pos: [3, 1.5, 7], look: [-12, 13, -44], fx: -0.42, fy: 0.05 }, port: { pos: [3, 1.5, 9], look: [-12, 14, -44], fx: 0, fy: 0.45 }, sway: 0.5 },
+      cup: { land: { pos: [-4.4, 0.75, -12.2], look: [-6.6, 1.55, -16.6], fx: 0, fy: 0.7 }, port: { pos: [-4.6, 0.75, -11.6], look: [-6.6, 1.55, -16.6], fx: 0, fy: 0.7 }, sway: 0.15 },
+      // メニューで 見せるとき（ボタンの 外がわに 出す）
+      menuFree: { land: { pos: [3.2, 2.1, 6.6], look: [0, 1.25, 12.5], fx: 0.84, fy: -0.05 }, port: { pos: [2.5, 2.3, 5.4], look: [0, 1.1, 12.5], fx: 0, fy: -0.5 }, sway: 0.3 },
+      menuTower: { land: { pos: [6, 1.8, 6], look: [-12, 14, -44], fx: 0.74, fy: 0.2 }, port: { pos: [5, 1.8, 9], look: [-12, 15, -44], fx: -0.1, fy: 0.62 }, sway: 0.5 },
+      menuCup: { land: { pos: [-1.5, 2.2, -8.5], look: [-6.6, 1.0, -16.6], fx: 0.5, fy: -0.66 }, port: { pos: [-2.6, 1.8, -9.6], look: [-6.6, 1.3, -16.6], fx: 0, fy: -0.5 }, sway: 0.25 },
+      menuPractice: { land: { pos: [6.5, 5, 13], look: [0, 0.6, -4], fx: 0.5, fy: 0 }, port: { pos: [4, 6, 15], look: [0, 0.4, -2], fx: 0, fy: -0.4 }, sway: 0.4 },
+    },
+  },
   // ラリー・フィーバー（js/fever.js・docs/next-ideas.md の ①）：heat ラリーで「ヒートアップ！」、at ラリーで「フィーバータイム！」（自分と CPU の 打った数。サーブも 1）
   fever: {
     heat: 5, at: 10,
@@ -423,6 +447,8 @@ export const CONFIG = {
     // よるの照明塔のランプ（js/stadium.js）：塔の頭（はば 約5.8m・高さ 8.5〜14m の箱）のコート側の面に、光の玉を ならべる
     //   face：柱からコート側の面までの距離（m）・cols・rows：玉の横の位置・高さ（m）・core：玉の大きさ・halo：かさ（ぼんやりした光）の大きさ・高さ・こさ
     lamps: { face: 3.45, cols: [-1.8, 0, 1.8], rows: [9.5, 10.9, 12.3, 13.6], core: 1.5, halo: 12, haloY: 11.5, haloAlpha: 0.4, color: 0xfff3d8 },
+    // よるの ランプが 点く 演出（消えていた所から）：delay 秒 まって、塔ごとに gap 秒 おくれて「ガチャン」。flick 秒 点いて dim まで 暗く → 点く
+    lampsOn: { delay: 0.25, gap: 0.3, flick: 0.07, dim: 0.15 },
   },
 
   // 画面の仕上げ（ポストプロセス：js/post.js）。assets/lookdev/default.json があれば、その post・renderer の値が上書きする

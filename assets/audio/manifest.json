@@ -97,5 +97,8 @@
   ],
   "fever_heat": [
     "sfx/fever_heat.mp3"
+  ],
+  "lamp_on": [
+    "sfx/lamp_on.mp3"
   ]
 }
