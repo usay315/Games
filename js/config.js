@@ -126,19 +126,40 @@ export const CONFIG = {
   },
 
   // CPU の必殺ショット：余裕をもって打てた球でゲージがたまり、たまったら、くずされていない球で打つ
-  // ひっさつショットの型（キャラごと。js/characters.js の special.kind）。出し方（ゲージ・レーン・ジャスト）は全員同じ
-  //   time：届くまでの時間にかける（自分のひっさつ）。cpuTime：CPU のひっさつ（子どもが返せるよう、1 に近く）
-  //   kind：球種（回転）。side：横回転（大きいほど曲がる。ねらった所に落ちるよう計算する）
+  // ひっさつショットの型（キャラごと。js/characters.js の special.kind。動きは js/specials.js・設計は docs/specials-12.md）
+  //   出し方（ゲージ・レーン・ジャスト）は全員同じ。CPU も同じ型を使う。CPU が返せる確率（cpuLevels.returnRate）は どの型も同じ
+  //   time：届くまでの時間にかける（自分のひっさつ。special.time が 1）。cpuTime：CPU のひっさつ（子どもが返せるよう、1 に近く）
+  //   phys：飛ぶ計算の球種（回転）。side：横回転（大きいほど曲がる。ねらった所に落ちるよう計算する）
   //   bounce：1回目のバウンドのあと { h：高さ, v：前への速さ } にかける
   //   color：軌跡・光の色（キャラの special.color があれば、そちら）。shake：画面のゆれ（0.3 まで。酔わないように）
-  //   blink：きえる球の うすさ の下限（半分より うすくしない。影と落ちる所の印は消さない）
+  //   trail：小さな玉の軌跡の形（js/effects.js：fire・drive・laser・star・dots・plain）。desc：ずかん・キャラ選びの ひとこと
+  //   hint：CPU が打ったとき、名前の下に出す ひとこと（どう返すか）
   specialKinds: {
-    fire:    { label: 'ほのお',   time: 0.95, cpuTime: 1.0,  kind: 'flat', bounce: { h: 1.3, v: 1.1 }, color: 0xff6a1f, shake: 0.3 },
-    drive:   { label: 'ドライブ', time: 0.85, cpuTime: 0.97, kind: 'spin', color: 0x9b5cff, shake: 0.2 },
-    ghost:   { label: 'きえる',   time: 1.0,  cpuTime: 1.05, kind: 'flat', side: 650, color: 0x7dff6a, shake: 0.15, blink: 0.5 },
-    laser:   { label: 'レーザー', time: 0.82, cpuTime: 0.97, kind: 'flat', color: 0x4de8ff, shake: 0.2 },
-    star:    { label: 'スター',   time: 1.05, cpuTime: 1.1,  kind: 'flat', bounce: { h: 0.55, v: 0.25 }, color: 0xff8fd0, shake: 0.15 },
-    thunder: { label: 'かみなり', time: 0.9,  cpuTime: 1.0,  kind: 'flat', color: 0xffd23f, shake: 0.3 },
+    // ユウ：いなずまのように ジグザグ。at：向きを変える時（届くまでの時間の わり合い）・swing：横に ふる はば（m）
+    zigzag:   { label: 'ジグザグ', time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xffd23f, shake: 0.3, trail: 'star', at: [0.3, 0.58], swing: 1.7, hint: 'しるしを みて！', desc: 'いなずまのように ジグザグに とぶ' },
+    // ガク：おもい 火の玉。返されると、返した球が よわくなる（back：そのときの深さ・時間）。push：はじかれて うしろへ（m）
+    heavy:    { label: 'おもい',   time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.1 }, color: 0xff6a1f, shake: 0.3, trail: 'fire', back: { depth: [5.2, 6.8], time: 1.45, side: 1.6 }, push: 0.6, hint: 'かえすと よわい球に なるよ', desc: 'おもい 火の玉。かえしても よわい球に なる' },
+    // ハル：いちばん速い。はねると加速して ひくく すべる
+    sonic:    { label: 'ソニック', time: 0.8,  cpuTime: 0.95, phys: 'spin', bounce: { h: 0.7, v: 1.3 }, color: 0x9b5cff, shake: 0.2, trail: 'drive', hint: 'はやい！ はやめに かまえて', desc: 'いちばん はやい。はねると さらに かそく' },
+    // リン：はねのように ふわふわ ゆれて、ネットの前に ポトリ。depth：ネットからの深さ
+    //   sway：ゆれ はば（m）・waves：ゆれる回数・every：ねらいなおす間かく（秒）・until：ゆれるのを やめる時
+    feather:  { label: 'ふわふわ', time: 2.1,  cpuTime: 1.75, phys: 'flat', bounce: { h: 0.3, v: 0.25 }, color: 0x17a2a2, shake: 0.1, trail: 'dots', depth: [2.4, 3.4], sway: 1.3, waves: 1.5, every: 0.1, until: 0.78, hint: 'まえに はしって！', desc: 'はねのように ふわふわ ゆれて ネットの まえに ポトリ' },
+    // シノブ：3つに分かれる（にせもの2つ）。spread：にせものの はなれ方（m）・grow：分かれ終わる時・poof：にせものが消える時
+    clone:    { label: 'ぶんしん', time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0x9b5cff, shake: 0.2, trail: 'drive', spread: 1.6, grow: 0.35, poof: 0.8, hint: 'かげが ある のが ほんもの！', desc: 'ボールが 3つに ふえる！ ほんものは 1つ' },
+    // レックス：高く上がって、いんせきのように落ちる。up：てっぺんまでの秒・apex：てっぺんの場所（落ちる所までの わり合い）・fall：てっぺんから落ちる秒（cpuFall：CPU）
+    meteor:   { label: 'メテオ',   time: 1.0,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: 'たかく あがって いんせきのように おちる' },
+    // ルイ：とちゅうで消えて、べつの所から あらわれる。hide・show：消える・あらわれる時・shift：ずれる はば（m）
+    warp:     { label: 'ワープ',   time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xff5fd2, shake: 0.15, trail: 'dots', hide: 0.3, show: 0.66, shift: 1.7, hint: 'しるしを みて！', desc: 'とちゅうで きえて べつの ところから でてくる' },
+    // ロボマル：ネットの手前で止まって ためる → ビーム。near：止まる所（ネットまでの m）・hold：止まる秒・fire：発射してから届くまで（秒。cpuFire：CPU）
+    charge:   { label: 'ビーム',   time: 0.9,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 0.6, v: 1.1 }, color: 0x4de8ff, shake: 0.2, trail: 'laser', near: 1.3, hold: 0.55, fire: 0.3, cpuFire: 0.38, hint: 'せんの さきへ！', desc: 'ネットの まえで とまって ためて ビーム！' },
+    // ミオ：あいてから いちばん遠い すみへ。margin：ラインの内がわ（m）・short：手前の すみの深さ・shortTime：そのときの時間（わり合い）
+    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ はしって！', desc: 'あいてから いちばん とおい すみを ズバリ' },
+    // キング：ボールが きょだいに。scale：大きさ・grow：大きくなる秒・stun：はねたら あいてが よろける（秒・足の速さ）
+    giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると あいてが よろける' },
+    // タツ：たつまきで 大きく まがる（外に出ると思ったら 中に入る）
+    tornado:  { label: 'たつまき', time: 1.0,  cpuTime: 1.05, phys: 'flat', side: 1500, color: 0x6fe3ff, shake: 0.2, trail: 'dots', hint: 'まがるよ！', desc: 'たつまきで 大きく まがる' },
+    // フワリ：ネットを すりぬける ゆうれいボール。depth：落ちる深さ（ネットから）・alpha：うすさ
+    phase:    { label: 'すりぬけ', time: 0.85, cpuTime: 0.95, phys: 'flat', bounce: { h: 0.45, v: 1.05 }, color: 0xc9b6ff, shake: 0.15, trail: 'dots', depth: [6.5, 8.5], alpha: 0.5, hint: 'ネットを すりぬける！', desc: 'ネットを すりぬける ゆうれいボール' },
   },
 
   cpuSpecial: {
@@ -253,7 +274,7 @@ export const CONFIG = {
       cup: { rx: 14, rz: 19.5, y: 9, ly: 0.5, speed: 0.05 },  // トーナメント：コートを 上から（やぐらの うしろ）
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
-    preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
+    preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35, far: { dragon: 1.16, ghost: 1.3 } }, // far：背の高いキャラは はなれて撮る（タツは 頭と うでが 切れていた）
   },
 
   // チャンピオン・タワー（js/stages.js の TOWER）
@@ -361,8 +382,14 @@ export const CONFIG = {
   models: {
     charHeight: 1.89,     // 骨入りのキャラ（ユウ・ガク・ハル・リン）の身長。キャラの height（js/avatar.js の CHARACTERS）倍。ユウ（1.0）は前のユウと同じ
     charBlend: 0.2,       // 動き（待つ・走る）を切りかえる時間（秒）
-    faceDY: { yu: 0.17, gaku: 0.17, haru: 0.17, rin: 0.17, kage: 0.17, rex: 0.22, robo: 0.2 }, // 顔写真：頭の骨から顔のまん中までの高さ（キャラごと）
-    faceFar: { rex: 1.5, robo: 1.3 }, // 顔写真：カメラの遠さ（1 ＝ ふつう。頭の大きいキャラは大きく）
+    faceDY: { yu: 0.17, gaku: 0.17, haru: 0.17, rin: 0.17, kage: 0.17, rex: 0.22, robo: 0.2, dragon: 0, ghost: -0.12 }, // 顔写真：頭の骨から顔のまん中までの高さ（キャラごと）
+    faceFar: { rex: 1.5, robo: 1.3, dragon: 1.8, ghost: 1.7 }, // 顔写真：カメラの遠さ（1 ＝ ふつう。頭の大きいキャラは大きく）
+    // おばけ（フワリ）の体：高さ（m）・すその高さ（地面から うく m）・前後（m）・ふわふわの はば（m）と速さ（1秒の回数）
+    //   うでは見えない（ラケットは念力で振る）：肩のはば・うでの長さ（ふつうの何倍。ラケットが体の横に出る）
+    //   psy：念力の色・ラケットの光の大きさ（m）・つぶの数（体 → ラケット）と速さ（1秒に何回とどく）・つぶの大きさ（m）・つぶの出る所（体の高さの何倍 外）
+    //        待つときの強さ（振るときが 1）・体が光る強さ（振るとき）・ラケットのフレームが光る強さ（待つとき）
+    ghost: { height: 1.2, float: 0.36, dz: 0, bob: 0.05, bobHz: 0.8, shoulder: 2.4, arm: 1.15,
+      psy: { color: 0xa45cff, glow: 0.72, dots: 8, speed: 1.4, dot: 0.13, from: 0.3, idle: 0.35, body: 0.32, racket: 0.3 } },
     umpireSeat: { y: 1.79, z: 0.2 },  // 審判台（高さ 3.0m）の席の高さと、審判の前後の位置（台の正面の向きで）
     scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ
     crowdHop: 0.15,       // 得点したときに観客がはねる高さ（いすごと）

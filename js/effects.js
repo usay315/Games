@@ -291,24 +291,17 @@ export function createEffects(scene) {
   const tc = new THREE.Color(), tc2 = new THREE.Color();
 
   return {
-    // ひっさつショットの見た目：sk＝{ kind（fire・drive・ghost・laser・star・thunder）, color } か null。true は前の金色
+    // ひっさつショットの見た目：sk＝{ kind, trail（軌跡の形：fire・drive・laser・star・dots・plain）, color } か null。true は前の金色
     setSpecial(sk) { special = sk === true ? { kind: 'gold', color: SPECIAL_COLOR } : sk || null; },
     // 打った瞬間：打点の輪を出し、帯を新しく始める。power：0〜1
     hit(pos, color, power = 0.5) { rings.spawn(pos, color, power, special); ribbon.reset(); },
-    // 必殺ショットになった（打ち直しで決まったときも）：輪を型の色で出しなおす。かみなりは空から いなずま
+    // 必殺ショットになった（打ち直しで決まったときも）：輪を型の色で出しなおす
     specialHit(pos) {
       rings.spawn(pos, special?.color ?? SPECIAL_COLOR, 1, special || { color: SPECIAL_COLOR });
-      if (special?.kind === 'thunder') bolt.strike(pos, special.color);
     },
-    // ひっさつショットの1回目のバウンド：ほのおは爆発（輪と砂ぼこりを大きく）、スターは星の輪
-    specialBounce(pos, vel) {
-      if (!special) return;
-      if (special.kind === 'fire') {
-        rings.spawn(pos, special.color, 1, special);
-        for (let k = 0; k < 3; k++) dust.spawn(pos.x, pos.z, 9 + k * 3, vel);
-        shake = Math.max(shake, 0.15);
-      } else if (special.kind === 'star') rings.spawn(pos, 0xffffff, 0.8, special);
-    },
+    // ひっさつの とちゅう・はねたとき（js/specials.js）：光る輪・空からの いなずま
+    ring(pos, color, power = 1) { rings.spawn(pos, color, power, { color }); },
+    strike(pos, color) { bolt.strike(pos, color); },
     // バウンド：砂ぼこり
     bounce(x, z, vy, vel) { dust.spawn(x, z, vy, vel); },
     // 砂ぼこりの色（コートの種類：クレーは赤い土。js/stages.js）
@@ -328,14 +321,15 @@ export function createEffects(scene) {
       void flashEl.offsetWidth;
       flashEl.className = 'show';
     },
-    burst(pos, n = 50, speed = 1) {
+    // colors：紙の色（トランプは 白・赤など）
+    burst(pos, n = 50, speed = 1, colors = COLORS) {
       for (let i = 0; i < n; i++) {
         const c = conf[ci++ % conf.length];
         c.o.position.copy(pos).setY(Math.max(pos.y, 0.3));
         c.o.rotation.set(0, 0, 0);
         c.v.set((Math.random() - 0.5) * 7 * speed, (3 + Math.random() * 6) * speed, (Math.random() - 0.5) * 7 * speed);
         c.spin.set(Math.random() * 12, Math.random() * 12, Math.random() * 12);
-        confMesh.setColorAt(c.i, tmpC.setHex(COLORS[i % COLORS.length]));
+        confMesh.setColorAt(c.i, tmpC.setHex(colors[i % colors.length]));
         c.on = true;
         c.life = 1.4;
       }
@@ -347,12 +341,12 @@ export function createEffects(scene) {
       clock += dt;
       hist.unshift(ballPos.clone());
       if (hist.length > N * 3) hist.pop();
-      // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる
-      //   ドライブ＝間をあけた残像・レーザー＝細く長い光・スター＝にじ色の星・ほのお＝赤から黄色へ・きえる＝点々
-      const kd = special?.kind, step = kd === 'drive' ? 3 : 1;
+      // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる（CONFIG.specialKinds の trail）
+      //   drive＝間をあけた残像・laser＝細く長い光・star＝にじ色の星・fire＝赤から黄色へ・dots＝点々・plain＝型の色
+      const kd = special?.trail ?? special?.kind, step = kd === 'drive' ? 3 : 1;
       trail.forEach((m, i) => {
         const p = hist[i * step];
-        m.visible = showTrail && !!p && !(kd === 'ghost' && i % 2);
+        m.visible = showTrail && !!p && !(kd === 'dots' && i % 2);
         if (!m.visible) return;
         const k = 1 - i / N;
         m.position.copy(p);

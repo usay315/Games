@@ -419,6 +419,18 @@ function starGeo(R, r) {
 // ・部品1つ＝描画3回（部品・輪郭線・影）なので、小物の多いキャラ（新しい6人の仮の見た目）は Tripo のモデルの10倍以上になる
 // ・まとめるのは動かない部品だけ：骨や頭のグループについたまま、あとで見えかくれ・色の変化をしないもの
 //   顔の絵（map）・すき通るもの・左右反転した部品・skip（ラケット）の中はそのまま
+// やわらかい光の玉（念力の光・つぶ）。全員で1枚
+let PSY_TEX = null;
+function psyTexture() {
+  if (PSY_TEX) return PSY_TEX;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  PSY_TEX = new THREE.CanvasTexture(cv);
+  return PSY_TEX;
+}
+
 function mergeRigid(root, skip) {
   const sets = new Map();
   const plain = (m) => m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile;
@@ -568,6 +580,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
   const MIX = p.mixamo || null;        // 骨と動きの入ったモデル（Tripo の自動の骨入れ。js/mixamo.js が動かす）
   const EXT = p.model || MIX;          // 体・髪・服は読みこんだモデルのもの
+  const GH = p.body === 'ghost';       // おばけ（フワリ）：頭〜すそは Tripo の動かない体（p.ghostModel）。足・胴・頭・うで・手は作らない（ラケットは念力で うかせて振る）
   let faceBlink = null, blinkForce = null; // 骨つきモデルのまばたき（顔の絵を「目をとじた絵」に入れかえる）
   for (const [n, parent, x, y, z] of DEF) {
     const b = new THREE.Bone();
@@ -578,6 +591,10 @@ export function createAvatar(p, S = STYLES.sporty) {
     else b.position.set(x * T, y * L, z);
     (parent ? bones[parent] : root).add(b);
     bones[n] = b;
+  }
+  if (GH) { // おばけ：うでは見えない「念力の通り道」。ラケットが体のうしろに かくれず 横に うかぶよう、肩を広く・うでを長く
+    const G = CONFIG.models.ghost;
+    for (const s of ['r', 'l']) { bones[s + 'UA'].position.x *= G.shoulder; bones[s + 'LA'].position.y *= G.arm; bones[s + 'H'].position.y *= G.arm; }
   }
   root.updateMatrixWorld(true);
   const W = {};
@@ -629,7 +646,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * T * (y >= 0.96 && y <= 1.36 ? loose : 1), ry(y))), 28);
   torso.scale(1, 1, 0.72);
   const yS = W.spine.y, yC = W.chest.y, yPants = ry(0.92), yLine0 = ry(1.2), yLine1 = ry(1.245);
-  add(torso, (v) => {
+  if (!GH) add(torso, (v) => {
     const y = v.y;
     if (y < yS - 0.05) return [I.hips, 1, 0, 0];
     if (y < yS + 0.05) { const w = smooth(yS - 0.05, yS + 0.05, y); return [I.hips, 1 - w, I.spine, w]; }
@@ -641,7 +658,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     if (p.top === 'jersey' && Math.abs(v.x) / (Math.hypot(v.x, v.z / 0.72) + 1e-6) > 0.93) return accent; // ジャージの横のライン
     return v.y > yLine0 && v.y < yLine1 && !p.top ? accent : shirt;
   });
-  tube(new THREE.Vector3(0, ry(1.37), 0), new THREE.Vector3(0, W.head.y + 0.05 * HS, 0), 0.055, 0.05, I.neck, I.head, I.chest, () => skin);
+  if (!GH) tube(new THREE.Vector3(0, ry(1.37), 0), new THREE.Vector3(0, W.head.y + 0.05 * HS, 0), 0.055, 0.05, I.neck, I.head, I.chest, () => skin);
   // 腕と脚（長そで・ハイソックス・パンツのすそのラインなど）
   const stripe = (t, a, b) => p.top === 'jersey' && t > a && t < b;
   const sleeveU = (t) => (long ? (stripe(t, 0.55, 0.62) ? accent : shirt) : t < 0.38 ? shirt : t < 0.43 ? accent : skin);
@@ -650,6 +667,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const sockC = C(p.sock ?? 0xffffff), stripeC = C(p.sockStripe ?? p.accent);
   const shin = (t) => (p.socks === 'high' ? (t < 0.12 ? skin : (t > 0.16 && t < 0.2) || (t > 0.23 && t < 0.27) ? stripeC : sockC) : t > 0.8 ? sock : skin);
   for (const s of ['r', 'l']) {
+    if (GH) continue; // おばけは うで・足なし
     tube(W[s + 'UA'], W[s + 'LA'], 0.05 * armR, 0.042 * armR, I[s + 'UA'], I[s + 'LA'], I.chest, sleeveU);
     tube(W[s + 'LA'], W[s + 'H'], 0.041 * armR, 0.033 * (long ? loose * 1.08 : 1), I[s + 'LA'], I[s + 'H'], undefined, sleeveL);
     joint(W[s + 'UA'], 0.054 * armR, I.chest, I[s + 'UA'], shirt);
@@ -658,6 +676,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     tube(W[s + 'LL'], W[s + 'F'], 0.056, 0.038, I[s + 'LL'], I[s + 'F'], undefined, shin);
     joint(W[s + 'LL'], 0.058, I[s + 'UL'], I[s + 'LL'], skin);
   }
+  if (acc.idx.length) { // おばけは 体の部品がない
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
@@ -672,16 +691,17 @@ export function createAvatar(p, S = STYLES.sporty) {
   body.bind(skeleton);
   addOutline(body, M.outline, skeleton);
   }
+  }
 
   // 頭・顔・髪（頭まわりはまとめてスタイルの大きさにする）
   const skinMat = toon(p.skin), hairMat = toon(p.hair), accMat = toon(p.accent);
   const head = group(bones.head, HS), hc = [0, 0.15, 0], hs = [1, 1.04, 0.96];
-  if (!EXT) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
+  if (!EXT && !GH) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
   const FW = 320, FH = 200, cv = document.createElement('canvas');
   cv.width = FW; cv.height = FH;
   const fctx = cv.getContext('2d'), ftex = new THREE.CanvasTexture(cv);
   ftex.colorSpace = THREE.SRGBColorSpace;
-  if (!RIG && !MIX) { // 顔の絵（表情）。骨つきモデルは顔がモデルの絵に入っている
+  if (!RIG && !MIX && !GH) { // 顔の絵（表情）。骨つきモデル・おばけは顔がモデルの絵に入っている
     rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
       new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
   }
@@ -798,6 +818,7 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   // 手・くつ・リストバンド・えり・スカート・服の小物
   for (const s of ['r', 'l']) {
+    if (GH) continue; // おばけは 手・くつなし
     const sx = s === 'r' ? 1 : -1, hand = group(bones[s + 'H'], T);
     rigid(hand, new THREE.SphereGeometry(0.046, 14, 10), skinMat, [0, -0.045, 0], [0.75, 1.1, 0.55]);
     rigid(hand, new THREE.SphereGeometry(0.018, 8, 6), skinMat, [-sx * 0.028, -0.03, -0.022], [1, 1.4, 1], [0, 0, 0], false);
@@ -815,9 +836,9 @@ export function createAvatar(p, S = STYLES.sporty) {
       rigid(foot, new THREE.CapsuleGeometry(0.012, 0.08, 4, 8), acc2, [sx * 0.046, -0.005, -0.04], [1, 1, 1], [Math.PI / 2, 0, 0], false);
     }
   }
-  rigid(group(bones.rLA, T), new THREE.TorusGeometry(0.039 * (long ? 1.15 : 1), 0.014, 8, 18), toon(p.band), [0, -0.2 * L / T, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
+  if (!GH) rigid(group(bones.rLA, T), new THREE.TorusGeometry(0.039 * (long ? 1.15 : 1), 0.014, 8, 18), toon(p.band), [0, -0.2 * L / T, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
   const chestG = group(bones.chest, T), yN = 0.2 * L / T, front = -0.168 * 0.72 * loose - 0.004;
-  if (!p.top) rigid(chestG, new THREE.TorusGeometry(0.068, 0.016, 8, 20), accMat, [0, yN, 0], [1, 0.8, 1], [Math.PI / 2, 0, 0], false);
+  if (!p.top && !GH) rigid(chestG, new THREE.TorusGeometry(0.068, 0.016, 8, 20), accMat, [0, yN, 0], [1, 0.8, 1], [Math.PI / 2, 0, 0], false);
   if (p.skirt) rigid(bones.hips, new THREE.CylinderGeometry(0.155 * T, 0.23 * T, 0.2 * L, 24, 1, true), toon(p.bottoms, { side: THREE.DoubleSide }), [0, -0.09 * L, 0], [1, 1, 0.8]);
   if (p.top === 'hoodie') {
     // 大きめのパーカー：フード・ひも・ポケット・すそのリブ
@@ -969,6 +990,101 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   // 手づくりのキャラ：動かない部品を体に焼きこみ、のこりも まとめて、描画の回数を減らす（新しい6人の仮の見た目は部品が多い）
   if (!EXT) { bakeRigid(root, M.outline, new Set([racket, tail].filter(Boolean))); mergeRigid(root, racket); }
+
+  // おばけ：体（頭〜すそ）を胸の骨につける。すそは 地面から うく（CONFIG.models.ghost）。体は ゆっくり上下にゆれる（update）
+  //   Tripo の体がない（?classic・読めなかった）ときは、手づくりの シーツおばけ
+  let ghostBody = null, ghostY = 0, ghostT = 0, ghostEye = 0;
+  const ghostMats = [];
+  if (GH) {
+    const G = CONFIG.models.ghost;
+    ghostBody = new THREE.Group();
+    if (p.ghostModel) {
+      const { gltf, info } = p.ghostModel, sc = gltf.scene.clone(true), mats = new Map();
+      ghostEye = 0.55 * (info.height || 1);
+      sc.traverse((o) => {
+        if (!o.isMesh) return;
+        if (!mats.has(o.material)) mats.set(o.material, new THREE.MeshLambertMaterial({ map: o.material.map || null, normalMap: o.material.normalMap || null }));
+        o.material = mats.get(o.material); o.castShadow = true;
+      });
+      ghostBody.rotation.y = Math.PI; // モデルの正面 +Z → キャラの正面 -Z
+      ghostBody.scale.setScalar(G.height / (info.height || 1));
+      ghostBody.add(sc);
+      ghostMats.push(...mats.values());
+    } else {
+      ghostEye = 0.55 * G.height;
+      const prof = [[0.001, 1], [0.2, 0.97], [0.33, 0.86], [0.38, 0.7], [0.4, 0.45], [0.46, 0.15], [0.5, 0.02], [0.44, 0.0]].map(([r, y]) => new THREE.Vector2(r * G.height * 0.75, y * G.height));
+      const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), toon(p.shirt, { side: THREE.DoubleSide }));
+      m.castShadow = true;
+      ghostBody.add(m);
+      ghostMats.push(m.material);
+    }
+    bones.chest.add(ghostBody);
+    ghostY = G.float - W.chest.y; // 胸の骨から見た、すその高さ
+    ghostBody.position.set(0, ghostY, G.dz || 0);
+  }
+  // おばけの念力：うでのかわりに、ラケットを うかせて振る。ラケットのまわりと グリップ（見えない手）が光り、
+  //   体（目の高さ）→ グリップへ 光のつぶが ながれる。ラケットの頭のまわりを つぶが まわる。振るときは強く、体もうっすら光る（psyStep）
+  let psy = null;
+  if (GH) {
+    const P = CONFIG.models.ghost.psy, col = new THREE.Color(P.color), tex = psyTexture(), rs = CONFIG.anim.racketScale;
+    const spr = (size, y) => {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+      m.scale.setScalar(size / rs); m.position.set(0, y, 0); racket.add(m); return m; // ラケットの子なので、ラケットの大きさで割る
+    };
+    const rkMats = []; // ラケットのフレームも うっすら光らせる（材質はキャラごとの物）
+    racket.traverse((o) => { if (o.isMesh && o.material.emissive) rkMats.push(o.material); });
+    const aura = spr(P.glow, rkHead.cy), grip = spr(0.26, 0);
+    const n = P.dots + 4, geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+    const mat = new THREE.PointsMaterial({ map: tex, size: 1, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('uniform float size;', 'uniform float size;\nattribute float aSize;').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    root.add(pts);
+    psy = { P, col, aura, grip, pts, n, rkMats, dotC: col.clone().lerp(new THREE.Color(0xffffff), 0.35), k: P.idle, t: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), v: new THREE.Vector3(), tc: new THREE.Color() };
+  }
+  function psyStep(dt) {
+    const s = psy, P = s.P;
+    s.t += dt;
+    const want = act?.def.rk || act?.def.pre ? 1 : P.idle; // 振るときは 強く
+    s.k += (want - s.k) * (dt > 0 ? Math.min(1, dt * 8) : 0);
+    const k = s.k, pulse = 0.85 + 0.15 * Math.sin(s.t * 5.3);
+    s.aura.material.opacity = (0.5 + 0.5 * k) * pulse; s.aura.scale.setScalar(P.glow / CONFIG.anim.racketScale * (0.9 + 0.35 * k));
+    s.grip.material.opacity = 0.6 + 0.4 * k;
+    for (const m of s.rkMats) { m.emissive.copy(s.col); m.emissiveIntensity = (P.racket + (1 - P.racket) * k) * 0.6 * pulse; }
+    // 待つときは ラケットが ふわふわ（振るときは止める：打つ所がずれないように）
+    const f = 1 - k;
+    racket.position.set(0, 0.03 * f * Math.sin(s.t * 2.1), 0.02 * f * Math.sin(s.t * 1.6));
+    racket.rotation.z = 0.1 * f * Math.sin(s.t * 1.3);
+    for (const m of ghostMats) { if (m.emissive) { m.emissive.copy(s.col); m.emissiveIntensity = P.body * Math.max(0, k - P.idle) / (1 - P.idle) * pulse; } }
+    // つぶの場所（根っこの中の座標）
+    root.updateMatrixWorld(true);
+    const pos = s.pts.geometry.attributes.position, colA = s.pts.geometry.attributes.color, size = s.pts.geometry.attributes.aSize;
+    ghostBody.localToWorld(s.a.set(0, ghostEye, 0)); root.worldToLocal(s.a); // 目の高さ（体のまん中）
+    racket.getWorldPosition(s.b); root.worldToLocal(s.b);                     // グリップ（見えない手）
+    s.v.subVectors(s.b, s.a); s.v.y = 0; // 体の中からではなく、体の はしから出す
+    const out = Math.min(P.from * CONFIG.models.ghost.height, s.v.length() * 0.7);
+    if (s.v.lengthSq() > 1e-6) s.a.addScaledVector(s.v.normalize(), out);
+    for (let i = 0; i < P.dots; i++) {
+      const u = (s.t * P.speed + i / P.dots) % 1, w = Math.sin(Math.PI * u);
+      s.v.lerpVectors(s.a, s.b, u);
+      s.v.y += 0.1 * w + 0.025 * Math.sin(u * 11 + s.t * 7);
+      pos.setXYZ(i, s.v.x, s.v.y, s.v.z);
+      s.tc.copy(s.dotC).multiplyScalar(w * (0.55 + 0.45 * k)); colA.setXYZ(i, s.tc.r, s.tc.g, s.tc.b);
+      size.setX(i, P.dot * (1 + 0.6 * k));
+    }
+    for (let j = 0; j < 4; j++) { // ラケットの頭のまわりを まわる つぶ
+      const ang = s.t * (3 + 3 * k) + j * Math.PI / 2, R = rkHead.b * 1.35;
+      racket.localToWorld(s.c.set(Math.cos(ang) * R * 0.85, rkHead.cy + Math.sin(ang) * R, 0)); root.worldToLocal(s.c);
+      const i = P.dots + j;
+      pos.setXYZ(i, s.c.x, s.c.y, s.c.z);
+      s.tc.copy(s.dotC).multiplyScalar(0.6 + 0.4 * k); colA.setXYZ(i, s.tc.r, s.tc.g, s.tc.b);
+      size.setX(i, P.dot * (0.8 + 0.4 * k));
+    }
+    pos.needsUpdate = colA.needsUpdate = size.needsUpdate = true;
+  }
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
@@ -1294,10 +1410,12 @@ export function createAvatar(p, S = STYLES.sporty) {
         if (a[k + 3] > 0) { root.updateMatrixWorld(true); reachIK(armChain, sweetS, aimV.set(a[k], a[k + 1], a[k + 2]), a[k + 3], ikSaved); }
         if (a[k + 4] > 0.01) { root.updateMatrixWorld(true); reachIK(offChain, offEff, throatS.getWorldPosition(offT), a[k + 4], offSaved); }
       }
+      if (psy) psyStep(0);
     },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time, serving（サーブを打つ前。手にボールを持つ） }
     update(dt, info) {
       srvW += ((info.serving ? 1 : 0) - srvW) * (dt > 0 ? Math.min(1, dt / 0.15) : 1);
+      if (ghostBody) { ghostT += dt; ghostBody.position.y = ghostY + Math.sin(ghostT * Math.PI * 2 * CONFIG.models.ghost.bobHz) * CONFIG.models.ghost.bob; } // おばけ：ふわふわ
       const base = locomotion(dt, info);
       const pose = actionPose(base, dt);
       // 遠いボールは体ごとふみこみ（前へかがむ）、低いボールはひざを曲げる。腕をのばす強さ（ikW）に合わせて
@@ -1372,6 +1490,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       if (offW > 0.01) { root.updateMatrixWorld(true); reachIK(offChain, offEff, throatS.getWorldPosition(offT), offW, offSaved); }
       // サーブを打つ前：ラケットを持たない手で、ボールを持つ
       if (srvW > 0.01 && !act) { root.updateMatrixWorld(true); reachIK(offChain, offEff, info.ball, srvW, offSaved); }
+      if (psy) psyStep(dt); // おばけの念力（ラケットの光・つぶ）
 
       // 表情・まばたき・目線
       if (faceTimer > 0) faceTimer -= dt; else faceOverride = null;

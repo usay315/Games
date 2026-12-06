@@ -32,7 +32,7 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     a.root.updateMatrixWorld(true);
     (a.headBone || a.bones.head).getWorldPosition(head);
     // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
-    const rig = (c.model && c.model.rig) || (c.mixamo && { faceDY: CONFIG.models.faceDY[key] ?? 0.17 });
+    const rig = (c.model && c.model.rig) || ((c.mixamo || c.ghostModel) && { faceDY: CONFIG.models.faceDY[key] ?? 0.17 });
     const hy = rig ? head.y + (rig.faceDY ?? 0.17) : head.y + 0.15 * style.head; // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
     const far = CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
@@ -58,7 +58,7 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     out[key] = { face, body: r.domElement.toDataURL() };
     scene.remove(a.root);
     // 撮りおわったキャラの絵は GPU からおろす（10人ぶん のせたままにしない。ゲームの画面では、出すときに のせなおす）
-    if (c.mixamo) for (const t of modelTextures(c.mixamo.gltf)) t.dispose();
+    if (c.mixamo || c.ghostModel) for (const t of modelTextures((c.mixamo || c.ghostModel).gltf)) t.dispose();
   }
   r.dispose();
   r.forceContextLoss?.();

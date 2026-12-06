@@ -168,9 +168,9 @@ function where(pos) {
 const jitter = (a) => 1 + (Math.random() * 2 - 1) * a;
 
 // ---------- その場で作る音（録音がないときと、合図の音） ----------
-function tone(freq, dur, type = 'sine', vol = 0.3, slide = 0, bus = uiBus) {
+function tone(freq, dur, type = 'sine', vol = 0.3, slide = 0, bus = uiBus, delay = 0) {
   if (!ctx) return;
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + delay;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -396,6 +396,21 @@ export const sfx = {
       for (const k of Object.keys(bgmBuf)) if (k !== name && k !== BGM_PAIR[name]) delete bgmBuf[k]; // ほかの曲は mp3 にもどしておく
       if (BGM_PAIR[name]) bgmBuffer(BGM_PAIR[name]); // 組の曲も用意（マッチポイントですぐ切りかえる）
     });
+  },
+  // ひっさつ12種の とちゅうの音（その場で作る音。js/specials.js）。k：大きさ（0〜1）
+  spx(name, k = 1) {
+    if (!ctx) return;
+    const S = sfxBus;
+    if (name === 'zap') { noise(0.16, 0.5 * k, 5000, 1800, 1.2, 'highpass'); tone(1200, 0.14, 'square', 0.12 * k, -950, S); }
+    else if (name === 'boom') { noise(0.7, 0.95 * k, 420, 60, 0.7, 'lowpass'); tone(95, 0.55, 'sine', 0.6 * k, -55, S); }
+    else if (name === 'whoosh') noise(0.38, 0.45 * k, 500, 3200, 1.4);
+    else if (name === 'poof') { noise(0.26, 0.4 * k, 1400, 300, 0.9); tone(620, 0.2, 'sine', 0.14 * k, -300, S); }
+    else if (name === 'charge') { tone(180, 0.55, 'sawtooth', 0.09 * k, 900, S); tone(360, 0.55, 'sine', 0.12 * k, 1500, S); }
+    else if (name === 'laser') { tone(1600, 0.28, 'square', 0.14 * k, -1350, S); noise(0.2, 0.35 * k, 3000, 800, 1); }
+    else if (name === 'sparkle') [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0.22, 'triangle', 0.13 * k, 0, S, i * 0.06));
+    else if (name === 'wind') noise(0.6, 0.4 * k, 300, 1400, 2.2);
+    else if (name === 'ghost') { tone(540, 0.6, 'triangle', 0.14 * k, -180, S); tone(810, 0.5, 'sine', 0.07 * k, -260, S, 0.05); }
+    else if (name === 'thud') { noise(0.22, 0.6 * k, 380, 80, 0.8, 'lowpass'); tone(130, 0.2, 'sine', 0.4 * k, -60, S); }
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
   state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!waves, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
