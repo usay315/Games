@@ -82,5 +82,20 @@
   ],
   "vs_shatter": [
     "sfx/vs_shatter.mp3"
+  ],
+  "fever_clap": [
+    "sfx/fever_clap.mp3"
+  ],
+  "fever_start": [
+    "sfx/fever_start.mp3"
+  ],
+  "fever_voice": [
+    "sfx/fever_voice.mp3"
+  ],
+  "fever_bonus": [
+    "sfx/fever_bonus.mp3"
+  ],
+  "fever_heat": [
+    "sfx/fever_heat.mp3"
   ]
 }

@@ -229,15 +229,20 @@ export function createWorld(scene, models = {}) {
     });
   }, { repeat: true });
   const wallH = 1.0;
+  // ラリー・フィーバー（js/fever.js）：看板の文字と、壁の上のふちが ネオンのように光る。ふだんは 光の色が黒（光らない）
+  //   光らせる絵（emissiveMap）は はじめから つけておく（あとから つけると、シェーダーの作り直しで止まる）。フィーバーでは 色の数字だけ変える
+  const neon = { boards: [], edges: [] };
   const wall = (w, x, z, ry) => {
     // 看板1組（8区画）は約16m。壁の長さにちょうど何組か入るよう、1組の長さを合わせる（はしで区画が切れない）
     const sets = Math.max(1, Math.round(w / 16));
     const geo = uvMeters(new THREE.PlaneGeometry(w, wallH), w, 1, w / sets);
     geo.attributes.uv.array.forEach((v, i, arr) => { if (i % 2 === 1) arr[i] = arr[i] * (w / sets); });
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7 }));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7, emissiveMap: boards, emissive: 0x000000 }));
+    neon.boards.push(m.material);
     m.position.set(x, wallH / 2, z); m.rotation.y = ry;
     m.receiveShadow = true;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, 0.12), new THREE.MeshStandardMaterial({ color: 0x14243a, roughness: 0.8 }));
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, 0.12), new THREE.MeshStandardMaterial({ color: 0x14243a, roughness: 0.8, emissive: 0x000000 }));
+    neon.edges.push(back.material);
     back.position.set(x - Math.sin(ry) * 0.07, wallH / 2, z - Math.cos(ry) * 0.07); back.rotation.y = ry;
     scene.add(m, back);
   };
@@ -280,7 +285,7 @@ export function createWorld(scene, models = {}) {
     wearMesh.material.color.setHex(c.wear ?? 0xffffff);
   }
   // ground：まわりの地面（ビーチでは砂に）、ring：遠くの景色の筒（ビーチでは海と島に）、trees：木（ビーチではヤシだけに。setBeach）
-  const world = { sun, hemi, sky, setCourt, ground, ring, trees: null };
+  const world = { sun, hemi, sky, setCourt, ground, ring, trees: null, neon };
   // ---------- 木（観客席の外） ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { world.trees = tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
