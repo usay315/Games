@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217b') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -282,6 +282,8 @@
   .fl.now .st { background: var(--good); color: var(--ink); border-radius: 999px; padding: 1px 0; }
   .fl.boss.gold { background: linear-gradient(90deg, rgba(255,200,60,.35), rgba(255,200,60,.08)); border-color: #ffd86a; }
   .fl.boss.dark { background: linear-gradient(90deg, rgba(150,100,255,.4), rgba(150,100,255,.08)); border-color: #c98cff; }
+  .fl.boss.giant { background: linear-gradient(90deg, rgba(61,214,140,.32), rgba(61,214,140,.07)); border-color: #3dd68c; }
+  .fl.boss.rampage { background: linear-gradient(90deg, rgba(255,122,61,.36), rgba(255,122,61,.08)); border-color: #ff9a5c; }
   .fl.boss.now { box-shadow: 0 0 18px rgba(255,210,63,.55); }
   .fl.justDone .st { animation: stamp .5s cubic-bezier(.2,1.6,.4,1) .15s both; }
   .fl.arrive { animation: arrive .7s cubic-bezier(.2,1.5,.4,1) .35s both; }
@@ -302,12 +304,16 @@
   /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
   img.v-gold, #vs img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
   img.v-dark, #vs img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
+  img.v-giant, #vs img.v-giant { filter: drop-shadow(0 0 7px #3dd68c); }
+  img.v-rampage, #vs img.v-rampage { filter: sepia(.45) saturate(2.2) hue-rotate(-18deg) brightness(1.05) drop-shadow(0 0 8px #ff7a3d); }
   /* ボスの らんにゅう：「けいこく！」。上下の しましまの帯・ピンクの ひかり（こわくないよう明るく、みじかく） */
   #warn { position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none; flex-direction: column; justify-content: space-between; align-items: stretch; }
   #warn.show { display: flex; animation: wflash .42s ease-in-out 3; }
   @keyframes wflash { 50% { background: rgba(255,90,170,.22); } }
   #warn .band { height: clamp(26px, 7vh, 52px); background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #ff5ca8 20px 40px); box-shadow: 0 0 0 3px rgba(15,23,42,.7); animation: wslide .5s linear infinite, bandIn .25s ease-out; }
   #warn.dark .band { background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #8a5cff 20px 40px); }
+  #warn.giant .band { background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #3dd68c 20px 40px); }
+  #warn.rampage .band { background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #ff7a3d 20px 40px); }
   @keyframes wslide { to { background-position: 56.6px 0; } }
   @keyframes bandIn { from { transform: scaleX(0); } }
   #warn .wt { font-family: var(--display); font-size: clamp(56px, 11vw, 112px); color: #ffd23f; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-align: center;
@@ -376,11 +382,13 @@
   #zkCount { margin-left: 10px; font-size: .62em; color: var(--good); }
   .zTabs { margin: 2px 0 6px; }
   #zkGrid .chr.boss { border-color: rgba(255,210,63,.55); }
+  #zkGrid .chr .nm { overflow: hidden; text-overflow: ellipsis; } #zkGrid .chr .nm .vn { display: block; font-size: .72em; line-height: 1; color: #ffe9a8; } /* ボスは「きょだい」を上の行に（スマホで はみ出さない） */
   #zkGrid .chr .bt { position: absolute; top: 2px; left: 2px; font-style: normal; font-size: 9px; font-weight: 900; color: #1a1300; background: #ffd23f; border-radius: 999px; padding: 0 5px; }
   #zkInfo { background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 10px; margin: 4px 0 0; text-align: left; }
   #zkInfo .pi { display: flex; align-items: center; gap: 8px; } #zkInfo .pi b { font-family: var(--display); font-weight: 400; font-size: 22px; color: #fff; }
   #zkInfo .ty { font-size: 12px; font-weight: 800; color: #fff; border-radius: 999px; padding: 0 8px; }
   #zkInfo .tl { font-size: 13px; font-weight: 800; color: #ffe9a8; margin: 1px 0 3px; }
+  #zkInfo .tl small { display: block; font-size: 12px; color: #fff; }
   #zkInfo .st5 { display: grid; grid-template-columns: repeat(3, auto); gap: 0 14px; justify-content: start; font-size: 12px; color: var(--fg2); white-space: nowrap; }
   #zkInfo .st5 i { font-style: normal; color: #ffd98a; letter-spacing: 1px; }
   #zkInfo .gd { font-size: 13px; color: var(--fg2); margin-top: 2px; } #zkInfo .gd b { color: #ffe9a8; } #zkInfo .gd span { white-space: nowrap; margin-right: .8em; }
@@ -476,32 +484,32 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261217a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261217a",
-    "./js/main.js": "./js/main.js?v=20261217a",
-    "./js/config.js": "./js/config.js?v=20261217a",
-    "./js/ball.js": "./js/ball.js?v=20261217a",
-    "./js/scene.js": "./js/scene.js?v=20261217a",
-    "./js/input.js": "./js/input.js?v=20261217a",
-    "./js/sound.js": "./js/sound.js?v=20261217a",
-    "./js/match.js": "./js/match.js?v=20261217a",
-    "./js/signs.js": "./js/signs.js?v=20261217a",
-    "./js/effects.js": "./js/effects.js?v=20261217a",
-    "./js/avatar.js": "./js/avatar.js?v=20261217a",
-    "./js/portraits.js": "./js/portraits.js?v=20261217a",
-    "./js/stadium.js": "./js/stadium.js?v=20261217a",
-    "./js/replay.js": "./js/replay.js?v=20261217a",
-    "./js/assets.js": "./js/assets.js?v=20261217a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261217a",
-    "./js/post.js": "./js/post.js?v=20261217a",
-    "./js/light.js": "./js/light.js?v=20261217a",
-    "./js/screens.js": "./js/screens.js?v=20261217a",
-    "./js/logo.js": "./js/logo.js?v=20261217a",
-    "./js/characters.js": "./js/characters.js?v=20261217a",
-    "./js/stages.js": "./js/stages.js?v=20261217a",
-    "./js/variants.js": "./js/variants.js?v=20261217a",
-    "./js/practice.js": "./js/practice.js?v=20261217a",
-    "./js/trophies.js": "./js/trophies.js?v=20261217a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261217b",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261217b",
+    "./js/main.js": "./js/main.js?v=20261217b",
+    "./js/config.js": "./js/config.js?v=20261217b",
+    "./js/ball.js": "./js/ball.js?v=20261217b",
+    "./js/scene.js": "./js/scene.js?v=20261217b",
+    "./js/input.js": "./js/input.js?v=20261217b",
+    "./js/sound.js": "./js/sound.js?v=20261217b",
+    "./js/match.js": "./js/match.js?v=20261217b",
+    "./js/signs.js": "./js/signs.js?v=20261217b",
+    "./js/effects.js": "./js/effects.js?v=20261217b",
+    "./js/avatar.js": "./js/avatar.js?v=20261217b",
+    "./js/portraits.js": "./js/portraits.js?v=20261217b",
+    "./js/stadium.js": "./js/stadium.js?v=20261217b",
+    "./js/replay.js": "./js/replay.js?v=20261217b",
+    "./js/assets.js": "./js/assets.js?v=20261217b",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261217b",
+    "./js/post.js": "./js/post.js?v=20261217b",
+    "./js/light.js": "./js/light.js?v=20261217b",
+    "./js/screens.js": "./js/screens.js?v=20261217b",
+    "./js/logo.js": "./js/logo.js?v=20261217b",
+    "./js/characters.js": "./js/characters.js?v=20261217b",
+    "./js/stages.js": "./js/stages.js?v=20261217b",
+    "./js/variants.js": "./js/variants.js?v=20261217b",
+    "./js/practice.js": "./js/practice.js?v=20261217b",
+    "./js/trophies.js": "./js/trophies.js?v=20261217b"
 } }
 </script>
 </head>
@@ -691,6 +699,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217a"></script>
+<script type="module" src="js/main.js?v=20261217b"></script>
 </body>
 </html>

@@ -35,19 +35,20 @@ export const WEATHERS = {
 };
 
 // チャンピオン・タワー（下から1かい → 10かい）
-//   cpu：あいて（自分と同じキャラのときは alt）、variant：ダーク・ゴールド（CONFIG.variants）、boss：ボスの階（らんにゅう・ボスの曲）
+//   cpu：あいて（自分と同じキャラのときは alt）、variant：ダーク・ゴールド・きょだい・ぼうそう（CONFIG.variants）、boss：ボスの階（らんにゅう・ボスの曲）
+//   mid：ちゅうボス（12/6。3かい きょだいロボマル・8かい ぼうそうレックス。1ゲーム。大ボス（5・10かい）と こうたいに 来る）
 //   level：CPU のつよさ（0＝よわい、1＝ふつう、2＝つよい、2 より上＝もっと。CONFIG.cpuLevels のあいだ・その先を計算する：towerLevel）
 //   format：しあいの長さ（js/match.js。ふつうの階は1ゲーム、ボスは3ゲーム先取）
 //   ボスのあとの階（6かい）は、ひとやすみで少しだけ よわい
 export const TOWER = [
   { floor: 1, cpu: 'haru', alt: 'rin', court: 'hard', weather: 'sunny', level: 0, format: 'game1' },
   { floor: 2, cpu: 'rin', alt: 'haru', court: 'hard', weather: 'sunny', level: 0.3, format: 'game1' },
-  { floor: 3, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.6, format: 'game1' },
-  { floor: 4, cpu: 'robo', alt: 'gaku', court: 'grass', weather: 'sunny', level: 0.9, format: 'game1' },
+  { floor: 3, cpu: 'robo', variant: 'giant', court: 'grass', weather: 'sunny', level: 0.5, format: 'game1', boss: true, mid: true },
+  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.9, format: 'game1' },
   { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true },
   { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1' },
   { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.6, format: 'game1' },
-  { floor: 8, cpu: 'rex', alt: 'gaku', court: 'hard', weather: 'night', level: 1.8, format: 'game1' },
+  { floor: 8, cpu: 'rex', variant: 'rampage', court: 'hard', weather: 'night', level: 1.6, format: 'game1', boss: true, mid: true },
   { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 2.0, format: 'game1' },
   { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 2.4, format: 'game3', boss: true, final: true },
 ];

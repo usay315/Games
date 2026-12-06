@@ -292,6 +292,12 @@ export const CONFIG = {
   //   vs：VS の画面の うしろの色
   //   eyes：光る目（顔は絵なので、頭の骨に光る点を2つ。color・size m・x：顔のはば に対する目の位置・y：顔のまん中からの高さ m）。null は なし
   //   こわすぎないよう、ダークは黒・赤ではなく、むらさき・ピンクの光
+  //   ちゅうボス（12/6）：きょだい・ぼうそう。色を かけないものは tint を書かない（rim・spark も なくてよい）
+  //   size：体の大きさ（根っこごと。カメラ・足元の影も 合わせる）・mods：ステータスの数に かける（js/main.js の statMods の名前。
+  //   reach：届く距離・speed：走る速さ・shotT：球が届くまでの時間・cpuErr：コースのブレ）・specialNeed：CPU のひっさつゲージの数に足す
+  //   steps：きょだいの足音の すなぼこり（every 秒ごと・vy：強さ）・mark：おこりマーク（color・size m・x・y：頭の てっぺんからの ずれ m）
+  //   spark の from: 'head'：頭の てっぺんから 出す・steam: true：足し算の光ではなく うすい白（湯気）
+  //   band：らんにゅうの しましまの色・desc：ずかんの 一言
   variants: {
     gold: { name: 'ゴールド', desat: 0.75, tint: 0xffdc70, bright: 1.6, emissive: 0x2a1b00, vs: '#c98f1c',
       rim: { color: 0xffe9a0, pow: 2.4, k: 0.85, pulse: 0.25, speed: 2.2 },
@@ -299,6 +305,16 @@ export const CONFIG = {
     dark: { name: 'ダーク', desat: 0.6, tint: 0xa48cff, bright: 0.55, emissive: 0x0a0418, vs: '#4b2f8f',
       rim: { color: 0xc98cff, pow: 2.2, k: 0.65, pulse: 0.3, speed: 1.8 },
       spark: { n: 30, size: 0.14, r: 0.6, h: 1.9, speed: 0.35, color: 0xa874ff }, eyes: { color: 0xff8ae8, size: 0.06, x: 0.27, y: -0.075 } },
+    // きょだい：体が 1.6ばい。届く距離は 少しだけ（強くなりすぎない）。大きいぶん 少し おそい。歩くと すなぼこり
+    giant: { name: 'きょだい', size: 1.6, vs: '#2f9e6a', band: '#3dd68c', mods: { reach: 1.25, speed: 0.9 },
+      steps: { every: 0.45, vy: 5 }, desc: 'からだが 1.6ばい！ とどく はんいが ひろい。でも すこし おそい' },
+    // ぼうそう：赤オレンジに光って、頭から湯気と おこりマーク。速い球・速い足。でも あらっぽくて ミスも多い。ひっさつが すぐ たまる
+    rampage: { name: 'ぼうそう', desat: 0.45, tint: 0xff6a48, bright: 1.06, emissive: 0x3a0a00, vs: '#e0601f', band: '#ff7a3d',
+      rim: { color: 0xff5a2a, pow: 2.0, k: 1.0, pulse: 0.5, speed: 9 },
+      // 湯気：頭の てっぺんから ぷしゅー（白い けむり。足し算の光では 昼に 見えないので、ふつうの うすい白）
+      spark: { n: 14, size: 0.3, r: 0.13, h: 0.7, speed: 0.5, color: 0xffffff, from: 'head', steam: true }, eyes: null,
+      mark: { color: 0xff3b5c, size: 0.3, x: 0.17, y: 0.0 }, // 頭の てっぺんの 高さから
+      mods: { speed: 1.15, shotT: 0.93, cpuErr: 1.3 }, specialNeed: -2, desc: 'おこって ぼうそう ちゅう！ はやいけど、ミスも おおい' },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく
