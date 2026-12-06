@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261222a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261223a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -74,6 +74,12 @@
   /* ふち取りを文字の下に描く（日本語フォントで文字が黒くつぶれるのを防ぐ） */
   #msg, #tip, #now, #combo { paint-order: stroke fill; -webkit-text-stroke-width: 4px; }
   #combo.just { color: #ffd23f; } #combo.miss { color: #fff; font-size: 20px; }
+  /* C：つつくと 出る ふきだし（キャラ選び・ずかんの 台座の キャラの 頭の上） */
+  #bubble { position: fixed; z-index: 20; display: none; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+    padding: 8px 16px; border-radius: 18px; background: #fff; color: var(--ink); font-family: var(--display); font-size: clamp(18px, 3.2vw, 26px);
+    box-shadow: 0 4px 0 rgba(8,12,24,.35); animation: bubbleIn .22s cubic-bezier(.3,1.6,.6,1); }
+  #bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -10px; border: 10px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  @keyframes bubbleIn { from { transform: translate(-50%, -100%) scale(.4); opacity: 0; } }
   /* ラリー・フィーバー（js/fever.js）：5ラリーで ラリーの数字が もえる色に・10ラリーで ピンクに光る。打つたびに ぽんと はねる
      大きさは scale（小さい画面の 文字の大きさの 決まりは そのまま）。はねるのは transform */
   #rally { transform-origin: 50% 0; transition: color .3s, scale .3s; }
@@ -607,40 +613,41 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261222a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261222a",
-    "./js/main.js": "./js/main.js?v=20261222a",
-    "./js/config.js": "./js/config.js?v=20261222a",
-    "./js/ball.js": "./js/ball.js?v=20261222a",
-    "./js/scene.js": "./js/scene.js?v=20261222a",
-    "./js/input.js": "./js/input.js?v=20261222a",
-    "./js/sound.js": "./js/sound.js?v=20261222a",
-    "./js/match.js": "./js/match.js?v=20261222a",
-    "./js/signs.js": "./js/signs.js?v=20261222a",
-    "./js/effects.js": "./js/effects.js?v=20261222a",
-    "./js/specials.js": "./js/specials.js?v=20261222a",
-    "./js/avatar.js": "./js/avatar.js?v=20261222a",
-    "./js/portraits.js": "./js/portraits.js?v=20261222a",
-    "./js/stadium.js": "./js/stadium.js?v=20261222a",
-    "./js/replay.js": "./js/replay.js?v=20261222a",
-    "./js/assets.js": "./js/assets.js?v=20261222a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261222a",
-    "./js/post.js": "./js/post.js?v=20261222a",
-    "./js/light.js": "./js/light.js?v=20261222a",
-    "./js/screens.js": "./js/screens.js?v=20261222a",
-    "./js/transitions.js": "./js/transitions.js?v=20261222a",
-    "./js/director.js": "./js/director.js?v=20261222a",
-    "./js/events.js": "./js/events.js?v=20261222a",
-    "./js/fever.js": "./js/fever.js?v=20261222a",
-    "./js/showcase.js": "./js/showcase.js?v=20261222a",
-    "./js/logo.js": "./js/logo.js?v=20261222a",
-    "./js/characters.js": "./js/characters.js?v=20261222a",
-    "./js/stages.js": "./js/stages.js?v=20261222a",
-    "./js/variants.js": "./js/variants.js?v=20261222a",
-    "./js/tournament.js": "./js/tournament.js?v=20261222a",
-    "./js/beach.js": "./js/beach.js?v=20261222a",
-    "./js/practice.js": "./js/practice.js?v=20261222a",
-    "./js/trophies.js": "./js/trophies.js?v=20261222a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261223a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261223a",
+    "./js/main.js": "./js/main.js?v=20261223a",
+    "./js/config.js": "./js/config.js?v=20261223a",
+    "./js/ball.js": "./js/ball.js?v=20261223a",
+    "./js/scene.js": "./js/scene.js?v=20261223a",
+    "./js/input.js": "./js/input.js?v=20261223a",
+    "./js/sound.js": "./js/sound.js?v=20261223a",
+    "./js/match.js": "./js/match.js?v=20261223a",
+    "./js/signs.js": "./js/signs.js?v=20261223a",
+    "./js/effects.js": "./js/effects.js?v=20261223a",
+    "./js/specials.js": "./js/specials.js?v=20261223a",
+    "./js/entrance.js": "./js/entrance.js?v=20261223a",
+    "./js/avatar.js": "./js/avatar.js?v=20261223a",
+    "./js/portraits.js": "./js/portraits.js?v=20261223a",
+    "./js/stadium.js": "./js/stadium.js?v=20261223a",
+    "./js/replay.js": "./js/replay.js?v=20261223a",
+    "./js/assets.js": "./js/assets.js?v=20261223a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261223a",
+    "./js/post.js": "./js/post.js?v=20261223a",
+    "./js/light.js": "./js/light.js?v=20261223a",
+    "./js/screens.js": "./js/screens.js?v=20261223a",
+    "./js/transitions.js": "./js/transitions.js?v=20261223a",
+    "./js/director.js": "./js/director.js?v=20261223a",
+    "./js/events.js": "./js/events.js?v=20261223a",
+    "./js/fever.js": "./js/fever.js?v=20261223a",
+    "./js/showcase.js": "./js/showcase.js?v=20261223a",
+    "./js/logo.js": "./js/logo.js?v=20261223a",
+    "./js/characters.js": "./js/characters.js?v=20261223a",
+    "./js/stages.js": "./js/stages.js?v=20261223a",
+    "./js/variants.js": "./js/variants.js?v=20261223a",
+    "./js/tournament.js": "./js/tournament.js?v=20261223a",
+    "./js/beach.js": "./js/beach.js?v=20261223a",
+    "./js/practice.js": "./js/practice.js?v=20261223a",
+    "./js/trophies.js": "./js/trophies.js?v=20261223a"
 } }
 </script>
 </head>
@@ -663,6 +670,7 @@
 <div id="tip"></div>
 <div id="now">いま！</div>
 <div id="combo"></div>
+<div id="bubble"></div>
 <div id="feverBanner"></div>
 <canvas id="trail"></canvas>
 <div id="laneTag"></div>
@@ -799,19 +807,19 @@
       <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
       <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると じぶんの いる ところから まっすぐ。かたむけた ぶんだけ ひだり・みぎへ。いっぱい かたむけると てまえに おちて あいてを はしらせる。ゆっくりは まんなかくらい、はやいと おくへ つよく）</li>
       <li><b>きどう</b>：うった ボールの とおりみちに 線が でる。いろで きゅうしゅが わかる（ひだりうえの 見本）</li>
-      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを「ポン」で おす（おしたまま かたむけて はじくと コース）</li>
-      <li><b>サーブ</b>：みぎを タップで トス →「ポン」で スワイプ</li>
+      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを わが かさなった ときに おす（おしたまま かたむけて はじくと コース）</li>
+      <li><b>サーブ</b>：みぎを タップで トス → いちばん 上で スワイプ</li>
     </ul>
     <ul class="pc">
       <li><b>ひだりて WASD</b>：はしる　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
       <li><b>みぎて J・K・L</b>：スピン（ひだり・まっすぐ・みぎ）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：つよく</li>
-      <li><b>サーブ</b>：スペースで トス →「ポン」で J・K・L</li>
+      <li><b>サーブ</b>：スペースで トス → いちばん 上で J・K・L</li>
     </ul>
     <ul>
-      <li><b>うつ コツ</b>：ボールの <b>よこ</b>に 立って、「ポン」まで ひきつけて うつ。サーブは トスが いちばん 上に きた とき</li>
+      <li><b>うつ コツ</b>：ボールの <b>よこ</b>に 立って、わが かさなるまで ひきつけて うつ。サーブは トスが いちばん 上に きた とき</li>
       <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）。<b>ロブ チャンス</b>は あいての あたまの うえへ、<b>ドロップ チャンス</b>は コートの 中から</li>
-      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
+      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ジャストで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
       <li><b>れんしゅう</b>：<b>マトあて</b>は ロボマルの ボールを うって、あいての コートの マトに あてる（ちいさい マトほど たかい てん。まんなかの きんいろは おまけ・つづけて あてると コンボ）。<b>100かいラリー</b>は ロボマルと いっしょに つづける</li>
       <li><b>トーナメント</b>：8にんで 3かい かつと ゆうしょう（1かいせん → じゅんけっしょう → けっしょう）。🥉ルーキー → 🥈スター → 🥇レジェンドの じゅんに カップが ふえる。まけたら さいしょから</li>
       <li><b>ずかん</b>（メニューの 下）：キャラの つよさ・きろく・トロフィー。タワーの ボスを たおすと ずかんに でる</li>
@@ -860,6 +868,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261222a"></script>
+<script type="module" src="js/main.js?v=20261223a"></script>
 </body>
 </html>

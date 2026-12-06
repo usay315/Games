@@ -388,6 +388,18 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       });
     },
 
+    // 画面の 演出（キャラの 登場・つつく：js/entrance.js）：ひっさつと 同じ 光の つぶを 使う
+    //   sparkle：まわりに ぱっと ちる・puff：けむり（ふわっと ひろがって 大きくなる）
+    //   o = { up（上への 速さ）, sp（よこへの ひろがり）, s（大きさ）, life（秒）, grow }
+    sparkle(p, c, n = 12, sp = 2.5) { sparkle(p, c, n, sp); },
+    puff(p, c, n = 10, o = {}) {
+      const sp = o.sp ?? 1.2, up = o.up ?? 0.8;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, r = rand(0.4, 1) * sp;
+        parts.spawn(p, { v: tv.set(Math.cos(a) * r, rand(0.3, 1) * up, Math.sin(a) * r).clone(), c: Array.isArray(c) ? c[i % c.length] : c, s: o.s ?? 0.36, life: (o.life ?? 0.7) * rand(0.7, 1.2), d: 2.2, a: o.a ?? 0.7, grow: o.grow ?? 0.6 });
+      }
+    },
+
     // リプレイの1コマ（ボールの大きさ・こさ・見える・にせもの）
     snapshot() {
       if (!S) return null;
