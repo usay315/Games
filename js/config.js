@@ -170,6 +170,21 @@ export const CONFIG = {
     maxStretch: 0.45,     // これよりくずされているときは打たない
   },
 
+  // ミラクルカウンター（②）：CPU の ひっさつを「ポン（ジャスト）」で 返すと 出る（docs/next-ideas.md）
+  //   stars：ジャストの ★+1 に くわえて ふえる ★・stop／slow／slowScale：止まる秒 → スローの秒と 時間の進み
+  //   shot：返した球（ひっさつ返し）。スワイプした がわ（まん中なら あいての いない がわ）の 深い すみへ 速く
+  //     side：まん中からの 横（m）・depth：ネットからの 深さ（m）・time：届くまでの 秒（キャラの はやさを かける）・err：ぶれ
+  //   returnAdd：CPU が 返せる わり合い（cpuLevels の returnRate ＝ ひっさつと 同じ）に たす数。ふつうの球より 返しにくく、ひっさつより 返しやすい
+  //   cam：ボールに 寄る カメラ（dur：秒・back／up：ボールの うしろ・上・amount：どこまで 寄るか 0〜1・hold：寄ったままの わり合い）
+  miracle: {
+    stars: 2,
+    stop: 0.1, slow: 0.25, slowScale: 0.2,
+    shot: { side: [2.4, 3.4], depth: [9.8, 10.8], time: 0.85, err: 0.12 },
+    returnAdd: 0.25,
+    cam: { dur: 1.0, back: 3.4, up: 1.3, side: 0.8, amount: 0.8, hold: 0.45 },
+    color: '#6ff7ff',
+  },
+
   swipe: {
     tapPx: 18,            // これより短い動きはタップ（自分の所からまっすぐ打つ）
     resolvePx: 130,       // ふつうは指を離したときに向きを決める。これ以上動かしたらその時点で決める

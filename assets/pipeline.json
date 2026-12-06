@@ -1659,6 +1659,44 @@
       }
     },
     {
+      "id": "sfx.miracle",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ミラクルカウンター（②）：あいての ひっさつを ポンで 返した。時間が 止まる きらめき → 力強い 一発（声なし）",
+      "source": {
+        "elevenlabs": {
+          "text": "magical time freeze shimmer with a rising reversed cymbal, then a powerful bright tennis ball impact with a sparkling burst, heroic kids video game, no voice, no music",
+          "duration": 1.4,
+          "influence": 0.6,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/miracle.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.miracle_voice",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ミラクルカウンター（②）：「ミラクル カウンター！」の声（フィーバー・ボスの声と同じく 効果音のモデルで作る）",
+      "source": {
+        "elevenlabs": {
+          "text": "cheerful energetic young male video game announcer shouts \"Miracle Counter!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
+          "duration": 1.6,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/miracle_voice.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,
