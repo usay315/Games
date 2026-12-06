@@ -328,6 +328,22 @@
     "note": "eleven_text_to_sound_v2「single heavy stadium floodlight switching on, deep electrical relay clunk with a short hum, no music」"
   },
   {
+    "file": "assets/audio/sfx/miracle_voice.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「cheerful energetic young male video game announcer shouts \"Miracle Counter!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo」"
+  },
+  {
+    "file": "assets/audio/sfx/miracle.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「magical time freeze shimmer with a rising reversed cymbal, then a powerful bright tennis ball impact with a sparkling burst, heroic kids video game, no voice, no music」"
+  },
+  {
     "file": "assets/audio/sfx/point_jingle0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",

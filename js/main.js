@@ -254,6 +254,7 @@ const G = {
   misses: {}, beep: 0, tj: null, cpuStretch: 0, special: false,
   timeScale: 1, slowTimer: 0, slowNext: null, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
+  counter: false, ccam: null, // ミラクルカウンター：返した球が 飛んでいる間・ボールに 寄る カメラ（{ t }）
   practice: null,   // れんしゅうの あいだ：{ kind: 'target'|'rally', left, score, streak, hits, count, best, done }（startPractice）
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
@@ -330,6 +331,7 @@ function startMatch(format, opt = null) {
   G.streak = 0;
   G.charge = 0;
   G.cpuCharge = 0; G.cpuWarned = false;
+  G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
   G.phase = 'vs';
   updateHud();
   const vs = () => showVS(() => {
@@ -1135,7 +1137,7 @@ function toast(text) {
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
   G.practice = null; targets.show(false); document.body.classList.remove('practicing');
-  G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear();
+  G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear(); G.counter = false; G.ccam = null;
   G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
   traj.clear();
@@ -1366,7 +1368,10 @@ const tmpV = new THREE.Vector3();
 function placeOver(el, x, y, z) {
   tmpV.set(x, y, z).project(camera);
   const W = window.innerWidth, H = window.innerHeight;
-  el.style.left = `${clamp(((tmpV.x + 1) / 2) * W, 70, W - 70)}px`; // 画面の外にはみ出さない
+  // 画面の外にはみ出さない：長い文字は はばの半分だけ 内がわへ（はばは 文字が 変わったときだけ はかる）
+  if (el._hwText !== el.textContent || !el._hw) { el._hwText = el.textContent; el._hw = el.offsetWidth / 2; }
+  const mx = Math.min(W / 2, Math.max(70, el._hw + 8));
+  el.style.left = `${clamp(((tmpV.x + 1) / 2) * W, mx, W - mx)}px`;
   el.style.top = `${clamp(((1 - tmpV.y) / 2) * H, 60, H - 50)}px`;
 }
 
@@ -1386,6 +1391,7 @@ function resetRally() {
   traj.clear();
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
   G.special = false; G.specialBy = null; G.prov = null; G.chance = null; G.chanceSeen = false; G.chanceWas = null; G.myLanes = [];
+  G.counter = false; G.ccam = null;
   $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null;
   fx.setSpecial(false);
   G.closeUp = null;
@@ -1754,9 +1760,9 @@ function shootTo(o) {
   const ch = o.chance;
   let aim = o.aim ?? o.lane ?? 0;
   const want = laneAt(courseX(aim)); // ねらったレーン（ずれる前）
-  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane && !o.heavy;
+  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane && !o.heavy && !o.counter;
   let kind = o.kind || 'spin', lob = false, slip = false;
-  if (o.smash || o.jump) kind = 'flat';
+  if (o.smash || o.jump || o.counter) kind = 'flat';
   else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
     // ジャストでないとき・飛びこんだときは不安定：コースがずれたり、ふわっとロブになったりする
     const bad = ((1 - o.q) + (o.dive ? SH.diveShaky : 0)) * me.mod.shaky;
@@ -1771,8 +1777,13 @@ function shootTo(o) {
   const angle = clamp(Math.abs(tx - clamp(ball.p.x, -EDGE, EDGE)) / SH.angleSpan, 0, 1) * THREE.MathUtils.smoothstep(Math.abs(aim), SH.angleFrom, 1);
   let tz, T, err;
   const sk = special ? specOf(me) : null;
+  let cx = null;
   if (special) {
     kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
+  } else if (o.counter) {
+    // ミラクルカウンター：スワイプした がわ（まん中なら あいての いない がわ）の 深い すみへ 速く（config.js の miracle.shot）
+    const MS = CONFIG.miracle.shot, sd = Math.abs(aim) > 0.15 ? Math.sign(aim) : cpu.pos.x > 0 ? -1 : 1;
+    cx = sd * rand(...MS.side); tz = -rand(...MS.depth); T = MS.time * me.mod.shotT; err = MS.err;
   } else if (o.heavy) {
     // CPU の「おもい」ひっさつを返した：はじかれて、よわい球（あいての チャンスボール）になる
     kind = 'spin'; tz = -rand(...o.heavy.depth); T = o.heavy.time; err = 0.3;
@@ -1791,17 +1802,17 @@ function shootTo(o) {
     T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT + (1 - o.q) * 0.3;
     err = (1 - o.q) * lerp(SH.errorBase, SH.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
-  const ax = o.heavy ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3 : tx + gauss() * err * 0.6, az = tz + gauss() * err;
+  const ax = cx !== null ? cx + gauss() * err : o.heavy ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3 : tx + gauss() * err * 0.6, az = tz + gauss() * err;
   const Tl = Math.max(0.35, T - (o.elapsed || 0));
   const v = special ? spx.launch(sk, { from: ball.p, tx: ax, tz: az, T: Tl, side: -1, recv: cpu.pos })
     : solveShot(ball.p, ax, az, Tl, kind, curveSide(ball.p, ax, az, curveOf(me, kind)));
-  if (!special && !o.smash && !o.jump && kind !== 'lob') v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
+  if (!special && !o.smash && !o.jump && !o.counter && kind !== 'lob') v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
   ball.bounceK = special ? v.bounceK : null; // ひっさつの はずみ（はねたあと 進まない・大きくはねる など）
   ball.ghost = special && !!v.ghost; ball.hold = 0; // すりぬけボール（ネットに 当たらない）
-  return { special, lane, want, aim, tx, kind, lob, slip };
+  return { special, lane: cx !== null ? laneAt(cx) : lane, want, aim, tx: cx ?? tx, kind, lob, slip };
 }
 
 // 打った結果の表示（レーンが光る・ジャスト・必殺ショット・球種・チャンスをのがした理由・不安定な球）
@@ -1812,6 +1823,7 @@ function finishShot(o, r) {
   G.lastShot = { pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive, line: Math.abs(me.pos.x) > 1 && r.lane === side, kind: r.kind, z: me.pos.z, chance: ch?.why || ch?.type || null };
   G.special = r.special;
   G.specialBy = r.special ? 'me' : null;
+  G.counter = !!o.counter && !r.special; // ミラクルカウンターの 球（CPU が 返しにくい）
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
   me.twist = -(r.aim ?? o.lane) * 0.45;
@@ -1866,6 +1878,31 @@ function startDive(a, tp) {
   sfx.gasp(0.5);
 }
 
+// ミラクルカウンター：止まる → スロー・ボールに 寄る カメラ・「ミラクル カウンター！」・★+2（ジャストの ★+1 に くわえて）
+//   sk：返した CPU の ひっさつ（あとで 合体ワザに つかう）。できごと係に 'miracle' を 出す
+function miracleCounter(sk) {
+  const M = CONFIG.miracle, col = new THREE.Color(M.color);
+  G.counter = true; // スワイプの 向きが まだでも（あとで 打ち直す）、すぐ 光の つぶを 出す
+  fx.setSpecial(onCourt({ kind: 'miracle', trail: 'plain', color: col.getHex() })); // 帯と 玉の 軌跡を 水色に（CPU が 返すか、ポイントが おわると もどる）
+  G.charge = Math.min(me.mod.charge, G.charge + M.stars);
+  updateHud();
+  slowmo(FX.hitstopScale, M.stop, [M.slowScale, M.slow]);
+  G.ccam = { t: 0 };
+  showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
+  showCombo('ひっさつを ポンで かえした！', 'just');
+  sfx.miracle();
+  sfx.voice(me.info.voice);
+  sfx.crowd(1.4);
+  fx.flash(M.color);
+  fx.ring(ball.p, col.getHex(), 1.6);
+  fx.burst(ball.p, 40, 0.9);
+  fx.specialHit(ball.p);
+  post.pulse(FX.bloomSpecial, 0.9);
+  fx.shake(0.18);
+  fx.kick();
+  bus.emit('miracle', { sk, pos: ball.p.clone() });
+}
+
 function tryPlayerHit(dt) {
   if (G.prov && G.clock - G.prov.at >= REAIM) {
     // 向きが決まらないまま時間がたった → まん中に打ったことにする
@@ -1903,8 +1940,11 @@ function tryPlayerHit(dt) {
     }
     if (res === 'near') q = Math.min(q, 0.45);
     const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
+    const miracle = backSpecial && res === 'just' && !G.practice; // ミラクルカウンター：ひっさつを「ポン」で 返した
+    const csk = backSpecial ? G.sk : null;
     if (backSpecial) { G.special = false; G.specialBy = null; fx.setSpecial(false); }
-    const heavy = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれる
+    const struck = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれる（ミラクルカウンターなら はじかれない）
+    const heavy = miracle ? null : struck;
     if (heavy) knockBack(me, heavy.push);
     G.hitter = 'me';
     me.lastHitZ = me.pos.z; me.home = null;
@@ -1918,7 +1958,7 @@ function tryPlayerHit(dt) {
       me.char.hit(ball.p); if (jump) me.char.jump(0.4);
     }
     snapBall(me);
-    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && !G.practice, good, chance, dive, smash, jump, heavy };
+    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && !G.practice && !miracle, good, chance, dive, smash: smash && !miracle, jump: jump && !miracle, heavy, counter: miracle };
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す
       const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false });
@@ -1928,7 +1968,8 @@ function tryPlayerHit(dt) {
       finishShot(o, shootTo(o));
     }
     onBallStruck();
-    if (backSpecial) { showCombo(heavy ? 'おもい！ はじかれた' : 'ひっさつを かえした！', heavy ? 'miss' : 'just'); sfx.crowd(1.1); }
+    if (miracle) miracleCounter(csk);
+    else if (backSpecial) { showCombo(heavy ? 'おもい！ はじかれた' : 'ひっさつを かえした！', heavy ? 'miss' : 'just'); sfx.crowd(1.1); }
   } else if (p.window <= 0) {
     me.pending = null;
   }
@@ -1961,6 +2002,12 @@ function tryCpuHit() {
     G.special = false;
     fx.setSpecial(false);
     showTip('かえされた！', 'miss');
+  } else if (G.counter) {
+    // ミラクルカウンターの 球：ひっさつより 少し 返しやすい（config.js の miracle.returnAdd）
+    if (G.specialRoll === undefined) G.specialRoll = Math.random() < Math.min(0.9, LV.returnRate + CONFIG.miracle.returnAdd);
+    if (!G.specialRoll) { if (dive) startDive(cpu, ball.p); return; }
+    G.counter = false;
+    fx.setSpecial(false);
   }
   const heavy = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれて よわい球に
   if (heavy) knockBack(cpu, heavy.push);
@@ -2042,7 +2089,10 @@ function tryCpuHit() {
     fx.shake(Math.min(0.25, csk.shake));
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
-    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || 'かえせるかな？');
+    // コーチ ON：試合で 1回めの ひっさつは「ポンで かえすと ミラクル カウンター！」（知らないと 気づけないので）。2回めからは 型の ヒント
+    const tip = G.coach && !G.cpuSpecials ? 'ポンで かえすと ミラクル カウンター！' : csk.hint || 'かえせるかな？';
+    G.cpuSpecials = (G.cpuSpecials || 0) + 1;
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', tip);
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
@@ -2580,7 +2630,7 @@ function playReplay(dt) {
 }
 
 const spinAxis = new THREE.Vector3();
-const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3();
+const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3(), ccPos = new THREE.Vector3();
 let camBlend = 0, closeWho = null, cutinOn = false;
 // タイトル・メニューの回るカメラ：コートのまわりを楕円で回る（いまの角度・横と縦のはなれ具合・高さ・見る高さ）
 // pos・look は、いま映している場所。試合のあとは、試合のカメラから なめらかに うつる
@@ -2667,7 +2717,7 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, bp, SV.trail && G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショットのときだけ
+  const shake = fx.update(gdt, bp, SV.trail && (G.special || G.counter) && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショット・ミラクルカウンターのときだけ
   traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay');
 
   // カメラは自分の後ろから、左右・前後に少しついていく
@@ -2677,6 +2727,16 @@ function render(dt, gdt) {
   lookN.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
   // VS の間：メニューの さいごの カメラのまま 止めておく（2D の絵が すべりこむ うしろで、試合のカメラに パッと 変わらない）
   if (G.phase === 'vs') { camN.copy(vsHold.pos); lookN.copy(vsHold.look); }
+  // ミラクルカウンター：返した ボールの うしろ・上から ボールを 見る（すっと 寄って、少し そのまま、もどる）
+  if (G.ccam) {
+    const MC = CONFIG.miracle.cam, u = (G.ccam.t += dt) / MC.dur;
+    if (u >= 1 || G.phase !== 'rally') G.ccam = null;
+    else {
+      const k = MC.amount * THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, MC.hold, 1));
+      ccPos.set(ball.p.x + (ball.p.x > 0 ? MC.side : -MC.side), ball.p.y + MC.up, ball.p.z + MC.back);
+      camN.lerp(ccPos, k); lookN.lerp(ball.p, k);
+    }
+  }
   // アップ（カットイン）：得点のあとと試合のあとは、勝った人を正面の低いところから見上げる（数字は config.js の cutin）
   //   前は少し上から映していて、自分が勝つと、うしろの何もない芝生と地平線だけが映っていた
   const CI = CONFIG.cutin;
