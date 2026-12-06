@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | assets/audio/amb/crowd_bed0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed」 |
 | assets/audio/amb/crowd_bed1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed」 |
+| assets/audio/amb/waves.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「gentle ocean waves rolling onto a sandy beach, soft surf wash and fizzing foam, calm and steady, a few distant seagulls, seamless ambient background loop, no music, no voices」 |
 | assets/audio/bgm/boss.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | music_v1「energetic heroic boss battle music for a kids tennis video game, bright brass stabs and fast plucked strings, driving drums and claps, 138 bpm, D minor turning to F major, exciting and determined but fun, not scary or dark, seamless loop, no vocals」 |
 | assets/audio/bgm/match.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | music_v1「light cheerful instrumental background music for a kids tennis video game during a match, soft marimba melody, plucked acoustic guitar, light shaker and finger snaps, warm round bass, 108 bpm, C major, calm and steady, sits quietly under sound effects, seamless loop, no vocals」 |
 | assets/audio/bgm/matchpoint.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | music_v1「exciting instrumental music for match point in a kids tennis video game, bright marimba and plucked acoustic guitar like a calm match theme, now faster at 128 bpm, C major, driving taiko drums and snare rolls added, rising tension but still fun and playful, seamless loop, no vocals」 |
@@ -35,7 +36,7 @@
 | assets/audio/sfx/ui_tap0.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
 | assets/audio/sfx/ui_tap1.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
 | assets/audio/sfx/ui_tap2.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「soft rounded UI button tap, bubbly pop, clean」 |
-| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（385文字・woff2） |
+| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（388文字・woff2） |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
 | assets/hdri/sky_sunset_1k.hdr | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 1k |
@@ -59,9 +60,12 @@
 | assets/models/crowd/crowd_woman.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.147.glb |
 | assets/models/props/ball_basket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05） |
 | assets/models/props/bench.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05） |
+| assets/models/props/lifeguard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 31ffa593-4aef-44d6-9b69-e87dd6556059（2026-12-06） |
 | assets/models/props/light_tower.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05） |
+| assets/models/props/parasol.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task a09e90e7-327e-420d-940e-a541992ae3a1（2026-12-06） |
 | assets/models/props/racket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 447169b7-9011-467c-a9da-2572099ee34f（2026-12-05） |
 | assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
+| assets/models/props/surfboards.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 78359391-8e91-4b7b-b7b5-1bb590d259c3（2026-12-06） |
 | assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |
 | assets/models/trees/shrub.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05） |
 | assets/models/trees/tree_birch.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task e803331a-8679-4d14-8b3b-6ca01a1c7581（2026-12-05） |
@@ -78,5 +82,8 @@
 | assets/tex/pbr/grass/grass_diff.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_nor_gl.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_rough.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
+| assets/tex/pbr/sand/sand_diff.jpg | [Poly Haven: Dense Sand](https://polyhaven.com/a/dense_sand) | Dimitrios Savva | CC0 | 1k→512px |
+| assets/tex/pbr/sand/sand_nor_gl.jpg | [Poly Haven: Dense Sand](https://polyhaven.com/a/dense_sand) | Dimitrios Savva | CC0 | 1k→512px |
+| assets/tex/pbr/sand/sand_rough.jpg | [Poly Haven: Dense Sand](https://polyhaven.com/a/dense_sand) | Dimitrios Savva | CC0 | 1k→512px |
 | assets/tex/sky_night.jpg | [Poly Haven: Kloppenheim 02 (Pure Sky)](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
 | assets/tex/sky_sunset.jpg | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |

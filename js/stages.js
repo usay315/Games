@@ -1,5 +1,6 @@
 // コート3つ × てんき3つ（docs/modes-screens.md の「中身の表」）
 // ・コート：面の色・つや（js/scene.js の setCourt）と、球の手ざわり（CONFIG.physics の まさつ・はね返り にかける数字）
+//   ビーチは まわりの 景色も かわる（砂はま・海・ヤシの木・小物：js/beach.js）
 //   ボールの計算（js/ball.js）・CPU の読み・軌道の線は、どれも CONFIG.physics を見るので、ずれない
 // ・てんき：光（js/light.js の値。はれ＝assets/lookdev/default.json）・背景の空の絵・照明塔のランプ
 //   ゆうがた・よるの素材は、えらんだときに読む（マニフェストの "load": "select"）。試合の前の「コート＆てんき」の画面で読み終える
@@ -18,6 +19,9 @@ export const COURTS = {
     bounce: 1.06, friction: 1.25, dust: 0xc8643c },
   grass: { name: 'しばふ', sub: 'はやく・ひくく すべる', swatch: 0x4f9c45, surface: 0x5fae4a, apron: 0x56a242, rough: 0.92, apronRough: 0.92, wear: 0xc9a46e,
     mow: { period: CONFIG.court.length / 8, dark: 214 }, bounce: 0.9, friction: 0.8, dust: 0x9fc47a },
+  // ビーチ（12/6）：砂の絵（sand：js/beach.js が はじめて えらんだときに 読む）・まわりは 砂はまと 海。ふかふかで「ゆっくり・ひくく」
+  beach: { name: 'ビーチ', sub: 'ふかふか・ゆっくり ひくく', swatch: 0xe6c189, surface: 0xeac88c, apron: 0xcb9a5c, rough: 0.97, apronRough: 0.97, wear: 0xfff3dc,
+    sand: true, bounce: 0.9, friction: 1.2, dust: 0xe9d3a2 },
 };
 
 // てんき：look は光の値（default.json に重ねる。書いていない所は「はれ」のまま）
@@ -59,7 +63,7 @@ export const TOWER = [
 //   icon・color：カップの しるし（やぐらの まん中・カップの カード）
 export const CUPS = [
   { id: 'rookie', name: 'ルーキーカップ', icon: '🥉', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7] },
-  { id: 'star', name: 'スターカップ', icon: '🥈', color: '#cfd8e6', court: 'clay', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
+  { id: 'star', name: 'スターカップ', icon: '🥈', color: '#cfd8e6', court: 'beach', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
   { id: 'legend', name: 'レジェンドカップ', icon: '🥇', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], need: 'star' },
 ];
 // しあいの回：name（画面の なまえ）・format（しあいの長さ。けっしょうは 3ゲーム先取）
@@ -91,7 +95,8 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return a; };
 
 // world：createWorld の返り値（setCourt・sky）、light：createLight の返り値、fx：createEffects、stadium：createStadium
-export function createStage({ world, light, fx, stadium }) {
+// beach：createBeach（js/beach.js）、onChange(コートの key)：コートが かわったとき（波の 音など）
+export function createStage({ world, light, fx, stadium, beach = null, onChange = null }) {
   const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution };
   const sunny = clone(light.look);                       // はれ＝決めた値
   const dome = world.sky, daySky = dome.material.map, dayRot = dome.rotation.y;
@@ -113,6 +118,15 @@ export function createStage({ world, light, fx, stadium }) {
     P.friction = phys0.friction * c.friction;
     P.restitution = phys0.restitution * c.bounce;
     fx.setDust(c.dust ?? undefined);
+    onChange?.(state.court);
+    if (!beach) return;
+    // ビーチ：砂はま・海・小物を 読んで 出す（てんきと 同じ じゅんばんの 列に ならべる）。ほかの コートは すぐ もどす
+    const want = state.court;
+    chain = chain.then(async () => {
+      if (state.court !== want) return;
+      await beach.set(!!c.sand);
+      if (c.sand && state.court === want) world.setCourt({ ...c, tex: beach.tex });
+    }).catch((e) => console.warn('コートを 変えられなかった', e?.message || e));
   }
 
   // てんき：読みこみは順番に（つぎつぎ押しても、最後に押したものになる）。読めなかった絵・光は、はれ のまま

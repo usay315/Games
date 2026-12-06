@@ -20,6 +20,7 @@ import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
+import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
@@ -119,7 +120,8 @@ const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22))
 let markIdx = 0;
 const signs = createSigns(scene);
 const fx = createEffects(scene);
-const stage = createStage({ world, light, fx, stadium }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
+const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
+const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
@@ -927,7 +929,7 @@ function paintZukan() {
     ['マトあて', record.target ? `${record.target}てん` : '—'],
     ['100かいラリー', record.rally ? `${record.rally}かい` : '—'],
     ['ひっさつで とった', `${record.specials || 0}ポイント`],
-    ['かった コート', `${S.courts} / 3`],
+    ['かった コート', `${S.courts} / ${Object.keys(COURTS).length}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('zkTrophies').innerHTML = TROPHIES.map((t) => `<div class="tr${got.has(t.id) ? ' got' : ''}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').textContent = `🏅 ${got.size}/${TROPHIES.length}`;

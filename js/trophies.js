@@ -1,4 +1,4 @@
-// トロフィー（ずかんの「きろく」）。14こ（12/6 に トーナメントの 2つを 足した）。とれていない ものは、とりかた（hint）を見せる
+// トロフィー（ずかんの「きろく」）。15こ（12/6 に トーナメントの 2つ・ビーチの 1つを 足した）。とれていない ものは、とりかた（hint）を見せる
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
 //           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
@@ -9,7 +9,8 @@ export const TROPHIES = [
   { id: 'win10', icon: '🥉', name: '10しょう', hint: 'しあいに 10かい かつ', ok: (s) => s.wins >= 10 },
   { id: 'win30', icon: '🥈', name: '30しょう', hint: 'しあいに 30かい かつ', ok: (s) => s.wins >= 30 },
   { id: 'special', icon: '💥', name: 'ひっさつ きまった！', hint: 'ひっさつショットで ポイントを とる', ok: (s) => s.specials >= 1 },
-  { id: 'courts', icon: '🏟️', name: 'コート マスター', hint: '3つの コート ぜんぶで かつ', ok: (s) => s.courts >= 3 },
+  { id: 'courts', icon: '🏟️', name: 'コート マスター', hint: '3しゅるいの コートで かつ', ok: (s) => s.courts >= 3 }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
+  { id: 'beach', icon: '🏖️', name: 'ビーチで しょうり', hint: 'ビーチコートで かつ', ok: (s) => s.beach >= 1 },
   { id: 'chars', icon: '🌈', name: 'みんなで かった', hint: 'ぜんいんの キャラで 1かいずつ かつ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
   { id: 'gold', icon: '🥇', name: 'ゴールドを たおした', hint: 'タワーの 5かいで かつ', ok: (s) => s.towerTop >= 5 },
   { id: 'champ', icon: '🏆', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10かいで かつ', ok: (s) => s.cups >= 1 },
@@ -28,6 +29,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     wins: record.wins || 0,
     specials: record.specials || 0,
     courts: Object.values(courts).filter((n) => n > 0).length,
+    beach: courts.beach || 0,
     charWins: roster.filter((k) => chars[k]?.w > 0).length,
     charTotal: roster.length,
     towerTop: Math.max(tower.top || 0, tower.clears ? 10 : 0),

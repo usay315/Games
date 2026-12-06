@@ -279,6 +279,28 @@
       }
     },
     {
+      "id": "tex.sand",
+      "kind": "pbr",
+      "load": "select",
+      "note": "ビーチコート（12/6）：コート・まわり・地面の 砂。こまかい つぶの むらと 凹凸だけ もらい、色は ゲームで 明るい 砂色に ぬりかえる",
+      "source": {
+        "polyhaven": "dense_sand",
+        "res": "1k",
+        "maps": [
+          "diff",
+          "nor_gl",
+          "rough"
+        ]
+      },
+      "name": "sand",
+      "out": "assets/tex/pbr/sand/",
+      "post": {
+        "max": 512,
+        "format": "jpg",
+        "quality": 80
+      }
+    },
+    {
       "id": "crowd.kid",
       "kind": "model",
       "contract": "crowd",
@@ -695,6 +717,83 @@
         "faces": 1200,
         "simplifyError": 0.04,
         "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+      }
+    },
+    {
+      "id": "prop.lifeguard",
+      "kind": "model",
+      "contract": "prop",
+      "height": 4.5,
+      "count": 1,
+      "load": "select",
+      "note": "ビーチコート（12/6）：ライフガードの 見はり台。奥の 観客席の 横（試合の カメラから 見える）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a wooden lifeguard tower on four tall stilts with a slanted ladder, a small open hut on top with a red and white striped roof, a small red flag on a pole",
+          "face_limit": 6000
+        }
+      },
+      "raw": "assets/_raw/models/lifeguard.glb",
+      "out": "assets/models/props/lifeguard.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 512,
+        "faces": 4000,
+        "simplifyError": 0.02,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.parasol",
+      "kind": "model",
+      "contract": "prop",
+      "height": 2.4,
+      "count": 6,
+      "instanced": true,
+      "load": "select",
+      "note": "ビーチコート（12/6）：パラソルと デッキチェア。観客席の 外の 砂はまに ならべる",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a beach parasol with wide red and white stripes standing in the sand over two low wooden deck chairs with folded blue towels",
+          "face_limit": 4000
+        }
+      },
+      "raw": "assets/_raw/models/parasol.glb",
+      "out": "assets/models/props/parasol.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 512,
+        "_noteTex": "遠くに 置くので 絵は 512px（GPU の 絵の 上限のため）",
+        "faces": 1800,
+        "simplifyError": 0.03,
+        "_noteFaces": "いくつも ならべるので 軽く（4,000 → 約1,800。三角形の 上限 40万の ため）",
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.surfboards",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 2.2,
+      "count": 4,
+      "instanced": true,
+      "load": "select",
+      "note": "ビーチコート（12/6）：サーフボードの たて置き。コートの まわりの 壁の 外",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "three colorful surfboards in yellow, turquoise and coral standing upright side by side in a simple wooden rack",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/surfboards.glb",
+      "out": "assets/models/props/surfboards.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 512,
+        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
       }
     },
     {
@@ -1329,6 +1428,29 @@
       "post": {
         "lufs": -20,
         "loop": "best"
+      }
+    },
+    {
+      "id": "sfx.waves",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "ビーチコート（12/6）：波の音（観客の ざわめきの 下に 小さく。ループ）",
+      "source": {
+        "elevenlabs": {
+          "text": "gentle ocean waves rolling onto a sandy beach, soft surf wash and fizzing foam, calm and steady, a few distant seagulls, seamless ambient background loop, no music, no voices",
+          "duration": 22,
+          "variations": 1,
+          "loop": true,
+          "influence": 0.5
+        }
+      },
+      "out": "assets/audio/amb/waves.mp3",
+      "post": {
+        "lufs": -25,
+        "loop": true,
+        "mono": false,
+        "kbps": 96
       }
     },
     {

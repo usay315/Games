@@ -88,6 +88,30 @@
     "note": "1k"
   },
   {
+    "file": "assets/_raw/tex/sand/sand_diff.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/sand/sand_nor_gl.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
+    "file": "assets/_raw/tex/sand/sand_rough.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k"
+  },
+  {
     "file": "assets/audio/amb/crowd_bed0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -102,6 +126,14 @@
     "author": "",
     "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
     "note": "eleven_text_to_sound_v2「a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed」"
+  },
+  {
+    "file": "assets/audio/amb/waves.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「gentle ocean waves rolling onto a sandy beach, soft surf wash and fizzing foam, calm and steady, a few distant seagulls, seamless ambient background loop, no music, no voices」"
   },
   {
     "file": "assets/audio/bgm/boss.mp3",
@@ -357,7 +389,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（385文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（388文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",
@@ -541,12 +573,28 @@
     "note": "v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05）"
   },
   {
+    "file": "assets/models/props/lifeguard.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 31ffa593-4aef-44d6-9b69-e87dd6556059（2026-12-06）"
+  },
+  {
     "file": "assets/models/props/light_tower.glb",
     "author": "",
     "source": "Tripo API で生成",
     "url": "https://www.tripo3d.ai/",
     "license": "Tripo の利用規約（有料・API）",
     "note": "v3.1-20260211 task df2455fa-6f8f-4bd0-9e83-f3ef566889c4（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/parasol.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task a09e90e7-327e-420d-940e-a541992ae3a1（2026-12-06）"
   },
   {
     "file": "assets/models/props/racket.glb",
@@ -563,6 +611,14 @@
     "url": "https://www.tripo3d.ai/",
     "license": "Tripo の利用規約（有料・API）",
     "note": "v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/surfboards.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 78359391-8e91-4b7b-b7b5-1bb590d259c3（2026-12-06）"
   },
   {
     "file": "assets/models/props/umpire_chair.glb",
@@ -689,6 +745,30 @@
     "source": "Poly Haven: Leafy Grass",
     "url": "https://polyhaven.com/a/leafy_grass",
     "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/sand/sand_diff.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/sand/sand_nor_gl.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/sand/sand_rough.jpg",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
     "license": "CC0",
     "note": "1k→512px"
   },

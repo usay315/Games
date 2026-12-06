@@ -266,6 +266,25 @@ export const CONFIG = {
   //   shuffle：くみあわせを きめるときの、顔が くるくる かわる 秒
   tournament: { edge: 0.04, odds: [0.25, 0.75], shuffle: 1.0 },
 
+  // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
+  //   sandDetail：砂の写真の むらだけ もらう（暗い所 → 明るい所の 色・こさ）。色は コート・まわり・地面ごとに かける
+  //   ground：まわりの 地面（砂はま）の 色。shore：島（砂はま）の はんけい m。木・観客席・照明塔は この中。外は 海（seaOuter まで）
+  //   sea：あさい所 → ふかい所（deepAt m で ふかい色）の 色・つや・波の 凹凸の こさ・波の 絵 1まいの 大きさ m・波が ながれる 速さ
+  //   foam：波うちぎわ（白い あわ・ぬれた 砂）の はば m・よせて かえす 大きさ m・その 秒
+  //   lifeguard：見はり台・parasols：パラソル・surfboards：サーフボード の 場所 [x, z]（どれも コートの まん中を むく）
+  //   waves：波の 音の 大きさ（観客の ざわめきの 下）
+  beach: {
+    sandDetail: [0xbdbdbd, 0xffffff, 1.2],
+    ground: 0xf1dcae,
+    shore: 54, seaOuter: 160,
+    sea: { shallow: '#5fd8cc', deep: '#1f6fb8', deepAt: 92, rough: 0.14, wave: 0.6, tile: 7, speed: [0.012, 0.008] },
+    foam: { width: 2.4, wet: 4.5, pulse: 0.6, period: 5.5 },
+    lifeguard: [-17, -25],
+    parasols: [[-27, -14], [28, -8], [-29, 8], [27, 14], [-11, -41], [12, -42]],
+    surfboards: [[-8.4, -19.5], [8.4, -19.5], [-8.4, 19.5], [8.4, 19.5]],
+    waves: 0.45,
+  },
+
   // れんしゅう（js/practice.js・js/main.js）。あいては ロボマル（自分が ロボマルなら alt）
   //   feed：ロボマルが出す球。自分のコートの x（まん中から ±x m）・z（ネットから m）に、time 秒で とどく（ゆっくり）。delay：出すまでの秒
   //   next：1きゅう おわってから つぎまでの秒

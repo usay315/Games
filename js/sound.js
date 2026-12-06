@@ -10,6 +10,7 @@
 //   crowd_bed（観客のざわめき。2つのうち CONFIG.sound.crowd か ?crowd= の1つだけ読む。前の録音 ambience より先に使う）
 //   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
+//   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
 // ・BGM は mp3 のまま持っておき、鳴らすときだけ音に戻す（1分の曲で 20MB ほどになるので。古い iPad のメモリのため）
 // ・音の大きさ：「おんがく」「こうかおん」（せってい。この端末に覚える）。打つ音・観客の声のときは BGM を少し下げる（ダッキング）
 // ・数字は js/config.js の CONFIG.sound
@@ -21,6 +22,9 @@ const B = {};                 // 種類 → 録音（AudioBuffer）の配列
 const last = {};              // 同じ録音が続かないように
 const GAIN = new WeakMap();   // 録音ごとの音量のそろえ（ElevenLabs の音は、通りごとに大きさがちがう）
 let amb = null;               // 観客のざわめき（くり返し）
+const LAZY = new Set(['waves']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
+const lazyFiles = {};
+let waves = null, wavesWant = false; // ビーチの 波の音 { s, g }・ながしたいか
 let bgm = null;               // 鳴っている BGM { name, s, g }
 let bgmWant = null, bgmWantOpt = {}; // 鳴らしたい BGM（読みこみが終わったら鳴らす）
 const bgmBytes = {};          // BGM の mp3（小さい）
@@ -89,6 +93,7 @@ async function loadAudio() {
     const m = await (await fetch(AUD('manifest.json') + VER)).json();
     await Promise.all(Object.entries(m).flatMap(([k, files]) => {
       let list = [].concat(files);
+      if (LAZY.has(k)) { lazyFiles[k] = list; return []; }
       if (k === 'crowd_bed') list = [list[Math.max(0, Math.min(list.length - 1, crowdPick()))]];
       return list.map((f) => (BGM_KEYS.has(k)
         ? bytes(AUD(f)).then((ab) => { bgmBytes[k] = ab; })
@@ -97,7 +102,26 @@ async function loadAudio() {
     }));
     startAmbience();
     if (bgmWant) sfx.bgm(bgmWant, bgmWantOpt);
+    if (wavesWant) setWaves(true);
   } catch (e) { /* 音がなくても遊べる */ }
+}
+
+// ビーチの 波の音：はじめて ながすときに 読む。観客の ざわめきの 下で、ゆっくり 大きく・小さく
+async function setWaves(on) {
+  wavesWant = !!on;
+  if (!ctx) return;
+  if (!on) {
+    if (waves) { const w = waves; waves = null; w.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6); setTimeout(() => { try { w.s.stop(); } catch (e) { /* もう止まっている */ } }, 3000); }
+    return;
+  }
+  if (waves || !lazyFiles.waves) return;
+  if (!B.waves) {
+    try { B.waves = [await decode(AUD(lazyFiles.waves[0]))]; } catch (e) { return; }
+  }
+  if (!wavesWant || waves) return;
+  const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(crowdBus);
+  waves = { s: loopSource(B.waves[0], g), g };
+  g.gain.setTargetAtTime(CONFIG.beach.waves, ctx.currentTime, 1.2);
 }
 
 function pick(k) {
@@ -312,6 +336,8 @@ export const sfx = {
   gasp: (v = 1) => { duck(SND.duckCrowd, SND.duckCrowdHold * 0.6); return play('gasp', { vol: 0.8 * v, rate: jitter(0.03), bus: crowdBus }); },  // どよめき（ネットにかすった・飛びこみ）
   // ラリー中は観客が静かになる（true）。ポイントの合間はざわざわ（false）
   hush(on) { ambTo(on ? 0.16 : 0.55, on ? 0.35 : 1.2); },
+  // ビーチの 波の音を ながす（true）・とめる（false）
+  waves: (on) => setWaves(on),
   // 審判のコール（英語）。delay 秒あとに読み上げる
   call(text, delay = 0) {
     if (!('speechSynthesis' in window) || !text || vol.sfx <= 0) return;
@@ -372,5 +398,5 @@ export const sfx = {
     });
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
-  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
+  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!waves, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
 };
