@@ -9,6 +9,7 @@
 //   just（ジャストの「きらっ」）・hit_smash / hit_slice / hit_lob / hit_drop（球種ごとの打つ音。録音の打つ音に重ねる）
 //   crowd_bed（観客のざわめき。2つのうち CONFIG.sound.crowd か ?crowd= の1つだけ読む。前の録音 ambience より先に使う）
 //   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
+//   ui_wipe・ui_swoosh・vs_slash・vs_shatter（画面のつなぎ：ボール・ワイプ、カメラの「シュッ」、VS の帯・われる）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 //   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
 // ・BGM は mp3 のまま持っておき、鳴らすときだけ音に戻す（1分の曲で 20MB ほどになるので。古い iPad のメモリのため）
@@ -371,6 +372,12 @@ export const sfx = {
   bossVoice: () => { duck(0.5, 1.2); play('boss_voice', { vol: 0.9, bus: uiBus }); },
   // タワー：地図で1つ上の階へ
   towerUp: () => { if (!play('tower_up', { vol: 0.6, bus: uiBus })) { sfx.chance(); setTimeout(sfx.chance, 160); } },
+  // 画面のつなぎ（ElevenLabs。js/transitions.js・js/screens.js）。ないときは その場で作る音
+  //   wipe：ボールが ころがって 横切る・swoosh：カメラが すーっと 動く・vsSlash：VS の ななめの帯が 切りこむ・vsShatter：VS が われる
+  wipe: () => { if (!play('ui_wipe', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) sfx.spx('whoosh', 0.7); },
+  swoosh: () => { if (!play('ui_swoosh', { vol: 0.35, rate: jitter(0.04), bus: uiBus })) sfx.spx('whoosh', 0.45); },
+  vsSlash: () => { if (!play('vs_slash', { vol: 0.6, bus: uiBus })) sfx.chance(); },
+  vsShatter: () => { duck(0.6, 0.8); if (!play('vs_shatter', { vol: 0.65, bus: uiBus })) { sfx.spx('zap', 0.8); sfx.spx('sparkle', 0.7); } },
   // ボタン：ぽん（ElevenLabs）。ないときは小さな音
   tap: () => { if (!play('ui_tap', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) tone(1100, 0.04, 'sine', 0.08); },
   // BGM：name（'menu'・'match'・'matchpoint'・'victory'・'boss'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない

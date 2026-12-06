@@ -275,6 +275,16 @@ export const CONFIG = {
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
     preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35, far: { dragon: 1.16, ghost: 1.3 } }, // far：背の高いキャラは はなれて撮る（タツは 頭と うでが 切れていた）
+    // 画面のつなぎ（docs/screens-3d.md の A。js/transitions.js・js/director.js）
+    // ボール・ワイプ：かくすまで inMs・見せるまで outMs（ミリ秒。合計 0.35〜0.45秒）。ball：ボールの大きさ（画面の高さに対して）
+    wipe: { inMs: 200, outMs: 230, ball: 0.8 },
+    // カメラの「シュッ」：画面が変わった時、dur 秒で 着く（さいごは ゆっくり）。lift：とちゅうで 上にふくらむ（m）
+    swoop: { dur: 0.55, lift: 0.6 },
+    // VS から試合へ：選手のうしろ back m・高さ y の 低い所から、試合のカメラへ dur 秒で 上がる。見る所は 選手の前 ahead m・高さ lookY
+    //   delay 秒 止まってから（VS の かけらが とびちる間に、低い所からの 絵を 見せる）。ゆっくり出て ゆっくり止まる
+    vsCam: { dur: 0.9, delay: 0.3, ease: 'inout', back: 3.4, y: 1.15, lookY: 1.2, ahead: 7, lift: 0.8 },
+    // VS が われる：かけらの数・とぶ時間（ミリ秒）・とぶ遠さ（画面の大きさに対して）・回る角度・白く光る強さ
+    shatter: { pieces: 8, ms: 620, fly: 0.75, spin: 28, flash: 0.75 },
   },
 
   // チャンピオン・タワー（js/stages.js の TOWER）

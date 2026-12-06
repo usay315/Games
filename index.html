@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261218a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261219a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -359,10 +359,10 @@
   @media (orientation: portrait) { #cup { align-items: flex-end; } .cBody { grid-template-columns: 1fr; } #cupCups { flex-direction: row; } .cupT { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; text-align: center; } .cupT i { grid-row: auto; }
     .cupT b, .cupT small { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; } }
   /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
-  img.v-gold, #vs img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
-  img.v-dark, #vs img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
-  img.v-giant, #vs img.v-giant { filter: drop-shadow(0 0 7px #3dd68c); }
-  img.v-rampage, #vs img.v-rampage { filter: sepia(.45) saturate(2.2) hue-rotate(-18deg) brightness(1.05) drop-shadow(0 0 8px #ff7a3d); }
+  img.v-gold, .vsBox img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
+  img.v-dark, .vsBox img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
+  img.v-giant, .vsBox img.v-giant { filter: drop-shadow(0 0 7px #3dd68c); }
+  img.v-rampage, .vsBox img.v-rampage { filter: sepia(.45) saturate(2.2) hue-rotate(-18deg) brightness(1.05) drop-shadow(0 0 8px #ff7a3d); }
   /* ボスの らんにゅう：「けいこく！」。上下の しましまの帯・ピンクの ひかり（こわくないよう明るく、みじかく） */
   #warn { position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none; flex-direction: column; justify-content: space-between; align-items: stretch; }
   #warn.show { display: flex; animation: wflash .42s ease-in-out 3; }
@@ -387,18 +387,52 @@
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; transition: transform .2s, opacity .2s; }
   #unlockBtn.hold { opacity: 1; transform: scale(1.35); transition: transform 2s linear, opacity .2s; box-shadow: 0 0 0 3px var(--good); }
   #overUnlock { font-weight: 900; color: var(--good); margin: 2px 0 6px; } #overUnlock:empty { display: none; } #overUnlock small { display: block; color: var(--fg2); font-weight: 800; }
-  /* VS画面 */
-  #vs { position: fixed; inset: 0; display: none; pointer-events: none; }
-  #vs.show { display: flex; }
-  #vs .vsSide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
-  #vs.show #vsMe { animation: inL .4s ease-out; } #vs.show #vsCpu { animation: inR .4s ease-out; }
+  /* VS画面（クラスで書く：われる演出で 絵を うつした かけらにも 同じ見た目を つけるため。js/transitions.js の shatter） */
+  /*   左右の絵は ななめに切りわける。さかいめの しま帯は タワーの「けいこく」の帯と同じ しまで、上から切りこむ */
+  .vsBox { position: fixed; inset: 0; display: none; pointer-events: none; overflow: hidden; }
+  .vsBox.show, .vsBox.shard { display: block; }
+  .vsBox .vsSide { position: absolute; top: 0; bottom: 0; width: 56%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .vsBox .vsSide.me { left: 0; padding-right: 6%; -webkit-clip-path: polygon(0 0, 100% 0, 78.57% 100%, 0 100%); clip-path: polygon(0 0, 100% 0, 78.57% 100%, 0 100%); }
+  .vsBox .vsSide.cpu { right: 0; padding-left: 6%; -webkit-clip-path: polygon(21.43% 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(21.43% 0, 100% 0, 100% 100%, 0 100%); }
+  .vsBox.show .vsSide.me { animation: inL .4s ease-out; } .vsBox.show .vsSide.cpu { animation: inR .4s ease-out; }
   @keyframes inL { from { transform: translateX(-100%); } } @keyframes inR { from { transform: translateX(100%); } }
-  #vs img { height: 62vh; filter: drop-shadow(0 8px 0 rgba(0,0,0,.2)); }
-  #vs .vsName { font-family: var(--display); font-size: clamp(26px, 5vw, 44px); color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.35); text-align: center; font-style: italic; }
-  #vs .vsName small { display: block; font-size: .45em; }
-  #vs .vsMark { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-8deg); font-size: clamp(60px, 12vw, 120px); font-family: var(--display);
-    color: #ffd23f; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; animation: vspop .5s ease-out; }
+  .vsBox img { height: 62vh; filter: drop-shadow(0 8px 0 rgba(0,0,0,.2)); }
+  .vsBox .vsName { font-family: var(--display); font-size: clamp(26px, 5vw, 44px); color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.35); text-align: center; font-style: italic; }
+  .vsBox .vsName small { display: block; font-size: .45em; }
+  .vsBox .vsSeam { position: absolute; left: 50%; top: 50%; width: clamp(16px, 2.4vw, 28px); height: 160vh; transform: translate(-50%, -50%) rotate(7deg); }
+  .vsBox .vsSeam i { display: block; width: 100%; height: 100%; transform-origin: 50% 0;
+    background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #ff5ca8 12px 24px); box-shadow: 0 0 0 3px rgba(15,23,42,.7); }
+  .vsBox.dark .vsSeam i { background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #8a5cff 12px 24px); }
+  .vsBox.giant .vsSeam i { background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #3dd68c 12px 24px); }
+  .vsBox.rampage .vsSeam i { background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #ff7a3d 12px 24px); }
+  .vsBox .vsSeam::after { content: ''; position: absolute; inset: 0 -8px; border-radius: 99px; background: #fff; opacity: 0; transform-origin: 50% 0; }
+  .vsBox.show .vsSeam i { animation: seamIn .2s cubic-bezier(.3,0,.2,1) .12s backwards; }
+  .vsBox.show .vsSeam::after { animation: seamGlint .5s ease-out .12s backwards; }
+  @keyframes seamIn { from { transform: scaleY(0); } }
+  @keyframes seamGlint { 0% { opacity: 1; transform: scaleY(0); } 40% { opacity: .95; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1) scaleX(3); } }
+  .vsBox .vsMark { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-8deg); font-size: clamp(60px, 12vw, 120px); font-family: var(--display);
+    color: #ffd23f; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+  .vsBox.show .vsMark { animation: vspop .5s ease-out .1s backwards; }
   @keyframes vspop { 0% { transform: translate(-50%, -50%) scale(3) rotate(-8deg); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-8deg); opacity: 1; } }
+  #vsShards { position: fixed; inset: 0; pointer-events: none; }
+  #vsShards .shardFlash { position: absolute; inset: 0; background: #fff; }
+  /* 画面のつなぎ：ボール・ワイプ（js/transitions.js）。帯の先は 半円で、そのまん中に ころがる テニスボール。もどるときは 左右反対 */
+  #wipe { position: fixed; inset: 0; z-index: 60; display: none; overflow: hidden; pointer-events: none; }
+  #wipe.on { display: block; pointer-events: auto; }
+  #wipe.rev { transform: scaleX(-1); }
+  #wipe .band { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 0 50vh 50vh 0; will-change: transform;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.13) 0 22px, transparent 22px 56px), linear-gradient(90deg, #ff7a3d, #ffb13d 70%, #ffd23f); }
+  #wipe .band i { position: absolute; right: 50vh; height: 1.6vh; min-height: 6px; border-radius: 99px; background: rgba(255,255,255,.75); }
+  #wipe .band i:nth-of-type(1) { top: 16%; width: 34vw; } #wipe .band i:nth-of-type(2) { top: 80%; width: 26vw; } #wipe .band i:nth-of-type(3) { top: 92%; width: 40vw; right: 40vh; }
+  #wipe .ball { position: absolute; filter: drop-shadow(0 6px 0 rgba(29,42,58,.35)); }
+  #wipe .ball svg { position: absolute; inset: 0; width: 100%; height: 100%; } /* まわるのは ぬい目だけ。光と かげは うごかない */
+  /* 画面の出だし：カード・ボタンが すっと入る（もどるときは 反対から。js/transitions.js の panelIn） */
+  .screen.in > :not(#unlockBtn):not(#loading) { animation: scrIn .34s cubic-bezier(.2,.9,.3,1.15) backwards; }
+  .screen.in .mode { animation: popIn .4s cubic-bezier(.2,.9,.3,1.3) backwards; }
+  .screen.in .mode:nth-child(2) { animation-delay: .05s; } .screen.in .mode:nth-child(3) { animation-delay: .1s; } .screen.in .mode:nth-child(4) { animation-delay: .15s; }
+  @keyframes scrIn { from { opacity: 0; transform: translateX(var(--dx, 46px)) scale(.97); } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(22px) scale(.9); } }
+  @media (prefers-reduced-motion: reduce) { .screen.in > *, .screen.in .mode { animation: none !important; } }
   #overTitle { font-size: clamp(28px, 6vw, 44px); margin-bottom: 2px; }
   #overScore { font-family: var(--display); font-size: 17px; margin-bottom: 12px; color: #fff; }
   /* スマホの横向きなど、高さの低い画面：文字・ボタンを小さく、はしに寄せて、コートとボールが見えるようにする */
@@ -530,7 +564,7 @@
     .levels { margin: 2px 0 6px; } .levels button { padding: 3px 12px; font-size: 12px; }
     .vol { margin: 1px 0 2px; font-size: 12px; } .vol input { height: 22px; }
     .big { padding: 7px 14px; font-size: 13px; }
-    #vs img { height: 58vh; } #vs .vsName { font-size: 22px; }
+    .vsBox img { height: 58vh; } .vsBox .vsName { font-size: 22px; }
   }
 </style>
 <!-- 更新のたびに v= の値を上げる（ブラウザに古いファイルを使わせないため） -->
@@ -541,35 +575,37 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261218a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261218a",
-    "./js/main.js": "./js/main.js?v=20261218a",
-    "./js/config.js": "./js/config.js?v=20261218a",
-    "./js/ball.js": "./js/ball.js?v=20261218a",
-    "./js/scene.js": "./js/scene.js?v=20261218a",
-    "./js/input.js": "./js/input.js?v=20261218a",
-    "./js/sound.js": "./js/sound.js?v=20261218a",
-    "./js/match.js": "./js/match.js?v=20261218a",
-    "./js/signs.js": "./js/signs.js?v=20261218a",
-    "./js/effects.js": "./js/effects.js?v=20261218a",
-    "./js/specials.js": "./js/specials.js?v=20261218a",
-    "./js/avatar.js": "./js/avatar.js?v=20261218a",
-    "./js/portraits.js": "./js/portraits.js?v=20261218a",
-    "./js/stadium.js": "./js/stadium.js?v=20261218a",
-    "./js/replay.js": "./js/replay.js?v=20261218a",
-    "./js/assets.js": "./js/assets.js?v=20261218a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261218a",
-    "./js/post.js": "./js/post.js?v=20261218a",
-    "./js/light.js": "./js/light.js?v=20261218a",
-    "./js/screens.js": "./js/screens.js?v=20261218a",
-    "./js/logo.js": "./js/logo.js?v=20261218a",
-    "./js/characters.js": "./js/characters.js?v=20261218a",
-    "./js/stages.js": "./js/stages.js?v=20261218a",
-    "./js/variants.js": "./js/variants.js?v=20261218a",
-    "./js/tournament.js": "./js/tournament.js?v=20261218a",
-    "./js/beach.js": "./js/beach.js?v=20261218a",
-    "./js/practice.js": "./js/practice.js?v=20261218a",
-    "./js/trophies.js": "./js/trophies.js?v=20261218a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261219a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261219a",
+    "./js/main.js": "./js/main.js?v=20261219a",
+    "./js/config.js": "./js/config.js?v=20261219a",
+    "./js/ball.js": "./js/ball.js?v=20261219a",
+    "./js/scene.js": "./js/scene.js?v=20261219a",
+    "./js/input.js": "./js/input.js?v=20261219a",
+    "./js/sound.js": "./js/sound.js?v=20261219a",
+    "./js/match.js": "./js/match.js?v=20261219a",
+    "./js/signs.js": "./js/signs.js?v=20261219a",
+    "./js/effects.js": "./js/effects.js?v=20261219a",
+    "./js/specials.js": "./js/specials.js?v=20261219a",
+    "./js/avatar.js": "./js/avatar.js?v=20261219a",
+    "./js/portraits.js": "./js/portraits.js?v=20261219a",
+    "./js/stadium.js": "./js/stadium.js?v=20261219a",
+    "./js/replay.js": "./js/replay.js?v=20261219a",
+    "./js/assets.js": "./js/assets.js?v=20261219a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261219a",
+    "./js/post.js": "./js/post.js?v=20261219a",
+    "./js/light.js": "./js/light.js?v=20261219a",
+    "./js/screens.js": "./js/screens.js?v=20261219a",
+    "./js/transitions.js": "./js/transitions.js?v=20261219a",
+    "./js/director.js": "./js/director.js?v=20261219a",
+    "./js/logo.js": "./js/logo.js?v=20261219a",
+    "./js/characters.js": "./js/characters.js?v=20261219a",
+    "./js/stages.js": "./js/stages.js?v=20261219a",
+    "./js/variants.js": "./js/variants.js?v=20261219a",
+    "./js/tournament.js": "./js/tournament.js?v=20261219a",
+    "./js/beach.js": "./js/beach.js?v=20261219a",
+    "./js/practice.js": "./js/practice.js?v=20261219a",
+    "./js/trophies.js": "./js/trophies.js?v=20261219a"
 } }
 </script>
 </head>
@@ -773,7 +809,13 @@
   </div>
 </div>
 <div id="warn"><div class="band"></div><div class="wt">けいこく！</div><div class="ws" id="warnSub"></div><div class="band"></div></div>
-<div id="vs"><div class="vsSide" id="vsMe"><img id="vsMeImg" alt=""><div class="vsName" id="vsMeName"></div></div><div class="vsSide" id="vsCpu"><img id="vsCpuImg" alt=""><div class="vsName" id="vsCpuName"></div></div><div class="vsMark">VS</div></div>
+<div id="vs" class="vsBox"><div class="vsSide me" id="vsMe"><img id="vsMeImg" alt=""><div class="vsName" id="vsMeName"></div></div><div class="vsSide cpu" id="vsCpu"><img id="vsCpuImg" alt=""><div class="vsName" id="vsCpuName"></div></div><div class="vsSeam"><i></i></div><div class="vsMark">VS</div></div>
+<div id="vsShards"></div>
+<!-- 画面のつなぎ：ボール・ワイプ（js/transitions.js） -->
+<div id="wipe"><div class="band"><i></i><i></i><i></i>
+  <div class="ball"><svg class="spin" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" fill="#d4ec2c" stroke="#1d2a3a" stroke-width="3"/>
+    <path d="M-30-37C-9-17-9 17-30 37M30-37C9-17 9 17 30 37" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></svg>
+  <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><radialGradient id="wipeBallG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1d2a3a" stop-opacity=".4"/></radialGradient></defs><circle r="45.5" fill="url(#wipeBallG)"/></svg></div></div></div>
 <div id="over" class="overlay">
   <div class="card">
     <h1 id="overTitle"></h1>
@@ -782,6 +824,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261218a"></script>
+<script type="module" src="js/main.js?v=20261219a"></script>
 </body>
 </html>

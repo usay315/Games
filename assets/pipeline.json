@@ -1473,6 +1473,78 @@
       }
     },
     {
+      "id": "sfx.ui_wipe",
+      "kind": "sfx",
+      "count": 1,
+      "note": "画面のつなぎ：テニスボールが 画面を ころがって 横切る（ワイプ）",
+      "source": {
+        "elevenlabs": {
+          "text": "quick playful whoosh of a tennis ball rolling fast across, short bright swish with a soft bounce, kids cartoon game menu transition",
+          "duration": 0.6,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/ui_wipe.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.ui_swoosh",
+      "kind": "sfx",
+      "count": 1,
+      "note": "画面のつなぎ：カメラが すーっと 動く",
+      "source": {
+        "elevenlabs": {
+          "text": "soft airy swoosh, gentle quick whoosh gliding past, light and friendly, kids game menu camera move",
+          "duration": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/ui_swoosh.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.vs_slash",
+      "kind": "sfx",
+      "count": 1,
+      "note": "VS の画面：ななめに 切りこむ",
+      "source": {
+        "elevenlabs": {
+          "text": "fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen",
+          "duration": 0.6,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/vs_slash.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.vs_shatter",
+      "kind": "sfx",
+      "count": 1,
+      "note": "VS の画面が われて 試合へ",
+      "source": {
+        "elevenlabs": {
+          "text": "bright playful glass shatter bursting into sparkles, cheerful not scary, cartoon kids game, quick",
+          "duration": 0.9,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/vs_shatter.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,
