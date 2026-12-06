@@ -36,7 +36,7 @@ function canvasTex(w, h, draw, { repeat = false, color = true } = {}) {
 
 // 写真の絵の明るさのむらだけを使い、色はゲームの色（dark → light のグラデーション）にぬりかえる
 // （Poly Haven の芝生は茶色っぽいので、こまかい葉の感じだけをもらう）
-function gradientMap(tex, dark, light, contrast = 1.6) {
+export function gradientMap(tex, dark, light, contrast = 1.6) {
   const img = tex.image, w = img.width, h = img.height;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true });
@@ -83,7 +83,8 @@ export function createWorld(scene, models = {}) {
 
   // ---------- 遠くの景色：ぐるりと360°の山・丘・森・街のシルエット（キャンバスで描いた絵を、大きな筒の内がわに） ----------
   //   前は観客席と木のむこうが、すぐ空と地平線だった。霧で少しかすむので、遠くに見える
-  scene.add(scenery());
+  const ring = scenery();
+  scene.add(ring);
 
   // ---------- 光：やわらかい空の光＋あたたかい太陽（向き・強さ・影の範囲は js/light.js が決めた値にする） ----------
   const hemi = new THREE.HemisphereLight(0xd2e6fa, 0x5e8a50, 1.0);
@@ -260,19 +261,28 @@ export function createWorld(scene, models = {}) {
     onApron.repeat.set(1, r); onApron.offset.set(0, phase(AL / 2 / 2.4));
     return (mow = { onCourt, onApron });
   };
+  // tex：絵を入れかえる（ビーチの砂：{ map, normal, rough }。js/beach.js が読む）。ないときは もとの塗装の絵
+  const maps0 = { S: { normalMap: surface.material.normalMap, roughnessMap: surface.material.roughnessMap, aoMap: surface.material.aoMap },
+    A: { normalMap: apronMat.normalMap, roughnessMap: apronMat.roughnessMap, aoMap: apronMat.aoMap } };
+  const setMaps = (M, m0, tex) => {
+    const want = tex ? { normalMap: tex.normal, roughnessMap: tex.rough, aoMap: null } : m0;
+    for (const k in want) if (M[k] !== want[k]) { M[k] = want[k]; M.needsUpdate = true; }
+  };
   function setCourt(c = {}) {
     const S = surface.material, A = apronMat;
     S.color.setHex(c.surface ?? court0.surface); A.color.setHex(c.apron ?? court0.apron);
     S.roughness = c.rough ?? court0.rough; A.roughness = c.apronRough ?? court0.apronRough;
     const m = c.mow ? mowTex(c.mow.period, c.mow.dark) : null;
-    const mapS = m?.onCourt ?? null, mapA = m?.onApron ?? null;
+    const mapS = c.tex?.map ?? m?.onCourt ?? null, mapA = c.tex?.map ?? m?.onApron ?? null;
     if (S.map !== mapS) { S.map = mapS; S.needsUpdate = true; }
     if (A.map !== mapA) { A.map = mapA; A.needsUpdate = true; }
+    setMaps(S, maps0.S, c.tex); setMaps(A, maps0.A, c.tex);
     wearMesh.material.color.setHex(c.wear ?? 0xffffff);
   }
-  const world = { sun, hemi, sky, setCourt };
+  // ground：まわりの地面（ビーチでは砂に）、ring：遠くの景色の筒（ビーチでは海と島に）、trees：木（ビーチではヤシだけに。setBeach）
+  const world = { sun, hemi, sky, setCourt, ground, ring, trees: null };
   // ---------- 木（観客席の外） ----------
-  if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { tripoTrees(scene, models); return world; }
+  if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { world.trees = tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
   const leaf = [0x3f8f45, 0x4b9e4c, 0x367f3c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
   for (let i = 0; i < 22; i++) {
@@ -354,13 +364,36 @@ function tripoTrees(scene, models) {
   for (let i = 0; i < 10; i++) put(near(i), -20 + i * (40 / 9) + (Math.random() - 0.5) * 1.5, NS.z + NS.rows * 1.1 + 4 + (i % 2) * 2.4 + Math.random(), 'near');
   // 低い木：観客席と木のあいだ
   for (let i = 0; i < 24; i++) put(models['tree.shrub'] ? 'tree.shrub' : null, (i % 2 ? 1 : -1) * (DW + 8.7 + Math.random() * 0.9), -21 + (i >> 1) * 3.6 + Math.random());
+  const meshes = [], palmAt = { '': [], near: [] };
   for (const [key, list] of Object.entries(spots)) {
-    const m = models[key.split('|')[0]];
+    const [id, group] = key.split('|'), m = models[id];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
     const ims = instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false });
-    if (key.startsWith('tree.shrub')) for (const im of ims) im.userData.liteHide = true; // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
+    if (id === 'tree.shrub') for (const im of ims) im.userData.liteHide = true; // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
+    else { meshes.push(...ims); palmAt[group].push(...list); }
     scene.add(...ims);
   }
+  // ビーチ：低い木のほかは、同じ場所に ヤシの木だけ（はじめて ビーチに したときに作る。ふだんは 描かない）
+  //   ヤシは 1本 約2,000三角形と 重いので、3本に 1本 ぬく（三角形の 上限のため。あいだから 海も 見える）
+  let palms = null;
+  const makePalms = () => {
+    const m = models['tree.palm'];
+    if (!m) return [];
+    const parts = modelParts(m.gltf, { height: m.info.height });
+    return Object.values(palmAt).map((l) => l.filter((_, i) => i % 3 !== 2)).filter((l) => l.length).flatMap((list) => {
+      const ims = instanced(parts, list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.8 + Math.random() * 0.4)), { receiveShadow: false });
+      scene.add(...ims);
+      return ims;
+    });
+  };
+  return {
+    setBeach(on) {
+      if (on && !palms) palms = makePalms();
+      if (!palms?.length) return;
+      for (const im of meshes) im.visible = !on;
+      for (const im of palms) im.visible = !!on;
+    },
+  };
 }
 
 export function createBall(scene) {

@@ -67,5 +67,8 @@
   ],
   "boss_voice": [
     "sfx/boss_voice.mp3"
+  ],
+  "waves": [
+    "amb/waves.mp3"
   ]
 }
