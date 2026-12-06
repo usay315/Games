@@ -100,5 +100,11 @@
   ],
   "lamp_on": [
     "sfx/lamp_on.mp3"
+  ],
+  "miracle": [
+    "sfx/miracle.mp3"
+  ],
+  "miracle_voice": [
+    "sfx/miracle_voice.mp3"
   ]
 }

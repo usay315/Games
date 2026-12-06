@@ -11,6 +11,7 @@
 //   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
 //   ui_wipe・ui_swoosh・vs_slash・vs_shatter（画面のつなぎ：ボール・ワイプ、カメラの「シュッ」、VS の帯・われる）
 //   fever_clap（観客の手拍子・くり返し）・fever_heat・fever_start・fever_voice・fever_bonus（ラリー・フィーバー）
+//   miracle・miracle_voice（ミラクルカウンター）
 //   lamp_on（よるの 照明塔が 点く「ガチャン」。画面ごとの場所）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 //   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
@@ -391,6 +392,12 @@ export const sfx = {
     play('fever_voice', { vol: 0.85, bus: uiBus, delay: 0.35 });
   },
   feverBonus: () => { if (!play('fever_bonus', { vol: 0.6, rate: jitter(0.03), bus: uiBus })) sfx.spx('sparkle', 0.9); },
+  // ミラクルカウンター（②）：時間が 止まる「キュイーン → ドン」と「ミラクル カウンター！」の声。ないときは その場で作る音
+  miracle: () => {
+    duck(0.5, 1.4);
+    if (!play('miracle', { vol: 0.8, bus: uiBus })) { tone(1800, 0.35, 'triangle', 0.14, -1200); tone(220, 0.45, 'sawtooth', 0.12, 600, uiBus, 0.2); sfx.spx('sparkle', 0.9); }
+    play('miracle_voice', { vol: 0.9, bus: uiBus, delay: 0.3 });
+  },
   // 画面ごとの場所（js/showcase.js・stadium.js）：よるの 照明塔が 1本ずつ 点く「ガチャン」（k：何本め。少しずつ 音の高さを 変える）
   lampOn: (k = 0) => { if (!play('lamp_on', { vol: 0.55, rate: 1 - k * 0.03 + jitter(0.02), bus: uiBus })) sfx.spx('zap', 0.4); },
   // 観客の手拍子（くり返し）：on で だんだん大きく、off で だんだん小さく。ないときは 何もしない
