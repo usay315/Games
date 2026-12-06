@@ -262,10 +262,16 @@ export function createStadium(scene, models = {}) {
     setScore(rows) {
       const H = cv.height;
       g.fillStyle = '#16202c'; g.fillRect(0, 0, 512, H);
-      g.font = `900 ${Math.min(64, Math.round(H * 0.34))}px sans-serif`; g.textBaseline = 'middle';
+      const fs = Math.min(64, Math.round(H * 0.34)), font = (px) => `900 ${px}px sans-serif`;
+      g.textBaseline = 'middle';
       rows.forEach(([name, games, pts], i) => {
         const y = H * (0.27 + i * 0.47);
+        // 名前は 数字の 手前まで（「きょだいロボマル」など 長い名前は 字を小さく）
+        g.font = font(fs);
+        const w = g.measureText(name).width;
+        if (w > 270) g.font = font(Math.floor(fs * 270 / w));
         g.fillStyle = i === 0 ? '#ffb77a' : '#c7b8ff'; g.textAlign = 'left'; g.fillText(name, 24, y);
+        g.font = font(fs);
         g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText(String(games), 330, y);
         g.fillStyle = '#ffd23f'; g.fillText(String(pts), 440, y);
       });

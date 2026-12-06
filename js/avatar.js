@@ -1082,10 +1082,11 @@ export function createAvatar(p, S = STYLES.sporty) {
   let ikWeight = 0; // いまのコマで、腕をのばした強さ（リプレイに記録する）
   let offW = 0; const offT = new THREE.Vector3(); // ラケットを持たない手を、のどにそえる強さ（走る・打つ・ポーズのときははなす）
   let srvW = 0; // サーブを打つ前の立ち方の強さ（info.serving。トスを上げたら、サーブの動きにかわる）
+  let size = 1; // 体の大きさ（きょだい：setSize。根っこごと大きくする。足のはこびは 大きさで わって、大またで ゆっくり）
 
   function locomotion(dt, info) {
     const yaw = root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
-    const vx = info.vel.x, vz = info.vel.z, lx = (c * vx - s * vz) * H, lz = s * vx + c * vz; // 左ききは骨の左右が反対
+    const vx = info.vel.x / size, vz = info.vel.z / size, lx = (c * vx - s * vz) * H, lz = s * vx + c * vz; // 左ききは骨の左右が反対
     const speed = Math.hypot(lx, lz), a = clamp(speed / 5.5, 0, 1);
     runPhase += dt * (5 + speed * 2.0);
     const back = lz > 0.5 * speed && speed > 0.5;          // うしろに下がる
@@ -1271,6 +1272,9 @@ export function createAvatar(p, S = STYLES.sporty) {
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
     // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
     jump(h = 0.5) { jumpT = 0; jumpH = h; },
+    // 体の大きさ（きょだい：1.6 など）。根っこごと大きくする（腕をのばす計算・ラケットの芯も いっしょに大きくなる）
+    setSize(k = 1) { size = k; root.scale.set(H * k, k, k); },
+    get size() { return size; },
     // リプレイ用：いまの姿勢を記録・再生する
     snapshot() {
       const a = new Float32Array(12 + NAMES.length * 3);
@@ -1340,17 +1344,17 @@ export function createAvatar(p, S = STYLES.sporty) {
         bank.z += (want - bank.z) * Math.min(1, dt * AN.bankSpeed);
       }
       root.rotation.z = -side * 1.25 * (pose.roll || 0) + bank.z;
-      root.position.y += pose.drop || 0;
+      root.position.y += (pose.drop || 0) * size;
       if (lunge > 0) root.position.add(lungeV);
-      root.scale.set(H, 1, 1);
+      root.scale.set(H * size, size, size);
       if (jumpT < 0.8) {
         jumpT += dt;
         if (jumpT < 0.6) {
-          root.position.y += jumpH * (jumpT < 0.1 ? jumpT / 0.1 : Math.max(0, 1 - ((jumpT - 0.1) / 0.5) ** 2));
-          if (jumpT < 0.2) root.scale.set(0.96 * H, 1.07, 0.96); // とびあがりで伸びる
+          root.position.y += size * jumpH * (jumpT < 0.1 ? jumpT / 0.1 : Math.max(0, 1 - ((jumpT - 0.1) / 0.5) ** 2));
+          if (jumpT < 0.2) root.scale.set(0.96 * H * size, 1.07 * size, 0.96 * size); // とびあがりで伸びる
         } else {
           const kk = 1 - (jumpT - 0.6) / 0.2; // 着地でぐっと沈む
-          root.scale.set((1 + 0.06 * kk) * H, 1 - 0.1 * kk, 1 + 0.06 * kk);
+          root.scale.set((1 + 0.06 * kk) * H * size, (1 - 0.1 * kk) * size, (1 + 0.06 * kk) * size);
           bones.hips.position.y -= 0.07 * kk;
         }
       }

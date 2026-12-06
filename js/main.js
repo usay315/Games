@@ -154,7 +154,7 @@ function makeActor(role, key, z, yaw) {
 
 // キャラを入れかえる（見た目とステータス）
 // 一度作ったキャラは とっておいて使い回す（avatars。キャラ選びで何回も えらびなおしても、GPU のデータがふえつづけない）。自分・CPU・利き手で別々
-// variant：'gold' | 'dark'（タワーのボス。js/variants.js。ふつうのキャラとは別に作る）
+// variant：'gold' | 'dark' | 'giant' | 'rampage'（タワーのボス・ちゅうボス。js/variants.js。ふつうのキャラとは別に作る）
 function setChar(a, key, variant = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
@@ -163,6 +163,10 @@ function setChar(a, key, variant = null) {
   a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
   a.mod = statMods(a.info.stats);
+  const V = CONFIG.variants[a.variant];
+  if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x; // きょだい・ぼうそう：届く距離・速さ など
+  a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
+  a.stepT = 0;
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : ''}`;
   a.char = avatars.get(ck);
   if (a.char) a.char.holdPose(null); // 前の動き（勝利ダンスなど）を止める
@@ -494,7 +498,8 @@ tower.top = Math.max(tower.top || 0, tower.floor - 1, tower.clears ? TOWER.lengt
 const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch (e) { /* 保存できなくても遊べる */ } };
 const towerFloor = () => TOWER[tower.floor - 1];
 const towerEase = (f) => Math.min(CONFIG.tower.easeMax, CONFIG.tower.ease * (tower.lose[f.floor] || 0));
-const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}かい`, vs: f.boss ? 'ボス' : `タワー ${f.floor}かい` });
+const bossWord = (f) => (f.mid ? 'ちゅうボス' : 'ボス'); // ちゅうボス：きょだい・ぼうそう（1ゲーム）
+const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}かい`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}かい` });
 const fmtName = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 const hidden = (f) => f.boss && f.floor >= tower.floor; // まだ勝っていないボスは ひみつ（らんにゅうで わかる）
 let towerLoading = 0;
@@ -506,7 +511,7 @@ function paintTower({ climb = false } = {}) {
     const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
       climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
-    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.boss ? 'ボス' : '';
+    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.boss ? bossWord(f) : '';
     return `<div class="${cls}"><b class="no">${f.floor}<small>かい</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
       + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${WEATHERS[f.weather].icon}</i>`
       + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? 'いま' : ''}</span></div>`;
@@ -516,7 +521,7 @@ function paintTower({ climb = false } = {}) {
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}かい：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${fmtName[f.format] || ''}</small>`
-    + `${hide ? '<small class="bossNote">ボスの かい！ だれが くるかな？</small>' : ''}${towerEase(f) ? '<small>（すこし やさしく なっているよ）</small>' : ''}</div>`;
+    + `${hide ? `<small class="bossNote">${bossWord(f)}の かい！ だれが くるかな？</small>` : ''}${towerEase(f) ? '<small>（すこし やさしく なっているよ）</small>' : ''}</div>`;
   // じぶんの キャラ（つかえる キャラだけ）
   $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
   $('towerGo').classList.toggle('wait', towerLoading > 0);
@@ -765,7 +770,7 @@ function trophyNews(before) {
   setTimeout(() => sfx.charge(), 600);
   return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんで みられるよ</small>`;
 }
-const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor }));
+const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor, mid: !!f.mid }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
 const zk = { k: 'yu', v: null, tab: 'chars' };
 const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
@@ -774,7 +779,7 @@ function paintZukan() {
   const card = (k, v) => {
     const on = ok(k, v), c = CHARACTERS[k], sel0 = zk.k === k && zk.v === v;
     const img = `<img src="${portraits[k]?.face || ''}" alt="" class="${v ? `v-${v}` : ''}">`;
-    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? CONFIG.variants[v].name + c.name : c.name) : '？？？'}</div>${v ? '<i class="bt">ボス</i>' : ''}</button>`;
+    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? 'ちゅうボス' : 'ボス'}</i>` : ''}</button>`;
   };
   $('zkGrid').innerHTML = ROSTER.map((k) => card(k, null)).join('') + BOSSES.map((b) => card(b.key, b.variant)).join('');
   $('zkGrid').style.setProperty('--cols', 6);
@@ -782,7 +787,7 @@ function paintZukan() {
   const c = CHARACTERS[zk.k], sp = c.special, V = zk.v ? CONFIG.variants[zk.v] : null, r = record.chars?.[zk.k] || { w: 0, l: 0 };
   const boss = zk.v && BOSSES.find((b) => b.variant === zk.v);
   $('zkInfo').innerHTML = `<div class="pi"><b>${V ? V.name : ''}${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span></div>`
-    + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}かいの ボス` : c.tagline}</div>`
+    + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}かいの ${boss.mid ? 'ちゅうボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
     + `<div class="st5">${Object.entries(STAT_NAME).map(([s, n]) => `<span>${n} <i>${stars(c.stats[s])}</i></span>`).join('')}</div>`
     + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${hex(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
     + `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで ${r.w}しょう ${r.l}はい` : 'まだ しあいに でていない'}</div>`;
@@ -1779,7 +1784,7 @@ function tryCpuHit() {
 
 // CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
 function cpuSpecialNeed() {
-  return clamp(CONFIG.cpuSpecial.need + (cpu.mod.charge - 3) + (LV.specialNeed || 0), 2, 9);
+  return clamp(CONFIG.cpuSpecial.need + (cpu.mod.charge - 3) + (LV.specialNeed || 0) + (CONFIG.variants[cpu.variant]?.specialNeed || 0), 2, 9);
 }
 
 // チャンス：{ type: 'lane'（空いたレーン）| 'lob'（相手がネット）| 'drop'（相手が後ろ）, lane, power（ひっさつゲージ満タン） }
@@ -2336,7 +2341,10 @@ function render(dt, gdt) {
     const b = blobs[i], p = a.char.root.position;
     b.visible = a.char.root.visible !== false;
     b.position.set(p.x, 0.01, p.z);
-    b.scale.setScalar(Math.max(0.5, 1 - p.y * 0.35));
+    b.scale.setScalar(Math.max(0.5, 1 - p.y * 0.35 / a.size) * a.size);
+    // きょだいの 足音：走ると すなぼこり
+    const ST = CONFIG.variants[a.variant]?.steps;
+    if (ST && b.visible && Math.hypot(a.vel.x, a.vel.z) > 1.5 && (a.stepT += gdt) > ST.every) { a.stepT = 0; fx.bounce(p.x, p.z, ST.vy); }
   });
   for (const m of marks) {
     if (!m.visible) continue;
@@ -2369,9 +2377,9 @@ function render(dt, gdt) {
   if (camBlend > 0.001 && closeWho) {
     const f = closeWho === me ? -1 : 1; // 正面（ネットの方）
     const u = G.closeUp ? THREE.MathUtils.smootherstep((G.closeUp.t - CI.start) / CI.dur, 0, 1) : 1;
-    const L = ([a, b]) => a + (b - a) * u, sx = closeWho.pos.x > 0 ? -1 : 1; // コートのまん中の側から
-    camC.set(closeWho.pos.x + sx * L(CI.side), L(CI.camY), closeWho.pos.z + f * L(CI.dist));
-    lookC.set(closeWho.pos.x, CI.lookY, closeWho.pos.z);
+    const L = ([a, b]) => a + (b - a) * u, sx = closeWho.pos.x > 0 ? -1 : 1, k = closeWho.size || 1; // コートのまん中の側から。きょだいは 大きさの ぶん はなれる（高さは そのまま：下から 見上げて 大きく）
+    camC.set(closeWho.pos.x + sx * L(CI.side) * k, L(CI.camY), closeWho.pos.z + f * L(CI.dist) * k);
+    lookC.set(closeWho.pos.x, CI.lookY * k, closeWho.pos.z);
     camN.lerp(camC, camBlend);
     lookN.lerp(lookC, camBlend);
     cutFill.position.copy(camC).setY(camC.y + 1.6);
@@ -2392,10 +2400,10 @@ function render(dt, gdt) {
   //   楕円の大きさは、照明塔（コートのななめ外・高さ 14m）より内側、観客席より外側。木・スコアボードにも入らない
   if (G.phase === 'title' && !G.closeUp && preview.on) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
-    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), sx = view.portrait ? 0 : PV.side;
+    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = me.size || 1, sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）
     preview.update(dt);
-    orbit.pos.lerp(camN.set(me.pos.x - sx, PV.y, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1)), k);
-    orbit.look.lerp(lookN.set(me.pos.x - sx, view.portrait ? PV.ly - 0.75 : PV.ly, me.pos.z), k);
+    orbit.pos.lerp(camN.set(me.pos.x - sx, PV.y * z, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z), k);
+    orbit.look.lerp(lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z, me.pos.z), k);
     camN.copy(orbit.pos); lookN.copy(orbit.look);
     me.lookAt = camera.position;
   } else if (G.phase === 'title' && !G.closeUp) {
