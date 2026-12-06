@@ -14,6 +14,7 @@ import { initSound, sfx, getVolume, setVolume } from './sound.js';
 import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, statusText } from './match.js';
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects, createSwoosh, awayFrom } from './effects.js';
+import { createSpecials } from './specials.js';
 import { loadRiggedModel } from './model-loader.js';
 import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
@@ -52,7 +53,7 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.bi
 const SHOW_WIP = Q.has('wip');
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => (k !== 'yu' || YU === 'rigged') && (!CHARACTERS[k].wip || SHOW_WIP)).map((k) => CHARACTERS[k].modelId).filter(Boolean);
 const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
-for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c.mixamo = MODELS[c.modelId];
+for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
 // キャラ選びに出すキャラ：wip（作りなおし中）は出さない。?wip で全員（作る人の確かめ用）
 const ROSTER = Object.keys(CHARACTERS).filter((k) => !CHARACTERS[k].wip || SHOW_WIP);
 if (!Q.has('classic')) setRacketModel(MODELS['prop.racket']); // Tripo のラケット（?classic・読めなかったときは手づくり）
@@ -123,6 +124,7 @@ const fx = createEffects(scene);
 const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
 const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
+const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
 const swA = new THREE.Vector3(), swB = new THREE.Vector3();
@@ -193,8 +195,9 @@ function setChar(a, key, variant = null) {
 function releaseChars() {
   const keep = new Set(onStage.values());
   for (const [k, c] of Object.entries(CHARACTERS)) {
-    if (!c.mixamo || keep.has(k)) continue;
-    for (const t of modelTextures(c.mixamo.gltf)) t.dispose();
+    const m = c.mixamo || c.ghostModel;
+    if (!m || keep.has(k)) continue;
+    for (const t of modelTextures(m.gltf)) t.dispose();
   }
 }
 
@@ -373,12 +376,13 @@ function buildPicker() {
     const c = CHARACTERS[sel.me], sp = c.special;
     $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${handBtn('me', sel.me)}</div>`
       + `<div class="st"><span>パワー <i>${stars(c.stats.power)}</i></span> <span>スピード <i>${stars(c.stats.speed)}</i></span> <span>テクニック <i>${stars(c.stats.tech)}</i></span></div>`
-      + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`;
+      + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
+      + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
     $('cpuInfo').innerHTML = sel.cpu === 'random' ? 'あいて：<b>おまかせ</b>' : `あいて：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
   };
   const cards = () => {
     $('pickMe').innerHTML = ROSTER.map((k) => card(k)).join('');
-    $('pickMe').style.setProperty('--cols', Math.min(5, ROSTER.length)); // 4人なら4列
+    $('pickMe').style.setProperty('--cols', ROSTER.length > 10 ? 6 : Math.min(5, ROSTER.length)); // 4人なら4列・12人なら 6×2
     $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + ROSTER.map((k) => card(k, true)).join('');
     info();
     mark();
@@ -919,6 +923,7 @@ function paintZukan() {
     + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}かいの ${boss.mid ? 'ちゅうボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
     + `<div class="st5">${Object.entries(STAT_NAME).map(([s, n]) => `<span>${n} <i>${stars(c.stats[s])}</i></span>`).join('')}</div>`
     + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${hex(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
+    + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`
     + `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで ${r.w}しょう ${r.l}はい` : 'まだ しあいに でていない'}</div>`;
   // きろく・トロフィー
   const S = trophyStats(record, tower, ROSTER), got = new Set(earnedTrophies(S));
@@ -1032,7 +1037,7 @@ function toast(text) {
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
   G.practice = null; targets.show(false); document.body.classList.remove('practicing');
-  G.special = false; G.specialBy = null; fx.setSpecial(false);
+  G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear();
   G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
   traj.clear();
@@ -1271,8 +1276,10 @@ function resetRally() {
   fx.setSpecial(false);
   G.closeUp = null;
   ball.netHit = false; ball.v.set(0, 0, 0); ball.w.set(0, 0, 0); ball.bounceK = null;
+  spx.clear(); // ボールの「止まる」「すりぬけ」・にせもの・光も もとに
   landMarker.visible = false;
   me.pending = null; me.recover = cpu.recover = 0; me.dive = cpu.dive = null;
+  me.slowT = cpu.slowT = 0;
 }
 function setupServe() {
   resetRally();
@@ -1495,7 +1502,7 @@ function showOver() {
 
 // だれかが打った直後に呼ぶ
 function onBallStruck() {
-  traj.start(ball.p, kindColor(ball.kind), predictPath());
+  traj.start(ball.p, kindColor(ball.kind), spx.hidePath() ? null : predictPath()); // ひっさつで にせもの・消える・高く上がる間は、点線を出さない
   fx.hit(ball.p, kindColor(ball.kind), clamp((ball.v.length() - 10) / 28, 0, 1)); // 打点の輪・帯を新しく
   G.rally++;
   G.beep = 0;
@@ -1510,10 +1517,20 @@ function onBallStruck() {
   target.plan = null;
   target.planTimer = 0;
   if (G.hitter === 'me') cpu.react = CP.reaction * LV.reaction;
-  const pr = G.hitter === 'cpu' ? predict(ball, 1) : null;
+  setLandMarker();
+  if (G.practice) practiceStruck();
+}
+// 落ちる所の印（CPU が打った球だけ）：だます ひっさつ（メテオ・ふわふわ など）は、ほんとうに落ちる所
+function setLandMarker() {
+  const pr = G.hitter === 'cpu' && G.live ? predict(spx.planBall(), 1) : null;
   landMarker.visible = !!pr;
   if (pr) landMarker.position.set(pr.bounce.x, 0.015, pr.bounce.z);
-  if (G.practice) practiceStruck();
+}
+// ひっさつが とちゅうで向きを変えた：点線・落ちる所の印を かきなおし、ふたりとも すぐ動きを考えなおす
+function onReaim() {
+  traj.update2(kindColor(ball.kind), spx.hidePath() ? null : predictPath());
+  if (G.hitter === 'cpu') setLandMarker();
+  cpu.planTimer = 0; me.planTimer = 0;
 }
 
 // ---------- 自分のショット ----------
@@ -1606,7 +1623,7 @@ const laneAt = (x) => (x > LANE_X / 2 ? 1 : x < -LANE_X / 2 ? -1 : 0);
 // ひっさつショットの型（キャラの special.kind → config.js の specialKinds）。color はキャラの色があれば、そちら
 // ひっさつの帯・輪の色：コートと にた色なら 明るく（js/effects.js の awayFrom）。画面の光・ずかんの字は もとの色
 const onCourt = (sk) => { const c = COURTS[stage.state.court] || COURTS.hard; return { ...sk, color: awayFrom(sk.color, c.surface ?? c.swatch) }; };
-const specOf = (a) => { const sp = a.info.special || {}, k = CONFIG.specialKinds[sp.kind] || CONFIG.specialKinds.thunder; return { ...k, kind: sp.kind || 'thunder', name: sp.name || 'ひっさつショット', color: sp.color ?? k.color }; };
+const specOf = (a) => { const sp = a.info.special || {}, key = CONFIG.specialKinds[sp.kind] ? sp.kind : 'zigzag', k = CONFIG.specialKinds[key]; return { ...k, kind: key, name: sp.name || 'ひっさつショット', color: sp.color ?? k.color }; };
 const cssOf = (hex) => '#' + new THREE.Color(hex).getHexString();
 // 横回転の向きと強さ：ねらう向き（左右）へ曲がる。amount：config の curveSpin などの強さ
 function curveSide(from, tx, tz, amount) {
@@ -1620,7 +1637,7 @@ function shootTo(o) {
   const ch = o.chance;
   let aim = o.aim ?? o.lane ?? 0;
   const want = laneAt(courseX(aim)); // ねらったレーン（ずれる前）
-  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane;
+  const special = o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane && !o.heavy;
   let kind = o.kind || 'spin', lob = false, slip = false;
   if (o.smash || o.jump) kind = 'flat';
   else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
@@ -1635,10 +1652,13 @@ function shootTo(o) {
   const tx = courseX(aim), lane = laneAt(tx);
   // 鋭い角度（横に大きく動く球を、いちばんかたむけて打つ）：奥ではなく手前に落ちて、相手を横に走らせる
   const angle = clamp(Math.abs(tx - clamp(ball.p.x, -EDGE, EDGE)) / SH.angleSpan, 0, 1) * THREE.MathUtils.smoothstep(Math.abs(aim), SH.angleFrom, 1);
-  let tz, T, err, spin = 0;
+  let tz, T, err;
   const sk = special ? specOf(me) : null;
   if (special) {
-    kind = sk.kind; tz = -SP.depth; T = SP.time * sk.time; err = 0.08; spin = sk.side || 0; // 型ごとの速さ・回転・曲がり（config.js の specialKinds）
+    kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
+  } else if (o.heavy) {
+    // CPU の「おもい」ひっさつを返した：はじかれて、よわい球（あいての チャンスボール）になる
+    kind = 'spin'; tz = -rand(...o.heavy.depth); T = o.heavy.time; err = 0.3;
   } else if (o.smash) {
     tz = -rand(9, 10.5); T = 0.65; err = (1 - o.q) * 1.2 + 0.1;
   } else if (o.jump) {
@@ -1654,13 +1674,16 @@ function shootTo(o) {
     T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT + (1 - o.q) * 0.3;
     err = (1 - o.q) * lerp(SH.errorBase, SH.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
-  const ax = tx + gauss() * err * 0.6, az = tz + gauss() * err;
-  const v = solveShot(ball.p, ax, az, Math.max(0.35, T - (o.elapsed || 0)), kind, curveSide(ball.p, ax, az, special ? spin : curveOf(me, kind)));
+  const ax = o.heavy ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3 : tx + gauss() * err * 0.6, az = tz + gauss() * err;
+  const Tl = Math.max(0.35, T - (o.elapsed || 0));
+  const v = special ? spx.launch(sk, { from: ball.p, tx: ax, tz: az, T: Tl, side: -1, recv: cpu.pos })
+    : solveShot(ball.p, ax, az, Tl, kind, curveSide(ball.p, ax, az, curveOf(me, kind)));
   if (!special && !o.smash && !o.jump && kind !== 'lob') v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
-  ball.bounceK = sk?.bounce || null; // スター：はねたあと ほとんど進まない・ほのお：大きくはねる
+  ball.bounceK = special ? v.bounceK : null; // ひっさつの はずみ（はねたあと 進まない・大きくはねる など）
+  ball.ghost = special && !!v.ghost; ball.hold = 0; // すりぬけボール（ネットに 当たらない）
   return { special, lane, want, aim, tx, kind, lob, slip };
 }
 
@@ -1764,6 +1787,8 @@ function tryPlayerHit(dt) {
     if (res === 'near') q = Math.min(q, 0.45);
     const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
     if (backSpecial) { G.special = false; G.specialBy = null; fx.setSpecial(false); }
+    const heavy = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれる
+    if (heavy) knockBack(me, heavy.push);
     G.hitter = 'me';
     me.lastHitZ = me.pos.z; me.home = null;
     G.bounces = 0;
@@ -1776,7 +1801,7 @@ function tryPlayerHit(dt) {
       me.char.hit(ball.p); if (jump) me.char.jump(0.4);
     }
     snapBall(me);
-    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && !G.practice, good, chance, dive, smash, jump };
+    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && !G.practice, good, chance, dive, smash, jump, heavy };
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す
       const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false });
@@ -1786,7 +1811,7 @@ function tryPlayerHit(dt) {
       finishShot(o, shootTo(o));
     }
     onBallStruck();
-    if (backSpecial) { showCombo('ひっさつを かえした！', 'just'); sfx.crowd(1.1); }
+    if (backSpecial) { showCombo(heavy ? 'おもい！ はじかれた' : 'ひっさつを かえした！', heavy ? 'miss' : 'just'); sfx.crowd(1.1); }
   } else if (p.window <= 0) {
     me.pending = null;
   }
@@ -1820,6 +1845,8 @@ function tryCpuHit() {
     fx.setSpecial(false);
     showTip('かえされた！', 'miss');
   }
+  const heavy = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれて よわい球に
+  if (heavy) knockBack(cpu, heavy.push);
   const stretch = dive || G.specialRoll ? 1 : clamp((d - cSweet) / (cReach - cSweet), 0, 1) + clamp(cpu.vel.length() / CP.speed - 0.6, 0, 0.4);
   // 一流の考え方：ラリーはクロス（ななめ）が基本、向きを変えるのは余裕があるとき、みじかい球は攻める、
   // ドロップは「相手が深く・自分がコートの中」、ロブは「相手がネットにとても近い」か「自分がピンチ」
@@ -1833,14 +1860,17 @@ function tryCpuHit() {
   let tx, tz, T, kind = 'spin', attack = false;
   // 必殺ショット：ゲージがたまっていて、くずされていないとき。あなたのいない側の深いところへ、速く
   const CS = CONFIG.cpuSpecial;
-  const fire = !coop && G.cpuCharge >= cpuSpecialNeed() && !cSmash && !volley && !G.specialRoll && stretch < CS.maxStretch && G.rally >= 2;
+  const fire = !coop && !heavy && G.cpuCharge >= cpuSpecialNeed() && !cSmash && !volley && !G.specialRoll && stretch < CS.maxStretch && G.rally >= 2;
   const csk = fire ? specOf(cpu) : null;
   if (coop) {
     const R = CONFIG.practice.rally;
     tx = clamp(me.pos.x * R.follow + rand(-R.spread, R.spread), -(HALF_W - 0.8), HALF_W - 0.8); tz = rand(...R.z); T = rand(...R.time);
+  } else if (heavy) {
+    // あなたの「おもい」ひっさつを返した：はじかれて、みじかく ふわっとした球（あなたの チャンス）
+    tx = rand(-heavy.side, heavy.side); tz = rand(...heavy.depth); T = heavy.time / cpu.mod.shotT; kind = 'spin';
   } else if (fire) {
     // 型ごとの速さは cpuTime（子どもが返せるよう 1 に近く）。返せるかは、どの型でも同じくらい
-    tx = open * rand(...CS.side); tz = rand(...CS.depth); T = CS.time * csk.cpuTime * LV.shotTime / cpu.mod.shotT; kind = csk.kind; attack = true;
+    tx = open * rand(...CS.side); tz = rand(...CS.depth); T = CS.time * csk.cpuTime * LV.shotTime / cpu.mod.shotT; kind = csk.phys; attack = true;
   } else if (cSmash) {
     tx = open * rand(1.5, 3.4); tz = rand(8.5, 10.5); T = 0.72; kind = 'flat';                    // スマッシュ
   } else if (stretch > 0.6) {
@@ -1871,11 +1901,13 @@ function tryCpuHit() {
   T *= cpu.mod.shotT;
   const err = coop ? CONFIG.practice.rally.err : CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1); // 必殺ショットはぶれにくい
   const cx = tx + gauss() * err, cz = tz + gauss() * err;
-  const sv = solveShot(ball.p, cx, cz, T, kind, curveSide(ball.p, cx, cz, fire ? csk.side || 0 : curveOf(cpu, kind)));
+  const sv = fire ? spx.launch(csk, { from: ball.p, tx: cx, tz: cz, T, side: 1, recv: me.pos, cpu: true })
+    : solveShot(ball.p, cx, cz, T, kind, curveSide(ball.p, cx, cz, curveOf(cpu, kind)));
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ）
   ball.v.copy(sv); ball.w.copy(sv.w);
   ball.kind = kind;
-  ball.bounceK = csk?.bounce || null;
+  ball.bounceK = fire ? sv.bounceK : null;
+  ball.ghost = fire && !!sv.ghost; ball.hold = 0;
   G.hitter = 'cpu';
   G.bounces = 0;
   G.cpuStretch = stretch;
@@ -1893,7 +1925,7 @@ function tryCpuHit() {
     fx.shake(Math.min(0.25, csk.shake));
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
-    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', 'かえせるかな？');
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || 'かえせるかな？');
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
@@ -1979,9 +2011,9 @@ function predictPath() {
 // それもなければ2回目のバウンド直前（飛びこみ）。side：1＝手前（自分）、-1＝向こう（CPU）
 // 返り値 { x, z }：立つ場所（ボールの通り道から offset だけ横）
 const simI = createBallState(), evI = [];
-function interceptSpot(a, side, speed, delay, offset) {
-  copyBall(simI, ball); simI.netHit = ball.netHit;
-  let bounced = G.bounces > 0 && ball.p.z * side > 0;
+function interceptSpot(a, side, speed, delay, offset, src = ball) {
+  copyBall(simI, src); simI.netHit = src.netHit;
+  let bounced = G.bounces > 0 && src.p.z * side > 0;
   let reach = null, last = null, best = null, bestScore = Infinity;
   for (let t = 1 / 60; t < 4; t += 1 / 60) {
     evI.length = 0;
@@ -2009,8 +2041,8 @@ function interceptSpot(a, side, speed, delay, offset) {
   return best || reach || last;
 }
 
-function crossAt(z) {
-  copyBall(simC, ball); simC.netHit = false;
+function crossAt(z, src = ball) {
+  copyBall(simC, src); simC.netHit = false;
   for (let t = 0; t < 3; t += 1 / 60) {
     stepBall(simC, 1 / 60, null);
     if (simC.netHit) return null;
@@ -2021,12 +2053,26 @@ function crossAt(z) {
 
 // ---------- 動き ----------
 function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
+  if (a.slowT > 0) { a.slowT -= dt; speed *= a.slowK; } // よろけている（ひっさつ「ジャイアントスマッシュ」）
   const dv = wish.clone().multiplyScalar(speed).sub(a.vel);
   if (dv.length() > accel * dt) dv.setLength(accel * dt);
   a.vel.add(dv);
   a.pos.addScaledVector(a.vel, dt);
   a.pos.x = clamp(a.pos.x, -HALF_W - 3, HALF_W + 3);
   a.pos.z = clamp(a.pos.z, zMin, zMax);
+}
+
+// はじかれる（ひっさつ「ファイアショット」を返した）：うしろへ よろけて、砂ぼこり
+function knockBack(a, push) {
+  a.vel.z += Math.sign(a.pos.z) * push * 7;
+  fx.bounce(a.pos.x, a.pos.z, 8);
+  fx.shake(0.12);
+  sfx.spx('thud', 0.8);
+}
+// よろける（ひっさつ「ジャイアントスマッシュ」が はねた）：少しのあいだ 足が おそい
+function stun(a, s) {
+  a.slowT = s.t; a.slowK = s.k;
+  if (a === me) showCombo('よろけた！', 'miss');
 }
 
 function toward(a, target, slow = 0.6) {
@@ -2119,10 +2165,10 @@ function updateCpu(dt) {
     if (cpu.react > 0) { cpu.react -= dt; moveActor(cpu, new THREE.Vector3(), CP.speed * cpu.mod.speed, CP.accel, dt, -HALF_L - BACK, -1); return; }
     cpu.planTimer -= dt;
     if (cpu.planTimer <= 0) {
-      const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z) : null;
+      const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z, spx.planBall()) : null; // だます ひっさつは、ほんとうの道すじで考える（返せる確率を どの型でも同じに）
       if (cr && cr.y < SH.reachHigh - 0.4) cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z); // ネットでボレーを待つ
       else {
-        const sp = interceptSpot(cpu, -1, CP.speed * cpu.mod.speed, Math.max(0, cpu.react), CP.sweet * 0.65);
+        const sp = interceptSpot(cpu, -1, CP.speed * cpu.mod.speed, Math.max(0, cpu.react), CP.sweet * 0.65, spx.planBall());
         if (sp) cpu.target.set(sp.x, 0, Math.min(sp.z, -1.5));
       }
       cpu.planTimer = 0.2;
@@ -2204,6 +2250,7 @@ function updateBall(dt) {
   if (G.phase === 'serve') { holdBallInHand(); return; }
   if (G.phase === 'feed') { holdFeedBall(); return; }
   events.length = 0;
+  if (spx.step(dt)) onReaim(); // ひっさつ：とちゅうで 向きを変える・止まる・消える
   stepBall(ball, dt, events);
   if (G.phase === 'toss') return;
   for (const e of events) {
@@ -2221,7 +2268,7 @@ function updateBall(dt) {
         sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4);
         fx.bounce(e.x, e.z, e.vy ?? Math.abs(ball.v.y) * 1.4, ball.v); // 砂ぼこり
       }
-      if (G.special && G.bounces === 0) fx.specialBounce(ball.p, ball.v); // ひっさつの1回目のバウンド（ほのおの爆発・スターの輪）
+      if (G.bounces === 0) { const r = spx.bounce(ball.p, ball.v); if (r?.stun && G.live) stun(e.z > 0 ? me : cpu, r.stun); } // ひっさつの1回目のバウンド（型ごとの はじけ方）
       leaveMark(e.x, e.z);
       if (!G.live) continue;
       const rs = G.hitter === 'me' ? -1 : 1; // 受ける側のコート
@@ -2380,11 +2427,11 @@ function syncActor(a, dt) {
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
-  if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; sfx.step(a === me ? 1 : 0.35); }
+  if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35); } // おばけは 足音なし
   const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
   a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
   a.squeakT = (a.squeakT ?? 0) - dt;
-  if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0) { a.squeakT = 0.6; sfx.squeak(a.pos); }
+  if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0 && a.info.body !== 'ghost') { a.squeakT = 0.6; sfx.squeak(a.pos); }
 }
 
 // ---------- リプレイ（必殺ショットのあと） ----------
@@ -2401,7 +2448,7 @@ function playReplay(dt) {
   const t = fr.length ? fr[0].t + G.rp.time : 0;
   const f = fr.find((x) => x.t >= t);
   if (!f) {
-    $('replayTag').style.display = 'none';
+    $('replayTag').style.display = 'none'; spx.endReplay();
     if (G.afterReplay === 'over') showOver(); else setupServe();
     return;
   }
@@ -2409,6 +2456,7 @@ function playReplay(dt) {
   cpu.char.apply(f.cpu);
   ball.p.fromArray(f.b);
   ball.kind = f.bk;
+  spx.apply(f.sx); // ひっさつの見た目（大きさ・消える・にせもの）
   // 軌道：ボールの向き（前後）が変わった＝打った
   const i = fr.indexOf(f), pv = fr[Math.max(0, i - 1)], dir = Math.sign(f.b[2] - pv.b[2]);
   if (dir && dir !== G.rp.dir) { G.rp.dir = dir; traj.start(ball.p, kindColor(ball.kind)); }
@@ -2445,7 +2493,7 @@ function render(dt, gdt) {
     syncActor(cpu, gdt);
   }
   const bp = ballDrawPos(gdt); // ボールの絵の場所（打った直後だけ、ラケットの芯から）
-  if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot() });
+  if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
   stadium.update(dt, performance.now() / 1000);
   targets.update(dt, performance.now() / 1000);
   if (G.phase === 'over' && closeWho && G.overT !== -1) { G.overT = -1; closeWho.char.act('dance'); } // 勝利ダンス
@@ -2453,16 +2501,18 @@ function render(dt, gdt) {
   G.squash = Math.max(0, (G.squash || 0) - dt);
   const sq = G.squash / 0.12;
   ballView.mesh.scale.set(1 + 0.6 * sq, 1 - 0.45 * sq, 1 + 0.6 * sq);
-  // きえる まきゅう（ひっさつ）：点滅しながら半とうめい。うすさは blink（半分）まで。影と落ちる所の印は消さない
-  const ghost = G.special && G.sk?.kind === 'ghost' && ['rally', 'point', 'replay'].includes(G.phase), bm = ballView.mesh.material;
-  if (ghost !== bm.transparent) { bm.transparent = ghost; bm.needsUpdate = true; if (!ghost) bm.opacity = 1; }
-  if (ghost) bm.opacity = G.sk.blink + (1 - G.sk.blink) * (0.5 + 0.5 * Math.cos(performance.now() / 1000 * 16));
-  ballView.mesh.position.copy(bp);
+  // ひっさつの見た目（js/specials.js）：大きさ・うすさ（すりぬけ）・消える（ワープ）・にせもの・光・ねらう線
+  const SV = spx.view(gdt, bp), bm = ballView.mesh.material, see = SV.alpha < 0.99;
+  if (SV.scale !== 1) ballView.mesh.scale.multiplyScalar(SV.scale);
+  if (see !== bm.transparent) { bm.transparent = see; bm.needsUpdate = true; if (!see) bm.opacity = 1; }
+  if (see) bm.opacity = SV.alpha;
+  ballView.mesh.visible = ballView.shadow.visible = SV.visible;
+  ballView.mesh.position.copy(bp).setY(bp.y + SV.lift);
   ballView.shadow.position.set(bp.x, 0.012, bp.z);
   // ボールの回転（スピンは前に、スライスは逆に回る）
   const wl = ball.w.length();
   if (wl > 1) ballView.mesh.rotateOnWorldAxis(spinAxis.copy(ball.w).divideScalar(wl), Math.min(wl * 0.075, 26) * gdt);
-  ballView.shadow.scale.setScalar(1 + ball.p.y * 0.15);
+  ballView.shadow.scale.setScalar((1 + ball.p.y * 0.15) * SV.scale);
   // ラケットの光の帯（打ったあと、少しだけ）。リプレイでは出さない
   [me, cpu].forEach((a, i) => {
     if (G.phase === 'replay') { swooshes[i].hide(); return; }
@@ -2476,6 +2526,7 @@ function render(dt, gdt) {
     b.visible = a.char.root.visible !== false;
     b.position.set(p.x, 0.01, p.z);
     b.scale.setScalar(Math.max(0.5, 1 - p.y * 0.35 / a.size) * a.size);
+    if (a.slowT > 0 && G.phase !== 'replay') spx.dizzy(a.role, p, p.y + 1.85 * a.size, gdt); // よろけている：頭の上に ほし
     // きょだいの 足音：走ると すなぼこり
     const ST = CONFIG.variants[a.variant]?.steps;
     if (ST && b.visible && Math.hypot(a.vel.x, a.vel.z) > 1.5 && (a.stepT += gdt) > ST.every) { a.stepT = 0; fx.bounce(p.x, p.z, ST.vy); }
@@ -2487,7 +2538,7 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, bp, G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショットのときだけ
+  const shake = fx.update(gdt, bp, SV.trail && G.special && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショットのときだけ
   traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay');
 
   // カメラは自分の後ろから、左右・前後に少しついていく
@@ -2534,7 +2585,7 @@ function render(dt, gdt) {
   //   楕円の大きさは、照明塔（コートのななめ外・高さ 14m）より内側、観客席より外側。木・スコアボードにも入らない
   if (G.phase === 'title' && !G.closeUp && preview.on) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
-    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = me.size || 1, sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）
+    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
     preview.update(dt);
     orbit.pos.lerp(camN.set(me.pos.x - sx, PV.y * z, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z), k);
     orbit.look.lerp(lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z, me.pos.z), k);
@@ -2558,7 +2609,7 @@ function render(dt, gdt) {
   camera.position.y += shake.y;
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
-  fx.feel(gdt, bp, ball.v, G.phase === 'rally' || G.phase === 'point', kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
+  fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point') && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
   post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase)); // 試合中だけ、速さを見はる（画質「じどう」）
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
@@ -2603,4 +2654,5 @@ function frame(now) {
 }
 updateHud();
 requestAnimationFrame(frame);
-Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf }); // 動作確認用（けっかの画面・ひっさつの型を撮る。ぜんぶ決まってから入れる）
+Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx }); // 動作確認用（けっかの画面・ひっさつの型を撮る。ぜんぶ決まってから入れる）
+window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）

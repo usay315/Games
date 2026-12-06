@@ -21,11 +21,12 @@ export function isIn(x, z, side) {
 }
 
 export function createBallState() {
-  return { p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), netHit: false, kind: 'flat', bounceK: null };
+  // hold：空中で止まっている のこりの秒（ひっさつ「レーザービーム」）。ghost：ネットに当たらない（ひっさつ「すりぬけボール」）
+  return { p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), netHit: false, kind: 'flat', bounceK: null, hold: 0, ghost: false };
 }
 // 予測用にボールの状態を写す
 export function copyBall(dst, src) {
-  dst.p.copy(src.p); dst.v.copy(src.v); dst.w.copy(src.w); dst.netHit = src.netHit; dst.kind = src.kind; dst.bounceK = src.bounceK;
+  dst.p.copy(src.p); dst.v.copy(src.v); dst.w.copy(src.w); dst.netHit = src.netHit; dst.kind = src.kind; dst.bounceK = src.bounceK; dst.hold = src.hold; dst.ghost = src.ghost;
   return dst;
 }
 
@@ -76,10 +77,11 @@ function bounce(b) {
 
 // 1ステップ進める。バウンドやネットに当たったら events に追加する
 export function stepBall(b, dt, events) {
+  if (b.hold > 0) { b.hold -= dt; return; } // 空中で止まっている（速さは止まったあとの速さのまま。予測も同じに止まる）
   const px = b.p.x, py = b.p.y, pz = b.p.z;
   air(b, dt);
 
-  if (!b.netHit && pz !== 0 && Math.sign(pz) !== Math.sign(b.p.z)) {
+  if (!b.netHit && !b.ghost && pz !== 0 && Math.sign(pz) !== Math.sign(b.p.z)) {
     const t = pz / (pz - b.p.z);
     const xAt = px + (b.p.x - px) * t;
     const yAt = py + (b.p.y - py) * t;
@@ -148,9 +150,9 @@ function solve3(A, b) {
   }
   return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
 }
-// from から (tx, tz) に、だいたい T 秒で落ちる初速を求める（ネットは必ず越える）
+// from から (tx, tz) に、だいたい T 秒で落ちる初速を求める（ネットは必ず越える。throughNet：越えなくてよい＝すりぬけボール）
 // kind：球種（回転の量は config.kinds の spin）。返す速さの .w に回転のベクトルが入る
-export function solveShot(from, tx, tz, T, kind = 'flat', side = 0) {
+export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet = false) {
   const spin = (K[kind] || K.flat).spin;
   const v = new THREE.Vector3(), w = new THREE.Vector3(), vv = new THREE.Vector3(), ww = new THREE.Vector3();
   let tt = T;
@@ -176,7 +178,7 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0) {
     spinFor(v, spin, side, w);
     r = flight(from, v, w, tt + 2.5);
     // ネットを越えるか（打つ人と落ちる場所がネットの同じ側なら、そもそも越えない）
-    if (r.netY === null || r.netY >= netHeight(r.netX) + CONFIG.shot.netMargin) {
+    if (throughNet || r.netY === null || r.netY >= netHeight(r.netX) + CONFIG.shot.netMargin) {
       const out = v.clone(); out.w = w.clone(); return out;
     }
   }

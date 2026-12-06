@@ -389,7 +389,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（388文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（392文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",
@@ -437,12 +437,28 @@
     "note": "文字は Dela Gothic One（SIL OFL 1.1）"
   },
   {
+    "file": "assets/models/chars/dragon.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 4df50a40-fd39-480a-bebe-2f89c296dbbe（2026-12-06）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/dragon_tpose.png（task 1efbaaa6-902e-4242-90e5-317a58e9b02e）"
+  },
+  {
     "file": "assets/models/chars/gaku.glb",
     "author": "",
     "source": "Tripo API で生成",
     "url": "https://www.tripo3d.ai/",
     "license": "Tripo の利用規約（有料・API）",
     "note": "v3.1-20260211 task c564f98b-21a3-4055-b44c-14482ec5d014（2026-12-05）。元の絵：models/tripo_yu_design.png・assets/_design/gaku_ref.png を Tripo で T ポーズにした assets/_design/gaku_tpose.png（task 301a5a98-546b-4f38-8927-bbecc4b1cbe5）"
+  },
+  {
+    "file": "assets/models/chars/ghost.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 8f9fc90c-59c9-4ddb-98a6-1857d585e3e5（2026-12-06）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/ghost_body.png（task 1d321ab2-febc-462d-a818-0235cedeba11）"
   },
   {
     "file": "assets/models/chars/haru.glb",

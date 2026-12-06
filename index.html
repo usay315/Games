@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217d') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261218a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -248,6 +248,7 @@
   #pickInfo .hand.L, #cpuInfo .hand.L { border-color: #5aa8ff; background: rgba(47,140,255,.25); color: #cfe5ff; }
   #pickInfo .st { font-size: 12px; color: var(--fg2); white-space: nowrap; } #pickInfo .st i { font-style: normal; color: #ffd98a; letter-spacing: 1px; }
   #pickInfo .gd { font-size: 13px; color: var(--fg2); } #pickInfo .gd b { color: #ffe9a8; }
+  #pickInfo .sd, #zkInfo .sd { font-size: 12px; color: #fff; opacity: .85; line-height: 1.3; } /* ひっさつの とびかた */
   #pickInfo .st span, #pickInfo .gd span { white-space: nowrap; margin-right: .8em; } /* 名前と星・とくい・ひっさつは ひとかたまりで折り返す */
   #cpuInfo { font-size: 13px; color: var(--fg2); margin: -2px 0 2px; } #cpuInfo b { color: var(--fg); } #cpuInfo .hand { margin-left: 6px; }
   .chars.small { gap: 3px; flex-wrap: nowrap; } .chars.small .chr { width: 46px; flex: 0 1 46px; min-width: 0; padding: 2px 1px; } .chars.small img { width: 34px; height: 34px; } .chars.small .chr .nm { font-size: 9px; white-space: nowrap; overflow: hidden; }
@@ -462,7 +463,7 @@
   #zkTrophies .tr.got i { filter: none; } #zkTrophies .tr.got b { color: #fff; } #zkTrophies .tr.got small { color: var(--good); }
   @media (orientation: portrait) { #practice, #zukan { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #practice .card, #zukan .card.zk { margin: 0 auto; } }
   /* スマホの たて：てんの板は 右上の ボタン（アシスト・やめる）の下へ。ずかんの カードは 4れつ（6れつ だと はみ出す） */
-  @media (max-width: 600px) and (orientation: portrait) { #pHud { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } #zkGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } #zkInfo .st5 { grid-template-columns: repeat(2, auto); } }
+  @media (max-width: 600px) and (orientation: portrait) { #pHud { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } #zkGrid, #pickMe { grid-template-columns: repeat(4, minmax(0, 1fr)); } #zkInfo .st5 { grid-template-columns: repeat(2, auto); } }
   @media (max-height: 520px) {
     #practice .card { padding: 6px 12px 8px; } #practice .card h1 { font-size: 18px; } .pModes { gap: 6px; }
     .pMode { padding: 5px 10px; grid-template-columns: 38px 1fr; } .pMode i { font-size: 26px; } .pMode b { font-size: 16px; } .pMode small, .pMode .best { font-size: 10px; }
@@ -540,34 +541,35 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261217d",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261217d",
-    "./js/main.js": "./js/main.js?v=20261217d",
-    "./js/config.js": "./js/config.js?v=20261217d",
-    "./js/ball.js": "./js/ball.js?v=20261217d",
-    "./js/scene.js": "./js/scene.js?v=20261217d",
-    "./js/input.js": "./js/input.js?v=20261217d",
-    "./js/sound.js": "./js/sound.js?v=20261217d",
-    "./js/match.js": "./js/match.js?v=20261217d",
-    "./js/signs.js": "./js/signs.js?v=20261217d",
-    "./js/effects.js": "./js/effects.js?v=20261217d",
-    "./js/avatar.js": "./js/avatar.js?v=20261217d",
-    "./js/portraits.js": "./js/portraits.js?v=20261217d",
-    "./js/stadium.js": "./js/stadium.js?v=20261217d",
-    "./js/replay.js": "./js/replay.js?v=20261217d",
-    "./js/assets.js": "./js/assets.js?v=20261217d",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261217d",
-    "./js/post.js": "./js/post.js?v=20261217d",
-    "./js/light.js": "./js/light.js?v=20261217d",
-    "./js/screens.js": "./js/screens.js?v=20261217d",
-    "./js/logo.js": "./js/logo.js?v=20261217d",
-    "./js/characters.js": "./js/characters.js?v=20261217d",
-    "./js/stages.js": "./js/stages.js?v=20261217d",
-    "./js/variants.js": "./js/variants.js?v=20261217d",
-    "./js/tournament.js": "./js/tournament.js?v=20261217d",
-    "./js/beach.js": "./js/beach.js?v=20261217d",
-    "./js/practice.js": "./js/practice.js?v=20261217d",
-    "./js/trophies.js": "./js/trophies.js?v=20261217d"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261218a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261218a",
+    "./js/main.js": "./js/main.js?v=20261218a",
+    "./js/config.js": "./js/config.js?v=20261218a",
+    "./js/ball.js": "./js/ball.js?v=20261218a",
+    "./js/scene.js": "./js/scene.js?v=20261218a",
+    "./js/input.js": "./js/input.js?v=20261218a",
+    "./js/sound.js": "./js/sound.js?v=20261218a",
+    "./js/match.js": "./js/match.js?v=20261218a",
+    "./js/signs.js": "./js/signs.js?v=20261218a",
+    "./js/effects.js": "./js/effects.js?v=20261218a",
+    "./js/specials.js": "./js/specials.js?v=20261218a",
+    "./js/avatar.js": "./js/avatar.js?v=20261218a",
+    "./js/portraits.js": "./js/portraits.js?v=20261218a",
+    "./js/stadium.js": "./js/stadium.js?v=20261218a",
+    "./js/replay.js": "./js/replay.js?v=20261218a",
+    "./js/assets.js": "./js/assets.js?v=20261218a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261218a",
+    "./js/post.js": "./js/post.js?v=20261218a",
+    "./js/light.js": "./js/light.js?v=20261218a",
+    "./js/screens.js": "./js/screens.js?v=20261218a",
+    "./js/logo.js": "./js/logo.js?v=20261218a",
+    "./js/characters.js": "./js/characters.js?v=20261218a",
+    "./js/stages.js": "./js/stages.js?v=20261218a",
+    "./js/variants.js": "./js/variants.js?v=20261218a",
+    "./js/tournament.js": "./js/tournament.js?v=20261218a",
+    "./js/beach.js": "./js/beach.js?v=20261218a",
+    "./js/practice.js": "./js/practice.js?v=20261218a",
+    "./js/trophies.js": "./js/trophies.js?v=20261218a"
 } }
 </script>
 </head>
@@ -780,6 +782,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217d"></script>
+<script type="module" src="js/main.js?v=20261218a"></script>
 </body>
 </html>

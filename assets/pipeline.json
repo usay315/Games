@@ -1107,6 +1107,66 @@
       }
     },
     {
+      "id": "char.dragon",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.5,
+      "count": 1,
+      "note": "タツ（ドラゴン・つばさ）（1体まるごと。12/6）。レックス（オレンジ・ずんぐり・Tシャツ）・キング（ゴリラ）と見分けがつくよう、青い うろこ・背が高く 肩はばの広い 筋肉の体（太っていない）・長めの顔・大きな金の角・せなかの つばさ・ノースリーブ。つばさは うでと はなして 上に たてる（骨を入れるとき、うでに くっつかないように）。12/6：子どもの声「もっと つよそうで 大きく たくましく」で 作りなおし",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/dragon_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, face style, soft lighting and level of detail. Draw a NEW character: a strong, tall young dragon warrior with a big powerful heroic body (about 5 heads tall, taller and bigger than a child): broad shoulders, a wide muscular chest, a V-shaped athletic torso (strong and fit, not fat, not chubby), thick muscular arms and legs, big strong hands and feet. Sky-blue scales with cream-colored armored belly plates, a fierce but friendly face with a longer pointed snout, two large curved golden horns pointing backward, a row of small fins down the back of the head, bright amber eyes and a confident grin showing small fangs, two medium-sized bat-like wings with light-blue membranes on the upper back, folded and raised straight up in a narrow V shape behind the head (wing tips above the head); the lowest point of each wing is at the top of the shoulders, with clear empty space between the wings and the arms, nothing behind or under the arms, a thick strong tail with a small arrow-shaped tip curving to one side behind the legs, not touching the ground. A navy sleeveless tennis vest with gold trim, white shorts, gold wristbands, navy sneakers with gold accents. Two arms and two legs, empty hands (no racket). Full body, front view, T-pose with both arms straight out horizontally at shoulder height, legs slightly apart, plain light gray background, no text.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/dragon.glb",
+      "out": "assets/models/chars/dragon.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ほかのキャラと同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）"
+      }
+    },
+    {
+      "id": "char.ghost",
+      "kind": "model",
+      "contract": "prop",
+      "height": 1.05,
+      "count": 1,
+      "note": "フワリ（おばけ）の体（12/6）。足のない形は Tripo の骨入れ（2本足の人の形）に合わないので、骨も動きも入れない「動かない体」。ゲームでは、手づくりの骨の胸に つけて動かす。うで・手は なし（子どもの声：ラケットは 念力で うかせて 振る）。すその下は からっぽ＝うかんで 見える",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/ghost_body.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, face style, soft lighting and level of detail. Draw a NEW character: a cute friendly little ghost floating in the air, shaped like a soft bedsheet ghost: a big rounded dome head that flows down into a bell-shaped body as wide as the head, ending in a wavy scalloped hem with four soft rounded points; nothing under the hem (no legs, no feet) and no arms (smooth rounded sides). Pale lavender-white color with a faint mint tint near the hem, big round shiny dark eyes with white highlights, rosy pink cheeks, a small happy open mouth, a bright orange sports headband with a small white star across the forehead. Full body, front view, floating, plain light gray background, no text, no shadow.",
+            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。うで・足は かかない（ラケットは ゲームで 念力で うかせる）"
+          },
+          "face_limit": 8000
+        }
+      },
+      "raw": "assets/_raw/models/ghost.glb",
+      "out": "assets/models/chars/ghost.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ほかのキャラと同じ向きの直し（出てきた向きは model-sheet で確かめる）"
+      }
+    },
+    {
       "id": "sfx.special_charge",
       "kind": "sfx",
       "count": 1,
