@@ -19,7 +19,8 @@ import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
-import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel } from './stages.js';
+import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
+import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
 import { TROPHIES, trophyStats, earnedTrophies } from './trophies.js';
@@ -252,26 +253,30 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     if (!e.target.closest('button, summary')) return;
     initSound();
     sfx.tap();
-    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo, [data-practice]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo, #cupGo, [data-practice]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
   }, true);
 }
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
 
 let lastFormat = 'game1';
 let towerRun = null; // いま遊んでいるタワーの階（TOWER の1行）。フリーたいせんは null
+let cupPlay = null;  // いま しあい ちゅうの トーナメント（js/tournament.js の newRun）。ほかは null
 // opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ） }
+//   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, cpu, lv, bgm: 'boss'（けっしょう） }
 function startMatch(format, opt = null) {
   initSound();
   towerRun = opt?.floor || null;
+  cupPlay = opt?.cup || null;
   practiceRun = null; G.practice = null; targets.show(false); document.body.classList.remove('practicing');
-  G.bossBgm = !!towerRun?.boss;
+  G.bossBgm = !!towerRun?.boss || opt?.bgm === 'boss';
   // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）。ボスは、らんにゅうの サイレンのあとで ボスの曲
-  sfx.bgm(G.bossBgm ? null : 'match', { vol: CONFIG.sound.matchBgm });
+  //   トーナメントの けっしょうは、はじめから ボスの曲
+  sfx.bgm(towerRun?.boss ? null : G.bossBgm ? 'boss' : 'match', { vol: CONFIG.sound.matchBgm });
   lastFormat = format;
   screens.hide();
   G.closeUp = null; G.paused = false;
@@ -281,12 +286,13 @@ function startMatch(format, opt = null) {
   const cpuKey = opt ? opt.cpu : sel.cpu === 'random' ? keys[Math.floor(Math.random() * keys.length)] : sel.cpu;
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
-  setChar(me, sel.me);
+  const meKey = opt?.me || sel.me;
+  setChar(me, meKey);
   setChar(cpu, cpuKey, opt?.variant);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
   LV = opt?.lv || CONFIG.cpuLevels[sel.level];
   cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
-  $('icMe').src = portraits[sel.me]?.face || '';
+  $('icMe').src = portraits[meKey]?.face || '';
   $('icCpu').src = portraits[cpuKey]?.face || '';
   $('icMe').classList.toggle('flip', me.hand === 'L'); // 顔写真は右ききで撮ってある。左ききは左右反転
   $('icCpu').classList.toggle('flip', cpu.hand === 'L');
@@ -567,6 +573,127 @@ function towerResult(won) {
 }
 window.__game.tower = { state: tower, TOWER, start: startTower, save: saveTower }; // 動作確認用
 
+// ---------- トーナメント（8人・3しあいで ゆうしょう。カップ3つ。js/tournament.js・js/stages.js の CUPS）----------
+// 画面（'cup'）：やぐらの表・カップを えらぶ・じぶんの キャラ・「スタート」。しあいの あとは いつも ここへ もどって、かち上がりを 見せる
+// ゆうしょうの かずは record.cups（{ rookie: 1, ... }）。とちゅうの トーナメントは メモリだけ（ページを とじると さいしょから）
+let cupRun = null;   // いまの トーナメント。おわっても、つぎを えらぶまで のこす（だれが ゆうしょう したかを 見せる）
+let cupSel = null;   // えらんでいる カップの id
+let cupLoading = 0, cupAnim = 0;
+const cupOf = (id) => CUPS.find((c) => c.id === id) || CUPS[0];
+const cupWins = (id) => record.cups?.[id] || 0;
+const cupOpen = (c) => unlockAll || !c.need || cupWins(c.need) > 0;
+const cupFaces = (k) => portraits[k]?.face || '';
+const fmtShort = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
+function paintCupGo() {
+  const run = cupRun, live = run && !run.done;
+  $('cupGo').classList.toggle('wait', cupLoading > 0 || cupAnim > 0);
+  $('cupGo').textContent = cupAnim ? 'くみあわせ…' : cupLoading ? 'じゅんび ちゅう…' : live ? 'しあい スタート！' : run ? 'もういちど！' : 'スタート！'; // 回の なまえは 上の「つぎの あいて」に
+}
+function paintCup() {
+  const run = cupRun, live = !!run && !run.done, cup = cupOf(run ? run.cup : cupSel);
+  $('cupBracket').innerHTML = bracketSVG(run, { face: cupFaces, me: run ? run.me : sel.me, cup });
+  if (run) run.fresh = []; // いま かわった ところは 1回だけ ぽんと 出す
+  $('cupPick').style.display = live ? 'none' : '';
+  $('cupNext').style.display = live ? '' : 'none';
+  $('cupQuit').style.display = live ? '' : 'none';
+  $('cupCups').innerHTML = CUPS.map((c) => {
+    const open = cupOpen(c), n = cupWins(c.id);
+    return `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${open ? c.icon : '🔒'}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>`
+      + `<small>${open ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${n ? `　🏆×${n}` : ''}` : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`}</small></button>`;
+  }).join('');
+  $('cupMe').innerHTML = charBtns(sel.me);
+  if (live) {
+    const k = opponentOf(run), R = roundOf(run);
+    $('cupNext').innerHTML = `<div class="pickLabel">つぎの あいて（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
+  }
+  $('cupMsg').textContent = !run ? '' : run.champ === run.me ? `${cup.icon} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
+  paintCupGo();
+}
+// その カップの コート・てんきを 読む（読みおわるまで「じぶんの しあい」は はじめない）
+function loadCupStage() {
+  const c = cupOf(cupRun && !cupRun.done ? cupRun.cup : cupSel);
+  cupLoading++;
+  stage.set({ court: c.court, weather: c.weather }).finally(() => { cupLoading--; if (screens.current === 'cup') paintCupGo(); });
+}
+function enterCup(params = {}) {
+  if (G.match || G.phase !== 'title') clearCourt();
+  const open = CUPS.filter(cupOpen);
+  if (!cupSel || !cupOpen(cupOf(cupSel))) cupSel = (open.find((c) => !cupWins(c.id)) || open.at(-1)).id; // まだ ゆうしょう していない カップから
+  loadCupStage();
+  paintCup();
+  if (params.after === 'win') setTimeout(() => { if (screens.current === 'cup') sfx.towerUp(); }, 250);
+  if (params.after === 'champ') { sfx.charge(); toast(`🏆 ${cupOf(cupRun.cup).name} ゆうしょう！ おめでとう！`); }
+}
+$('cupCups').onclick = (e) => {
+  const b = e.target.closest('[data-cup]');
+  if (!b || cupAnim) return;
+  const c = cupOf(b.dataset.cup);
+  if (!cupOpen(c)) { toast(`${cupOf(c.need).name}で ゆうしょう すると あそべるよ！`); return; }
+  cupSel = c.id;
+  if (cupRun?.done) cupRun = null; // まえの けっかは けして、あたらしい カップの やぐらに
+  loadCupStage();
+  paintCup();
+};
+$('cupMe').onclick = (e) => {
+  const b = e.target.closest('[data-k]');
+  if (!b || cupAnim) return;
+  sel.me = b.dataset.k; saveSel();
+  if (cupRun?.done) cupRun = null;
+  paintCup();
+};
+$('cupQuit').onclick = () => { if (!cupAnim) { cupRun = null; paintCup(); } };
+$('cupGo').addEventListener('click', async () => {
+  if (screens.current !== 'cup' || cupAnim) return;
+  if (!cupRun || cupRun.done) { drawCup(); return; }
+  await stage.ready;
+  if (screens.current === 'cup' && !cupAnim) startCup();
+});
+// くみあわせ：あいての 顔が くるくる かわって、きまる（CONFIG.tournament.shuffle 秒）
+function drawCup() {
+  const pool = ROSTER.filter((k) => canUse(k) && k !== sel.me);
+  cupRun = newRun(cupSel, sel.me, pool);
+  cupAnim = 1; paintCupGo();
+  $('cupPick').style.display = 'none';
+  const fake = { ...cupRun, list: [cupRun.list[0].slice()], fresh: [] }, cup = cupOf(cupSel);
+  const t0 = performance.now();
+  let n = 0;
+  const step = () => {
+    if (screens.current !== 'cup') { cupAnim = 0; return; }
+    if (performance.now() - t0 < CONFIG.tournament.shuffle * 1000) {
+      for (let i = 1; i < 8; i++) fake.list[0][i] = pool[Math.floor(Math.random() * pool.length)];
+      $('cupBracket').innerHTML = bracketSVG(fake, { face: cupFaces, me: sel.me, cup });
+      if (n++ % 2 === 0) sfx.tap();
+      setTimeout(step, 90);
+      return;
+    }
+    cupAnim = 0;
+    cupRun.fresh = cupRun.list[0].map((_, i) => `0:${i}`);
+    sfx.chance();
+    paintCup();
+  };
+  step();
+}
+function startCup() {
+  const run = cupRun, cup = cupOf(run.cup), r = run.round, R = ROUNDS[r];
+  const lv = { ...towerLevel(cup.levels[r]), label: R.name, vs: `${cup.name} ${R.name}` };
+  startMatch(R.format, { cup: run, me: run.me, cpu: opponentOf(run), lv, bgm: r === ROUNDS.length - 1 ? 'boss' : null });
+}
+// 試合のあと（showOver）：かち上がり・ほかの しあいを きめる。ゆうしょうしたら record.cups に 数える
+function cupResult(won) {
+  const run = cupPlay, cup = cupOf(run.cup);
+  playResult(run, won);
+  if (run.champ === run.me) {
+    record.cups = record.cups || {};
+    record.cups[cup.id] = (record.cups[cup.id] || 0) + 1;
+    saveRecord();
+    const nx = CUPS.find((c) => c.need === cup.id);
+    return `${cup.icon} ${cup.name} ゆうしょう！<small>${nx && record.cups[cup.id] === 1 ? `${nx.name}が あそべるように なったよ` : 'おめでとう！'}</small>`;
+  }
+  if (won) return `<span class="tw">▲ つぎは ${roundOf(run).name}！</span>`;
+  return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょう したよ</small>`;
+}
+window.__game.cup = { get run() { return cupRun; }, set run(v) { cupRun = v; }, start: startCup, CUPS, playResult }; // 動作確認用
+
 // ---------- れんしゅう（マトあて・100かいラリー）----------
 // あいては ロボマル（CONFIG.practice。自分が ロボマルなら ハル）。コートは ハード・はれ。しあいの かち には 数えない
 // マトあて：ロボマルが ゆっくり球を出す（G.phase 'feed'）→ 打った球が はじめに はねた所が マトなら てん（js/practice.js）→ つぎの球
@@ -606,7 +733,7 @@ $('practice').addEventListener('click', async (e) => {
 });
 function startPractice(kind) {
   initSound();
-  towerRun = null; G.bossBgm = false;
+  towerRun = null; cupPlay = null; G.bossBgm = false;
   practiceRun = kind;
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
   screens.hide();
@@ -796,6 +923,7 @@ function paintZukan() {
   $('zkStats').innerHTML = [
     ['しあい', `${record.wins || 0}しょう ${record.losses || 0}はい`],
     ['タワー', `${S.towerTop ? `${S.towerTop}かいまで クリア` : 'まだ'}${tower.clears ? `　🏆×${tower.clears}` : ''}`],
+    ['トーナメント', CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'まだ ゆうしょう なし'],
     ['マトあて', record.target ? `${record.target}てん` : '—'],
     ['100かいラリー', record.rally ? `${record.rally}かい` : '—'],
     ['ひっさつで とった', `${record.specials || 0}ポイント`],
@@ -916,6 +1044,7 @@ screens
       $('record').textContent = record.wins ? `しょうり ${record.wins}かい` : '';
       $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
       $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : 'NEW';
+      $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('zukanProg').textContent = `🏅 ${trophiesNow().length}/${TROPHIES.length}`;
     },
   })
@@ -926,6 +1055,7 @@ screens
   })
   .add('stage', { el: $('stage'), back: 'free', enter: enterStage })
   .add('tower', { el: $('tower'), back: 'menu', enter: enterTower })
+  .add('cup', { el: $('cup'), back: 'menu', enter: enterCup, exit() { cupAnim = 0; } })
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); } })
   .add('help', { el: $('help'), back: 'menu' })
@@ -982,6 +1112,7 @@ $('menu').addEventListener('click', (e) => {
 let overWon = false;
 $('againBtn').addEventListener('click', () => {
   if (practiceRun) return startPractice(practiceRun);
+  if (cupPlay) { sfx.bgm('menu'); return screens.go('cup', { after: cupPlay.champ === cupPlay.me ? 'champ' : overWon ? 'win' : 'lose' }); } // トーナメント：やぐらへ もどって かち上がりを 見せる
   if (!towerRun) return startMatch(lastFormat);
   if (overWon) { sfx.bgm('menu'); screens.go('tower', { climb: !towerRun.final, champion: !!towerRun.final }); } else startTower();
 });
@@ -1002,7 +1133,7 @@ $('quitYes').addEventListener('click', () => {
   clearCourt();
   $('warn').className = '';
   sfx.bgm('menu');
-  screens.go(towerRun ? 'tower' : practiceRun ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・れんしゅうは れんしゅうへ
+  screens.go(towerRun ? 'tower' : cupPlay ? 'cup' : practiceRun ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・トーナメントは やぐらへ・れんしゅうは れんしゅうへ
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 post.recheck();
@@ -1331,8 +1462,9 @@ function showOver() {
   const m = G.match, won = m.winner === 'me';
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
-  $('overTitle').textContent = won ? (towerRun?.final ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の かち`;
-  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : ''}${m.f.label}　${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`;
+  const cupFinal = cupPlay && won && cupPlay.round === ROUNDS.length - 1; // トーナメントの けっしょうで かった
+  $('overTitle').textContent = won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の かち`;
+  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : ''}${m.f.label}　${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`;
   const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   // ずかんの きろく：キャラごとの かち・まけ、かった コート
@@ -1344,16 +1476,16 @@ function showOver() {
   // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
-  const tw = towerRun ? towerResult(won) : '';
+  const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : '';
   $('overUnlock').innerHTML = tw + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
-  $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : 'つぎの かいへ') : 'もういちど';
+  $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : 'つぎの かいへ') : cupPlay ? (won && !cupPlay.done ? 'つぎの しあいへ' : 'トーナメントへ') : 'もういちど';
   $('menuBtn').textContent = towerRun && !won ? 'タワーへ' : 'メニューへ';
   if (fresh.length) { refreshPicker(); sfx.charge(); }
-  // タワーの ゆうしょう：紙ふぶきを3回
-  if (won && towerRun?.final) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
+  // タワー・トーナメントの ゆうしょう：紙ふぶきを3回
+  if (won && (towerRun?.final || cupFinal)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める

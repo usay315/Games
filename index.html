@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217b') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261217c') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -183,15 +183,21 @@
   .mode:active { transform: skewX(-6deg) translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .mode b { font-family: var(--display); font-weight: 400; font-size: clamp(20px, 3.4vw, 30px); text-shadow: 0 3px 0 rgba(0,0,0,.3); }
   .mode small { font-size: 14px; font-weight: 800; opacity: .95; }
+  .mode b, .mode small { word-break: keep-all; overflow-wrap: anywhere; }
   .mode.free { background: linear-gradient(135deg, #ff9a3d, #ff5a3d); }
   .mode.tower { background: linear-gradient(135deg, #8a6cff, #5b3cd8); }
   .mode.practice { background: linear-gradient(135deg, #2fc4a0, #138a8a); }
   .mode.zukan { background: linear-gradient(135deg, #3da0ff, #2160c8); }
+  .mode.cup { background: linear-gradient(135deg, #ff6fb1, #d6337a); }
+  .menuFoot .zk { background: linear-gradient(135deg, #3da0ff, #2160c8); color: #fff; border-color: rgba(255,255,255,.45); }
+  .menuFoot .zk i { font-style: normal; font-size: .85em; margin-left: 4px; background: rgba(15,23,42,.4); border-radius: 999px; padding: 1px 8px; }
   .mode.soon { filter: saturate(.55); }
   .mode i { position: absolute; top: 12px; right: -34px; transform: rotate(35deg); background: var(--glass); color: #fff; font-style: normal; font-weight: 900; font-size: 12px; padding: 3px 40px; }
   .mode .prog { top: 10px; right: 12px; transform: none; padding: 3px 12px; border-radius: 999px; background: rgba(15,23,42,.45); border: 1px solid rgba(255,255,255,.35); font-size: 13px; } /* タワーの いまの階 */
   .menuFoot { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
   .menuFoot button { padding: 8px 18px; font-weight: 900; font-size: 15px; }
+  .menuFoot { flex-wrap: wrap; } .menuFoot button { white-space: nowrap; }
+  @media (max-width: 480px) { .menuFoot { gap: 6px; } .menuFoot button { padding: 7px 10px; font-size: 13px; } .mode { padding: 14px 12px; } .mode b { font-size: 18px; } }
   .levels { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
   .levels button { border: 1px solid var(--edge); border-radius: 999px; padding: 6px 16px; font: inherit; font-weight: 900; background: rgba(255,255,255,.1); color: var(--fg); cursor: pointer; }
   .levels button.on { background: linear-gradient(#ffb066, #ff6a2b); border-color: rgba(255,255,255,.5); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
@@ -301,6 +307,54 @@
   #towerGo.wait { opacity: .6; }
   #overUnlock .tw { color: #fff; font-family: var(--display); font-weight: 400; font-size: 20px; }
   @media (orientation: portrait) { #tower { justify-content: center; align-items: flex-end; } #tower .card { margin: 0 auto; } .tBody { grid-template-columns: 1fr; } #towerList { max-height: 40vh; } }
+  /* トーナメント：やぐらの表（SVG）は左に大きく、カップ・キャラ・ボタンは右。あなたの かち上がりの 線は 黄色 */
+  #cup { background: linear-gradient(180deg, rgba(8,12,24,.1), rgba(8,12,24,.55)); }
+  #cup .card { max-width: 1020px; width: calc(100% - 24px); margin: auto; padding: 10px 16px 14px; }
+  #cup .card h1 { font-size: 24px; margin-bottom: 4px; }
+  #cupMsg { margin-left: 12px; font-size: .7em; color: var(--good); } #cupMsg:empty { display: none; }
+  .cBody { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 12px; align-items: center; }
+  #cupBracket svg { display: block; width: 100%; height: auto; max-height: min(64vh, 480px); }
+  .cSide { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  #cupCups { display: flex; flex-direction: column; gap: 4px; }
+  .cupT { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 6px; align-items: center; text-align: left; padding: 4px 8px; border-radius: 12px;
+    border: 2px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #fff; font: inherit; cursor: pointer; }
+  .cupT i { grid-row: span 2; font-style: normal; font-size: 26px; text-align: center; }
+  .cupT b { font-family: var(--display); font-weight: 400; font-size: 15px; color: var(--cc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cupT small { font-size: 11px; font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cupT.on { border-color: var(--cc); background: rgba(255,255,255,.17); }
+  .cupT.lock { opacity: .55; } .cupT.lock b { color: #cbd5e1; }
+  #cupNext .cn { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid var(--edge); }
+  #cupNext img { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  #cupNext b { display: block; font-family: var(--display); font-weight: 400; font-size: 20px; } #cupNext small { font-size: 12px; font-weight: 800; color: #cbd5e1; }
+  #cupMe { flex-wrap: wrap; justify-content: flex-start; gap: 3px; } #cupMe .chr { flex: 0 0 41px; width: 41px; }
+  #cupMe .chr img { width: 32px; height: 32px; } #cupMe .chr .nm { font-size: 8px; }
+  #cupGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 4px; }
+  #cupGo.wait { opacity: .6; }
+  #cupQuit { align-self: center; font-size: 12px; padding: 4px 12px; }
+  #cupBracket text { font-family: var(--display); fill: #fff; }
+  #cupBracket .ln { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 3; stroke-linejoin: round; }
+  #cupBracket .ln.win { stroke: rgba(255,255,255,.85); stroke-width: 4; }
+  #cupBracket .ln.me { stroke: #ffd23f; stroke-width: 6; }
+  #cupBracket .sl rect { fill: rgba(15,23,42,.8); stroke: rgba(255,255,255,.3); stroke-width: 2; }
+  #cupBracket .sl.me rect { fill: rgba(92,70,0,.75); stroke: #ffd23f; stroke-width: 3; }
+  #cupBracket .nm { font-size: 17px; } #cupBracket .you { font-size: 11px; fill: #ffd23f; }
+  #cupBracket .q { text-anchor: middle; fill: rgba(255,255,255,.5); }
+  #cupBracket .nd circle { fill: rgba(15,23,42,.85); stroke: rgba(255,255,255,.35); stroke-width: 2; }
+  #cupBracket .nd.me circle { stroke: #ffd23f; stroke-width: 4; }
+  #cupBracket .ch circle { fill: rgba(70,52,0,.8); stroke: #ffd23f; stroke-width: 3; }
+  #cupBracket .lose { opacity: .35; }
+  #cupBracket .rl { font-size: 12px; text-anchor: middle; fill: #cbd5e1; }
+  #cupBracket .crown { font-size: 30px; text-anchor: middle; }
+  #cupBracket .cupI { font-size: 58px; text-anchor: middle; } #cupBracket .cupN { font-size: 19px; text-anchor: middle; }
+  #cupBracket .cur rect, #cupBracket .cur circle { animation: cupCur 1s ease-in-out infinite; }
+  @keyframes cupCur { 50% { stroke: #ff5ca8; stroke-width: 5; } }
+  #cupBracket .pop { animation: cupPop .55s cubic-bezier(.3,1.6,.5,1) both; transform-box: fill-box; transform-origin: center; }
+  @keyframes cupPop { from { transform: scale(0); opacity: 0; } }
+  @media (max-height: 520px) { #cup .card { padding: 6px 12px 8px; } #cup .card h1 { font-size: 18px; margin-bottom: 2px; } .cBody { grid-template-columns: minmax(0, 1fr) 200px; gap: 8px; }
+    #cupBracket svg { max-height: calc(100vh - 56px); } .cSide { gap: 3px; } .cupT { padding: 1px 6px; } .cupT i { font-size: 18px; } .cupT b { font-size: 13px; } .cupT small { font-size: 9px; }
+    #cupNext img { width: 40px; height: 40px; } #cupNext b { font-size: 15px; } #cupGo { padding: 8px; font-size: 16px; } #cupMe .chr { flex-basis: 35px; width: 35px; } #cupMe .chr img { width: 26px; height: 26px; } }
+  @media (orientation: portrait) { #cup { align-items: flex-end; } .cBody { grid-template-columns: 1fr; } #cupCups { flex-direction: row; } .cupT { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; text-align: center; } .cupT i { grid-row: auto; }
+    .cupT b, .cupT small { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; } }
   /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
   img.v-gold, #vs img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
   img.v-dark, #vs img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
@@ -484,32 +538,33 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261217b",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261217b",
-    "./js/main.js": "./js/main.js?v=20261217b",
-    "./js/config.js": "./js/config.js?v=20261217b",
-    "./js/ball.js": "./js/ball.js?v=20261217b",
-    "./js/scene.js": "./js/scene.js?v=20261217b",
-    "./js/input.js": "./js/input.js?v=20261217b",
-    "./js/sound.js": "./js/sound.js?v=20261217b",
-    "./js/match.js": "./js/match.js?v=20261217b",
-    "./js/signs.js": "./js/signs.js?v=20261217b",
-    "./js/effects.js": "./js/effects.js?v=20261217b",
-    "./js/avatar.js": "./js/avatar.js?v=20261217b",
-    "./js/portraits.js": "./js/portraits.js?v=20261217b",
-    "./js/stadium.js": "./js/stadium.js?v=20261217b",
-    "./js/replay.js": "./js/replay.js?v=20261217b",
-    "./js/assets.js": "./js/assets.js?v=20261217b",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261217b",
-    "./js/post.js": "./js/post.js?v=20261217b",
-    "./js/light.js": "./js/light.js?v=20261217b",
-    "./js/screens.js": "./js/screens.js?v=20261217b",
-    "./js/logo.js": "./js/logo.js?v=20261217b",
-    "./js/characters.js": "./js/characters.js?v=20261217b",
-    "./js/stages.js": "./js/stages.js?v=20261217b",
-    "./js/variants.js": "./js/variants.js?v=20261217b",
-    "./js/practice.js": "./js/practice.js?v=20261217b",
-    "./js/trophies.js": "./js/trophies.js?v=20261217b"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261217c",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261217c",
+    "./js/main.js": "./js/main.js?v=20261217c",
+    "./js/config.js": "./js/config.js?v=20261217c",
+    "./js/ball.js": "./js/ball.js?v=20261217c",
+    "./js/scene.js": "./js/scene.js?v=20261217c",
+    "./js/input.js": "./js/input.js?v=20261217c",
+    "./js/sound.js": "./js/sound.js?v=20261217c",
+    "./js/match.js": "./js/match.js?v=20261217c",
+    "./js/signs.js": "./js/signs.js?v=20261217c",
+    "./js/effects.js": "./js/effects.js?v=20261217c",
+    "./js/avatar.js": "./js/avatar.js?v=20261217c",
+    "./js/portraits.js": "./js/portraits.js?v=20261217c",
+    "./js/stadium.js": "./js/stadium.js?v=20261217c",
+    "./js/replay.js": "./js/replay.js?v=20261217c",
+    "./js/assets.js": "./js/assets.js?v=20261217c",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261217c",
+    "./js/post.js": "./js/post.js?v=20261217c",
+    "./js/light.js": "./js/light.js?v=20261217c",
+    "./js/screens.js": "./js/screens.js?v=20261217c",
+    "./js/logo.js": "./js/logo.js?v=20261217c",
+    "./js/characters.js": "./js/characters.js?v=20261217c",
+    "./js/stages.js": "./js/stages.js?v=20261217c",
+    "./js/variants.js": "./js/variants.js?v=20261217c",
+    "./js/tournament.js": "./js/tournament.js?v=20261217c",
+    "./js/practice.js": "./js/practice.js?v=20261217c",
+    "./js/trophies.js": "./js/trophies.js?v=20261217c"
 } }
 </script>
 </head>
@@ -562,11 +617,12 @@
     <div class="menuHead">なにで あそぶ？<span id="record"></span></div>
     <div class="modes">
       <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
-      <button class="mode tower" data-mode="tower"><b>チャンピオン・タワー</b><small>どんどん つよくなる</small><i class="prog" id="towerProg">いま 1かい</i></button>
+      <button class="mode tower" data-mode="tower"><b>チャンピオン・<wbr>タワー</b><small>どんどん つよくなる</small><i class="prog" id="towerProg">いま 1かい</i></button>
+      <button class="mode cup" data-mode="cup"><b>トーナメント</b><small>8人で ゆうしょうを めざせ</small><i class="prog" id="cupProg">NEW</i></button>
       <button class="mode practice" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i class="prog" id="practiceProg">NEW</i></button>
-      <button class="mode zukan" data-mode="zukan"><b>ずかん</b><small>キャラ・きろく・トロフィー</small><i class="prog" id="zukanProg">🏅 0/12</i></button>
     </div>
-    <div class="menuFoot"><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">せってい</button></div>
+    <!-- ずかんは あそぶ ものではないので、下の ボタンに（メニューの 大きな ボタンは 4つまで） -->
+    <div class="menuFoot"><button class="pill zk" data-mode="zukan">📖 ずかん <i id="zukanProg">🏅 0/14</i></button><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">せってい</button></div>
   </div>
 </div>
 
@@ -609,6 +665,27 @@
         <div class="pickLabel">じぶんの キャラ</div>
         <div id="towerMe" class="chars small"></div>
         <button id="towerGo" class="big start">ちょうせん！</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- トーナメント：やぐらの表（js/tournament.js）・カップを えらぶ・じぶんの キャラ。しあいの あとは ここへ もどる -->
+<div id="cup" class="overlay screen">
+  <div class="card">
+    <h1>トーナメント<span id="cupMsg"></span></h1>
+    <div class="cBody">
+      <div id="cupBracket"></div>
+      <div class="cSide">
+        <div id="cupPick">
+          <div class="pickLabel">カップ</div>
+          <div id="cupCups"></div>
+          <div class="pickLabel">じぶんの キャラ</div>
+          <div id="cupMe" class="chars small"></div>
+        </div>
+        <div id="cupNext"></div>
+        <button id="cupGo" class="big start">スタート！</button>
+        <button id="cupQuit" class="pill">べつの トーナメントに する</button>
       </div>
     </div>
   </div>
@@ -659,7 +736,8 @@
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）。<b>ロブ チャンス</b>は あいての あたまの うえへ、<b>ドロップ チャンス</b>は コートの 中から</li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ポンで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
       <li><b>れんしゅう</b>：<b>マトあて</b>は ロボマルの ボールを うって、あいての コートの マトに あてる（ちいさい マトほど たかい てん。まんなかの きんいろは おまけ・つづけて あてると コンボ）。<b>100かいラリー</b>は ロボマルと いっしょに つづける</li>
-      <li><b>ずかん</b>：キャラの つよさ・きろく・トロフィー。タワーの ボスを たおすと ずかんに でる</li>
+      <li><b>トーナメント</b>：8にんで 3かい かつと ゆうしょう（1かいせん → じゅんけっしょう → けっしょう）。🥉ルーキー → 🥈スター → 🥇レジェンドの じゅんに カップが ふえる。まけたら さいしょから</li>
+      <li><b>ずかん</b>（メニューの 下）：キャラの つよさ・きろく・トロフィー。タワーの ボスを たおすと ずかんに でる</li>
       <li><b>キャラ</b>：10にん。<b>カーブ</b>が とくいな キャラは スライス・ドロップが まがる。<b>リーチ</b>が とくいな キャラは とどく はんいが ひろい。<b>キング</b>は 3かい かつと つかえる</li>
     </ul>
     <p class="note">おうちの かたへ：タイトルの みぎしたの 🔒 を 2びょう ながおし すると、ぜんぶの キャラを つかえます（もう いちどで もとに もどります）</p>
@@ -699,6 +777,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217b"></script>
+<script type="module" src="js/main.js?v=20261217c"></script>
 </body>
 </html>

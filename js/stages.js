@@ -4,6 +4,7 @@
 // ・てんき：光（js/light.js の値。はれ＝assets/lookdev/default.json）・背景の空の絵・照明塔のランプ
 //   ゆうがた・よるの素材は、えらんだときに読む（マニフェストの "load": "select"）。試合の前の「コート＆てんき」の画面で読み終える
 // ・チャンピオン・タワー：10階の表（TOWER）。階ごとに あいて・コート・てんき・CPU のつよさ・しあいの長さ（docs/modes-screens.md）
+// ・トーナメント：カップ3つの表（CUPS）と、しあいの回（ROUNDS）。組み合わせ・ほかの しあいは js/tournament.js
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { assetInfo, loadTexture } from './assets.js';
@@ -52,6 +53,22 @@ export const TOWER = [
   { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 2.0, format: 'game1' },
   { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 2.4, format: 'game3', boss: true, final: true },
 ];
+// トーナメント（8人・3しあいで ゆうしょう）：カップ3つ。まえの カップで ゆうしょう すると つぎが あそべる（need）
+//   court・weather：その カップの コート・てんき（トーナメントの あいだ ずっと同じ）
+//   levels：1かいせん・じゅんけっしょう・けっしょう の CPU のつよさ（タワーと同じ 数。towerLevel）
+//   icon・color：カップの しるし（やぐらの まん中・カップの カード）
+export const CUPS = [
+  { id: 'rookie', name: 'ルーキーカップ', icon: '🥉', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7] },
+  { id: 'star', name: 'スターカップ', icon: '🥈', color: '#cfd8e6', court: 'clay', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
+  { id: 'legend', name: 'レジェンドカップ', icon: '🥇', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], need: 'star' },
+];
+// しあいの回：name（画面の なまえ）・format（しあいの長さ。けっしょうは 3ゲーム先取）
+export const ROUNDS = [
+  { name: '1かいせん', format: 'game1' },
+  { name: 'じゅんけっしょう', format: 'game1' },
+  { name: 'けっしょう', format: 'game3' },
+];
+
 // その階の あいて（ボスは、自分と同じキャラでも そのまま：「ダークな じぶん」）
 export const towerCpu = (f, me) => (f.boss || f.cpu !== me ? f.cpu : f.alt);
 

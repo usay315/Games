@@ -250,6 +250,7 @@ export const CONFIG = {
       tower: { rx: 15, rz: 20, y: 3.5, ly: 5.5, speed: 0.05 },  // タワーの地図：下から見上げる（空と照明塔）
       practice: { rx: 11, rz: 17, y: 8, ly: -1.5, speed: 0.04 }, // れんしゅう：コートの上のマトが見えるように、上から
       zukan: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
+      cup: { rx: 14, rz: 19.5, y: 9, ly: 0.5, speed: 0.05 },  // トーナメント：コートを 上から（やぐらの うしろ）
     },
     // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
     preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35 },
@@ -259,6 +260,11 @@ export const CONFIG = {
   //   ease：負けるたびに、その階の CPU のつよさを これだけ下げる（easeMax まで。勝てば もとにもどる）。0 で なし
   //   warn：ボスの らんにゅう（「けいこく！」）の秒。voice：「チャレンジャー！」の声を出す
   tower: { ease: 0.15, easeMax: 0.45, warn: 2.2, voice: true },
+
+  // トーナメント（js/stages.js の CUPS・js/tournament.js）
+  //   edge：CPU どうしの しあいで、ステータスの 星 1つの ちがいで かつ見こみが ふえる 分（0.5 から）。odds：かつ見こみの はば
+  //   shuffle：くみあわせを きめるときの、顔が くるくる かわる 秒
+  tournament: { edge: 0.04, odds: [0.25, 0.75], shuffle: 1.0 },
 
   // れんしゅう（js/practice.js・js/main.js）。あいては ロボマル（自分が ロボマルなら alt）
   //   feed：ロボマルが出す球。自分のコートの x（まん中から ±x m）・z（ネットから m）に、time 秒で とどく（ゆっくり）。delay：出すまでの秒

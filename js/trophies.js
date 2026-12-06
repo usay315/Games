@@ -1,7 +1,7 @@
-// トロフィー（ずかんの「きろく」）。12こ。とれていない ものは、とりかた（hint）を見せる
+// トロフィー（ずかんの「きろく」）。14こ（12/6 に トーナメントの 2つを 足した）。とれていない ものは、とりかた（hint）を見せる
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
-//           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）
+//           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
 export const TROPHIES = [
@@ -13,6 +13,8 @@ export const TROPHIES = [
   { id: 'chars', icon: '🌈', name: 'みんなで かった', hint: 'ぜんいんの キャラで 1かいずつ かつ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
   { id: 'gold', icon: '🥇', name: 'ゴールドを たおした', hint: 'タワーの 5かいで かつ', ok: (s) => s.towerTop >= 5 },
   { id: 'champ', icon: '🏆', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10かいで かつ', ok: (s) => s.cups >= 1 },
+  { id: 'cup1', icon: '🎖️', name: 'トーナメント ゆうしょう', hint: 'トーナメントで ゆうしょう する', ok: (s) => s.cupWins >= 1 },
+  { id: 'legend', icon: '👑', name: 'レジェンドカップ ゆうしょう', hint: 'レジェンドカップで ゆうしょう する', ok: (s) => s.legend >= 1 },
   { id: 'target100', icon: '🎯', name: 'マトあて 100てん', hint: 'マトあてで 100てん とる', ok: (s) => s.target >= 100 },
   { id: 'target300', icon: '🏹', name: 'マトあて 300てん', hint: 'マトあてで 300てん とる', ok: (s) => s.target >= 300 },
   { id: 'rally30', icon: '🔁', name: 'ラリー 30かい', hint: '100かいラリーで 30かい つづける', ok: (s) => s.rally >= 30 },
@@ -30,6 +32,8 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     charTotal: roster.length,
     towerTop: Math.max(tower.top || 0, tower.clears ? 10 : 0),
     cups: tower.clears || 0,
+    cupWins: Object.values(record.cups || {}).reduce((a, n) => a + (n || 0), 0),
+    legend: record.cups?.legend || 0,
     target: record.target || 0,
     rally: record.rally || 0,
   };
