@@ -63,10 +63,11 @@ function createRibbon(scene) {
   mesh.visible = false;
   scene.add(mesh);
   const pts = []; // { p, w（太さ）, c（色）, t（時刻） }
-  let clock = 0;
+  let clock = 0, scale = 1; // scale：ふだんの帯の太さの倍率（ラリー・フィーバーで 太く）
   const tan = new THREE.Vector3(), side = new THREE.Vector3(), toCam = new THREE.Vector3(), c = new THREE.Color();
   return {
     reset() { pts.length = 0; },
+    setScale(k) { scale = k; },
     update(dt, ballPos, ballVel, show, color, special, camera) {
       clock += dt;
       const spd = ballVel.length();
@@ -75,7 +76,7 @@ function createRibbon(scene) {
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
-          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? FX.specialRibbon : 1), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
+          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? FX.specialRibbon : scale), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
           if (pts.length > N) pts.pop();
         }
       }
@@ -302,6 +303,8 @@ export function createEffects(scene) {
     // ひっさつの とちゅう・はねたとき（js/specials.js）：光る輪・空からの いなずま
     ring(pos, color, power = 1) { rings.spawn(pos, color, power, { color }); },
     strike(pos, color) { bolt.strike(pos, color); },
+    // ラリー・フィーバー（js/fever.js）：ふだんの帯の太さの倍率
+    setRibbonScale(k) { ribbon.setScale(k); },
     // バウンド：砂ぼこり
     bounce(x, z, vy, vel) { dust.spawn(x, z, vy, vel); },
     // 砂ぼこりの色（コートの種類：クレーは赤い土。js/stages.js）

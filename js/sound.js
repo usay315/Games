@@ -10,6 +10,7 @@
 //   crowd_bed（観客のざわめき。2つのうち CONFIG.sound.crowd か ?crowd= の1つだけ読む。前の録音 ambience より先に使う）
 //   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
 //   ui_wipe・ui_swoosh・vs_slash・vs_shatter（画面のつなぎ：ボール・ワイプ、カメラの「シュッ」、VS の帯・われる）
+//   fever_clap（観客の手拍子・くり返し）・fever_heat・fever_start・fever_voice・fever_bonus（ラリー・フィーバー）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 //   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
 // ・BGM は mp3 のまま持っておき、鳴らすときだけ音に戻す（1分の曲で 20MB ほどになるので。古い iPad のメモリのため）
@@ -28,6 +29,8 @@ const lazyFiles = {};
 let waves = null, wavesWant = false; // ビーチの 波の音 { s, g }・ながしたいか
 let bgm = null;               // 鳴っている BGM { name, s, g }
 let bgmWant = null, bgmWantOpt = {}; // 鳴らしたい BGM（読みこみが終わったら鳴らす）
+let bgmRate = 1;              // BGM の速さ（ラリー・フィーバーで 少し速く。js/fever.js）
+let clap = null;              // 観客の手拍子（くり返し）{ s, g }
 const bgmBytes = {};          // BGM の mp3（小さい）
 const bgmBuf = {};            // 音に戻した BGM（鳴っている曲と、その組の曲だけ残す）
 const bgmDecoding = {};
@@ -98,7 +101,7 @@ async function loadAudio() {
       if (k === 'crowd_bed') list = [list[Math.max(0, Math.min(list.length - 1, crowdPick()))]];
       return list.map((f) => (BGM_KEYS.has(k)
         ? bytes(AUD(f)).then((ab) => { bgmBytes[k] = ab; })
-        : decode(AUD(f)).then((b) => { if (k !== 'crowd_bed') GAIN.set(b, levelGain(b)); (B[k] = B[k] || []).push(b); }))
+        : decode(AUD(f)).then((b) => { if (k !== 'crowd_bed' && k !== 'fever_clap') GAIN.set(b, levelGain(b)); (B[k] = B[k] || []).push(b); })) // くり返しの音（ざわめき・手拍子）は、作るときに 大きさを そろえてある
         .catch(() => {}));
     }));
     startAmbience();
@@ -378,6 +381,37 @@ export const sfx = {
   swoosh: () => { if (!play('ui_swoosh', { vol: 0.35, rate: jitter(0.04), bus: uiBus })) sfx.spx('whoosh', 0.45); },
   vsSlash: () => { if (!play('vs_slash', { vol: 0.6, bus: uiBus })) sfx.chance(); },
   vsShatter: () => { duck(0.6, 0.8); if (!play('vs_shatter', { vol: 0.65, bus: uiBus })) { sfx.spx('zap', 0.8); sfx.spx('sparkle', 0.7); } },
+  // ラリー・フィーバー（js/fever.js。ElevenLabs）。ないときは その場で作る音
+  //   feverHeat：5ラリー・feverStart：10ラリー（ファンファーレ → 「フィーバータイム！」の声）・feverBonus：リングを通った
+  feverHeat: () => { if (!play('fever_heat', { vol: 0.55, bus: uiBus })) sfx.spx('charge', 0.7); },
+  feverStart: () => {
+    duck(0.55, 1.6);
+    if (!play('fever_start', { vol: 0.6, bus: uiBus })) [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, 'square', 0.1, 0, uiBus, i * 0.09));
+    play('fever_voice', { vol: 0.85, bus: uiBus, delay: 0.35 });
+  },
+  feverBonus: () => { if (!play('fever_bonus', { vol: 0.6, rate: jitter(0.03), bus: uiBus })) sfx.spx('sparkle', 0.9); },
+  // 観客の手拍子（くり返し）：on で だんだん大きく、off で だんだん小さく。ないときは 何もしない
+  clap(on, vol = 0.5) {
+    if (!ctx) return;
+    if (on) {
+      if (!clap) {
+        const b = B.fever_clap && B.fever_clap[0];
+        if (!b) return;
+        const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(crowdBus);
+        clap = { s: loopSource(b, g), g };
+      }
+      clap.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.25);
+    } else if (clap) {
+      const c = clap; clap = null;
+      c.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
+      setTimeout(() => { try { c.s.stop(); } catch (e) { /* もう止まっている */ } }, 2000);
+    }
+  },
+  // BGM の速さ（1 ＝ ふつう）。フィーバーで 少し速く・高く（曲を重ねると 拍が ずれるので、速さで もりあげる）
+  bgmRate(r = 1, time = 0.6) {
+    bgmRate = r;
+    if (ctx && bgm) bgm.s.playbackRate.setTargetAtTime(r, ctx.currentTime, time / 3);
+  },
   // ボタン：ぽん（ElevenLabs）。ないときは小さな音
   tap: () => { if (!play('ui_tap', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) tone(1100, 0.04, 'sine', 0.08); },
   // BGM：name（'menu'・'match'・'matchpoint'・'victory'・'boss'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない
@@ -397,6 +431,7 @@ export const sfx = {
       let s;
       if (loop) s = loopSource(b, g);
       else { s = ctx.createBufferSource(); s.buffer = b; s.connect(g); s.start(); }
+      s.playbackRate.value = bgmRate;
       g.gain.setTargetAtTime(v, ctx.currentTime, fade / 3);
       bgm = { name, s, g, vol: v };
       s.onended = () => { if (bgm && bgm.s === s) bgm = null; };
@@ -420,5 +455,5 @@ export const sfx = {
     else if (name === 'thud') { noise(0.22, 0.6 * k, 380, 80, 0.8, 'lowpass'); tone(130, 0.2, 'sine', 0.4 * k, -60, S); }
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
-  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!waves, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
+  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!waves, clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
 };

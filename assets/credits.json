@@ -192,6 +192,46 @@
     "note": "eleven_text_to_sound_v2「cheerful energetic young male video game announcer shouts one word \"Challenger!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo」"
   },
   {
+    "file": "assets/audio/sfx/fever_bonus.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「bright magical chime as a ball zips through a glowing ring, sparkly ascending bonus sound, kids video game」"
+  },
+  {
+    "file": "assets/audio/sfx/fever_clap.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a big stadium crowd clapping hands together in unison to a steady upbeat rhythm, cheerful and excited, rhythmic group clapping, no music, no voices」"
+  },
+  {
+    "file": "assets/audio/sfx/fever_heat.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short exciting rising whoosh with crackling sparks and a bright swell, heating up, energetic kids video game」"
+  },
+  {
+    "file": "assets/audio/sfx/fever_start.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「short festive party fanfare with bright brass stabs, party horns and confetti pops, big crowd cheer, joyful kids video game, no voice」"
+  },
+  {
+    "file": "assets/audio/sfx/fever_voice.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「cheerful energetic young male video game announcer shouts \"Fever Time!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo」"
+  },
+  {
     "file": "assets/audio/sfx/hit_drop0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -421,7 +461,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（392文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（393文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",

@@ -22,6 +22,8 @@ import { onProgress, loadModels } from './assets.js';
 import { createScreens } from './screens.js';
 import { shatter, vsLayout } from './transitions.js';
 import { createDirector } from './director.js';
+import { createEvents } from './events.js';
+import { createFever } from './fever.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -123,6 +125,8 @@ const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22))
 let markIdx = 0;
 const signs = createSigns(scene);
 const fx = createEffects(scene);
+const bus = createEvents(); // できごと係：試合の できごとを 演出に つたえる（js/events.js）
+const fever = createFever({ scene, world, fx, sfx, events: bus, stadium, rallyEl: $('rally'), bannerEl: $('feverBanner') }); // ラリー・フィーバー（js/fever.js）
 const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
 const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
@@ -249,7 +253,16 @@ const G = {
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
 try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
-window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
+// フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
+bus.on('feverBonus', ({ pos }) => {
+  G.charge = Math.min(me.mod.charge, G.charge + 1);
+  updateHud();
+  showCombo('フィーバーボーナス！ ★+1', 'just');
+  sfx.feverBonus();
+  fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // setHex なので 数で わたす
+  fx.burst(pos, 30, 0.7);
+});
 
 me.pressAt = -9;
 const input = createInput(renderer.domElement, onShot, onPress);
@@ -1058,6 +1071,7 @@ function clearCourt() {
   G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
   traj.clear();
+  bus.emit('reset');
 }
 screens
   .add('title', { el: $('title'), enter() { G.phase = 'title'; } })
@@ -1309,6 +1323,7 @@ function resetRally() {
   landMarker.visible = false;
   me.pending = null; me.recover = cpu.recover = 0; me.dive = cpu.dive = null;
   me.slowT = cpu.slowT = 0;
+  bus.emit('reset');
 }
 function setupServe() {
   resetRally();
@@ -1436,6 +1451,7 @@ function scoreCall(r, winner) {
 
 function endPoint(winner, text) {
   if (!G.live) return;
+  bus.emit('pointEnd', { winner, rally: G.rally });
   if (G.practice) return practiceEnd(winner, text); // れんしゅう：点数は つけない
   const mySpecial = G.special && G.specialBy === 'me'; // 自分の必殺ショットで決めた（CPU の必殺ショットがアウトのときは、ちがう）
   if (mySpecial && winner === 'me') { record.specials = (record.specials || 0) + 1; saveRecord(); } // ずかんの きろく・トロフィー
@@ -1540,6 +1556,7 @@ function onBallStruck() {
   G.specialRoll = undefined;
   cpu.lastD = Infinity;
   updateHud();
+  bus.emit('struck', { by: G.hitter, rally: G.rally, practice: !!G.practice });
   const target = G.hitter === 'cpu' ? me : cpu;
   if (target.recover <= 0) target.char.act('split'); // 相手が打った瞬間に小さくジャンプ
   cpu.swung = false;
@@ -2651,6 +2668,7 @@ function render(dt, gdt) {
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
   fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point') && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
+  fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' }); // ラリー・フィーバーの 光・ネオン・リング
   post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase)); // 試合中だけ、速さを見はる（画質「じどう」）
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';

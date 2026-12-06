@@ -1545,6 +1545,102 @@
       }
     },
     {
+      "id": "sfx.fever_clap",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ラリー・フィーバー：5ラリーから 観客の手拍子（くり返し。ラリー中の 静けさの かわり）",
+      "source": {
+        "elevenlabs": {
+          "text": "a big stadium crowd clapping hands together in unison to a steady upbeat rhythm, cheerful and excited, rhythmic group clapping, no music, no voices",
+          "duration": 6,
+          "loop": true,
+          "influence": 0.6,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/fever_clap.mp3",
+      "post": {
+        "lufs": -24,
+        "loop": true,
+        "mono": true,
+        "kbps": 96
+      }
+    },
+    {
+      "id": "sfx.fever_heat",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ラリー・フィーバー：5ラリー「ヒートアップ！」",
+      "source": {
+        "elevenlabs": {
+          "text": "short exciting rising whoosh with crackling sparks and a bright swell, heating up, energetic kids video game",
+          "duration": 1,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/fever_heat.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.fever_start",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ラリー・フィーバー：10ラリー「フィーバータイム！」の ファンファーレ（声なし）",
+      "source": {
+        "elevenlabs": {
+          "text": "short festive party fanfare with bright brass stabs, party horns and confetti pops, big crowd cheer, joyful kids video game, no voice",
+          "duration": 2,
+          "influence": 0.5,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/fever_start.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
+      "id": "sfx.fever_voice",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ラリー・フィーバー：「フィーバータイム！」の声（ボスの声と同じく 効果音のモデルで作る）",
+      "source": {
+        "elevenlabs": {
+          "text": "cheerful energetic young male video game announcer shouts \"Fever Time!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
+          "duration": 1.6,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/fever_voice.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.fever_bonus",
+      "kind": "sfx",
+      "count": 1,
+      "note": "ラリー・フィーバー：ボールが フィーバーリングを 通った（ボーナス ★+1）",
+      "source": {
+        "elevenlabs": {
+          "text": "bright magical chime as a ball zips through a glowing ring, sparkly ascending bonus sound, kids video game",
+          "duration": 0.8,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/fever_bonus.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,
