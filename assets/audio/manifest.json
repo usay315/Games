@@ -139,5 +139,14 @@
   ],
   "navi_clear": [
     "sfx/navi_clear.mp3"
+  ],
+  "boss_hurt": [
+    "sfx/boss_hurt.mp3"
+  ],
+  "boss_rage": [
+    "sfx/boss_rage.mp3"
+  ],
+  "boss_down": [
+    "sfx/boss_down.mp3"
   ]
 }

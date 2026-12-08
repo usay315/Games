@@ -35,6 +35,7 @@ import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
+import { createBossMarks, newBossHp, bossPoint } from './bosshp.js';
 import { TROPHIES, trophyStats, earnedTrophies } from './trophies.js';
 import { comboOf, combosWith, comboCount, COMBO_TOTAL, COMBO_WORDS } from './combos.js';
 import { createPost, patchTransparent } from './post.js';
@@ -142,6 +143,7 @@ const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ1
 const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
 entrance.init(new THREE.Vector3());
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
+const bossMarks = createBossMarks(scene); // ⑤ ボス HP バトルの マト・いかりゾーン（js/bosshp.js）
 // 育つスタジアム（js/flags.js）：トロフィーの 絵（旗・ずかんの 棚の 名札）と、とった トロフィー 1こに 1本の 観客席の 旗
 const trophyArt = trophyAtlas(TROPHIES);
 const standFlags = createStadiumFlags({ scene, art: trophyArt });
@@ -340,13 +342,25 @@ function startMatch(format, opt = null) {
   for (const v of Object.keys(CONFIG.variants)) $('icCpu').classList.toggle(`v-${v}`, cpu.variant === v); // ボスの顔の色
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
+  // ⑤ ボス HP バトル（タワーの ちゅうボス）：点の かわりに ボスの HP と じぶんの ハート（js/bosshp.js）
+  G.boss = towerRun?.hp ? newBossHp(towerRun.hp, towerEase(towerRun) > 0) : null;
+  if (G.boss) G.match.f = { ...G.match.f, label: 'ボス HP バトル' };
+  G.bossCrit = false; G.bossZone = false;
+  document.body.classList.toggle('bossing', !!G.boss); document.body.classList.remove('bossShow');
+  $('bhDmg').className = '';
+  bossMarks.show(!!G.boss);
+  if (G.boss) {
+    $('bhFace').src = portraits[cpuKey]?.face || '';
+    $('bhFace').className = cpu.variant ? `v-${cpu.variant}` : '';
+    $('bhName').textContent = cpu.name;
+  }
   post.recheck();
   G.streak = 0;
   G.charge = 0;
   G.cpuCharge = 0; G.cpuWarned = false;
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
   // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
-  G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [] }; // found：この しあいで はっけんした 合体ワザ
+  G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [], crits: 0 }; // found：この しあいで はっけんした 合体ワザ・crits：ボスの マトに あてた かず
   navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
   G.phase = 'vs';
   updateHud();
@@ -354,7 +368,8 @@ function startMatch(format, opt = null) {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
-    if (cpu.variant) firstHint('boss', 'ボスは つよい{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
+    if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら かち{ロボ}！ オレンジの マトに あてると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
+    else if (cpu.variant) firstHint('boss', 'ボスは つよい{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
   });
   if (towerRun?.boss) showWarn(vs); else vs();
 }
@@ -612,7 +627,7 @@ function paintTower({ climb = false } = {}) {
     const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
       climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
-    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.boss ? bossWord(f) : '';
+    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
     return `<div class="${cls}"><b class="no">${f.floor}<small>かい</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
       + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${WEATHERS[f.weather].icon}</i>`
       + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? 'いま' : ''}</span></div>`;
@@ -621,7 +636,7 @@ function paintTower({ climb = false } = {}) {
   const f = towerFloor(), key = towerCpu(f, sel.me), hide = hidden(f), V = CONFIG.variants[f.variant];
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}かい：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
-    + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${fmtName[f.format] || ''}</small>`
+    + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
     + `${hide ? `<small class="bossNote">${bossWord(f)}の かい！ だれが くるかな？</small>` : ''}${towerEase(f) ? '<small>（すこし やさしく なっているよ）</small>' : ''}</div>`;
   // じぶんの キャラ（つかえる キャラだけ）
   $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
@@ -833,6 +848,7 @@ $('practice').addEventListener('click', async (e) => {
 function startPractice(kind) {
   initSound();
   towerRun = null; cupPlay = null; G.bossBgm = false;
+  G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
   practiceRun = kind;
   navi.hide();
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
@@ -1122,7 +1138,7 @@ bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firs
 // ---------- ずかん（キャラ・きろく・トロフィー）----------
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
 // がったいワザ：はっけんした 合体ワザ（66とおり。js/combos.js）
-// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー19こ（js/trophies.js。とれていない ものは とりかたを 見せる）
+// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー20こ（js/trophies.js。とれていない ものは とりかたを 見せる）
 const trophiesNow = (rec = record) => earnedTrophies(trophyStats(rec, tower, ROSTER));
 // 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
 const TSEEN_KEY = 'tennis.trophySeen';
@@ -1430,6 +1446,7 @@ function toast(text) {
 // 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
+  G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
   G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
   if (askKind === 'mid') { $('tutAsk').classList.remove('show'); askKind = null; }
   G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear(); G.counter = false; G.ccam = null;
@@ -1597,7 +1614,9 @@ function updateHud() {
     const s = currentServer(m);
     $('srvMe').style.visibility = s === 'me' ? 'visible' : 'hidden';
     $('srvCpu').style.visibility = s === 'cpu' ? 'visible' : 'hidden';
-    const st = [statusText(m), m.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・');
+    const st = G.boss ? [G.boss.rage ? 'いかりモード！' : G.boss.hearts === 1 && !m.winner ? 'ピンチ！ ハート のこり 1' : '', m.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・')
+      : [statusText(m), m.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・');
+    if (G.boss) paintBossHud();
     $('status').textContent = st;
     $('status').style.display = st ? 'block' : 'none';
     // 試合の BGM：どちらかのマッチポイントのときは、もりあがる曲へ（決まったら、けっかの画面で切りかえる）
@@ -1617,7 +1636,8 @@ function updateHud() {
     $('pBig').textContent = tg ? `🎯 ${P.score}てん` : `🔁 ${P.count}かい`;
     $('pSub').textContent = tg ? `のこり ${P.left}きゅう${P.best ? `　ハイスコア ${best}` : ''}` : `ベスト ${best}かい　めざせ ${CONFIG.practice.rally.goal}かい`;
     stadium.setScore([[me.name, v, '-'], [cpu.name, '-', '-']]);
-  } else if (m) { const pl = pointLabels(m); stadium.setScore([[me.name, m.games.me, pl.me || '-'], [cpu.name, m.games.cpu, pl.cpu || '-']]); }
+  } else if (G.boss) stadium.setScore([[me.name, `♥${G.boss.hearts}`, '-'], [cpu.name, `HP${G.boss.hp}`, '-']]); // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
+  else if (m) { const pl = pointLabels(m); stadium.setScore([[me.name, m.games.me, pl.me || '-'], [cpu.name, m.games.cpu, pl.cpu || '-']]); }
   $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
   $('chargeRow').classList.toggle('full', G.charge >= me.mod.charge);
   const cn = cpuSpecialNeed();
@@ -1733,6 +1753,7 @@ function setupServe() {
   me.vel.set(0, 0, 0); cpu.vel.set(0, 0, 0);
   cpu.target.copy(cpu.pos);
   signs.boxHi.position.set(-sx * HALF_W / 2, 0.012, -zs * SL / 2);
+  if (G.boss) { G.bossCrit = false; G.bossZone = false; bossMarks.place(cpu.pos, G.boss.rage); document.body.classList.remove('bossShow'); } // ⑤ ボス HP バトル
   G.timer = CP.serveDelay;
   updateHud();
 }
@@ -1847,6 +1868,58 @@ function scoreCall(r, winner) {
   return a === b ? `${cap(CALL_PT[a])} all` : `${cap(CALL_PT[a])}, ${CALL_PT[b]}`;
 }
 
+// ⑤ ボス HP バトル：ポイントの けっか（HP・ハート。js/bosshp.js の bossPoint）。pointWon の かわり
+//   G.match.pts は サーブの 左右（デュース・アド）の ためだけに 数える。サーブは 2ポイントごとに こうたい
+//   miracle：ミラクルカウンター（合体ワザ）の 球を ボスが かえせなかった
+function bossResult(winner, mySpecial) {
+  const m = G.match, res = bossPoint(G.boss, winner, { crit: winner === 'me' && G.bossCrit, special: winner === 'me' && mySpecial, miracle: winner === 'me' && G.counter });
+  m.pts[winner]++; m.faults = 0;
+  if ((m.pts.me + m.pts.cpu) % 2 === 0) m.server = m.server === 'me' ? 'cpu' : 'me';
+  if (res.match) m.winner = winner;
+  return { game: false, match: res.match, boss: res };
+}
+// ダメージの 数字（ボスの 上に うかぶ）・のけぞる 声・いかりモード・たおれる
+function bossHitFx(res, winner) {
+  const b = G.boss;
+  paintBossHud(true);
+  document.body.classList.add('bossShow'); // アップの 間も HP の バー・ハートを 見せる（つぎの サーブで もどす）
+  if (winner !== 'me') return;
+  const d = $('bhDmg');
+  d.textContent = `-${res.dmg}`; d.className = ''; void d.offsetWidth; d.className = G.bossCrit ? 'show crit' : 'show';
+  popScore(`-${res.dmg}`, cpu.pos.x, cpu.pos.z, G.bossCrit ? 'クリティカル！' : G.counter ? 'ミラクル！' : G.special && G.specialBy === 'me' ? 'ひっさつ！' : '');
+  fx.burst(new THREE.Vector3(cpu.pos.x, 1.6 * (cpu.size || 1), cpu.pos.z), res.match ? 120 : 40, res.match ? 1.6 : 1);
+  if (res.match) {
+    // たおした：目が まわって たおれる 声・大きな ゆれ・ボスの 上から 紙ふぶき
+    sfx.bossDown(); fx.shake(0.45); fx.flash('#ffffff');
+    cpu.char.setFace('surprised', 3);
+    setTimeout(() => { if (G.match && G.boss === b) fx.burst(new THREE.Vector3(cpu.pos.x, 3.2, cpu.pos.z), CONFIG.cutin.confetti, 0.8); }, 600);
+  } else if (!G.bossCrit) sfx.bossHurt(); // マトの ときは はねた 時に 鳴らした
+  if (res.rage) {
+    // いかりモード：少し あとに 大きな 文字と ほえる声。つぎの ポイントから ボスの コートに 赤い ゾーン
+    setTimeout(() => {
+      if (!G.match || G.boss !== b) return;
+      showMsg('いかりモード！', 'bad', 'あかい ところに うつと ボスの ひっさつが くる！');
+      sfx.bossRage(); fx.flash('#ff3b2f'); fx.shake(0.3);
+      cpu.char.act('pose');
+      firstHint('rage', 'あかい ところは さけて うとう{ロボ}！ ひっさつが きたら ジャストで かえすんだ{ロボ}！', { mood: 'surprised', delay: 1.4, voice: 'careful' });
+      paintBossHud();
+    }, CONFIG.bossHp.rageDelay * 1000);
+  }
+}
+// 上の HP の バー・ハート（大きく へったときは ゆれる）
+function paintBossHud(hit = false) {
+  const b = G.boss;
+  if (!b) return;
+  const pc = `${(100 * b.hp) / b.max}%`;
+  $('bhFill').style.width = pc; $('bhLag').style.width = pc;
+  $('bhNum').textContent = `HP ${b.hp}`;
+  $('bhHearts').innerHTML = Array.from({ length: b.maxHearts }, (_, i) => `<i class="${i < b.hearts ? 'on' : ''}">♥</i>`).join('');
+  const el = $('bossHud');
+  el.classList.toggle('rage', b.rage);
+  el.classList.toggle('pinch', b.hearts === 1);
+  if (hit) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+}
+
 function endPoint(winner, text) {
   if (!G.live) return;
   bus.emit('pointEnd', { winner, rally: G.rally });
@@ -1857,7 +1930,7 @@ function endPoint(winner, text) {
   G.live = false; G.serveFlight = false;
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
-  const r = pointWon(G.match, winner);
+  const r = G.boss ? bossResult(winner, mySpecial) : pointWon(G.match, winner);
   // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
   const cn = cpu.name, err = /^(アウト|ネット|ダブルフォルト)/.test(text), why = err ? text.replace(/！$/, '') : '';
   const main = winner === 'me' ? (err ? 'あなたの ポイント！' : text)
@@ -1865,16 +1938,18 @@ function endPoint(winner, text) {
   let sub = '';
   if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'ゲームセット';
   else if (r.game) sub = `${r.broke ? 'ブレーク！ ' : ''}ゲーム ${winner === 'me' ? 'あなた' : cn}`;
+  if (r.boss) sub = winner === 'me' ? (r.match ? 'ボスを たおした！' : `ボスに ${r.boss.dmg} ダメージ！`) : (r.match ? 'ハートが なくなった…' : `ハートが へった…　のこり ${G.boss.hearts}`);
   showMsg(main, mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', [why, sub].filter(Boolean).join('　'));
   // よろこぶ・がっかりする
   const wa = winner === 'me' ? me : cpu, la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
-  G.closeUp = { who: wa, t: 0 }; // 少ししてから、勝った人をアップで
+  G.closeUp = { who: G.boss && winner === 'me' ? cpu : wa, t: 0 }; // 少ししてから、勝った人をアップで（ボス HP バトルで じぶんが とったら、いたがる ボスを）
   const longRally = G.rally >= 10;
   stadium.cheer(G.special ? 1.5 : r.game || longRally ? 1.2 : 0.8);
   if (r.game || longRally) stadium.wave(); // ゲームをとったとき・長いラリーのあとは、観客がウェーブ
   sfx.crowd(G.special || r.game ? 1.4 : longRally ? 1.2 : 0.8);
-  sfx.call(scoreCall(r, winner), 1.3);
+  if (!r.boss || r.match) sfx.call(scoreCall(r, winner), 1.3); // ボス HP バトルは 点の コールなし（おわりだけ）
+  if (r.boss) bossHitFx(r.boss, winner);
   if (la.recover <= 0) la.char.act('sad');
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
   if (winner === 'me') {
@@ -1920,7 +1995,8 @@ function showOver() {
   G.overT = 0;
   const cupFinal = cupPlay && won && cupPlay.round === ROUNDS.length - 1; // トーナメントの けっしょうで かった
   $('overTitle').textContent = won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の かち`;
-  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : ''}${m.f.label}　${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`;
+  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : ''}${m.f.label}　`
+    + (G.boss ? (won ? `のこり ハート ${G.boss.hearts}` : `${cpu.name}の HP のこり ${G.boss.hp}`) : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`);
   const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   // ずかんの きろく：キャラごとの かち・まけ、かった コート
@@ -1928,6 +2004,7 @@ function showOver() {
   const cr = (record.chars[me.key] = record.chars[me.key] || { w: 0, l: 0 });
   cr[won ? 'w' : 'l']++;
   if (won) { record.courts = record.courts || {}; record.courts[stage.state.court] = (record.courts[stage.state.court] || 0) + 1; }
+  if (won && G.boss) { record.bossHp = record.bossHp || {}; record.bossHp[cpu.key] = (record.bossHp[cpu.key] || 0) + 1; } // ⑤ ボス HP バトルで たおした（トロフィー「ボス たいじ」）
   saveRecord();
   // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
@@ -1942,7 +2019,7 @@ function showOver() {
   $('menuBtn').textContent = towerRun && !won ? 'タワーへ' : 'メニューへ';
   if (fresh.length) { refreshPicker(); sfx.charge(); }
   // タワー・トーナメントの ゆうしょう：紙ふぶきを3回
-  if (won && (towerRun?.final || cupFinal)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
+  if (won && (towerRun?.final || cupFinal || G.boss)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
@@ -1954,6 +2031,8 @@ function naviPraise(won) {
   const m = G.ms || {}, P = CONFIG.navi.praise;
   const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
   const body = m.found?.length ? `がったいワザ「${m.found[0].name}」を はっけんした{ロボ}！`
+    : G.boss && won ? (m.crits ? `マトに ${m.crits}かい あてて ボスを たおした{ロボ}！` : 'ボスを たおした{ロボ}！ すごい{ロボ}！')
+    : G.boss && m.crits ? `マトに ${m.crits}かい あてた{ロボね}！ つぎは たおせる{ロボ}！`
     : m.miracles ? 'ミラクル カウンター、すごかった{ロボ}！'
     : m.specials ? 'ひっさつ、きまった{ロボね}！'
       : m.maxRally >= P.rally ? `${m.maxRally}かいの ラリー、つづいた{ロボね}！`
@@ -2361,6 +2440,7 @@ function tryPlayerHit(dt) {
 function tryCpuHit() {
   if (!G.live || G.hitter !== 'me' || ball.netHit || G.serveFlight || ball.p.z > 0) return;
   if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') return; // マトあて・はじめての れんしゅう：ロボマルは 打ちかえさない
+  if (G.bossCrit) return; // ⑤ ボス HP バトル：マトに あたって のけぞっている
   const coop = G.practice?.kind === 'rally'; // 100かいラリー：あなたの近くへ やさしく かえす
   const atNet = cpu.pos.z > -7;
   // ふつうはバウンドしてから。ネットに出ているときはボレーもする
@@ -2406,7 +2486,10 @@ function tryCpuHit() {
   let tx, tz, T, kind = 'spin', attack = false;
   // 必殺ショット：ゲージがたまっていて、くずされていないとき。あなたのいない側の深いところへ、速く
   const CS = CONFIG.cpuSpecial;
-  const fire = !coop && !heavy && G.cpuCharge >= cpuSpecialNeed() && !cSmash && !volley && !G.specialRoll && stretch < CS.maxStretch && G.rally >= 2;
+  // ⑤ ボス HP バトル：いかりゾーンに はねた 球は、かならず ひっさつで かえす（ジャストで かえせば ミラクルカウンター）
+  const zoneFire = G.bossZone && !coop && !heavy && !cSmash && !G.specialRoll && !!cpu.info.special;
+  G.bossZone = false;
+  const fire = zoneFire || (!coop && !heavy && G.cpuCharge >= cpuSpecialNeed() && !cSmash && !volley && !G.specialRoll && stretch < CS.maxStretch && G.rally >= 2);
   const csk = fire ? specOf(cpu) : null;
   if (coop) {
     const R = CONFIG.practice.rally;
@@ -2840,13 +2923,13 @@ function updateBall(dt) {
           const inBox = inServeBox(e.x, e.z, rs);
           if (!inBox) fault('フォルト');
           else if (G.cord) letServe();
-          else { G.serveFlight = false; G.bounces = 1; }
+          else { G.serveFlight = false; G.bounces = 1; bossLand(e.x, e.z); }
         } else if (!isIn(e.x, e.z, rs)) {
           sfx.call('Out!');
           if (Math.max(Math.abs(e.x) - HALF_W, Math.abs(e.z) - HALF_L) < 0.3) sfx.ooh(); // ぎりぎりのアウト
           endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'アウト！');
         }
-        else G.bounces = 1;
+        else { G.bounces = 1; bossLand(e.x, e.z); }
       } else if (G.rally === 1) {
         endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを とられた…');
       } else {
@@ -2856,6 +2939,30 @@ function updateBall(dt) {
   }
 }
 
+// ⑤ ボス HP バトル：じぶんの 球が ボスの コートに 入って はねた（はじめの 1回）
+//   マト →「クリティカル！」ボスは のけぞって この ポイントは かえせない（tryCpuHit）・いかりゾーン → ボスが ひっさつで かえしてくる
+function bossLand(x, z) {
+  if (!G.boss || G.hitter !== 'me' || !G.live) return;
+  const h = bossMarks.check(x, z);
+  if (h === 'crit') {
+    G.bossCrit = true;
+    if (G.ms) G.ms.crits++;
+    bossMarks.hit();
+    knockBack(cpu, CONFIG.bossHp.crit.push);
+    cpu.char.act('sad');
+    cpu.char.setFace('surprised', 1.2);
+    fx.burst(new THREE.Vector3(x, 0.3, z), 70, 1.3);
+    fx.flash('#ffd23f'); fx.shake(0.25);
+    sfx.perfect(); sfx.bossHurt();
+    stadium.cheer(1.2);
+    popScore('クリティカル！', x, z, 'ボスが のけぞった！');
+  } else if (h === 'zone') {
+    G.bossZone = true;
+    bossMarks.flash();
+    sfx.charge();
+    showTip('いかりゾーン！ ひっさつが くるよ！', 'miss');
+  }
+}
 // サーブが サービスボックスに 入ったか（rs：受ける がわの コート。ラインの 上は 入り）
 function inServeBox(x, z, rs) {
   const { box } = serveSide(), m = 0.03;
@@ -3108,6 +3215,7 @@ function studioLight(k) {
 function render(dt, gdt) {
   // タイトルの デモ試合（js/demo.js）：タイトルの 画面の 間だけ。ランダムな 2人が 打ちあう（台座・塔などは かくす）
   demo.update(gdt, DEMO && titleReady && G.phase === 'title' && screens.current === 'title' && !G.match && !screens.busy);
+  if (titleReady) stepUpdate(dt); // 新しい版が 出ていたら、タイトルの 画面で 読みなおす
   // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
   const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
@@ -3132,6 +3240,7 @@ function render(dt, gdt) {
   if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
   stadium.update(dt, performance.now() / 1000);
   targets.update(dt, performance.now() / 1000);
+  bossMarks.update(dt, performance.now() / 1000, camBlend > 0.05); // アップ（カットイン）の 間は マト・ゾーンを かくす（ボスの 前に 大きく うつる）
   if (G.phase === 'over' && closeWho && G.overT !== -1) { G.overT = -1; closeWho.char.act('dance'); } // 勝利ダンス
   // ボールがつぶれる（打った瞬間）
   G.squash = Math.max(0, (G.squash || 0) - dt);
@@ -3355,7 +3464,32 @@ const demo = createDemo({
 });
 window.__game.demo = demo;
 
+// 新しい版の 見はり：公開中の index.html を 取りに行き、main.js の ?v= が いまと ちがえば、タイトルの 画面で 読みなおす
+//   開いたままの タブは 古い版の まま 動きつづける（12/9：スマホで デモの カメラが 照明塔に 入る・キャラが 暗い が、直したあとも 古いまま 見えた）
+//   ?u=（新しい版）を つけて 読みなおす：ブラウザに のこった 古い index.html を 使わないように。同じ版へは 1回だけ（くりかえさない）
+//   試合・メニューの とちゅうでは 読みなおさない（タイトルに もどったとき）
+const newVer = { now: new URL(import.meta.url).searchParams.get('v'), next: null, t: CONFIG.update.first };
+async function checkUpdate() {
+  if (!newVer.now || newVer.next) return;
+  try {
+    const html = await (await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' })).text();
+    const v = html.match(/js\/main\.js\?v=([\w-]+)/)?.[1];
+    if (v && v !== newVer.now && sessionStorage.getItem('tennis.update') !== v) newVer.next = v;
+  } catch (e) { /* つながらない ときは そのまま 遊ぶ */ }
+}
+function stepUpdate(dt) {
+  if ((newVer.t -= dt) <= 0) { newVer.t = CONFIG.update.every; checkUpdate(); }
+  if (!newVer.next || G.phase !== 'title' || G.match || screens.current !== 'title' || screens.busy) return;
+  try { sessionStorage.setItem('tennis.update', newVer.next); } catch (e) { /* 保存できなくても 1回は 読みなおす */ }
+  const u = new URL(location.href);
+  u.searchParams.set('u', newVer.next);
+  newVer.now = newVer.next = null;
+  location.replace(u.href);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') newVer.t = Math.min(newVer.t, 0.5); });
+window.__game.newVer = newVer; // 動作確認用
+
 updateHud();
 requestAnimationFrame(frame);
-Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
+Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble, bossMarks }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）

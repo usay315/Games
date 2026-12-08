@@ -11,7 +11,7 @@ const hex = (n) => '#' + new THREE.Color(n).getHexString();
 const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 
 // マトの絵：外から 色・白・色・金（まん中）・白。ふちに うすい かげ（どのコートの色でも 見えるように）
-function markTex(color) {
+export function markTex(color) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d'), c = hex(color), C = CONFIG.practice.target.center;
   const disc = (r, fill) => { g.beginPath(); g.arc(128, 128, r * 126, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
@@ -24,7 +24,7 @@ function markTex(color) {
 }
 // マトの まわりの 光の かべ（下が こく、上へ すける）。うしろから 見ると マトは うすい だ円なので、高さで 見やすく
 let wallTex = null;
-function wallAlpha() {
+export function wallAlpha() {
   if (wallTex) return wallTex;
   const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64;
   const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
@@ -34,7 +34,7 @@ function wallAlpha() {
   return wallTex;
 }
 // 上に うかぶ てんの数字（太い字が 読みおわったら かきなおす）
-function labelTex(text, color) {
+export function labelTex(text, color) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;

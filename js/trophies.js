@@ -1,9 +1,10 @@
-// トロフィー（ずかんの「きろく」）。19こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つを 足した）。とれていない ものは、とりかた（hint）を見せる
+// トロフィー（ずかんの「きろく」）。20こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つ、12/9 に ボス HP バトルの 1つを 足した）。とれていない ものは、とりかた（hint）を見せる
 // ・ならびの じゅん ＝ 棚の くぼみ・旗の 絵の じゅん（js/showcase.js・js/flags.js。いまは 20こまで）。新しい ものは うしろに 足す
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
 //           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
 //           tutDone（はじめての れんしゅうを さいごまで やった）、combos（はっけんした 合体ワザ。js/combos.js）
+//           bossHp（ボス HP バトルで たおした かず。キャラごと { robo: 1, rex: 2 }）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
 // ・tier：ずかんの トロフィー棚での 色（bronze 銅・silver 銀・gold 金。js/showcase.js）
@@ -29,6 +30,7 @@ export const TROPHIES = [
   { id: 'combo1', tier: 'bronze', icon: '🧩', name: 'はじめての がったいワザ', hint: 'ちがう キャラの ひっさつを ジャストで かえす', ok: (s) => s.combos >= 1 },
   { id: 'combo10', tier: 'silver', icon: '🤝', name: 'がったいワザ 10こ', hint: 'がったいワザを 10こ はっけん する', ok: (s) => s.combos >= 10 },
   { id: 'combo66', tier: 'gold', icon: '🌟', name: 'がったいワザ コンプリート', hint: 'がったいワザを 66こ ぜんぶ はっけん する', ok: (s) => s.combos >= COMBO_TOTAL },
+  { id: 'bossHp', tier: 'silver', icon: '💪', name: 'ボス たいじ', hint: 'タワーの ボス HP バトル（3かい・8かい）で ボスの HP を 0に する', ok: (s) => s.bossHp >= 1 },
 ];
 
 // record・tower → 数（roster：数える キャラの名前）
@@ -49,6 +51,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     rally: record.rally || 0,
     tut: record.tutDone ? 1 : 0,
     combos: comboCount(record.combos),
+    bossHp: Object.values(record.bossHp || {}).reduce((a, n) => a + (n || 0), 0),
   };
 }
 

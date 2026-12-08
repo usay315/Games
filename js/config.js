@@ -415,6 +415,23 @@ export const CONFIG = {
   //   warn：ボスの らんにゅう（「けいこく！」）の秒。voice：「チャレンジャー！」の声を出す
   tower: { ease: 0.15, easeMax: 0.45, warn: 2.2, voice: true },
 
+  // ⑤ ボス HP バトル（js/bosshp.js・js/main.js）：タワーの ちゅうボス（js/stages.js の TOWER で hp の ある かい）
+  //   点の かわりに ボスの HP と じぶんの ハート。ポイントを とると ボスに ダメージ、とられると ハートが 1つ へる
+  //   hearts：じぶんの ハート（タワーで まけて やさしく なっているときは easeHeart こ ふえる）
+  //   dmg：ポイントを とった ときの ダメージ。base に、マト（crit）・じぶんの ひっさつ（special）・ミラクルカウンター（miracle）の ぶんを 足す
+  //   rage：HP が この わりあい いかに なると「いかりモード！」（ボスの コートに いかりゾーンが 出る）
+  //   mark：ボスの コートの マト（r：はんけい m。x・z：置く はんい。ボスの いる 所から minGap m いじょう はなす）。label：上の 字の 大きさ・高さ
+  //   zone：いかりゾーン（r：はんけい m。マトから gap m いじょう はなす）。ここに はねると ボスが ひっさつで かえしてくる
+  //   crit：マトに あたった とき、ボスが うしろへ よろける つよさ（knockBack）
+  bossHp: {
+    hearts: 3, easeHeart: 1,
+    dmg: { base: 25, crit: 25, special: 25, miracle: 40 },
+    rage: 0.5, rageDelay: 1.3, // rageDelay：いかりモードの 大きな 字を、ポイントの 字の あと この 秒で 出す
+    mark: { r: 1.05, x: [0.8, 3.0], z: [4.2, 10.0], minGap: 1.6, color: 0xffb21a, label: 1.4, labelY: 1.25 },
+    zone: { r: 1.55, gap: 1.0, color: 0xff3b2f },
+    crit: { push: 0.7 },
+  },
+
   // トーナメント（js/stages.js の CUPS・js/tournament.js）
   //   edge：CPU どうしの しあいで、ステータスの 星 1つの ちがいで かつ見こみが ふえる 分（0.5 から）。odds：かつ見こみの はば
   //   shuffle：くみあわせを きめるときの、顔が くるくる かわる 秒
@@ -477,6 +494,11 @@ export const CONFIG = {
     cam: { a0: 0, sway: 0.5, dist: 22.5, y: 13, ly: 0.6, near: 3.8, speed: 0.09, follow: 0.25 },
     port: { a0: 0, sway: 0.45, dist: 22, y: 14, ly: 0.4, near: 4, speed: 0.08, follow: 0.2 },
   },
+
+  // 新しい版の 見はり（main.js の checkUpdate）：公開中の index.html の main.js?v= を 見て、いまと ちがえば タイトルの 画面で 読みなおす
+  //   開いたままの タブ（スマホ・タブレット）は 古い版の まま 動きつづけ、直した はずの ことが 直って いないように 見えた（12/9）
+  //   first：開いてから 1回目を 見るまでの 秒・every：そのあと 何秒ごとに 見るか（タブに もどったときは すぐ 見る）
+  update: { first: 20, every: 600 },
 
   // はじめての れんしゅう（チュートリアル。js/tutorial.js・docs/tutorial.md）：ロボマルが 1つずつ 教える 7だんかい
   //   はしる → うつ → ジャスト → ねらう → ★と ひっさつ →（つづける？）→ サーブ → ミラクル
