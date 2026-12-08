@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261225a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261227a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -197,6 +197,9 @@
   /* 画面（タイトル・メニュー・フリーたいせん…）：うしろでコートが回る。試合の表示はかくす */
   body.menuing :is(#board, #top, #assistBtn, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip, #navi) { display: none !important; }
   .screen { background: linear-gradient(180deg, rgba(8,12,24,.05), rgba(8,12,24,.5)); }
+  /* JS が とどく 前（回線が おそい スマホ）は タイトルだけ。ほかの 画面は js/screens.js が 出すまで かくす（ぜんぶ 重なって 見えるのを ふせぐ）。
+     得点板などは <body class="menuing"> で かくす（タイトルと 同じ） */
+  .screen:not(#title) { display: none; }
   #backBtn { position: fixed; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: none;
     padding: 8px 16px; font-family: var(--display); font-size: 16px; }
   #quitBtn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right));
@@ -227,6 +230,21 @@
   .logo svg { display: block; height: min(50vh, 420px); width: auto; max-width: 92vw; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); animation: logoIn .7s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes logoIn { 0% { opacity: 0; transform: scale(.4) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
   /* スタート：ゲームセンターの大きなボタン（ゆっくりふくらむ・光の輪） */
+  /* タイトルの デモ試合（js/demo.js）：ロゴを 上へ 小さく・スタートを 下へ（まん中で 2人が 打ちあう）。左下に だれと だれか */
+  /*   transform は ほかの 動き（スタートの pulse・画面の 出だし）が 使うので、translate・scale で 動かす（かさなって 効く） */
+  #title .logo, #title #startBtn { transition: translate .9s cubic-bezier(.3,1.15,.4,1), scale .9s cubic-bezier(.3,1.15,.4,1); }
+  #title.demo .logo { translate: 0 calc(0.225 * min(50vh, 420px) + 55px - 50vh); scale: .45; }
+  /*   よこ長の画面では ロゴを 左上へ（まん中の 奥に いる 選手を かくさない）。ロゴの 横はば＝高さ×1000/560 */
+  @media (orientation: landscape) { #title.demo .logo { translate: calc(max(12px, env(safe-area-inset-left)) + 0.4465 * min(50vh, 420px) - 50vw) calc(0.25 * min(50vh, 420px) + 55px - 50vh); scale: .5; } }
+  #title.demo #startBtn { translate: 0 calc(50vh - 0.5 * min(50vh, 420px) - 67px); scale: .9; }
+  #demoCast { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-width: min(380px, calc(50vw - 160px));
+    display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(15,23,42,.58); color: #fff;
+    font-size: 15px; font-weight: 800; line-height: 1.2; opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .4s; pointer-events: none; }
+  #title.demo #demoCast.show { opacity: 1; transform: none; }
+  #demoCast img { width: 34px; height: 34px; flex: none; border-radius: 50%; background: rgba(255,255,255,.18); object-fit: cover; }
+  #demoCast i { font-style: normal; color: #ffd23f; font-size: 12px; }
+  #demoCast em { font-style: normal; color: #ffd23f; }
+  @media (prefers-reduced-motion: reduce) { #title .logo, #title #startBtn { transition: none; } }
   .big.start { font-size: clamp(24px, 4.4vw, 36px); padding: 16px 56px; letter-spacing: 4px; color: var(--ink);
     background: linear-gradient(#fff3a8, #ffd23f 45%, #ff9a1f); box-shadow: 0 6px 0 #b35c00, 0 0 0 4px rgba(15,23,42,.55), 0 0 26px rgba(255,210,63,.6);
     text-shadow: 0 2px 0 rgba(255,255,255,.6); animation: pulse 1.4s ease-in-out infinite; }
@@ -650,47 +668,48 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261225a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261225a",
-    "./js/main.js": "./js/main.js?v=20261225a",
-    "./js/config.js": "./js/config.js?v=20261225a",
-    "./js/ball.js": "./js/ball.js?v=20261225a",
-    "./js/scene.js": "./js/scene.js?v=20261225a",
-    "./js/input.js": "./js/input.js?v=20261225a",
-    "./js/sound.js": "./js/sound.js?v=20261225a",
-    "./js/match.js": "./js/match.js?v=20261225a",
-    "./js/signs.js": "./js/signs.js?v=20261225a",
-    "./js/effects.js": "./js/effects.js?v=20261225a",
-    "./js/specials.js": "./js/specials.js?v=20261225a",
-    "./js/entrance.js": "./js/entrance.js?v=20261225a",
-    "./js/navi.js": "./js/navi.js?v=20261225a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261225a",
-    "./js/avatar.js": "./js/avatar.js?v=20261225a",
-    "./js/portraits.js": "./js/portraits.js?v=20261225a",
-    "./js/stadium.js": "./js/stadium.js?v=20261225a",
-    "./js/replay.js": "./js/replay.js?v=20261225a",
-    "./js/assets.js": "./js/assets.js?v=20261225a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261225a",
-    "./js/post.js": "./js/post.js?v=20261225a",
-    "./js/light.js": "./js/light.js?v=20261225a",
-    "./js/screens.js": "./js/screens.js?v=20261225a",
-    "./js/transitions.js": "./js/transitions.js?v=20261225a",
-    "./js/director.js": "./js/director.js?v=20261225a",
-    "./js/events.js": "./js/events.js?v=20261225a",
-    "./js/fever.js": "./js/fever.js?v=20261225a",
-    "./js/showcase.js": "./js/showcase.js?v=20261225a",
-    "./js/logo.js": "./js/logo.js?v=20261225a",
-    "./js/characters.js": "./js/characters.js?v=20261225a",
-    "./js/stages.js": "./js/stages.js?v=20261225a",
-    "./js/variants.js": "./js/variants.js?v=20261225a",
-    "./js/tournament.js": "./js/tournament.js?v=20261225a",
-    "./js/beach.js": "./js/beach.js?v=20261225a",
-    "./js/practice.js": "./js/practice.js?v=20261225a",
-    "./js/trophies.js": "./js/trophies.js?v=20261225a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261227a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261227a",
+    "./js/main.js": "./js/main.js?v=20261227a",
+    "./js/config.js": "./js/config.js?v=20261227a",
+    "./js/ball.js": "./js/ball.js?v=20261227a",
+    "./js/scene.js": "./js/scene.js?v=20261227a",
+    "./js/input.js": "./js/input.js?v=20261227a",
+    "./js/sound.js": "./js/sound.js?v=20261227a",
+    "./js/match.js": "./js/match.js?v=20261227a",
+    "./js/signs.js": "./js/signs.js?v=20261227a",
+    "./js/effects.js": "./js/effects.js?v=20261227a",
+    "./js/specials.js": "./js/specials.js?v=20261227a",
+    "./js/entrance.js": "./js/entrance.js?v=20261227a",
+    "./js/navi.js": "./js/navi.js?v=20261227a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261227a",
+    "./js/demo.js": "./js/demo.js?v=20261227a",
+    "./js/avatar.js": "./js/avatar.js?v=20261227a",
+    "./js/portraits.js": "./js/portraits.js?v=20261227a",
+    "./js/stadium.js": "./js/stadium.js?v=20261227a",
+    "./js/replay.js": "./js/replay.js?v=20261227a",
+    "./js/assets.js": "./js/assets.js?v=20261227a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261227a",
+    "./js/post.js": "./js/post.js?v=20261227a",
+    "./js/light.js": "./js/light.js?v=20261227a",
+    "./js/screens.js": "./js/screens.js?v=20261227a",
+    "./js/transitions.js": "./js/transitions.js?v=20261227a",
+    "./js/director.js": "./js/director.js?v=20261227a",
+    "./js/events.js": "./js/events.js?v=20261227a",
+    "./js/fever.js": "./js/fever.js?v=20261227a",
+    "./js/showcase.js": "./js/showcase.js?v=20261227a",
+    "./js/logo.js": "./js/logo.js?v=20261227a",
+    "./js/characters.js": "./js/characters.js?v=20261227a",
+    "./js/stages.js": "./js/stages.js?v=20261227a",
+    "./js/variants.js": "./js/variants.js?v=20261227a",
+    "./js/tournament.js": "./js/tournament.js?v=20261227a",
+    "./js/beach.js": "./js/beach.js?v=20261227a",
+    "./js/practice.js": "./js/practice.js?v=20261227a",
+    "./js/trophies.js": "./js/trophies.js?v=20261227a"
 } }
 </script>
 </head>
-<body>
+<body class="menuing">
 <div id="app"></div>
 <div id="board" class="pill">
   <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
@@ -735,6 +754,7 @@
   <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
   <button class="big start" id="startBtn">スタート</button>
   <button class="pill" id="unlockBtn" aria-label="おうちの かたへ：ながおしで ぜんぶの キャラを かいほう">🔒</button>
+  <div id="demoCast" aria-hidden="true"></div>
 </div>
 
 <!-- メニュー：あそびかたを えらぶ（4つまで） -->
@@ -923,6 +943,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261225a"></script>
+<script type="module" src="js/main.js?v=20261227a"></script>
 </body>
 </html>

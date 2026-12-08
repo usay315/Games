@@ -28,6 +28,7 @@ import { createShowcase } from './showcase.js';
 import { createEntrance } from './entrance.js';
 import { createNavi } from './navi.js';
 import { createTutorial } from './tutorial.js';
+import { createDemo } from './demo.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -121,6 +122,7 @@ let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。j
 const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
 const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
 light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
+const dayLight = { hemi: { ...light.look.hemi }, sun: { ...light.look.sun } }; // はれの 空と地面の光・太陽（キャラ選びの「スタジオの 光」：ゆうがた・よるでも キャラを はっきり）
 
 const ball = createBallState();
 const ballView = createBall(scene);
@@ -1314,7 +1316,7 @@ function updateFeed(dt) {
   }
 }
 
-let swoopWant = null, screensShown = false; // つぎのフレームで カメラの「シュッ」を始める（カメラは 描くところで 動かす）
+let swoopWant = null, screensShown = false, titleReady = false; // つぎのフレームで カメラの「シュッ」を始める（カメラは 描くところで 動かす）
 const screens = createScreens({
   backBtn: $('backBtn'), wipeEl: $('wipe'), wipeSound: () => sfx.wipe(),
   onChange(name, prev, { wiped }) {
@@ -1461,6 +1463,7 @@ $('quitYes').addEventListener('click', () => {
   screens.go(towerRun ? 'tower' : cupPlay ? 'cup' : practiceRun ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・トーナメントは やぐらへ・れんしゅうは れんしゅうへ
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
+titleReady = true; // タイトルの デモ試合を はじめて よい（js/demo.js）
 post.recheck();
 
 function showVS(done) {
@@ -2858,8 +2861,8 @@ function updateSigns(dt) {
 function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
-  const serving = G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu');
-  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally', time: performance.now() / 1000, serving });
+  const serving = (G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu')) || demo.serving(a);
+  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving });
   a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
@@ -2924,9 +2927,38 @@ function skipCutin() {
 }
 renderer.domElement.addEventListener('pointerdown', skipCutin);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') skipCutin(); });
+// キャラ選び（横長）：キャラを 右の 板（カード）の 左の あきの まん中へ。カメラを 横へ ずらす 量（m）
+//   スマホの 横は 板が 画面の 半分より 広いので、きまった ずらし（side）だと キャラが 板の 下に 入っていた。板の 場所は 0.25秒ごとに はかる
+let pvFree = 1, pvT = 0;
+function previewSide(z, dt) {
+  const PV = CONFIG.screens.preview;
+  if ((pvT -= dt) <= 0) {
+    pvT = 0.25;
+    const card = $(screens.current || 'free')?.querySelector('.card'), r = card?.getBoundingClientRect();
+    pvFree = r && r.width ? THREE.MathUtils.clamp(r.left / innerWidth, 0.2, 1) : 1; // 板の 左はし（画面の はばに 対する わり合い）
+  }
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  return Math.max(PV.side * z, (1 - pvFree) * PV.dist * z * tanH); // あきの まん中（画面の 左から pvFree/2）に キャラが くる ずらし
+}
+// キャラ選び・ずかん：ゆうがた・よるでも キャラが はっきり 見えるように、空と地面の光・太陽の 色と 強さを「はれ」へ よせる
+//   光は 足さない・向きは そのまま（影の 向きも かわらない）。k：0＝てんきの まま、1＝はれ。はなれたら てんきの 値に もどす
+const studioC = new THREE.Color();
+let studioOn = false;
+function studioLight(k) {
+  if (!light || (k < 0.001 && !studioOn)) return;
+  studioOn = k >= 0.001;
+  const L = light.look, D = dayLight, a = studioOn ? k * CONFIG.screens.preview.studio : 0, lerp = THREE.MathUtils.lerp;
+  world.hemi.intensity = lerp(L.hemi.intensity, Math.max(L.hemi.intensity, D.hemi.intensity), a);
+  world.hemi.color.set(L.hemi.sky).lerp(studioC.set(D.hemi.sky), a);
+  world.hemi.groundColor.set(L.hemi.ground).lerp(studioC.set(D.hemi.ground), a);
+  world.sun.intensity = lerp(L.sun.intensity, Math.max(L.sun.intensity, D.sun.intensity), a);
+  world.sun.color.set(L.sun.color).lerp(studioC.set(D.sun.color), a);
+}
 function render(dt, gdt) {
+  // タイトルの デモ試合（js/demo.js）：タイトルの 画面の 間だけ。ランダムな 2人が 打ちあう（台座・塔などは かくす）
+  demo.update(gdt, DEMO && titleReady && G.phase === 'title' && screens.current === 'title' && !G.match && !screens.busy);
   // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
-  const inMenu = G.phase === 'title';
+  const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
   if (inMenu) {
     me.pos.y = showcase.pedTop;
@@ -2990,8 +3022,8 @@ function render(dt, gdt) {
     if (m.userData.life <= 0) m.visible = false;
   }
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
-  const shake = fx.update(gdt, bp, SV.trail && (G.special || G.counter) && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay'), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショット・ミラクルカウンターのときだけ
-  traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay');
+  const shake = fx.update(gdt, bp, SV.trail && (((G.special || G.counter) && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay')) || demo.special), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショット・ミラクルカウンターのときだけ
+  traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay' || demo.live);
 
   // カメラは自分の後ろから、左右・前後に少しついていく
   const px = me.pos.x, dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
@@ -3036,6 +3068,7 @@ function render(dt, gdt) {
   }
   // キャラ選び・ずかん：うしろから テーマ色の光（ふちが 光る）。カットインの 光を 使いまわす（光の数を ふやさない）
   rimK += ((G.phase === 'title' && preview.on ? 1 : 0) - rimK) * Math.min(1, dt * 3);
+  studioLight(rimK);
   if (rimK > 0.01 && camBlend < 0.01) {
     cutFill.color.copy(showcase.theme);
     cutFill.position.set(me.pos.x + 1.4, me.pos.y + 3.4, me.pos.z + 3.6);
@@ -3067,7 +3100,7 @@ function render(dt, gdt) {
   };
   if (G.phase === 'title' && !G.closeUp && preview.on) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
-    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = (view.portrait ? 0 : PV.side) * z; // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
+    const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = view.portrait ? 0 : previewSide(z, dt); // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
     preview.update(dt);
     camN.set(me.pos.x - sx, PV.y * z + me.pos.y, me.pos.z - PV.dist * (view.portrait ? 1.25 : 1) * z); // me.pos.y：台座の 高さ
     lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z + me.pos.y, me.pos.z);
@@ -3076,6 +3109,11 @@ function render(dt, gdt) {
   } else if (G.phase === 'title' && !G.closeUp && placeView() && showcase.view(placeView(), view.portrait, camera, performance.now() / 1000, camN, lookN)) {
     // タワー・トーナメント・メニューの 順ぐり：その場所を 見る カメラ（js/showcase.js の view）
     follow(Math.min(1, dt * 2.5));
+    orbit.on = true;
+  } else if (demo.on && !G.closeUp) {
+    // タイトルの デモ試合：コートの まわりを ゆっくり（見る所は 少し ボールへ）。たて長は 手前の はしから
+    demo.camera(dt, view.portrait, camN, lookN);
+    follow(Math.min(1, dt * 1.6));
     orbit.on = true;
   } else if (G.phase === 'title' && !G.closeUp) {
     const C = CONFIG.screens.cam[screens.current] || CONFIG.screens.cam.menu, k = Math.min(1, dt * 1.5);
@@ -3095,9 +3133,9 @@ function render(dt, gdt) {
   camera.position.y += shake.y;
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
-  fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point') && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
+  fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point' || demo.live) && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
   fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' }); // ラリー・フィーバーの 光・ネオン・リング
-  post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase)); // 試合中だけ、速さを見はる（画質「じどう」）
+  post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase) || demo.on); // 試合中と タイトルの デモ試合で、速さを見はる（画質「じどう」）
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';
@@ -3140,6 +3178,31 @@ function frame(now) {
   render(dt, gdt);
   requestAnimationFrame(frame);
 }
+// ---------- タイトルの デモ試合（js/demo.js・docs/screens-3d.md の D）----------
+// ?demo=0 で 出さない（動作確認用）
+const DEMO = new URLSearchParams(location.search).get('demo') !== '0';
+function demoCast(a, b, text) {
+  const el = $('demoCast'), face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
+  el.innerHTML = text ? `${face(text.who === cpu ? b : a, text.who.hand === 'L')}<em>${text.say}</em>`
+    : `${face(a, me.hand === 'L')}<b>${CHARACTERS[a].name}</b><i>VS</i><b>${CHARACTERS[b].name}</b>${face(b, cpu.hand === 'L')}`;
+  el.classList.add('show');
+}
+const demo = createDemo({
+  me, cpu, ball, spx, fx, sfx, traj, kindColor,
+  roster: () => ROSTER.filter(canUse),
+  back: () => ({ me: canUse(sel.me) ? sel.me : 'yu' }), // タイトルを はなれたら：自分は えらんだ キャラ（メニューの 台座）
+  setChar, isFore, moveActor, toward, startDive, snapBall, specOf,
+  shoot: (a, tx, tz, T, kind) => solveShot(ball.p, tx, tz, T, kind, curveSide(ball.p, tx, tz, curveOf(a, kind))),
+  specialFx(a, sk) { // ひっさつ：試合と 同じ 光・ゆれ・声（スローは なし）
+    sfx.special(); sfx.voice(a.info.voice);
+    fx.setSpecial(onCourt(sk)); fx.specialHit(ball.p);
+    post.pulse(FX.bloomSpecial, 0.9); fx.flash(cssOf(sk.color)); fx.shake(Math.min(0.2, sk.shake)); fx.kick();
+  },
+  cast: (a, b, text) => demoCast(a, b, text),
+  onToggle(on) { $('title').classList.toggle('demo', on); if (!on) $('demoCast').classList.remove('show'); },
+});
+window.__game.demo = demo;
+
 updateHud();
 requestAnimationFrame(frame);
 Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）

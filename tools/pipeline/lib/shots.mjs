@@ -60,7 +60,12 @@ const PRESETS = {
       await el.click({ force: true }); await sleep(wait); return true; // スタートのボタンは、ゆっくり大きさが変わる（止まるのを待たない）
     };
     await page.waitForSelector('#title:not(.loading)', { timeout: 60000 }).catch(() => {});
-    if (await click('#startBtn')) { await shot('menu'); await click('[data-mode="free"]'); await shot('free'); }
+    // はじめて ひらいた ときの「はじめて？ れんしゅう してみる？」が 出たら「あとで」→ もう一度 フリーたいせん（その ひとことが ない 前の版でも 動く）
+    if (await click('#startBtn')) {
+      await shot('menu'); await click('[data-mode="free"]');
+      if (await click('#tutNo')) await click('[data-mode="free"]');
+      await shot('free');
+    }
     if (await click('button[data-format="game1"]', 2500)) {
       const stage = await page.$('#stageGo');
       if (stage && (await stage.isVisible())) { await shot('stage'); await click('#stageGo', 4500); } else await sleep(2000);
