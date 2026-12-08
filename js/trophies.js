@@ -1,11 +1,14 @@
-// トロフィー（ずかんの「きろく」）。16こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅうを 足した）。とれていない ものは、とりかた（hint）を見せる
+// トロフィー（ずかんの「きろく」）。19こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つを 足した）。とれていない ものは、とりかた（hint）を見せる
+// ・ならびの じゅん ＝ 棚の くぼみ・旗の 絵の じゅん（js/showcase.js・js/flags.js。いまは 20こまで）。新しい ものは うしろに 足す
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
 //           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
-//           tutDone（はじめての れんしゅうを さいごまで やった）
+//           tutDone（はじめての れんしゅうを さいごまで やった）、combos（はっけんした 合体ワザ。js/combos.js）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
 // ・tier：ずかんの トロフィー棚での 色（bronze 銅・silver 銀・gold 金。js/showcase.js）
+import { comboCount, COMBO_TOTAL } from './combos.js';
+
 export const TROPHIES = [
   { id: 'tut', tier: 'bronze', icon: '🔰', name: 'はじめての れんしゅう', hint: 'れんしゅうの「はじめての れんしゅう」を さいごまで やる', ok: (s) => s.tut >= 1 },
   { id: 'win1', tier: 'bronze', icon: '🎾', name: 'はじめての しょうり', hint: 'しあいに 1かい かつ', ok: (s) => s.wins >= 1 },
@@ -23,6 +26,9 @@ export const TROPHIES = [
   { id: 'target300', tier: 'silver', icon: '🏹', name: 'マトあて 300てん', hint: 'マトあてで 300てん とる', ok: (s) => s.target >= 300 },
   { id: 'rally30', tier: 'bronze', icon: '🔁', name: 'ラリー 30かい', hint: '100かいラリーで 30かい つづける', ok: (s) => s.rally >= 30 },
   { id: 'rally100', tier: 'gold', icon: '💯', name: 'ラリー 100かい', hint: '100かいラリーで 100かい つづける', ok: (s) => s.rally >= 100 },
+  { id: 'combo1', tier: 'bronze', icon: '🧩', name: 'はじめての がったいワザ', hint: 'ちがう キャラの ひっさつを ジャストで かえす', ok: (s) => s.combos >= 1 },
+  { id: 'combo10', tier: 'silver', icon: '🤝', name: 'がったいワザ 10こ', hint: 'がったいワザを 10こ はっけん する', ok: (s) => s.combos >= 10 },
+  { id: 'combo66', tier: 'gold', icon: '🌟', name: 'がったいワザ コンプリート', hint: 'がったいワザを 66こ ぜんぶ はっけん する', ok: (s) => s.combos >= COMBO_TOTAL },
 ];
 
 // record・tower → 数（roster：数える キャラの名前）
@@ -42,6 +48,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     target: record.target || 0,
     rally: record.rally || 0,
     tut: record.tutDone ? 1 : 0,
+    combos: comboCount(record.combos),
   };
 }
 

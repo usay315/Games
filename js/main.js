@@ -36,6 +36,7 @@ import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournamen
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
 import { TROPHIES, trophyStats, earnedTrophies } from './trophies.js';
+import { comboOf, combosWith, comboCount, COMBO_TOTAL, COMBO_WORDS } from './combos.js';
 import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
 
@@ -345,7 +346,7 @@ function startMatch(format, opt = null) {
   G.cpuCharge = 0; G.cpuWarned = false;
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
   // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
-  G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0 };
+  G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [] }; // found：この しあいで はっけんした 合体ワザ
   navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
   G.phase = 'vs';
   updateHud();
@@ -1120,8 +1121,9 @@ bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firs
 
 // ---------- ずかん（キャラ・きろく・トロフィー）----------
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
-// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー16こ（js/trophies.js。とれていない ものは とりかたを 見せる）
-const trophiesNow = () => earnedTrophies(trophyStats(record, tower, ROSTER));
+// がったいワザ：はっけんした 合体ワザ（66とおり。js/combos.js）
+// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー19こ（js/trophies.js。とれていない ものは とりかたを 見せる）
+const trophiesNow = (rec = record) => earnedTrophies(trophyStats(rec, tower, ROSTER));
 // 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
 const TSEEN_KEY = 'tennis.trophySeen';
 const trophySeen = (() => { try { const a = JSON.parse(localStorage.getItem(TSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
@@ -1147,9 +1149,21 @@ function trophyNews(before) {
   growStadium(true);
   return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも たったよ</small>`;
 }
+// この しあいで はっけんした 合体ワザ → けっかの 画面の 文
+const comboNews = (found = []) => (found.length ? `🧩 がったいワザ はっけん！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「がったいワザ」で みられるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
+// 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
+const CSEEN_KEY = 'tennis.comboSeen';
+const comboSeen = (() => { try { const a = JSON.parse(localStorage.getItem(CSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const comboFresh = () => (record.combos || []).filter((k) => !comboSeen.includes(k));
+function markCombosSeen() {
+  const f = comboFresh();
+  if (!f.length) return;
+  comboSeen.push(...f);
+  try { localStorage.setItem(CSEEN_KEY, JSON.stringify(comboSeen)); } catch (e) { /* 保存できなくても遊べる */ }
+}
 const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor, mid: !!f.mid }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
-const zk = { k: 'yu', v: null, tab: 'chars', fresh: [] }; // fresh：この ずかんで 見せる「NEW」
+const zk = { k: 'yu', v: null, tab: 'chars', fresh: [], cfresh: [] }; // fresh・cfresh：この ずかんで 見せる「NEW」（トロフィー・合体ワザ）
 const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
 function paintZukan() {
   const ok = (k, v) => (v ? bossMet(BOSSES.find((b) => b.variant === v)) : canUse(k));
@@ -1182,13 +1196,31 @@ function paintZukan() {
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').textContent = `🏅 ${got.size}/${TROPHIES.length}`;
+  paintCombos();
   for (const b of document.querySelectorAll('[data-ztab]')) b.classList.toggle('on', b.dataset.ztab === zk.tab);
   $('zkChars').style.display = zk.tab === 'chars' ? '' : 'none';
+  $('zkCombo').style.display = zk.tab === 'combo' ? '' : 'none';
   $('zkRec').style.display = zk.tab === 'rec' ? '' : 'none';
+}
+// がったいワザ：12人の 顔（その キャラの はっけんした かず）→ えらんだ キャラと くむ 11の ワザ（はっけんした ものは 名前、まだは ？？？）
+//   3D は キャラの タブと 同じ（えらんだ キャラが 台座に）
+function paintCombos() {
+  const got = new Set(record.combos || []), k = COMBO_WORDS[zk.k] ? zk.k : 'yu';
+  const sc = (c) => cssOf(specOf({ info: CHARACTERS[c] }).color);
+  $('zkcHead').innerHTML = `🧩 はっけん <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>あいての ひっさつを ジャストで かえすと、2人の ひっさつが がったい！</small>`;
+  $('zkcFaces').innerHTML = ROSTER.filter((c) => COMBO_WORDS[c]).map((c) => {
+    const all = combosWith(c), n = all.filter((x) => got.has(x.key)).length;
+    return `<button class="cf${c === k ? ' on' : ''}${n === all.length ? ' full' : ''}" data-ck="${c}"><img src="${portraits[c]?.face || ''}" alt=""><i>${n}/${all.length}</i></button>`;
+  }).join('');
+  $('zkcList').innerHTML = combosWith(k).map((x) => {
+    const on = got.has(x.key);
+    return `<div class="cb${on ? ' got' : ''}${zk.cfresh.includes(x.key) ? ' new' : ''}" data-key="${x.key}" data-p="${x.partner}"${on ? ` style="--ca:${sc(k)};--cb:${sc(x.partner)}"` : ''}><img src="${portraits[x.partner]?.face || ''}" alt=""><b${on && x.name.length >= 10 ? ' class="lg"' : ''}>${on ? x.name : '？？？'}</b></div>`;
+  }).join('');
 }
 function enterZukan() {
   if (!canUse(zk.k)) { zk.k = 'yu'; zk.v = null; }
   if (trophyFresh().length) zk.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
+  else if (comboFresh().length) zk.tab = 'combo'; // 新しい 合体ワザ
   zukanTab(zk.tab);
 }
 // タブ：キャラ（台座の キャラ）・きろく（トロフィー棚へ カメラ）
@@ -1199,14 +1231,37 @@ function zukanTab(tab) {
     markTrophiesSeen();
     showcase.setShelf(trophiesNow(), zk.fresh);
     preview.stop();
-  } else preview.start(zk.k, zk.v);
+  } else {
+    if (tab === 'combo') {
+      zk.cfresh = comboFresh();
+      markCombosSeen();
+      if (zk.v || !COMBO_WORDS[zk.k]) { zk.v = null; if (!COMBO_WORDS[zk.k]) zk.k = 'yu'; }
+    }
+    preview.start(zk.k, zk.v);
+  }
   paintZukan();
 }
 $('zukan').addEventListener('click', (e) => {
   const t = e.target.closest('[data-ztab]');
   if (t) { if (t.dataset.ztab !== zk.tab) { zukanTab(t.dataset.ztab); swoopWant = { dur: 1.1, ease: 'inout' }; } return; }
   const tr = e.target.closest('#zkTrophies .tr');
-  if (tr) { showcase.focusShelf(+tr.dataset.i); sfx.spx('sparkle', 0.6); return; } // 一覧を タップ → 棚の その トロフィーが はねる
+  if (tr) { // 一覧を タップ → 棚の その トロフィーが はねる・とりかた（スマホ たてでは 一覧に 出ない）
+    const t = TROPHIES[+tr.dataset.i];
+    showcase.focusShelf(+tr.dataset.i); sfx.spx('sparkle', 0.6);
+    if (t) toast(`${t.icon} ${t.name}：${trophiesNow().includes(t.id) ? 'ゲット！' : t.hint}`);
+    return;
+  }
+  // がったいワザ：顔 → その キャラを 台座に。ワザ → はっけんした ものは 名前と 音、まだの ものは ためしかた
+  const cf = e.target.closest('#zkcFaces [data-ck]');
+  if (cf) { zk.k = cf.dataset.ck; zk.v = null; preview.show(zk.k, false, null); paintZukan(); return; }
+  const cw = e.target.closest('#zkcList [data-key]');
+  if (cw) {
+    const x = combosWith(zk.k).find((c) => c.key === cw.dataset.key), P = CHARACTERS[cw.dataset.p];
+    if (!x) return;
+    if ((record.combos || []).includes(x.key)) { toast(`🧩 ${x.name}`); comboSfx(specOf({ info: P }).kind, specOf({ info: CHARACTERS[zk.k] }).kind); }
+    else toast(`${CHARACTERS[zk.k].name}で ${P.name}の ひっさつを ジャストで かえそう！`);
+    return;
+  }
   const b = e.target.closest('#zkGrid [data-k]');
   if (!b) return;
   const k = b.dataset.k, v = b.dataset.v || null;
@@ -1393,7 +1448,7 @@ screens
       $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
       $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
-      $('zukanProg').innerHTML = `🏅 ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
+      $('zukanProg').innerHTML = `🏅 ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintShowcase();
       tourStart();
     },
@@ -1595,9 +1650,12 @@ function updateGuide() {
 }
 
 let msgTimer = 0;
-function showMsg(text, cls = '', sub = '') {
+// vars：CSS の 色の 変数（合体ワザ：{ '--ca': 自分の 色, '--cb': あいての 色 }）
+function showMsg(text, cls = '', sub = '', vars = null) {
   const m = $('msg');
   m.innerHTML = '';
+  m.style.cssText = '';
+  if (vars) for (const [k, v] of Object.entries(vars)) m.style.setProperty(k, v);
   m.append(text);
   if (sub) { const s = document.createElement('small'); s.textContent = sub; m.append(s); }
   m.className = '';
@@ -1854,7 +1912,8 @@ function endPoint(winner, text) {
 
 function showOver() {
   if (G.practice) return showPracticeOver();
-  const trophies0 = trophiesNow();
+  // 試合の 前の トロフィー（合体ワザは 試合の とちゅうで 保存しているので、この しあいで はっけんした ぶんを のぞいて 数える）
+  const found = G.ms?.found || [], trophies0 = trophiesNow(found.length ? { ...record, combos: (record.combos || []).filter((k) => !found.some((c) => c.key === k)) } : record);
   G.phase = 'over';
   const m = G.match, won = m.winner === 'me';
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
@@ -1875,7 +1934,7 @@ function showOver() {
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : '';
   showNaviPraise(won);
-  $('overUnlock').innerHTML = tw + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
+  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
@@ -1894,7 +1953,8 @@ function showOver() {
 function naviPraise(won) {
   const m = G.ms || {}, P = CONFIG.navi.praise;
   const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
-  const body = m.miracles ? 'ミラクル カウンター、すごかった{ロボ}！'
+  const body = m.found?.length ? `がったいワザ「${m.found[0].name}」を はっけんした{ロボ}！`
+    : m.miracles ? 'ミラクル カウンター、すごかった{ロボ}！'
     : m.specials ? 'ひっさつ、きまった{ロボね}！'
       : m.maxRally >= P.rally ? `${m.maxRally}かいの ラリー、つづいた{ロボね}！`
         : m.just >= P.just ? `ジャスト ${m.just}かい！ いい タイミングだった{ロボ}！`
@@ -2036,7 +2096,7 @@ const courseX = (aim) => {
 const laneAt = (x) => (x > LANE_X / 2 ? 1 : x < -LANE_X / 2 ? -1 : 0);
 // ひっさつショットの型（キャラの special.kind → config.js の specialKinds）。color はキャラの色があれば、そちら
 // ひっさつの帯・輪の色：コートと にた色なら 明るく（js/effects.js の awayFrom）。画面の光・ずかんの字は もとの色
-const onCourt = (sk) => { const c = COURTS[stage.state.court] || COURTS.hard; return { ...sk, color: awayFrom(sk.color, c.surface ?? c.swatch) }; };
+const onCourt = (sk) => { const c = COURTS[stage.state.court] || COURTS.hard, s = c.surface ?? c.swatch; return { ...sk, color: awayFrom(sk.color, s), ...(sk.color2 != null ? { color2: awayFrom(sk.color2, s) } : {}) }; };
 const specOf = (a) => { const sp = a.info.special || {}, key = CONFIG.specialKinds[sp.kind] ? sp.kind : 'zigzag', k = CONFIG.specialKinds[key]; return { ...k, kind: key, name: sp.name || 'ひっさつショット', color: sp.color ?? k.color }; };
 const cssOf = (hex) => '#' + new THREE.Color(hex).getHexString();
 // 横回転の向きと強さ：ねらう向き（左右）へ曲がる。amount：config の curveSpin などの強さ
@@ -2172,29 +2232,57 @@ function startDive(a, tp) {
 }
 
 // ミラクルカウンター：止まる → スロー・ボールに 寄る カメラ・「ミラクル カウンター！」・★+2（ジャストの ★+1 に くわえて）
-//   sk：返した CPU の ひっさつ（あとで 合体ワザに つかう）。できごと係に 'miracle' を 出す
+//   sk：返した CPU の ひっさつ。できごと係に 'miracle' を 出す
+//   ちがう キャラ どうしなら 合体ワザ（js/combos.js）：名前・2人の 色の 帯と 光の つぶ・2人の ひっさつの 音。はじめての ワザは「はっけん！」と 保存
+//   れんしゅう（はじめての れんしゅうの 7 も）は ふつうの ミラクルカウンター
 function miracleCounter(sk) {
   const M = CONFIG.miracle, col = new THREE.Color(M.color);
+  const cb = G.practice ? null : comboOf(me.key, cpu.key), mine = specOf(me), theirs = sk || specOf(cpu);
   G.counter = true; // スワイプの 向きが まだでも（あとで 打ち直す）、すぐ 光の つぶを 出す
-  fx.setSpecial(onCourt({ kind: 'miracle', trail: 'plain', color: col.getHex() })); // 帯と 玉の 軌跡を 水色に（CPU が 返すか、ポイントが おわると もどる）
+  // 帯と 玉の 軌跡：ミラクルは 水色・合体ワザは 2人の 色（CPU が 返すか、ポイントが おわると もどる）
+  fx.setSpecial(onCourt(cb ? { kind: 'combo', trail: 'combo', color: mine.color, color2: theirs.color, stripe: CONFIG.combo.stripe } : { kind: 'miracle', trail: 'plain', color: col.getHex() }));
   G.charge = Math.min(me.mod.charge, G.charge + M.stars);
   updateHud();
   slowmo(FX.hitstopScale, M.stop, [M.slowScale, M.slow]);
   G.ccam = { t: 0 };
-  showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
-  showCombo('ひっさつを ジャストで かえした！', 'just');
+  const found = cb ? findCombo(cb) : false;
+  if (cb) {
+    showMsg(`${cb.name}！`, 'miracle combo', `がったいワザ　★+${M.stars}`, { '--ca': cssOf(mine.color), '--cb': cssOf(theirs.color) });
+    showCombo(found ? `はっけん！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで かえした！', 'just');
+  } else {
+    showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
+    showCombo('ひっさつを ジャストで かえした！', 'just');
+  }
   sfx.miracle();
+  if (cb) comboSfx(theirs.kind, mine.kind);
   sfx.voice(me.info.voice);
   sfx.crowd(1.4);
-  fx.flash(M.color);
-  fx.ring(ball.p, col.getHex(), 1.6);
-  fx.burst(ball.p, 40, 0.9);
+  fx.flash(cb ? cssOf(mine.color) : M.color);
+  fx.ring(ball.p, cb ? mine.color : col.getHex(), 1.6);
+  if (cb) fx.ring(ball.p, theirs.color, 1.25);
+  fx.burst(ball.p, cb ? CONFIG.combo.burst : 40, 0.9, cb ? [mine.color, theirs.color, 0xffffff] : undefined);
   fx.specialHit(ball.p);
   post.pulse(FX.bloomSpecial, 0.9);
   fx.shake(0.18);
   fx.kick();
   if (G.ms && !G.practice) G.ms.miracles++;
-  bus.emit('miracle', { sk, pos: ball.p.clone() });
+  if (found) firstHint('combo', 'がったいワザを はっけん{ロボ}！ ずかんの「がったいワザ」で みられる{ロボね}！', { delay: 1.2 });
+  bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
+}
+// 合体ワザの 音：あいての ひっさつの 音 → すこし あとに 自分の ひっさつの 音
+function comboSfx(a, b) {
+  const S = CONFIG.combo.spx;
+  if (S[a]) sfx.spx(S[a], 0.8);
+  if (S[b] && S[b] !== S[a]) setTimeout(() => sfx.spx(S[b], 0.8), CONFIG.combo.gap * 1000);
+}
+// はじめての 合体ワザなら 保存して true（record.combos・この しあいの G.ms.found）
+function findCombo(cb) {
+  if (!Array.isArray(record.combos)) record.combos = [];
+  if (record.combos.includes(cb.key)) return false;
+  record.combos.push(cb.key);
+  saveRecord();
+  G.ms?.found.push(cb);
+  return true;
 }
 
 function tryPlayerHit(dt) {

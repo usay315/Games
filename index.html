@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261228a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261229a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -69,6 +69,7 @@
   #tip.just { color: var(--just); } #tip.miss { color: #fff; }
   #msg.special { color: #ffb020; font-size: clamp(36px, 8vw, 72px); }
   #msg.miracle { color: #6ff7ff; font-size: clamp(36px, 8vw, 72px); text-shadow: 0 0 18px rgba(111,247,255,.9), 0 0 42px rgba(255,106,213,.7); } /* ミラクルカウンター（②） */
+  #msg.combo { font-size: clamp(24px, 6.4vw, 64px); color: var(--ca, #6ff7ff); text-shadow: 0 0 16px var(--cb, #ff6ad5), 0 0 40px var(--cb, #ff6ad5); white-space: nowrap; } #msg.combo small { color: #fff; } /* 合体ワザ：2人の ひっさつの 色 */
   #combo { position: fixed; display: none; transform: translate(-50%, -100%); pointer-events: none; font-family: var(--display); font-size: 30px;
     white-space: nowrap; -webkit-text-stroke: 1px var(--ink); text-shadow: 0 3px 0 var(--ink); }
   /* ふち取りを文字の下に描く（日本語フォントで文字が黒くつぶれるのを防ぐ） */
@@ -579,7 +580,22 @@
   #zkStats div { background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 10px; padding: 4px 6px; }
   #zkStats span { display: block; font-size: 11px; font-weight: 800; color: var(--fg2); }
   #zkStats b { font-family: var(--display); font-weight: 400; font-size: 15px; color: #fff; }
-  #zkTrophies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #zkTrophies { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  /* がったいワザ：12人の 顔（はっけんした かず）・えらんだ キャラと くむ 11の ワザ */
+  #zkcHead { font-weight: 900; color: #fff; font-size: 15px; margin: 2px 0 4px; } #zkcHead b { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--good); }
+  #zkcHead small { display: block; font-size: 11px; color: var(--fg2); }
+  #zkcFaces { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-bottom: 6px; }
+  #zkcFaces .cf { position: relative; padding: 2px 0 1px; border-radius: 10px; border: 2px solid var(--edge); background: rgba(255,255,255,.07); cursor: pointer; }
+  #zkcFaces .cf img { display: block; width: 100%; max-width: 40px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; }
+  #zkcFaces .cf i { display: block; font-style: normal; font-size: 10px; font-weight: 900; color: var(--fg2); line-height: 1.2; }
+  #zkcFaces .cf.on { border-color: #ffd23f; background: rgba(255,210,63,.18); } #zkcFaces .cf.on i { color: #fff; } #zkcFaces .cf.full i { color: var(--good); }
+  #zkcList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #zkcList .cb { position: relative; display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 12px; border: 1px dashed var(--edge); background: rgba(0,0,0,.2); cursor: pointer; text-align: left; }
+  #zkcList .cb img { width: 30px; height: 30px; flex: none; border-radius: 50%; filter: grayscale(.8) opacity(.6); }
+  #zkcList .cb b { font-size: 12px; font-weight: 900; line-height: 1.2; color: var(--fg2); white-space: nowrap; } #zkcList .cb b.lg { font-size: 10.5px; letter-spacing: -.02em; } /* 名前は 1行（長い 名前は 小さく） */
+  #zkcList .cb.got { border: 2px solid transparent; background: linear-gradient(rgba(15,23,42,.82), rgba(15,23,42,.82)) padding-box, linear-gradient(135deg, var(--ca), var(--cb)) border-box; }
+  #zkcList .cb.got img { filter: none; } #zkcList .cb.got b { color: #fff; }
+  #zkcList .cb.new::after { content: 'NEW'; position: absolute; top: -6px; right: -4px; font-family: var(--display); font-weight: 400; font-size: 11px; line-height: 1; color: #1a1300; background: #ffd23f; border-radius: 999px; padding: 2px 6px; animation: nwPulse 1s ease-in-out infinite alternate; }
   #zkTrophies .tr { border: 1px dashed var(--edge); border-radius: 12px; padding: 6px 4px; background: rgba(0,0,0,.2); }
   #zkTrophies .tr i { display: block; font-style: normal; font-size: 28px; line-height: 1.2; filter: grayscale(1) opacity(.35); }
   #zkTrophies .tr b { display: block; font-size: 11px; font-weight: 900; line-height: 1.25; color: var(--fg2); }
@@ -593,7 +609,10 @@
   @keyframes nwPulse { from { transform: scale(.92); } to { transform: scale(1.08); } }
   @media (orientation: portrait) { #practice, #zukan { justify-content: center; align-items: flex-end; background: linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #practice .card, #zukan .card.zk { margin: 0 auto; } }
   /* スマホの たて：てんの板は 右上の ボタン（アシスト・やめる）の下へ。ずかんの カードは 4れつ（6れつ だと はみ出す） */
-  @media (max-width: 600px) and (orientation: portrait) { #pHud { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } #zkGrid, #pickMe { grid-template-columns: repeat(4, minmax(0, 1fr)); } #zkInfo .st5 { grid-template-columns: repeat(2, auto); } }
+  @media (max-width: 600px) and (orientation: portrait) { #pHud { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } #zkGrid, #pickMe { grid-template-columns: repeat(4, minmax(0, 1fr)); } #zkInfo .st5 { grid-template-columns: repeat(2, auto); }
+    #zkcFaces { grid-template-columns: repeat(6, minmax(0, 1fr)); } #zkcList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #zukan .zTabs button { font-size: 13px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+    #zkTrophies { grid-template-columns: repeat(5, 1fr); gap: 4px; } #zkTrophies .tr { padding: 4px 2px; } #zkTrophies .tr i { font-size: 22px; } #zkTrophies .tr b { font-size: 9.5px; } #zkTrophies .tr small { display: none; } } /* スマホ たて：とりかたは タップで */
   @media (max-height: 520px) {
     #practice .card { padding: 6px 12px 8px; } #practice .card h1 { font-size: 18px; } .pModes { gap: 6px; }
     .pMode { padding: 5px 10px; grid-template-columns: 38px 1fr; } .pMode i { font-size: 26px; } .pMode b { font-size: 16px; } .pMode small, .pMode .best { font-size: 10px; }
@@ -602,7 +621,10 @@
     #zukan .card.zk { max-width: 58vw; padding: 6px 10px; margin: 0; } #zukan .card h1 { font-size: 16px; } .zTabs { margin: 1px 0 3px; }
     #zkInfo { padding: 3px 8px; } #zkInfo .pi b { font-size: 15px; } #zkInfo .st5, #zkInfo .gd, #zkInfo .tl, #zkInfo .rc { font-size: 10px; } #zkInfo .tl { margin: 0; }
     #zkStats { gap: 3px; margin-bottom: 4px; } #zkStats div { padding: 2px 4px; } #zkStats span { font-size: 9px; } #zkStats b { font-size: 11px; }
-    #zkTrophies { grid-template-columns: repeat(6, 1fr); gap: 3px; } #zkTrophies .tr { padding: 3px 2px; } #zkTrophies .tr i { font-size: 18px; } #zkTrophies .tr b { font-size: 8.5px; } #zkTrophies .tr small { display: none; }
+    #zkcHead { font-size: 12px; margin: 0 0 2px; } #zkcHead b { font-size: 15px; } #zkcHead small { font-size: 9px; }
+    #zkcFaces { gap: 2px; margin-bottom: 3px; } #zkcFaces .cf { padding: 1px 0 0; border-radius: 8px; } #zkcFaces .cf img { max-width: 26px; } #zkcFaces .cf i { font-size: 8px; }
+    #zkcList { gap: 3px; } #zkcList .cb { padding: 2px 4px; gap: 3px; border-radius: 9px; } #zkcList .cb img { width: 20px; height: 20px; } #zkcList .cb b { font-size: 9.5px; } #zkcList .cb b.lg { font-size: 8.5px; }
+    #zkTrophies { grid-template-columns: repeat(7, 1fr); gap: 3px; } #zkTrophies .tr { padding: 3px 2px; } #zkTrophies .tr i { font-size: 18px; } #zkTrophies .tr b { font-size: 8.5px; } #zkTrophies .tr small { display: none; }
     #tower .card { padding: 6px 12px 8px; } #tower .card h1 { font-size: 18px; margin-bottom: 2px; }
     .tBody { grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; } #towerList { gap: 2px; max-height: calc(100vh - 70px); }
     .fl { min-height: 27px; grid-template-columns: 42px 24px minmax(0, 1fr) 18px 18px 30px; padding: 1px 5px; border-radius: 8px; }
@@ -621,7 +643,7 @@
     #top { top: 4px; } #status { font-size: 11px; padding: 2px 8px; } #rally { font-size: 11px; }
     #chance { top: max(30px, calc(env(safe-area-inset-top) + 26px)); font-size: 12px; padding: 3px 10px; box-shadow: 0 2px 0 #b37400; }
     #msg { top: 30%; font-size: clamp(20px, 7vh, 30px); }
-    #msg.special, #msg.miracle { font-size: clamp(22px, 8vh, 34px); }
+    #msg.special, #msg.miracle { font-size: clamp(22px, 8vh, 34px); } #msg.combo { font-size: clamp(20px, 7vh, 30px); }
     #tip { top: 20%; font-size: clamp(13px, 4.5vh, 18px); }
     #msg, #tip, #now, #combo { -webkit-text-stroke-width: 3px; }
     #combo { font-size: 17px; } #combo.miss { font-size: 13px; }
@@ -673,45 +695,46 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261228a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261228a",
-    "./js/main.js": "./js/main.js?v=20261228a",
-    "./js/config.js": "./js/config.js?v=20261228a",
-    "./js/ball.js": "./js/ball.js?v=20261228a",
-    "./js/scene.js": "./js/scene.js?v=20261228a",
-    "./js/input.js": "./js/input.js?v=20261228a",
-    "./js/sound.js": "./js/sound.js?v=20261228a",
-    "./js/match.js": "./js/match.js?v=20261228a",
-    "./js/signs.js": "./js/signs.js?v=20261228a",
-    "./js/effects.js": "./js/effects.js?v=20261228a",
-    "./js/specials.js": "./js/specials.js?v=20261228a",
-    "./js/entrance.js": "./js/entrance.js?v=20261228a",
-    "./js/navi.js": "./js/navi.js?v=20261228a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261228a",
-    "./js/demo.js": "./js/demo.js?v=20261228a",
-    "./js/avatar.js": "./js/avatar.js?v=20261228a",
-    "./js/portraits.js": "./js/portraits.js?v=20261228a",
-    "./js/stadium.js": "./js/stadium.js?v=20261228a",
-    "./js/replay.js": "./js/replay.js?v=20261228a",
-    "./js/assets.js": "./js/assets.js?v=20261228a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261228a",
-    "./js/post.js": "./js/post.js?v=20261228a",
-    "./js/light.js": "./js/light.js?v=20261228a",
-    "./js/screens.js": "./js/screens.js?v=20261228a",
-    "./js/transitions.js": "./js/transitions.js?v=20261228a",
-    "./js/director.js": "./js/director.js?v=20261228a",
-    "./js/events.js": "./js/events.js?v=20261228a",
-    "./js/fever.js": "./js/fever.js?v=20261228a",
-    "./js/showcase.js": "./js/showcase.js?v=20261228a",
-    "./js/flags.js": "./js/flags.js?v=20261228a",
-    "./js/logo.js": "./js/logo.js?v=20261228a",
-    "./js/characters.js": "./js/characters.js?v=20261228a",
-    "./js/stages.js": "./js/stages.js?v=20261228a",
-    "./js/variants.js": "./js/variants.js?v=20261228a",
-    "./js/tournament.js": "./js/tournament.js?v=20261228a",
-    "./js/beach.js": "./js/beach.js?v=20261228a",
-    "./js/practice.js": "./js/practice.js?v=20261228a",
-    "./js/trophies.js": "./js/trophies.js?v=20261228a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261229a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261229a",
+    "./js/main.js": "./js/main.js?v=20261229a",
+    "./js/config.js": "./js/config.js?v=20261229a",
+    "./js/ball.js": "./js/ball.js?v=20261229a",
+    "./js/scene.js": "./js/scene.js?v=20261229a",
+    "./js/input.js": "./js/input.js?v=20261229a",
+    "./js/sound.js": "./js/sound.js?v=20261229a",
+    "./js/match.js": "./js/match.js?v=20261229a",
+    "./js/signs.js": "./js/signs.js?v=20261229a",
+    "./js/effects.js": "./js/effects.js?v=20261229a",
+    "./js/specials.js": "./js/specials.js?v=20261229a",
+    "./js/entrance.js": "./js/entrance.js?v=20261229a",
+    "./js/navi.js": "./js/navi.js?v=20261229a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261229a",
+    "./js/demo.js": "./js/demo.js?v=20261229a",
+    "./js/avatar.js": "./js/avatar.js?v=20261229a",
+    "./js/portraits.js": "./js/portraits.js?v=20261229a",
+    "./js/stadium.js": "./js/stadium.js?v=20261229a",
+    "./js/replay.js": "./js/replay.js?v=20261229a",
+    "./js/assets.js": "./js/assets.js?v=20261229a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261229a",
+    "./js/post.js": "./js/post.js?v=20261229a",
+    "./js/light.js": "./js/light.js?v=20261229a",
+    "./js/screens.js": "./js/screens.js?v=20261229a",
+    "./js/transitions.js": "./js/transitions.js?v=20261229a",
+    "./js/director.js": "./js/director.js?v=20261229a",
+    "./js/events.js": "./js/events.js?v=20261229a",
+    "./js/fever.js": "./js/fever.js?v=20261229a",
+    "./js/showcase.js": "./js/showcase.js?v=20261229a",
+    "./js/flags.js": "./js/flags.js?v=20261229a",
+    "./js/logo.js": "./js/logo.js?v=20261229a",
+    "./js/characters.js": "./js/characters.js?v=20261229a",
+    "./js/stages.js": "./js/stages.js?v=20261229a",
+    "./js/variants.js": "./js/variants.js?v=20261229a",
+    "./js/tournament.js": "./js/tournament.js?v=20261229a",
+    "./js/beach.js": "./js/beach.js?v=20261229a",
+    "./js/practice.js": "./js/practice.js?v=20261229a",
+    "./js/trophies.js": "./js/trophies.js?v=20261229a",
+    "./js/combos.js": "./js/combos.js?v=20261229a"
 } }
 </script>
 </head>
@@ -861,8 +884,9 @@
 <div id="zukan" class="overlay screen">
   <div class="card zk">
     <h1>ずかん<span id="zkCount"></span></h1>
-    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="rec">きろく・トロフィー</button></div>
+    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="combo">がったいワザ</button><button data-ztab="rec">きろく・トロフィー</button></div>
     <div id="zkChars"><div id="zkGrid" class="chars grid"></div><div id="zkInfo"></div></div>
+    <div id="zkCombo"><div id="zkcHead"></div><div id="zkcFaces"></div><div id="zkcList"></div></div>
     <div id="zkRec"><div id="zkStats"></div><div id="zkTrophies"></div></div>
   </div>
 </div>
@@ -949,6 +973,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261228a"></script>
+<script type="module" src="js/main.js?v=20261229a"></script>
 </body>
 </html>

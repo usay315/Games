@@ -76,7 +76,9 @@ function createRibbon(scene) {
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
-          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? FX.specialRibbon : scale), c: special ? special.color ?? SPECIAL_COLOR : color, g: special ? GLOW : 1, t: clock });
+          // 合体ワザ（color2）：2色が しまもように 入れかわる
+          const c2 = special?.color2 != null && Math.floor(clock * (special.stripe || 9)) % 2;
+          pts.unshift({ p: ballPos.clone(), w: (w0 + (w1 - w0) * k) * (special ? special.width ?? FX.specialRibbon : scale), c: special ? (c2 ? special.color2 : special.color ?? SPECIAL_COLOR) : color, g: special ? GLOW : 1, t: clock });
           if (pts.length > N) pts.pop();
         }
       }
@@ -292,7 +294,7 @@ export function createEffects(scene) {
   const tc = new THREE.Color(), tc2 = new THREE.Color();
 
   return {
-    // ひっさつショットの見た目：sk＝{ kind, trail（軌跡の形：fire・drive・laser・star・dots・plain）, color } か null。true は前の金色
+    // ひっさつショットの見た目：sk＝{ kind, trail（軌跡の形：fire・drive・laser・star・dots・plain・combo）, color, color2（合体ワザの 2つめの 色）} か null。true は前の金色
     setSpecial(sk) { special = sk === true ? { kind: 'gold', color: SPECIAL_COLOR } : sk || null; },
     // 打った瞬間：打点の輪を出し、帯を新しく始める。power：0〜1
     hit(pos, color, power = 0.5) { rings.spawn(pos, color, power, special); ribbon.reset(); },
@@ -345,7 +347,7 @@ export function createEffects(scene) {
       hist.unshift(ballPos.clone());
       if (hist.length > N * 3) hist.pop();
       // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる（CONFIG.specialKinds の trail）
-      //   drive＝間をあけた残像・laser＝細く長い光・star＝にじ色の星・fire＝赤から黄色へ・dots＝点々・plain＝型の色
+      //   drive＝間をあけた残像・laser＝細く長い光・star＝にじ色の星・fire＝赤から黄色へ・dots＝点々・plain＝型の色・combo＝2色 こうご（合体ワザ）
       const kd = special?.trail ?? special?.kind, step = kd === 'drive' ? 3 : 1;
       trail.forEach((m, i) => {
         const p = hist[i * step];
@@ -357,6 +359,7 @@ export function createEffects(scene) {
         m.scale.setScalar(size * (kd === 'drive' || kd === 'laser' ? Math.sqrt(k) : k));
         if (kd === 'star') m.material.color.setHex(COLORS[(i + Math.floor(clock * 20)) % COLORS.length]);
         else if (kd === 'fire') m.material.color.copy(tc.setHex(0xffd23f).lerp(tc2.setHex(special.color), i / N));
+        else if (kd === 'combo') m.material.color.setHex((i + Math.floor(clock * 12)) % 2 ? special.color2 ?? special.color : special.color);
         else m.material.color.setHex(special ? special.color : color);
         m.material.opacity = (special ? 0.85 : 0.45) * k;
       });

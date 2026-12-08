@@ -4,7 +4,7 @@
 // ・表彰台：コートの 左おく。1い レジェンド・2い スター・3い ルーキー の カップ。ゆうしょう した カップだけ 金・銀・銅に 光り、上から 光の すじ
 //   カップの 形は Tripo の トロフィー（prop.trophy。白っぽい 銀の 絵に 色を かける）。読めるまで・ないときは コードで 作った カップ
 // ・カメラ：画面ごとの 見る場所（view）。見る所を 画面の どこに出すか（fx・fy）を 決めて、板に かくれない ように する
-// ・トロフィー棚（E）：コートの 右おく（表彰台の 反対）。ずかんの「きろく・トロフィー」で カメラが ここへ。4×4 の くぼみに トロフィー16こ
+// ・トロフィー棚（E）：コートの 右おく（表彰台の 反対）。ずかんの「きろく・トロフィー」で カメラが ここへ。5×4 の くぼみに トロフィー（いまは 19こ。あき 1つ）
 //   とった ものは 金・銀・銅で 回り、うしろが その色に 光る。まだの ものは 灰色の かげ。新しい ものは うしろが 点めつして はねる
 //   くぼみの 下の 板に 名札（トロフィーの 絵文字。js/flags.js の 絵）。トロフィーは 2つに 分けて まとめて 描く（とった・まだ）
 // ・タワーの 旗（E）：ぜんぶ 勝つと 屋根の 玉の 上に 🏆 の 旗
@@ -187,7 +187,7 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   }
 
   // ---------- トロフィー棚（ずかん）----------
-  const SH = S.shelf, NT = Math.min(16, trophies.length), COLS = 4, ROWS = 4, rowH = SH.board + SH.ch;
+  const SH = S.shelf, COLS = SH.cols, ROWS = SH.rows, NT = Math.min(COLS * ROWS, trophies.length), rowH = SH.board + SH.ch;
   const SW = COLS * SH.cw + (COLS + 1) * SH.post, innerH = ROWS * rowH + SH.post, SHH = SH.base + innerH + 0.24; // はば・中の 高さ・ぜんぶの 高さ
   const cellX = (i) => -SW / 2 + SH.post + SH.cw / 2 + (i % COLS) * (SH.cw + SH.post); // i ばんめの くぼみの まん中
   const cellY = (i) => SH.base + (ROWS - 1 - Math.floor(i / COLS)) * rowH + SH.board; // くぼみの 床（0 は いちばん上の だん）
