@@ -1,5 +1,5 @@
 // 育つスタジアム（docs/screens-3d.md の E）：トロフィーの 絵・ゆれる 旗・観客席の 旗
-// ・トロフィーの 絵（trophyAtlas）：16この トロフィーの 絵文字を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
+// ・トロフィーの 絵（trophyAtlas）：20こまでの トロフィーの 絵文字を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
 //   灰色は 色つきを 写して 1つずつ 色を ぬく（Safari の canvas は filter が きかない）
 // ・旗（createFlagMesh）：ポールと 布を 1つの 形にして、何本でも まとめて1回で 描く（InstancedMesh）
 //   布は シェーダーの 中で 波のように ゆらす（CPU は 時計を 進めるだけ）。旗ごとに 波の ずれ（立つ 場所から）
@@ -11,32 +11,34 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 
 const F = CONFIG.flags;
-const COLS = 8, ROWS = 5, PX = 128; // 左の 4れつ：色つき、右の 4れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール）
+const TC = 5, TR = 4, PX = 128; // トロフィーは 5れつ × 4だん（20こまで）
+const COLS = TC * 2, ROWS = TR + 1; // 左の 5れつ：色つき、右の 5れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
+export const TROPHY_MAX = TC * TR;
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-// trophies：js/trophies.js の TROPHIES（16こ・4×4 に ならべる）
+// trophies：js/trophies.js の TROPHIES（20こまで・5×4 に ならべる）
 export function trophyAtlas(trophies) {
   const cv = document.createElement('canvas');
   cv.width = COLS * PX; cv.height = ROWS * PX;
   const g = cv.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  trophies.slice(0, 16).forEach((t, i) => {
-    const x = (i % 4) * PX, y = Math.floor(i / 4) * PX;
+  trophies.slice(0, TROPHY_MAX).forEach((t, i) => {
+    const x = (i % TC) * PX, y = Math.floor(i / TC) * PX;
     g.fillStyle = F.palette[i % F.palette.length]; g.fillRect(x, y, PX, PX);
     g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(x + PX / 2, y + PX / 2, PX * 0.37, 0, Math.PI * 2); g.fill();
     g.font = `${Math.round(PX * 0.48)}px ${EMOJI}`;
     g.fillText(t.icon, x + PX / 2, y + PX / 2 + PX * 0.03);
   });
   // 灰色：色つきを 写して、色を ぬいて 暗く
-  const img = g.getImageData(0, 0, 4 * PX, 4 * PX), d = img.data;
+  const img = g.getImageData(0, 0, TC * PX, TR * PX), d = img.data;
   for (let k = 0; k < d.length; k += 4) d[k] = d[k + 1] = d[k + 2] = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) * F.grayK;
-  g.putImageData(img, 4 * PX, 0);
-  g.fillStyle = '#ffffff'; g.fillRect(0, 4 * PX, PX, PX); // 0：白
-  g.fillStyle = F.poleColor; g.fillRect(PX, 4 * PX, PX, PX); // 1：ポール
+  g.putImageData(img, TC * PX, 0);
+  g.fillStyle = '#ffffff'; g.fillRect(0, TR * PX, PX, PX); // 0：白
+  g.fillStyle = F.poleColor; g.fillRect(PX, TR * PX, PX, PX); // 1：ポール
   // 2：まるい 光（まん中が 明るく、まわりは うすく。ずかんの 棚の うしろの 光）
-  const gr = g.createRadialGradient(2.5 * PX, 4.42 * PX, 0, 2.5 * PX, 4.42 * PX, PX * 0.62);
+  const gr = g.createRadialGradient(2.5 * PX, (TR + 0.42) * PX, 0, 2.5 * PX, (TR + 0.42) * PX, PX * 0.62);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, 'rgb(150,150,150)'); gr.addColorStop(1, 'rgb(46,46,46)');
-  g.fillStyle = gr; g.fillRect(2 * PX, 4 * PX, PX, PX);
+  g.fillStyle = gr; g.fillRect(2 * PX, TR * PX, PX, PX);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -44,7 +46,7 @@ export function trophyAtlas(trophies) {
     tex,
     size: new THREE.Vector2(1 / COLS, 1 / ROWS),
     // i ばんめの トロフィーの 絵の 左下（UV）。gray：灰色の 方
-    tile: (i, gray = false, out = new THREE.Vector2()) => out.set(((i % 4) + (gray ? 4 : 0)) / COLS, 1 - (Math.floor(i / 4) + 1) / ROWS),
+    tile: (i, gray = false, out = new THREE.Vector2()) => out.set(((i % TC) + (gray ? TC : 0)) / COLS, 1 - (Math.floor(i / TC) + 1) / ROWS),
     // 1色の 所の まん中（0：白・1：ポール）
     solid: (k, out = new THREE.Vector2()) => out.set((k + 0.5) / COLS, 0.5 / ROWS),
     // まるい 光の 絵の 左下（UV）
@@ -145,7 +147,7 @@ export function createStadiumFlags({ scene, art }) {
   const place = (k, sy) => { const s = slots[k]; mesh.setFlag(k, s.pos, s.yaw, list[k], s.back, 1, sy); };
   return {
     mesh,
-    // ids：トロフィーの 番号（0〜15）の 列。pop：ふえた 旗を 生やす
+    // ids：トロフィーの 番号（0〜19）の 列。pop：ふえた 旗を 生やす
     set(ids, { pop = false } = {}) {
       const before = mesh.count;
       list = ids.slice(0, slots.length);
