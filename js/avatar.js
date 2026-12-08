@@ -193,8 +193,8 @@ function drawFace(g, W, H, st) {
   }
 }
 
-// ロボの顔：こい色の画面に、光る目と口（表情は形でかえる）
-function drawScreenFace(g, W, H, st) {
+// ロボの顔：こい色の画面に、光る目と口（表情は形でかえる）。④ ロボマルの ふきだし（js/navi.js）でも 使う
+export function drawScreenFace(g, W, H, st) {
   const cx = W / 2, ey = H * 0.5, ex = 56, e = st.expr, closed = st.blink && ['normal', 'focus', 'sad', 'surprised'].includes(e);
   g.fillStyle = '#152640';
   g.beginPath(); g.roundRect(cx - 150, H * 0.12, 300, H * 0.84, 46); g.fill();

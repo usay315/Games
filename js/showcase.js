@@ -2,12 +2,14 @@
 // ・キャラ選びの 台座：キャラの 足もとの 丸い台。ふちの輪と 足もとの光が テーマ色（タイプの色）
 // ・タワー：スタジアムの 外・左おくに 10かいぶんの 塔。勝った かいの 窓は 金色、いまの かいは ピンクに 点めつ、まだの かいは 暗い。ぜんぶ 勝つと 屋根の玉が 光る
 // ・表彰台：コートの 左おく。1い レジェンド・2い スター・3い ルーキー の カップ。ゆうしょう した カップだけ 金・銀・銅に 光り、上から 光の すじ
+//   カップの 形は Tripo の トロフィー（prop.trophy。白っぽい 銀の 絵に 色を かける）。読めるまで・ないときは コードで 作った カップ
 // ・カメラ：画面ごとの 見る場所（view）。見る所を 画面の どこに出すか（fx・fy）を 決めて、板に かくれない ように する
 // ・重さ：試合の間は ぜんぶ かくす（setVisible）。光（ライト）は 足さない。光るのは 色の 数字だけ（シェーダーを 作り直さない）
 // ・数字は js/config.js の CONFIG.showcase
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { loadModel, modelParts } from './assets.js';
 
 const S = CONFIG.showcase;
 
@@ -33,7 +35,7 @@ function numberTexture() {
   return t;
 }
 
-// カップの形（まわして作る）：台・柄・おわん・取っ手。高さ 約0.75m
+// カップの形（まわして作る）：台・柄・おわん・取っ手。高さ 約0.75m。Tripo の トロフィーが 読めるまでの 代わり
 function cupGeometry() {
   const P = [[0, 0], [0.16, 0], [0.16, 0.035], [0.11, 0.055], [0.05, 0.075], [0.035, 0.1], [0.03, 0.2], [0.06, 0.225], [0.035, 0.255],
     [0.05, 0.29], [0.14, 0.33], [0.19, 0.42], [0.2, 0.52], [0.215, 0.545], [0.195, 0.545], [0.175, 0.45], [0.06, 0.34], [0, 0.33]];
@@ -165,6 +167,16 @@ export function createShowcase({ scene, home }) {
     podium.userData = { beams };
   }
   root.add(podium);
+  // Tripo の トロフィー：形と 絵を 入れかえる（色・光り方は setCups の まま。絵は 白っぽい 銀なので、色を かけると 金・銀・銅に なる）
+  loadModel('prop.trophy').then((t) => {
+    const part = t && modelParts(t.gltf, { height: t.info.height })[0];
+    if (!part) return;
+    for (const m of cups) {
+      m.geometry = part.geometry;
+      m.material.map = part.material.map || null;
+      m.material.needsUpdate = true;
+    }
+  });
 
   // カップの 光の すじの 色（ゆうしょう した カップだけ）
   function paintBeams() {

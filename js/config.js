@@ -204,6 +204,16 @@ export const CONFIG = {
     float: { dur: 1.4, depth: 1.8, sway: 0.25 },
     poke: { bubble: 2.4, tickle: 5, within: 1.2, tickleText: 'くすぐったいよ〜！' },
   },
+  // ④ ロボマルの ふきだし（js/navi.js）：画面の 左・点数板の 下に 顔と 1行。コーチ ON の コツ・あいての ★・けっかの ひとこと
+  //   who：ふだん 話す人。alt：who が 試合に 出ているときの かわり（前から じゅんに、試合に 出ていない人）
+  //   ending：{ロボ}・{ロボね} の 語尾（ロボマル：「…ロボ！」）。hold：出ている 秒。delay：点の 大きな 文字の あと 何秒で 出すか
+  //   praise：けっかの ひとことで ほめる さかいめ（rally：ラリー 何かいから・just：ジャスト 何かいから・minRally：「いちばん ながい ラリー」を 言う さかいめ）
+  navi: {
+    who: 'robo', alt: ['haru', 'yu'],
+    ending: { robo: ['ロボ', 'ロボ'], other: ['よ', 'ね'] },
+    hold: 2.8, delay: 0.7,
+    praise: { rally: 10, just: 5, minRally: 3 },
+  },
 
   swipe: {
     tapPx: 18,            // これより短い動きはタップ（自分の所からまっすぐ打つ）

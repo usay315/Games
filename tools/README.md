@@ -88,3 +88,4 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | 2026-12-05 | コート×てんき：素材の種類 `sky`（背景の空の絵）を足した。Poly Haven の色調整ずみの JPG を取って、上半分を切り出し、色を整える（`modulate`・`tint`・`levels`。夜は黒の位置とガンマで紺に）。`polyhaven sky <id>`。`budget` に `"load": "select"`（えらんだときだけ読む素材）の量を出すようにした |
 | 2026-12-05 | `shots --preset game`：「1ゲーム」のあとの「コート＆てんき」の画面も撮って（`game-stage.png`）、「しあい スタート！」で試合へ。その画面がない前の版でも動く |
 | 2026-12-05 | タワー：ElevenLabs の声（せりふ）に対応（`ttsRequest`。マニフェストの `"tts"`＝読む文・`"voice"`＝声の id・`"settings"`。`/v1/text-to-speech`）。いまの APIキーには その権限がないので、ボスの声は効果音のモデルで作った |
+| 2026-12-08 | ④ ロボマルの ふきだし：`audio post` に `robot`（ロボットの声。高さを上げ、金属っぽい 短い ひびきを 重ねる。マニフェストでは `"post": { "robot": 1.08 }`・コマンドでは `--robot 1.08`）。テストを 1つ 足した。声そのものは、ElevenLabs の 鍵に 声を 読む 権限（text_to_speech）が なく、まだ 作っていない |
