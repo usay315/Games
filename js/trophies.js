@@ -5,23 +5,24 @@
 //           tutDone（はじめての れんしゅうを さいごまで やった）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
+// ・tier：ずかんの トロフィー棚での 色（bronze 銅・silver 銀・gold 金。js/showcase.js）
 export const TROPHIES = [
-  { id: 'tut', icon: '🔰', name: 'はじめての れんしゅう', hint: 'れんしゅうの「はじめての れんしゅう」を さいごまで やる', ok: (s) => s.tut >= 1 },
-  { id: 'win1', icon: '🎾', name: 'はじめての しょうり', hint: 'しあいに 1かい かつ', ok: (s) => s.wins >= 1 },
-  { id: 'win10', icon: '🥉', name: '10しょう', hint: 'しあいに 10かい かつ', ok: (s) => s.wins >= 10 },
-  { id: 'win30', icon: '🥈', name: '30しょう', hint: 'しあいに 30かい かつ', ok: (s) => s.wins >= 30 },
-  { id: 'special', icon: '💥', name: 'ひっさつ きまった！', hint: 'ひっさつショットで ポイントを とる', ok: (s) => s.specials >= 1 },
-  { id: 'courts', icon: '🏟️', name: 'コート マスター', hint: '3しゅるいの コートで かつ', ok: (s) => s.courts >= 3 }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
-  { id: 'beach', icon: '🏖️', name: 'ビーチで しょうり', hint: 'ビーチコートで かつ', ok: (s) => s.beach >= 1 },
-  { id: 'chars', icon: '🌈', name: 'みんなで かった', hint: 'ぜんいんの キャラで 1かいずつ かつ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
-  { id: 'gold', icon: '🥇', name: 'ゴールドを たおした', hint: 'タワーの 5かいで かつ', ok: (s) => s.towerTop >= 5 },
-  { id: 'champ', icon: '🏆', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10かいで かつ', ok: (s) => s.cups >= 1 },
-  { id: 'cup1', icon: '🎖️', name: 'トーナメント ゆうしょう', hint: 'トーナメントで ゆうしょう する', ok: (s) => s.cupWins >= 1 },
-  { id: 'legend', icon: '👑', name: 'レジェンドカップ ゆうしょう', hint: 'レジェンドカップで ゆうしょう する', ok: (s) => s.legend >= 1 },
-  { id: 'target100', icon: '🎯', name: 'マトあて 100てん', hint: 'マトあてで 100てん とる', ok: (s) => s.target >= 100 },
-  { id: 'target300', icon: '🏹', name: 'マトあて 300てん', hint: 'マトあてで 300てん とる', ok: (s) => s.target >= 300 },
-  { id: 'rally30', icon: '🔁', name: 'ラリー 30かい', hint: '100かいラリーで 30かい つづける', ok: (s) => s.rally >= 30 },
-  { id: 'rally100', icon: '💯', name: 'ラリー 100かい', hint: '100かいラリーで 100かい つづける', ok: (s) => s.rally >= 100 },
+  { id: 'tut', tier: 'bronze', icon: '🔰', name: 'はじめての れんしゅう', hint: 'れんしゅうの「はじめての れんしゅう」を さいごまで やる', ok: (s) => s.tut >= 1 },
+  { id: 'win1', tier: 'bronze', icon: '🎾', name: 'はじめての しょうり', hint: 'しあいに 1かい かつ', ok: (s) => s.wins >= 1 },
+  { id: 'win10', tier: 'bronze', icon: '🥉', name: '10しょう', hint: 'しあいに 10かい かつ', ok: (s) => s.wins >= 10 },
+  { id: 'win30', tier: 'silver', icon: '🥈', name: '30しょう', hint: 'しあいに 30かい かつ', ok: (s) => s.wins >= 30 },
+  { id: 'special', tier: 'silver', icon: '💥', name: 'ひっさつ きまった！', hint: 'ひっさつショットで ポイントを とる', ok: (s) => s.specials >= 1 },
+  { id: 'courts', tier: 'silver', icon: '🏟️', name: 'コート マスター', hint: '3しゅるいの コートで かつ', ok: (s) => s.courts >= 3 }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
+  { id: 'beach', tier: 'silver', icon: '🏖️', name: 'ビーチで しょうり', hint: 'ビーチコートで かつ', ok: (s) => s.beach >= 1 },
+  { id: 'chars', tier: 'gold', icon: '🌈', name: 'みんなで かった', hint: 'ぜんいんの キャラで 1かいずつ かつ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
+  { id: 'gold', tier: 'gold', icon: '🥇', name: 'ゴールドを たおした', hint: 'タワーの 5かいで かつ', ok: (s) => s.towerTop >= 5 },
+  { id: 'champ', tier: 'gold', icon: '🏆', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10かいで かつ', ok: (s) => s.cups >= 1 },
+  { id: 'cup1', tier: 'silver', icon: '🎖️', name: 'トーナメント ゆうしょう', hint: 'トーナメントで ゆうしょう する', ok: (s) => s.cupWins >= 1 },
+  { id: 'legend', tier: 'gold', icon: '👑', name: 'レジェンドカップ ゆうしょう', hint: 'レジェンドカップで ゆうしょう する', ok: (s) => s.legend >= 1 },
+  { id: 'target100', tier: 'bronze', icon: '🎯', name: 'マトあて 100てん', hint: 'マトあてで 100てん とる', ok: (s) => s.target >= 100 },
+  { id: 'target300', tier: 'silver', icon: '🏹', name: 'マトあて 300てん', hint: 'マトあてで 300てん とる', ok: (s) => s.target >= 300 },
+  { id: 'rally30', tier: 'bronze', icon: '🔁', name: 'ラリー 30かい', hint: '100かいラリーで 30かい つづける', ok: (s) => s.rally >= 30 },
+  { id: 'rally100', tier: 'gold', icon: '💯', name: 'ラリー 100かい', hint: '100かいラリーで 100かい つづける', ok: (s) => s.rally >= 100 },
 ];
 
 // record・tower → 数（roster：数える キャラの名前）

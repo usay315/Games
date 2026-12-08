@@ -356,6 +356,29 @@ export const CONFIG = {
       menuCup: { land: { pos: [-1.5, 2.2, -8.5], look: [-6.6, 1.0, -16.6], fx: 0.5, fy: -0.66 }, port: { pos: [-2.6, 1.8, -9.6], look: [-6.6, 1.3, -16.6], fx: 0, fy: -0.5 }, sway: 0.25 },
       menuPractice: { land: { pos: [6.5, 5, 13], look: [0, 0.6, -4], fx: 0.5, fy: 0 }, port: { pos: [4, 6, 15], look: [0, 0.4, -2], fx: 0, fy: -0.4 }, sway: 0.4 },
     },
+    // ずかんの トロフィー棚（docs/screens-3d.md の E）：コートの 右おく（表彰台の 反対）。4×4 の くぼみに トロフィー16こ（js/trophies.js の じゅん）
+    //   cw・ch：くぼみの はば・高さ。board：くぼみの 下の 板（前に 名札）。post：たての 柱。depth：おくゆき。base：台。plate：名札の 大きさ。cupH：トロフィーの 高さ
+    //   tiers：金・銀・銅の 色（とった トロフィー）。halo：うしろの まるい 光の 色（銀は 白だと トロフィーが 暗く 見えるので 水色）。glow：うしろの 光の 明るさ（fresh：新しい ものは ここまで 点めつ）
+    //   dim：まだの くぼみの うしろの 色。dull：まだの トロフィー（灰色の かげ）。metal：とった トロフィーの 金ぞくの 強さ（1 だと 前の 景色が 映って 暗い）。spin：とった トロフィーが 回る 速さ。hop：タップで はねる 高さ
+    //   カメラ：板（パネル）の ない あきに 棚が ちょうど 入る きょりから（margin：まわりの すきま。lift：見下ろす 高さ。sway：ゆらす はば）
+    shelf: {
+      pos: [6.6, 0, -16.6], ry: -0.38, cw: 0.7, ch: 0.68, board: 0.22, post: 0.07, depth: 0.5, base: 0.3, plate: 0.17, cupH: 0.46,
+      tiers: { gold: '#ffd23f', silver: '#dfe6f2', bronze: '#e8a065' }, halo: { gold: '#ffc21a', silver: '#8fbcff', bronze: '#ff8a3d' }, glow: 1.0, fresh: 1.9, dim: '#3a4670', metal: 0.6, dull: '#30364a',
+      wood: '#2a3560', trim: '#ffc93c', spin: 0.6, hop: 0.12, margin: 1.22, lift: 0.4, sway: 0.12,
+    },
+  },
+  // 育つスタジアム（js/flags.js・docs/screens-3d.md の E）：とった トロフィー 1こに 1本、その 絵文字の 旗が 観客席の うしろに 立つ（試合中も 見える）
+  //   palette：旗の 布の 色（トロフィーの じゅんに くりかえす）。grayK：まだの トロフィーの 絵の 暗さ（ずかんの 名札）。poleColor：ポールの 色
+  //   pole：ポールの 太さ・高さ（m）。cloth：布の はば・高さ。wave：波の 大きさ（さきの はば m）・こまかさ・速さ
+  //   stand：slots（右がわの 場所 [x, z]。左は 左右反対。立てる じゅん：おくの 観客席の うしろ（スコアボードの 横から 外へ）→ 横の 観客席の うしろ（おくから 手前へ））
+  //          試合の カメラ（手前の うしろ）から 見える 所だけ。pop：生える 時間（秒）
+  //   tower：タワーを クリアすると てっぺんに 🏆 の 旗（scale：大きさ。up：玉の 中心から ポールの 先までの 高さ）
+  flags: {
+    palette: ['#ff5a5f', '#ffb400', '#2ec4b6', '#7a5cff', '#3dbb6a', '#ff7ab6', '#ff8a3d', '#1e9bff'],
+    grayK: 0.5, poleColor: '#dfe3ea',
+    pole: { r: 0.05, h: 5.4 }, cloth: { w: 1.6, h: 1.0 }, wave: { amp: 0.14, k: 3.4, speed: 4.2 },
+    stand: { slots: [[4.8, -25.3], [6.8, -25.3], [8.8, -25.3], [13.9, -11], [13.9, -8], [13.9, -5], [13.9, -2], [13.9, 1]], pop: 0.9 },
+    tower: { scale: 2, up: 3.6 },
   },
   // ラリー・フィーバー（js/fever.js・docs/next-ideas.md の ①）：heat ラリーで「ヒートアップ！」、at ラリーで「フィーバータイム！」（自分と CPU の 打った数。サーブも 1）
   fever: {

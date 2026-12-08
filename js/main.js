@@ -25,6 +25,7 @@ import { createDirector } from './director.js';
 import { createEvents } from './events.js';
 import { createFever } from './fever.js';
 import { createShowcase } from './showcase.js';
+import { trophyAtlas, createStadiumFlags, tickFlags } from './flags.js';
 import { createEntrance } from './entrance.js';
 import { createNavi } from './navi.js';
 import { createTutorial } from './tutorial.js';
@@ -140,8 +141,12 @@ const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ1
 const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
 entrance.init(new THREE.Vector3());
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
-// 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー・表彰台とカップ。メニュー・タイトルの間だけ 出す
-const showcase = createShowcase({ scene, home: new THREE.Vector3(0, 0, HALF_L + 0.6) });
+// 育つスタジアム（js/flags.js）：トロフィーの 絵（旗・ずかんの 棚の 名札）と、とった トロフィー 1こに 1本の 観客席の 旗
+const trophyArt = trophyAtlas(TROPHIES);
+const standFlags = createStadiumFlags({ scene, art: trophyArt });
+light.patch(standFlags.mesh);
+// 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー（クリアで 旗）・表彰台とカップ・ずかんの トロフィー棚。メニュー・タイトルの間だけ 出す
+const showcase = createShowcase({ scene, home: new THREE.Vector3(0, 0, HALF_L + 0.6), art: trophyArt, trophies: TROPHIES });
 patchTransparent(showcase.root); light.patch(showcase.root);
 stadium.onLamp = (k) => sfx.lampOn(k); // よるの 照明塔が 点く「ガチャン」
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
@@ -1117,16 +1122,34 @@ bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firs
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
 // きろく：しあい・タワー・れんしゅうの きろくと、トロフィー16こ（js/trophies.js。とれていない ものは とりかたを 見せる）
 const trophiesNow = () => earnedTrophies(trophyStats(record, tower, ROSTER));
-// 新しく とれた トロフィー（before：前の id）→ けっかの 画面の 文
+// 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
+const TSEEN_KEY = 'tennis.trophySeen';
+const trophySeen = (() => { try { const a = JSON.parse(localStorage.getItem(TSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const trophyFresh = () => trophiesNow().filter((id) => !trophySeen.includes(id));
+function markTrophiesSeen() {
+  const f = trophyFresh();
+  if (!f.length) return;
+  trophySeen.push(...f);
+  try { localStorage.setItem(TSEEN_KEY, JSON.stringify(trophySeen)); } catch (e) { /* 保存できなくても遊べる */ }
+}
+// 観客席の 旗：とった トロフィー 1こに 1本。見た じゅん → まだ 見ていない もの（ふえた 旗が いつも うしろに つく）。pop：ふえた 旗を 生やす
+function growStadium(pop = true) {
+  const got = trophiesNow(), order = [...trophySeen.filter((id) => got.includes(id)), ...got.filter((id) => !trophySeen.includes(id))];
+  standFlags.set(order.map((id) => TROPHIES.findIndex((t) => t.id === id)).filter((i) => i >= 0), { pop });
+}
+growStadium(false);
+window.__game.stand = { flags: standFlags, grow: growStadium }; // 動作確認用
+// 新しく とれた トロフィー（before：前の id）→ けっかの 画面の 文。観客席に 旗が 生える
 function trophyNews(before) {
   const fresh = trophiesNow().filter((id) => !before.includes(id)).map((id) => TROPHIES.find((t) => t.id === id));
   if (!fresh.length) return '';
   setTimeout(() => sfx.charge(), 600);
-  return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんで みられるよ</small>`;
+  growStadium(true);
+  return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも たったよ</small>`;
 }
 const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor, mid: !!f.mid }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
-const zk = { k: 'yu', v: null, tab: 'chars' };
+const zk = { k: 'yu', v: null, tab: 'chars', fresh: [] }; // fresh：この ずかんで 見せる「NEW」
 const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
 function paintZukan() {
   const ok = (k, v) => (v ? bossMet(BOSSES.find((b) => b.variant === v)) : canUse(k));
@@ -1157,7 +1180,7 @@ function paintZukan() {
     ['ひっさつで とった', `${record.specials || 0}ポイント`],
     ['かった コート', `${S.courts} / ${Object.keys(COURTS).length}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-  $('zkTrophies').innerHTML = TROPHIES.map((t) => `<div class="tr${got.has(t.id) ? ' got' : ''}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
+  $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').textContent = `🏅 ${got.size}/${TROPHIES.length}`;
   for (const b of document.querySelectorAll('[data-ztab]')) b.classList.toggle('on', b.dataset.ztab === zk.tab);
   $('zkChars').style.display = zk.tab === 'chars' ? '' : 'none';
@@ -1165,12 +1188,25 @@ function paintZukan() {
 }
 function enterZukan() {
   if (!canUse(zk.k)) { zk.k = 'yu'; zk.v = null; }
-  preview.start(zk.k, zk.v);
+  if (trophyFresh().length) zk.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
+  zukanTab(zk.tab);
+}
+// タブ：キャラ（台座の キャラ）・きろく（トロフィー棚へ カメラ）
+function zukanTab(tab) {
+  zk.tab = tab;
+  if (tab === 'rec') {
+    zk.fresh = trophyFresh();
+    markTrophiesSeen();
+    showcase.setShelf(trophiesNow(), zk.fresh);
+    preview.stop();
+  } else preview.start(zk.k, zk.v);
   paintZukan();
 }
 $('zukan').addEventListener('click', (e) => {
   const t = e.target.closest('[data-ztab]');
-  if (t) { zk.tab = t.dataset.ztab; paintZukan(); return; }
+  if (t) { if (t.dataset.ztab !== zk.tab) { zukanTab(t.dataset.ztab); swoopWant = { dur: 1.1, ease: 'inout' }; } return; }
+  const tr = e.target.closest('#zkTrophies .tr');
+  if (tr) { showcase.focusShelf(+tr.dataset.i); sfx.spx('sparkle', 0.6); return; } // 一覧を タップ → 棚の その トロフィーが はねる
   const b = e.target.closest('#zkGrid [data-k]');
   if (!b) return;
   const k = b.dataset.k, v = b.dataset.v || null;
@@ -1261,6 +1297,8 @@ let themeKey = null, rimK = 0;
 function paintShowcase() {
   showcase.setTower({ floor: tower.floor, clears: tower.clears });
   showcase.setCups(Object.fromEntries(CUPS.map((c) => [c.id, cupWins(c.id)])));
+  showcase.setShelf(trophiesNow(), zk.fresh);
+  growStadium(true);
 }
 // メニュー：数秒ごとに 4つの場所を 順に見せて、その ボタンを 光らせる
 const tour = { i: 0, t: 0, place: null };
@@ -1281,6 +1319,7 @@ function tourStep(dt) {
 function placeView() {
   const s = screens.current;
   if (s === 'tower' || s === 'cup') return s;
+  if (s === 'zukan' && zk.tab === 'rec') return 'shelf';
   if (s === 'menu' && tour.place) return 'menu' + tour.place[0].toUpperCase() + tour.place.slice(1);
   return null;
 }
@@ -1354,7 +1393,7 @@ screens
       $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
       $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
-      $('zukanProg').textContent = `🏅 ${trophiesNow().length}/${TROPHIES.length}`;
+      $('zukanProg').innerHTML = `🏅 ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintShowcase();
       tourStart();
     },
@@ -1369,7 +1408,7 @@ screens
   .add('tower', { el: $('tower'), back: 'menu', enter: enterTower })
   .add('cup', { el: $('cup'), back: 'menu', enter: enterCup, exit() { cupAnim = 0; } })
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
-  .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); } })
+  .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
   .add('help', { el: $('help'), back: 'menu', group: 'menu' })
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
@@ -2940,6 +2979,26 @@ function previewSide(z, dt) {
   const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
   return Math.max(PV.side * z, (1 - pvFree) * PV.dist * z * tanH); // あきの まん中（画面の 左から pvFree/2）に キャラが くる ずらし
 }
+// 決まった 場所の カメラ（js/showcase.js）。shelf（ずかんの トロフィー棚）は 板の ない あきに 入る きょりから
+function placeCam(name, dt) {
+  const t = performance.now() / 1000;
+  return name === 'shelf' ? showcase.shelfView(camera, freeRegion(dt), t, camN, lookN) : showcase.view(name, view.portrait, camera, t, camN, lookN);
+}
+// 板（.card）の ない あき：画面の -1〜1 の 四角。板の 左と 上の 広い方（横長は 左・縦長は 上）。上の もどるボタンの ぶんは あける
+const region = { x0: -1, x1: 1, y0: -1, y1: 1 };
+let regionT = 0;
+function freeRegion(dt) {
+  if ((regionT -= dt) > 0) return region;
+  regionT = 0.25;
+  const W = innerWidth, H = innerHeight, r = $(screens.current)?.querySelector('.card')?.getBoundingClientRect(), m = 0.04;
+  Object.assign(region, { x0: -1 + m, x1: 1 - m, y0: -1 + m, y1: 1 - 2 * Math.min(0.2, 64 / H) });
+  if (r && r.width) {
+    const left = r.left / W, above = r.top / H;
+    if (left >= above) region.x1 = Math.max(-0.4, 2 * left - 1 - m);
+    else region.y0 = Math.min(region.y1 - 0.4, 1 - 2 * above + m);
+  }
+  return region;
+}
 // キャラ選び・ずかん：ゆうがた・よるでも キャラが はっきり 見えるように、空と地面の光・太陽の 色と 強さを「はれ」へ よせる
 //   光は 足さない・向きは そのまま（影の 向きも かわらない）。k：0＝てんきの まま、1＝はれ。はなれたら てんきの 値に もどす
 const studioC = new THREE.Color();
@@ -2960,6 +3019,7 @@ function render(dt, gdt) {
   // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
   const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
+  tickFlags(dt); standFlags.update(dt); // 旗の 波・生える 旗
   if (inMenu) {
     me.pos.y = showcase.pedTop;
     if (themeKey !== me.key) { themeKey = me.key; showcase.setTheme(TYPE_COLOR[me.info.type] || '#ff7a3d'); }
@@ -3106,7 +3166,7 @@ function render(dt, gdt) {
     lookN.set(me.pos.x - sx, (view.portrait ? PV.ly - 0.75 : PV.ly) * z + me.pos.y, me.pos.z);
     follow(k);
     me.lookAt = camera.position;
-  } else if (G.phase === 'title' && !G.closeUp && placeView() && showcase.view(placeView(), view.portrait, camera, performance.now() / 1000, camN, lookN)) {
+  } else if (G.phase === 'title' && !G.closeUp && placeView() && placeCam(placeView(), dt)) {
     // タワー・トーナメント・メニューの 順ぐり：その場所を 見る カメラ（js/showcase.js の view）
     follow(Math.min(1, dt * 2.5));
     orbit.on = true;
