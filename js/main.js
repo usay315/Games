@@ -26,6 +26,7 @@ import { createEvents } from './events.js';
 import { createFever } from './fever.js';
 import { createShowcase } from './showcase.js';
 import { createEntrance } from './entrance.js';
+import { createNavi } from './navi.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -335,6 +336,9 @@ function startMatch(format, opt = null) {
   G.charge = 0;
   G.cpuCharge = 0; G.cpuWarned = false;
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
+  // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
+  G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0 };
+  navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
   G.phase = 'vs';
   updateHud();
   const vs = () => showVS(() => {
@@ -367,6 +371,11 @@ function showWarn(done) {
 // ---------- キャラ選び・VS画面 ----------
 const portraits = makePortraits(STYLE, { only: ROSTER });
 window.__game.portraits = portraits; // 動作確認用
+// ④ ロボマルの ふきだし（左の はし・点数板の 下）：コーチ ON の コツ・あいての ★・はじめての ひっさつ。けっかの ひとことは いつも
+const navi = createNavi({ el: $('navi'), sfx, portraits });
+window.__game.navi = navi; // 動作確認用
+// コーチの ひとことを ふきだしで（コーチ OFF なら 出さない）
+const coachSay = (text, mood = 'normal', delay = 0) => { if (G.coach) navi.say(text, { mood, delay }); };
 // 勝ち・負けの数（キャラの解放に使う）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
 const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
@@ -797,6 +806,7 @@ function startPractice(kind) {
   initSound();
   towerRun = null; cupPlay = null; G.bossBgm = false;
   practiceRun = kind;
+  navi.hide();
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
   screens.hide();
   swoopWant = { dur: CONFIG.screens.vsCam.dur, lift: 1.5, ease: 'inout' }; // れんしゅう：メニューの カメラから すーっと コートへ
@@ -927,6 +937,7 @@ function popScore(text, x, z, sub) {
 function showPracticeOver() {
   const P = G.practice, before = trophiesNow();
   G.phase = 'over';
+  $('overNavi').classList.add('off'); navi.hide(); // れんしゅうの けっかには ロボマルの ひとことは 出さない
   G.closeUp = { who: me, t: 1 };
   G.overT = 0;
   const v = P.kind === 'target' ? P.score : P.count, best0 = record[P.kind] || 0, nb = v > best0;
@@ -1375,10 +1386,9 @@ function showMsg(text, cls = '', sub = '') {
   if (tipTimer > 0) { tipTimer = 0; $('tip').className = ''; } // 前の おしらせは消す（重ねない）
 }
 // コツ・おしらせ：文字は1つずつ。点の文字（msg）が出ているあいだは待って、消えてから出す
-// coach：コーチの文（コツ・ナイス）。コーチ OFF なら出さない
+// コーチの文（コツ・ナイス・あいての ★）は ④ から ロボマルの ふきだし（coachSay・js/navi.js）
 let tipTimer = 0, tipWait = null;
-function showTip(text, cls, coach = false) {
-  if (coach && !G.coach) return;
+function showTip(text, cls) {
   if (msgTimer > 0) { tipWait = [text, cls]; return; }
   const t = $('tip');
   t.textContent = text;
@@ -1536,10 +1546,11 @@ function letServe() {
 
 // ---------- ポイントの流れ ----------
 // コツ（コーチ ON のときだけ・みじかく）。長い説明は「あそびかた」に
+//   ④ ロボマルの ふきだしで 言う。{ロボ}・{ロボね} は 話す人の 語尾（ロボマル：「…ロボ！」。js/navi.js）
 const COACH = {
-  early: 'もっと ひきつけて', late: 'すこし はやめに',
-  near: 'ボールの よこに 立とう', far: 'もっと ちかづこう',
-  serveEarly: 'トスの いちばん上で', serveLate: 'トスが おちる まえに',
+  early: 'もっと ひきつけよう{ロボね}！', late: 'すこし はやめに うとう{ロボね}！',
+  near: 'ボールの よこに 立とう{ロボね}！', far: 'もっと ちかづこう{ロボね}！',
+  serveEarly: 'トスの いちばん 上で うとう{ロボね}！', serveLate: 'トスが おちる まえに うとう{ロボね}！',
 };
 
 // 審判のコール（英語）：サーブ側の点数を先に。アドバンテージ・ゲームは名前つき
@@ -1562,6 +1573,7 @@ function endPoint(winner, text) {
   if (G.practice) return practiceEnd(winner, text); // れんしゅう：点数は つけない
   const mySpecial = G.special && G.specialBy === 'me'; // 自分の必殺ショットで決めた（CPU の必殺ショットがアウトのときは、ちがう）
   if (mySpecial && winner === 'me') { record.specials = (record.specials || 0) + 1; saveRecord(); } // ずかんの きろく・トロフィー
+  if (G.ms) { G.ms.maxRally = Math.max(G.ms.maxRally, G.rally); if (mySpecial && winner === 'me') G.ms.specials++; }
   G.live = false; G.serveFlight = false;
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
@@ -1598,17 +1610,19 @@ function endPoint(winner, text) {
   // ポイントの合間に：戦術の理由で負けたときはそのコツ、そうでなければ、いちばん多かったずれのコツを1つだけ
   const ls = G.lastShot, myError = winner === 'cpu' && G.hitter === 'me';
   const tact = !ls ? null
-    : myError && ls.pinch && ls.line ? 'ピンチは クロスへ'
-      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'ドロップは コートの 中から'
-        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'ロブは あいてが ネットの とき'
-          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ あいた ところへ'
-            : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ せめた'
+    : myError && ls.pinch && ls.line ? 'ピンチは クロスへ かえそう{ロボね}！'
+      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'ドロップは コートの 中から うとう{ロボね}！'
+        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'ロブは あいてが ネットに きた ときだ{ロボ}！'
+          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ あいた ところを ねらった{ロボね}！'
+            : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ せめた{ロボね}！'
               : null;
   G.lastShot = null;
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
-  if (mySpecial && winner === 'me') { /* リプレイが あるので、コツは出さない */ } else if (tact) showTip(tact, tact.startsWith('ナイス') ? 'just' : 'miss', true);
-  else if (worst) showTip(COACH[worst[0]], 'miss', true);
-  else if (!G.chanceSeen && G.rally >= 3) showTip('ひだり・みぎに ふると チャンス', 'miss', true);
+  // コツ：ロボマルの ふきだしで（点の 大きな 文字の すこし あと）。試合が おわる 点では 言わない（けっかの ひとことが ある）
+  const D = CONFIG.navi.delay;
+  if ((mySpecial && winner === 'me') || r.match) { /* リプレイ・けっかが あるので、コツは出さない */ } else if (tact) coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D);
+  else if (worst) coachSay(COACH[worst[0]], 'normal', D);
+  else if (!G.chanceSeen && G.rally >= 3) coachSay('ひだり・みぎに ふると チャンスだ{ロボ}！', 'happy', D);
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   // 必殺ショットで決めたらリプレイ
@@ -1638,6 +1652,7 @@ function showOver() {
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : '';
+  showNaviPraise(won);
   $('overUnlock').innerHTML = tw + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
@@ -1650,6 +1665,29 @@ function showOver() {
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
+}
+
+// ④ けっかの ひとこと（コーチ OFF でも 出す）：この試合で いちばん よかった ことを 1つ ほめる
+//   ミラクル → ひっさつ → 長い ラリー → ジャスト → ロブ・ドロップ → いちばん ながい ラリー の じゅん。かず は CONFIG.navi.praise
+function naviPraise(won) {
+  const m = G.ms || {}, P = CONFIG.navi.praise;
+  const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
+  const body = m.miracles ? 'ミラクル カウンター、すごかった{ロボ}！'
+    : m.specials ? 'ひっさつ、きまった{ロボね}！'
+      : m.maxRally >= P.rally ? `${m.maxRally}かいの ラリー、つづいた{ロボね}！`
+        : m.just >= P.just ? `ジャスト ${m.just}かい！ いい タイミングだった{ロボ}！`
+          : m.lobdrop ? 'ロブ・ドロップ、じょうずだった{ロボ}！'
+            : m.maxRally >= P.minRally ? `いちばん ながい ラリーは ${m.maxRally}かい だった{ロボ}！`
+              : won ? 'つぎも この ちょうしだ{ロボ}！' : 'つぎは ジャストを ねらおう{ロボね}！';
+  return { text: `${head}\n${body}`, mood: won || m.miracles || m.specials ? 'happy' : 'normal' };
+}
+function showNaviPraise(won) {
+  navi.hide();
+  const { text, mood } = naviPraise(won), el = $('overNavi');
+  el.querySelector('.face').replaceChildren(navi.faceFor(mood));
+  el.querySelector('p').textContent = navi.fmt(text);
+  el.classList.remove('off');
+  setTimeout(() => { if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', mood); }, 600);
 }
 
 // だれかが打った直後に呼ぶ
@@ -1750,6 +1788,7 @@ function judgeFeedback(res) {
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
     sfx.perfect();
+    if (G.ms && !G.practice) G.ms.just++;
   } else {
     G.streak = 0;
     G.misses[res] = (G.misses[res] || 0) + 1;
@@ -1886,6 +1925,7 @@ function finishShot(o, r) {
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
     if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
     else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
+    if (r.kind === ch.type && o.good && G.ms && !G.practice) G.ms.lobdrop++;
   } else if (ch && ch.type === 'lane' && ch.power) {
     showCombo(r.want !== ch.lane ? 'おしい！ きんいろへ' : 'おしい！ タイミング', 'miss');
   } else if (r.lob) {
@@ -1930,6 +1970,7 @@ function miracleCounter(sk) {
   post.pulse(FX.bloomSpecial, 0.9);
   fx.shake(0.18);
   fx.kick();
+  if (G.ms && !G.practice) G.ms.miracles++;
   bus.emit('miracle', { sk, pos: ball.p.clone() });
 }
 
@@ -2119,15 +2160,16 @@ function tryCpuHit() {
     fx.shake(Math.min(0.25, csk.shake));
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
-    // コーチ ON：試合で 1回めの ひっさつは「ポンで かえすと ミラクル カウンター！」（知らないと 気づけないので）。2回めからは 型の ヒント
+    // コーチ ON：試合で 1回めの ひっさつは、ロボマルが「ジャストで かえすと ミラクル カウンターだロボ！」（知らないと 気づけないので）
     //   ゲームの 文字では「ポン」と 言わない（音と 輪で 合わせられる。ことばは 見える物：輪・トスの いちばん上・ジャスト）
-    const tip = G.coach && !G.cpuSpecials ? 'ジャストで かえすと ミラクル カウンター！' : csk.hint || 'かえせるかな？';
+    //   まん中の 小さい 文字は、いつも 型の ヒント
+    if (!G.cpuSpecials) coachSay('ジャストで かえすと ミラクル カウンターだ{ロボ}！', 'surprised');
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
-    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', tip);
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || 'かえせるかな？');
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
-    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); showTip(`${cpu.name}の ひっさつ ★が たまった！`, 'miss', true); }
+    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); coachSay(`${cpu.name}の ひっさつ ★が たまった{ロボ}！`, 'surprised'); }
   }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
@@ -2702,6 +2744,7 @@ function render(dt, gdt) {
     if (inMenu) entrance.pre(dt); else entrance.stop(); // 登場の うごき（台座の上の 位置・回転・大きさを 上のせ）
     syncActor(me, gdt);
     if (inMenu) { entrance.post(); bubble.update(dt); } else if (bubble.t > 0) bubble.hide(); // 試合へ 行ったら ふきだしは 消す
+    navi.update(dt); // ④ ロボマルの ふきだし（ほんとうの 時間で 消える）
     syncActor(cpu, gdt);
   }
   const bp = ballDrawPos(gdt); // ボールの絵の場所（打った直後だけ、ラケットの芯から）

@@ -41,7 +41,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | `tripo balance`・`tripo spend` | 残高と、素材ごとに使ったクレジットの合計 | 同上 |
 | `tripo sheet [素材id…]` | Tripo Studio の画面で手で作るときの「貼りつけ用シート」（プロンプト＋設定＋置き場所） | なし |
 | `audio gen [素材id…] [--dry-run]` | 効果音（ElevenLabs Sound Effects）・BGM（Eleven Music）・声（せりふ。Text to Speech：マニフェストの `"tts"`＝読む文・`"voice"`＝声の id）を作り、後処理 | ElevenLabs API（`ELEVENLABS_API_KEY`） |
-| `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに。`--loop best`（マニフェストでは `"post": { "loop": "best" }`）：拍のある曲は、曲の中の「同じに聞こえる2か所」（はじめの近く・終わりの近く）を探して、その間だけを使う（拍・和音がつながる。`findLoop`） | なし（ffmpeg） |
+| `audio post <in> <out> --trim --peak -1 --lufs -20 --loop` | 無音を切る・大きさをそろえる・ループのつなぎ目をなめらかに。`--loop best`（マニフェストでは `"post": { "loop": "best" }`）：拍のある曲は、曲の中の「同じに聞こえる2か所」（はじめの近く・終わりの近く）を探して、その間だけを使う（拍・和音がつながる。`findLoop`）。`--robot 1.08`（マニフェストでは `"post": { "robot": 1.08 }`）：ロボットの声（高さを 1.08倍・金属っぽい 短い ひびき。ロボマルの 声） | なし（ffmpeg） |
 | `glb inspect <file>` | 三角形・大きさ・絵・骨・動きを表示 | なし |
 | `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |
 | `glb optimize <in> <out> --height 0.61 --align long --top 0.01` | 長い物（ラケット）：向きをそろえる（原点＝細い端・太い端が -Y・面が Z）。下の「長い物」 | なし |

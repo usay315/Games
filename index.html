@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261223a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261224a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -58,7 +58,7 @@
   #cine::before, #cine::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #0b1020; transform: scaleY(0); transition: transform .28s ease-out; }
   #cine::before { top: 0; transform-origin: top; } #cine::after { bottom: 0; transform-origin: bottom; }
   body.cutin #cine::before, body.cutin #cine::after { transform: scaleY(1); }
-  body.cutin :is(#board, #top, #assistBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase) { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
+  body.cutin :is(#board, #top, #assistBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #navi) { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
   #msg, #tip { position: fixed; left: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
     font-family: var(--display); font-weight: 400; color: #fff; white-space: nowrap; text-align: center; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 4px 0 var(--ink); }
   #msg { top: 40%; font-size: clamp(32px, 7vw, 64px); }
@@ -80,6 +80,25 @@
     box-shadow: 0 4px 0 rgba(8,12,24,.35); animation: bubbleIn .22s cubic-bezier(.3,1.6,.6,1); }
   #bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -10px; border: 10px solid transparent; border-bottom: 0; border-top-color: #fff; }
   @keyframes bubbleIn { from { transform: translate(-50%, -100%) scale(.4); opacity: 0; } }
+  /* ④ ロボマルの ふきだし（js/navi.js）：左の はし・点数板の 下から すっと 出る。顔と 1行 */
+  #navi { position: fixed; z-index: 15; left: max(10px, env(safe-area-inset-left)); top: 160px; display: flex; align-items: center; gap: 8px;
+    max-width: min(64vw, 540px); pointer-events: none; opacity: 0; transform: translateX(-115%); transition: transform .3s cubic-bezier(.3,1.4,.5,1), opacity .2s; }
+  #navi.show { opacity: 1; transform: none; }
+  #navi .face { flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(8,12,24,.35); }
+  #navi .face > *, #overNavi .face > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #navi.robo .face { width: 66px; height: 66px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 3px 0 rgba(8,12,24,.35)); }
+  #navi.show .face { animation: naviBob .26s ease-in-out 4 alternate; }
+  @keyframes naviBob { to { transform: translateY(-5px) rotate(-5deg); } }
+  #navi .say, #overNavi p { position: relative; background: #fff; color: var(--ink); font-family: var(--display); line-height: 1.3; border: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(8,12,24,.35); }
+  #navi .say { font-size: clamp(16px, 2.7vw, 23px); padding: 7px 14px; border-radius: 16px; }
+  #navi .say::before, #overNavi p::before { content: ''; position: absolute; left: -12px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right: 12px solid var(--ink); }
+  #navi .say::after, #overNavi p::after { content: ''; position: absolute; left: -7px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 0; border-right: 9px solid #fff; }
+  /* けっかの 画面の「きょうの ひとこと」 */
+  #overNavi { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 10px; }
+  #overNavi.off { display: none; }
+  #overNavi .face { flex: none; width: 52px; height: 52px; }
+  #overNavi .face img { border-radius: 50%; border: 3px solid var(--ink); background: #fff; box-sizing: border-box; }
+  #overNavi p { margin: 0; font-size: 16px; padding: 6px 12px; border-radius: 14px; text-align: left; white-space: pre-line; }
   /* ラリー・フィーバー（js/fever.js）：5ラリーで ラリーの数字が もえる色に・10ラリーで ピンクに光る。打つたびに ぽんと はねる
      大きさは scale（小さい画面の 文字の大きさの 決まりは そのまま）。はねるのは transform */
   #rally { transform-origin: 50% 0; transition: color .3s, scale .3s; }
@@ -176,7 +195,7 @@
   #title.loading #startBtn { opacity: .35; pointer-events: none; }
 
   /* 画面（タイトル・メニュー・フリーたいせん…）：うしろでコートが回る。試合の表示はかくす */
-  body.menuing :is(#board, #top, #assistBtn, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip) { display: none !important; }
+  body.menuing :is(#board, #top, #assistBtn, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip, #navi) { display: none !important; }
   .screen { background: linear-gradient(180deg, rgba(8,12,24,.05), rgba(8,12,24,.5)); }
   #backBtn { position: fixed; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: none;
     padding: 8px 16px; font-family: var(--display); font-size: 16px; }
@@ -584,6 +603,8 @@
     .big.start { font-size: 20px; padding: 9px 36px; }
     /* けっか：下に うすく（勝ったキャラの顔に かからない） */
     #over { align-items: flex-end; } #over .card { margin: 0 auto; padding: 4px 14px 8px; } #overTitle { font-size: 22px; } #overScore { font-size: 12px; margin-bottom: 4px; }
+    #overNavi { margin-bottom: 4px; gap: 10px; } #overNavi .face { width: 38px; height: 38px; } #overNavi p { font-size: 13px; padding: 4px 10px; }
+    #navi .face { width: 42px; height: 42px; } #navi.robo .face { width: 50px; height: 50px; } #navi .say { font-size: 15px; padding: 5px 10px; }
     details { margin: 0 0 2px; font-size: 12px; } .pickLabel { font-size: 12px; margin-top: 2px; }
     .chars { gap: 5px; margin: 2px 0 4px; }
     .chr { padding: 2px 4px; border-width: 2px; }
@@ -613,41 +634,42 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261223a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261223a",
-    "./js/main.js": "./js/main.js?v=20261223a",
-    "./js/config.js": "./js/config.js?v=20261223a",
-    "./js/ball.js": "./js/ball.js?v=20261223a",
-    "./js/scene.js": "./js/scene.js?v=20261223a",
-    "./js/input.js": "./js/input.js?v=20261223a",
-    "./js/sound.js": "./js/sound.js?v=20261223a",
-    "./js/match.js": "./js/match.js?v=20261223a",
-    "./js/signs.js": "./js/signs.js?v=20261223a",
-    "./js/effects.js": "./js/effects.js?v=20261223a",
-    "./js/specials.js": "./js/specials.js?v=20261223a",
-    "./js/entrance.js": "./js/entrance.js?v=20261223a",
-    "./js/avatar.js": "./js/avatar.js?v=20261223a",
-    "./js/portraits.js": "./js/portraits.js?v=20261223a",
-    "./js/stadium.js": "./js/stadium.js?v=20261223a",
-    "./js/replay.js": "./js/replay.js?v=20261223a",
-    "./js/assets.js": "./js/assets.js?v=20261223a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261223a",
-    "./js/post.js": "./js/post.js?v=20261223a",
-    "./js/light.js": "./js/light.js?v=20261223a",
-    "./js/screens.js": "./js/screens.js?v=20261223a",
-    "./js/transitions.js": "./js/transitions.js?v=20261223a",
-    "./js/director.js": "./js/director.js?v=20261223a",
-    "./js/events.js": "./js/events.js?v=20261223a",
-    "./js/fever.js": "./js/fever.js?v=20261223a",
-    "./js/showcase.js": "./js/showcase.js?v=20261223a",
-    "./js/logo.js": "./js/logo.js?v=20261223a",
-    "./js/characters.js": "./js/characters.js?v=20261223a",
-    "./js/stages.js": "./js/stages.js?v=20261223a",
-    "./js/variants.js": "./js/variants.js?v=20261223a",
-    "./js/tournament.js": "./js/tournament.js?v=20261223a",
-    "./js/beach.js": "./js/beach.js?v=20261223a",
-    "./js/practice.js": "./js/practice.js?v=20261223a",
-    "./js/trophies.js": "./js/trophies.js?v=20261223a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261224a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261224a",
+    "./js/main.js": "./js/main.js?v=20261224a",
+    "./js/config.js": "./js/config.js?v=20261224a",
+    "./js/ball.js": "./js/ball.js?v=20261224a",
+    "./js/scene.js": "./js/scene.js?v=20261224a",
+    "./js/input.js": "./js/input.js?v=20261224a",
+    "./js/sound.js": "./js/sound.js?v=20261224a",
+    "./js/match.js": "./js/match.js?v=20261224a",
+    "./js/signs.js": "./js/signs.js?v=20261224a",
+    "./js/effects.js": "./js/effects.js?v=20261224a",
+    "./js/specials.js": "./js/specials.js?v=20261224a",
+    "./js/entrance.js": "./js/entrance.js?v=20261224a",
+    "./js/navi.js": "./js/navi.js?v=20261224a",
+    "./js/avatar.js": "./js/avatar.js?v=20261224a",
+    "./js/portraits.js": "./js/portraits.js?v=20261224a",
+    "./js/stadium.js": "./js/stadium.js?v=20261224a",
+    "./js/replay.js": "./js/replay.js?v=20261224a",
+    "./js/assets.js": "./js/assets.js?v=20261224a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261224a",
+    "./js/post.js": "./js/post.js?v=20261224a",
+    "./js/light.js": "./js/light.js?v=20261224a",
+    "./js/screens.js": "./js/screens.js?v=20261224a",
+    "./js/transitions.js": "./js/transitions.js?v=20261224a",
+    "./js/director.js": "./js/director.js?v=20261224a",
+    "./js/events.js": "./js/events.js?v=20261224a",
+    "./js/fever.js": "./js/fever.js?v=20261224a",
+    "./js/showcase.js": "./js/showcase.js?v=20261224a",
+    "./js/logo.js": "./js/logo.js?v=20261224a",
+    "./js/characters.js": "./js/characters.js?v=20261224a",
+    "./js/stages.js": "./js/stages.js?v=20261224a",
+    "./js/variants.js": "./js/variants.js?v=20261224a",
+    "./js/tournament.js": "./js/tournament.js?v=20261224a",
+    "./js/beach.js": "./js/beach.js?v=20261224a",
+    "./js/practice.js": "./js/practice.js?v=20261224a",
+    "./js/trophies.js": "./js/trophies.js?v=20261224a"
 } }
 </script>
 </head>
@@ -671,6 +693,7 @@
 <div id="now">いま！</div>
 <div id="combo"></div>
 <div id="bubble"></div>
+<div id="navi"><div class="face"></div><div class="say"></div></div>
 <div id="feverBanner"></div>
 <canvas id="trail"></canvas>
 <div id="laneTag"></div>
@@ -864,10 +887,11 @@
   <div class="card">
     <h1 id="overTitle"></h1>
     <div id="overScore"></div>
+    <div id="overNavi" class="off"><span class="face"></span><p></p></div>
     <div id="overUnlock"></div>
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261223a"></script>
+<script type="module" src="js/main.js?v=20261224a"></script>
 </body>
 </html>

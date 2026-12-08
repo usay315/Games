@@ -10,7 +10,7 @@ import { getBounds } from '@gltf-transform/functions';
 import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
-import { sfxRequest, musicRequest, ttsRequest, post as audioPost, levels, findLoop, outFiles } from '../lib/audio.mjs';
+import { sfxRequest, musicRequest, ttsRequest, post as audioPost, levels, findLoop, outFiles, robotFilters } from '../lib/audio.mjs';
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
@@ -262,6 +262,16 @@ test('audio post：前後の無音を切り、ピークをそろえる', () => {
     '-filter_complex', '[1]volume=-20dB[t];[0][t][2]concat=n=3:v=0:a=1', src]);
   return audioPost(src, out, { trim: true, peak: -1, mono: true }).then((r) => {
     assert.ok(r.duration < 0.65 && r.duration > 0.45, `長さ ${r.duration}`);
+    assert.ok(Math.abs(levels(out).max - -1) < 1.0, `ピーク ${levels(out).max}`);
+  });
+});
+
+test('audio post robot：ロボットの声（高さを上げて 少し 短く・ひびきを 重ねる）', () => {
+  assert.deepEqual(robotFilters(1.1).slice(0, 2), ['asetrate=44100*1.1', 'aresample=44100']);
+  const src = path.join(tmp, 'say.wav'), out = path.join(tmp, 'say.mp3');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1.0:sample_rate=44100', src]);
+  return audioPost(src, out, { robot: 1.25, peak: -1, mono: true }).then((r) => {
+    assert.ok(r.duration < 0.95 && r.duration > 0.7, `長さ ${r.duration}（1秒 ÷ 1.25 ＋ ひびき）`);
     assert.ok(Math.abs(levels(out).max - -1) < 1.0, `ピーク ${levels(out).max}`);
   });
 });

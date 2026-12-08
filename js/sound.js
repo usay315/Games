@@ -368,6 +368,12 @@ export const sfx = {
   chance: () => { tone(988, 0.1, 'triangle', 0.2); setTimeout(() => tone(1319, 0.16, 'triangle', 0.22), 90); },
   tick: () => tone(880, 0.05, 'sine', 0.18),
   pon: () => { tone(1320, 0.14, 'sine', 0.26); tone(660, 0.14, 'triangle', 0.11); },
+  // ④ ロボマルの ふきだし：出るときの「ピピッ」（ロボマル）・「ポロン」（かわりの 子）。mood で 音の 上がり下がり
+  navi(kind = 'robo', mood = 'normal') {
+    const up = mood === 'happy' ? 1.12 : mood === 'sad' ? 0.84 : 1;
+    if (kind === 'robo') { tone(1760 * up, 0.05, 'square', 0.05); tone((mood === 'surprised' ? 2640 : 2350) * up, 0.07, 'square', 0.05, mood === 'sad' ? -500 : 0, uiBus, 0.08); }
+    else { tone(880 * up, 0.12, 'triangle', 0.16); tone(1175 * up, 0.16, 'triangle', 0.14, 0, uiBus, 0.09); }
+  },
   // ひっさつショット：強い打球＋きらきら（ElevenLabs）。ないときは作る音
   special: () => { duck(SND.duckCrowd, SND.duckCrowdHold); if (!play('special_hit', { vol: 0.9 })) { tone(300, 0.5, 'sawtooth', 0.12, 1200); tone(1500, 0.4, 'triangle', 0.2, -600); } },
   // ひっさつチャンス：力がたまる音（ElevenLabs）。ないときは chance と同じ

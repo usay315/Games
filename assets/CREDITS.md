@@ -80,6 +80,7 @@
 | assets/models/props/racket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 447169b7-9011-467c-a9da-2572099ee34f（2026-12-05） |
 | assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
 | assets/models/props/surfboards.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 78359391-8e91-4b7b-b7b5-1bb590d259c3（2026-12-06） |
+| assets/models/props/trophy.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 223016d9-c3bb-42ab-8fdb-4e15b3fc06c0（2026-12-08） |
 | assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |
 | assets/models/trees/shrub.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 21f7b2f3-6af5-4ff4-ae76-708a6214b93d（2026-12-05） |
 | assets/models/trees/tree_birch.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task e803331a-8679-4d14-8b3b-6ca01a1c7581（2026-12-05） |

@@ -104,11 +104,12 @@
     "maxTris": 400000,
     "maxDraws": 180,
     "maxTexGPU": 268435456,
-    "maxDownload": 25000000,
+    "maxDownload": 26214400,
     "onScreen": {
       "char.": 2
     },
-    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える"
+    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える",
+    "_noteDownload": "ダウンロードの上限。25MB（12/8 に 23.84MB から上げた：表彰台の トロフィーを Tripo に したため・E 育つスタジアムの ぶん）"
   },
   "batches": {
     "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
@@ -794,6 +795,27 @@
         "yaw": -90,
         "tex": 512,
         "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+      }
+    },
+    {
+      "id": "prop.trophy",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.85,
+      "count": 3,
+      "note": "表彰台の カップ（12/8：コードで作った カップから かえた）。白っぽい 銀の 形にして、ゲームで 金・銀・銅・灰色を かける（ラケットと 同じ やり方）。1い レジェンド・2い スター・3い ルーキーの 3つとも 同じ 形",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a kids tennis championship trophy, a big round cup with two large curved side handles, a lid with a small tennis ball on top, a short stem and a round stepped base, all made of plain smooth white silver metal",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/trophy.glb",
+      "out": "assets/models/props/trophy.glb",
+      "optimize": {
+        "yaw": 90,
+        "_note": "Tripo の出力は 取っ手が 前うしろ（Z）に あった（model-sheet で確認）。90° 回して 取っ手を 左右（X）に"
       }
     },
     {

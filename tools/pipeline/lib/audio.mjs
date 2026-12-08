@@ -177,13 +177,19 @@ export function loopBest(file, opts = {}) {
   return { tmp, ...L };
 }
 
+// ロボットの声の フィルター（ffmpeg）：高さ × k（速さも 少し 上がる）・6ms と 11ms の 短い やまびこ（金属の 筒の ような ひびき）
+export function robotFilters(k = 1.08) {
+  return [`asetrate=44100*${k}`, 'aresample=44100', 'aecho=0.8:0.6:6|11:0.32|0.22'];
+}
 // trim：前後の無音を切る / lufs：長い音の大きさをそろえる（歓声 -18、BGM -20 くらい） / peak：短い音のいちばん大きい所（既定 -1dBFS）
 // loop：true ＝ 終わりと始まりを重ねてなめらかにつなぐ（ざわめきなど、拍のない音）
 //       'best' ＝ 曲の中の「同じに聞こえる2か所」の間だけを使う（拍のある曲。findLoop）
 // mono：効果音は1チャンネルで軽く / kbps：mp3 のビットレート
-export async function post(inFile, outFile, { trim = false, lufs, peak, loop = false, mono, kbps, fadeOut } = {}) {
+// robot：ロボットの声（true か 数＝高さの倍。声を 少し 高く、すこし 速く して、金属っぽい 短い ひびきを 重ねる）
+export async function post(inFile, outFile, { trim = false, lufs, peak, loop = false, mono, kbps, fadeOut, robot } = {}) {
   await ensureDir(path.dirname(abs(outFile)));
   const filters = [];
+  if (robot) filters.push(...robotFilters(robot === true ? 1.08 : robot));
   if (trim) filters.push('silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.005,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02,areverse');
   if (lufs !== undefined || peak !== undefined) {
     // 3秒以上（BGM・歓声）は LUFS（人が感じる大きさ）でそろえる。
@@ -273,8 +279,8 @@ export async function processAsset(m, a) {
 export async function cli(args) {
   const [, sub, a1, a2] = args._;
   if (sub === 'post') {
-    if (!a1 || !a2) throw new Error('使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop | --loop best] [--mono] [--fade-out 秒]');
-    const r = await post(a1, a2, { trim: !!args.trim, lufs: num(args.lufs), peak: num(args.peak), loop: args.loop === 'best' ? 'best' : !!args.loop, mono: !!args.mono, kbps: num(args.kbps), fadeOut: num(args['fade-out']) });
+    if (!a1 || !a2) throw new Error('使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop | --loop best] [--mono] [--fade-out 秒] [--robot 1.08]');
+    const r = await post(a1, a2, { trim: !!args.trim, lufs: num(args.lufs), peak: num(args.peak), loop: args.loop === 'best' ? 'best' : !!args.loop, mono: !!args.mono, kbps: num(args.kbps), fadeOut: num(args['fade-out']), robot: args.robot === true ? true : num(args.robot) });
     log.ok(`${a1} → ${a2}  ${r.duration}秒  ${r.duration >= 0.4 ? `${r.lufs} LUFS  ` : ''}平均 ${r.mean} dB  ピーク ${r.max} dBFS${r.loop ? `  ループ ${r.loop.start}〜${r.loop.end}秒（似ている度合い ${r.loop.score}）` : ''}`);
     return r;
   }

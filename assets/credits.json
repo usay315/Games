@@ -733,6 +733,14 @@
     "note": "v3.1-20260211 task 78359391-8e91-4b7b-b7b5-1bb590d259c3（2026-12-06）"
   },
   {
+    "file": "assets/models/props/trophy.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 223016d9-c3bb-42ab-8fdb-4e15b3fc06c0（2026-12-08）"
+  },
+  {
     "file": "assets/models/props/umpire_chair.glb",
     "author": "",
     "source": "Tripo API で生成",
