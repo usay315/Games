@@ -27,6 +27,7 @@ import { createFever } from './fever.js';
 import { createShowcase } from './showcase.js';
 import { createEntrance } from './entrance.js';
 import { createNavi } from './navi.js';
+import { createTutorial } from './tutorial.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -302,7 +303,7 @@ function startMatch(format, opt = null) {
   initSound();
   towerRun = opt?.floor || null;
   cupPlay = opt?.cup || null;
-  practiceRun = null; G.practice = null; targets.show(false); document.body.classList.remove('practicing');
+  practiceRun = null; G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
   G.bossBgm = !!towerRun?.boss || opt?.bgm === 'boss';
   // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）。ボスは、らんにゅうの サイレンのあとで ボスの曲
   //   トーナメントの けっしょうは、はじめから ボスの曲
@@ -345,6 +346,7 @@ function startMatch(format, opt = null) {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
+    if (cpu.variant) firstHint('boss', 'ボスは つよい{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
   });
   if (towerRun?.boss) showWarn(vs); else vs();
 }
@@ -374,8 +376,24 @@ window.__game.portraits = portraits; // 動作確認用
 // ④ ロボマルの ふきだし（左の はし・点数板の 下）：コーチ ON の コツ・あいての ★・はじめての ひっさつ。けっかの ひとことは いつも
 const navi = createNavi({ el: $('navi'), sfx, portraits });
 window.__game.navi = navi; // 動作確認用
+// はじめての れんしゅう（js/tutorial.js）：ロボマルが 1つずつ 教える 7だんかい。球出し・サーブ・はねた所は ここ（practiceFeed・tutLand・tutEnd）
+const tutorial = createTutorial({
+  G, me, cpu, scene, bus, navi, sfx, fx, stadium, touch: TOUCH,
+  hold: () => setupFeed(Infinity), // ロボマルが ボールを もって まつ（はしる・あいさつ・だんかいの あいだ）
+  feedNow: (d) => setupFeed(d),
+  serve: () => { G.match = createMatch('game1', 'me'); setupServe(); },
+  cut: (t) => { G.live = false; G.serveFlight = false; landMarker.visible = false; G.phase = 'point'; G.next = 'tut'; G.timer = t; },
+  over: () => showOver(),
+  ask: () => askTut('mid'),
+  setJust: (k) => { if (tutorial.justWin0 !== null) me.mod.justWin = tutorial.justWin0 * k; },
+  setCharge: (n) => { G.charge = n; updateHud(); },
+  msg: (a, b, c) => showMsg(a, b, c),
+  hud: () => updateHud(),
+  save: (i) => { record.tutAt = i; saveRecord(); },
+});
+window.__game.tutorial = tutorial; // 動作確認用
 // コーチの ひとことを ふきだしで（コーチ OFF なら 出さない）
-const coachSay = (text, mood = 'normal', delay = 0) => { if (G.coach) navi.say(text, { mood, delay }); };
+const coachSay = (text, mood = 'normal', delay = 0, voice = null) => { if (G.coach) navi.say(text, { mood, delay, voice }); };
 // 勝ち・負けの数（キャラの解放に使う）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
 const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
@@ -780,6 +798,8 @@ function paintPractice() {
   $('bestRally').textContent = record.rally ? `ベスト ${record.rally}かい` : 'まだ きろく なし';
   $('practiceTargetSub').textContent = `${pn}の ボールを うって マトに あてよう（${CONFIG.practice.target.balls}きゅう）`;
   $('practiceRallySub').textContent = `${pn}と いっしょに ながく つづけよう`;
+  $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ おしえるよ（4〜5ふん）`;
+  $('bestTut').textContent = record.tutDone ? '🔰 クリア！' : '';
   $('practiceMe').innerHTML = charBtns(sel.me);
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);
 }
@@ -823,7 +843,14 @@ function startPractice(kind) {
   G.streak = 0; G.charge = 0; G.cpuCharge = 0; G.cpuWarned = false;
   document.body.classList.add('practicing');
   targets.reset(); targets.show(kind === 'target');
-  $('shotBtns').style.display = TOUCH ? 'block' : 'none';
+  $('shotBtns').style.display = TOUCH && kind !== 'tut' ? 'block' : 'none'; // はじめての れんしゅう：ロブ・ドロップの ボタンは 出さない（試合で はじめて 光ったときに 教える）
+  if (kind === 'tut') {
+    // はじめての れんしゅう：ロボマルの あいさつ → 1 はしる（5 の あとで「しあいへ」を えらんだ 人は 6 サーブから）
+    document.body.classList.add('tutoring');
+    tutorial.start(record.tutAt && !record.tutDone ? record.tutAt : 0);
+    showMsg('はじめての れんしゅう', 'info', `${cpu.name}と 1つずつ やってみよう`);
+    return;
+  }
   setupFeed(CONFIG.practice.feed.delay + 0.8);
   showMsg(kind === 'target' ? 'マトあて！' : '100かいラリー！', 'info', kind === 'target' ? 'ちいさい マトほど たかい てん' : `${cpu.name}と いっしょに つづけよう`);
 }
@@ -840,9 +867,10 @@ function holdFeedBall() {
   ball.p.set(cpu.pos.x - 0.55 * hs, 0.95, cpu.pos.z + 0.35); // フォアの がわ・こしの 高さ
 }
 function practiceFeed() {
-  const F = CONFIG.practice.feed;
+  const F = CONFIG.practice.feed, tf = G.practice?.kind === 'tut' ? tutorial.feed() : null; // はじめての れんしゅう：ゆっくり・あなたの よこへ
   holdFeedBall();
-  const v = solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]), 'spin', 0);
+  if (tf?.special) return tutSpecialFeed(tf);
+  const v = tf ? solveShot(ball.p, tf.x, tf.z, tf.time, 'spin', 0) : solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]), 'spin', 0);
   ball.v.copy(v); ball.w.copy(v.w); ball.kind = 'spin'; ball.netHit = false; ball.bounceK = null;
   G.phase = 'rally'; G.live = true; G.serveFlight = false; G.cord = false; G.hitter = 'cpu'; G.bounces = 0;
   cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back');
@@ -879,6 +907,37 @@ function nextBall() {
   if (P.left <= 0) { G.next = 'over'; G.timer = 1.6; } else { G.next = 'feed'; G.timer = CONFIG.practice.next; }
   updateHud();
 }
+// はじめての れんしゅう 7 ミラクル：ロボマルが ゆっくりの ひっさつを 出す（とび方は まっすぐな「おもい」・CONFIG.tutorial.miracle）
+function tutSpecialFeed(tf) {
+  const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy', k = CONFIG.specialKinds[key], sp = cpu.info.special || {};
+  const csk = { ...k, kind: key, name: 'ゆっくり ひっさつ', color: sp.color ?? k.color, hint: 'ジャストで かえそう！' };
+  const sv = spx.launch(csk, { from: ball.p, tx: tf.x, tz: tf.z, T: CONFIG.cpuSpecial.time * csk.cpuTime * tf.slow, side: 1, recv: me.pos, cpu: true });
+  ball.v.copy(sv); ball.w.copy(sv.w); ball.kind = csk.phys; ball.netHit = false;
+  ball.bounceK = sv.bounceK; ball.ghost = !!sv.ghost; ball.hold = 0;
+  G.phase = 'rally'; G.live = true; G.serveFlight = false; G.cord = false; G.hitter = 'cpu'; G.bounces = 0;
+  cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back');
+  cpu.char.hit(ball.p);
+  snapBall(cpu);
+  sfx.hit(0.85, { pos: ball.p, kind: csk.phys, hard: true });
+  cpuSpecialFx(csk);
+  showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint);
+  onBallStruck();
+}
+// はじめての れんしゅう：じぶんの 球が はじめに はねた（サーブは サービスボックスに 入ったか）→ 1きゅう おわり
+function tutLand(x, z, ok) {
+  const serve = G.serveFlight;
+  if (!ok) { sfx.call(serve ? 'Fault' : 'Out!'); showTip(serve ? 'フォルト' : 'アウト', 'miss'); }
+  tutEnd({ ok, x, z, why: ok ? null : serve ? 'フォルト' : 'アウト！' });
+}
+// 1きゅう おわり → js/tutorial.js が 数えて、つぎ（球出し・サーブ・つぎの だんかい）を きめる
+function tutEnd(res) {
+  G.live = false; G.serveFlight = false; landMarker.visible = false;
+  G.phase = 'point';
+  sfx.hush(false);
+  const nx = tutorial.ball(res);
+  G.next = nx.next; G.timer = nx.t;
+  updateHud();
+}
 // 1きゅう・ラリーが おわった（endPoint から。ネット・アウト・2かい はねた）
 //   winner・text は endPoint と同じ：打った人の球が ネット・アウトなら あいての かち、2かい はねたら 打った人の かち
 function practiceEnd(winner, text) {
@@ -887,6 +946,7 @@ function practiceEnd(winner, text) {
   G.phase = 'point';
   if (feedMiss) { G.next = 'feed'; G.timer = 0.6; return; } // 数えないで もう1回
   const why = /ネット/.test(text) ? 'ネット！' : /アウト/.test(text) ? 'アウト！' : null;
+  if (P.kind === 'tut') return tutEnd({ ok: false, why }); // はじめての れんしゅう：ネット・とれなかった
   if (P.kind === 'target') {
     P.streak = 0;
     showTip(why || 'とれなかった…', 'miss');
@@ -935,6 +995,7 @@ function popScore(text, x, z, sub) {
 }
 // けっか：ハイスコア・ベストを 覚える。トロフィーが とれたら 知らせる
 function showPracticeOver() {
+  if (G.practice.kind === 'tut') return showTutOver();
   const P = G.practice, before = trophiesNow();
   G.phase = 'over';
   $('overNavi').classList.add('off'); navi.hide(); // れんしゅうの けっかには ロボマルの ひとことは 出さない
@@ -960,9 +1021,99 @@ function showPracticeOver() {
   sfx.bgm(nb || P.done ? 'victory' : null);
 }
 
+// はじめての れんしゅう の おわり：「ぜんぶ できた！」・トロフィー・ロボマルの ひとこと（声）
+//   ボタン：「しあいを してみる」（よわい CPU と 1ゲーム）・「メニューへ」
+function showTutOver() {
+  const before = trophiesNow(), r = tutorial.result();
+  G.phase = 'over';
+  G.closeUp = { who: me, t: 1 };
+  G.overT = 0;
+  record.tutDone = true; record.tutAt = 0; saveRecord(); // トロフィー「はじめての れんしゅう」
+  tutorial.stop(); document.body.classList.remove('tutoring');
+  const n = Math.min(r.total, r.ok + r.from), all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
+  $('overTitle').textContent = all ? 'ぜんぶ できた！' : 'さいごまで できた！';
+  $('overScore').textContent = `はじめての れんしゅう　${n}/${r.total} できた`;
+  $('overUnlock').innerHTML = trophyNews(before) + '<small>つぎは しあいで ジャストと ひっさつを ためしてみよう！</small>';
+  navi.hide();
+  const el = $('overNavi');
+  el.querySelector('.face').replaceChildren(navi.faceFor('happy'));
+  el.querySelector('p').textContent = navi.fmt(all ? 'ぜんぶ できた{ロボ}！ すごい{ロボ}！' : 'さいごまで がんばった{ロボ}！ すごい{ロボ}！');
+  el.classList.remove('off');
+  setTimeout(() => { if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', 'happy', all ? 'clear' : 'great'); }, 600);
+  overWon = true;
+  $('againBtn').textContent = 'しあいを してみる';
+  $('menuBtn').textContent = 'メニューへ';
+  for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
+  screens.go('over');
+  $('shotBtns').style.display = 'none';
+  sfx.bgm('victory');
+}
+// はじめての れんしゅうの あと：よわい CPU と 1ゲーム（コートは いまの ハード・はれ。あいては じぶんと ちがう 人）
+function tutMatch() {
+  const M = CONFIG.tutorial.match;
+  const opp = M.cpu.find((k) => k !== sel.me && canUse(k)) || ROSTER.find((k) => k !== sel.me && canUse(k));
+  startMatch('game1', { cpu: opp, lv: CONFIG.cpuLevels[M.level] });
+}
+// 「つづける？」の まど：mid（はじめての れんしゅう 5 の あと。そのあいだ 止める）・first（はじめて ひらいた とき：「れんしゅう してみる？」）
+let askKind = null, askFn = null;
+function askTut(kind) {
+  const mid = kind === 'mid';
+  if (!mid) navi.setCast([sel.me]); // 顔：ロボマル（じぶんが ロボマルなら ハル）
+  $('tutAskH').textContent = mid ? 'ここまで できた！' : 'はじめて？';
+  $('tutAskP').textContent = mid ? 'つぎは サーブと ミラクル カウンター。つづける？' : `${CHARACTERS[partnerKey()].name}と れんしゅう してみる？（4〜5ふん）`;
+  $('tutYes').textContent = mid ? 'つづける' : 'やる';
+  $('tutNo').textContent = mid ? 'しあいへ' : 'あとで';
+  $('tutAskFace').replaceChildren(navi.faceFor('happy'));
+  askKind = kind;
+  askFn = mid ? { yes: () => { G.paused = false; tutorial.begin(); }, no: () => { G.paused = false; tutMatch(); } }
+    : { yes: () => goTutorial(), no: () => toast('れんしゅうの「はじめての れんしゅう」で いつでも できるよ') };
+  if (mid) G.paused = true;
+  $('tutAsk').classList.add('show');
+}
+for (const [id, k] of [['tutYes', 'yes'], ['tutNo', 'no']]) {
+  $(id).addEventListener('click', (e) => {
+    e.stopPropagation();
+    initSound(); sfx.tap();
+    $('tutAsk').classList.remove('show');
+    const f = askFn?.[k];
+    askKind = null; askFn = null;
+    f?.();
+  });
+}
+// れんしゅうの 画面へ 行って、じゅんびが できたら はじめての れんしゅう
+function goTutorial() {
+  screens.go('practice');
+  const go = () => {
+    if (screens.busy || practiceLoading > 0) return void setTimeout(go, 120);
+    if (screens.current === 'practice') startPractice('tut');
+  };
+  setTimeout(go, 150);
+}
+// 「つぎへ ▶」：いまの だんかいを とばす
+$('tutSkip').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (G.paused || !tutorial.on) return;
+  initSound(); sfx.tap();
+  tutorial.skip();
+});
+
+// はじめての ひとこと：新しい しくみが はじめて 出たとき、その 端末で 1回だけ ロボマルが 1行（コーチ OFF でも。試合は 止めない）
+//   見たかどうかは tennis.seen。せっていの「もういちど だす」で わすれる
+const SEEN_KEY = 'tennis.seen';
+const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } })();
+function firstHint(key, text, o = {}) {
+  if (seen.has(key) || G.practice) return false;
+  seen.add(key);
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) { /* 保存できなくても遊べる */ }
+  navi.say(text, { mood: 'happy', ...o });
+  return true;
+}
+// はじめて 5ラリー（ヒートアップ）：フィーバーを 教える
+bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firstHint('fever', 'ラリーが つづくと フィーバーに なる{ロボ}！', { delay: 0.4 }); });
+
 // ---------- ずかん（キャラ・きろく・トロフィー）----------
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
-// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー12こ（js/trophies.js。とれていない ものは とりかたを 見せる）
+// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー16こ（js/trophies.js。とれていない ものは とりかたを 見せる）
 const trophiesNow = () => earnedTrophies(trophyStats(record, tower, ROSTER));
 // 新しく とれた トロフィー（before：前の id）→ けっかの 画面の 文
 function trophyNews(before) {
@@ -1066,6 +1217,12 @@ $('pickCoach').onclick = (e) => {
   G.coach = b.dataset.c === 'on';
   try { localStorage.setItem('tennis.coach', G.coach ? 'on' : 'off'); } catch (err) { /* 保存できなくても遊べる */ }
   buildSettings();
+};
+// はじめての ひとこと（ひっさつチャンス・ロブ／ドロップ・フィーバー・CPU の ひっさつ・ボス）を、もういちど 1かいずつ 出す
+$('seenReset').onclick = () => {
+  seen.clear();
+  try { localStorage.removeItem(SEEN_KEY); } catch (err) { /* 保存できなくても遊べる */ }
+  toast('はじめての ひとことを もういちど だすよ');
 };
 // 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
 let shadowsOn = true;
@@ -1177,7 +1334,8 @@ function toast(text) {
 // 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
-  G.practice = null; targets.show(false); document.body.classList.remove('practicing');
+  G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
+  if (askKind === 'mid') { $('tutAsk').classList.remove('show'); askKind = null; }
   G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear(); G.counter = false; G.ccam = null;
   G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
@@ -1192,7 +1350,7 @@ screens
       if (G.match || G.phase !== 'title') clearCourt();
       $('record').textContent = record.wins ? `しょうり ${record.wins}かい` : '';
       $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
-      $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : 'NEW';
+      $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('zukanProg').textContent = `🏅 ${trophiesNow().length}/${TROPHIES.length}`;
       paintShowcase();
@@ -1214,11 +1372,25 @@ screens
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
 screens.go('title');
+const TUT_ASKED = 'tennis.tutAsked';
 const startGame = () => {
   if ($('title').classList.contains('loading')) return;
   initSound();
   sfx.bgm('menu');
   screens.go('menu');
+  // はじめて ひらいた（保存が ない）：「はじめて？ れんしゅう してみる？」を 1回だけ
+  let asked = true;
+  try { asked = localStorage.getItem(TUT_ASKED) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
+  const fresh = !record.tutDone && !record.wins && !record.losses && !record.target && !record.rally && !(tower.top > 0);
+  if (!asked && fresh) {
+    const ask = () => {
+      if (screens.busy) return void setTimeout(ask, 150);
+      if (screens.current !== 'menu') return;
+      try { localStorage.setItem(TUT_ASKED, '1'); } catch (e) { /* 保存できなくても遊べる */ }
+      askTut('first');
+    };
+    setTimeout(ask, 500);
+  }
 };
 $('startBtn').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
 $('title').addEventListener('click', startGame); // がめんの どこを タップしても はじまる
@@ -1263,12 +1435,13 @@ $('menu').addEventListener('click', (e) => {
 // もういちど：おなじ キャラ・おなじ ながさで（タワーは、勝ったら地図へ・負けたら その階を もういちど）
 let overWon = false;
 $('againBtn').addEventListener('click', () => {
+  if (practiceRun === 'tut') return tutMatch(); // はじめての れんしゅうの あと：しあいを してみる
   if (practiceRun) return startPractice(practiceRun);
   if (cupPlay) { sfx.bgm('menu'); return screens.go('cup', { after: cupPlay.champ === cupPlay.me ? 'champ' : overWon ? 'win' : 'lose' }); } // トーナメント：やぐらへ もどって かち上がりを 見せる
   if (!towerRun) return startMatch(lastFormat);
   if (overWon) { sfx.bgm('menu'); screens.go('tower', { climb: !towerRun.final, champion: !!towerRun.final }); } else startTower();
 });
-$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go(practiceRun ? 'practice' : towerRun && !overWon ? 'tower' : 'menu'); });
+$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go(practiceRun === 'tut' ? 'menu' : practiceRun ? 'practice' : towerRun && !overWon ? 'tower' : 'menu'); });
 // しあいを やめる：たしかめてから。たしかめているあいだは止める
 const PLAYING = ['serve', 'toss', 'rally', 'point', 'feed'];
 $('quitBtn').addEventListener('click', (e) => {
@@ -1336,7 +1509,12 @@ function updateHud() {
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
   const P = G.practice;
-  if (P) {
+  if (P?.kind === 'tut') {
+    // はじめての れんしゅう：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
+    const h = tutorial.hud();
+    $('pBig').textContent = h.big; $('pSub').textContent = h.sub;
+    stadium.setScore([[me.name, h.n, '-'], [cpu.name, '-', '-']]);
+  } else if (P) {
     // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
     const tg = P.kind === 'target', v = tg ? P.score : P.count, best = Math.max(P.best, v);
     $('pBig').textContent = tg ? `🎯 ${P.score}てん` : `🔁 ${P.count}かい`;
@@ -1368,6 +1546,7 @@ function updateGuide() {
     t = TOUCH ? 'ひだり：はしる　みぎ：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
       : '[WASD] はしる　[J K L] スピン　[M , .] スライス　[U I O] つよく　[Q] ロブ　[E] ドロップ';
   }
+  if (G.practice?.kind === 'tut' && p !== 'serve' && p !== 'toss') t = ''; // はじめての れんしゅう：やることは ロボマルの ふきだしで（サーブの 操作だけ 帯も）
   if (t !== lastGuide) { $('guide').textContent = t; $('guide').style.display = t ? 'block' : 'none'; lastGuide = t; }
   const idle = (performance.now() - lastInput) / 1000 > CONFIG.ui.guideIdle;
   $('guide').classList.toggle('on', !!t && (servesSeen <= CONFIG.ui.guideServes || idle));
@@ -1521,6 +1700,7 @@ function cpuServe() {
 }
 
 function fault(text) {
+  if (G.practice?.kind === 'tut') return tutEnd({ ok: false, why: text }); // はじめての れんしゅう：セカンドサーブに しない（何回でも）
   if (G.match.faults === 0) {
     G.live = false; G.serveFlight = false;
     landMarker.visible = false;
@@ -1620,9 +1800,9 @@ function endPoint(winner, text) {
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
   // コツ：ロボマルの ふきだしで（点の 大きな 文字の すこし あと）。試合が おわる 点では 言わない（けっかの ひとことが ある）
   const D = CONFIG.navi.delay;
-  if ((mySpecial && winner === 'me') || r.match) { /* リプレイ・けっかが あるので、コツは出さない */ } else if (tact) coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D);
+  if ((mySpecial && winner === 'me') || r.match) { /* リプレイ・けっかが あるので、コツは出さない */ } else if (tact) coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D, tact.startsWith('ナイス') ? 'nice' : null);
   else if (worst) coachSay(COACH[worst[0]], 'normal', D);
-  else if (!G.chanceSeen && G.rally >= 3) coachSay('ひだり・みぎに ふると チャンスだ{ロボ}！', 'happy', D);
+  else if (!G.chanceSeen && G.rally >= 3) coachSay('ひだり・みぎに ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   // 必殺ショットで決めたらリプレイ
@@ -1687,7 +1867,7 @@ function showNaviPraise(won) {
   el.querySelector('.face').replaceChildren(navi.faceFor(mood));
   el.querySelector('p').textContent = navi.fmt(text);
   el.classList.remove('off');
-  setTimeout(() => { if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', mood); }, 600);
+  setTimeout(() => { if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', mood, won ? 'win' : 'lose'); }, 600); // ロボマルの 声「やったロボ！ おめでとうロボ！」「ドンマイロボ！ …」
 }
 
 // だれかが打った直後に呼ぶ
@@ -1783,7 +1963,7 @@ function judge(bp, bv, d) {
 function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
-    if (!G.practice) G.charge = Math.min(me.mod.charge, G.charge + 1); // れんしゅうでは ひっさつは ためない
+    if (!G.practice || tutorial.allow('charge')) G.charge = Math.min(me.mod.charge, G.charge + 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）
     updateHud();
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
@@ -1935,6 +2115,7 @@ function finishShot(o, r) {
   } else if (o.dive) {
     showCombo('とびこみ！', 'miss');
   }
+  bus.emit('shot', { res: o.res, special: r.special, lane: r.lane, kind: r.kind, counter: !!o.counter, practice: !!G.practice }); // うった けっか（はじめての れんしゅうが 数える）
 }
 
 // 飛びこむ：ボールの方へすべりこみ、起き上がるまで動けない
@@ -2011,7 +2192,7 @@ function tryPlayerHit(dt) {
     }
     if (res === 'near') q = Math.min(q, 0.45);
     const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
-    const miracle = backSpecial && res === 'just' && !G.practice; // ミラクルカウンター：ひっさつを「ポン」で 返した
+    const miracle = backSpecial && res === 'just' && (!G.practice || tutorial.allow('miracle')); // ミラクルカウンター：ひっさつを「ポン」で 返した（はじめての れんしゅう 7 も）
     const csk = backSpecial ? G.sk : null;
     if (backSpecial) { G.special = false; G.specialBy = null; fx.setSpecial(false); }
     const struck = spx.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれる（ミラクルカウンターなら はじかれない）
@@ -2029,7 +2210,7 @@ function tryPlayerHit(dt) {
       me.char.hit(ball.p); if (jump) me.char.jump(0.4);
     }
     snapBall(me);
-    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && !G.practice && !miracle, good, chance, dive, smash: smash && !miracle, jump: jump && !miracle, heavy, counter: miracle };
+    const o = { lane: p.lane, aim: p.aim, power: p.power, kind: p.kind, res, q, elapsed: 0, allowSpecial: !dive && (!G.practice || tutorial.allow('special')) && !miracle, good, chance, dive, smash: smash && !miracle, jump: jump && !miracle, heavy, counter: miracle };
     if (p.lane === null) {
       // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す
       const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false });
@@ -2049,7 +2230,7 @@ function tryPlayerHit(dt) {
 // ---------- CPUのショット ----------
 function tryCpuHit() {
   if (!G.live || G.hitter !== 'me' || ball.netHit || G.serveFlight || ball.p.z > 0) return;
-  if (G.practice?.kind === 'target') return; // マトあて：ロボマルは 打ちかえさない
+  if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') return; // マトあて・はじめての れんしゅう：ロボマルは 打ちかえさない
   const coop = G.practice?.kind === 'rally'; // 100かいラリー：あなたの近くへ やさしく かえす
   const atNet = cpu.pos.z > -7;
   // ふつうはバウンドしてから。ネットに出ているときはボレーもする
@@ -2147,29 +2328,18 @@ function tryCpuHit() {
   G.bounces = 0;
   G.cpuStretch = stretch;
   if (fire) {
-    // CPU の必殺ショット：金色の帯・光・スロー（自分の必殺ショットと同じ演出。光の色は CPU の紫）
-    G.cpuCharge = 0; G.cpuWarned = false;
-    G.special = true; G.specialBy = 'cpu';
-    sfx.special();
-    sfx.voice(cpu.info.voice);
-    G.sk = csk;
-    fx.setSpecial(onCourt(csk));
-    fx.specialHit(ball.p);
-    post.pulse(FX.bloomSpecial, 0.9);
-    fx.flash(cssOf(csk.color));
-    fx.shake(Math.min(0.25, csk.shake));
-    fx.kick();
-    slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
+    cpuSpecialFx(csk);
     // コーチ ON：試合で 1回めの ひっさつは、ロボマルが「ジャストで かえすと ミラクル カウンターだロボ！」（知らないと 気づけないので）
     //   ゲームの 文字では「ポン」と 言わない（音と 輪で 合わせられる。ことばは 見える物：輪・トスの いちばん上・ジャスト）
     //   まん中の 小さい 文字は、いつも 型の ヒント
-    if (!G.cpuSpecials) coachSay('ジャストで かえすと ミラクル カウンターだ{ロボ}！', 'surprised');
+    //   コーチ OFF でも、その 端末で はじめての ときは 1回だけ（はじめての ひとこと）
+    if (!G.cpuSpecials) { if (G.coach) coachSay('ジャストで かえすと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just'); else firstHint('miracle', 'ジャストで かえすと ミラクル カウンターだ{ロボ}！', { mood: 'surprised', voice: 'just' }); }
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
     showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || 'かえせるかな？');
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
-    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); coachSay(`${cpu.name}の ひっさつ ★が たまった{ロボ}！`, 'surprised'); }
+    if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); coachSay(`${cpu.name}の ひっさつ ★が たまった{ロボ}！`, 'surprised', 0, 'careful'); }
   }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
@@ -2188,6 +2358,21 @@ function tryCpuHit() {
   onBallStruck();
 }
 
+// CPU の必殺ショット：金色の帯・光・スロー（自分の必殺ショットと同じ演出。光の色は CPU の紫）。はじめての れんしゅうの ゆっくり ひっさつも
+function cpuSpecialFx(csk) {
+  G.cpuCharge = 0; G.cpuWarned = false;
+  G.special = true; G.specialBy = 'cpu';
+  sfx.special();
+  sfx.voice(cpu.info.voice);
+  G.sk = csk;
+  fx.setSpecial(onCourt(csk));
+  fx.specialHit(ball.p);
+  post.pulse(FX.bloomSpecial, 0.9);
+  fx.flash(cssOf(csk.color));
+  fx.shake(Math.min(0.25, csk.shake));
+  fx.kick();
+  slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
+}
 // CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
 function cpuSpecialNeed() {
   return clamp(CONFIG.cpuSpecial.need + (cpu.mod.charge - 3) + (LV.specialNeed || 0) + (CONFIG.variants[cpu.variant]?.specialNeed || 0), 2, 9);
@@ -2198,7 +2383,7 @@ function cpuSpecialNeed() {
 //      'offense'・'defense'（ロブ：攻め・立て直し）／'drop'（深い相手に、コートの中から）／'pinch'（ピンチ：高く深くクロスへ）
 // 優先順：ピンチ → 相手がネット → みじかい球 → 振って空いた。ふつうのラリーはクロスが基本なので、チャンスは出さない
 function computeChance() {
-  if (G.practice) return null; // れんしゅうでは「チャンス！」を出さない（ラリーを つづける・マトを ねらう）
+  if (G.practice) return tutChance(); // れんしゅうでは「チャンス！」を出さない（ラリーを つづける・マトを ねらう）。はじめての れんしゅう 5 だけ ひっさつチャンス
   if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2 && ball.p.z > 0)) return null;
   const TC = CONFIG.tactics;
   const pr = predict(ball, 1);
@@ -2226,6 +2411,11 @@ function computeChance() {
   return null;
 }
 
+// はじめての れんしゅう 5：★が いっぱいなら、ロボマルから 遠い がわの レーンが 金色（ラリーの 数・ふった かは 見ない）
+function tutChance() {
+  if (!tutorial.allow('special') || G.charge < me.mod.charge || !(G.live && G.hitter === 'cpu' && !G.serveFlight && ball.p.z > 0)) return null;
+  return { type: 'lane', why: 'open', lane: cpu.pos.x > 0 ? -1 : 1, power: true };
+}
 // ボールが z の位置を通るときの x と高さ（ネットでボレーを待つため）
 const simC = createBallState();
 // これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
@@ -2393,7 +2583,7 @@ function updatePlayer(dt) {
 
 function updateCpu(dt) {
   if (G.phase === 'serve' || G.phase === 'toss') return;
-  if (G.practice?.kind === 'target') { moveActor(cpu, toward(cpu, cpu.target), CP.speed * cpu.mod.speed, CP.accel, dt, -HALF_L - BACK, -1); return; } // マトあて：球出しの 場所に いる
+  if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') { moveActor(cpu, toward(cpu, cpu.target), CP.speed * cpu.mod.speed, CP.accel, dt, -HALF_L - BACK, -1); return; } // マトあて：球出しの 場所に いる
   // ボールが近づいたらテイクバックを始める
   if (G.live && G.hitter === 'me' && !cpu.swung && cpu.recover <= 0 && ball.p.z < 0 && Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) < 3.2) {
     cpu.swung = true;
@@ -2513,12 +2703,11 @@ function updateBall(dt) {
       if (!G.live) continue;
       const rs = G.hitter === 'me' ? -1 : 1; // 受ける側のコート
       if (G.practice?.kind === 'target' && G.hitter === 'me' && G.bounces === 0) { practiceLand(e.x, e.z); continue; } // マトあて：はねた所で てん
+      if (G.practice?.kind === 'tut' && G.hitter === 'me' && G.bounces === 0) { tutLand(e.x, e.z, G.serveFlight ? inServeBox(e.x, e.z, rs) : isIn(e.x, e.z, rs)); continue; } // はじめての れんしゅう
       if (G.bounces === 0) {
         landMarker.visible = false;
         if (G.serveFlight) {
-          const { box } = serveSide();
-          const m = 0.03;
-          const inBox = e.x >= box[0] - m && e.x <= box[1] + m && e.z * rs >= 0 && e.z * rs <= SL + m;
+          const inBox = inServeBox(e.x, e.z, rs);
           if (!inBox) fault('フォルト');
           else if (G.cord) letServe();
           else { G.serveFlight = false; G.bounces = 1; }
@@ -2537,6 +2726,11 @@ function updateBall(dt) {
   }
 }
 
+// サーブが サービスボックスに 入ったか（rs：受ける がわの コート。ラインの 上は 入り）
+function inServeBox(x, z, rs) {
+  const { box } = serveSide(), m = 0.03;
+  return x >= box[0] - m && x <= box[1] + m && z * rs >= 0 && z * rs <= SL + m;
+}
 function leaveMark(x, z) {
   const m = marks[markIdx++ % marks.length];
   m.position.x = x; m.position.z = z;
@@ -2643,6 +2837,9 @@ function updateSigns(dt) {
       $('chance').className = power ? 'show power' : ch.type === 'pinch' || ch.why === 'defense' ? 'show pinch' : 'show';
       if (power) sfx.charge(); else sfx.chance(); // ひっさつチャンスは、力がたまる音
     } else $('chance').className = '';
+    // はじめての ひとこと：はじめて ひっさつチャンス・はじめて ロブ／ドロップの ボタンが 光った
+    if (ch && ch.type === 'lane' && ch.power) firstHint('power', 'きんいろの レーンへ ジャストで うつ{ロボ}！', { voice: 'chance' });
+    else if (ch && (ch.type === 'lob' || ch.type === 'drop')) firstHint('lobdrop', TOUCH ? 'ひかった ボタンを おしてみて{ロボね}！' : `${ch.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ'}を うってみて{ロボね}！`);
     G.chanceWas = chKey;
   }
   $('btnLob').classList.toggle('glow', ch?.type === 'lob');
@@ -2920,14 +3117,15 @@ function tick(dt) {
   tryPlayerHit(dt);
   updateBall(dt);
   tryCpuHit();
-  if (G.phase === 'feed') { if ((G.timer -= dt) <= 0) practiceFeed(); } // れんしゅう：ロボマルの 球出し
+  if (G.practice?.kind === 'tut') tutorial.update(dt); // はじめての れんしゅう：光る まる・できた・時間で つぎへ
+  if (G.phase === 'feed') { if ((G.timer -= dt) <= 0) practiceFeed(); } // れんしゅう：ロボマルの 球出し（G.timer が Infinity：もって まつ）
   else if (G.phase === 'serve' && !srvMe && (G.timer -= dt) <= 0) toss();
   else if (G.phase === 'toss') {
     G.tossT += dt;
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
     else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もういちど トス', 'miss'); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
-    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else setupServe();
+    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else setupServe();
   }
 }
 function frame(now) {

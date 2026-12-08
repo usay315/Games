@@ -3,7 +3,8 @@
 //     ロボマル：「…ロボ！」。ロボマルが 試合に 出ているときは、ハル（いなければ ユウ）が かわりに 話す
 //   mood：顔の 表情（ロボマルの 画面の 顔。normal・happy・surprised・sad・focus）
 //   コーチ OFF のとき 出さないのは 呼ぶ側（main.js）で きめる。けっかの ひとことは いつも 出す
-//   声は まだ ない（ElevenLabs の 鍵に 声の 権限が ない）。かわりに 電子音（sfx.navi）
+//   voice：ロボマルの 声（sfx.navi。ナイス・チャンス・きをつける・けっか など 11本）。ない ことば・ハルの ときは 電子音
+//   hold：出しておく 秒（なし ＝ CONFIG.navi.hold。Infinity ＝ つぎの ひとことまで ずっと）。quiet：音を 鳴らさない（はじめての れんしゅうで やることを 出しなおす）
 import { CONFIG } from './config.js';
 import { drawScreenFace } from './avatar.js';
 
@@ -52,13 +53,13 @@ export function createNavi({ el, sfx, portraits }) {
   };
   function paint() { if (S.who === N.who) { st.expr = S.mood; drawRobo(cv, st); } }
 
-  // 点数板の 下に 置く（点数板が ないとき＝れんしゅう は 上の はし）
+  // 点数板の 下に 置く（点数板が ないとき＝れんしゅう は、試合と 同じくらいの 高さ。上の まん中の「ひっさつチャンス！」と かさならない）
   function place() {
     const b = document.getElementById('board')?.getBoundingClientRect();
-    el.style.top = `${b && b.height > 0 ? b.bottom + 10 : Math.max(10, b?.top || 10) + 54}px`;
+    el.style.top = `${b && b.height > 0 ? b.bottom + 10 : Math.max(10, b?.top || 10) + 140}px`;
   }
 
-  function show(text, mood) {
+  function show(text, mood, voice, hold, quiet) {
     S.mood = mood || 'normal';
     paint();
     say.textContent = fmt(text);
@@ -66,8 +67,8 @@ export function createNavi({ el, sfx, portraits }) {
     el.className = el.className.replace(/\bshow\b/g, '').trim();
     void el.offsetWidth;
     el.classList.add('show');
-    S.t = N.hold;
-    if (sfx.navi) sfx.navi(S.who === N.who ? 'robo' : 'kid', S.mood);
+    S.t = hold ?? N.hold;
+    if (sfx.navi && !quiet) sfx.navi(S.who === N.who ? 'robo' : 'kid', S.mood, voice);
   }
 
   return {
@@ -75,16 +76,16 @@ export function createNavi({ el, sfx, portraits }) {
     fmt,
     get who() { return S.who; },
     // delay 秒 まってから 出す（点の 大きな 文字と かさならないように）。新しい ひとことが 来たら、前のは やめて 入れかえ
-    say(text, { mood = 'normal', delay = 0 } = {}) {
-      if (delay > 0) { S.next = [text, mood]; S.wait = delay; return; }
+    say(text, { mood = 'normal', delay = 0, voice = null, hold = null, quiet = false } = {}) {
+      if (delay > 0) { S.next = [text, mood, voice, hold, quiet]; S.wait = delay; return; }
       S.next = null; S.wait = 0;
-      show(text, mood);
+      show(text, mood, voice, hold, quiet);
     },
     hide() { S.t = 0; S.next = null; S.wait = 0; el.classList.remove('show'); },
-    get showing() { return S.t > 0; },
+    get showing() { return S.t > 0 || S.wait > 0; }, // まって いる ひとことも 出ている ことに する
     // dt：ほんとうの 時間（スローでも 同じ 速さで 消える）
     update(dt) {
-      if (S.wait > 0 && (S.wait -= dt) <= 0 && S.next) { const [t, m] = S.next; S.next = null; show(t, m); }
+      if (S.wait > 0 && (S.wait -= dt) <= 0 && S.next) { const a = S.next; S.next = null; show(...a); }
       if (S.t > 0 && (S.t -= dt) <= 0) el.classList.remove('show');
       if (S.t > 0 && S.who === N.who) { // まばたき
         S.blinkT -= dt;

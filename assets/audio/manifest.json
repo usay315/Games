@@ -106,5 +106,38 @@
   ],
   "miracle_voice": [
     "sfx/miracle_voice.mp3"
+  ],
+  "navi_nice": [
+    "sfx/navi_nice.mp3"
+  ],
+  "navi_great": [
+    "sfx/navi_great.mp3"
+  ],
+  "navi_chance": [
+    "sfx/navi_chance.mp3"
+  ],
+  "navi_careful": [
+    "sfx/navi_careful.mp3"
+  ],
+  "navi_just": [
+    "sfx/navi_just.mp3"
+  ],
+  "navi_win": [
+    "sfx/navi_win.mp3"
+  ],
+  "navi_lose": [
+    "sfx/navi_lose.mp3"
+  ],
+  "navi_hello": [
+    "sfx/navi_hello.mp3"
+  ],
+  "navi_done": [
+    "sfx/navi_done.mp3"
+  ],
+  "navi_next": [
+    "sfx/navi_next.mp3"
+  ],
+  "navi_clear": [
+    "sfx/navi_clear.mp3"
   ]
 }
