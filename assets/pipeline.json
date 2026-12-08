@@ -1477,6 +1477,63 @@
       }
     },
     {
+      "id": "sfx.boss_hurt",
+      "kind": "sfx",
+      "count": 1,
+      "note": "⑤ ボス HP 戦：ボスが ダメージを うけた ときの「いたっ！」。おもしろく、こわくない",
+      "source": {
+        "elevenlabs": {
+          "text": "comedic cartoon giant monster grunts \"Ouch!\" in a funny deep goofy voice, short playful video game voice clip for kids, not scary, no music, no echo",
+          "duration": 1.0,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/boss_hurt.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.boss_rage",
+      "kind": "sfx",
+      "count": 1,
+      "note": "⑤ ボス HP 戦：HP が はんぶんを きって「いかりモード！」に なる ときの ほえる声。おもしろく、こわくない",
+      "source": {
+        "elevenlabs": {
+          "text": "funny cartoon monster gets angry and roars \"Grrrah!\" then huffs, playful kids video game boss powering up, goofy not scary, short, no music",
+          "duration": 1.6,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/boss_rage.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.boss_down",
+      "kind": "sfx",
+      "count": 1,
+      "note": "⑤ ボス HP 戦：ボスの HP が 0 に なった ときの「うわぁ〜」。目が まわって たおれる おもしろい 声",
+      "source": {
+        "elevenlabs": {
+          "text": "comedic cartoon boss is defeated and cries \"Waaah!\" with descending pitch and a dizzy wobble, funny and light kids video game voice clip, not scary, no music",
+          "duration": 1.8,
+          "influence": 0.7,
+          "variations": 1
+        }
+      },
+      "out": "assets/audio/sfx/boss_down.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1
+      }
+    },
+    {
       "id": "sfx.tower_up",
       "kind": "sfx",
       "count": 1,

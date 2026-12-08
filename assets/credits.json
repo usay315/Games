@@ -176,6 +176,30 @@
     "note": "music_v1「short triumphant instrumental fanfare for winning a tennis match in a kids video game, brass and bells, joyful, no vocals」"
   },
   {
+    "file": "assets/audio/sfx/boss_down.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「comedic cartoon boss is defeated and cries \"Waaah!\" with descending pitch and a dizzy wobble, funny and light kids video game voice clip, not scary, no music」"
+  },
+  {
+    "file": "assets/audio/sfx/boss_hurt.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「comedic cartoon giant monster grunts \"Ouch!\" in a funny deep goofy voice, short playful video game voice clip for kids, not scary, no music, no echo」"
+  },
+  {
+    "file": "assets/audio/sfx/boss_rage.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「funny cartoon monster gets angry and roars \"Grrrah!\" then huffs, playful kids video game boss powering up, goofy not scary, short, no music」"
+  },
+  {
     "file": "assets/audio/sfx/boss_siren.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -573,7 +597,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（412文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（417文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",

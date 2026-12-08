@@ -9,6 +9,7 @@
 //   just（ジャストの「きらっ」）・hit_smash / hit_slice / hit_lob / hit_drop（球種ごとの打つ音。録音の打つ音に重ねる）
 //   crowd_bed（観客のざわめき。2つのうち CONFIG.sound.crowd か ?crowd= の1つだけ読む。前の録音 ambience より先に使う）
 //   boss_siren・boss_voice（タワーのボスの らんにゅう：サイレンと「チャレンジャー！」）・tower_up（タワーの地図で1つのぼる）
+//   boss_hurt・boss_rage・boss_down（⑤ ボス HP バトル：ダメージ・いかりモード・たおれた）
 //   ui_wipe・ui_swoosh・vs_slash・vs_shatter（画面のつなぎ：ボール・ワイプ、カメラの「シュッ」、VS の帯・われる）
 //   fever_clap（観客の手拍子・くり返し）・fever_heat・fever_start・fever_voice・fever_bonus（ラリー・フィーバー）
 //   miracle・miracle_voice（ミラクルカウンター）
@@ -383,6 +384,10 @@ export const sfx = {
   // タワー：ボスの らんにゅう（サイレン → 声）。こわくないよう、明るい音で短く。ないときは作る音
   siren: () => { duck(0.5, 1.6); if (!play('boss_siren', { vol: 0.7, bus: uiBus })) for (let i = 0; i < 2; i++) setTimeout(() => tone(700, 0.3, 'square', 0.08, 500), i * 380); },
   bossVoice: () => { duck(0.5, 1.2); play('boss_voice', { vol: 0.9, bus: uiBus }); },
+  // ⑤ ボス HP バトル：ダメージ「いたっ！」・いかりモード「グワーッ！」・たおれた「うわぁ〜」（なければ その場の 音）
+  bossHurt: () => { duck(0.6, 0.8); if (!play('boss_hurt', { vol: 0.85, bus: uiBus })) tone(220, 0.18, 'sawtooth', 0.07, 140); },
+  bossRage: () => { duck(0.5, 1.4); if (!play('boss_rage', { vol: 0.9, bus: uiBus })) tone(110, 0.5, 'sawtooth', 0.09, 70); },
+  bossDown: () => { duck(0.5, 1.6); if (!play('boss_down', { vol: 0.9, bus: uiBus })) tone(440, 0.6, 'triangle', 0.08, 120); },
   // タワー：地図で1つ上の階へ
   towerUp: () => { if (!play('tower_up', { vol: 0.6, bus: uiBus })) { sfx.chance(); setTimeout(sfx.chance, 160); } },
   // 画面のつなぎ（ElevenLabs。js/transitions.js・js/screens.js）。ないときは その場で作る音
