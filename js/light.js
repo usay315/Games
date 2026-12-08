@@ -54,10 +54,10 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   const gameBg = scene.background;
   let envRT = null, hdriTex = null, hdriPath = null;
   const pmrem = new THREE.PMREMGenerator(renderer);
+  const aimV = new THREE.Vector3();
 
   // 影のカメラ：影を落とす物（人・ネット・審判台・ベンチ）がある範囲が、ちょうど入る大きさ（lookdev.js の fitShadow と同じ。横はベンチまで）
-  function fitShadow() {
-    const d = sunDir(S);
+  function fitShadow(d = sunDir(S)) {
     sun.position.copy(d).multiplyScalar(40);
     sun.target.position.set(0, 0, 0);
     sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
@@ -115,6 +115,13 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     look: S,
     patch,
     async set(next) { merge(S, next); await applyEnv(); apply(); },
+    // 太陽の 向きを (az, el)（度）へ k だけ よせる（影の 範囲も その向きで 合わせ直す）。k＝0 で てんきの 向きに もどす
+    //   キャラ選び・ずかん：太陽は 手前の うしろ（キャラの せなか）に あって、顔が 暗かった → 前から 当てる（main.js の studioLight）
+    aim(k, az, el) {
+      if (!(k > 0.001)) { fitShadow(); return; }
+      aimV.copy(sunDir(S)).lerp(sunDir({ sun: { azimuth: az, elevation: el } }), Math.min(1, k)).normalize();
+      fitShadow(aimV);
+    },
     // ?debug=1：調整パネル（lil-gui はこのときだけ読む）
     async debug() {
       const { default: GUI } = await import('three/addons/libs/lil-gui.module.min.js');

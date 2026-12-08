@@ -3000,7 +3000,9 @@ function freeRegion(dt) {
   return region;
 }
 // キャラ選び・ずかん：ゆうがた・よるでも キャラが はっきり 見えるように、空と地面の光・太陽の 色と 強さを「はれ」へ よせる
-//   光は 足さない・向きは そのまま（影の 向きも かわらない）。k：0＝てんきの まま、1＝はれ。はなれたら てんきの 値に もどす
+//   太陽の 向きも 前（カメラの 左上）へ よせる（preview.key）。太陽は ふだん 手前の うしろ ＝ 台座の キャラの せなかに あり、
+//   キャラの 体（光を 1方向からしか うけない 材質）の 前が かげに なって、明るい 色の ロボマル いがいは 暗く 見えていた
+//   光は 足さない。k：0＝てんきの まま、1＝はれ・前から。はなれたら てんきの 値と 向きに もどす
 const studioC = new THREE.Color();
 let studioOn = false;
 function studioLight(k) {
@@ -3010,8 +3012,10 @@ function studioLight(k) {
   world.hemi.intensity = lerp(L.hemi.intensity, Math.max(L.hemi.intensity, D.hemi.intensity), a);
   world.hemi.color.set(L.hemi.sky).lerp(studioC.set(D.hemi.sky), a);
   world.hemi.groundColor.set(L.hemi.ground).lerp(studioC.set(D.hemi.ground), a);
-  world.sun.intensity = lerp(L.sun.intensity, Math.max(L.sun.intensity, D.sun.intensity), a);
+  const K = CONFIG.screens.preview.key;
+  world.sun.intensity = lerp(L.sun.intensity, Math.max(L.sun.intensity, D.sun.intensity) * K.boost, a);
   world.sun.color.set(L.sun.color).lerp(studioC.set(D.sun.color), a);
+  light.aim(studioOn ? k * K.k : 0, K.az, K.el);
 }
 function render(dt, gdt) {
   // タイトルの デモ試合（js/demo.js）：タイトルの 画面の 間だけ。ランダムな 2人が 打ちあう（台座・塔などは かくす）
