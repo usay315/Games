@@ -191,6 +191,21 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
   out.w = spinFor(out, spin, side); return out;
 }
 
+// ネットに かかる 球（ミス・js/miss.js）：ネットの すぐ むこうへ ひくく 打つ。ネットの 高さより 下を とおるまで ちかく・はやく する
+//   side：落ちる がわ（-1：おく＝CPU の コート、+1：てまえ）。depth：ネットから 何 m むこうを ねらうか
+export function solveNetShot(from, tx, side, kind = 'flat', depth = 0.6) {
+  const spin = (K[kind] || K.flat).spin, dist = Math.abs(from.z);
+  const under = (v) => { const r = flight(from, v, v.w, 3); return r.netY !== null && r.netY < netHeight(r.netX) - 0.12; };
+  let v = null;
+  for (const k of [1, 0.7, 0.45]) {
+    const d = depth * k, T = Math.max(0.28, (dist + d) / (16 + 10 * (1 - k)));
+    v = solveShot(from, tx, side * d, T, kind, 0, true);
+    if (under(v)) return v;
+  }
+  for (let i = 0; i < 12 && !under(v); i++) { v.y -= 0.6; v.w = spinFor(v, spin); } // まだ こえてしまう：上むきの 速さを へらす
+  return v;
+}
+
 // この先ボールがどこでバウンドし、どこで打ちごろになるかを予測する
 const sim = createBallState();
 export function predict(b, side) {

@@ -102,6 +102,7 @@ export function towerLevel(x, levels = CONFIG.cpuLevels) {
   out.specialNeed = Math.round(out.specialNeed);
   out.reaction = Math.max(0.35, out.reaction); // 反応・ミスは 0 に近づけすぎない（人が返せる球にする）
   out.error = Math.max(0.3, out.error);
+  out.miss = Math.max(0.35, out.miss ?? 1); // ミス（アウト・ネット）も 0 には しない
   out.returnRate = Math.min(0.8, out.returnRate);
   return out;
 }

@@ -121,12 +121,59 @@ export const CONFIG = {
     serveSecondError: 0.25, // セカンドサーブのブレ
   },
 
+  // ミス（アウト・ネット・サーブの フォルト）：打ち方と 来た球の きびしさで おきる（js/miss.js）
+  //   しあいだけ（れんしゅう・はじめての れんしゅう・ひっさつ・ミラクルカウンターは ミスしない）
+  //   数字は ミスする 確率（0〜1）の もと。いくつかの わけを 足して、max で おさえる。いちばん 大きい わけが「なぜ ミスしたか」
+  miss: {
+    me: {
+      timing: [0.04, 0.2],  // はやい・おそい：ずれが 小さい〜大きい（q 1 → 0.2）
+      far: 0.14,            // とびこみ・とおくて 打ちにくい
+      power: 0.08,          // 強く ふる（power 0.6 → 1 で 0 → これ）
+      edge: 0.07,           // ライン ぎりぎりを ねらう（aim 0.6 → 1）
+      pace: 0.06,           // はやい球を 打つ（miss.pace の 速さ）
+      justK: 0.3,           // ジャストのときは 強く・ぎりぎり・はやい球の ミスが これだけに
+      offK: 0.7,            // はやい・おそいの ときの 強く・ぎりぎり・はやい球
+      max: 0.42,
+    },
+    serve: {
+      base: 0.04,           // ジャストで ふつうの つよさでも、ときどき
+      power: 0.16,          // 強い サーブ（power 0.5 → 1 で 0 → これ）
+      timing: 0.4,          // トスの いちばん上から ずれた（1 - q）
+      justK: 0.45,          // ジャストのときの 強い サーブ
+      second: 0.45,         // セカンドサーブは ていねいに（これだけに）
+      max: 0.65,
+    },
+    cpu: {
+      base: 0.025,          // じぶんから ミス（つよさ・テクニックで かわる：cpu.mod.cpuErr と cpuLevels.miss を かける）
+      stretch: 0.1,         // くずされた（はしらされた。stretch 1 で）
+      pace: 0.07,           // はやい球
+      deep: 0.04,           // ベースラインの うしろへ さげられた
+      attack: 0.03,         // あいた ところを ねらった（せめた）
+      rally: [4, 0.006, 0.05], // ラリーが これより ながいと 1かいごとに ふえる（いちばん 多くて）
+      dive: 0.08,           // とびこんで 打った
+      special: 0.1,         // ひっさつ・ミラクルカウンターを かえした
+      max: 0.4,
+      serve: [0.26, 0.06],  // ファースト・セカンドサーブの フォルト（cpu.mod.cpuErr を かける）
+    },
+    pace: [18, 30],         // はやい球：来た球の 速さ（m/s）が これの あいだで 0 → 1
+    long: [0.15, 1.1],      // アウト：ベースライン（サーブは サービスライン）の 外へ 何 m（ぎりぎりが 多い）
+    wide: [0.12, 0.8],      //         サイドライン（サーブは ボックスの よこ）の 外へ 何 m
+    netDepth: [0.3, 1.0],   // ネット：ネットの すぐ むこう 何 m を ひくく ねらう
+    // わけ ごとの ミスの かたち（net：ネット・long：ながい アウト・wide：よこの アウト）
+    types: {
+      early: [0.15, 0.5, 0.35], late: [0.45, 0.15, 0.4], far: [0.5, 0.25, 0.25],
+      power: [0.05, 0.75, 0.2], edge: [0.05, 0.15, 0.8], pace: [0.5, 0.3, 0.2],
+      base: [0.4, 0.35, 0.25], stretch: [0.45, 0.35, 0.2], deep: [0.5, 0.3, 0.2], attack: [0.15, 0.35, 0.5],
+      rally: [0.4, 0.35, 0.25], dive: [0.5, 0.3, 0.2], special: [0.4, 0.4, 0.2],
+    },
+  },
+
   // CPUのつよさ（タイトルで選ぶ）。数字は「ふつう」に対する倍率（returnRate は必殺ショットを返す確率そのもの）
   cpuLevels: {
-    // specialNeed：CPU の必殺ショットに要るゲージの数を、これだけふやす・へらす
-    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15, specialNeed: 2 },
-    normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35, specialNeed: 0 },
-    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55, specialNeed: -1 },
+    // specialNeed：CPU の必殺ショットに要るゲージの数を、これだけふやす・へらす。miss：CPU の ミス（アウト・ネット・フォルト。config の miss）に かける
+    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15, specialNeed: 2, miss: 1.1 },
+    normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35, specialNeed: 0, miss: 1 },
+    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55, specialNeed: -1, miss: 0.75 },
   },
 
   // CPU の必殺ショット：余裕をもって打てた球でゲージがたまり、たまったら、くずされていない球で打つ
@@ -349,6 +396,9 @@ export const CONFIG = {
     vsCam: { dur: 0.9, delay: 0.3, ease: 'inout', back: 3.4, y: 1.15, lookY: 1.2, ahead: 7, lift: 0.8 },
     // VS が われる：かけらの数・とぶ時間（ミリ秒）・とぶ遠さ（画面の大きさに対して）・回る角度・白く光る強さ
     shatter: { pieces: 8, ms: 620, fly: 0.75, spin: 28, flash: 0.75 },
+    // 🎲 おまかせ（キャラ・コート・てんき）：カードを steps 回より 多く じゅんばんに 光らせて、ランダムな 1まいで 止まる
+    //   光る 間は first：last の わりあいで だんだん ゆっくり。ぜんぶで time 秒（カードの 数に よらない）。止まって hold 秒 してから えらぶ
+    roulette: { steps: 12, first: 0.05, last: 0.3, time: 1.5, hold: 0.25 },
   },
   // 画面ごとの「場所」（js/showcase.js・docs/screens-3d.md の B）。メニュー・タイトルの間だけ 出す（試合では かくす：描く回数を ふやさない）
   //   view：その画面の カメラ。pos（カメラの場所）・look（見る所）・fx／fy：見る所を 画面の どこに出すか（0 ＝ まん中、1 ＝ はし。板の 反対がわへ）
