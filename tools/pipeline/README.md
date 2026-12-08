@@ -25,7 +25,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 画面全体の重さの見積もり | `node tools/pipeline/cli.mjs budget` |
 | ゲームの文を変えたあと（太い字のフォントを作り直す） | `node tools/pipeline/cli.mjs build font.display` |
 | ゲームの名前・ロゴを変えたあと（ホーム画面のアイコンを作り直す） | `node tools/pipeline/cli.mjs build font.display icon.app` |
-| ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム → コート＆てんき → 試合） | `node tools/pipeline/cli.mjs shots --preset game` |
+| ゲームの画面を自動で撮る（タイトル → メニュー → フリーたいせん → 1ゲーム → コート＆てんき → 試合。はじめての「はじめて？」は「あとで」） | `node tools/pipeline/cli.mjs shots --preset game` |
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |

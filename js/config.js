@@ -318,8 +318,10 @@ export const CONFIG = {
       zukan: { rx: 12, rz: 16.5, y: 5, ly: 1.2, speed: 0.04 },
       cup: { rx: 14, rz: 19.5, y: 9, ly: 0.5, speed: 0.05 },  // トーナメント：コートを 上から（やぐらの うしろ）
     },
-    // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。side：キャラを画面の左へずらす（m）。sway：左右に向きをかえる大きさ
-    preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35, far: { dragon: 1.16, ghost: 1.3 } }, // far：背の高いキャラは はなれて撮る（タツは 頭と うでが 切れていた）
+    // キャラ選びの3D：自分のキャラの前 dist m・高さ y から、ly の高さを見る。sway：左右に向きをかえる大きさ
+    //   side：横長の画面で キャラを 左へ ずらす いちばん 小さい 量（m）。ふつうは 右の 板の 左の あきの まん中へ（スマホの 横は 板が 広い）
+    //   studio：ゆうがた・よるでも キャラが はっきり 見えるように、空と地面の光・太陽を「はれ」へ よせる 強さ（0〜1）
+    preview: { dist: 3.5, y: 1.25, ly: 0.95, side: 0.85, sway: 0.35, studio: 0.85, far: { dragon: 1.16, ghost: 1.3 } }, // far：背の高いキャラは はなれて撮る（タツは 頭と うでが 切れていた）
     // 画面のつなぎ（docs/screens-3d.md の A。js/transitions.js・js/director.js）
     // ボール・ワイプ：かくすまで inMs・見せるまで outMs（ミリ秒。合計 0.35〜0.45秒）。ball：ボールの大きさ（画面の高さに対して）
     wipe: { inMs: 200, outMs: 230, ball: 0.8 },
@@ -423,6 +425,19 @@ export const CONFIG = {
       ],
     },
     rally: { goal: 100, marks: [10, 20, 30, 50, 75], time: [1.4, 1.65], follow: 0.6, spread: 1.0, z: [7.6, 9.6], err: 0.2, speed: 1.4, reach: 1.3 },
+  },
+
+  // タイトルの デモ試合（js/demo.js・docs/screens-3d.md の D）：タイトルの 間だけ、ランダムな 2人が 打ちあう（点は 数えない）
+  //   delay：タイトルが 出てから はじまるまでの 秒・ready：サーブの 前に 位置に つく 秒・after：ラリーが おわってから つぎまでの 秒
+  //   len：1ラリーで 打つ 回数（この 回数めで きめる）・special：きめる 球が ひっさつに なる わり合い・pair：何ラリーで 2人を 入れかえるか
+  //   vol：打つ音・はねる音の 大きさ（試合に くらべて）・stop：ひっさつの 止まる 秒
+  //   cam：カメラ（横長）。手前の はしの うしろ・高い所から 左右に ゆれる。a0：まん中の 角度・sway：ゆれる 角度・dist：はなれ（m）・y：高さ
+  //     ly：見る 高さ・near：見る所を 手前へ（m。コートが ロゴの 下に おさまる）・speed：ゆれる 速さ・follow：見る所が ボールの 左右に よる 強さ
+  //   port：たて長の カメラ（同じ 形）
+  demo: {
+    delay: 1.4, ready: 1.3, after: 1.5, len: [3, 8], special: 0.34, pair: 2, vol: 0.55, stop: 0.14,
+    cam: { a0: 0, sway: 0.7, dist: 22.5, y: 13, ly: 0.6, near: 3.8, speed: 0.09, follow: 0.25 },
+    port: { a0: 0, sway: 0.45, dist: 22, y: 14, ly: 0.4, near: 4, speed: 0.08, follow: 0.2 },
   },
 
   // はじめての れんしゅう（チュートリアル。js/tutorial.js・docs/tutorial.md）：ロボマルが 1つずつ 教える 7だんかい
