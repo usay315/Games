@@ -219,19 +219,19 @@ export function drawScreenFace(g, W, H, st) {
   g.shadowBlur = 0;
 }
 
-// ---------- ポーズ（骨ごとの回転 [x, y, z]、hipY＝腰の上下、roll/drop＝飛びこみの傾き・沈み） ----------
+// ---------- ポーズ（骨ごとの回転 [x, y, z]、hipY＝腰の上下、roll/pv/gnd/air＝飛びこみ：体の傾き・腰を軸にする量・地面に合わせる量・宙の高さ） ----------
 // 腕・脚：x＋＝前へ。右腕・右脚は z＋＝外側、左は z−＝外側。背骨・首・頭：x＋＝後ろへそる、y＋＝左を向く
 // 待つ構え（レディポジション）：足を肩はばより広く・ひざを曲げて腰を落とす・上体を前へ・ラケットは体の前で先を上に（左手はのどに。js の IK で）
 // 腰の下がり（hipY）は、脚の角度から足が地面につく値：0.82 − 0.41 ×（cos 太もも ＋ cos すね）× cos ひらき
 const READY = {
-  hipY: -0.146, roll: 0, drop: 0,
+  hipY: -0.146, roll: 0, pv: 0, gnd: 0, air: 0,
   hips: [0, 0, 0], spine: [-0.3, 0, 0], chest: [-0.08, 0, 0], neck: [0.12, 0, 0], head: [0.2, 0, 0],
   rUA: [0.45, 0.1, 0.12], rLA: [1.25, 0, 0], rH: [1.0, 0, 0], lUA: [0.55, 0, -0.1], lLA: [1.3, 0, 0], lH: [0, 0, 0],
   rUL: [0.62, 0, 0.2], rLL: [-1.15, 0, 0], rF: [0.53, 0, -0.15], lUL: [0.62, 0, -0.2], lLL: [-1.15, 0, 0], lF: [0.53, 0, 0.15],
 };
 // サーブを打つ前（トスの前）：少しだけひざを曲げて立つ。ラケットを持たない手はボールを持つ（js の IK で、ボールの場所へ）
 const SERVE_WAIT = {
-  hipY: -0.05, roll: 0, drop: 0,
+  hipY: -0.05, roll: 0, pv: 0, gnd: 0, air: 0,
   hips: [0, 0, 0], spine: [-0.14, 0, 0], chest: [-0.05, 0, 0], neck: [0.08, 0, 0], head: [0.06, 0, 0],
   rUA: [0.55, 0, 0.2], rLA: [0.95, 0, 0], rH: [0.2, 0, 0], lUA: [0.6, 0, -0.28], lLA: [1.05, 0, 0], lH: [0, 0, 0],
   rUL: [0.38, 0, 0.1], rLL: [-0.7, 0, 0], rF: [0.32, 0, 0], lUL: [0.38, 0, -0.1], lLL: [-0.7, 0, 0], lF: [0.32, 0, 0],
@@ -280,15 +280,30 @@ const SERVE = {
   ft: P({ hipY: -0.08, hips: [0, 0.4, 0], spine: [-0.35, 0.4, 0], chest: [-0.2, 0.5, 0], head: [-0.1, -0.3, 0],
     rUA: [0.9, 0, -0.8], rLA: [0.5, 0, 0], lUA: [0.3, 0, -0.35], lLA: [0.5, 0, 0], rUL: [0.65, 0, 0.05], rLL: [-0.6, 0, 0] }),
 };
-// 飛びこみ：横に体を投げ出して（宙）→ すべりこむ（地面）。roll＝足もとを中心に横へたおす量、drop＝上下（m）
-// （前は drop が -0.32 で、背の高い骨入りのモデルだとコートにめりこんでいた）
-const DIVE = (s, land) => ({ roll: land ? 1.12 : 0.95, drop: land ? -0.06 : 0.06, hipY: 0, spine: [-0.1, 0, 0], head: [0.2, 0, s * 0.3],
-  rUA: [1.3, 0, s > 0 ? 1.5 : -0.4], rLA: [0.2, 0, 0], lUA: [1.0, 0, s > 0 ? 0.3 : -1.5], lLA: [0.4, 0, 0],
-  rUL: [-0.25, 0, 0.25], rLL: [land ? -0.7 : -0.4, 0, 0], lUL: [-0.1, 0, -0.25], lLL: [land ? -0.9 : -0.6, 0, 0] });
-// 飛びこみから起き上がるとちゅう：体はまだ飛んだ側へかたむき、ひざを深く曲げてしゃがむ（ここから構えへ）
-const GETUP = (s) => ({ roll: 0.32, drop: 0, hipY: -0.3, hips: [0, 0, 0], spine: [-0.5, 0, 0], chest: [-0.12, 0, 0], neck: [0.15, 0, 0], head: [0.4, 0, s * 0.12],
+// 飛びこみ（s＞0：ラケットの側へ・s＜0：反対の側へ）：けりだす → 腰を軸に 体ごと 宙へ（横向き）→ 横向きに 着地して すべる → 手で おし上げる → しゃがむ → 構え
+// roll＝横へ たおす量（×1.25 ラジアン）。pv＝たおす軸（0：足もと・1：腰）。gnd＝体の いちばん低い所を 地面に 合わせる量。air＝そのうえで 宙に 浮かせる高さ（m）
+// （前は 足もとを 軸に 棒のように たおれていて、メトロノームのようだった。いまは 腰が その場に のこり、足が 地面から はなれて 体が 横に 飛ぶ）
+// うで：寝た体では「頭の上」が 飛ぶ向き。ラケットの うでは 頭の上・少し前へ のばす（s＜0 は 外がわから 回して 上げる。体の 中を 通らない）
+const DIVE_PUSH = (s) => ({ roll: 0.12, pv: 0, gnd: 1, air: 0, hipY: -0.2, spine: [-0.4, 0, -0.15 * s], chest: [-0.08, 0, 0], neck: [0.1, 0, 0], head: [0.3, 0, 0.12 * s],
+  rUA: [0.4, 0, s > 0 ? 0.9 : 0.25], rLA: [0.9, 0, 0], lUA: [0.6, 0, s > 0 ? -0.25 : -0.9], lLA: [1.0, 0, 0],
+  rUL: [0.75, 0, s > 0 ? 0.35 : 0.1], rLL: [-1.1, 0, 0], rF: [0.45, 0, 0], lUL: [0.75, 0, s > 0 ? -0.1 : -0.35], lLL: [-1.1, 0, 0], lF: [0.45, 0, 0] });
+const DIVE_FLY = (s) => ({ roll: 0.8, pv: 1, gnd: 1, air: 0.16, hipY: 0, hips: [0, 0, 0], spine: [0.08, 0, -0.1 * s], chest: [0.05, 0, 0], neck: [0.05, 0, 0.1 * s], head: [0.15, 0, 0.35 * s],
+  rUA: [-0.5, 0, s > 0 ? 2.5 : 3.6], rLA: [0.25, 0, 0], rH: [0.5, 0, 0], lUA: [1.1, 0, s > 0 ? 0.5 : -0.7], lLA: [0.7, 0, 0],
+  rUL: [s > 0 ? -0.05 : -0.3, 0, 0.06], rLL: [s > 0 ? -0.2 : -0.55, 0, 0], rF: [0.6, 0, 0], lUL: [s > 0 ? -0.3 : -0.05, 0, -0.06], lLL: [s > 0 ? -0.55 : -0.2, 0, 0], lF: [0.6, 0, 0] });
+// 着地：下の 脚は のばし、上の 脚は 少し 曲げる。胸と 頭は 地面から 少し 起こして ボールを 見る
+const DIVE_LAND = (s) => ({ roll: 1.15, pv: 1, gnd: 1, air: 0, hipY: 0, hips: [0, 0, 0], spine: [0.05, 0, 0.1 * s], chest: [0.05, 0, 0.06 * s], neck: [0.1, 0, 0.15 * s], head: [0.25, 0, 0.45 * s],
+  rUA: [-0.45, 0, s > 0 ? 2.6 : 3.55], rLA: [0.3, 0, 0], rH: [0.5, 0, 0], lUA: [1.25, 0, s > 0 ? 0.6 : -0.9], lLA: [0.6, 0, 0],
+  rUL: [s > 0 ? 0.15 : 0.55, 0, 0.05], rLL: [s > 0 ? -0.3 : -0.9, 0, 0], rF: [0.4, 0, 0], lUL: [s > 0 ? 0.55 : 0.15, 0, -0.05], lLL: [s > 0 ? -0.9 : -0.3, 0, 0], lF: [0.4, 0, 0] });
+// 手で 地面を おして 上体を 起こし、ひざを 体の 下へ ひきよせる
+const DIVE_PUSHUP = (s) => ({ roll: 0.72, pv: 1, gnd: 1, air: 0, hipY: -0.3, hips: [0, 0, 0], spine: [-0.35, 0, 0.12 * s], chest: [-0.1, 0, 0], neck: [0.12, 0, 0.1 * s], head: [0.35, 0, 0.3 * s],
+  rUA: [s > 0 ? 0.5 : 1.0, 0, s > 0 ? 1.2 : 0.4], rLA: [s > 0 ? 0.3 : 0.9, 0, 0], lUA: [s > 0 ? 1.0 : 0.5, 0, s > 0 ? -0.4 : -1.2], lLA: [s > 0 ? 0.9 : 0.3, 0, 0],
+  rUL: [1.1, 0, 0.25], rLL: [-1.7, 0, 0], rF: [0.6, 0, 0], lUL: [1.1, 0, -0.25], lLL: [-1.7, 0, 0], lF: [0.6, 0, 0] });
+// 起き上がるとちゅう：体はまだ飛んだ側へかたむき、ひざを深く曲げてしゃがむ（ここから構えへ。足もとを 地面に つけたまま）
+const GETUP = (s) => ({ roll: 0.32, pv: 0, gnd: 1, air: 0, hipY: -0.3, hips: [0, 0, 0], spine: [-0.5, 0, 0], chest: [-0.12, 0, 0], neck: [0.15, 0, 0], head: [0.4, 0, s * 0.12],
   rUA: [0.7, 0, s > 0 ? 0.55 : 0.15], rLA: [1.0, 0, 0], lUA: [0.8, 0, s > 0 ? -0.15 : -0.55], lLA: [1.0, 0, 0],
   rUL: [1.0, 0, 0.28], rLL: [-1.75, 0, 0], rF: [0.75, 0, -0.1], lUL: [1.0, 0, -0.28], lLL: [-1.75, 0, 0], lF: [0.75, 0, 0.1] });
+// 地面に 合わせる 点（骨の 場所と、そこから 体の 表面までの あつみ m）。足首は 立った ときの 高さ（キャラごと）
+const GROUND = [['hips', 0.13], ['spine', 0.13], ['chest', 0.13], ['neck', 0.08], ['rUA', 0.07], ['lUA', 0.07], ['rLA', 0.05], ['lLA', 0.05], ['rH', 0.03], ['lH', 0.03], ['rLL', 0.06], ['lLL', 0.06]];
 const CHEER = [
   P({ hipY: -0.12, lUA: [1.3, 0, -0.25], lLA: [2.1, 0, 0], rUA: [0.3, 0, 0.4], rLA: [0.6, 0, 0], spine: [-0.2, 0, 0] }),
   P({ hipY: 0.12, lUA: [2.9, 0, -0.35], lLA: [0.7, 0, 0], rUA: [0.4, 0, 0.6], rLA: [0.3, 0, 0], spine: [0.08, 0, 0], head: [0.35, 0, 0],
@@ -1193,6 +1208,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const tmp = new THREE.Vector3();
   // 頭の向き（なめらかに追う）と、体のかたむき（走る向きを変えると、内がわにかたむく）
   const AN = CONFIG.anim, look = { yaw: 0, up: 0, w: 0 }, bank = { z: 0, vx: 0, vz: 0, ax: 0 };
+  const gp = new THREE.Vector3(), ankleY = W.rF.y, headR = 0.12 * (HS || 1); // 飛びこみで 地面に 合わせる（骨の 場所・立った ときの 足首の 高さ・頭の 大きさ）
   const aimV = new THREE.Vector3(), lungeV = new THREE.Vector3(); // 腕をのばす先（ボールに当たる場所）・ふみこむ向きと長さ
   const ikTarget = new THREE.Vector3(), _rkBall = new THREE.Vector3(), RK_BASE = { v: [0, 0, 0] };
   let ikWeight = 0; // いまのコマで、腕をのばした強さ（リプレイに記録する）
@@ -1220,7 +1236,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     // 待っている間は、ひざで小さくリズムをとる（つま先で軽くはずむ）。ひざを曲げた分だけ腰を下げるので、足は地面からはなれない
     const kb = AN.readyBounce * Math.abs(Math.sin(info.time * AN.readyBounceSpeed)) * (1 - a) * (1 - srvW);
     let pose = {
-      hipY: m(R.hipY - 0.44 * kb, -0.02 + 0.04 * Math.abs(cs)), roll: 0, drop: 0,
+      hipY: m(R.hipY - 0.44 * kb, -0.02 + 0.04 * Math.abs(cs)), roll: 0, pv: 0, gnd: 0, air: 0,
       hips: [0, -th, 0], spine: [m(R.spine[0], -0.3), th * 0.5, 0], chest: [m(R.chest[0], -0.05), th * 0.5, Math.sin(info.time * 2.5) * 0.04 * (1 - a)], neck: [m(R.neck[0], 0.08), 0, 0],
       head: [m(R.head[0], 0.2), 0, Math.sin(info.time * 2.5 + 0.6) * 0.04 * (1 - a)],
       rUA: [m(R.rUA[0], -0.7 * sn + 0.25), m(R.rUA[1], 0), m(R.rUA[2], 0.15)], rLA: [m(R.rLA[0], 1.3), 0, 0], rH: [m(R.rH[0], 0.2), 0, 0],
@@ -1336,10 +1352,11 @@ export function createAvatar(p, S = STYLES.sporty) {
           post: [[-0.07, SERVE.trophy], [0, SERVE.c], [0.16, SERVE.ft], [0.44, SERVE.ft], [0.69, null]], face: 'effort',
           rk: RACKET_PATH.serve, rkT: [[-0.07, 'tb'], [0, 'c'], [0.16, 'ft'], [0.44, 'ft']] };
       } else if (name === 'dive') {
-        // 寝た姿勢 → しゃがむ（GETUP）→ 構え。dur：起き上がるまでの時間（main.js の recover。動けるようになる瞬間に、ちょうど構えにもどる）
-        // さいごの diveSettle 秒で、しゃがんだ姿勢から構えへ（前は 0.1秒ほどで、寝た姿勢から一気に立ち上がっていた）
-        const sd = (o.side || 1) * H, R = Math.max(0.6, o.dur ?? 0.9), S = AN.diveSettle, up = Math.max(0.36, R - S - AN.diveRise);
-        def = { keys: [[0, null], [0.15, DIVE(sd)], [0.32, DIVE(sd, true)], [up, DIVE(sd, true)], [R - S, GETUP(sd)], [R, null]], face: 'effort', side: o.side || 1 };
+        // けりだす → 宙 → 着地して すべる → おし上げる → しゃがむ（GETUP）→ 構え。dur：起き上がるまでの時間（main.js の recover。動けるようになる瞬間に、ちょうど構えにもどる）
+        // さいごの diveSettle 秒で、しゃがんだ姿勢から構えへ。diveRise 秒で、寝た姿勢から しゃがむ まで（とちゅうで 手で おし上げる）
+        const sd = (o.side || 1) * H, K = AN.diveKeys, R = Math.max(0.6, o.dur ?? 0.9);
+        const g = Math.max(K.land + 0.12, R - AN.diveSettle), up = Math.max(K.land + 0.04, g - AN.diveRise), end = Math.max(R, g + 0.15);
+        def = { keys: [[0, null], [K.push, DIVE_PUSH(sd)], [K.fly, DIVE_FLY(sd)], [K.land, DIVE_LAND(sd)], [up, DIVE_LAND(sd)], [(up + g) / 2, DIVE_PUSHUP(sd)], [g, GETUP(sd)], [end, null]], face: 'effort', side: o.side || 1 };
       } else if (name === 'cheer') {
         def = { keys: [[0, null], [0.15, CHEER[0]], [0.4, CHEER[1]], [0.6, CHEER[0]], [0.85, CHEER[1]], [1.3, null]], face: 'happy' };
       } else if (name === 'sad') {
@@ -1462,9 +1479,22 @@ export function createAvatar(p, S = STYLES.sporty) {
         bank.z += (want - bank.z) * Math.min(1, dt * AN.bankSpeed);
       }
       root.rotation.z = -side * 1.25 * (pose.roll || 0) + bank.z;
-      root.position.y += (pose.drop || 0) * size;
-      if (lunge > 0) root.position.add(lungeV);
       root.scale.set(H * size, size, size);
+      // 飛びこみ：腰を 軸に たおす（pv：たおれて ずれた 腰を もとの 場所へ もどす）。体の いちばん低い所を 地面に（gnd）、そこから air だけ 宙へ
+      const pv = pose.pv || 0, gnd = pose.gnd || 0;
+      if (pv > 0.001 || gnd > 0.001) {
+        root.updateMatrixWorld(true);
+        const y0 = root.matrixWorld.elements[13]; // 足もと（たおしても 動かない）＝ 地面
+        bones.hips.getWorldPosition(gp);
+        root.position.x += (root.position.x - gp.x) * pv;
+        root.position.z += (root.position.z - gp.z) * pv;
+        let lo = Infinity;
+        for (const [n, c] of GROUND) { bones[n].getWorldPosition(gp); lo = Math.min(lo, gp.y - c * size); }
+        for (const n of ['rF', 'lF']) { bones[n].getWorldPosition(gp); lo = Math.min(lo, gp.y - ankleY * size); }
+        bones.head.localToWorld(gp.set(0, headR, 0)); lo = Math.min(lo, gp.y - headR * size); // 頭は 骨の 少し上が まん中
+        root.position.y += gnd * (y0 - lo + (pose.air || 0) * size);
+      }
+      if (lunge > 0) root.position.add(lungeV);
       if (jumpT < 0.8) {
         jumpT += dt;
         if (jumpT < 0.6) {

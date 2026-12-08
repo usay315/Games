@@ -105,6 +105,7 @@ const ROWS = [
   { id: 'serve', label: 'サーブ（自分）', note: 'トスから0.66秒（いちばん上）でスワイプ（先読みなし）', act: 'serve', lead: 0.66, predict: false, c: [-0.3, 3.45, -0.3], toss: true, vout: [0, -2, -24], frames: [-0.66, -0.5, -0.36, -0.24, -0.12, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.6] },
   { id: 'smash', label: 'スマッシュ', note: '高い球：押したときから構える', act: 'smash', lead: 0.3, c: [0.3, 2.6, -0.9], vin: [0, -3, 8], vout: [0, -4, -22], frames: SWING_T },
   { id: 'dive', label: '飛びこみ', note: "act('dive', { side: 1, dur: 0.9 })・寝る → しゃがむ → 構え", act: 'dive', o: { side: 1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
+  { id: 'dive-back', label: '飛びこみ（バック側）', note: "act('dive', { side: -1, dur: 0.9 })・ラケットと 反対の 側へ", act: 'dive', o: { side: -1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
   // 起き上がった瞬間（0.9秒）から左へ走りだす（ゲームと同じ加速 32 m/s²・6.2 m/s）
   { id: 'dive-run', label: '飛びこみ → 走る', note: '0.9秒で起き上がり、すぐ左へ走る', act: 'dive', o: { side: 1, dur: 0.9 }, noHit: true,
     vel: (t) => [-Math.min(6.2, Math.max(0, 32 * (t - 0.9))), 0, 0], frames: [0.6, 0.7, 0.8, 0.86, 0.9, 0.94, 0.98, 1.02, 1.08, 1.14, 1.22, 1.3] },
