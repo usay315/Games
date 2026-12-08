@@ -11,6 +11,7 @@
 //   12/5：ピコ（うちゅうじん）・ミケ（ねこ）は「人の形にすると違和感が強い」→ ルイ（マジシャン）・ミオ（めいたんてい）に変えた
 // ・unlockWins：解放に要る勝ち数（0 ＝ 始めから）
 // ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
+// ・entrance：キャラ選び・ずかんの 台座への 登場の 型（js/entrance.js・数字は config.js の entrance）。lines：つつくと 言う ひとこと（じゅんばんに）
 // ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミオは「マイオ」と読まれないように Meeo、ルイは Louie
 // ・見た目（手づくり）：skin 肌・hair 髪（hairStyle：spiky・ponytail・bob・short・none …）・eye 目の色・shirt / accent 服・bottoms・skirt・shoes・racket・band リストバンド
 //   extras：小物（js/avatar.js の addExtras）。faceSkin：顔のまわりだけ別の色（ゴリラの顔など）。face：'cat'（ひげ・ねこの口）・'screen'（ロボの画面の顔）
@@ -19,6 +20,7 @@ export const CHARACTERS = {
     call: 'Yu', name: 'ユウ', type: 'バランス', good: 'なんでも できる', tagline: 'バランスの いい オールラウンダー',
     stats: { power: 3, speed: 3, tech: 3, curve: 3, reach: 3 }, special: { kind: 'zigzag', name: 'サンダーショット' },
     modelId: 'char.yu', unlockWins: 0, pose: 'balance',
+    entrance: 'jumpIn', lines: ['いっしょに がんばろう！', 'テニスって たのしいね！', 'サンダーショット、みせてあげる！'],
     build: 1.0, height: 1.0, voice: 1.0,
     skin: 0xffd9b8, hair: 0x5a3a22, hairStyle: 'short', eye: 0x4a2f1c,
     shirt: 0xff7a3d, accent: 0xffd23f, bottoms: 0x2f3e5c, skirt: false,
@@ -28,6 +30,7 @@ export const CHARACTERS = {
     call: 'Gaku', name: 'ガク', type: 'パワー', good: 'ボールが はやい', tagline: 'パワーで おしきる！',
     stats: { power: 5, speed: 2, tech: 2, curve: 3, reach: 3 }, special: { kind: 'heavy', name: 'ファイアショット' },
     modelId: 'char.gaku', unlockWins: 0, pose: 'power',
+    entrance: 'drop', lines: ['パワーなら まけないぞ！', 'ドカンと いくぜ！', 'まいにち きたえてるんだ！'],
     build: 1.2, height: 1.06, voice: 0.75,
     skin: 0xe4ae86, hair: 0x26262c, hairStyle: 'spiky', eye: 0x3a2618, headband: 0xffffff,
     shirt: 0xe23b3b, accent: 0x26262c, bottoms: 0x26262c, skirt: false,
@@ -37,6 +40,7 @@ export const CHARACTERS = {
     call: 'Haru', name: 'ハル', type: 'スピード', good: 'あしが はやい', tagline: 'どこでも おいつく！',
     stats: { power: 2, speed: 5, tech: 2, curve: 3, reach: 3 }, special: { kind: 'sonic', name: 'ソニックドライブ' },
     modelId: 'char.haru', unlockWins: 0, pose: 'speed',
+    entrance: 'dash', lines: ['はしるの だいすき！', 'どこでも おいつくよ！', 'よーい、ドン！'],
     build: 0.9, height: 1.0, voice: 1.3,
     skin: 0xf6cfae, hair: 0xf2c14e, hairStyle: 'ponytail', eye: 0x2d5a8a,
     shirt: 0x7b5cff, accent: 0x4dd6ff, bottoms: 0xffffff, skirt: true,
@@ -46,6 +50,7 @@ export const CHARACTERS = {
     call: 'Rin', name: 'リン', type: 'テクニック', good: 'ジャストが かんたん', tagline: 'ていねいな ショットで しょうぶ',
     stats: { power: 2, speed: 2, tech: 5, curve: 3, reach: 3 }, special: { kind: 'feather', name: 'フェザードロップ' },
     modelId: 'char.rin', unlockWins: 0, pose: 'tech',
+    entrance: 'twirl', lines: ['ていねいに いこうね', 'ジャスト、とくいなの', 'ふわっと おとすよ'],
     build: 0.94, height: 0.96, voice: 1.2,
     skin: 0xffe0c7, hair: 0x23395b, hairStyle: 'bob', eye: 0x1f6b5c, visor: 0xffffff,
     shirt: 0x17a2a2, accent: 0xffffff, bottoms: 0x23395b, skirt: true,
@@ -55,6 +60,7 @@ export const CHARACTERS = {
     call: 'Shinobu', name: 'シノブ', type: 'スピード', good: 'すばやく きりかえす', tagline: 'はやさと きりかえし なら まけない！',
     stats: { power: 1, speed: 5, tech: 3, curve: 3, reach: 3 }, special: { kind: 'clone', name: 'ぶんしんショット', color: 0x9b5cff },
     modelId: 'char.kage', unlockWins: 0, pose: 'speed',
+    entrance: 'smoke', lines: ['ニンニン！', 'ぶんしんの じゅつ！', 'しゅぎょう ちゅうで ござる'],
     build: 0.92, height: 0.98, voice: 1.1,
     skin: 0xf3c9a5, hair: 0x1b1b24, hairStyle: 'spiky', eye: 0x5a3aa8, eyeShape: 'tsuri', boldBrow: true,
     headband: 0x23305e, scarf: 0x6a3fd0, extras: ['bandTails', 'scarf'],
@@ -65,6 +71,7 @@ export const CHARACTERS = {
     call: 'Rex', name: 'レックス', type: 'パワー', good: 'ドカンと つよい', tagline: 'ドカンと つよい ボール！',
     stats: { power: 5, speed: 2, tech: 1, curve: 3, reach: 4 }, special: { kind: 'meteor', name: 'メテオファイア', color: 0xff5a1f },
     modelId: 'char.rex', unlockWins: 0, pose: 'power',
+    entrance: 'bigDrop', lines: ['ガオー！', 'メテオ いくぞー！', 'しっぽも つよいんだぞ！'],
     build: 1.15, height: 1.0, voice: 0.8,
     skin: 0xff8a3d, hair: 0xffc24a, hairStyle: 'none', eye: 0x3a2a14, eyeShape: 'round', grin: true, ears: false,
     headband: 0xe23b3b, spikes: 0xffc24a, tail: { color: 0xff8a3d, len: 0.42, r: 0.11, up: -0.35 }, extras: ['backSpikes', 'tail'],
@@ -75,6 +82,7 @@ export const CHARACTERS = {
     call: 'Louie', name: 'ルイ', type: 'トリッキー', good: 'よく まがる', tagline: 'タネも しかけも ない まきゅう！',
     stats: { power: 2, speed: 3, tech: 3, curve: 5, reach: 2 }, special: { kind: 'warp', name: 'きえる まきゅう', color: 0xff5fd2 },
     modelId: 'char.rui', unlockWins: 0, pose: 'tech',
+    entrance: 'magic', lines: ['タネも しかけも ないよ', 'つぎは なにが でるかな？', 'ワン・ツー・スリー！'],
     build: 0.9, height: 0.96, voice: 1.2,
     skin: 0xf6cfae, hair: 0x3a2a22, hairStyle: 'short', eye: 0x5a3aa8, grin: true,
     shirt: 0x6a3fd0, accent: 0xe23b3b, bottoms: 0x23233a, skirt: false,
@@ -84,6 +92,7 @@ export const CHARACTERS = {
     call: 'Robomaru', name: 'ロボマル', type: 'ディフェンス', good: 'とどく はんいが ひろい', tagline: 'どんな ボールも とどく！',
     stats: { power: 3, speed: 2, tech: 2, curve: 3, reach: 5 }, special: { kind: 'charge', name: 'レーザービーム', color: 0x4de8ff },
     modelId: 'char.robo', unlockWins: 0, pose: 'balance',
+    entrance: 'rise', lines: ['ピピッ。こんにちは', 'どんな ボールも とどきマス', 'れんしゅう、つきあいマス'],
     build: 1.1, height: 1.0, voice: 0.9,
     skin: 0xeef3f8, hair: 0x3a9bff, hairStyle: 'none', eye: 0x5ff0ff, face: 'screen', ears: false, nose: false,
     extras: ['robotHead'],
@@ -94,6 +103,7 @@ export const CHARACTERS = {
     call: 'Meeo', name: 'ミオ', type: 'テクニック', good: 'すみを ねらいうち', tagline: 'コースを よみきって ねらいうち！',
     stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 }, special: { kind: 'pinpoint', name: 'ズバリショット', color: 0xffc23a },
     modelId: 'char.mio', unlockWins: 0, pose: 'tech',
+    entrance: 'search', lines: ['なぞは すべて とけた！', 'コースは おみとおしだよ', 'じーっと みてるよ'],
     build: 0.9, height: 0.94, voice: 1.3,
     skin: 0xffe0c7, hair: 0xa8673a, hairStyle: 'bob', eye: 0x2d6a8a,
     shirt: 0xfff4e0, accent: 0x8a5a3a, bottoms: 0x8a5a3a, skirt: true,
@@ -103,6 +113,7 @@ export const CHARACTERS = {
     call: 'King', name: 'キング', type: 'パワー', good: 'ぜんぶ つよい', tagline: 'さいきょうの チャンピオン',
     stats: { power: 5, speed: 3, tech: 3, curve: 3, reach: 4 }, special: { kind: 'giant', name: 'ジャイアントスマッシュ', color: 0xffd23f },
     modelId: 'char.king', unlockWins: 3, pose: 'power',
+    entrance: 'roar', lines: ['わしが チャンピオンじゃ！', 'かかって きなさい！', 'ガッハッハ！'],
     build: 1.32, height: 1.08, voice: 0.65,
     skin: 0x4a4450, faceSkin: 0xc9a68c, hair: 0x2a2630, hairStyle: 'none', eye: 0x3a2618, boldBrow: true, grin: true,
     visor: 0xffc21a, extras: ['chestStar'],
@@ -115,6 +126,7 @@ export const CHARACTERS = {
     call: 'Tatsu', name: 'タツ', type: 'バランス', good: 'とびつきが すごい', tagline: 'つよくて たくましい ドラゴン！',
     stats: { power: 4, speed: 3, tech: 2, curve: 2, reach: 4 }, special: { kind: 'tornado', name: 'ドラゴントルネード', color: 0x6fe3ff },
     modelId: 'char.dragon', unlockWins: 0, pose: 'power',
+    entrance: 'fly', lines: ['そらから みてたよ！', 'つばさで ひとっとび！', 'トルネード、いくよ！'],
     build: 1.25, height: 1.1, voice: 0.75,
     skin: 0x6fb8e8, hair: 0xf2c14e, hairStyle: 'none', eye: 0xffb020, eyeShape: 'tsuri', grin: true, ears: false,
     tail: { color: 0x6fb8e8, len: 0.42, r: 0.08, up: -0.3 }, extras: ['tail'],
@@ -126,6 +138,7 @@ export const CHARACTERS = {
     call: 'Fuwari', name: 'フワリ', type: 'トリッキー', good: 'ふわふわ よく まがる', tagline: 'ネットも すりぬけちゃう！',
     stats: { power: 2, speed: 3, tech: 3, curve: 4, reach: 3 }, special: { kind: 'phase', name: 'すりぬけボール', color: 0xb89cff },
     modelId: 'char.ghost', body: 'ghost', unlockWins: 0, pose: 'tech',
+    entrance: 'float', lines: ['ふわ〜', 'ネットも すりぬけちゃう', 'こわくないよ〜'],
     build: 0.95, height: 0.95, voice: 1.35,
     skin: 0xf1ecff, hair: 0xf1ecff, hairStyle: 'none', eye: 0x2a2440, ears: false, nose: false,
     shirt: 0xf1ecff, accent: 0x7fe0c4, bottoms: 0xf1ecff, skirt: false,

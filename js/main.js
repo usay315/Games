@@ -25,6 +25,7 @@ import { createDirector } from './director.js';
 import { createEvents } from './events.js';
 import { createFever } from './fever.js';
 import { createShowcase } from './showcase.js';
+import { createEntrance } from './entrance.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
 import { createBeach } from './beach.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
@@ -132,6 +133,8 @@ const beach = createBeach({ scene, world }); // ビーチコートの 砂はま�
 const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
+const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
+entrance.init(new THREE.Vector3());
 const targets = createTargets(scene); // れんしゅう「マトあて」の マト（js/practice.js）
 // 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー・表彰台とカップ。メニュー・タイトルの間だけ 出す
 const showcase = createShowcase({ scene, home: new THREE.Vector3(0, 0, HALF_L + 0.6) });
@@ -467,23 +470,50 @@ const preview = {
     this.on = true; this.spin = 0; this.t = 0;
     this.show(key, false, variant);
   },
-  stop() { this.on = false; me.spinY = 0; me.lookAt = null; },
+  stop() { this.on = false; me.spinY = 0; me.lookAt = null; entrance.stop(); bubble.hide(); },
   show(key, quiet = false, variant = null) { // variant：ずかんの ボス（ゴールド・ダーク）
+    entrance.stop(); bubble.hide();
     me.pos.set(0, 0, HALF_L + 0.6); me.vel.set(0, 0, 0); me.target.copy(me.pos);
     setChar(me, key, variant);
-    if (!quiet) me.char.act('pose'); // 決めポーズ
+    if (!quiet) entrance.play(me); // 台座へ 登場 → 決めポーズ（js/entrance.js）
     this.t = 0;
   },
   update(dt) {
     this.t += dt;
     if (!this.drag) this.spin *= Math.exp(-dt * 0.8); // はなすと、正面へゆっくりもどる
     me.spinY = this.spin + Math.sin(this.t * 0.6) * CONFIG.screens.preview.sway;
-    if (!me.char.actName()) me.char.holdPose(SHOW_POSE, true); // 決めポーズのあとは、ラケットを横で立てて見せる（構えだと、前から見て顔にかかる）
+    if (!me.char.actName() && !entrance.busy) me.char.holdPose(SHOW_POSE, true); // 決めポーズのあとは、ラケットを横で立てて見せる（構えだと、前から見て顔にかかる）
   },
 };
-$('free').addEventListener('pointerdown', (e) => { if (e.target === $('free')) preview.drag = { x: e.clientX, s: preview.spin }; });
+$('free').addEventListener('pointerdown', (e) => { if (e.target === $('free')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
 window.addEventListener('pointermove', (e) => { if (preview.drag) preview.spin = preview.drag.s + (e.clientX - preview.drag.x) * 0.012; });
-window.addEventListener('pointerup', () => { preview.drag = null; });
+window.addEventListener('pointerup', (e) => {
+  const d = preview.drag;
+  preview.drag = null;
+  // つつく：指が ほとんど 動かず、すぐ はなした ときだけ（なぞって 回すのと 区別する）
+  if (d && preview.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10 && performance.now() - d.at < 450 && overChar(e.clientX, e.clientY)) {
+    preview.spin = d.s;
+    const text = entrance.poke(me, performance.now() / 1000);
+    if (text) { bubble.show(text); bus.emit('poke', { key: me.key }); }
+  }
+});
+// 画面の (x, y) が 台座の キャラの 上か（足から 頭までの たての はばと、その 半分ほどの よこはば。小さい子の 指でも 当たるよう 広め）
+const pv1 = new THREE.Vector3(), pv2 = new THREE.Vector3();
+function overChar(x, y) {
+  const r = me.char.root.position, h = 1.8 * (me.size || 1) * (me.info.height || 1), W = window.innerWidth, H = window.innerHeight;
+  pv1.set(r.x, r.y, r.z).project(camera); pv2.set(r.x, r.y + h, r.z).project(camera);
+  const bot = (1 - pv1.y) / 2 * H, top = (1 - pv2.y) / 2 * H, cx = (pv1.x + 1) / 2 * W, w = (bot - top) * 0.32 + 24;
+  return y > top - 24 && y < bot + 12 && Math.abs(x - cx) < w;
+}
+// つつくと 出る ふきだし（キャラの 頭の上。CONFIG.entrance.poke.bubble 秒）
+const bubble = {
+  t: 0,
+  // show：出るたびに ぽよん（animation を はじめから）
+  show(text) { const el = $('bubble'); el.textContent = text; el.style.display = 'block'; el._hw = 0; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; this.t = CONFIG.entrance.poke.bubble; this.place(); },
+  hide() { this.t = 0; $('bubble').style.display = 'none'; },
+  place() { const r = me.char.root.position; placeOver($('bubble'), r.x, r.y + 2.05 * (me.size || 1) * (me.info.height || 1), r.z); },
+  update(dt) { if (this.t <= 0) return; if ((this.t -= dt) <= 0 || !preview.on) this.hide(); else this.place(); },
+};
 
 // コート＆てんき：3つずつのカード。おすと、うしろの 3D（コートの色・空・光）が すぐ かわる。ゆうがた・よるの空は ここで読む
 //   「しあい スタート」は、読みおわってから（試合の前に読みおえる。試合のとちゅうで止まらない）
@@ -988,7 +1018,7 @@ $('zukan').addEventListener('click', (e) => {
   preview.show(k, false, v);
   paintZukan();
 });
-$('zukan').addEventListener('pointerdown', (e) => { if (e.target === $('zukan')) preview.drag = { x: e.clientX, s: preview.spin }; });
+$('zukan').addEventListener('pointerdown', (e) => { if (e.target === $('zukan')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
 window.__game.practice = { targets, start: startPractice, record, trophies: () => trophiesNow() }; // 動作確認用
 
 // 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
@@ -1318,8 +1348,8 @@ function updateGuide() {
   const p = G.phase;
   let t = '';
   if (p === 'serve' || p === 'toss') {
-    if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス →「ポン」で ↖ ↑ ↗ に スワイプ'
-      : '[A D] 立つ位置　[スペース] トス →「ポン」で [J K L] サーブ';
+    if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス → いちばん 上で ↖ ↑ ↗ に スワイプ'
+      : '[A D] 立つ位置　[スペース] トス → いちばん 上で [J K L] サーブ';
     else t = `${cpu.name}の サーブ。かまえて まとう`;
   } else if (p === 'feed') {
     t = `${cpu.name}が ボールを だすよ。かまえて まとう`;
@@ -1507,7 +1537,7 @@ function letServe() {
 // ---------- ポイントの流れ ----------
 // コツ（コーチ ON のときだけ・みじかく）。長い説明は「あそびかた」に
 const COACH = {
-  early: '「ポン」まで ひきつけて', late: 'すこし はやめに',
+  early: 'もっと ひきつけて', late: 'すこし はやめに',
   near: 'ボールの よこに 立とう', far: 'もっと ちかづこう',
   serveEarly: 'トスの いちばん上で', serveLate: 'トスが おちる まえに',
 };
@@ -1855,9 +1885,9 @@ function finishShot(o, r) {
     // ロブ・ドロップチャンス：そのボタンで、ポンで打てたか
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
     if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
-    else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ ポンで', o.good ? 'just' : 'miss');
+    else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
   } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(r.want !== ch.lane ? 'おしい！ きんいろへ' : 'おしい！ ポンで', 'miss');
+    showCombo(r.want !== ch.lane ? 'おしい！ きんいろへ' : 'おしい！ タイミング', 'miss');
   } else if (r.lob) {
     showCombo('ロブに なった', 'miss');
   } else if (r.slip) {
@@ -1889,7 +1919,7 @@ function miracleCounter(sk) {
   slowmo(FX.hitstopScale, M.stop, [M.slowScale, M.slow]);
   G.ccam = { t: 0 };
   showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
-  showCombo('ひっさつを ポンで かえした！', 'just');
+  showCombo('ひっさつを ジャストで かえした！', 'just');
   sfx.miracle();
   sfx.voice(me.info.voice);
   sfx.crowd(1.4);
@@ -2090,7 +2120,8 @@ function tryCpuHit() {
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
     // コーチ ON：試合で 1回めの ひっさつは「ポンで かえすと ミラクル カウンター！」（知らないと 気づけないので）。2回めからは 型の ヒント
-    const tip = G.coach && !G.cpuSpecials ? 'ポンで かえすと ミラクル カウンター！' : csk.hint || 'かえせるかな？';
+    //   ゲームの 文字では「ポン」と 言わない（音と 輪で 合わせられる。ことばは 見える物：輪・トスの いちばん上・ジャスト）
+    const tip = G.coach && !G.cpuSpecials ? 'ジャストで かえすと ミラクル カウンター！' : csk.hint || 'かえせるかな？';
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
     showMsg(`${cpu.name}の ${csk.name}！`, 'bad', tip);
   } else if (comfy && !G.specialRoll && !coop) {
@@ -2668,7 +2699,9 @@ function render(dt, gdt) {
   if (G.phase === 'replay') playReplay(dt);
   else {
     foresee();
+    if (inMenu) entrance.pre(dt); else entrance.stop(); // 登場の うごき（台座の上の 位置・回転・大きさを 上のせ）
     syncActor(me, gdt);
+    if (inMenu) { entrance.post(); bubble.update(dt); } else if (bubble.t > 0) bubble.hide(); // 試合へ 行ったら ふきだしは 消す
     syncActor(cpu, gdt);
   }
   const bp = ballDrawPos(gdt); // ボールの絵の場所（打った直後だけ、ラケットの芯から）
@@ -2868,5 +2901,5 @@ function frame(now) {
 }
 updateHud();
 requestAnimationFrame(frame);
-Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
+Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）

@@ -185,6 +185,26 @@ export const CONFIG = {
     color: '#6ff7ff',
   },
 
+  // キャラの 登場（C）：キャラ選び・ずかんで えらぶと、台座へ 登場する（型は js/characters.js の entrance。動きは js/entrance.js）
+  //   dur：秒・h：上から 落ちる 高さ（m）・from：よこから 来る はなれ（m）・depth：下から 出てくる ふかさ（m）・turns：回る 回数
+  //   shake：着地の ゆれ・boom：ドシンの 音の 大きさ（0〜1）・hide：けむりの あと 出てくるまでの 秒・look：見まわす 角度・sway：ゆれ（m）
+  //   poke：つつく（bubble：ふきだしの 秒・tickle：何回 つづけて つつくと くすぐったいか・within：つづけて と みなす 秒）
+  entrance: {
+    jumpIn: { dur: 0.75, from: 2.4, h: 1.5 },
+    drop: { dur: 0.5, h: 3.2, shake: 0.12, boom: 0.5 },
+    dash: { dur: 0.6, from: 4.5, turn: 0.3 },
+    twirl: { dur: 0.9, turns: 2, h: 0.4 },
+    smoke: { dur: 0.75, hide: 0.3, h: 1.4, shake: 0.05, boom: 0.25 },
+    bigDrop: { dur: 0.6, h: 5, shake: 0.32, boom: 1 },
+    magic: { dur: 0.55 },
+    rise: { dur: 0.95, depth: 2.1 },
+    search: { dur: 1.1, look: 0.7 },
+    roar: { dur: 1.1, shake: 0.16, boom: 0.6 },
+    fly: { dur: 1.25, h: 4.2 },
+    float: { dur: 1.4, depth: 1.8, sway: 0.25 },
+    poke: { bubble: 2.4, tickle: 5, within: 1.2, tickleText: 'くすぐったいよ〜！' },
+  },
+
   swipe: {
     tapPx: 18,            // これより短い動きはタップ（自分の所からまっすぐ打つ）
     resolvePx: 130,       // ふつうは指を離したときに向きを決める。これ以上動かしたらその時点で決める
