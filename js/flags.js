@@ -54,9 +54,16 @@ export function trophyAtlas(trophies) {
   };
 }
 
-// 旗の 時計（ぜんぶの 旗で 1つ）
+// 旗の 時計（ぜんぶの 旗で 1つ）。かぜ（ハプニング天気：setFlagWind 0〜1）で 時計が はやく・波が 大きく（ゆっくり かわる）
 const clock = { value: 0 };
-export const tickFlags = (dt) => { clock.value = (clock.value + dt) % 1000; };
+let wave = null, windK = 0, windWant = 0;
+export const tickFlags = (dt) => {
+  windK += (windWant - windK) * Math.min(1, dt * 1.5);
+  const k = windK * CONFIG.weather.wind.flag;
+  clock.value = (clock.value + dt * (1 + k * 1.5)) % 1000;
+  if (wave) wave.value.x = F.wave.amp * (1 + k);
+};
+export const setFlagWind = (k) => { windWant = Math.max(0, Math.min(1, k || 0)); };
 
 // 形：ポール（根もと y=0）と 布（ポールの てっぺんから +X へ。表は +Z）。aFlag：布は 1・ポールは 0
 let baseGeo = null;
@@ -79,7 +86,7 @@ function flagMaterial(art) {
     sh.uniforms.uTime = clock;
     sh.uniforms.uTile = { value: art.size };
     sh.uniforms.uPole = { value: art.solid(1) };
-    sh.uniforms.uWave = { value: new THREE.Vector4(F.wave.amp, F.wave.k, F.wave.speed, F.cloth.w) };
+    sh.uniforms.uWave = wave ||= { value: new THREE.Vector4(F.wave.amp, F.wave.k, F.wave.speed, F.cloth.w) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aFlag;

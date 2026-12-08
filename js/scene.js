@@ -273,10 +273,16 @@ export function createWorld(scene, models = {}) {
     const want = tex ? { normalMap: tex.normal, roughnessMap: tex.rough, aoMap: null } : m0;
     for (const k in want) if (M[k] !== want[k]) { M[k] = want[k]; M.needsUpdate = true; }
   };
+  // wet：ぬれ（0〜1。ハプニング天気の あめ）：ざらざらを へらして 空の 光が つやに うつる・色を 少し こく（うつりこみは 使わない）
   function setCourt(c = {}) {
-    const S = surface.material, A = apronMat;
+    const S = surface.material, A = apronMat, wet = c.wet || 0, W = CONFIG.court.wet;
     S.color.setHex(c.surface ?? court0.surface); A.color.setHex(c.apron ?? court0.apron);
     S.roughness = c.rough ?? court0.rough; A.roughness = c.apronRough ?? court0.apronRough;
+    if (wet) {
+      S.color.multiplyScalar(1 - W.dark * wet); A.color.multiplyScalar(1 - W.dark * wet);
+      S.roughness *= 1 - W.gloss * wet; A.roughness *= 1 - W.gloss * wet;
+    }
+    lineMat.roughness = wet ? 0.62 * (1 - W.gloss * wet) : 0.62;
     const m = c.mow ? mowTex(c.mow.period, c.mow.dark) : null;
     const mapS = c.tex?.map ?? m?.onCourt ?? null, mapA = c.tex?.map ?? m?.onApron ?? null;
     if (S.map !== mapS) { S.map = mapS; S.needsUpdate = true; }
