@@ -3108,6 +3108,7 @@ function studioLight(k) {
 function render(dt, gdt) {
   // タイトルの デモ試合（js/demo.js）：タイトルの 画面の 間だけ。ランダムな 2人が 打ちあう（台座・塔などは かくす）
   demo.update(gdt, DEMO && titleReady && G.phase === 'title' && screens.current === 'title' && !G.match && !screens.busy);
+  if (titleReady) stepUpdate(dt); // 新しい版が 出ていたら、タイトルの 画面で 読みなおす
   // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
   const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
@@ -3354,6 +3355,31 @@ const demo = createDemo({
   onToggle(on) { $('title').classList.toggle('demo', on); if (!on) $('demoCast').classList.remove('show'); },
 });
 window.__game.demo = demo;
+
+// 新しい版の 見はり：公開中の index.html を 取りに行き、main.js の ?v= が いまと ちがえば、タイトルの 画面で 読みなおす
+//   開いたままの タブは 古い版の まま 動きつづける（12/9：スマホで デモの カメラが 照明塔に 入る・キャラが 暗い が、直したあとも 古いまま 見えた）
+//   ?u=（新しい版）を つけて 読みなおす：ブラウザに のこった 古い index.html を 使わないように。同じ版へは 1回だけ（くりかえさない）
+//   試合・メニューの とちゅうでは 読みなおさない（タイトルに もどったとき）
+const newVer = { now: new URL(import.meta.url).searchParams.get('v'), next: null, t: CONFIG.update.first };
+async function checkUpdate() {
+  if (!newVer.now || newVer.next) return;
+  try {
+    const html = await (await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' })).text();
+    const v = html.match(/js\/main\.js\?v=([\w-]+)/)?.[1];
+    if (v && v !== newVer.now && sessionStorage.getItem('tennis.update') !== v) newVer.next = v;
+  } catch (e) { /* つながらない ときは そのまま 遊ぶ */ }
+}
+function stepUpdate(dt) {
+  if ((newVer.t -= dt) <= 0) { newVer.t = CONFIG.update.every; checkUpdate(); }
+  if (!newVer.next || G.phase !== 'title' || G.match || screens.current !== 'title' || screens.busy) return;
+  try { sessionStorage.setItem('tennis.update', newVer.next); } catch (e) { /* 保存できなくても 1回は 読みなおす */ }
+  const u = new URL(location.href);
+  u.searchParams.set('u', newVer.next);
+  newVer.now = newVer.next = null;
+  location.replace(u.href);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') newVer.t = Math.min(newVer.t, 0.5); });
+window.__game.newVer = newVer; // 動作確認用
 
 updateHud();
 requestAnimationFrame(frame);
