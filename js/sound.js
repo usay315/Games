@@ -16,6 +16,7 @@
 //   lamp_on（よるの 照明塔が 点く「ガチャン」。画面ごとの場所）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 //   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
+//   rain・wind・thunder（ハプニング天気：あめ・かぜの ループ、かみなりの ゴロゴロ。えらんだときだけ 読む：js/weather.js）
 // ・BGM は mp3 のまま持っておき、鳴らすときだけ音に戻す（1分の曲で 20MB ほどになるので。古い iPad のメモリのため）
 // ・音の大きさ：「おんがく」「こうかおん」（せってい。この端末に覚える）。打つ音・観客の声のときは BGM を少し下げる（ダッキング）
 // ・数字は js/config.js の CONFIG.sound
@@ -27,9 +28,9 @@ const B = {};                 // 種類 → 録音（AudioBuffer）の配列
 const last = {};              // 同じ録音が続かないように
 const GAIN = new WeakMap();   // 録音ごとの音量のそろえ（ElevenLabs の音は、通りごとに大きさがちがう）
 let amb = null;               // 観客のざわめき（くり返し）
-const LAZY = new Set(['waves']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
-const lazyFiles = {};
-let waves = null, wavesWant = false; // ビーチの 波の音 { s, g }・ながしたいか
+const LAZY = new Set(['waves', 'rain', 'wind', 'thunder']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
+const lazyFiles = {}, lazyLoading = {};
+const loops = {}, loopWant = {}; // くり返す 環境の音（波・あめ・かぜ）：キー → { s, g }・ながしたい 大きさ（0 ＝ とめる）
 let bgm = null;               // 鳴っている BGM { name, s, g }
 let bgmWant = null, bgmWantOpt = {}; // 鳴らしたい BGM（読みこみが終わったら鳴らす）
 let bgmRate = 1;              // BGM の速さ（ラリー・フィーバーで 少し速く。js/fever.js）
@@ -109,26 +110,31 @@ async function loadAudio() {
     }));
     startAmbience();
     if (bgmWant) sfx.bgm(bgmWant, bgmWantOpt);
-    if (wavesWant) setWaves(true);
+    for (const k in loopWant) if (loopWant[k]) setLoop(k, loopWant[k]);
   } catch (e) { /* 音がなくても遊べる */ }
 }
 
-// ビーチの 波の音：はじめて ながすときに 読む。観客の ざわめきの 下で、ゆっくり 大きく・小さく
-async function setWaves(on) {
-  wavesWant = !!on;
+// えらんだときだけ 読む音：はじめて 使うときに 読む（1回だけ）
+function lazyLoad(k) {
+  if (B[k]) return Promise.resolve(B[k]);
+  if (!lazyFiles[k] || !ctx) return Promise.resolve(null);
+  return (lazyLoading[k] ||= Promise.all(lazyFiles[k].map((f) => decode(AUD(f)))).then((a) => (B[k] = a)).catch(() => { delete lazyLoading[k]; return null; }));
+}
+// くり返す 環境の音（ビーチの 波・あめ・かぜ）：level の 大きさで ながす（0 で とめる）。観客の ざわめきの 下で、ゆっくり 大きく・小さく
+async function setLoop(k, level) {
+  loopWant[k] = level || 0;
   if (!ctx) return;
-  if (!on) {
-    if (waves) { const w = waves; waves = null; w.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6); setTimeout(() => { try { w.s.stop(); } catch (e) { /* もう止まっている */ } }, 3000); }
+  const cur = loops[k];
+  if (!level) {
+    if (cur) { delete loops[k]; cur.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6); setTimeout(() => { try { cur.s.stop(); } catch (e) { /* もう止まっている */ } }, 3000); }
     return;
   }
-  if (waves || !lazyFiles.waves) return;
-  if (!B.waves) {
-    try { B.waves = [await decode(AUD(lazyFiles.waves[0]))]; } catch (e) { return; }
-  }
-  if (!wavesWant || waves) return;
+  if (cur) { cur.g.gain.setTargetAtTime(level, ctx.currentTime, 0.8); return; }
+  const a = await lazyLoad(k);
+  if (!a || !loopWant[k] || loops[k]) return;
   const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(crowdBus);
-  waves = { s: loopSource(B.waves[0], g), g };
-  g.gain.setTargetAtTime(CONFIG.beach.waves, ctx.currentTime, 1.2);
+  loops[k] = { s: loopSource(a[0], g), g };
+  g.gain.setTargetAtTime(loopWant[k], ctx.currentTime, 1.2);
 }
 
 function pick(k) {
@@ -344,7 +350,11 @@ export const sfx = {
   // ラリー中は観客が静かになる（true）。ポイントの合間はざわざわ（false）
   hush(on) { ambTo(on ? 0.16 : 0.55, on ? 0.35 : 1.2); },
   // ビーチの 波の音を ながす（true）・とめる（false）
-  waves: (on) => setWaves(on),
+  waves: (on) => setLoop('waves', on ? CONFIG.beach.waves : 0),
+  // ハプニング天気：あめ・かぜの 音（level の 大きさ。0 で とめる）・かみなりの ゴロゴロ（delay 秒あと）・はじめに 読んでおく
+  ambLoop: (k, level) => setLoop(k, level),
+  thunder(delay = 0, v = 1) { lazyLoad('thunder').then((a) => { if (a) play('thunder', { vol: CONFIG.weather.storm.thunderVol * v, rate: jitter(0.06), delay, bus: crowdBus }); }); },
+  prepare: (k) => { lazyLoad(k); },
   // 審判のコール（英語）。delay 秒あとに読み上げる
   call(text, delay = 0) {
     if (!('speechSynthesis' in window) || !text || vol.sfx <= 0) return;
@@ -478,5 +488,5 @@ export const sfx = {
     else if (name === 'thud') { noise(0.22, 0.6 * k, 380, 80, 0.8, 'lowpass'); tone(130, 0.2, 'sine', 0.4 * k, -60, S); }
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
-  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!waves, clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
+  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!loops.waves, loops: Object.keys(loops), clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
 };

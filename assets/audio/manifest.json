@@ -148,5 +148,15 @@
   ],
   "boss_down": [
     "sfx/boss_down.mp3"
+  ],
+  "rain": [
+    "amb/rain.mp3"
+  ],
+  "wind": [
+    "amb/wind.mp3"
+  ],
+  "thunder": [
+    "sfx/thunder0.mp3",
+    "sfx/thunder1.mp3"
   ]
 }

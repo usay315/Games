@@ -32,13 +32,18 @@ export function copyBall(dst, src) {
 
 // ---------- 空気：重力・空気の抵抗・回転で曲がる力（マグヌス効果） ----------
 // 回転で曲がる力の大きさは「回転の速さ×半径÷ボールの速さ（S）」で決まる：CL = S / (1 + 2S)
+// かぜ（ハプニング天気。P.wind：js/weather.js が かえる）：空気の ていこうを「風との ちがい」で 計算する → 風の 向きに ながされる
+//   ショットの 計算（flight）・CPU の 読み（predict）・軌道の 線も ここを 通るので、ねらった 所に おちて、ずれない
+//   トス（横に ほとんど うごかない 球）は ながさない：横の 速さ 2〜5m/s で 0 → 1
 const R = P.realRadius;
 function air(b, dt) {
   const v = b.v, w = b.w;
   const sp = v.length();
   let ax = 0, ay = -P.gravity, az = 0;
   if (sp > 0.05) {
-    ax -= P.drag * sp * v.x; ay -= P.drag * sp * v.y; az -= P.drag * sp * v.z;
+    const W = P.wind, wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) : 0;
+    const ux = v.x - (wk && W.x * wk), uz = v.z - (wk && W.z * wk), sa = wk ? Math.hypot(ux, v.y, uz) : sp;
+    ax -= P.drag * sa * ux; ay -= P.drag * sa * v.y; az -= P.drag * sa * uz;
     const wl = w.length();
     if (wl > 1) {
       const S = (R * wl) / sp, k = (P.magnus * P.magnusScale * (S / (1 + 2 * S)) * sp) / wl; // (ŵ×v̂)×K×CL×v² ＝ K×CL×v÷|w|×(w×v)

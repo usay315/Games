@@ -10,6 +10,7 @@ export const CONFIG = {
     netCenter: 0.914,     // ネットの高さ（まん中）
     netPost: 1.07,        // ネットの高さ（はし）
     backRoom: 7.5,        // ベースラインの後ろに下がれる距離（ロブを追いかけられる）
+    wet: { dark: 0.16, gloss: 0.6 }, // ぬれた コート（ハプニング天気の あめ。js/scene.js）：色を こく・ざらざらを へらす わりあい
   },
 
   physics: {
@@ -22,6 +23,9 @@ export const CONFIG = {
     spinDecay: 4.0,       // 回転が弱まる速さ（秒）
     friction: 0.55,       // コートとボールのまさつ（ハードコート）
     restitution: 0.78,    // 上下のはね返り
+    // ハプニング天気（js/stages.js・js/weather.js が 試合の 前に かえる。ふだんは 0・1）
+    wind: { x: 0, z: 0 }, // かぜ（m/s。＋x＝右、＋z＝手前）。js/ball.js の air
+    grip: 1,              // キャラの 走りだし・止まりの 速さに かける（あめで すべる。自分も CPU も）
   },
 
   // 球種：回転の量（rad/s。プラス＝トップスピン、マイナス＝バックスピン）と、軌跡の色
@@ -454,6 +458,19 @@ export const CONFIG = {
     parasols: [[-27, -14], [28, -8], [-29, 8], [27, 14], [-11, -41], [12, -42]],
     surfboards: [[-8.4, -19.5], [8.4, -19.5], [-8.4, 19.5], [8.4, 19.5]],
     waves: 0.45,
+  },
+
+  // ハプニング天気（12/9。js/weather.js。どの てんきかは js/stages.js の WEATHERS）
+  //   wind：speeds＝強さ 1〜3 の 風の 速さ（m/s）・every＝何点ごとに かわるか・flag＝旗の ゆれ（強さ 3 で amp×(1+flag)、速さ×(1+flag×1.5)）
+  //     leaves＝木の葉の 数・size＝大きさ（m）・sound＝風の 音の 大きさ（強さ 3 で）・sky＝雲の 回る 速さ（度/秒。強さ 3 で）
+  //   rain：count＝雨つぶの 線の 数・box＝ふる はんい（はば・高さ・おく m）・at＝その まん中（x, z）・speed＝落ちる 速さ（m/s）・len・width＝線の 長さ・太さ（m）
+  //     slant＝風で ななめに（m/s）・alpha＝こさ・splash・splashAlpha＝コートの 水の 輪の 数・こさ・sound＝雨の 音の 大きさ
+  //   storm：every＝ピカッの あいだ（秒。この はんいで ランダム）・flash＝光の 強さ（空と 光に 足す）・screen＝画面の 白さ（0〜1）
+  //     thunder＝ゴロゴロまでの 秒（はんい）・thunderVol＝ゴロゴロの 大きさ・sound＝雨の 音（かみなりの ときは 少し 大きく）
+  weather: {
+    wind: { speeds: [4, 7, 10], every: 2, flag: 1.2, leaves: 90, size: 0.38, sound: 0.55, sky: 0.25 },
+    rain: { count: 2000, box: [48, 22, 62], at: [0, 2], speed: 17, len: 0.75, width: 0.03, slant: 1.2, alpha: 0.42, splash: 380, splashAlpha: 0.6, sound: 0.5 },
+    storm: { every: [8, 15], flash: 1.6, screen: 0.28, thunder: [0.5, 1.5], thunderVol: 0.9, sound: 0.62 },
   },
 
   // れんしゅう（js/practice.js・js/main.js）。あいては ロボマル（自分が ロボマルなら alt）

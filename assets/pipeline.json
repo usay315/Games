@@ -222,6 +222,28 @@
       "out": "assets/tex/sky_night.jpg"
     },
     {
+      "id": "sky.rain",
+      "kind": "sky",
+      "load": "select",
+      "note": "ハプニング天気（12/9）：あめ・かみなりの 背景の くもり空（はれの 空と 同じ 場所の くもりの日）。少し 暗く・色を うすく。光は 昼の HDRI を 弱めて 使う。2048 はば（くもりは こまかい 形が ないので 小さくてよい）",
+      "source": {
+        "polyhaven": "kloofendal_overcast_puresky"
+      },
+      "sky": {
+        "width": 2048,
+        "modulate": {
+          "saturation": 0.6,
+          "brightness": 0.85
+        },
+        "levels": {
+          "black": 12,
+          "gamma": 1.2
+        }
+      },
+      "name": "sky_rain",
+      "out": "assets/tex/sky_rain.jpg"
+    },
+    {
       "id": "tex.court",
       "kind": "pbr",
       "note": "コート面の塗装（いまと同じ素材の 1k 版。lookdev で比べてから使う）",
@@ -2088,6 +2110,74 @@
         "lufs": -25,
         "loop": true,
         "mono": false,
+        "kbps": 96
+      }
+    },
+    {
+      "id": "sfx.rain",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "ハプニング天気（12/9）：あめの 音（観客の ざわめきの 下に。ループ）。かみなりの ときも",
+      "source": {
+        "elevenlabs": {
+          "text": "steady gentle rain falling on an outdoor tennis stadium, soft even pattering on the court and seats, calm and soothing, no thunder, seamless ambient background loop, no music, no voices",
+          "duration": 16,
+          "variations": 1,
+          "loop": true,
+          "influence": 0.5
+        }
+      },
+      "out": "assets/audio/amb/rain.mp3",
+      "post": {
+        "lufs": -25,
+        "loop": true,
+        "mono": true,
+        "kbps": 72
+      }
+    },
+    {
+      "id": "sfx.wind",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "ハプニング天気（12/9）：かぜの 音（ふいたり やんだり。ループ）",
+      "source": {
+        "elevenlabs": {
+          "text": "outdoor wind blowing across an open stadium, soft whooshing gusts that rise and fall, gentle flag flapping, airy and calm, seamless ambient background loop, no music, no voices",
+          "duration": 16,
+          "variations": 1,
+          "loop": true,
+          "influence": 0.5
+        }
+      },
+      "out": "assets/audio/amb/wind.mp3",
+      "post": {
+        "lufs": -25,
+        "loop": true,
+        "mono": true,
+        "kbps": 72
+      }
+    },
+    {
+      "id": "sfx.thunder",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "ハプニング天気（12/9）：かみなりの「ゴロゴロ」（ピカッの 少し あと）。遠くの 低い 音で、小さい子が こわがらない 大きさ。2つから かわりばんこ",
+      "source": {
+        "elevenlabs": {
+          "text": "distant rolling thunder, a soft deep rumble far away that slowly fades, no sharp crack, no rain, no music",
+          "duration": 4,
+          "influence": 0.6,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/thunder.mp3",
+      "post": {
+        "trim": true,
+        "peak": -4,
+        "mono": true,
         "kbps": 96
       }
     },

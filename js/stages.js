@@ -1,4 +1,4 @@
-// コート3つ × てんき3つ（docs/modes-screens.md の「中身の表」）
+// コート4つ × てんき6つ（docs/modes-screens.md の「中身の表」。ハプニング天気 3つは docs/next-ideas.md）
 // ・コート：面の色・つや（js/scene.js の setCourt）と、球の手ざわり（CONFIG.physics の まさつ・はね返り にかける数字）
 //   ビーチは まわりの 景色も かわる（砂はま・海・ヤシの木・小物：js/beach.js）
 //   ボールの計算（js/ball.js）・CPU の読み・軌道の線は、どれも CONFIG.physics を見るので、ずれない
@@ -37,6 +37,20 @@ export const WEATHERS = {
   night:  { name: 'よる', icon: '🌙', sky: { id: 'sky.night', u: 0.598, az: 200 }, lights: true,
     look: { env: { intensity: 0.2 }, hemi: { intensity: 0.35, sky: '#53639a', ground: '#1c232e' },
       sun: { azimuth: 330, elevation: 62, intensity: 2.1, color: '#eef2ff' }, fog: { color: '#0e1424', near: 26, far: 82 } } },
+  // ハプニング天気（12/9。じゆうに しあいの「コート＆てんき」だけ。タワー・カップは つかわない）
+  //   happen：js/weather.js の 動き（wind：風と 木の葉・矢印、rain：雨つぶと 水の輪、storm：rain ＋ ピカッ・ゴロゴロ）。sub：カードの ひとこと
+  //   phys：はね返り・まさつに かける数字（コートの 数字に さらに かける）。grip：キャラの 走りだし・止まりの 速さ（CONFIG.physics.grip）
+  //   wet：コートの ぬれ（0〜1。js/scene.js：ざらざらを へらして つや・色を 少し こく。うつりこみは 使わない）。dust：バウンドの しぶきの 色
+  //   くもり空の 光は、昼の 空の 光（HDRI）を 弱めて 使う
+  wind:  { name: 'かぜ', icon: '🌬️', sub: 'ボールが ながされる', happen: 'wind' },
+  rain:  { name: 'あめ', icon: '☔', sub: 'すべる・ひくく はねる', happen: 'rain', sky: { id: 'sky.rain', u: 0.6, az: 160 },
+    phys: { bounce: 0.88, friction: 0.8 }, grip: 0.85, wet: 1, dust: 0xdcecff,
+    look: { env: { intensity: 0.42 }, hemi: { intensity: 0.8, sky: '#b4bfcc', ground: '#454a52' },
+      sun: { azimuth: 160, elevation: 58, intensity: 0.95, color: '#e2e8f0' }, fog: { color: '#7f8996', near: 34, far: 120 } } },
+  storm: { name: 'かみなり', icon: '⛈️', sub: 'あめ＋ピカッ！', happen: 'storm', sky: { id: 'sky.rain', u: 0.6, az: 160 },
+    phys: { bounce: 0.88, friction: 0.8 }, grip: 0.85, wet: 1, dust: 0xdcecff,
+    look: { env: { intensity: 0.34 }, hemi: { intensity: 0.68, sky: '#9aa5b6', ground: '#383d46' },
+      sun: { azimuth: 160, elevation: 58, intensity: 0.75, color: '#d4dbe8' }, fog: { color: '#5f6876', near: 28, far: 100 } } },
 };
 
 // チャンピオン・タワー（下から1かい → 10かい）
@@ -97,7 +111,7 @@ const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'obj
 
 // world：createWorld の返り値（setCourt・sky）、light：createLight の返り値、fx：createEffects、stadium：createStadium
 // beach：createBeach（js/beach.js）、onChange(コートの key)：コートが かわったとき（波の 音など）
-export function createStage({ world, light, fx, stadium, beach = null, onChange = null }) {
+export function createStage({ world, light, fx, stadium, beach = null, happen = null, onChange = null }) {
   const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution };
   const sunny = clone(light.look);                       // はれ＝決めた値
   const dome = world.sky, daySky = dome.material.map, dayRot = dome.rotation.y;
@@ -110,15 +124,21 @@ export function createStage({ world, light, fx, stadium, beach = null, onChange 
     return skies.get(id);
   };
   const state = { court: 'hard', weather: 'sunny' };
-  let chain = Promise.resolve();
+  let chain = Promise.resolve(), sandTex = null;
+  // コート × てんき：球の 手ざわり（まさつ・はね返り）・キャラの すべり・バウンドの 色・コートの 見た目（ぬれ）は 2つを あわせて 決める
+  function apply() {
+    const c = COURTS[state.court] || COURTS.hard, w = WEATHERS[state.weather] || WEATHERS.sunny;
+    P.friction = phys0.friction * c.friction * (w.phys?.friction ?? 1);
+    P.restitution = phys0.restitution * c.bounce * (w.phys?.bounce ?? 1);
+    P.grip = w.grip ?? 1;
+    fx.setDust(w.dust ?? c.dust ?? undefined);
+    world.setCourt({ ...c, tex: c.sand ? sandTex : null, wet: w.wet || 0 });
+  }
 
   function setCourt(key) {
     const c = COURTS[key] || COURTS.hard;
     state.court = COURTS[key] ? key : 'hard';
-    world.setCourt(c);
-    P.friction = phys0.friction * c.friction;
-    P.restitution = phys0.restitution * c.bounce;
-    fx.setDust(c.dust ?? undefined);
+    apply();
     onChange?.(state.court);
     if (!beach) return;
     // ビーチ：砂はま・海・小物を 読んで 出す（てんきと 同じ じゅんばんの 列に ならべる）。ほかの コートは すぐ もどす
@@ -126,7 +146,7 @@ export function createStage({ world, light, fx, stadium, beach = null, onChange 
     chain = chain.then(async () => {
       if (state.court !== want) return;
       await beach.set(!!c.sand);
-      if (c.sand && state.court === want) world.setCourt({ ...c, tex: beach.tex });
+      if (c.sand && state.court === want) { sandTex = beach.tex; apply(); }
     }).catch((e) => console.warn('コートを 変えられなかった', e?.message || e));
   }
 
@@ -134,6 +154,8 @@ export function createStage({ world, light, fx, stadium, beach = null, onChange 
   function setWeather(key) {
     state.weather = WEATHERS[key] ? key : 'sunny';
     const want = state.weather;
+    apply();
+    happen?.set(WEATHERS[want].happen || null); // 雨つぶ・風・ピカッ（js/weather.js）：すぐ かわる（空と 光は 読みおわってから）
     chain = chain.then(async () => {
       if (state.weather !== want) return;
       const w = WEATHERS[want], look = merge(clone(sunny), w.look || {});

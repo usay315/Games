@@ -36,6 +36,7 @@ import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournamen
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
 import { createBossMarks, newBossHp, bossPoint } from './bosshp.js';
+import { createWeather } from './weather.js';
 import { TROPHIES, trophyStats, earnedTrophies } from './trophies.js';
 import { comboOf, combosWith, comboCount, COMBO_TOTAL, COMBO_WORDS } from './combos.js';
 import { createPost, patchTransparent } from './post.js';
@@ -137,7 +138,8 @@ const fx = createEffects(scene);
 const bus = createEvents(); // できごと係：試合の できごとを 演出に つたえる（js/events.js）
 const fever = createFever({ scene, world, fx, sfx, events: bus, stadium, rallyEl: $('rally'), bannerEl: $('feverBanner') }); // ラリー・フィーバー（js/fever.js）
 const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
-const stage = createStage({ world, light, fx, stadium, beach, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
+const weather = createWeather({ scene, camera, renderer, world, fx, sfx }); // ハプニング天気の 動き（かぜ・あめ・かみなり：js/weather.js）
+const stage = createStage({ world, light, fx, stadium, beach, happen: weather, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
 const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
@@ -366,6 +368,7 @@ function startMatch(format, opt = null) {
   updateHud();
   const vs = () => showVS(() => {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
+    weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
     if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら かち{ロボ}！ オレンジの マトに あてると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
@@ -590,7 +593,7 @@ function applyStage() {
 function enterStage() {
   if (G.match || G.phase !== 'title') clearCourt();
   $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${hex(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
-  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile" data-weather="${k}"><i class="ic">${w.icon}</i><b>${w.name}</b></button>`).join('');
+  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${w.icon}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
   applyStage();
 }
 $('pickCourt').onclick = (e) => { const b = e.target.closest('[data-court]'); if (b) { stageSel.court = b.dataset.court; applyStage(); } };
@@ -600,7 +603,7 @@ $('stageGo').addEventListener('click', async () => {
   await stage.ready;
   if (screens.current === 'stage') startMatch(pendingFormat);
 });
-window.__game.stage = stage; // 動作確認用
+window.__game.stage = stage; window.__game.weather = weather; // 動作確認用
 
 // ---------- チャンピオン・タワー（10かい。5かい・10かいは ボス）----------
 // 地図：下が1かい、上が10かい（フィーバーカップ けっしょう）。いまの階・のぼった階・まだの階。まだ行っていないボスは「？？？」
@@ -1744,6 +1747,8 @@ function resetRally() {
 function setupServe() {
   resetRally();
   servesSeen++;
+  // ハプニング天気の かぜ：2点ごとに 向き・強さが かわる（セカンドサーブ・れんしゅうは 数えない）
+  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('🌬️ かぜが かわった！'); sfx.swoosh(); }
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
@@ -2698,6 +2703,7 @@ function crossAt(z, src = ball) {
 function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
   if (a.slowT > 0) { a.slowT -= dt; speed *= a.slowK; } // よろけている（ひっさつ「ジャイアントスマッシュ」）
   const dv = wish.clone().multiplyScalar(speed).sub(a.vel);
+  accel *= CONFIG.physics.grip; // あめ：走りだし・止まりが すべる（自分も CPU も。js/stages.js）
   if (dv.length() > accel * dt) dv.setLength(accel * dt);
   a.vel.add(dv);
   a.pos.addScaledVector(a.vel, dt);
@@ -3220,6 +3226,7 @@ function render(dt, gdt) {
   const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
   tickFlags(dt); standFlags.update(dt); // 旗の 波・生える 旗
+  weather.update(dt, G.phase !== 'title' || demo.on); // ハプニング天気（雨つぶ・木の葉・ピカッは 試合と デモの ときだけ）
   if (inMenu) {
     me.pos.y = showcase.pedTop;
     if (themeKey !== me.key) { themeKey = me.key; showcase.setTheme(TYPE_COLOR[me.info.type] || '#ff7a3d'); }

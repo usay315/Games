@@ -8,6 +8,14 @@
     "note": "色調整ずみの JPG"
   },
   {
+    "file": "assets/_raw/sky/sky_rain.jpg",
+    "source": "Poly Haven: Kloofendal Overcast (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+    "author": "Greg Zaal",
+    "license": "CC0",
+    "note": "色調整ずみの JPG"
+  },
+  {
     "file": "assets/_raw/sky/sky_sunset.jpg",
     "source": "Poly Haven: Belfast Sunset (Pure Sky)",
     "url": "https://polyhaven.com/a/belfast_sunset_puresky",
@@ -128,12 +136,28 @@
     "note": "eleven_text_to_sound_v2「a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed」"
   },
   {
+    "file": "assets/audio/amb/rain.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「steady gentle rain falling on an outdoor tennis stadium, soft even pattering on the court and seats, calm and soothing, no thunder, seamless ambient background loop, no music, no voices」"
+  },
+  {
     "file": "assets/audio/amb/waves.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
     "author": "",
     "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
     "note": "eleven_text_to_sound_v2「gentle ocean waves rolling onto a sandy beach, soft surf wash and fizzing foam, calm and steady, a few distant seagulls, seamless ambient background loop, no music, no voices」"
+  },
+  {
+    "file": "assets/audio/amb/wind.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「outdoor wind blowing across an open stadium, soft whooshing gusts that rise and fall, gentle flag flapping, airy and calm, seamless ambient background loop, no music, no voices」"
   },
   {
     "file": "assets/audio/bgm/boss.mp3",
@@ -528,6 +552,22 @@
     "note": "eleven_text_to_sound_v2「huge powerful tennis smash impact with a sparkling magical burst, punchy, game sound effect」"
   },
   {
+    "file": "assets/audio/sfx/thunder0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「distant rolling thunder, a soft deep rumble far away that slowly fades, no sharp crack, no rain, no music」"
+  },
+  {
+    "file": "assets/audio/sfx/thunder1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「distant rolling thunder, a soft deep rumble far away that slowly fades, no sharp crack, no rain, no music」"
+  },
+  {
     "file": "assets/audio/sfx/tower_up.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -597,7 +637,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（417文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（421文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",
@@ -1011,6 +1051,14 @@
     "author": "Greg Zaal, Jarod Guest",
     "license": "CC0",
     "note": "色調整ずみの JPG の上 50%・4096px・色を調整"
+  },
+  {
+    "file": "assets/tex/sky_rain.jpg",
+    "source": "Poly Haven: Kloofendal Overcast (Pure Sky)",
+    "url": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+    "author": "Greg Zaal",
+    "license": "CC0",
+    "note": "色調整ずみの JPG の上 50%・2048px・色を調整"
   },
   {
     "file": "assets/tex/sky_sunset.jpg",
