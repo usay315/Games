@@ -344,6 +344,94 @@
     "note": "eleven_text_to_sound_v2「magical time freeze shimmer with a rising reversed cymbal, then a powerful bright tennis ball impact with a sparkling burst, heroic kids video game, no voice, no music」"
   },
   {
+    "file": "assets/audio/sfx/navi_careful.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「きをつけるロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_chance.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「チャンスだロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_clear.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「ぜんぶ できたロボ！ すごいロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_done.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「できたロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_great.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「すごいロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_hello.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「ピピッ！ いっしょに れんしゅうするロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_just.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「ジャストで うちかえすロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_lose.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「ドンマイロボ！ つぎは かてるロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_next.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「だいじょうぶ、つぎ いくロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_nice.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「ナイスだロボ！」"
+  },
+  {
+    "file": "assets/audio/sfx/navi_win.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_multilingual_v2・声 Jessica「やったロボ！ おめでとうロボ！」"
+  },
+  {
     "file": "assets/audio/sfx/point_jingle0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -485,7 +573,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（395文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（406文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",

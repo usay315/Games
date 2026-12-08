@@ -1719,6 +1719,281 @@
       }
     },
     {
+      "id": "sfx.navi_nice",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：ナイス（コーチの ほめる ひとこと）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "ナイスだロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_nice.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_great",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：すごい（ミラクル・ひっさつなど）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "すごいロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_great.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_chance",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：チャンス（ひだり・みぎに ふると チャンス）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "チャンスだロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_chance.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_careful",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：あいての ★が たまった。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "きをつけるロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_careful.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_just",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：はじめて あいてが ひっさつを 打った（ミラクルの ヒント）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "ジャストで うちかえすロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_just.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_win",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：けっか：かった。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "やったロボ！ おめでとうロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_win.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_lose",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：けっか：まけた。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "ドンマイロボ！ つぎは かてるロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_lose.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_hello",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：はじめ。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "ピピッ！ いっしょに れんしゅうするロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_hello.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_done",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：だんかいが できた。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "できたロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_done.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_next",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：できなくても 次へ。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "だいじょうぶ、つぎ いくロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_next.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
+      "id": "sfx.navi_clear",
+      "kind": "sfx",
+      "count": 1,
+      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：おわり。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "source": {
+        "elevenlabs": {
+          "tts": "ぜんぶ できたロボ！ すごいロボ！",
+          "voice": "cgSgspJ2msm6clMCkdW9",
+          "voiceName": "Jessica",
+          "settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.75,
+            "style": 0.55,
+            "use_speaker_boost": true
+          }
+        }
+      },
+      "out": "assets/audio/sfx/navi_clear.mp3",
+      "post": {
+        "trim": true,
+        "robot": 1.08,
+        "peak": -1
+      }
+    },
+    {
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,

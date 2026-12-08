@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261224a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261225a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -202,6 +202,18 @@
   #quitBtn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right));
     padding: 6px 12px; font-weight: 800; font-size: 13px; color: var(--fg2); }
   #quitAsk { display: none; z-index: 40; }
+  /* はじめての れんしゅう（js/tutorial.js）：「つぎへ ▶」（やめるの 下）・「つづける？」「れんしゅう してみる？」の まど */
+  #tutSkip { display: none; position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 80px); right: max(10px, env(safe-area-inset-right));
+    padding: 6px 12px; font-weight: 800; font-size: 13px; color: var(--fg2); }
+  body.tutoring #tutSkip { display: block; }
+  body:is(.menuing, .cutin) #tutSkip { display: none !important; }
+  #tutAsk { display: none; z-index: 40; }
+  #tutAsk.show { display: flex; }
+  #tutAsk .card { max-width: 440px; }
+  #tutAskFace { width: 84px; height: 84px; margin: 0 auto 2px; }
+  #tutAskFace > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #tutAskFace > img { border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
+  #tutAskP { font-size: 17px; font-weight: 800; color: var(--fg); margin: 4px 0 14px; }
   .big.sub { background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.08)); color: var(--fg); box-shadow: 0 5px 0 rgba(0,0,0,.4), inset 0 0 0 1px var(--edge); }
   .big.sub:active { box-shadow: 0 2px 0 rgba(0,0,0,.4), inset 0 0 0 1px var(--edge); }
   #toast { position: fixed; z-index: 50; left: 50%; bottom: 18%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
@@ -507,6 +519,9 @@
   .pMode .best { font-size: 13px; font-weight: 900; color: #ffe9a8; }
   .pMode.target { background: linear-gradient(135deg, #ff7a5a, #e0404f); }
   .pMode.rally { background: linear-gradient(135deg, #2fc4a0, #138a8a); }
+  .pMode.tut { background: linear-gradient(135deg, #ffb42e, #e8741a); padding: 7px 14px; }
+  .pMode.tut i { font-size: 32px; }
+  .pMode.tut b { font-size: 20px; }
   .pMode:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
   .pMode.wait { opacity: .6; }
   #practiceMe { flex-wrap: wrap; } #practiceMe .chr { flex: 0 0 42px; width: 42px; }
@@ -518,6 +533,7 @@
   body.cutin #pHud { opacity: 0; }
   #pBig { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; color: #fff; line-height: 1.2; }
   #pSub { font-size: 12px; font-weight: 900; color: var(--fg2); white-space: nowrap; }
+  body.tutoring #pSub { font-size: 16px; color: #fff; letter-spacing: 1px; } /* はじめての れんしゅう：できた かず（●○）・★を 大きく */
   #pPop { position: fixed; z-index: 5; transform: translate(-50%, -100%); pointer-events: none; opacity: 0; font-family: var(--display); font-weight: 400; font-size: 42px; color: #ffd23f;
     text-align: center; white-space: nowrap; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 4px 0 var(--ink); }
   #pPop small { display: block; font-size: .5em; color: #fff; }
@@ -634,42 +650,43 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261224a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261224a",
-    "./js/main.js": "./js/main.js?v=20261224a",
-    "./js/config.js": "./js/config.js?v=20261224a",
-    "./js/ball.js": "./js/ball.js?v=20261224a",
-    "./js/scene.js": "./js/scene.js?v=20261224a",
-    "./js/input.js": "./js/input.js?v=20261224a",
-    "./js/sound.js": "./js/sound.js?v=20261224a",
-    "./js/match.js": "./js/match.js?v=20261224a",
-    "./js/signs.js": "./js/signs.js?v=20261224a",
-    "./js/effects.js": "./js/effects.js?v=20261224a",
-    "./js/specials.js": "./js/specials.js?v=20261224a",
-    "./js/entrance.js": "./js/entrance.js?v=20261224a",
-    "./js/navi.js": "./js/navi.js?v=20261224a",
-    "./js/avatar.js": "./js/avatar.js?v=20261224a",
-    "./js/portraits.js": "./js/portraits.js?v=20261224a",
-    "./js/stadium.js": "./js/stadium.js?v=20261224a",
-    "./js/replay.js": "./js/replay.js?v=20261224a",
-    "./js/assets.js": "./js/assets.js?v=20261224a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261224a",
-    "./js/post.js": "./js/post.js?v=20261224a",
-    "./js/light.js": "./js/light.js?v=20261224a",
-    "./js/screens.js": "./js/screens.js?v=20261224a",
-    "./js/transitions.js": "./js/transitions.js?v=20261224a",
-    "./js/director.js": "./js/director.js?v=20261224a",
-    "./js/events.js": "./js/events.js?v=20261224a",
-    "./js/fever.js": "./js/fever.js?v=20261224a",
-    "./js/showcase.js": "./js/showcase.js?v=20261224a",
-    "./js/logo.js": "./js/logo.js?v=20261224a",
-    "./js/characters.js": "./js/characters.js?v=20261224a",
-    "./js/stages.js": "./js/stages.js?v=20261224a",
-    "./js/variants.js": "./js/variants.js?v=20261224a",
-    "./js/tournament.js": "./js/tournament.js?v=20261224a",
-    "./js/beach.js": "./js/beach.js?v=20261224a",
-    "./js/practice.js": "./js/practice.js?v=20261224a",
-    "./js/trophies.js": "./js/trophies.js?v=20261224a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261225a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261225a",
+    "./js/main.js": "./js/main.js?v=20261225a",
+    "./js/config.js": "./js/config.js?v=20261225a",
+    "./js/ball.js": "./js/ball.js?v=20261225a",
+    "./js/scene.js": "./js/scene.js?v=20261225a",
+    "./js/input.js": "./js/input.js?v=20261225a",
+    "./js/sound.js": "./js/sound.js?v=20261225a",
+    "./js/match.js": "./js/match.js?v=20261225a",
+    "./js/signs.js": "./js/signs.js?v=20261225a",
+    "./js/effects.js": "./js/effects.js?v=20261225a",
+    "./js/specials.js": "./js/specials.js?v=20261225a",
+    "./js/entrance.js": "./js/entrance.js?v=20261225a",
+    "./js/navi.js": "./js/navi.js?v=20261225a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261225a",
+    "./js/avatar.js": "./js/avatar.js?v=20261225a",
+    "./js/portraits.js": "./js/portraits.js?v=20261225a",
+    "./js/stadium.js": "./js/stadium.js?v=20261225a",
+    "./js/replay.js": "./js/replay.js?v=20261225a",
+    "./js/assets.js": "./js/assets.js?v=20261225a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261225a",
+    "./js/post.js": "./js/post.js?v=20261225a",
+    "./js/light.js": "./js/light.js?v=20261225a",
+    "./js/screens.js": "./js/screens.js?v=20261225a",
+    "./js/transitions.js": "./js/transitions.js?v=20261225a",
+    "./js/director.js": "./js/director.js?v=20261225a",
+    "./js/events.js": "./js/events.js?v=20261225a",
+    "./js/fever.js": "./js/fever.js?v=20261225a",
+    "./js/showcase.js": "./js/showcase.js?v=20261225a",
+    "./js/logo.js": "./js/logo.js?v=20261225a",
+    "./js/characters.js": "./js/characters.js?v=20261225a",
+    "./js/stages.js": "./js/stages.js?v=20261225a",
+    "./js/variants.js": "./js/variants.js?v=20261225a",
+    "./js/tournament.js": "./js/tournament.js?v=20261225a",
+    "./js/beach.js": "./js/beach.js?v=20261225a",
+    "./js/practice.js": "./js/practice.js?v=20261225a",
+    "./js/trophies.js": "./js/trophies.js?v=20261225a"
 } }
 </script>
 </head>
@@ -709,6 +726,7 @@
 
 <button id="backBtn" class="pill">← もどる</button>
 <button id="quitBtn" class="pill">やめる</button>
+<button id="tutSkip" class="pill">つぎへ ▶</button>
 <div id="toast"></div>
 
 <!-- タイトル：コートの上をカメラが回る -->
@@ -727,7 +745,7 @@
       <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
       <button class="mode tower" data-mode="tower"><b>チャンピオン・<wbr>タワー</b><small>どんどん つよくなる</small><i class="prog" id="towerProg">いま 1かい</i></button>
       <button class="mode cup" data-mode="cup"><b>トーナメント</b><small>8人で ゆうしょうを めざせ</small><i class="prog" id="cupProg">NEW</i></button>
-      <button class="mode practice" data-mode="practice"><b>れんしゅう</b><small>マトあて・100かいラリー</small><i class="prog" id="practiceProg">NEW</i></button>
+      <button class="mode practice" data-mode="practice"><b>れんしゅう</b><small>はじめて・マトあて・ラリー</small><i class="prog" id="practiceProg">NEW</i></button>
     </div>
     <!-- ずかんは あそぶ ものではないので、下の ボタンに（メニューの 大きな ボタンは 4つまで） -->
     <div class="menuFoot"><button class="pill zk" data-mode="zukan">📖 ずかん <i id="zukanProg">🏅 0/15</i></button><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">せってい</button></div>
@@ -799,11 +817,12 @@
   </div>
 </div>
 
-<!-- れんしゅう：マトあて・100かいラリー（あいては ロボマル。js/practice.js）。うしろの コートに マトが 見える -->
+<!-- れんしゅう：はじめての れんしゅう（js/tutorial.js）・マトあて・100かいラリー（あいては ロボマル。js/practice.js）。うしろの コートに マトが 見える -->
 <div id="practice" class="overlay screen">
   <div class="card">
     <h1>れんしゅう</h1>
     <div class="pModes">
+      <button class="pMode tut" data-practice="tut"><i>🔰</i><b>はじめての れんしゅう</b><small id="practiceTutSub"></small><span class="best" id="bestTut"></span></button>
       <button class="pMode target" data-practice="target"><i>🎯</i><b>マトあて</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
       <button class="pMode rally" data-practice="rally"><i>🔁</i><b>100かいラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
     </div>
@@ -862,12 +881,24 @@
     <h2 class="setH">コーチ</h2>
     <div id="pickCoach" class="levels"><button data-c="on">ON</button><button data-c="off">OFF</button></div>
     <p class="note">ON：「チャンス！」「いま！」や みじかい コツが でる。OFF：ひっさつチャンス だけ</p>
+    <h2 class="setH">はじめての ひとこと</h2>
+    <div class="levels"><button id="seenReset">もういちど だす</button></div>
+    <p class="note">ひっさつチャンス・ボス などが はじめて 出たときの ロボマルの ひとことを、もういちど 1かいずつ だす</p>
     <h2 class="setH">おと</h2>
     <label class="vol"><span>おんがく</span><input type="range" id="volMusic" min="0" max="100" step="10" value="100"><b id="volMusicN">100%</b></label>
     <label class="vol"><span>こうかおん</span><input type="range" id="volSfx" min="0" max="100" step="10" value="100"><b id="volSfxN">100%</b></label>
   </div>
 </div>
 
+<!-- はじめての れんしゅう：5 の あとの「つづける？」・はじめて ひらいた ときの「れんしゅう してみる？」 -->
+<div id="tutAsk" class="overlay">
+  <div class="card">
+    <div id="tutAskFace"></div>
+    <h1 id="tutAskH"></h1>
+    <p id="tutAskP"></p>
+    <div class="formats"><button class="big" id="tutYes"></button><button class="big sub" id="tutNo"></button></div>
+  </div>
+</div>
 <!-- しあいを やめる？ -->
 <div id="quitAsk" class="overlay">
   <div class="card">
@@ -892,6 +923,6 @@
     <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261224a"></script>
+<script type="module" src="js/main.js?v=20261225a"></script>
 </body>
 </html>

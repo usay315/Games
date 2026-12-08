@@ -425,6 +425,33 @@ export const CONFIG = {
     rally: { goal: 100, marks: [10, 20, 30, 50, 75], time: [1.4, 1.65], follow: 0.6, spread: 1.0, z: [7.6, 9.6], err: 0.2, speed: 1.4, reach: 1.3 },
   },
 
+  // はじめての れんしゅう（チュートリアル。js/tutorial.js・docs/tutorial.md）：ロボマルが 1つずつ 教える 7だんかい
+  //   はしる → うつ → ジャスト → ねらう → ★と ひっさつ →（つづける？）→ サーブ → ミラクル
+  //   need：できたら つぎへ（かず）。tries：この 回数 やっても できなければ「だいじょうぶ、つぎ いくロボ！」で つぎへ
+  //   give：この 秒数 たっても できなければ つぎへ（ボールが とんでいない あいだに しらべる）
+  //   feed：ロボマルの 球出し（ゆっくり・あなたの よこへ）。x：あなたの 左右の 位置 × follow ± x・z：はねる ふかさ・time：とどくまでの 秒
+  //   justWin：3〜7 の ジャストの はば（倍。輪が かさなって いる 時間が ながい）。slow：3 ジャストの 球の 時間（もっと ゆっくり）
+  //   between：できた → つぎの だんかいまで（秒）。hello：はじめの あいさつの 秒
+  //   run：コートの 光る まる（x, z。自分の コートは z が プラス）・r：まるの 半径（m）
+  //   aim：あいての コートの マト（左・右）。r：半径（m。大きめ）。ななめいっぱいの 球は ネットから 5m くらいに おちる
+  //   miracle：ロボマルの ゆっくり ひっさつ（kind：とび方。まっすぐ とぶ「おもい」・slow：時間に かける）
+  //   match：おわったら「しあいを してみる」→ よわい CPU と 1ゲーム（cpu：あいての じゅん。じぶんと ちがう 人）
+  tutorial: {
+    checkpoint: 5,
+    justWin: 1.6,
+    feed: { x: 0.6, follow: 0.7, z: [8.4, 9.4], time: [1.7, 1.85], delay: 1.0 },
+    slow: [2.0, 2.2],
+    between: 1.8, hello: 2.6,
+    run: { need: 3, give: 45, r: 0.8, spots: [[-2.4, 9.4], [2.4, 9.4], [0, 7.2]] },
+    hit: { need: 3, tries: 8, give: 60 },
+    just: { need: 3, tries: 12, give: 80 },
+    aim: { need: 2, tries: 12, give: 80, r: 2.2, spots: [[-2.7, -6.2], [2.7, -6.2]] }, // ななめに うつと 角度が ついて 手前に おちる（shot.angleShort）ので、マトは 手前・大きめ
+    special: { need: 1, tries: 10, give: 80 },
+    serve: { need: 2, tries: 8, give: 70 },
+    miracle: { need: 1, tries: 6, give: 70, kind: 'heavy', slow: 1.45, x: 0.4 },
+    match: { level: 'easy', cpu: ['haru', 'yu', 'gaku'] },
+  },
+
   // ダーク・ゴールドのキャラ（タワーのボス。js/variants.js）。新しいモデルは作らず、いまのキャラに色と光をかける
   //   desat：絵の色をうすめる量（0〜1）・tint：かける色・bright：明るさ・emissive：自分で少し光る色
   //   rim：体のふちの光（color・pow：大きいほど ふちだけ・k：強さ・pulse：ゆっくり明るく・暗く の幅・speed）
@@ -558,6 +585,7 @@ export const CONFIG = {
     duckCrowdHold: 1.4,
     hitLayer: { smash: 0.7, slice: 0.6, lob: 0.55, drop: 0.5 }, // 球種ごとの打つ音（ElevenLabs）を、録音の打つ音に重ねる大きさ
     just: 0.5,            // ジャストの「きらっ」
+    navi: 0.9,            // ④ ロボマルの 声（ふきだし・はじめての れんしゅう）
     squeak: 0.32,         // シューズのキュッ
     volumeStep: 10,       // せってい の「おんがく」「こうかおん」の目もり（%）
   },

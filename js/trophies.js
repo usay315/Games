@@ -1,10 +1,12 @@
-// トロフィー（ずかんの「きろく」）。15こ（12/6 に トーナメントの 2つ・ビーチの 1つを 足した）。とれていない ものは、とりかた（hint）を見せる
+// トロフィー（ずかんの「きろく」）。16こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅうを 足した）。とれていない ものは、とりかた（hint）を見せる
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
 //           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
+//           tutDone（はじめての れんしゅうを さいごまで やった）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
 export const TROPHIES = [
+  { id: 'tut', icon: '🔰', name: 'はじめての れんしゅう', hint: 'れんしゅうの「はじめての れんしゅう」を さいごまで やる', ok: (s) => s.tut >= 1 },
   { id: 'win1', icon: '🎾', name: 'はじめての しょうり', hint: 'しあいに 1かい かつ', ok: (s) => s.wins >= 1 },
   { id: 'win10', icon: '🥉', name: '10しょう', hint: 'しあいに 10かい かつ', ok: (s) => s.wins >= 10 },
   { id: 'win30', icon: '🥈', name: '30しょう', hint: 'しあいに 30かい かつ', ok: (s) => s.wins >= 30 },
@@ -38,6 +40,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     legend: record.cups?.legend || 0,
     target: record.target || 0,
     rally: record.rally || 0,
+    tut: record.tutDone ? 1 : 0,
   };
 }
 
