@@ -632,12 +632,44 @@
     "note": "eleven_text_to_sound_v2「fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen」"
   },
   {
+    "file": "assets/fonts/body-x.woff2",
+    "source": "Google Fonts：M PLUS Rounded 1c",
+    "url": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
+    "author": "Coji Morishita, M+ Fonts Project",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（508文字・woff2）"
+  },
+  {
+    "file": "assets/fonts/body.woff2",
+    "source": "Google Fonts：M PLUS Rounded 1c",
+    "url": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
+    "author": "Coji Morishita, M+ Fonts Project",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（508文字・woff2）"
+  },
+  {
     "file": "assets/fonts/display.woff2",
     "source": "Google Fonts：Dela Gothic One",
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
     "note": "ゲームで使う文字だけにしぼった（508文字・woff2）"
+  },
+  {
+    "file": "assets/fonts/head.woff2",
+    "source": "Google Fonts：Mochiy Pop One",
+    "url": "https://fonts.google.com/specimen/Mochiy+Pop+One",
+    "author": "FONTDASU",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（508文字・woff2）"
+  },
+  {
+    "file": "assets/fonts/num.woff2",
+    "source": "Google Fonts：Titan One",
+    "url": "https://fonts.google.com/specimen/Titan+One",
+    "author": "Rodrigo Fuenzalida",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（96文字・woff2）"
   },
   {
     "file": "assets/hdri/sky_day_1k.hdr",

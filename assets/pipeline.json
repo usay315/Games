@@ -2184,7 +2184,7 @@
     {
       "id": "font.display",
       "kind": "font",
-      "note": "見出し・ボタン・点数・バッジ・ロゴの太い字（6-A）。ふつうの文は端末の文字（ヒラギノ丸ゴ）のまま",
+      "note": "叫びの太い字（ひっさつの名前・ボスの けいこく・VS・フィーバー）とロゴ（6-A）。見出し・ボタンは font.head（UI-1・12/9）",
       "source": {
         "family": "Dela Gothic One",
         "author": "artakana（The Dela Gothic Project Authors）",
@@ -2202,6 +2202,94 @@
         "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
       },
       "out": "assets/fonts/display.woff2",
+      "maxBytes": 300000
+    },
+    {
+      "id": "font.head",
+      "kind": "font",
+      "note": "見出し・ボタン・バッジの丸い太い字（UI-1・12/9。見くらべの C）。英数字は font.num に まかせる（CSS の unicode-range）",
+      "source": {
+        "family": "Mochiy Pop One",
+        "author": "FONTDASU",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mochiypopone/MochiyPopOne-Regular.ttf",
+        "page": "https://fonts.google.com/specimen/Mochiy+Pop+One",
+        "license": "SIL Open Font License 1.1"
+      },
+      "raw": "assets/_raw/fonts/MochiyPopOne-Regular.ttf",
+      "chars": {
+        "from": [
+          "index.html",
+          "js/*.js",
+          "manifest.webmanifest"
+        ],
+        "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
+      },
+      "out": "assets/fonts/head.woff2",
+      "maxBytes": 300000
+    },
+    {
+      "id": "font.num",
+      "kind": "font",
+      "note": "見出し・点数の 英数字（UI-1・12/9）。英数字だけ（ASCII ＋ extra）",
+      "source": {
+        "family": "Titan One",
+        "author": "Rodrigo Fuenzalida",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/titanone/TitanOne-Regular.ttf",
+        "page": "https://fonts.google.com/specimen/Titan+One",
+        "license": "SIL Open Font License 1.1"
+      },
+      "raw": "assets/_raw/fonts/TitanOne-Regular.ttf",
+      "chars": {
+        "from": [],
+        "extra": "×"
+      },
+      "out": "assets/fonts/num.woff2",
+      "maxBytes": 300000
+    },
+    {
+      "id": "font.body",
+      "kind": "font",
+      "note": "説明・セリフの 丸ゴシック 太さ 700（UI-1・12/9）。どの 端末でも 同じ 字に",
+      "source": {
+        "family": "M PLUS Rounded 1c",
+        "author": "Coji Morishita, M+ Fonts Project",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-Bold.ttf",
+        "page": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
+        "license": "SIL Open Font License 1.1"
+      },
+      "raw": "assets/_raw/fonts/MPLUSRounded1c-Bold.ttf",
+      "chars": {
+        "from": [
+          "index.html",
+          "js/*.js",
+          "manifest.webmanifest"
+        ],
+        "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
+      },
+      "out": "assets/fonts/body.woff2",
+      "maxBytes": 300000
+    },
+    {
+      "id": "font.bodyX",
+      "kind": "font",
+      "note": "説明・セリフの 丸ゴシック 太さ 800（太字の 所）（UI-1・12/9）",
+      "source": {
+        "family": "M PLUS Rounded 1c",
+        "author": "Coji Morishita, M+ Fonts Project",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-ExtraBold.ttf",
+        "page": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
+        "license": "SIL Open Font License 1.1"
+      },
+      "raw": "assets/_raw/fonts/MPLUSRounded1c-ExtraBold.ttf",
+      "chars": {
+        "from": [
+          "index.html",
+          "js/*.js",
+          "manifest.webmanifest"
+        ],
+        "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
+      },
+      "out": "assets/fonts/body-x.woff2",
       "maxBytes": 300000
     },
     {
