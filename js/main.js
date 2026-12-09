@@ -2002,6 +2002,7 @@ function toss() {
   G.tossAt = G.clock;
   G.beep = 0;
   G.cpuServeAt = tossApex() + rand(-0.06, 0.06);
+  sfx.hush('toss', tossApex() + 0.4); // S-1：トスの「しーん」（打つと hush(true)）
 }
 
 function launchServe(v, hitter) {
@@ -2408,7 +2409,7 @@ function judgeFeedback(res) {
     updateHud();
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
-    sfx.perfect();
+    sfx.perfect(); sfx.justNote(G.streak); // S-1：ジャストが 続くと 音階が 上がる
     if (G.ms && !G.practice) G.ms.just++;
   } else {
     G.streak = 0;
@@ -3701,7 +3702,7 @@ function tick(dt) {
   else if (G.phase === 'toss') {
     G.tossT += dt;
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
-    else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もう一度 トス', 'miss'); }
+    else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もう一度 トス', 'miss'); sfx.hush(false); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
     if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else setupServe();
   }
