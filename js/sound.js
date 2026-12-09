@@ -32,6 +32,8 @@ const ONSET = new WeakMap();  // 観客の 声の 録音：大きく なる と�
 const ATTACK = new Set(['cheer', 'applause', 'ooh']);
 let amb = null;               // 観客のざわめき（くり返し）
 const LAZY = new Set(['waves', 'rain', 'wind', 'thunder']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
+const isLazy = (k) => LAZY.has(k) || k.startsWith('cv_'); // キャラの 掛け声（cv_キャラ）も、えらんだ キャラだけ 読む
+const lazyWant = new Set();  // 読みたい 音（音の しくみが はじまる 前に たのまれた ぶんも、あとで 読む）
 const lazyFiles = {}, lazyLoading = {};
 const loops = {}, loopWant = {}; // くり返す 環境の音（波・あめ・かぜ）：キー → { s, g }・ながしたい 大きさ（0 ＝ とめる）
 let bgm = null;               // 鳴っている BGM { name, s, g }
@@ -111,7 +113,7 @@ async function loadAudio() {
     const m = await (await fetch(AUD('manifest.json') + VER)).json();
     await Promise.all(Object.entries(m).flatMap(([k, files]) => {
       let list = [].concat(files);
-      if (LAZY.has(k)) { lazyFiles[k] = list; return []; }
+      if (isLazy(k)) { lazyFiles[k] = list; return []; }
       if (k === 'crowd_bed') list = [list[Math.max(0, Math.min(list.length - 1, crowdPick()))]];
       return list.map((f) => (BGM_KEYS.has(k)
         ? bytes(AUD(f)).then((ab) => { bgmBytes[k] = ab; })
@@ -119,6 +121,7 @@ async function loadAudio() {
         .catch(() => {}));
     }));
     startAmbience();
+    for (const k of lazyWant) lazyLoad(k);
     if (bgmWant) sfx.bgm(bgmWant, bgmWantOpt);
     for (const k in loopWant) if (loopWant[k]) setLoop(k, loopWant[k]);
   } catch (e) { /* 音がなくても遊べる */ }
@@ -128,7 +131,10 @@ async function loadAudio() {
 function lazyLoad(k) {
   if (B[k]) return Promise.resolve(B[k]);
   if (!lazyFiles[k] || !ctx) return Promise.resolve(null);
-  return (lazyLoading[k] ||= Promise.all(lazyFiles[k].map((f) => decode(AUD(f)))).then((a) => (B[k] = a)).catch(() => { delete lazyLoading[k]; return null; }));
+  return (lazyLoading[k] ||= Promise.all(lazyFiles[k].map((f) => decode(AUD(f)))).then((a) => {
+    if (k.startsWith('cv_')) a.forEach((b) => GAIN.set(b, levelGain(b))); // 掛け声：キャラごとの 大きさを そろえる
+    return (B[k] = a);
+  }).catch(() => { delete lazyLoading[k]; return null; }));
 }
 // くり返す 環境の音（ビーチの 波・あめ・かぜ）：level の 大きさで ながす（0 で とめる）。観客の ざわめきの 下で、ゆっくり 大きく・小さく
 async function setLoop(k, level) {
@@ -342,8 +348,14 @@ export const sfx = {
     const w = where(pos);
     if (!play('squeak', { vol: SND.squeak * w.g, rate: 0.82 + Math.random() * 0.4, pan: w.pan, lp: w.lp })) { tone(2300, 0.08, 'sine', 0.05, 800, sfxBus); tone(3100, 0.05, 'sine', 0.025, -600, sfxBus); }
   },
-  // 掛け声「ハッ！」（pitch：キャラごとの声の高さ）
-  voice: (pitch = 1) => { noise(0.17, 0.12, 1100 * pitch, 700 * pitch, 4); tone(230 * pitch, 0.13, 'sawtooth', 0.04, -70 * pitch, sfxBus); },
+  // 掛け声：key（キャラ）の 録音（ElevenLabs・3通り。assets/pipeline.json の sfx.cv_〜）。pos：キャラの 場所（向こうの コートは 小さく こもる）
+  //   まだ 読めて いない・ないときは、いままでの その場で 作る「ハッ！」（pitch：キャラごとの 声の 高さ）
+  voice(pitch = 1, key = null, pos = null) {
+    const k = key ? `cv_${key}` : null;
+    if (k && B[k]) { const w = where(pos); if (play(k, { vol: SND.voice * w.g, rate: jitter(0.03), pan: w.pan, lp: w.lp })) return; }
+    if (k) lazyLoad(k);
+    noise(0.17, 0.12, 1100 * pitch, 700 * pitch, 4); tone(230 * pitch, 0.13, 'sawtooth', 0.04, -70 * pitch, sfxBus);
+  },
   dive: () => { noise(0.35, 0.16, 1200, 250, 0.6, 'lowpass'); tone(220, 0.22, 'sawtooth', 0.06, -140, sfxBus); },
   // ---------- 観客 ----------
   // ポイントが決まったとき（level：0.8 ふつう ／ 1.2 ゲーム ／ 1.4 以上 必殺・試合）
@@ -371,7 +383,7 @@ export const sfx = {
   // ハプニング天気：あめ・かぜの 音（level の 大きさ。0 で とめる）・かみなりの ゴロゴロ（delay 秒あと）・はじめに 読んでおく
   ambLoop: (k, level) => setLoop(k, level),
   thunder(delay = 0, v = 1) { lazyLoad('thunder').then((a) => { if (a) play('thunder', { vol: CONFIG.weather.storm.thunderVol * v, rate: jitter(0.06), delay, bus: crowdBus }); }); },
-  prepare: (k) => { lazyLoad(k); },
+  prepare: (k) => { lazyWant.add(k); lazyLoad(k); },
   // 審判のコール（英語）。delay 秒あとに読み上げる
   call(text, delay = 0) {
     if (!('speechSynthesis' in window) || !text || vol.sfx <= 0) return;
@@ -527,5 +539,5 @@ export const sfx = {
     else if (name === 'thud') { noise(0.22, 0.6 * k, 380, 80, 0.8, 'lowpass'); tone(130, 0.2, 'sine', 0.4 * k, -60, S); }
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
-  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, ambLevel: amb ? amb.level : null, crowd: crowdPick(), waves: !!loops.waves, loops: Object.keys(loops), clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
+  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, ambLevel: amb ? amb.level : null, voices: Object.keys(B).filter((k) => k.startsWith('cv_')), crowd: crowdPick(), waves: !!loops.waves, loops: Object.keys(loops), clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
 };

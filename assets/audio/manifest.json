@@ -177,5 +177,65 @@
   "ui_text": [
     "sfx/ui_text0.mp3",
     "sfx/ui_text1.mp3"
+  ],
+  "cv_yu": [
+    "sfx/cv_yu0.mp3",
+    "sfx/cv_yu1.mp3",
+    "sfx/cv_yu2.mp3"
+  ],
+  "cv_gaku": [
+    "sfx/cv_gaku0.mp3",
+    "sfx/cv_gaku1.mp3",
+    "sfx/cv_gaku2.mp3"
+  ],
+  "cv_haru": [
+    "sfx/cv_haru0.mp3",
+    "sfx/cv_haru1.mp3",
+    "sfx/cv_haru2.mp3"
+  ],
+  "cv_rin": [
+    "sfx/cv_rin0.mp3",
+    "sfx/cv_rin1.mp3",
+    "sfx/cv_rin2.mp3"
+  ],
+  "cv_kage": [
+    "sfx/cv_kage0.mp3",
+    "sfx/cv_kage1.mp3",
+    "sfx/cv_kage2.mp3"
+  ],
+  "cv_rex": [
+    "sfx/cv_rex0.mp3",
+    "sfx/cv_rex1.mp3",
+    "sfx/cv_rex2.mp3"
+  ],
+  "cv_rui": [
+    "sfx/cv_rui0.mp3",
+    "sfx/cv_rui1.mp3",
+    "sfx/cv_rui2.mp3"
+  ],
+  "cv_robo": [
+    "sfx/cv_robo0.mp3",
+    "sfx/cv_robo1.mp3",
+    "sfx/cv_robo2.mp3"
+  ],
+  "cv_mio": [
+    "sfx/cv_mio0.mp3",
+    "sfx/cv_mio1.mp3",
+    "sfx/cv_mio2.mp3"
+  ],
+  "cv_king": [
+    "sfx/cv_king0.mp3",
+    "sfx/cv_king1.mp3",
+    "sfx/cv_king2.mp3"
+  ],
+  "cv_dragon": [
+    "sfx/cv_dragon0.mp3",
+    "sfx/cv_dragon1.mp3",
+    "sfx/cv_dragon2.mp3"
+  ],
+  "cv_ghost": [
+    "sfx/cv_ghost0.mp3",
+    "sfx/cv_ghost1.mp3",
+    "sfx/cv_ghost2.mp3"
   ]
 }

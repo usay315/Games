@@ -41,7 +41,7 @@ export function createEntrance({ fx, sfx, spx }) {
     // ユウ：よこから 元気に ジャンプイン
     jumpIn: {
       f(a, C, t, u) {
-        once('go', true, () => { sfx.voice(a.info.voice); sfx.spx('whoosh', 0.4); });
+        once('go', true, () => { sfx.voice(a.info.voice, a.key); sfx.spx('whoosh', 0.4); });
         return { x: C.from * (1 - u), y: C.h * 4 * u * (1 - u) };
       },
       end(a) { land(a, { shake: 0.04 }); },
@@ -49,7 +49,7 @@ export function createEntrance({ fx, sfx, spx }) {
     // ガク：上から ドシン（小さく ゆれる）
     drop: {
       f(a, C, t, u) { return { y: C.h * (1 - u * u) }; },
-      end(a, C) { land(a, { shake: C.shake, boom: C.boom, n: 16 }); sfx.voice(a.info.voice); },
+      end(a, C) { land(a, { shake: C.shake, boom: C.boom, n: 16 }); sfx.voice(a.info.voice, a.key); },
     },
     // ハル：走ってきて キュッと 止まる（走る 向きを 向いて → さいごに 前を 向く）
     dash: {
@@ -59,7 +59,7 @@ export function createEntrance({ fx, sfx, spx }) {
         every('dust', 0.12, () => { if (u < 0.9) spx.puff(vec(a, 0.05).setX(a.pos.x + x), DUST, 2, { up: 0.3, sp: 0.6, s: 0.22, life: 0.4 }); });
         return { x, vx, spin: (Math.PI / 2) * (1 - out3(turn)) };
       },
-      end(a) { sfx.squeak(vec(a)); spx.puff(vec(a, 0.05), DUST, 10, { up: 0.3, sp: 1.6, s: 0.26, life: 0.5 }); sfx.voice(a.info.voice); },
+      end(a) { sfx.squeak(vec(a)); spx.puff(vec(a, 0.05), DUST, 10, { up: 0.3, sp: 1.6, s: 0.26, life: 0.5 }); sfx.voice(a.info.voice, a.key); },
     },
     // リン：くるっと 回って ポーズ（光の つぶ）
     twirl: {
@@ -89,7 +89,7 @@ export function createEntrance({ fx, sfx, spx }) {
         land(a, { shake: C.shake, boom: C.boom, kick: true, n: 26 });
         fx.ring(vec(a, 0.1), 0xff5a1f, 1.2);
         spx.sparkle(vec(a, 0.3), 0xffb020, 16, 4);
-        sfx.voice(a.info.voice);
+        sfx.voice(a.info.voice, a.key);
       },
     },
     // ルイ：トランプが ちって あらわれる
@@ -121,13 +121,13 @@ export function createEntrance({ fx, sfx, spx }) {
         once('go', true, () => { spx.sparkle(vec(a, 1.0), 0xffc23a, 22, 3); sfx.spx('sparkle', 0.6); });
         return { spin: C.look * Math.sin(u * Math.PI * 2) * (1 - u * 0.3) };
       },
-      end(a) { sfx.voice(a.info.voice); },
+      end(a) { sfx.voice(a.info.voice, a.key); },
     },
     // キング：ばんざいして ほえる（2回 ゆれる）
     roar: {
       f(a, C, t) {
         once('go', true, () => { a.char.act('cheer'); a.char.jump?.(0.3); });
-        once('r1', t > 0.35, () => { fx.shake(C.shake); sfx.spx('boom', C.boom); sfx.voice((a.info.voice || 1) * 0.85); fx.ring(vec(a, 0.1), 0xffd23f, 1.1); });
+        once('r1', t > 0.35, () => { fx.shake(C.shake); sfx.spx('boom', C.boom); sfx.voice((a.info.voice || 1) * 0.85, a.key); fx.ring(vec(a, 0.1), 0xffd23f, 1.1); });
         once('r2', t > 0.7, () => { fx.shake(C.shake * 0.7); sfx.spx('thud', C.boom); spx.sparkle(vec(a, 1.6), 0xffd23f, 14, 3); });
         return {};
       },
@@ -141,7 +141,7 @@ export function createEntrance({ fx, sfx, spx }) {
         every('w', 0.14, () => spx.puff(vec(a, Math.max(0.1, y - 0.2)), [0xffffff, 0x6fe3ff], 3, { up: -0.2, sp: 1.6, s: 0.3, life: 0.5 }));
         return { y };
       },
-      end(a) { land(a, { shake: 0.06, n: 18 }); sfx.voice(a.info.voice); },
+      end(a) { land(a, { shake: 0.06, n: 18 }); sfx.voice(a.info.voice, a.key); },
     },
     // フワリ：すーっと うかび出る（ゆれながら）
     float: {
@@ -209,7 +209,7 @@ export function createEntrance({ fx, sfx, spx }) {
       if (E) return null;
       pk.n = now - pk.last < P().within ? pk.n + 1 : 1;
       pk.last = now;
-      sfx.voice(a.info.voice);
+      sfx.voice(a.info.voice, a.key);
       if (pk.n >= P().tickle) {
         pk.n = 0;
         a.char.act('cheer'); a.char.jump?.(0.35); a.char.setFace?.('happy', 1.5);

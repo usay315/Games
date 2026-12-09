@@ -201,6 +201,7 @@ function setChar(a, key, variant = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
+  sfx.prepare(`cv_${key}`); // キャラの 掛け声（えらんだ キャラだけ 読む）
   a.variant = CONFIG.variants[variant] ? variant : null;
   a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
@@ -475,6 +476,7 @@ function buildPicker() {
     $('cpuInfo').innerHTML = sel.cpu === 'random' ? '相手：<b>おまかせ</b>' : `相手：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
   };
   const cards = () => {
+    for (const k of ROSTER) sfx.prepare(`cv_${k}`); // 12人の 掛け声を 先に 読む（登場の 声に 間に合うように。ぜんぶで 約0.3MB）
     $('pickMe').innerHTML = ROSTER.map((k) => card(k)).join('');
     $('pickMe').style.setProperty('--cols', ROSTER.length > 10 ? 6 : Math.min(5, ROSTER.length)); // 4人なら4列・12人なら 6×2
     $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + ROSTER.map((k) => card(k, true)).join('');
@@ -2526,7 +2528,7 @@ function finishShot(o, r) {
   me.twist = -(r.aim ?? o.lane) * 0.45;
   judgeFeedback(o.res);
   G.squash = 0.12;
-  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice);
+  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.key, me.pos);
   if (!r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) slowmo(FX.hitstopScale, FX.hitstop); // ヒットストップ：一瞬止まる
   if (r.special) {
     const sk = specOf(me);
@@ -2601,7 +2603,7 @@ function miracleCounter(sk) {
   }
   sfx.miracle();
   if (cb) comboSfx(theirs.kind, mine.kind);
-  sfx.voice(me.info.voice);
+  sfx.voice(me.info.voice, me.key, me.pos);
   sfx.crowd(1.4);
   fx.flash(cb ? cssOf(mine.color) : M.color);
   fx.ring(ball.p, cb ? mine.color : col.getHex(), 1.6);
@@ -2835,7 +2837,7 @@ function tryCpuHit() {
   snapBall(cpu);
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, smash: cSmash, speed: inSpeed });
   G.squash = 0.12;
-  if (cSmash) { sfx.voice(cpu.info.voice); slowmo(FX.hitstopScale, FX.hitstop); }
+  if (cSmash) { sfx.voice(cpu.info.voice, cpu.key, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
   if (coop) cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ); // ラリーは うしろで まつ
@@ -2851,7 +2853,7 @@ function cpuSpecialFx(csk) {
   G.cpuCharge = 0; G.cpuWarned = false;
   G.special = true; G.specialBy = 'cpu';
   sfx.special();
-  sfx.voice(cpu.info.voice);
+  sfx.voice(cpu.info.voice, cpu.key, cpu.pos);
   G.sk = csk;
   fx.setSpecial(onCourt(csk));
   fx.specialHit(ball.p);
@@ -3735,7 +3737,7 @@ const demo = createDemo({
   setChar, isFore, moveActor, toward, startDive, snapBall, specOf,
   shoot: (a, tx, tz, T, kind) => solveShot(ball.p, tx, tz, T, kind, curveSide(ball.p, tx, tz, curveOf(a, kind))),
   specialFx(a, sk) { // ひっさつ：試合と 同じ 光・ゆれ・声（スローは なし）
-    sfx.special(); sfx.voice(a.info.voice);
+    sfx.special(); sfx.voice(a.info.voice, a.key, a.pos);
     fx.setSpecial(onCourt(sk)); fx.specialHit(ball.p);
     post.pulse(FX.bloomSpecial, 0.9); fx.flash(cssOf(sk.color)); fx.shake(Math.min(0.2, sk.shake)); fx.kick();
   },
