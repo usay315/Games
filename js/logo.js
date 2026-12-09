@@ -33,6 +33,16 @@ function word(text, x, y, size, width, fill, id, stroke = 0.16) {
   <text ${common} fill="url(#${id}s)" opacity=".7">${text}</text>`;
 }
 
+// 1文字ずつの 部品（音階の ロゴ・js/uifx.js）：文字ごとに <g class="lgc" data-k="番号">。つつく 所は 文字の 四角
+//   1文字ずつ はばを そろえて ならべる（全角の 字は どれも 同じ はばなので、1行で 書いた ときと 同じ 見た目）
+function letters(text, x, y, size, width, fill, id, k0) {
+  const cs = [...text], cw = width / cs.length;
+  return cs.map((c, i) => {
+    const cx = x - width / 2 + cw * (i + 0.5);
+    return `<g class="lgc" data-k="${k0 + i}"><rect x="${cx - cw / 2}" y="${y - size * 0.9}" width="${cw}" height="${size * 1.1}" fill="#000" fill-opacity="0"/>${word(c, cx, y, size, cw, fill, id)}</g>`;
+  }).join('');
+}
+
 function defs(id) {
   return `<defs>
     <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b8"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient>
@@ -44,7 +54,8 @@ function defs(id) {
 }
 
 // mode：'title'（タイトル画面・横長）か 'icon'（ホーム画面のアイコン・正方形）
-export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 'lg' }) {
+// parts：タイトルの 文字を 1文字ずつの 部品に（音階の ロゴ。タイトル画面だけ）
+export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 'lg', parts = false }) {
   if (mode === 'icon') {
     // アイコンは みじかい名前を2行（「フィーバー」「カップ」）。角は端末が丸くするので、四角いまま
     const s = short || title, k = s.lastIndexOf('ー');
@@ -61,13 +72,14 @@ export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 
 </svg>`;
   }
   const [l1, l2] = splitTitle(title);
+  const line = (t, x, y, size, width, fill, k0) => (parts ? letters(t, x, y, size, width, fill, id, k0) : word(t, x, y, size, width, fill, id));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="${title}">${defs(id)}
   <g transform="rotate(-4 500 280)">
     ${bolt(70, 250, 190)}
     ${ball(150, 175, 105, id)}
     <g transform="skewX(-10) translate(60 0)">
-      ${word(l1, 600, l2 ? 235 : 330, 200, l2 ? 690 : 820, `url(#${id}g)`, id)}
-      ${l2 ? word(l2, 560, 420, 160, 800, `url(#${id}p)`, id) : ''}
+      ${line(l1, 600, l2 ? 235 : 330, 200, l2 ? 690 : 820, `url(#${id}g)`, 0)}
+      ${l2 ? line(l2, 560, 420, 160, 800, `url(#${id}p)`, [...l1].length) : ''}
     </g>
     ${titleEn ? `<g transform="translate(560 ${l2 ? 500 : 440})">
       <rect x="-250" y="-40" width="500" height="64" rx="32" fill="${INK}" stroke="#ff4f9a" stroke-width="6"/>

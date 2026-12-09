@@ -1280,6 +1280,78 @@
       }
     },
     {
+      "id": "sfx.ui_ok",
+      "kind": "sfx",
+      "count": 1,
+      "note": "UI-3：決める ボタンの「ポンッ」（ラケットで 打つ 音に 近い）",
+      "source": {
+        "elevenlabs": {
+          "text": "bright bouncy pop of a tennis ball hit by a racket string bed, short punchy plucky pong, cheerful kids game menu confirm button",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/ui_ok.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.ui_back",
+      "kind": "sfx",
+      "count": 1,
+      "note": "UI-3：もどる ボタンの「ポフッ」（かるい）",
+      "source": {
+        "elevenlabs": {
+          "text": "soft muffled puff, light cushion pof, gentle short airy thump, kids game menu back button",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/ui_back.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.ui_toggle",
+      "kind": "sfx",
+      "count": 1,
+      "note": "UI-3：切りかえ（ON/OFF・タブ・キャラえらび）の「カチッ」",
+      "source": {
+        "elevenlabs": {
+          "text": "small crisp plastic click of a toggle switch, clean short tick, kids game menu",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/ui_toggle.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.ui_text",
+      "kind": "sfx",
+      "count": 1,
+      "note": "UI-3：大きな 文字が 出る ときの「シャキーン」",
+      "source": {
+        "elevenlabs": {
+          "text": "bright metallic shing with sparkle glitter, short swift sword-like ring, kids cartoon game title text appears",
+          "duration": 0.8,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/ui_text.mp3",
+      "post": {
+        "trim": true,
+        "peak": -2
+      }
+    },
+    {
       "id": "bgm.menu",
       "kind": "bgm",
       "count": 1,

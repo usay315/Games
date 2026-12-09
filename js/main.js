@@ -43,12 +43,15 @@ import { comboOf, combosWith, comboCount, COMBO_TOTAL, COMBO_WORDS } from './com
 import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
 import { icon, fillIcons } from './icons.js';
+import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
 // ない・読めないものは、いままでの形で描く。URL に ?nomodels をつけると、ぜんぶいままでの形
 const Q = new URLSearchParams(location.search);
-document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title' }); // タイトルのロゴ（名前は CONFIG.ui.title）
+document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title', parts: true }); // タイトルのロゴ（名前は CONFIG.ui.title）。1文字ずつ つつける（音階の ロゴ）
+const uifx = createUiFx({ sfx, initSound }); // UI-3 さわって 楽しい 4つ（js/uifx.js）
+uifx.logoNotes(document.getElementById('logo'));
 {
   let shown = 0;
   const bar = document.querySelector('#loading i'), txt = document.querySelector('#loading span');
@@ -302,9 +305,10 @@ for (const b of document.querySelectorAll('[data-format]')) {
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
 for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
-    if (!e.target.closest('button, summary')) return;
+    const btn = e.target.closest('button, summary');
+    if (!btn) return;
     initSound();
-    sfx.tap();
+    sfx[soundOf(btn)](); // 決める・もどる・切りかえ・そのほか（js/uifx.js）
     if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo, #cupGo, #survGo, [data-practice]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
   }, true);
 }
@@ -1148,7 +1152,7 @@ function tutSpecialFeed(tf) {
   snapBall(cpu);
   sfx.hit(0.85, { pos: ball.p, kind: csk.phys, hard: true });
   cpuSpecialFx(csk);
-  showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint);
+  showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint, null, KT[csk.kind]);
   onBallStruck();
 }
 // はじめての れんしゅう：じぶんの 球が はじめに はねた（サーブは サービスボックスに 入ったか）→ 1きゅう おわり
@@ -1232,10 +1236,10 @@ function showPracticeOver() {
   const v = P.kind === 'target' ? P.score : P.count, best0 = record[P.kind] || 0, nb = v > best0;
   if (nb) { record[P.kind] = v; saveRecord(); }
   if (P.kind === 'target') {
-    $('overTitle').textContent = nb ? 'ハイスコア！' : 'おしまい！';
+    setOverTitle(nb ? 'ハイスコア！' : 'おしまい！');
     $('overScore').textContent = `マト当て　${P.score}点（当たった マト ${P.hits}/${CONFIG.practice.target.balls}）`;
   } else {
-    $('overTitle').textContent = P.done ? `${CONFIG.practice.rally.goal}回 たっせい！` : nb ? 'ベスト きろく！' : 'ナイス ラリー！';
+    setOverTitle(P.done ? `${CONFIG.practice.rally.goal}回 たっせい！` : nb ? 'ベスト きろく！' : 'ナイス ラリー！');
     $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
   const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
@@ -1259,7 +1263,7 @@ function showTutOver() {
   record.tutDone = true; record.tutAt = 0; saveRecord(); // トロフィー「はじめての れんしゅう」
   tutorial.stop(); document.body.classList.remove('tutoring');
   const n = Math.min(r.total, r.ok + r.from), all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
-  $('overTitle').textContent = all ? '全部 できた！' : 'さいごまで できた！';
+  setOverTitle(all ? '全部 できた！' : 'さいごまで できた！');
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
   $('overUnlock').innerHTML = trophyNews(before) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
   navi.hide();
@@ -1301,7 +1305,7 @@ function askTut(kind) {
 for (const [id, k] of [['tutYes', 'yes'], ['tutNo', 'no']]) {
   $(id).addEventListener('click', (e) => {
     e.stopPropagation();
-    initSound(); sfx.tap();
+    initSound(); if (k === 'yes') sfx.ok(); else sfx.back();
     $('tutAsk').classList.remove('show');
     const f = askFn?.[k];
     askKind = null; askFn = null;
@@ -1697,6 +1701,7 @@ const startGame = () => {
   if ($('title').classList.contains('loading')) return;
   initSound();
   sfx.bgm('menu');
+  if (screens.current === 'title' && !screens.busy) uifx.smash([$('logo'), $('startBtn')]); // ロゴと スタートが 打たれて 奥へ（ワイプと 重ねる）
   screens.go('menu');
   // はじめて ひらいた（保存が ない）：「はじめて？ れんしゅう してみる？」を 1回だけ
   let asked = true;
@@ -1879,12 +1884,13 @@ function updateGuide() {
 
 let msgTimer = 0;
 // vars：CSS の 色の 変数（合体ワザ：{ '--ca': 自分の 色, '--cb': あいての 色 }）
-function showMsg(text, cls = '', sub = '', vars = null) {
+// kt：生きている 文字の 動き（js/uifx.js の kinetic。'fire'・'wave rainbow' など）
+function showMsg(text, cls = '', sub = '', vars = null, kt = '') {
   const m = $('msg');
-  m.innerHTML = '';
+  m.innerHTML = kt ? kinetic(text, kt) : '';
   m.style.cssText = '';
   if (vars) for (const [k, v] of Object.entries(vars)) m.style.setProperty(k, v);
-  m.append(text);
+  if (!kt) m.append(text);
   if (sub) { const s = document.createElement('small'); if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escH(sub.text)}`; else s.textContent = sub; m.append(s); } // sub：文字 か { ic, text }
   m.className = '';
   void m.offsetWidth;
@@ -1904,10 +1910,17 @@ function showTip(text, cls) {
   t.className = `show ${cls}`;
   tipTimer = 1.6;
 }
+// けっかの 見出し：1文字ずつ ピタッと 止まって「シャキーン」
+function setOverTitle(text) {
+  $('overTitle').innerHTML = kinetic(text, 'pin');
+  sfx.text(0.12);
+}
 let comboTimer = 0;
 function showCombo(text, cls = 'just') {
   if (cls === 'miss' && !G.coach) return; // 「おしい！」の ヒントは コーチ ON のときだけ
-  $('combo').textContent = text; $('combo').className = cls; comboTimer = 1.0;
+  if (cls === 'just' && text.startsWith('ジャスト')) $('combo').innerHTML = kinetic(text, 'just'); // ピカッと 光って はねる
+  else $('combo').textContent = text;
+  $('combo').className = cls; comboTimer = 1.0;
 }
 
 // 3Dの位置を画面の位置にして要素を置く
@@ -2234,7 +2247,7 @@ function showOver() {
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
   const cupFinal = cupPlay && won && cupPlay.round === ROUNDS.length - 1; // トーナメントの けっしょうで かった
-  $('overTitle').textContent = won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`;
+  setOverTitle(won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`);
   $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}階　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : survPlay?.next ? `サバイバル ${survPlay.next.n}人目　` : ''}${m.f.label}　`
     + (G.boss ? (won ? `のこり ハート ${G.boss.hearts}` : `${cpu.name}の HP のこり ${G.boss.hp}`) : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`);
   const before = ROSTER.filter(canUse);
@@ -2521,7 +2534,7 @@ function finishShot(o, r) {
     fx.shake(sk.shake);
     fx.kick();
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); // 当たった瞬間に止まる → スロー
-    showMsg(`${sk.name}！`, 'special');
+    showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
   } else if (o.smash) {
     showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
   } else if (o.jump) {
@@ -2573,10 +2586,10 @@ function miracleCounter(sk) {
   G.ccam = { t: 0 };
   const found = cb ? findCombo(cb) : false;
   if (cb) {
-    showMsg(`${cb.name}！`, 'miracle combo', `合体ワザ　★+${M.stars}`, { '--ca': cssOf(mine.color), '--cb': cssOf(theirs.color) });
+    showMsg(`${cb.name}！`, 'miracle combo', `合体ワザ　★+${M.stars}`, { '--ca': cssOf(mine.color), '--cb': cssOf(theirs.color) }, 'wave rainbow');
     showCombo(found ? `発見！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで 返した！', 'just');
   } else {
-    showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
+    showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`, null, 'wave rainbow');
     showCombo('ひっさつを ジャストで 返した！', 'just');
   }
   sfx.miracle();
@@ -2803,7 +2816,7 @@ function tryCpuHit() {
     //   コーチ OFF でも、その 端末で はじめての ときは 1回だけ（はじめての ひとこと）
     if (!G.cpuSpecials) { if (G.coach) coachSay('ジャストで 返すと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just'); else firstHint('miracle', 'ジャストで 返すと ミラクル カウンターだ{ロボ}！', { mood: 'surprised', voice: 'just' }); }
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
-    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？');
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？', null, KT[csk.kind]);
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
