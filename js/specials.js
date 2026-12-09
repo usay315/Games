@@ -7,7 +7,7 @@
 //   CPU の動き（返せる確率を どの型でも同じに）と、自分のコートの「落ちる所の印」に使う
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { HALF_L, HALF_W, solveShot, stepBall, createBallState } from './ball.js';
+import { HALF_L, HALF_W, solveShot, stepBall, createBallState, timeK } from './ball.js';
 
 const R = CONFIG.physics.ballRadius;
 const EDGE = HALF_W - CONFIG.shot.edgeMargin;
@@ -212,8 +212,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       } else if (kd === 'meteor') {
         // まず高く上がる（てっぺんが 落ちる所の apex の所になる、とおくへの ロブ）→ てっぺんから まっすぐ落ちる
         const vx = from.x + (tx - from.x) / sk.apex, vz = from.z + (tz - from.z) / sk.apex;
-        v = solve(from, vx, vz, sk.up * 2);
-        S.fall = o.cpu ? sk.cpuFall : sk.fall;
+        v = solve(from, vx, vz, sk.up * 2 * timeK()); // うちゅうコートでは ゆっくり（T は 打った 人が もう かけている）
+        S.fall = (o.cpu ? sk.cpuFall : sk.fall) * timeK();
         // てっぺんまでの時間（重力だけの見当）
         const tApex = Math.max(0.3, v.y / CONFIG.physics.gravity);
         S.T = tApex + S.fall;

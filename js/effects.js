@@ -163,7 +163,7 @@ function createDust(scene) {
         q.p.set(x, 0.04, z);
         q.v.set(Math.cos(a) * s, 0.35 + Math.random() * 0.9, Math.sin(a) * s);
         if (vel) { q.v.x += vel.x * 0.06; q.v.z += vel.z * 0.06; }
-        q.max = q.life = 0.45 + Math.random() * 0.3;
+        q.max = q.life = (0.45 + Math.random() * 0.3) * (CONFIG.physics.timeK || 1); // うちゅうコート：ゆっくり まう
       }
       alive = M;
     },
@@ -174,7 +174,7 @@ function createDust(scene) {
         const q = P[j];
         if (q.life > 0) {
           q.life -= dt;
-          q.v.y -= 2.2 * dt;
+          q.v.y -= 2.2 * dt * CONFIG.physics.gravity / 9.8;
           q.v.multiplyScalar(1 - 2.5 * dt);
           q.p.addScaledVector(q.v, dt);
           if (q.p.y < 0.02) q.p.y = 0.02;

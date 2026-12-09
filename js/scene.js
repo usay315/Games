@@ -283,6 +283,8 @@ export function createWorld(scene, models = {}) {
       S.roughness *= 1 - W.gloss * wet; A.roughness *= 1 - W.gloss * wet;
     }
     lineMat.roughness = wet ? 0.62 * (1 - W.gloss * wet) : 0.62;
+    // うちゅう：ラインが 水色に 光る（Bloom で ぼんやり）
+    lineMat.color.setHex(c.glow ? 0xc8f6ff : 0xf6f7f2); lineMat.emissive.setHex(c.glow ? c.glow[0] : 0x000000); lineMat.emissiveIntensity = c.glow ? c.glow[1] : 1;
     const m = c.mow ? mowTex(c.mow.period, c.mow.dark) : null;
     const mapS = c.tex?.map ?? m?.onCourt ?? null, mapA = c.tex?.map ?? m?.onApron ?? null;
     if (S.map !== mapS) { S.map = mapS; S.needsUpdate = true; }
@@ -290,7 +292,8 @@ export function createWorld(scene, models = {}) {
     setMaps(S, maps0.S, c.tex); setMaps(A, maps0.A, c.tex);
     wearMesh.material.color.setHex(c.wear ?? 0xffffff);
   }
-  // ground：まわりの地面（ビーチでは砂に）、ring：遠くの景色の筒（ビーチでは海と島に）、trees：木（ビーチではヤシだけに。setBeach）
+  // ground：まわりの地面（ビーチでは砂に・うちゅうでは月の砂に）、ring：遠くの景色の筒（ビーチでは海と島に・うちゅうでは月の山に）
+  // trees：木（ビーチではヤシだけに：setBeach・うちゅうでは ぜんぶ かくす：setSpace）
   const world = { sun, hemi, sky, setCourt, ground, ring, trees: null, neon };
   // ---------- 木（観客席の外） ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { world.trees = tripoTrees(scene, models); return world; }
@@ -376,13 +379,15 @@ function tripoTrees(scene, models) {
   // 低い木：観客席と木のあいだ
   for (let i = 0; i < 24; i++) put(models['tree.shrub'] ? 'tree.shrub' : null, (i % 2 ? 1 : -1) * (DW + 8.7 + Math.random() * 0.9), -21 + (i >> 1) * 3.6 + Math.random());
   const meshes = [], palmAt = { '': [], near: [] };
+  const grp = new THREE.Group(); // ぜんぶの 木（うちゅうでは まとめて かくす）
+  scene.add(grp);
   for (const [key, list] of Object.entries(spots)) {
     const [id, group] = key.split('|'), m = models[id];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
     const ims = instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false });
     if (id === 'tree.shrub') for (const im of ims) im.userData.liteHide = true; // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
     else { meshes.push(...ims); palmAt[group].push(...list); }
-    scene.add(...ims);
+    grp.add(...ims);
   }
   // ビーチ：低い木のほかは、同じ場所に ヤシの木だけ（はじめて ビーチに したときに作る。ふだんは 描かない）
   //   ヤシは 1本 約2,000三角形と 重いので、3本に 1本 ぬく（三角形の 上限のため。あいだから 海も 見える）
@@ -393,7 +398,7 @@ function tripoTrees(scene, models) {
     const parts = modelParts(m.gltf, { height: m.info.height });
     return Object.values(palmAt).map((l) => l.filter((_, i) => i % 3 !== 2)).filter((l) => l.length).flatMap((list) => {
       const ims = instanced(parts, list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.8 + Math.random() * 0.4)), { receiveShadow: false });
-      scene.add(...ims);
+      grp.add(...ims);
       return ims;
     });
   };
@@ -404,6 +409,7 @@ function tripoTrees(scene, models) {
       for (const im of meshes) im.visible = !on;
       for (const im of palms) im.visible = !!on;
     },
+    setSpace(on) { grp.visible = !on; },
   };
 }
 

@@ -26,6 +26,9 @@ export const CONFIG = {
     // ハプニング天気（js/stages.js・js/weather.js が 試合の 前に かえる。ふだんは 0・1）
     wind: { x: 0, z: 0 }, // かぜ（m/s。＋x＝右、＋z＝手前）。js/ball.js の air
     grip: 1,              // キャラの 走りだし・止まりの 速さに かける（あめで すべる。自分も CPU も）
+    // うちゅうコート（js/stages.js が かえる。ふだんは 1）：timeK＝ボールが とどくまでの 秒に かける（重力を 下げた ぶん ゆっくり）・jumpK＝ジャンプの 高さ
+    timeK: 1,
+    jumpK: 1,
   },
 
   // 球種：回転の量（rad/s。プラス＝トップスピン、マイナス＝バックスピン）と、軌跡の色
@@ -533,6 +536,24 @@ export const CONFIG = {
     parasols: [[-27, -14], [28, -8], [-29, 8], [27, 14], [-11, -41], [12, -42]],
     surfboards: [[-8.4, -19.5], [8.4, -19.5], [-8.4, 19.5], [8.4, 19.5]],
     waves: 0.45,
+  },
+
+  // うちゅうコート（docs/space-court.md。コートの 色・物理は js/stages.js の COURTS.space、景色は js/space.js。はじめて えらんだときに 作る）
+  //   gravity：重力（地球を 1 として）・time：ボールが とどくまでの 秒に かける（重力だけ 下げると ひくく 速く なるので、ゆっくりに する）
+  //     たまの 高さは 地球の gravity × time² ≒ 0.9 倍・はやさは 1/time 倍。トスは 同じ 高さまで 上がる（いちばん上まで ゆっくり）
+  //   jump：ジャンプの 高さ（スマッシュ・ジャンプショット。時間も time 倍）
+  //   stars：星の かず・earth / planet：地球・わの ある 星 { az：方角（0＝相手の うしろ、－＝左）, el：高さ（度）, dist：きょり, r：大きさ（m） }
+  //   meteor：流れ星の 間（秒）・ground：月の 地面の 色・crater：クレーターの かず（20m ごとの 絵）・tile：その 絵の 大きさ（m）
+  //   lineGlow：コートの ラインの 光（色・強さ）・dust：バウンドの ほこりの 色
+  space: {
+    gravity: 0.45, time: 1.4, jump: 1.8,
+    stars: 1800,
+    earth: { az: -24, el: 15, dist: 150, r: 15, spin: 0.01 },
+    planet: { az: 38, el: 24, dist: 155, r: 7, tilt: 0.42 },
+    meteor: [3, 8],
+    ground: 0xb8bcc8, crater: 26, tile: 20,
+    lineGlow: [0x6fe3ff, 0.55],
+    dust: 0xd6dae6,
   },
 
   // ハプニング天気（12/9。js/weather.js。どの てんきかは js/stages.js の WEATHERS）

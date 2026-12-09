@@ -1,7 +1,7 @@
 // ゲームの進行：サーブ、ラリー、自分とCPUの動き、ポイント判定、サインと演出
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, solveNetShot, predict } from './ball.js';
+import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, solveNetShot, predict, timeK, tossSpeed, tossApex } from './ball.js';
 import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
@@ -31,8 +31,9 @@ import { createEntrance } from './entrance.js';
 import { createNavi } from './navi.js';
 import { createTutorial } from './tutorial.js';
 import { createDemo } from './demo.js';
-import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS } from './stages.js';
+import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, pickWeathers, weatherFor } from './stages.js';
 import { createBeach } from './beach.js';
+import { createSpace } from './space.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from './tournament.js';
 import { applyVariant } from './variants.js';
 import { createTargets, shotScore } from './practice.js';
@@ -95,7 +96,7 @@ const FX = CONFIG.fx;
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
-const TOSS_APEX = SV.tossSpeed / CONFIG.physics.gravity; // トスがいちばん上に来るまでの時間
+// トスが いちばん上に 来るまでの 時間：tossApex()（うちゅうコートでは 重力が かわる。js/ball.js）
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -146,7 +147,8 @@ const bus = createEvents(); // できごと係：試合の できごとを 演�
 const fever = createFever({ scene, world, fx, sfx, events: bus, stadium, rallyEl: $('rally'), bannerEl: $('feverBanner') }); // ラリー・フィーバー（js/fever.js）
 const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
 const weather = createWeather({ scene, camera, renderer, world, fx, sfx }); // ハプニング天気の 動き（かぜ・あめ・かみなり：js/weather.js）
-const stage = createStage({ world, light, fx, stadium, beach, happen: weather, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
+const space = createSpace({ scene, world }); // うちゅうコートの 星空・地球・月の 地面（js/space.js。はじめて えらんだときに 作る）
+const stage = createStage({ world, light, fx, stadium, beach, space, happen: weather, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
 const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
@@ -628,13 +630,16 @@ const stageSel = { court: 'hard', weather: 'sunny' };
 try {
   const s0 = JSON.parse(localStorage.getItem(STAGE_KEY) || '{}') || {};
   if (COURTS[s0.court]) stageSel.court = s0.court;
-  if (WEATHERS[s0.weather]) stageSel.weather = s0.weather;
+  if (WEATHERS[s0.weather] && !WEATHERS[s0.weather].only) stageSel.weather = s0.weather;
 } catch (e) { /* 保存できなくても遊べる */ }
 const hex = (n) => '#' + new THREE.Color(n).getHexString();
 let stageLoading = 0;
 function paintStage() {
   for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
   for (const b of $('pickWeather').children) b.classList.toggle('on', b.dataset.weather === stageSel.weather);
+  // うちゅう：天気は えらべない（カードを うすく・おまかせも 止める）。ほかの コートに もどすと 前の 天気に もどる
+  const noWx = !!COURTS[stageSel.court]?.weather;
+  $('pickWeather').classList.toggle('lock', noWx); $('rollWeather').disabled = noWx; $('wxNote').hidden = !noWx;
   $('stageGo').classList.toggle('wait', stageLoading > 0);
   $('stageGo').textContent = stageLoading > 0 ? 'じゅんび中…' : 'しあい スタート！';
 }
@@ -646,19 +651,19 @@ function applyStage() {
 function enterStage() {
   if (G.match || G.phase !== 'title') clearCourt();
   $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${hex(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
-  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
+  $('pickWeather').innerHTML = pickWeathers().map((k) => [k, WEATHERS[k]]).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
   applyStage();
 }
 $('pickCourt').onclick = (e) => { if (e.isTrusted) stopRoulette($('rollCourt')); const b = e.target.closest('[data-court]'); if (b) { stageSel.court = b.dataset.court; applyStage(); } };
 $('pickWeather').onclick = (e) => { if (e.isTrusted) stopRoulette($('rollWeather')); const b = e.target.closest('[data-weather]'); if (b) { stageSel.weather = b.dataset.weather; applyStage(); } };
 $('rollCourt').onclick = () => roulette($('rollCourt'), 'stage', [...$('pickCourt').children]);
-$('rollWeather').onclick = () => roulette($('rollWeather'), 'stage', [...$('pickWeather').children]);
+$('rollWeather').onclick = () => !$('rollWeather').disabled && roulette($('rollWeather'), 'stage', [...$('pickWeather').children]);
 $('stageGo').addEventListener('click', async () => {
   if (screens.current !== 'stage') return;
   await stage.ready;
   if (screens.current === 'stage') startMatch(pendingFormat);
 });
-window.__game.stage = stage; window.__game.weather = weather; // 動作確認用
+window.__game.stage = stage; window.__game.weather = weather; window.__game.space = space; // 動作確認用
 
 // ---------- チャンピオン・タワー（10かい。5かい・10かいは ボス）----------
 // 地図：下が1かい、上が10かい（フィーバーカップ けっしょう）。いまの階・のぼった階・まだの階。まだ行っていないボスは「？？？」
@@ -883,8 +888,8 @@ function survPickNext(run) {
     run.bag = ROSTER.filter((k) => canUse(k) && k !== run.me);
     for (let i = run.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [run.bag[i], run.bag[j]] = [run.bag[j], run.bag[i]]; }
   }
-  const weathers = Object.keys(WEATHERS).filter((w) => n > SU.calm || !WEATHERS[w].happen);
-  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court: pickOne(Object.keys(COURTS)), weather: pickOne(weathers) };
+  const weathers = pickWeathers().filter((w) => n > SU.calm || !WEATHERS[w].happen), court = pickOne(Object.keys(COURTS));
+  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court, weather: weatherFor(court, pickOne(weathers)) }; // うちゅうの 天気は うちゅう
 }
 // CPU の つよさ：はじめ → 1人 勝つごとに ふえる（いちばん 上まで）。ボスは すこし つよい
 const survLV = (nx) => {
@@ -939,7 +944,7 @@ function survSpin() {
   if (!run || run.over || run.next || survSpinning) return;
   initSound();
   const nx = survPickNext(run), R = SU.spin;
-  const pool = ROSTER.filter((k) => canUse(k) && k !== run.me), courts = Object.keys(COURTS), weathers = Object.keys(WEATHERS);
+  const pool = ROSTER.filter((k) => canUse(k) && k !== run.me), courts = Object.keys(COURTS), weathers = pickWeathers();
   const at = [0]; // k 回めに かわる 時刻（秒）。重い 端末で おくれても time 秒で きまるように 時計で きめる
   for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
   const scale = R.time / at[R.steps], t0 = performance.now();
@@ -951,7 +956,7 @@ function survSpin() {
     const now = (performance.now() - t0) / 1000, k0 = k;
     while (k < R.steps && at[k] * scale <= now) k++;
     if (k < R.steps) {
-      if (k !== k0) { paintSurvNext({ n: nx.n, cpu: pickOne(pool), court: pickOne(courts), weather: pickOne(weathers) }); sfx.tick(); }
+      if (k !== k0) { const c = pickOne(courts); paintSurvNext({ n: nx.n, cpu: pickOne(pool), court: c, weather: weatherFor(c, pickOne(weathers)) }); sfx.tick(); }
       setTimeout(step, Math.max(0, at[k] * scale - now) * 1000);
       return;
     }
@@ -1102,7 +1107,7 @@ function practiceFeed() {
   const F = CONFIG.practice.feed, tf = G.practice?.kind === 'tut' ? tutorial.feed() : null; // はじめての れんしゅう：ゆっくり・あなたの よこへ
   holdFeedBall();
   if (tf?.special) return tutSpecialFeed(tf);
-  const v = tf ? solveShot(ball.p, tf.x, tf.z, tf.time, 'spin', 0) : solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]), 'spin', 0);
+  const v = tf ? solveShot(ball.p, tf.x, tf.z, tf.time * timeK(), 'spin', 0) : solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]) * timeK(), 'spin', 0);
   ball.v.copy(v); ball.w.copy(v.w); ball.kind = 'spin'; ball.netHit = false; ball.bounceK = null;
   G.phase = 'rally'; G.live = true; G.serveFlight = false; G.cord = false; G.hitter = 'cpu'; G.bounces = 0;
   cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back');
@@ -1143,7 +1148,7 @@ function nextBall() {
 function tutSpecialFeed(tf) {
   const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy', k = CONFIG.specialKinds[key], sp = cpu.info.special || {};
   const csk = { ...k, kind: key, name: 'ゆっくり ひっさつ', color: sp.color ?? k.color, hint: 'ジャストで 返そう！' };
-  const sv = spx.launch(csk, { from: ball.p, tx: tf.x, tz: tf.z, T: CONFIG.cpuSpecial.time * csk.cpuTime * tf.slow, side: 1, recv: me.pos, cpu: true });
+  const sv = spx.launch(csk, { from: ball.p, tx: tf.x, tz: tf.z, T: CONFIG.cpuSpecial.time * csk.cpuTime * tf.slow * timeK(), side: 1, recv: me.pos, cpu: true });
   ball.v.copy(sv); ball.w.copy(sv.w); ball.kind = csk.phys; ball.netHit = false;
   ball.bounceK = sv.bounceK; ball.ghost = !!sv.ghost; ball.hold = 0;
   G.phase = 'rally'; G.live = true; G.serveFlight = false; G.cord = false; G.hitter = 'cpu'; G.bounces = 0;
@@ -1616,7 +1621,7 @@ function updateFeed(dt) {
   if (!feed.live && (feed.t -= dt) <= 0) {
     const F = CONFIG.practice.feed;
     holdFeedBall();
-    const v = solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]), 'spin', 0);
+    const v = solveShot(ball.p, rand(-F.x, F.x), rand(F.z[0], F.z[1]), rand(F.time[0], F.time[1]) * timeK(), 'spin', 0);
     ball.v.copy(v); ball.w.copy(v.w); ball.kind = 'spin'; ball.netHit = false; ball.bounceK = null; ball.hold = 0;
     cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back');
     cpu.char.hit(ball.p);
@@ -1989,14 +1994,14 @@ function holdBallInHand() {
 
 function toss() {
   holdBallInHand();
-  ball.v.set(0, SV.tossSpeed, 0); ball.w.set(0, 0, 0); // トスは回転なし
+  ball.v.set(0, tossSpeed(), 0); ball.w.set(0, 0, 0); // トスは回転なし
   ball.kind = 'flat';
   G.phase = 'toss';
   (currentServer(G.match) === 'me' ? me : cpu).char.act('serve');
   G.tossT = 0;
   G.tossAt = G.clock;
   G.beep = 0;
-  G.cpuServeAt = TOSS_APEX + rand(-0.06, 0.06);
+  G.cpuServeAt = tossApex() + rand(-0.06, 0.06);
 }
 
 function launchServe(v, hitter) {
@@ -2014,14 +2019,14 @@ function launchServe(v, hitter) {
 }
 
 function playerServe(shot) {
-  const off = shot.pressAt - (G.tossAt + TOSS_APEX); // マイナス＝はやい、プラス＝おそい
+  const off = shot.pressAt - (G.tossAt + tossApex()); // マイナス＝はやい、プラス＝おそい
   const just = Math.abs(off) <= SV.apexWindow;
   const q = clamp(1 - Math.max(0, Math.abs(off) - SV.apexWindow) / 0.35, 0.15, 1);
   const { box } = serveSide();
   const tx = lerp(box[0] + 0.4, box[1] - 0.4, ((shot.aim ?? shot.lane) + 1) / 2);
   const tz = -(SL - SV.boxDepth);
   const err = (1 - q) * lerp(SV.errorBase, SV.errorPower, shot.power) + shot.power * (just ? 0.08 : 0.2);
-  const T = (lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT;
+  const T = (lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT * timeK(); // うちゅうコートでは ゆっくり
   // フォルト：強い サーブ・トスの いちばん上から ずれた ときに おきやすい（セカンドは ていねい。js/miss.js）
   const sm = G.practice ? null : rollMiss(rateServe({ q, off, just, power: shot.power, second: G.match.faults === 1 }), 'flat');
   G.serveMiss = sm?.cause ?? null;
@@ -2044,7 +2049,7 @@ function cpuServe() {
   const { box } = serveSide();
   const second = G.match.faults === 1;
   const err = second ? CP.serveSecondError : CP.serveFirstError;
-  const T = (second ? CP.serveTimes[1] + 0.1 : rand(CP.serveTimes[0], CP.serveTimes[1])) * cpu.mod.shotT;
+  const T = (second ? CP.serveTimes[1] + 0.1 : rand(CP.serveTimes[0], CP.serveTimes[1])) * cpu.mod.shotT * timeK();
   const tx = lerp(box[0] + 0.35, box[1] - 0.35, Math.random());
   // フォルト：ファーストは ときどき・セカンドは たまに（つよさ・テクニックで かわる。ダブルフォルトも ある）
   const fp = CONFIG.miss.cpu.serve[second ? 1 : 0] * cpu.mod.cpuErr * (LV.miss ?? 1);
@@ -2492,6 +2497,7 @@ function shootTo(o) {
   const miss = special || o.counter || o.heavy || o.noMiss || G.practice ? null : rollMiss(rateMe(o, o.inSpeed, me.mod.shaky), kind, o.hitY);
   let netD = null;
   if (miss) { const a = missAim(miss.type, ax, az, -1); ax = a.tx; if (miss.type === 'net') netD = a.depth; else az = a.tz; }
+  T *= timeK(); // うちゅうコート：とどくまでの 秒を のばす（ふわ〜っと ゆっくり）
   const Tl = Math.max(0.35, T - (o.elapsed || 0));
   const v = special ? spx.launch(sk, { from: ball.p, tx: ax, tz: az, T: Tl, side: -1, recv: cpu.pos })
     : netD !== null ? solveNetShot(ball.p, ax, -1, kind, netD)
@@ -2788,7 +2794,7 @@ function tryCpuHit() {
     T = rand((CP.minTime + CP.maxTime) / 2, CP.maxTime);
     if (Math.random() < CP.sliceRate) { kind = 'slice'; T += 0.15; }
   }
-  T *= cpu.mod.shotT;
+  T *= cpu.mod.shotT * timeK();
   const err = coop ? CONFIG.practice.rally.err : CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1); // 必殺ショットはぶれにくい
   let cx = tx + gauss() * err, cz = tz + gauss() * err;
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ・はやい球の ミス）
@@ -2907,7 +2913,7 @@ function predictPath() {
   copyBall(simP, ball); simP.netHit = ball.netHit;
   const out = [ball.p.x, ball.p.y, ball.p.z];
   let bounces = 0;
-  for (let i = 1; i < 60 * 8; i++) {
+  for (let i = 1, end = 60 * 8 * timeK(); i < end; i++) {
     evP.length = 0;
     stepBall(simP, 1 / 60, evP);
     for (const e of evP) if (e.type === 'bounce') bounces++;
@@ -2926,7 +2932,7 @@ function interceptSpot(a, side, speed, delay, offset, src = ball) {
   copyBall(simI, src); simI.netHit = src.netHit;
   let bounced = G.bounces > 0 && src.p.z * side > 0;
   let reach = null, last = null, best = null, bestScore = Infinity;
-  for (let t = 1 / 60; t < 4; t += 1 / 60) {
+  for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
     evI.length = 0;
     stepBall(simI, 1 / 60, evI);
     if (simI.netHit) return null;
@@ -2954,7 +2960,7 @@ function interceptSpot(a, side, speed, delay, offset, src = ball) {
 
 function crossAt(z, src = ball) {
   copyBall(simC, src); simC.netHit = false;
-  for (let t = 0; t < 3; t += 1 / 60) {
+  for (let t = 0, end = 3 * timeK(); t < end; t += 1 / 60) {
     stepBall(simC, 1 / 60, null);
     if (simC.netHit) return null;
     if (simC.p.z <= z) return { x: simC.p.x, y: simC.p.y };
@@ -3000,7 +3006,7 @@ const evA = [];
 function airSpot() {
   if (G.serveFlight) return null;
   copyBall(simA, ball); simA.netHit = false;
-  for (let t = 0; t < 3; t += 1 / 60) {
+  for (let t = 0, end = 3 * timeK(); t < end; t += 1 / 60) {
     evA.length = 0;
     stepBall(simA, 1 / 60, evA);
     if (evA.length) return null;
@@ -3253,7 +3259,7 @@ function timeToJust() {
   copyBall(simB, ball); simB.netHit = false;
   let bounces = 0, best = null, bestD = Infinity;
   const dt = 1 / 60;
-  for (let t = 0; t < 2.2; t += dt) {
+  for (let t = 0, end = 2.2 * timeK(); t < end; t += dt) {
     simEv.length = 0;
     stepBall(simB, dt, simEv);
     if (simB.netHit) break;
@@ -3292,7 +3298,7 @@ function updateSigns(dt) {
   updateJust();
   const srvToss = G.phase === 'toss' && currentServer(G.match) === 'me';
   let ringT = null;
-  if (srvToss) ringT = G.tossAt + TOSS_APEX - G.clock;
+  if (srvToss) ringT = G.tossAt + tossApex() - G.clock;
   else if (coming && G.justAt !== null) ringT = G.justAt - G.clock;
   const win = srvToss ? SV.apexWindow : me.mod.justWin;
   const isJust = ringT !== null && Math.abs(ringT) <= win;
