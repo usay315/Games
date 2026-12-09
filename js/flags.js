@@ -1,38 +1,41 @@
 // 育つスタジアム（docs/screens-3d.md の E）：トロフィーの 絵・ゆれる 旗・観客席の 旗
-// ・トロフィーの 絵（trophyAtlas）：20こまでの トロフィーの 絵文字を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
+// ・トロフィーの 絵（trophyAtlas）：20こまでの トロフィーの アイコン（js/icons.js）を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
+//   アイコンは SVG の 絵なので 読みこみを まってから 描く（それまでは 色の 丸だけ）
 //   灰色は 色つきを 写して 1つずつ 色を ぬく（Safari の canvas は filter が きかない）
 // ・旗（createFlagMesh）：ポールと 布を 1つの 形にして、何本でも まとめて1回で 描く（InstancedMesh）
 //   布は シェーダーの 中で 波のように ゆらす（CPU は 時計を 進めるだけ）。旗ごとに 波の ずれ（立つ 場所から）
-// ・観客席の 旗（createStadiumFlags）：とった トロフィー 1こに 1本（その 絵文字の 旗）。おくの 観客席の うしろ（スコアボードの 横）から、横の 観客席の おく半分へ
+// ・観客席の 旗（createStadiumFlags）：とった トロフィー 1こに 1本（その アイコンの 旗）。おくの 観客席の うしろ（スコアボードの 横）から、横の 観客席の おく半分へ
 //   試合の カメラから 見える 所だけに 立てる（描く回数 +1）。新しく ふえた 旗は 地面から にょきっと 生える
 // ・数字は js/config.js の CONFIG.flags
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
+import { iconURL } from './icons.js';
 
 const F = CONFIG.flags;
 const TC = 5, TR = 4, PX = 128; // トロフィーは 5れつ × 4だん（20こまで）
 const COLS = TC * 2, ROWS = TR + 1; // 左の 5れつ：色つき、右の 5れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
 export const TROPHY_MAX = TC * TR;
-const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 // trophies：js/trophies.js の TROPHIES（20こまで・5×4 に ならべる）
 export function trophyAtlas(trophies) {
   const cv = document.createElement('canvas');
   cv.width = COLS * PX; cv.height = ROWS * PX;
   const g = cv.getContext('2d');
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  trophies.slice(0, TROPHY_MAX).forEach((t, i) => {
-    const x = (i % TC) * PX, y = Math.floor(i / TC) * PX;
+  const list = trophies.slice(0, TROPHY_MAX);
+  const at = (i) => [(i % TC) * PX, Math.floor(i / TC) * PX];
+  list.forEach((t, i) => {
+    const [x, y] = at(i);
     g.fillStyle = F.palette[i % F.palette.length]; g.fillRect(x, y, PX, PX);
     g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(x + PX / 2, y + PX / 2, PX * 0.37, 0, Math.PI * 2); g.fill();
-    g.font = `${Math.round(PX * 0.48)}px ${EMOJI}`;
-    g.fillText(t.icon, x + PX / 2, y + PX / 2 + PX * 0.03);
   });
   // 灰色：色つきを 写して、色を ぬいて 暗く
-  const img = g.getImageData(0, 0, TC * PX, TR * PX), d = img.data;
-  for (let k = 0; k < d.length; k += 4) d[k] = d[k + 1] = d[k + 2] = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) * F.grayK;
-  g.putImageData(img, TC * PX, 0);
+  const gray = () => {
+    const img = g.getImageData(0, 0, TC * PX, TR * PX), d = img.data;
+    for (let k = 0; k < d.length; k += 4) d[k] = d[k + 1] = d[k + 2] = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) * F.grayK;
+    g.putImageData(img, TC * PX, 0);
+  };
+  gray();
   g.fillStyle = '#ffffff'; g.fillRect(0, TR * PX, PX, PX); // 0：白
   g.fillStyle = F.poleColor; g.fillRect(PX, TR * PX, PX, PX); // 1：ポール
   // 2：まるい 光（まん中が 明るく、まわりは うすく。ずかんの 棚の うしろの 光）
@@ -42,6 +45,14 @@ export function trophyAtlas(trophies) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  // アイコン（SVG）を 読んでから 白い 丸の 上に 描く → 灰色も 作りなおす
+  const S = Math.round(PX * 0.6);
+  Promise.all(list.map((t) => { const im = new Image(); im.src = iconURL(t.icon, S); return im.decode().then(() => im, () => null); }))
+    .then((ims) => {
+      ims.forEach((im, i) => { if (!im) return; const [x, y] = at(i); g.drawImage(im, x + (PX - S) / 2, y + (PX - S) / 2, S, S); });
+      gray();
+      tex.needsUpdate = true;
+    });
   return {
     tex,
     size: new THREE.Vector2(1 / COLS, 1 / ROWS),

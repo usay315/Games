@@ -13,13 +13,13 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
 export const TUT_STEPS = [
-  { id: 'run', name: '走る', icon: '🏃' },
-  { id: 'hit', name: '打つ', icon: '🎾' },
-  { id: 'just', name: 'ジャスト', icon: '⭕' },
-  { id: 'aim', name: 'ねらう', icon: '🎯' },
-  { id: 'special', name: 'ひっさつ', icon: '★' },
-  { id: 'serve', name: 'サーブ', icon: '🙌' },
-  { id: 'miracle', name: 'ミラクル', icon: '💫' },
+  { id: 'run', name: '走る', icon: 'shoe' },
+  { id: 'hit', name: '打つ', icon: 'ball' },
+  { id: 'just', name: 'ジャスト', icon: 'ring' },
+  { id: 'aim', name: 'ねらう', icon: 'target' },
+  { id: 'special', name: 'ひっさつ', icon: 'star' },
+  { id: 'serve', name: 'サーブ', icon: 'racket' },
+  { id: 'miracle', name: 'ミラクル', icon: 'shoot' },
 ];
 
 // やることの ことば：[タッチ, キーボード]（1つなら どちらも）
@@ -149,7 +149,7 @@ export function createTutorial(api) {
     hideSpots();
     if (how === 'ok') {
       say(big ? 'すごい{ロボ}！ できた{ロボ}！' : 'できた{ロボ}！', 'happy', big ? 'great' : 'done', C.between + 0.4);
-      api.msg('できた！', 'good', `${st.icon} ${st.name}`);
+      api.msg('できた！', 'good', { ic: st.icon, text: st.name });
       sfx.win();
       stadium.cheer(big ? 1.2 : 0.8);
       fx.burst(new THREE.Vector3(me.pos.x, 2.6, me.pos.z), big ? 70 : 40, big ? 1.1 : 0.8);
@@ -297,8 +297,8 @@ export function createTutorial(api) {
     hud() {
       const st = cur(), c = C[st.id], n = Math.min(S.n, c.need);
       const stars = '★'.repeat(Math.min(G.charge, me.mod.charge)) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
-      const sub = st.id === 'special' ? `${st.icon} ${st.name}　${stars}` : `${st.icon} ${st.name}　${'●'.repeat(n)}${'○'.repeat(Math.max(0, c.need - n))}`;
-      return { big: `はじめての 練習 ${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}`, sub, n: `${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}` };
+      const sub = st.id === 'special' ? `${st.name}　${stars}` : `${st.name}　${'●'.repeat(n)}${'○'.repeat(Math.max(0, c.need - n))}`;
+      return { big: `はじめての 練習 ${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}`, ic: st.icon, sub, n: `${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}` };
     },
     // けっか：できた だんかいの かず（とばした・あきらめた ものは 入れない）
     result() {

@@ -7,6 +7,7 @@
 import { CONFIG } from './config.js';
 import { CHARACTERS } from './characters.js';
 import { ROUNDS } from './stages.js';
+import { iconAt } from './icons.js';
 
 const power = (k) => Object.values(CHARACTERS[k]?.stats || {}).reduce((a, b) => a + b, 0);
 // CPU どうしの しあい：a が かつ見こみ
@@ -101,8 +102,8 @@ export function bracketSVG(run, o) {
   out.push(`<text class="rl" x="${R1.x}" y="20">じゅん決勝</text><text class="rl" x="${W - R1.x}" y="20">じゅん決勝</text>`
     + `<text class="rl" x="${CH.x}" y="20">決勝</text>`);
   out.push(`<g class="nd ch ${ck === o.me ? 'me' : ''} ${fresh.has('3:0') ? 'pop' : ''}"><circle cx="${CH.x}" cy="${CH.y}" r="${CH.r}"/>${face('c30', ck, CH.x, CH.y, CH.r)}</g>`
-    + (ck ? `<text class="crown${fresh.has('3:0') ? ' pop' : ''}" x="${CH.x}" y="${CH.y - CH.r - 4}">👑</text>` : '')
-    + `<text class="cupI" x="${CH.x}" y="${CH.y + CH.r + 62}">${o.cup.icon}</text>`
+    + (ck ? `<g class="crown${fresh.has('3:0') ? ' pop' : ''}">${iconAt('crown', CH.x - 18, CH.y - CH.r - 34, 36)}</g>` : '')
+    + `<g class="cupI">${iconAt(o.cup.icon, CH.x - 30, CH.y + CH.r + 12, 60)}</g>`
     + `<text class="cupN" x="${CH.x}" y="${CH.y + CH.r + 92}" style="fill:${o.cup.color}">${esc(o.cup.name)}</text>`);
   return `<svg viewBox="0 0 ${W} 340" xmlns="http://www.w3.org/2000/svg"><defs>${defs.join('')}</defs>${out.join('')}</svg>`;
 }

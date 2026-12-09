@@ -30,11 +30,11 @@ export const COURTS = {
 //   lights：照明塔のランプを光らせる
 //   太陽の方角：ゆうがたは左の奥（試合のカメラから、夕やけの空が左上に見える）。よるの「太陽」は照明（手前の上から白い光）
 export const WEATHERS = {
-  sunny:  { name: '晴れ', icon: '☀️' },
-  sunset: { name: '夕方', icon: '🌇', hdri: 'env.sunset', sky: { id: 'sky.sunset', u: 0.643, az: 250 },
+  sunny:  { name: '晴れ', icon: 'sun' },
+  sunset: { name: '夕方', icon: 'sunset', hdri: 'env.sunset', sky: { id: 'sky.sunset', u: 0.643, az: 250 },
     look: { env: { intensity: 0.55 }, hemi: { intensity: 0.55, sky: '#f0a890', ground: '#5d4a3a' },
       sun: { azimuth: 250, elevation: 14, intensity: 2.4, color: '#ff9e58' }, fog: { color: '#cf9a90', near: 50, far: 160 } } },
-  night:  { name: '夜', icon: '🌙', sky: { id: 'sky.night', u: 0.598, az: 200 }, lights: true,
+  night:  { name: '夜', icon: 'moon', sky: { id: 'sky.night', u: 0.598, az: 200 }, lights: true,
     look: { env: { intensity: 0.2 }, hemi: { intensity: 0.35, sky: '#53639a', ground: '#1c232e' },
       sun: { azimuth: 330, elevation: 62, intensity: 2.1, color: '#eef2ff' }, fog: { color: '#0e1424', near: 26, far: 82 } } },
   // ハプニング天気（12/9。じゆうに しあいの「コート＆てんき」だけ。タワー・カップは つかわない）
@@ -42,12 +42,12 @@ export const WEATHERS = {
   //   phys：はね返り・まさつに かける数字（コートの 数字に さらに かける）。grip：キャラの 走りだし・止まりの 速さ（CONFIG.physics.grip）
   //   wet：コートの ぬれ（0〜1。js/scene.js：ざらざらを へらして つや・色を 少し こく。うつりこみは 使わない）。dust：バウンドの しぶきの 色
   //   くもり空の 光は、昼の 空の 光（HDRI）を 弱めて 使う
-  wind:  { name: '風', icon: '🌬️', sub: 'ボールが 流される', happen: 'wind' },
-  rain:  { name: '雨', icon: '☔', sub: 'すべる・ひくく はねる', happen: 'rain', sky: { id: 'sky.rain', u: 0.6, az: 160 },
+  wind:  { name: '風', icon: 'wind', sub: 'ボールが 流される', happen: 'wind' },
+  rain:  { name: '雨', icon: 'rain', sub: 'すべる・ひくく はねる', happen: 'rain', sky: { id: 'sky.rain', u: 0.6, az: 160 },
     phys: { bounce: 0.88, friction: 0.8 }, grip: 0.85, wet: 1, dust: 0xdcecff,
     look: { env: { intensity: 0.42 }, hemi: { intensity: 0.8, sky: '#b4bfcc', ground: '#454a52' },
       sun: { azimuth: 160, elevation: 58, intensity: 0.95, color: '#e2e8f0' }, fog: { color: '#7f8996', near: 34, far: 120 } } },
-  storm: { name: 'かみなり', icon: '⛈️', sub: '雨＋ピカッ！', happen: 'storm', sky: { id: 'sky.rain', u: 0.6, az: 160 },
+  storm: { name: 'かみなり', icon: 'storm', sub: '雨＋ピカッ！', happen: 'storm', sky: { id: 'sky.rain', u: 0.6, az: 160 },
     phys: { bounce: 0.88, friction: 0.8 }, grip: 0.85, wet: 1, dust: 0xdcecff,
     look: { env: { intensity: 0.34 }, hemi: { intensity: 0.68, sky: '#9aa5b6', ground: '#383d46' },
       sun: { azimuth: 160, elevation: 58, intensity: 0.75, color: '#d4dbe8' }, fog: { color: '#5f6876', near: 28, far: 100 } } },
@@ -77,9 +77,9 @@ export const TOWER = [
 //   levels：1かいせん・じゅんけっしょう・けっしょう の CPU のつよさ（タワーと同じ 数。towerLevel）
 //   icon・color：カップの しるし（やぐらの まん中・カップの カード）
 export const CUPS = [
-  { id: 'rookie', name: 'ルーキーカップ', icon: '🥉', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7] },
-  { id: 'star', name: 'スターカップ', icon: '🥈', color: '#cfd8e6', court: 'beach', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
-  { id: 'legend', name: 'レジェンドカップ', icon: '🥇', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], need: 'star' },
+  { id: 'rookie', name: 'ルーキーカップ', icon: 'cupB', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7] },
+  { id: 'star', name: 'スターカップ', icon: 'cupS', color: '#cfd8e6', court: 'beach', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
+  { id: 'legend', name: 'レジェンドカップ', icon: 'cupG', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], need: 'star' },
 ];
 // しあいの回：name（画面の なまえ）・format（しあいの長さ。けっしょうは 3ゲーム先取）
 export const ROUNDS = [
