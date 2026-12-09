@@ -66,7 +66,7 @@
 | assets/audio/sfx/ui_wipe.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「quick playful whoosh of a tennis ball rolling fast across, short bright swish with a soft bounce, kids cartoon game menu transition」 |
 | assets/audio/sfx/vs_shatter.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「bright playful glass shatter bursting into sparkles, cheerful not scary, cartoon kids game, quick」 |
 | assets/audio/sfx/vs_slash.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen」 |
-| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（423文字・woff2） |
+| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（508文字・woff2） |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
 | assets/hdri/sky_sunset_1k.hdr | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 1k |

@@ -11,11 +11,11 @@ const DEAD = (S.deadAngle * Math.PI) / 180, MAXA = (S.maxAngle * Math.PI) / 180;
 export const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
 // コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
 const aimText = (aim) => {
-  const a = Math.abs(aim), side = aim > 0 ? 'みぎ' : 'ひだり';
+  const a = Math.abs(aim), side = aim > 0 ? '右' : '左';
   const word = a < 0.12 ? 'まっすぐ' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`; // まっすぐ＝自分のいる所からまっすぐ
   return `<span class="arr" style="transform:rotate(${(aim * S.maxAngle).toFixed(0)}deg)">↑</span> ${word}`;
 };
-const KIND_TEXT = { spin: '', flat: '・つよく', slice: '・スライス', lob: '・ロブ', drop: '・ドロップ' };
+const KIND_TEXT = { spin: '', flat: '・強く', slice: '・スライス', lob: '・ロブ', drop: '・ドロップ' };
 
 export function createInput(el, onShot, onPress) {
   const move = { x: 0, z: 0 };

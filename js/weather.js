@@ -13,7 +13,7 @@ import { setFlagWind } from './flags.js';
 
 const WC = CONFIG.weather, P = CONFIG.physics;
 const rnd = (a, b) => a + Math.random() * (b - a);
-const STRENGTH = ['', 'よわい', 'ふつう', 'つよい'];
+const STRENGTH = ['', '弱い', 'ふつう', '強い'];
 
 // 四角を n こ：1こに 4つの 角（aCorner：横 −1/＋1・たて 0/1）と、同じ 場所（position）・同じ 数（aSeed）
 function quads(n, place) {

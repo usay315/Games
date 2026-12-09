@@ -13,8 +13,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
 export const TUT_STEPS = [
-  { id: 'run', name: 'はしる', icon: '🏃' },
-  { id: 'hit', name: 'うつ', icon: '🎾' },
+  { id: 'run', name: '走る', icon: '🏃' },
+  { id: 'hit', name: '打つ', icon: '🎾' },
   { id: 'just', name: 'ジャスト', icon: '⭕' },
   { id: 'aim', name: 'ねらう', icon: '🎯' },
   { id: 'special', name: 'ひっさつ', icon: '★' },
@@ -24,19 +24,19 @@ export const TUT_STEPS = [
 
 // やることの ことば：[タッチ, キーボード]（1つなら どちらも）
 const SAY = {
-  run: ['ひだりの ゆびで はしる{ロボ}。ひかる まるへ いこう{ロボね}！', 'W・A・S・D で はしる{ロボ}。ひかる まるへ いこう{ロボね}！'],
-  hit: ['ボールの よこに たって、みぎを スワイプで うつ{ロボ}！', 'ボールの よこに たって、K で うつ{ロボ}！'],
-  just: ['しろい わに きいろい わが かさなったら うつ{ロボ}！'],
-  aim: ['ななめに スワイプすると そっちへ とぶ{ロボ}。マトを ねらおう{ロボね}！', 'J で ひだり、L で みぎへ とぶ{ロボ}。マトを ねらおう{ロボね}！'],
-  special: ['ジャストで うつと ★が たまる{ロボ}！'],
-  special2: ['★が いっぱい！ きんいろの ほうへ ジャストで うつ{ロボ}！', '★が いっぱい！ きんいろの ほうへ ジャスト{ロボ}！（J・L）'],
-  serve: ['みぎを タップで トス。いちばん 上で スワイプ{ロボね}！', 'スペースで トス。いちばん 上で K を おす{ロボ}！'],
-  miracle: ['ぼくの ひっさつも、ジャストで かえせる{ロボ}！'],
+  run: ['左の 指で 走る{ロボ}。光る 丸へ 行こう{ロボね}！', 'W・A・S・D で 走る{ロボ}。光る 丸へ 行こう{ロボね}！'],
+  hit: ['ボールの 横に 立って、右を スワイプで 打つ{ロボ}！', 'ボールの 横に 立って、K で 打つ{ロボ}！'],
+  just: ['白い わに 黄色い わが 重なったら 打つ{ロボ}！'],
+  aim: ['ななめに スワイプすると そっちへ とぶ{ロボ}。マトを ねらおう{ロボね}！', 'J で 左、L で 右へ とぶ{ロボ}。マトを ねらおう{ロボね}！'],
+  special: ['ジャストで 打つと ★が たまる{ロボ}！'],
+  special2: ['★が いっぱい！ 金色の 方へ ジャストで 打つ{ロボ}！', '★が いっぱい！ 金色の 方へ ジャスト{ロボ}！（J・L）'],
+  serve: ['右を タップで トス。一番 上で スワイプ{ロボね}！', 'スペースで トス。一番 上で K を おす{ロボ}！'],
+  miracle: ['ぼくの ひっさつも、ジャストで 返せる{ロボ}！'],
 };
 // うまく いかなかった ときの ヒント（ジャストの ずれ：js/main.js の judge）
 const MISS = {
-  early: 'もうすこし まって うつ{ロボ}！', late: 'すこし はやめに うつ{ロボ}！',
-  near: 'ボールの よこに 立つ{ロボ}！', far: 'もっと ボールに ちかづく{ロボ}！',
+  early: 'もう少し 待って 打つ{ロボ}！', late: '少し 早めに 打つ{ロボ}！',
+  near: 'ボールの 横に 立つ{ロボ}！', far: 'もっと ボールに 近づく{ロボ}！',
 };
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -153,8 +153,8 @@ export function createTutorial(api) {
       sfx.win();
       stadium.cheer(big ? 1.2 : 0.8);
       fx.burst(new THREE.Vector3(me.pos.x, 2.6, me.pos.z), big ? 70 : 40, big ? 1.1 : 0.8);
-    } else if (how === 'give') say('だいじょうぶ、つぎ いく{ロボ}！', 'happy', 'next', C.between + 0.4);
-    else say('つぎへ いく{ロボ}！', 'normal', null, 1.4);
+    } else if (how === 'give') say('だいじょうぶ、次 行く{ロボ}！', 'happy', 'next', C.between + 0.4);
+    else say('次へ 行く{ロボ}！', 'normal', null, 1.4);
     api.hud();
     return { next: 'tut', t: how === 'skip' ? 0.6 : C.between };
   }
@@ -199,7 +199,7 @@ export function createTutorial(api) {
       S.jw0 = me.mod.justWin;
       hideSpots();
       navi.setCast([me.key]); // ロボマルが 教える（じぶんが ロボマルなら ハル）
-      say(S.i ? 'つづきから やる{ロボ}！' : 'ピピッ！ いっしょに れんしゅうする{ロボ}！', 'happy', 'hello', C.hello + 0.4);
+      say(S.i ? 'つづきから やる{ロボ}！' : 'ピピッ！ いっしょに 練習する{ロボ}！', 'happy', 'hello', C.hello + 0.4);
       api.hold();
       S.wait = C.hello;
     },
@@ -238,17 +238,17 @@ export function createTutorial(api) {
       const left = c.need - S.n;
       if (good) {
         const rest = id === 'aim' && aimSpots.find((s) => s.on && !s.done);
-        say(rest ? `ナイス！ こんどは ${rest.x < 0 ? 'ひだり' : 'みぎ'}の マト{ロボ}！` : `ナイス！ あと ${left}かい{ロボ}`, 'happy', 'nice', 1.8);
+        say(rest ? `ナイス！ 今度は ${rest.x < 0 ? '左' : '右'}の マト{ロボ}！` : `ナイス！ あと ${left}回{ロボ}`, 'happy', 'nice', 1.8);
       } else {
         // ヒント：うたなかった → はしる。ジャストの ずれ → その なおし方
         const why = S.why; S.why = null;
         if (why === 'charged') return { next: 'feed', t: CONFIG.practice.next }; // ★が いっぱい：やることの ふきだしが もう かわっている
-        const t = !S.struck && id !== 'serve' ? 'ボールの ほうへ はしって うつ{ロボ}！'
-          : id === 'serve' ? (r.why === 'ネット！' ? 'ネット！ いちばん 上で うつ{ロボ}！' : 'おしい！ もういちど{ロボ}！')
+        const t = !S.struck && id !== 'serve' ? 'ボールの 方へ 走って 打つ{ロボ}！'
+          : id === 'serve' ? (r.why === 'ネット！' ? 'ネット！ 一番 上で 打つ{ロボ}！' : 'おしい！ もう一度{ロボ}！')
             : (id === 'just' || id === 'miracle' || (id === 'special' && G.charge < me.mod.charge)) && MISS[why] ? MISS[why]
-              : id === 'special' ? 'きんいろの ほうへ ジャスト{ロボ}！'
+              : id === 'special' ? '金色の 方へ ジャスト{ロボ}！'
                 : id === 'aim' ? 'おしい！ マトを ねらおう{ロボね}！'
-                  : 'おしい！ もういちど{ロボ}！';
+                  : 'おしい！ もう一度{ロボ}！';
         say(t, 'normal', null, 2.2);
       }
       return { next: id === 'serve' ? 'serve' : 'feed', t: CONFIG.practice.next };
@@ -273,7 +273,7 @@ export function createTutorial(api) {
           if (S.n >= C.run.need) { finishIdle('ok'); return; }
           S.spot++;
           runSpots[S.spot].show(true);
-          say(`ナイス！ つぎの まるへ{ロボ}！`, 'happy', 'nice', 1.6);
+          say(`ナイス！ 次の 丸へ{ロボ}！`, 'happy', 'nice', 1.6);
           api.hud();
         }
       }
@@ -298,7 +298,7 @@ export function createTutorial(api) {
       const st = cur(), c = C[st.id], n = Math.min(S.n, c.need);
       const stars = '★'.repeat(Math.min(G.charge, me.mod.charge)) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
       const sub = st.id === 'special' ? `${st.icon} ${st.name}　${stars}` : `${st.icon} ${st.name}　${'●'.repeat(n)}${'○'.repeat(Math.max(0, c.need - n))}`;
-      return { big: `はじめての れんしゅう ${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}`, sub, n: `${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}` };
+      return { big: `はじめての 練習 ${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}`, sub, n: `${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}` };
     },
     // けっか：できた だんかいの かず（とばした・あきらめた ものは 入れない）
     result() {

@@ -1,7 +1,7 @@
 {
   "name": "フィーバー！ラリーカップ",
   "short_name": "フィーバーカップ",
-  "description": "子どもむけの 3D テニスゲーム",
+  "description": "子ども向けの 3D テニスゲーム",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",
