@@ -28,6 +28,8 @@ let musicOut = null, fxOut = null, duckBus = null; // おんがく・こうか�
 const B = {};                 // 種類 → 録音（AudioBuffer）の配列
 const last = {};              // 同じ録音が続かないように
 const GAIN = new WeakMap();   // 録音ごとの音量のそろえ（ElevenLabs の音は、通りごとに大きさがちがう）
+const ONSET = new WeakMap();  // 観客の 声の 録音：大きく なる ところ（秒）。そこから 鳴らすと「どっ」と すぐ 来る
+const ATTACK = new Set(['cheer', 'applause', 'ooh']);
 let amb = null;               // 観客のざわめき（くり返し）
 const LAZY = new Set(['waves', 'rain', 'wind', 'thunder']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
 const lazyFiles = {}, lazyLoading = {};
@@ -81,7 +83,7 @@ async function load() {
     await Promise.all(Object.entries(m).flatMap(([k, files]) => [].concat(files).map((f) =>
       fetch(SFX(f) + VER).then((r) => r.arrayBuffer())
         .then((ab) => new Promise((ok, ng) => ctx.decodeAudioData(ab, ok, ng)))
-        .then((b) => { (B[k] = B[k] || []).push(b); })
+        .then((b) => { if (ATTACK.has(k)) ONSET.set(b, onset(b)); (B[k] = B[k] || []).push(b); })
         .catch(() => {}))));
     startAmbience();
   } catch (e) { /* 録音がなくても遊べる */ }
@@ -97,6 +99,13 @@ function levelGain(b, target = 0.13) {
   const rms = Math.sqrt(sum / d.length) || 1e-4;
   return Math.max(0.3, Math.min(3, target / rms, 1.6 / (peak || 1))); // 少し超えても、まとめの圧縮（コンプレッサー）がおさえる
 }
+// 録音の 出だしの 静かな ところ（秒）：10ミリ秒ごとの 大きさが、いちばん 大きい ところの 半分に とどく 少し 前
+function onset(b) {
+  const d = b.getChannelData(0), W = Math.max(1, Math.round(b.sampleRate * 0.01)), r = [];
+  for (let i = 0; i + W <= d.length; i += W) { let s = 0; for (let j = i; j < i + W; j++) s += d[j] * d[j]; r.push(s); }
+  const pk = Math.max(...r), i = r.findIndex((x) => x >= pk * 0.25); // 大きさの 2じょうで 0.25 ＝ 半分
+  return Math.max(0, Math.min(1, i * 0.01 - 0.03));
+}
 async function loadAudio() {
   try {
     const m = await (await fetch(AUD('manifest.json') + VER)).json();
@@ -106,7 +115,7 @@ async function loadAudio() {
       if (k === 'crowd_bed') list = [list[Math.max(0, Math.min(list.length - 1, crowdPick()))]];
       return list.map((f) => (BGM_KEYS.has(k)
         ? bytes(AUD(f)).then((ab) => { bgmBytes[k] = ab; })
-        : decode(AUD(f)).then((b) => { if (k !== 'crowd_bed' && k !== 'fever_clap') GAIN.set(b, levelGain(b)); (B[k] = B[k] || []).push(b); })) // くり返しの音（ざわめき・手拍子）は、作るときに 大きさを そろえてある
+        : decode(AUD(f)).then((b) => { if (k !== 'crowd_bed' && k !== 'fever_clap') GAIN.set(b, levelGain(b)); if (ATTACK.has(k)) ONSET.set(b, onset(b)); (B[k] = B[k] || []).push(b); })) // くり返しの音（ざわめき・手拍子）は、作るときに 大きさを そろえてある
         .catch(() => {}));
     }));
     startAmbience();
@@ -147,8 +156,8 @@ function pick(k) {
   return a[i];
 }
 
-// 録音を鳴らす。鳴らせたら true
-function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = null } = {}) {
+// 録音を鳴らす。鳴らせたら true。attack：出だしの 静かな ところを とばす（観客の 声。ONSET）
+function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = null, attack = false } = {}) {
   if (!ctx) return false;
   const b = pick(k);
   if (!b) return false;
@@ -161,11 +170,13 @@ function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = 
     const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = f;
     node.connect(q); node = q;
   }
-  const g = ctx.createGain(); g.gain.value = vol * (GAIN.get(b) || 1);
+  const t = ctx.currentTime + delay, v = vol * (GAIN.get(b) || 1), off = attack ? ONSET.get(b) || 0 : 0;
+  const g = ctx.createGain(); g.gain.value = v;
+  if (off) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015); } // とばした ところから なめらかに（プチッと 鳴らない）
   node.connect(g); node = g;
   if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; }
   node.connect(bus || sfxBus);
-  s.start(ctx.currentTime + delay);
+  s.start(t, off);
   return true;
 }
 
@@ -336,20 +347,25 @@ export const sfx = {
   dive: () => { noise(0.35, 0.16, 1200, 250, 0.6, 'lowpass'); tone(220, 0.22, 'sawtooth', 0.06, -140, sfxBus); },
   // ---------- 観客 ----------
   // ポイントが決まったとき（level：0.8 ふつう ／ 1.2 ゲーム ／ 1.4 以上 必殺・試合）
+  //   S-1：決まった 瞬間に「どっ」。録音の 出だしを とばして すぐ 大きく・ざわめきも すぐ もどす
   crowd(level = 1) {
-    ambTo(0.55, 1.2);
     const big = level >= 1.2;
-    if (!play(big ? 'cheer' : 'applause', { vol: Math.min(1.2, 0.55 + level * 0.35), rate: jitter(0.03), bus: crowdBus })) {
+    ambTo(SND.amb.between, big ? 0.12 : 0.35);
+    if (!play(big ? 'cheer' : 'applause', { vol: Math.min(1.2, 0.55 + level * 0.35), rate: jitter(0.03), bus: crowdBus, attack: true })) {
       noise(1.2 * level + 0.4, 0.06 * level, 1500, 900, 0.5, 'bandpass', 0, crowdBus);
       for (let i = 0; i < 26 * level; i++) noise(0.03, 0.05, 2400, 1800, 2, 'bandpass', Math.random() * (0.9 + level * 0.5), crowdBus);
     }
     if (big) play('applause', { vol: 0.5, rate: jitter(0.03), delay: 0.25, bus: crowdBus });
     duck(SND.duckCrowd, SND.duckCrowdHold * (big ? 1.3 : 1));
   },
-  ooh: (v = 1) => { duck(SND.duckCrowd, SND.duckCrowdHold * 0.6); return play('ooh', { vol: 0.85 * v, rate: jitter(0.03), bus: crowdBus }); },   // 「おぉー」（いい球・ぎりぎり）
+  ooh: (v = 1) => { duck(SND.duckCrowd, SND.duckCrowdHold * 0.6); return play('ooh', { vol: 0.85 * v, rate: jitter(0.03), bus: crowdBus, attack: true }); },   // 「おぉー」（いい球・ぎりぎり）
   gasp: (v = 1) => { duck(SND.duckCrowd, SND.duckCrowdHold * 0.6); return play('gasp', { vol: 0.8 * v, rate: jitter(0.03), bus: crowdBus }); },  // どよめき（ネットにかすった・飛びこみ）
   // ラリー中は観客が静かになる（true）。ポイントの合間はざわざわ（false）
-  hush(on) { ambTo(on ? 0.16 : 0.55, on ? 0.35 : 1.2); },
+  //   'toss'：S-1 トスの「しーん」。ざわめきを ほぼ 0 に・BGM を hold 秒 少し 下げる（打ったら hush(true) で ラリーの 大きさへ）
+  hush(on, hold = 1) {
+    if (on === 'toss') { ambTo(SND.amb.toss, 0.18); if (SND.tossMusic < 1) duck(SND.tossMusic, hold); return; }
+    ambTo(on ? SND.amb.rally : SND.amb.between, on ? 0.35 : 1.2);
+  },
   // ビーチの 波の音を ながす（true）・とめる（false）
   waves: (on) => setLoop('waves', on ? CONFIG.beach.waves : 0),
   // ハプニング天気：あめ・かぜの 音（level の 大きさ。0 で とめる）・かみなりの ゴロゴロ（delay 秒あと）・はじめに 読んでおく
@@ -377,6 +393,15 @@ export const sfx = {
   lose: () => { tone(330, 0.2, 'triangle', 0.18); setTimeout(() => tone(247, 0.3, 'triangle', 0.18), 150); },
   // ジャスト：きらっ（ElevenLabs・3通り）。ないときは小さな音
   perfect: () => { if (!play('just', { vol: SND.just, rate: jitter(0.02), bus: uiBus })) tone(1320, 0.12, 'sine', 0.15); },
+  // S-1 ジャストの 音階：n 回 続いた ジャスト → ド レ ミ ソ ラ を 1つずつ 上へ（いちばん 上で 止まる）。chord 回から 下に 2つ 足して 和音
+  justNote(n = 1) {
+    if (!ctx) return;
+    const R = SND.rally, L = R.scale.length, k = Math.min(n - 1, R.top);
+    const f = (i) => R.base * 2 ** (R.scale[((i % L) + L) % L] / 12 + Math.floor(i / L));
+    const bell = (fr, v, d) => { tone(fr, 0.5, 'sine', v, 0, uiBus, d); tone(fr * 2, 0.16, 'triangle', v * 0.3, 0, uiBus, d); tone(fr * 4.02, 0.05, 'sine', v * 0.15, 0, uiBus, d); };
+    bell(f(k), R.vol, 0.02);
+    if (n >= R.chord) { bell(f(k - 2), R.vol * 0.55, 0.05); bell(f(k - 4), R.vol * 0.45, 0.08); } // ぱらっと 下から 重ねる
+  },
   chance: () => { tone(988, 0.1, 'triangle', 0.2); setTimeout(() => tone(1319, 0.16, 'triangle', 0.22), 90); },
   tick: () => tone(880, 0.05, 'sine', 0.18),
   pon: () => { tone(1320, 0.14, 'sine', 0.26); tone(660, 0.14, 'triangle', 0.11); },
@@ -502,5 +527,5 @@ export const sfx = {
     else if (name === 'thud') { noise(0.22, 0.6 * k, 380, 80, 0.8, 'lowpass'); tone(130, 0.2, 'sine', 0.4 * k, -60, S); }
   },
   // 動作確認用：いま鳴っている BGM と、音に戻してある曲
-  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, crowd: crowdPick(), waves: !!loops.waves, loops: Object.keys(loops), clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
+  state: () => ({ bgm: bgm ? bgm.name : null, decoded: Object.keys(bgmBuf), amb: amb ? (amb.b === (B.crowd_bed && B.crowd_bed[0]) ? 'crowd_bed' : 'ambience') : null, ambLevel: amb ? amb.level : null, crowd: crowdPick(), waves: !!loops.waves, loops: Object.keys(loops), clap: !!clap, rate: bgmRate, vol: { ...vol }, duck: duckBus ? +duckBus.gain.value.toFixed(2) : null }),
 };
