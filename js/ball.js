@@ -9,6 +9,13 @@ export const HALF_L = C.length / 2;
 export const HALF_W = C.singlesWidth / 2;
 const NET_HALF = C.doublesWidth / 2 + 0.914;
 
+// うちゅうコート（js/stages.js が P.gravity・P.timeK を かえる）：ボールが とどくまでの 秒・先読みの 秒に かける
+export const timeK = () => P.timeK || 1;
+// トス：重力が かわっても 同じ 高さまで 上がる 速さと、いちばん上に 来るまでの 秒
+const G0 = P.gravity;
+export const tossSpeed = () => CONFIG.serve.tossSpeed * Math.sqrt(P.gravity / G0);
+export const tossApex = () => tossSpeed() / P.gravity;
+
 export function netHeight(x) {
   const t = Math.min(Math.abs(x) / NET_HALF, 1);
   return C.netCenter + (C.netPost - C.netCenter) * t * t;
@@ -213,7 +220,7 @@ export function predict(b, side) {
   const ev = [];
   const dt = 1 / 60;
   let bounce = null;
-  for (let t = 0; t < 4; t += dt) {
+  for (let t = 0, end = 4 * timeK(); t < end; t += dt) {
     ev.length = 0;
     stepBall(sim, dt, ev);
     if (sim.netHit) return null;
@@ -230,5 +237,5 @@ export function predict(b, side) {
       return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
     }
   }
-  return bounce ? { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t: 4 } } : null;
+  return bounce ? { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t: 4 * timeK() } } : null;
 }

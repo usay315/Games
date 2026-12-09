@@ -5,7 +5,7 @@
 // 数字は config.js の demo
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot } from './ball.js';
+import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, timeK, tossSpeed, tossApex } from './ball.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -19,7 +19,6 @@ export function createDemo(o) {
   const { me, cpu, ball, spx, fx, sfx, traj } = o;
   const D = CONFIG.demo, CP = CONFIG.cpu, SV = CONFIG.serve, SH = CONFIG.shot, CS = CONFIG.cpuSpecial;
   const BACK = CONFIG.court.backRoom, SL = CONFIG.court.serviceLine;
-  const APEX = SV.tossSpeed / CONFIG.physics.gravity; // トスが いちばん 上に 来るまで
   const side = (a) => (a === me ? 1 : -1);             // その人の コート（手前 +1・おく -1）
   const other = (a) => (a === me ? cpu : me);
   const homeZ = (a) => side(a) * (HALF_L + 0.6);
@@ -36,7 +35,7 @@ export function createDemo(o) {
     copyBall(sim, ball); sim.netHit = ball.netHit;
     const s = side(a), off = CP.sweet * 0.65;
     let bounced = S.bounces > 0 && ball.p.z * s > 0, best = null, bestScore = Infinity, reach = null, last = null;
-    for (let t = 1 / 60; t < 4; t += 1 / 60) {
+    for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
       ev.length = 0;
       stepBall(sim, 1 / 60, ev);
       if (sim.netHit) return null;
@@ -106,13 +105,13 @@ export function createDemo(o) {
   }
   function toss() {
     S.phase = 'toss'; S.t = 0;
-    ball.p.copy(handPos(S.server)); ball.v.set(0, SV.tossSpeed, 0); ball.w.set(0, 0, 0); ball.kind = 'flat';
+    ball.p.copy(handPos(S.server)); ball.v.set(0, tossSpeed(), 0); ball.w.set(0, 0, 0); ball.kind = 'flat';
     S.server.char.act('serve');
   }
   function serve() {
     const a = S.server, s = side(a), r = other(a);
     const tx = -Math.sign(a.pos.x || s) * rand(0.7, 3.0), tz = -s * rand(SL - 2.6, SL - 0.7);
-    const T = rand(...CP.serveTimes) * a.mod.shotT * 1.08;
+    const T = rand(...CP.serveTimes) * a.mod.shotT * 1.08 * timeK();
     const v = solveShot(ball.p, tx, tz, T);
     ball.v.copy(v); ball.w.copy(v.w || zero); ball.kind = 'flat'; ball.netHit = false; ball.bounceK = null; ball.ghost = false; ball.hold = 0;
     a.char.hit(ball.p); o.snapBall(a);
@@ -151,7 +150,7 @@ export function createDemo(o) {
         if (r < 0.26) { kind = 'slice'; T += 0.15; } else if (r < 0.45) kind = 'flat';
       }
     }
-    T *= a.mod.shotT;
+    T *= a.mod.shotT * timeK(); // うちゅうコートでは ゆっくり
     let v;
     if (sk) {
       v = spx.launch(sk, { from: ball.p, tx, tz, T, side: -s, recv: opp.pos, cpu: a === cpu });
@@ -279,7 +278,7 @@ export function createDemo(o) {
       } else if (S.phase === 'toss') {
         S.t += dt;
         stepBall(ball, dt, null);
-        if (S.t >= APEX) serve();
+        if (S.t >= tossApex()) serve(); // トスが いちばん 上に 来たら（うちゅうコートでは ゆっくり）
       } else if (S.phase === 'rally') stepRally(dt);
       else if (S.phase === 'after') {
         S.t -= dt;

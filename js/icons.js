@@ -248,6 +248,13 @@ const ICONS = {
     const bolt = 'M25.5 25L18.5 36H24.5L21 45L32.5 30.5H26.5L30 25Z';
     return parts.map(bk).join('') + bk(bolt) + parts.map((d) => fc(d, K.wS)).join('') + fc(RR(8, 26.5, 33, 6, 3), '#93a5c2') + hl(arc(24.5, 17.5, 10, 200, 250), 2.2) + fc(bolt, K.y);
   },
+  // うちゅう（うちゅうコートの 天気）：わの ある 星。わの おくは 星の うしろ、手前は 星の 上
+  planet: () => {
+    const P = O(24, 24, 12.5);
+    const back = 'M4.03 30.49A21 6.5 -18 0 1 43.97 17.51', front = 'M43.97 17.51A21 6.5 -18 0 1 4.03 30.49';
+    return bk(P) + tbB(back, 3.6) + tbB(front, 3.6) + bk(spark(40, 7, 4)) + tbF(back, 3.6, K.y) + fc(P, K.v) + fc(low(24, 24, 12.5), K.vS)
+      + ln('M13 21Q24 25 35 19', 2.2, '#c6b1ff') + tbF(front, 3.6, K.y) + fc(spark(40, 7, 4), K.w) + hl(arc(24, 24, 9, 200, 250), 2.2);
+  },
   // チュートリアル
   shoe: () => {
     const up = 'M7 34V21Q7 16 12 16H17L20 21.5Q25 27 33 27.5Q41.5 28.5 42.5 34Z', sole = RR(4.5, 32.5, 40, 8, 4);

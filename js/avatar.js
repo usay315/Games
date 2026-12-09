@@ -1404,7 +1404,7 @@ export function createAvatar(p, S = STYLES.sporty) {
     holdPose(pose, fade = false) { act = pose ? { name: 'hold', def: { keys: [[0, pose], [1e9, pose]] }, t: fade ? 0 : 1, looped: !fade } : null; }, // fade：すっと そのポーズへ（キャラ選び）
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
     // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
-    jump(h = 0.5) { jumpT = 0; jumpH = h; },
+    jump(h = 0.5) { jumpT = 0; jumpH = h * (CONFIG.physics.jumpK || 1); }, // うちゅうコート：高く・ゆっくり（jumpK・timeK）
     // 体の大きさ（きょだい：1.6 など）。根っこごと大きくする（腕をのばす計算・ラケットの芯も いっしょに大きくなる）
     setSize(k = 1) { size = k; root.scale.set(H * k, k, k); },
     get size() { return size; },
@@ -1496,7 +1496,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       }
       if (lunge > 0) root.position.add(lungeV);
       if (jumpT < 0.8) {
-        jumpT += dt;
+        jumpT += dt / (CONFIG.physics.timeK || 1);
         if (jumpT < 0.6) {
           root.position.y += size * jumpH * (jumpT < 0.1 ? jumpT / 0.1 : Math.max(0, 1 - ((jumpT - 0.1) / 0.5) ** 2));
           if (jumpT < 0.2) root.scale.set(0.96 * H * size, 1.07 * size, 0.96 * size); // とびあがりで伸びる
