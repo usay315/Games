@@ -42,6 +42,7 @@ import { TROPHIES, trophyStats, earnedTrophies } from './trophies.js';
 import { comboOf, combosWith, comboCount, COMBO_TOTAL, COMBO_WORDS } from './combos.js';
 import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
+import { icon, fillIcons } from './icons.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -97,6 +98,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 const $ = (id) => document.getElementById(id);
+const escH = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); // 文字を HTML に 入れる（属性には つかわない）
+fillIcons(); // UI-2：index.html の <i data-ic="…"> に アイコンを 入れる（js/icons.js）
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
 
@@ -453,10 +456,10 @@ function buildPicker() {
     const c = CHARACTERS[k], role = small ? 'cpu' : 'me', L = handOf(role, k) === 'L', ok = canUse(k);
     return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L)}<div class="nm">${ok ? c.name : '？？？'}</div>`
       + (small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`)
-      + (ok ? '' : `<i class="lk">🔒 ${small ? '' : `${c.unlockWins}勝で`}</i>`)
+      + (ok ? '' : `<i class="lk">${icon('lock')}${small ? '' : ` ${c.unlockWins}勝で`}</i>`)
       + '</button>';
   };
-  const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ⇄</span>`; };
+  const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ${icon('swap')}</span>`; };
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${handBtn('me', sel.me)}</div>`
@@ -639,7 +642,7 @@ function applyStage() {
 function enterStage() {
   if (G.match || G.phase !== 'title') clearCourt();
   $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${hex(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
-  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${w.icon}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
+  $('pickWeather').innerHTML = Object.entries(WEATHERS).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
   applyStage();
 }
 $('pickCourt').onclick = (e) => { if (e.isTrusted) stopRoulette($('rollCourt')); const b = e.target.closest('[data-court]'); if (b) { stageSel.court = b.dataset.court; applyStage(); } };
@@ -672,16 +675,16 @@ const hidden = (f) => f.boss && f.floor >= tower.floor; // まだ勝っていな
 let towerLoading = 0;
 function paintTower({ climb = false } = {}) {
   const cur = tower.floor;
-  $('towerCups').textContent = tower.clears ? `🏆×${tower.clears}` : '';
+  $('towerCups').innerHTML = tower.clears ? `${icon('cup')}×${tower.clears}` : '';
   $('towerList').innerHTML = TOWER.slice().reverse().map((f) => {
     const key = towerCpu(f, sel.me), c = CHARACTERS[key], V = CONFIG.variants[f.variant], hide = hidden(f);
     const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
       climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
-    const sub = f.final ? 'フィーバーカップ 決勝 🏆' : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
+    const sub = f.final ? `フィーバーカップ 決勝 ${icon('cup')}` : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
     return `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
-      + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${WEATHERS[f.weather].icon}</i>`
-      + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? '今' : ''}</span></div>`;
+      + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>`
+      + `<span class="st">${f.floor < cur ? icon('check') : f.floor === cur ? '今' : ''}</span></div>`;
   }).join('');
   // つぎの あいて
   const f = towerFloor(), key = towerCpu(f, sel.me), hide = hidden(f), V = CONFIG.variants[f.variant];
@@ -703,7 +706,7 @@ function enterTower(params = {}) {
   stage.set({ court: f.court, weather: f.weather }).finally(() => { towerLoading--; if (screens.current === 'tower') paintTower(); });
   paintTower(params);
   if (params.climb) setTimeout(() => { if (screens.current === 'tower') sfx.towerUp(); }, 250);
-  if (params.champion) { sfx.charge(); toast('🏆 フィーバーカップ ゆうしょう！ おめでとう！'); }
+  if (params.champion) { sfx.charge(); toast('フィーバーカップ ゆうしょう！ おめでとう！', 'cup'); }
   $('towerList').querySelector('.now')?.scrollIntoView({ block: 'center' });
 }
 $('towerMe').onclick = (e) => {
@@ -730,7 +733,7 @@ function towerResult(won) {
     if (f.final) { tower.clears = (tower.clears || 0) + 1; tower.floor = 1; tower.lose = {}; } else tower.floor = f.floor + 1;
   } else tower.lose[f.floor] = (tower.lose[f.floor] || 0) + 1;
   saveTower();
-  if (won) return f.final ? '🏆 フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>' : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
+  if (won) return f.final ? `${icon('cup')} フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>` : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
   return `<small>${f.floor}階から もう一度 できるよ${towerEase(f) ? '（少し やさしく なるよ）' : ''}</small>`;
 }
 window.__game.tower = { state: tower, TOWER, start: startTower, save: saveTower }; // 動作確認用
@@ -760,15 +763,15 @@ function paintCup() {
   $('cupQuit').style.display = live ? '' : 'none';
   $('cupCups').innerHTML = CUPS.map((c) => {
     const open = cupOpen(c), n = cupWins(c.id);
-    return `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${open ? c.icon : '🔒'}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>`
-      + `<small>${open ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${n ? `　🏆×${n}` : ''}` : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`}</small></button>`;
+    return `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${icon(open ? c.icon : 'lock')}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>`
+      + `<small>${open ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${n ? `　${icon(c.icon)}×${n}` : ''}` : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`}</small></button>`;
   }).join('');
   $('cupMe').innerHTML = charBtns(sel.me);
   if (live) {
     const k = opponentOf(run), R = roundOf(run);
     $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
   }
-  $('cupMsg').textContent = !run ? '' : run.champ === run.me ? `${cup.icon} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
+  $('cupMsg').innerHTML = !run ? '' : run.champ === run.me ? `${icon(cup.icon)} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
   paintCupGo();
 }
 // その カップの コート・てんきを 読む（読みおわるまで「じぶんの しあい」は はじめない）
@@ -785,7 +788,7 @@ function enterCup(params = {}) {
   loadCupStage();
   paintCup();
   if (params.after === 'win') setTimeout(() => { if (screens.current === 'cup') sfx.towerUp(); }, 250);
-  if (params.after === 'champ') { sfx.charge(); toast(`🏆 ${cupOf(cupRun.cup).name} ゆうしょう！ おめでとう！`); }
+  if (params.after === 'champ') { sfx.charge(); toast(`${cupOf(cupRun.cup).name} ゆうしょう！ おめでとう！`, cupOf(cupRun.cup).icon); }
 }
 $('cupCups').onclick = (e) => {
   const b = e.target.closest('[data-cup]');
@@ -850,7 +853,7 @@ function cupResult(won) {
     record.cups[cup.id] = (record.cups[cup.id] || 0) + 1;
     saveRecord();
     const nx = CUPS.find((c) => c.need === cup.id);
-    return `${cup.icon} ${cup.name} ゆうしょう！<small>${nx && record.cups[cup.id] === 1 ? `${nx.name}が 遊べるように なったよ` : 'おめでとう！'}</small>`;
+    return `${icon(cup.icon)} ${cup.name} ゆうしょう！<small>${nx && record.cups[cup.id] === 1 ? `${nx.name}が 遊べるように なったよ` : 'おめでとう！'}</small>`;
   }
   if (won) return `<span class="tw">▲ 次は ${roundOf(run).name}！</span>`;
   return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょう したよ</small>`;
@@ -895,7 +898,7 @@ function paintSurvNext(fake = null) {
   el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
   el.innerHTML = `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">`
     + `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>`
-    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${W.icon} ${W.name}</span>${V ? '<span>👑 ボス</span>' : ''}</div>`;
+    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}</div>`;
 }
 function paintSurvGo() {
   const run = survRun, live = !!run && !run.over;
@@ -964,7 +967,7 @@ function enterSurv(params = {}) {
   paintSurv();
   if (run) run.fx = null; // ハートの うごきは 1回だけ
   if (params.after === 'win') { setTimeout(() => { if (screens.current === 'surv') sfx.towerUp(); }, 250); $('survWins').classList.add('up'); }
-  if (params.after === 'over' && run?.newBest) { sfx.charge(); toast(`🏅 ベスト きろく！ ${run.wins}人 勝ちぬき！`); }
+  if (params.after === 'over' && run?.newBest) { sfx.charge(); toast(`ベスト きろく！ ${run.wins}人 勝ちぬき！`, 'medal'); }
   if (run && !run.over && !run.next) setTimeout(() => { if (screens.current === 'surv' && survRun === run) survSpin(); }, params.after ? 1000 : 350); // 次の 相手を きめる
   else if (run?.next && !run.over) loadSurvStage(); // その コート・天気に もどす（ほかの 画面で かわったかも）
 }
@@ -1023,7 +1026,7 @@ function paintPractice() {
   $('practiceTargetSub').textContent = `${pn}の ボールを 打って マトに 当てよう（${CONFIG.practice.target.balls}球）`;
   $('practiceRallySub').textContent = `${pn}と いっしょに 長く つづけよう`;
   $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ 教えるよ（4〜5分）`;
-  $('bestTut').textContent = record.tutDone ? '🔰 クリア！' : '';
+  $('bestTut').innerHTML = record.tutDone ? `${icon('beginner')} クリア！` : '';
   $('practiceMe').innerHTML = charBtns(sel.me);
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);
 }
@@ -1364,10 +1367,10 @@ function trophyNews(before) {
   if (!fresh.length) return '';
   setTimeout(() => sfx.charge(), 600);
   growStadium(true);
-  return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
+  return `${icon('medal')} トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
 // この しあいで はっけんした 合体ワザ → けっかの 画面の 文
-const comboNews = (found = []) => (found.length ? `🧩 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
+const comboNews = (found = []) => (found.length ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
 // 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
 const CSEEN_KEY = 'tennis.comboSeen';
 const comboSeen = (() => { try { const a = JSON.parse(localStorage.getItem(CSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
@@ -1404,16 +1407,16 @@ function paintZukan() {
   const S = trophyStats(record, tower, ROSTER), got = new Set(earnedTrophies(S));
   $('zkStats').innerHTML = [
     ['しあい', `勝ち ${record.wins || 0}・負け ${record.losses || 0}`],
-    ['タワー', `${S.towerTop ? `${S.towerTop}階まで クリア` : 'まだ'}${tower.clears ? `　🏆×${tower.clears}` : ''}`],
+    ['タワー', `${S.towerTop ? `${S.towerTop}階まで クリア` : 'まだ'}${tower.clears ? `　${icon('cup')}×${tower.clears}` : ''}`],
     ['サバイバル', survBest() ? `ベスト ${survBest()}人 勝ちぬき` : 'まだ'],
-    ['トーナメント', CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'まだ ゆうしょう なし'],
+    ['トーナメント', CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'まだ ゆうしょう なし'],
     ['マト当て', record.target ? `${record.target}点` : '—'],
     ['100回ラリー', record.rally ? `${record.rally}回` : '—'],
     ['ひっさつで 取った', `${record.specials || 0}ポイント`],
     ['勝った コート', `${S.courts} / ${Object.keys(COURTS).length}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-  $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
-  $('zkCount').textContent = `🏅 ${got.size}/${TROPHIES.length}`;
+  $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${icon(t.icon)}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
+  $('zkCount').innerHTML = `${icon('medal')} ${got.size}/${TROPHIES.length}`;
   paintCombos();
   for (const b of document.querySelectorAll('[data-ztab]')) b.classList.toggle('on', b.dataset.ztab === zk.tab);
   $('zkChars').style.display = zk.tab === 'chars' ? '' : 'none';
@@ -1425,7 +1428,7 @@ function paintZukan() {
 function paintCombos() {
   const got = new Set(record.combos || []), k = COMBO_WORDS[zk.k] ? zk.k : 'yu';
   const sc = (c) => cssOf(specOf({ info: CHARACTERS[c] }).color);
-  $('zkcHead').innerHTML = `🧩 発見 <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>相手の ひっさつを ジャストで 返すと、2人の ひっさつが 合体！</small>`;
+  $('zkcHead').innerHTML = `${icon('puzzle')} 発見 <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>相手の ひっさつを ジャストで 返すと、2人の ひっさつが 合体！</small>`;
   $('zkcFaces').innerHTML = ROSTER.filter((c) => COMBO_WORDS[c]).map((c) => {
     const all = combosWith(c), n = all.filter((x) => got.has(x.key)).length;
     return `<button class="cf${c === k ? ' on' : ''}${n === all.length ? ' full' : ''}" data-ck="${c}"><img src="${portraits[c]?.face || ''}" alt=""><i>${n}/${all.length}</i></button>`;
@@ -1466,7 +1469,7 @@ $('zukan').addEventListener('click', (e) => {
   if (tr) { // 一覧を タップ → 棚の その トロフィーが はねる・とりかた（スマホ たてでは 一覧に 出ない）
     const t = TROPHIES[+tr.dataset.i];
     showcase.focusShelf(+tr.dataset.i); sfx.spx('sparkle', 0.6);
-    if (t) toast(`${t.icon} ${t.name}：${trophiesNow().includes(t.id) ? 'ゲット！' : t.hint}`);
+    if (t) toast(`${t.name}：${trophiesNow().includes(t.id) ? 'ゲット！' : t.hint}`, t.icon);
     return;
   }
   // がったいワザ：顔 → その キャラを 台座に。ワザ → はっけんした ものは 名前と 音、まだの ものは ためしかた
@@ -1476,7 +1479,7 @@ $('zukan').addEventListener('click', (e) => {
   if (cw) {
     const x = combosWith(zk.k).find((c) => c.key === cw.dataset.key), P = CHARACTERS[cw.dataset.p];
     if (!x) return;
-    if ((record.combos || []).includes(x.key)) { toast(`🧩 ${x.name}`); comboSfx(specOf({ info: P }).kind, specOf({ info: CHARACTERS[zk.k] }).kind); }
+    if ((record.combos || []).includes(x.key)) { toast(x.name, 'puzzle'); comboSfx(specOf({ info: P }).kind, specOf({ info: CHARACTERS[zk.k] }).kind); }
     else toast(`${CHARACTERS[zk.k].name}で ${P.name}の ひっさつを ジャストで 返そう！`);
     return;
   }
@@ -1639,8 +1642,8 @@ const screens = createScreens({
   },
 });
 let toastTimer = 0;
-function toast(text) {
-  $('toast').textContent = text;
+function toast(text, ic = '') { // ic：前に つける アイコン（js/icons.js）
+  $('toast').innerHTML = `${ic ? `${icon(ic)} ` : ''}${escH(text)}`;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
@@ -1664,11 +1667,11 @@ screens
     enter() {
       if (G.match || G.phase !== 'title') clearCourt();
       $('record').textContent = record.wins ? `しょうり ${record.wins}回` : '';
-      $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}今 ${tower.floor}階`;
-      $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
+      $('towerProg').innerHTML = `${tower.clears ? `${icon('cup')}×${tower.clears}　` : ''}今 ${tower.floor}階`;
+      $('practiceProg').innerHTML = record.target || record.rally ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
-      $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
-      $('zukanProg').innerHTML = `🏅 ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
+      $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
+      $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintShowcase();
       tourStart();
     },
@@ -1715,7 +1718,7 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
 {
   const b = $('unlockBtn');
   let t = 0;
-  const paint = () => { b.textContent = unlockAll ? '🔓' : '🔒'; };
+  const paint = () => { b.innerHTML = icon(unlockAll ? 'unlock' : 'lock'); };
   const cancel = () => { clearTimeout(t); t = 0; b.classList.remove('hold'); };
   paint();
   b.addEventListener('pointerdown', (e) => {
@@ -1833,12 +1836,12 @@ function updateHud() {
   if (P?.kind === 'tut') {
     // はじめての れんしゅう：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
     const h = tutorial.hud();
-    $('pBig').textContent = h.big; $('pSub').textContent = h.sub;
+    $('pBig').textContent = h.big; $('pSub').innerHTML = `${icon(h.ic)} ${escH(h.sub)}`;
     stadium.setScore([[me.name, h.n, '-'], [cpu.name, '-', '-']]);
   } else if (P) {
     // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
     const tg = P.kind === 'target', v = tg ? P.score : P.count, best = Math.max(P.best, v);
-    $('pBig').textContent = tg ? `🎯 ${P.score}点` : `🔁 ${P.count}回`;
+    $('pBig').innerHTML = tg ? `${icon('target')} ${P.score}点` : `${icon('loop')} ${P.count}回`;
     $('pSub').textContent = tg ? `のこり ${P.left}球${P.best ? `　ハイスコア ${best}` : ''}` : `ベスト ${best}回　目指せ ${CONFIG.practice.rally.goal}回`;
     stadium.setScore([[me.name, v, '-'], [cpu.name, '-', '-']]);
   } else if (G.boss) stadium.setScore([[me.name, `♥${G.boss.hearts}`, '-'], [cpu.name, `HP${G.boss.hp}`, '-']]); // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
@@ -1882,7 +1885,7 @@ function showMsg(text, cls = '', sub = '', vars = null) {
   m.style.cssText = '';
   if (vars) for (const [k, v] of Object.entries(vars)) m.style.setProperty(k, v);
   m.append(text);
-  if (sub) { const s = document.createElement('small'); s.textContent = sub; m.append(s); }
+  if (sub) { const s = document.createElement('small'); if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escH(sub.text)}`; else s.textContent = sub; m.append(s); } // sub：文字 か { ic, text }
   m.className = '';
   void m.offsetWidth;
   m.className = `show ${cls}`;
@@ -1950,7 +1953,7 @@ function setupServe() {
   resetRally();
   servesSeen++;
   // ハプニング天気の かぜ：2点ごとに 向き・強さが かわる（セカンドサーブ・れんしゅうは 数えない）
-  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('🌬️ 風が かわった！'); sfx.swoosh(); }
+  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('風が かわった！', 'wind'); sfx.swoosh(); }
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
@@ -2249,7 +2252,7 @@ function showOver() {
   const survBoss = !!survPlay?.next?.boss;
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
-  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が 使えるように なった！<small>フリーたいせんで えらべるよ</small>`
+  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `${icon('party')} ${fresh.join('・')}が 使えるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}回 勝つと、新しい キャラが 出るよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;

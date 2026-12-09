@@ -11,26 +11,26 @@
 import { comboCount, COMBO_TOTAL } from './combos.js';
 
 export const TROPHIES = [
-  { id: 'tut', tier: 'bronze', icon: '🔰', name: 'はじめての 練習', hint: '練習の「はじめての 練習」を さいごまで やる', ok: (s) => s.tut >= 1 },
-  { id: 'win1', tier: 'bronze', icon: '🎾', name: 'はじめての しょうり', hint: 'しあいに 1回 勝つ', ok: (s) => s.wins >= 1 },
-  { id: 'win10', tier: 'bronze', icon: '🥉', name: '10勝', hint: 'しあいに 10回 勝つ', ok: (s) => s.wins >= 10 },
-  { id: 'win30', tier: 'silver', icon: '🥈', name: '30勝', hint: 'しあいに 30回 勝つ', ok: (s) => s.wins >= 30 },
-  { id: 'special', tier: 'silver', icon: '💥', name: 'ひっさつ 決まった！', hint: 'ひっさつショットで ポイントを 取る', ok: (s) => s.specials >= 1 },
-  { id: 'courts', tier: 'silver', icon: '🏟️', name: 'コート マスター', hint: '3しゅるいの コートで 勝つ', ok: (s) => s.courts >= 3 }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
-  { id: 'beach', tier: 'silver', icon: '🏖️', name: 'ビーチで しょうり', hint: 'ビーチコートで 勝つ', ok: (s) => s.beach >= 1 },
-  { id: 'chars', tier: 'gold', icon: '🌈', name: 'みんなで 勝った', hint: '全員の キャラで 1回ずつ 勝つ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
-  { id: 'gold', tier: 'gold', icon: '🥇', name: 'ゴールドを たおした', hint: 'タワーの 5階で 勝つ', ok: (s) => s.towerTop >= 5 },
-  { id: 'champ', tier: 'gold', icon: '🏆', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10階で 勝つ', ok: (s) => s.cups >= 1 },
-  { id: 'cup1', tier: 'silver', icon: '🎖️', name: 'トーナメント ゆうしょう', hint: 'トーナメントで ゆうしょう する', ok: (s) => s.cupWins >= 1 },
-  { id: 'legend', tier: 'gold', icon: '👑', name: 'レジェンドカップ ゆうしょう', hint: 'レジェンドカップで ゆうしょう する', ok: (s) => s.legend >= 1 },
-  { id: 'target100', tier: 'bronze', icon: '🎯', name: 'マト当て 100点', hint: 'マト当てで 100点 取る', ok: (s) => s.target >= 100 },
-  { id: 'target300', tier: 'silver', icon: '🏹', name: 'マト当て 300点', hint: 'マト当てで 300点 取る', ok: (s) => s.target >= 300 },
-  { id: 'rally30', tier: 'bronze', icon: '🔁', name: 'ラリー 30回', hint: '100回ラリーで 30回 つづける', ok: (s) => s.rally >= 30 },
-  { id: 'rally100', tier: 'gold', icon: '💯', name: 'ラリー 100回', hint: '100回ラリーで 100回 つづける', ok: (s) => s.rally >= 100 },
-  { id: 'combo1', tier: 'bronze', icon: '🧩', name: 'はじめての 合体ワザ', hint: 'ちがう キャラの ひっさつを ジャストで 返す', ok: (s) => s.combos >= 1 },
-  { id: 'combo10', tier: 'silver', icon: '🤝', name: '合体ワザ 10こ', hint: '合体ワザを 10こ 発見 する', ok: (s) => s.combos >= 10 },
-  { id: 'combo66', tier: 'gold', icon: '🌟', name: '合体ワザ コンプリート', hint: '合体ワザを 66こ 全部 発見 する', ok: (s) => s.combos >= COMBO_TOTAL },
-  { id: 'bossHp', tier: 'silver', icon: '💪', name: 'ボス たいじ', hint: 'タワーの ボス HP バトル（3階・8階）で ボスの HP を 0に する', ok: (s) => s.bossHp >= 1 },
+  { id: 'tut', tier: 'bronze', icon: 'beginner', name: 'はじめての 練習', hint: '練習の「はじめての 練習」を さいごまで やる', ok: (s) => s.tut >= 1 },
+  { id: 'win1', tier: 'bronze', icon: 'ball', name: 'はじめての しょうり', hint: 'しあいに 1回 勝つ', ok: (s) => s.wins >= 1 },
+  { id: 'win10', tier: 'bronze', icon: 'bronze', name: '10勝', hint: 'しあいに 10回 勝つ', ok: (s) => s.wins >= 10 },
+  { id: 'win30', tier: 'silver', icon: 'silver', name: '30勝', hint: 'しあいに 30回 勝つ', ok: (s) => s.wins >= 30 },
+  { id: 'special', tier: 'silver', icon: 'burst', name: 'ひっさつ 決まった！', hint: 'ひっさつショットで ポイントを 取る', ok: (s) => s.specials >= 1 },
+  { id: 'courts', tier: 'silver', icon: 'stadium', name: 'コート マスター', hint: '3しゅるいの コートで 勝つ', ok: (s) => s.courts >= 3 }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
+  { id: 'beach', tier: 'silver', icon: 'beach', name: 'ビーチで しょうり', hint: 'ビーチコートで 勝つ', ok: (s) => s.beach >= 1 },
+  { id: 'chars', tier: 'gold', icon: 'rainbow', name: 'みんなで 勝った', hint: '全員の キャラで 1回ずつ 勝つ', ok: (s) => s.charTotal > 0 && s.charWins >= s.charTotal },
+  { id: 'gold', tier: 'gold', icon: 'gold', name: 'ゴールドを たおした', hint: 'タワーの 5階で 勝つ', ok: (s) => s.towerTop >= 5 },
+  { id: 'champ', tier: 'gold', icon: 'cup', name: 'フィーバーカップ ゆうしょう', hint: 'タワーの 10階で 勝つ', ok: (s) => s.cups >= 1 },
+  { id: 'cup1', tier: 'silver', icon: 'rosette', name: 'トーナメント ゆうしょう', hint: 'トーナメントで ゆうしょう する', ok: (s) => s.cupWins >= 1 },
+  { id: 'legend', tier: 'gold', icon: 'crown', name: 'レジェンドカップ ゆうしょう', hint: 'レジェンドカップで ゆうしょう する', ok: (s) => s.legend >= 1 },
+  { id: 'target100', tier: 'bronze', icon: 'target', name: 'マト当て 100点', hint: 'マト当てで 100点 取る', ok: (s) => s.target >= 100 },
+  { id: 'target300', tier: 'silver', icon: 'bullseye', name: 'マト当て 300点', hint: 'マト当てで 300点 取る', ok: (s) => s.target >= 300 },
+  { id: 'rally30', tier: 'bronze', icon: 'loop', name: 'ラリー 30回', hint: '100回ラリーで 30回 つづける', ok: (s) => s.rally >= 30 },
+  { id: 'rally100', tier: 'gold', icon: 'hundred', name: 'ラリー 100回', hint: '100回ラリーで 100回 つづける', ok: (s) => s.rally >= 100 },
+  { id: 'combo1', tier: 'bronze', icon: 'puzzle', name: 'はじめての 合体ワザ', hint: 'ちがう キャラの ひっさつを ジャストで 返す', ok: (s) => s.combos >= 1 },
+  { id: 'combo10', tier: 'silver', icon: 'link', name: '合体ワザ 10こ', hint: '合体ワザを 10こ 発見 する', ok: (s) => s.combos >= 10 },
+  { id: 'combo66', tier: 'gold', icon: 'bigstar', name: '合体ワザ コンプリート', hint: '合体ワザを 66こ 全部 発見 する', ok: (s) => s.combos >= COMBO_TOTAL },
+  { id: 'bossHp', tier: 'silver', icon: 'boss', name: 'ボス たいじ', hint: 'タワーの ボス HP バトル（3階・8階）で ボスの HP を 0に する', ok: (s) => s.bossHp >= 1 },
 ];
 
 // record・tower → 数（roster：数える キャラの名前）

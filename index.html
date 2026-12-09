@@ -17,11 +17,11 @@
   /* 見た目の決まり（6-A → UI-1・12/9。docs/ui-look.md）：紺の 太い ふち・かたい 影・袋文字。フォントは 3層＋叫び（どれも 使う 文字だけに しぼってある：tools/pipeline の font.*）
      見出し・ボタン＝Mochiy Pop One（英数字は Titan One：同じ 名前で 文字の はんいを 分ける）、説明・セリフ＝M PLUS Rounded 1c（700・800）、
      叫び（ひっさつの 名前・けいこく・VS・フィーバー）とロゴ＝Dela Gothic One */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261235a') format('woff2'); font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261235a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261235a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261235a') format('woff2'); font-weight: 100 750; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261235a') format('woff2'); font-weight: 751 1000; font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261236a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261236a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261236a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261236a') format('woff2'); font-weight: 100 750; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261236a') format('woff2'); font-weight: 751 1000; font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #c3cfe4;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -304,6 +304,9 @@
   #toast { position: fixed; z-index: 50; left: 50%; bottom: 18%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
     background: var(--glassS); border: 1px solid var(--edge); color: #fff; font-weight: 900; font-size: 18px; padding: 10px 22px; border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* UI-2 アイコン（js/icons.js）：文字の 大きさに あわせる */
+  .ico { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.3em; flex: none; overflow: visible; }
+  #unlockBtn .ico { width: 24px; height: 24px; vertical-align: middle; }
   .card .note { font-size: 13px; color: var(--fg2); margin: 6px 0 0; }
   .card .setH { margin: 12px 0 4px; font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--hot); letter-spacing: 1px; }
   /* タイトルのロゴ */
@@ -541,8 +544,7 @@
   #cupBracket .ch circle { fill: rgba(70,52,0,.8); stroke: #ffd23f; stroke-width: 3; }
   #cupBracket .lose { opacity: .35; }
   #cupBracket .rl { font-size: 12px; text-anchor: middle; fill: #cbd5e1; }
-  #cupBracket .crown { font-size: 30px; text-anchor: middle; }
-  #cupBracket .cupI { font-size: 58px; text-anchor: middle; } #cupBracket .cupN { font-size: 19px; text-anchor: middle; }
+  #cupBracket .cupN { font-size: 19px; text-anchor: middle; }
   #cupBracket .cur rect, #cupBracket .cur circle { animation: cupCur 1s ease-in-out infinite; }
   @keyframes cupCur { 50% { stroke: #ff5ca8; stroke-width: 5; } }
   #cupBracket .pop { animation: cupPop .55s cubic-bezier(.3,1.6,.5,1) both; transform-box: fill-box; transform-origin: center; }
@@ -841,49 +843,50 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261235a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261235a",
-    "./js/main.js": "./js/main.js?v=20261235a",
-    "./js/config.js": "./js/config.js?v=20261235a",
-    "./js/ball.js": "./js/ball.js?v=20261235a",
-    "./js/scene.js": "./js/scene.js?v=20261235a",
-    "./js/input.js": "./js/input.js?v=20261235a",
-    "./js/sound.js": "./js/sound.js?v=20261235a",
-    "./js/match.js": "./js/match.js?v=20261235a",
-    "./js/signs.js": "./js/signs.js?v=20261235a",
-    "./js/effects.js": "./js/effects.js?v=20261235a",
-    "./js/specials.js": "./js/specials.js?v=20261235a",
-    "./js/entrance.js": "./js/entrance.js?v=20261235a",
-    "./js/navi.js": "./js/navi.js?v=20261235a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261235a",
-    "./js/demo.js": "./js/demo.js?v=20261235a",
-    "./js/avatar.js": "./js/avatar.js?v=20261235a",
-    "./js/portraits.js": "./js/portraits.js?v=20261235a",
-    "./js/stadium.js": "./js/stadium.js?v=20261235a",
-    "./js/replay.js": "./js/replay.js?v=20261235a",
-    "./js/assets.js": "./js/assets.js?v=20261235a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261235a",
-    "./js/post.js": "./js/post.js?v=20261235a",
-    "./js/light.js": "./js/light.js?v=20261235a",
-    "./js/screens.js": "./js/screens.js?v=20261235a",
-    "./js/transitions.js": "./js/transitions.js?v=20261235a",
-    "./js/director.js": "./js/director.js?v=20261235a",
-    "./js/events.js": "./js/events.js?v=20261235a",
-    "./js/fever.js": "./js/fever.js?v=20261235a",
-    "./js/showcase.js": "./js/showcase.js?v=20261235a",
-    "./js/flags.js": "./js/flags.js?v=20261235a",
-    "./js/logo.js": "./js/logo.js?v=20261235a",
-    "./js/characters.js": "./js/characters.js?v=20261235a",
-    "./js/stages.js": "./js/stages.js?v=20261235a",
-    "./js/variants.js": "./js/variants.js?v=20261235a",
-    "./js/tournament.js": "./js/tournament.js?v=20261235a",
-    "./js/beach.js": "./js/beach.js?v=20261235a",
-    "./js/practice.js": "./js/practice.js?v=20261235a",
-    "./js/trophies.js": "./js/trophies.js?v=20261235a",
-    "./js/combos.js": "./js/combos.js?v=20261235a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261235a",
-    "./js/weather.js": "./js/weather.js?v=20261235a",
-    "./js/miss.js": "./js/miss.js?v=20261235a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261236a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261236a",
+    "./js/main.js": "./js/main.js?v=20261236a",
+    "./js/config.js": "./js/config.js?v=20261236a",
+    "./js/ball.js": "./js/ball.js?v=20261236a",
+    "./js/scene.js": "./js/scene.js?v=20261236a",
+    "./js/input.js": "./js/input.js?v=20261236a",
+    "./js/sound.js": "./js/sound.js?v=20261236a",
+    "./js/match.js": "./js/match.js?v=20261236a",
+    "./js/signs.js": "./js/signs.js?v=20261236a",
+    "./js/effects.js": "./js/effects.js?v=20261236a",
+    "./js/specials.js": "./js/specials.js?v=20261236a",
+    "./js/entrance.js": "./js/entrance.js?v=20261236a",
+    "./js/navi.js": "./js/navi.js?v=20261236a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261236a",
+    "./js/demo.js": "./js/demo.js?v=20261236a",
+    "./js/avatar.js": "./js/avatar.js?v=20261236a",
+    "./js/portraits.js": "./js/portraits.js?v=20261236a",
+    "./js/stadium.js": "./js/stadium.js?v=20261236a",
+    "./js/replay.js": "./js/replay.js?v=20261236a",
+    "./js/assets.js": "./js/assets.js?v=20261236a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261236a",
+    "./js/post.js": "./js/post.js?v=20261236a",
+    "./js/light.js": "./js/light.js?v=20261236a",
+    "./js/screens.js": "./js/screens.js?v=20261236a",
+    "./js/transitions.js": "./js/transitions.js?v=20261236a",
+    "./js/director.js": "./js/director.js?v=20261236a",
+    "./js/events.js": "./js/events.js?v=20261236a",
+    "./js/fever.js": "./js/fever.js?v=20261236a",
+    "./js/showcase.js": "./js/showcase.js?v=20261236a",
+    "./js/flags.js": "./js/flags.js?v=20261236a",
+    "./js/icons.js": "./js/icons.js?v=20261236a",
+    "./js/logo.js": "./js/logo.js?v=20261236a",
+    "./js/characters.js": "./js/characters.js?v=20261236a",
+    "./js/stages.js": "./js/stages.js?v=20261236a",
+    "./js/variants.js": "./js/variants.js?v=20261236a",
+    "./js/tournament.js": "./js/tournament.js?v=20261236a",
+    "./js/beach.js": "./js/beach.js?v=20261236a",
+    "./js/practice.js": "./js/practice.js?v=20261236a",
+    "./js/trophies.js": "./js/trophies.js?v=20261236a",
+    "./js/combos.js": "./js/combos.js?v=20261236a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261236a",
+    "./js/weather.js": "./js/weather.js?v=20261236a",
+    "./js/miss.js": "./js/miss.js?v=20261236a"
 } }
 </script>
 </head>
@@ -933,7 +936,7 @@
   <div class="logo" id="logo"></div>
   <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
   <button class="big start" id="startBtn">スタート</button>
-  <button class="pill" id="unlockBtn" aria-label="おうちの 方へ：長おしで 全部の キャラを かいほう">🔒</button>
+  <button class="pill" id="unlockBtn" aria-label="おうちの 方へ：長おしで 全部の キャラを かいほう"><i data-ic="lock"></i></button>
   <div id="demoCast" aria-hidden="true"></div>
 </div>
 
@@ -949,7 +952,7 @@
       <button class="mode practice" data-mode="practice"><b>練習</b><small>はじめて・マト当て・ラリー</small><i class="prog" id="practiceProg">NEW</i></button>
     </div>
     <!-- ずかんは あそぶ ものではないので、下の ボタンに -->
-    <div class="menuFoot"><button class="pill zk" data-mode="zukan">📖 ずかん <i id="zukanProg">🏅 0/15</i></button><button class="pill" data-go="help">遊び方</button><button class="pill" data-go="settings">せってい</button></div>
+    <div class="menuFoot"><button class="pill zk" data-mode="zukan"><span data-ic="book"></span> ずかん <i id="zukanProg"></i></button><button class="pill" data-go="help">遊び方</button><button class="pill" data-go="settings">せってい</button></div>
   </div>
 </div>
 
@@ -957,7 +960,7 @@
 <div id="free" class="overlay screen">
   <div class="card pick">
     <h1>フリーたいせん</h1>
-    <div class="pickLabel">自分の キャラ<button class="dice" id="rollMe" type="button"><i>🎲</i>おまかせ</button></div><div id="pickMe" class="chars grid"></div>
+    <div class="pickLabel">自分の キャラ<button class="dice" id="rollMe" type="button"><i data-ic="dice"></i>おまかせ</button></div><div id="pickMe" class="chars grid"></div>
     <div id="pickInfo"></div>
     <div class="pickLabel">相手（CPU）</div><div id="pickCpu" class="chars small"></div><div id="cpuInfo"></div>
     <div class="pickLabel">CPUの 強さ</div><div id="pickLevel" class="levels"></div>
@@ -974,8 +977,8 @@
 <div id="stage" class="overlay screen">
   <div class="card">
     <h1>コートと 天気</h1>
-    <div class="pickLabel">コート<button class="dice" id="rollCourt" type="button"><i>🎲</i>おまかせ</button></div><div id="pickCourt" class="tiles"></div>
-    <div class="pickLabel">天気<button class="dice" id="rollWeather" type="button"><i>🎲</i>おまかせ</button></div><div id="pickWeather" class="tiles"></div>
+    <div class="pickLabel">コート<button class="dice" id="rollCourt" type="button"><i data-ic="dice"></i>おまかせ</button></div><div id="pickCourt" class="tiles"></div>
+    <div class="pickLabel">天気<button class="dice" id="rollWeather" type="button"><i data-ic="dice"></i>おまかせ</button></div><div id="pickWeather" class="tiles"></div>
     <button id="stageGo" class="big start">しあい スタート！</button>
   </div>
 </div>
@@ -1046,9 +1049,9 @@
   <div class="card">
     <h1>練習</h1>
     <div class="pModes">
-      <button class="pMode tut" data-practice="tut"><i>🔰</i><b>はじめての 練習</b><small id="practiceTutSub"></small><span class="best" id="bestTut"></span></button>
-      <button class="pMode target" data-practice="target"><i>🎯</i><b>マト当て</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
-      <button class="pMode rally" data-practice="rally"><i>🔁</i><b>100回ラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
+      <button class="pMode tut" data-practice="tut"><i data-ic="beginner"></i><b>はじめての 練習</b><small id="practiceTutSub"></small><span class="best" id="bestTut"></span></button>
+      <button class="pMode target" data-practice="target"><i data-ic="target"></i><b>マト当て</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
+      <button class="pMode rally" data-practice="rally"><i data-ic="loop"></i><b>100回ラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
     </div>
     <div class="pickLabel">自分の キャラ</div>
     <div id="practiceMe" class="chars small"></div>
@@ -1088,12 +1091,12 @@
       <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>短い球</b>は 前に入って せめる。相手が <b>ネット</b>なら ぬく（とても 近ければ ロブ）。<b>ドロップ</b>は 相手が 後ろで、自分が コートの中の とき。<b>ピンチ</b>は 高く 深く クロスへ（青い おしらせ）。<b>ロブ チャンス</b>は 相手の 頭の 上へ、<b>ドロップ チャンス</b>は コートの 中から</li>
       <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで 相手を 左・右に ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">金色</b>の レーンに ジャストで 打つと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・消える・レーザー・スター・かみなり）</li>
       <li><b>練習</b>：<b>マト当て</b>は ロボマルの ボールを 打って、相手の コートの マトに 当てる（小さい マトほど 高い 点。真ん中の 金色は おまけ・つづけて 当てると コンボ）。<b>100回ラリー</b>は ロボマルと いっしょに つづける</li>
-      <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう（1回せん → じゅん決勝 → 決勝）。🥉ルーキー → 🥈スター → 🥇レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
+      <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう（1回せん → じゅん決勝 → 決勝）。<span data-ic="cupB"></span>ルーキー → <span data-ic="cupS"></span>スター → <span data-ic="cupG"></span>レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
       <li><b>サバイバル</b>：ハート3つで、1ゲームの しあいを つづける。負けると ハートが 1つ へる。次の 相手・コート・天気は ルーレットで きまる。5人ごとに ボスが 来る（勝つと ハートが 1つ もどる）。何人 勝ちぬけるかな？</li>
       <li><b>ずかん</b>（メニューの 下）：キャラの 強さ・きろく・トロフィー。タワーの ボスを たおすと ずかんに 出る</li>
       <li><b>キャラ</b>：10人。<b>カーブ</b>が とくいな キャラは スライス・ドロップが 曲がる。<b>リーチ</b>が とくいな キャラは とどく はんいが 広い。<b>キング</b>は 3回 勝つと 使える</li>
     </ul>
-    <p class="note">おうちの 方へ：タイトルの 右下の 🔒 を 2秒 長おし すると、全部の キャラを 使えます（もう 一度で 元に もどります）</p>
+    <p class="note">おうちの 方へ：タイトルの 右下の <span data-ic="lock"></span> を 2秒 長おし すると、全部の キャラを 使えます（もう 一度で 元に もどります）</p>
   </div>
 </div>
 
@@ -1149,6 +1152,6 @@
     <div class="formats"><button class="big" id="againBtn">もう一度</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261235a"></script>
+<script type="module" src="js/main.js?v=20261236a"></script>
 </body>
 </html>
