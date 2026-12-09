@@ -2254,6 +2254,270 @@
       }
     },
     {
+      "id": "sfx.cv_yu",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ユウ（元気な 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cheerful energetic young boy cartoon tennis player gives one short sharp effort shout \"hah!\" as he hits the ball, bright and friendly, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_yu.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_gaku",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ガク（がっしりした パワーの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a sturdy confident boy cartoon tennis player gives one short powerful effort shout \"hyah!\" as he smashes the ball, bold and strong, slightly lower voice, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_gaku.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_haru",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ハル（足の 速い 元気な 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cheerful energetic girl cartoon tennis player gives one short bright effort shout \"yah!\" as she hits the ball, quick and sporty, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_haru.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_rin",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：リン（おちついた 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a calm smart girl cartoon tennis player gives one short crisp focused effort shout \"hah!\" as she hits the ball, soft but clear, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_rin.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_kage",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：シノブ（にんじゃの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cool ninja boy cartoon character gives one short sharp martial arts kiai shout \"hah!\" as he hits a tennis ball, quick and crisp, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_kage.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_rex",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：レックス（恐竜の 子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cute friendly little dinosaur cartoon character gives one short playful growly effort shout \"rawr!\" as it hits a tennis ball, small and cute, not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_rex.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_rui",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ルイ（マジシャンの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cheerful magician boy cartoon character gives one short playful theatrical effort shout \"hup!\" as he hits a tennis ball, light and confident, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_rui.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_robo",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ロボマル（ロボット）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a friendly small robot cartoon character gives one short electronic effort voice \"bee-dah!\" as it hits a tennis ball, cute synthesized robotic voice with a quick digital bleep, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_robo.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_mio",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：ミオ（めいたんていの 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a smart detective girl cartoon character gives one short clever confident effort shout \"ei!\" as she hits a tennis ball, crisp and bright, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_mio.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_king",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：キング（ゴリラの チャンピオン）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a big friendly gorilla champion cartoon character gives one short deep powerful effort grunt \"hoh!\" as he smashes a tennis ball, deep chesty and strong but friendly, not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_king.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_dragon",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：タツ（ドラゴン）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a strong friendly young dragon warrior cartoon character gives one short heroic effort shout \"haah!\" with a slight growl as he hits a tennis ball, deep and powerful, heroic not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_dragon.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.cv_ghost",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "キャラの 掛け声（12/9）：フワリ（おばけ）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a cute friendly little ghost cartoon character gives one short airy playful voice \"fuwa!\" as it swings at a tennis ball, soft breathy and floaty with a light shimmer, not scary, single short vocal effort sound, close mic, dry, no music, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/cv_ghost.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
       "id": "font.display",
       "kind": "font",
       "note": "叫びの太い字（ひっさつの名前・ボスの けいこく・VS・フィーバー）とロゴ（6-A）。見出し・ボタンは font.head（UI-1・12/9）",

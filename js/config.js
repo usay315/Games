@@ -775,6 +775,7 @@ export const CONFIG = {
     duckCrowdHold: 1.4,
     hitLayer: { smash: 0.7, slice: 0.6, lob: 0.55, drop: 0.5 }, // 球種ごとの打つ音（ElevenLabs）を、録音の打つ音に重ねる大きさ
     just: 0.5,            // ジャストの「きらっ」
+    voice: 0.6,           // キャラの 掛け声（ElevenLabs の 録音。sfx.cv_〜）
     // S-1 試合の 流れ（docs/sound-look.md）
     rally: { scale: [0, 2, 4, 7, 9], base: 523.25, top: 9, chord: 3, vol: 0.2 }, // ジャストの 音階：ド レ ミ ソ ラ（曲と ぶつからない 5つ）を ド（C5）から 1つずつ 上へ。top ばんめで 止まる・chord 回 続くと 和音
     amb: { between: 0.55, rally: 0.16, toss: 0.04 }, // 観客の ざわめき：ポイントの 合間・ラリー中・トスの「しーん」
