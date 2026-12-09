@@ -14,6 +14,7 @@
 //   fever_clap（観客の手拍子・くり返し）・fever_heat・fever_start・fever_voice・fever_bonus（ラリー・フィーバー）
 //   miracle・miracle_voice（ミラクルカウンター）
 //   lamp_on（よるの 照明塔が 点く「ガチャン」。画面ごとの場所）
+//   ui_ok・ui_back・ui_toggle・ui_text（UI-3：決める・もどる・切りかえ・大きな 文字。js/uifx.js・main.js の ボタン）
 //   BGM：menu・match（試合）・matchpoint（マッチポイント）・victory・boss（タワーのボス戦）
 //   waves（ビーチの 波の音。ビーチを えらんだときだけ 読む・ながす：sfx.waves）
 //   rain・wind・thunder（ハプニング天気：あめ・かぜの ループ、かみなりの ゴロゴロ。えらんだときだけ 読む：js/weather.js）
@@ -447,6 +448,19 @@ export const sfx = {
   },
   // ボタン：ぽん（ElevenLabs）。ないときは小さな音
   tap: () => { if (!play('ui_tap', { vol: 0.5, rate: jitter(0.03), bus: uiBus })) tone(1100, 0.04, 'sine', 0.08); },
+  // UI-3：ボタンの 音を 分ける（ElevenLabs）。決める「ポンッ」・もどる「ポフッ」・切りかえ「カチッ」・大きな 文字「シャキーン」。ないときは tap
+  ok: () => { if (!play('ui_ok', { vol: SND.ui.ok, rate: jitter(0.03), bus: uiBus })) sfx.tap(); },
+  back: () => { if (!play('ui_back', { vol: SND.ui.back, rate: jitter(0.03), bus: uiBus })) sfx.tap(); },
+  toggle: () => { if (!play('ui_toggle', { vol: SND.ui.toggle, rate: jitter(0.04), bus: uiBus })) sfx.tap(); },
+  text: (delay = 0) => { if (!play('ui_text', { vol: SND.ui.text, delay, bus: uiBus })) tone(1600, 0.3, 'triangle', 0.06, 1200, uiBus, delay); },
+  // 音階の ロゴ（UI-3）：k ばんめの 音（ド・レ・ミ…）。木琴のような 音を その場で 作る（もとの 音＋2ばいの 音を すぐ 小さく）
+  note(k) {
+    if (!ctx) return;
+    const f = SND.ui.noteBase * 2 ** (SND.ui.scale[k % SND.ui.scale.length] / 12 + Math.floor(k / SND.ui.scale.length));
+    tone(f, 0.55, 'sine', 0.22); tone(f * 2, 0.18, 'triangle', 0.07); tone(f * 4.02, 0.06, 'sine', 0.04);
+  },
+  // 音階の ロゴを ぜんぶ つついた：ドミソド の かけあがり
+  fanfare() { if (!ctx) return; [0, 4, 7, 12, 16].forEach((st, i) => { const f = SND.ui.noteBase * 2 ** (st / 12); tone(f, 0.5, 'sine', 0.2, 0, uiBus, i * 0.09); tone(f * 2, 0.2, 'triangle', 0.06, 0, uiBus, i * 0.09); }); },
   // BGM：name（'menu'・'match'・'matchpoint'・'victory'・'boss'）を、なめらかに切りかえて鳴らす。null で止める。ファイルがなければ何もしない
   //   vol：大きさ（1 ＝ メニューの BGM と同じ）、fade：切りかえの秒
   bgm(name, { loop = name !== 'victory', vol: v = 1, fade = 1.2 } = {}) {

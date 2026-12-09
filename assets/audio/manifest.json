@@ -158,5 +158,24 @@
   "thunder": [
     "sfx/thunder0.mp3",
     "sfx/thunder1.mp3"
+  ],
+  "ui_ok": [
+    "sfx/ui_ok0.mp3",
+    "sfx/ui_ok1.mp3",
+    "sfx/ui_ok2.mp3"
+  ],
+  "ui_back": [
+    "sfx/ui_back0.mp3",
+    "sfx/ui_back1.mp3",
+    "sfx/ui_back2.mp3"
+  ],
+  "ui_toggle": [
+    "sfx/ui_toggle0.mp3",
+    "sfx/ui_toggle1.mp3",
+    "sfx/ui_toggle2.mp3"
+  ],
+  "ui_text": [
+    "sfx/ui_text0.mp3",
+    "sfx/ui_text1.mp3"
   ]
 }

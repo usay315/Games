@@ -8,6 +8,7 @@
 // ・数字は js/config.js の CONFIG.fever。できごとは js/events.js から聞く
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { kinetic } from './uifx.js';
 
 export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, bannerEl }) {
   const F = CONFIG.fever, R = F.ring;
@@ -59,7 +60,7 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
   // 大きな文字：ヒートアップ！・フィーバータイム！
   function banner(text, cls) {
     if (!bannerEl) return;
-    bannerEl.textContent = text;
+    bannerEl.innerHTML = kinetic(text, cls === 'fever' ? 'wave rainbow' : 'wave'); // 1文字ずつ 波打つ（フィーバーは にじ色。js/uifx.js）
     bannerEl.className = '';
     void bannerEl.offsetWidth; // もう一度 はじめから 動かす
     bannerEl.className = `show ${cls}`;
