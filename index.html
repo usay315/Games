@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <style>
   /* 6-A の見た目：暗いガラス（すこし透けた紺）・ふちに細い光・太い字（Dela Gothic One。使う文字だけにしぼってある：tools/pipeline の font.display） */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261233a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261234a') format('woff2'); font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #a9b7d0;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -306,17 +306,19 @@
     text-shadow: 0 2px 0 rgba(255,255,255,.6); animation: pulse 1.4s ease-in-out infinite; }
   .big.start:active { box-shadow: 0 2px 0 #b35c00, 0 0 0 4px rgba(15,23,42,.55); }
   @keyframes pulse { 50% { transform: skewX(-8deg) scale(1.06); } }
-  /* メニュー：大きな4つのボタン */
+  /* メニュー：大きな5つのボタン */
   .menuWrap { width: min(760px, 100%); }
   .menuHead { color: #fff; font-family: var(--display); font-size: clamp(22px, 4vw, 32px); text-align: center; margin-bottom: 12px; text-shadow: 0 3px 0 rgba(0,0,0,.45); font-style: italic; }
   .menuHead #record { display: inline-block; margin-left: 12px; font-size: .55em; background: var(--glassS); border: 1px solid var(--edge); color: var(--good); border-radius: 999px; padding: 2px 12px; text-shadow: none; vertical-align: middle; font-style: normal; }
   .menuHead #record:empty { display: none; }
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; } /* 上に 3つ・下に 2つ（サバイバルを 足して 5つ） */
+  .modes .mode { grid-column: span 2; } .modes .mode.surv, .modes .mode.practice { grid-column: span 3; }
+  @media (orientation: portrait) { .modes { grid-template-columns: 1fr 1fr; } .modes .mode { grid-column: auto; } .modes .mode.free { grid-column: 1 / -1; } }
   .mode { position: relative; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; padding: 22px 18px; min-height: 120px; color: #fff; text-align: left; overflow: hidden;
     box-shadow: 0 7px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.4); display: flex; flex-direction: column; justify-content: flex-end; transform: skewX(-6deg); }
   .mode::after { content: ''; position: absolute; inset: 0 0 55% 0; background: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,0)); pointer-events: none; }
   .mode:active { transform: skewX(-6deg) translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
-  .mode b { font-family: var(--display); font-weight: 400; font-size: clamp(20px, 3.4vw, 30px); text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .mode b { font-family: var(--display); font-weight: 400; font-size: clamp(18px, 2.6vw, 27px); text-shadow: 0 3px 0 rgba(0,0,0,.3); }
   .mode small { font-size: 14px; font-weight: 800; opacity: .95; }
   .mode b, .mode small { word-break: keep-all; overflow-wrap: anywhere; }
   .mode.free { background: linear-gradient(135deg, #ff9a3d, #ff5a3d); }
@@ -324,6 +326,7 @@
   .mode.practice { background: linear-gradient(135deg, #2fc4a0, #138a8a); }
   .mode.zukan { background: linear-gradient(135deg, #3da0ff, #2160c8); }
   .mode.cup { background: linear-gradient(135deg, #ff6fb1, #d6337a); }
+  .mode.surv { background: linear-gradient(135deg, #ff6a4d, #b3123d); }
   .menuFoot .zk { background: linear-gradient(135deg, #3da0ff, #2160c8); color: #fff; border-color: rgba(255,255,255,.45); }
   .menuFoot .zk i { font-style: normal; font-size: .85em; margin-left: 4px; background: rgba(15,23,42,.4); border-radius: 999px; padding: 1px 8px; }
   .mode.soon { filter: saturate(.55); }
@@ -461,6 +464,7 @@
   #towerMe .chr img { width: 30px; height: 30px; } #towerMe .chr .nm { font-size: 8px; }
   #towerGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 6px; }
   #towerGo.wait { opacity: .6; }
+  #towerGo, #cupGo { word-break: keep-all; overflow-wrap: normal; line-height: 1.2; } /* 「1階に / ちょうせん！」のように 言葉の きれめで おりかえす */
   #overUnlock .tw { color: #fff; font-family: var(--display); font-weight: 400; font-size: 20px; }
   @media (orientation: portrait) { #tower { justify-content: center; align-items: flex-end; } #tower .card { margin: 0 auto; } .tBody { grid-template-columns: 1fr; } #towerList { max-height: 40vh; } }
   /* トーナメント：やぐらの表（SVG）は左に大きく、カップ・キャラ・ボタンは右。あなたの かち上がりの 線は 黄色 */
@@ -511,6 +515,44 @@
     #cupNext img { width: 40px; height: 40px; } #cupNext b { font-size: 15px; } #cupGo { padding: 8px; font-size: 16px; } #cupMe .chr { flex-basis: 35px; width: 35px; } #cupMe .chr img { width: 26px; height: 26px; } }
   @media (orientation: portrait) { #cup { align-items: flex-end; } .cBody { grid-template-columns: 1fr; } #cupCups { flex-direction: row; } .cupT { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; text-align: center; } .cupT i { grid-row: auto; }
     .cupT b, .cupT small { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; } }
+  /* サバイバル：右に カード（うしろの コートが 見える）。ハート・勝ちぬいた 数・次の 相手（ルーレット）・自分の キャラ */
+  #surv { justify-content: flex-end; background: linear-gradient(90deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); }
+  #surv .card { max-width: 600px; margin: auto 0; padding: 12px 16px 14px; }
+  #surv .card h1 { font-size: 24px; margin-bottom: 6px; }
+  #survBest { margin-left: 10px; font-size: .62em; color: var(--good); } #survBest:empty { display: none; }
+  .sBody { display: grid; grid-template-columns: minmax(0, 1fr) 228px; gap: 12px; align-items: start; }
+  .sMain, .sSide { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .sNow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 14px; padding: 8px 12px; }
+  #survHearts { white-space: nowrap; line-height: 1; }
+  #survHearts i { display: inline-block; font-style: normal; font-size: 34px; margin-right: 2px; color: rgba(255,255,255,.18); }
+  #survHearts i.on { color: #ff4f7b; text-shadow: 0 0 8px rgba(255,79,123,.6), 0 2px 0 rgba(0,0,0,.3); }
+  #survHearts i.lost { animation: heartLost .9s ease-out both; }
+  #survHearts i.gain { animation: heartGain .9s ease-out both; }
+  @keyframes heartLost { 0% { transform: scale(1.5); color: #ff4f7b; } 50% { transform: scale(.7) rotate(-15deg); } 100% { transform: none; } }
+  @keyframes heartGain { 0% { transform: scale(.2); } 60% { transform: scale(1.45); } 100% { transform: none; } }
+  #survWins { text-align: right; font-family: var(--display); font-size: 30px; color: #fff; line-height: 1; }
+  #survWins small { display: block; font-family: inherit; font-size: 13px; color: #e2e8f0; margin-top: 3px; }
+  #survWins.up { animation: popIn .5s cubic-bezier(.2,.9,.3,1.4) both; }
+  #survNext { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--edge); border-radius: 12px; padding: 8px 10px; text-align: left; }
+  #survNext img { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.12); grid-row: span 2; }
+  #survNext .q { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.12); grid-row: span 2; display: grid; place-items: center; font-style: normal; font-family: var(--display); font-size: 30px; color: rgba(255,255,255,.55); }
+  #survNext b { font-family: var(--display); font-weight: 400; font-size: 20px; color: #fff; min-width: 0; overflow-wrap: anywhere; }
+  #survNext .sp { display: flex; gap: 6px; flex-wrap: wrap; }
+  #survNext .sp span { font-size: 12px; font-weight: 800; background: rgba(15,23,42,.45); border: 1px solid var(--edge); border-radius: 999px; padding: 2px 10px; }
+  #survNext.spin { border-color: rgba(255,255,255,.6); }
+  #survNext.boss { border-color: #ffd23f; box-shadow: 0 0 18px rgba(255,210,63,.35); }
+  #survNext.land { animation: popIn .45s cubic-bezier(.2,.9,.3,1.4) both; }
+  #survMsg { font-weight: 900; font-size: 14px; color: #ffd98a; } #survMsg:empty { display: none; } #survMsg small { display: block; font-size: 12px; color: var(--fg2); margin-top: 2px; }
+  #survMe { flex-wrap: wrap; justify-content: flex-start; gap: 3px; } #survMe .chr { flex: 0 0 38px; width: 38px; }
+  #survMe .chr img { width: 30px; height: 30px; } #survMe .chr .nm { font-size: 8px; }
+  #survGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 6px; word-break: keep-all; overflow-wrap: normal; line-height: 1.2; }
+  #survGo.wait { opacity: .6; }
+  #survQuit { align-self: center; font-size: 12px; padding: 4px 12px; }
+  @media (max-height: 520px) { #surv .card { padding: 6px 12px 8px; } #surv .card h1 { font-size: 18px; margin-bottom: 2px; } .sBody { grid-template-columns: minmax(0, 1fr) 200px; gap: 8px; }
+    .sMain, .sSide { gap: 3px; } .sNow { padding: 4px 10px; } #survHearts i { font-size: 24px; } #survWins { font-size: 22px; }
+    #survNext { grid-template-columns: 44px minmax(0, 1fr); padding: 5px 8px; } #survNext img, #survNext .q { width: 44px; height: 44px; } #survNext .q { font-size: 22px; } #survNext b { font-size: 16px; }
+    #survGo { padding: 8px; font-size: 17px; } #survMe .chr { flex-basis: 32px; width: 32px; } #survMe .chr img { width: 24px; height: 24px; } }
+  @media (orientation: portrait) { #surv { justify-content: center; align-items: flex-end; } #surv .card { margin: 0 auto; } .sBody { grid-template-columns: 1fr; } }
   /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
   img.v-gold, .vsBox img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
   img.v-dark, .vsBox img.v-dark { filter: grayscale(.4) sepia(.6) hue-rotate(215deg) saturate(2) brightness(.72) drop-shadow(0 0 8px #c98cff); }
@@ -724,7 +766,8 @@
     .overlay .card { padding: 8px 14px; margin: auto; }
     .card h1 { font-size: 20px; margin-bottom: 2px; }
     .card .setH { margin: 4px 0 2px; font-size: 13px; }
-    .mode { min-height: 78px; padding: 12px 12px; border-radius: 16px; } .mode small { font-size: 11px; } .modes { gap: 8px; }
+    .mode { min-height: 86px; padding: 30px 12px 10px; border-radius: 16px; } .mode small { font-size: 11px; } .modes { gap: 8px; } /* 上の バッジ（今 1階 など）と 名前が かさならないように */
+    .mode .prog { top: 6px; font-size: 11px; padding: 2px 10px; }
     .menuHead { margin: 4px 0 6px; } #title { gap: 8px; justify-content: center; align-items: center; }
     .big.start { font-size: 20px; padding: 9px 36px; }
     /* けっか：下に うすく（勝ったキャラの顔に かからない） */
@@ -761,49 +804,49 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261233a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261233a",
-    "./js/main.js": "./js/main.js?v=20261233a",
-    "./js/config.js": "./js/config.js?v=20261233a",
-    "./js/ball.js": "./js/ball.js?v=20261233a",
-    "./js/scene.js": "./js/scene.js?v=20261233a",
-    "./js/input.js": "./js/input.js?v=20261233a",
-    "./js/sound.js": "./js/sound.js?v=20261233a",
-    "./js/match.js": "./js/match.js?v=20261233a",
-    "./js/signs.js": "./js/signs.js?v=20261233a",
-    "./js/effects.js": "./js/effects.js?v=20261233a",
-    "./js/specials.js": "./js/specials.js?v=20261233a",
-    "./js/entrance.js": "./js/entrance.js?v=20261233a",
-    "./js/navi.js": "./js/navi.js?v=20261233a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261233a",
-    "./js/demo.js": "./js/demo.js?v=20261233a",
-    "./js/avatar.js": "./js/avatar.js?v=20261233a",
-    "./js/portraits.js": "./js/portraits.js?v=20261233a",
-    "./js/stadium.js": "./js/stadium.js?v=20261233a",
-    "./js/replay.js": "./js/replay.js?v=20261233a",
-    "./js/assets.js": "./js/assets.js?v=20261233a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261233a",
-    "./js/post.js": "./js/post.js?v=20261233a",
-    "./js/light.js": "./js/light.js?v=20261233a",
-    "./js/screens.js": "./js/screens.js?v=20261233a",
-    "./js/transitions.js": "./js/transitions.js?v=20261233a",
-    "./js/director.js": "./js/director.js?v=20261233a",
-    "./js/events.js": "./js/events.js?v=20261233a",
-    "./js/fever.js": "./js/fever.js?v=20261233a",
-    "./js/showcase.js": "./js/showcase.js?v=20261233a",
-    "./js/flags.js": "./js/flags.js?v=20261233a",
-    "./js/logo.js": "./js/logo.js?v=20261233a",
-    "./js/characters.js": "./js/characters.js?v=20261233a",
-    "./js/stages.js": "./js/stages.js?v=20261233a",
-    "./js/variants.js": "./js/variants.js?v=20261233a",
-    "./js/tournament.js": "./js/tournament.js?v=20261233a",
-    "./js/beach.js": "./js/beach.js?v=20261233a",
-    "./js/practice.js": "./js/practice.js?v=20261233a",
-    "./js/trophies.js": "./js/trophies.js?v=20261233a",
-    "./js/combos.js": "./js/combos.js?v=20261233a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261233a",
-    "./js/weather.js": "./js/weather.js?v=20261233a",
-    "./js/miss.js": "./js/miss.js?v=20261233a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261234a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261234a",
+    "./js/main.js": "./js/main.js?v=20261234a",
+    "./js/config.js": "./js/config.js?v=20261234a",
+    "./js/ball.js": "./js/ball.js?v=20261234a",
+    "./js/scene.js": "./js/scene.js?v=20261234a",
+    "./js/input.js": "./js/input.js?v=20261234a",
+    "./js/sound.js": "./js/sound.js?v=20261234a",
+    "./js/match.js": "./js/match.js?v=20261234a",
+    "./js/signs.js": "./js/signs.js?v=20261234a",
+    "./js/effects.js": "./js/effects.js?v=20261234a",
+    "./js/specials.js": "./js/specials.js?v=20261234a",
+    "./js/entrance.js": "./js/entrance.js?v=20261234a",
+    "./js/navi.js": "./js/navi.js?v=20261234a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261234a",
+    "./js/demo.js": "./js/demo.js?v=20261234a",
+    "./js/avatar.js": "./js/avatar.js?v=20261234a",
+    "./js/portraits.js": "./js/portraits.js?v=20261234a",
+    "./js/stadium.js": "./js/stadium.js?v=20261234a",
+    "./js/replay.js": "./js/replay.js?v=20261234a",
+    "./js/assets.js": "./js/assets.js?v=20261234a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261234a",
+    "./js/post.js": "./js/post.js?v=20261234a",
+    "./js/light.js": "./js/light.js?v=20261234a",
+    "./js/screens.js": "./js/screens.js?v=20261234a",
+    "./js/transitions.js": "./js/transitions.js?v=20261234a",
+    "./js/director.js": "./js/director.js?v=20261234a",
+    "./js/events.js": "./js/events.js?v=20261234a",
+    "./js/fever.js": "./js/fever.js?v=20261234a",
+    "./js/showcase.js": "./js/showcase.js?v=20261234a",
+    "./js/flags.js": "./js/flags.js?v=20261234a",
+    "./js/logo.js": "./js/logo.js?v=20261234a",
+    "./js/characters.js": "./js/characters.js?v=20261234a",
+    "./js/stages.js": "./js/stages.js?v=20261234a",
+    "./js/variants.js": "./js/variants.js?v=20261234a",
+    "./js/tournament.js": "./js/tournament.js?v=20261234a",
+    "./js/beach.js": "./js/beach.js?v=20261234a",
+    "./js/practice.js": "./js/practice.js?v=20261234a",
+    "./js/trophies.js": "./js/trophies.js?v=20261234a",
+    "./js/combos.js": "./js/combos.js?v=20261234a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261234a",
+    "./js/weather.js": "./js/weather.js?v=20261234a",
+    "./js/miss.js": "./js/miss.js?v=20261234a"
 } }
 </script>
 </head>
@@ -821,12 +864,12 @@
 <div id="pHud" class="pill"><b id="pBig"></b><span id="pSub"></span></div>
 <div id="pPop"></div>
 <button id="assistBtn" class="pill">いどうアシスト：OFF</button>
-<div id="windHud" class="pill"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9 0H7M1-6.5 8 0 1 6.5" fill="none" stroke="#7fe0ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="wl"><small>かぜ</small><b class="wn"></b></div></div>
+<div id="windHud" class="pill"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9 0H7M1-6.5 8 0 1 6.5" fill="none" stroke="#7fe0ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="wl"><small>風</small><b class="wn"></b></div></div>
 <div id="cine"></div>
 <div id="msg"></div>
 <div id="replayTag">● リプレイ</div>
 <div id="tip"></div>
-<div id="now">いま！</div>
+<div id="now">今！</div>
 <div id="combo"></div>
 <div id="bubble"></div>
 <div id="navi"><div class="face"></div><div class="say"></div></div>
@@ -841,11 +884,11 @@
 <div id="flash"></div>
 <div id="guide"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
-<div id="rotateHint">よこむきにすると あそびやすいよ</div>
+<div id="rotateHint">横向きにすると 遊びやすいよ</div>
 
 <button id="backBtn" class="pill">← もどる</button>
 <button id="quitBtn" class="pill">やめる</button>
-<button id="tutSkip" class="pill">つぎへ ▶</button>
+<button id="tutSkip" class="pill">次へ ▶</button>
 <div id="toast"></div>
 
 <!-- タイトル：コートの上をカメラが回る -->
@@ -853,22 +896,23 @@
   <div class="logo" id="logo"></div>
   <div id="loading"><div class="lbar"><i></i></div><span>じゅんび中…</span></div>
   <button class="big start" id="startBtn">スタート</button>
-  <button class="pill" id="unlockBtn" aria-label="おうちの かたへ：ながおしで ぜんぶの キャラを かいほう">🔒</button>
+  <button class="pill" id="unlockBtn" aria-label="おうちの 方へ：長おしで 全部の キャラを かいほう">🔒</button>
   <div id="demoCast" aria-hidden="true"></div>
 </div>
 
-<!-- メニュー：あそびかたを えらぶ（4つまで） -->
+<!-- メニュー：あそびかたを えらぶ（5つ。12/9 に サバイバルを 足した） -->
 <div id="menu" class="overlay screen">
   <div class="menuWrap">
-    <div class="menuHead">なにで あそぶ？<span id="record"></span></div>
+    <div class="menuHead">なにで 遊ぶ？<span id="record"></span></div>
     <div class="modes">
       <button class="mode free" data-mode="free"><b>フリーたいせん</b><small>すきな キャラと しあい</small></button>
-      <button class="mode tower" data-mode="tower"><b>チャンピオン・<wbr>タワー</b><small>どんどん つよくなる</small><i class="prog" id="towerProg">いま 1かい</i></button>
-      <button class="mode cup" data-mode="cup"><b>トーナメント</b><small>8人で ゆうしょうを めざせ</small><i class="prog" id="cupProg">NEW</i></button>
-      <button class="mode practice" data-mode="practice"><b>れんしゅう</b><small>はじめて・マトあて・ラリー</small><i class="prog" id="practiceProg">NEW</i></button>
+      <button class="mode tower" data-mode="tower"><b>チャンピオン・<wbr>タワー</b><small>どんどん 強くなる</small><i class="prog" id="towerProg">今 1階</i></button>
+      <button class="mode cup" data-mode="cup"><b>トーナメント</b><small>8人で ゆうしょうを 目指せ</small><i class="prog" id="cupProg">NEW</i></button>
+      <button class="mode surv" data-mode="surv"><b>サバイバル</b><small>ハート3つで 何人 勝ちぬける？</small><i class="prog" id="survProg">NEW</i></button>
+      <button class="mode practice" data-mode="practice"><b>練習</b><small>はじめて・マト当て・ラリー</small><i class="prog" id="practiceProg">NEW</i></button>
     </div>
-    <!-- ずかんは あそぶ ものではないので、下の ボタンに（メニューの 大きな ボタンは 4つまで） -->
-    <div class="menuFoot"><button class="pill zk" data-mode="zukan">📖 ずかん <i id="zukanProg">🏅 0/15</i></button><button class="pill" data-go="help">あそびかた</button><button class="pill" data-go="settings">せってい</button></div>
+    <!-- ずかんは あそぶ ものではないので、下の ボタンに -->
+    <div class="menuFoot"><button class="pill zk" data-mode="zukan">📖 ずかん <i id="zukanProg">🏅 0/15</i></button><button class="pill" data-go="help">遊び方</button><button class="pill" data-go="settings">せってい</button></div>
   </div>
 </div>
 
@@ -876,11 +920,11 @@
 <div id="free" class="overlay screen">
   <div class="card pick">
     <h1>フリーたいせん</h1>
-    <div class="pickLabel">じぶんの キャラ<button class="dice" id="rollMe" type="button"><i>🎲</i>おまかせ</button></div><div id="pickMe" class="chars grid"></div>
+    <div class="pickLabel">自分の キャラ<button class="dice" id="rollMe" type="button"><i>🎲</i>おまかせ</button></div><div id="pickMe" class="chars grid"></div>
     <div id="pickInfo"></div>
-    <div class="pickLabel">あいて（CPU）</div><div id="pickCpu" class="chars small"></div><div id="cpuInfo"></div>
-    <div class="pickLabel">CPUの つよさ</div><div id="pickLevel" class="levels"></div>
-    <div class="pickLabel">しあいの ながさ</div>
+    <div class="pickLabel">相手（CPU）</div><div id="pickCpu" class="chars small"></div><div id="cpuInfo"></div>
+    <div class="pickLabel">CPUの 強さ</div><div id="pickLevel" class="levels"></div>
+    <div class="pickLabel">しあいの 長さ</div>
     <div class="formats">
       <button class="big" data-format="game1">1ゲーム</button>
       <button class="big" data-format="game3">3ゲーム先取</button>
@@ -892,9 +936,9 @@
 <!-- コート＆てんき：おすと、うしろの 3D が すぐ かわる（js/stages.js）。ゆうがた・よるの空は ここで読む（試合の前に） -->
 <div id="stage" class="overlay screen">
   <div class="card">
-    <h1>コートと てんき</h1>
+    <h1>コートと 天気</h1>
     <div class="pickLabel">コート<button class="dice" id="rollCourt" type="button"><i>🎲</i>おまかせ</button></div><div id="pickCourt" class="tiles"></div>
-    <div class="pickLabel">てんき<button class="dice" id="rollWeather" type="button"><i>🎲</i>おまかせ</button></div><div id="pickWeather" class="tiles"></div>
+    <div class="pickLabel">天気<button class="dice" id="rollWeather" type="button"><i>🎲</i>おまかせ</button></div><div id="pickWeather" class="tiles"></div>
     <button id="stageGo" class="big start">しあい スタート！</button>
   </div>
 </div>
@@ -906,9 +950,9 @@
     <div class="tBody">
       <div id="towerList"></div>
       <div class="tSide">
-        <div class="pickLabel">つぎの あいて</div>
+        <div class="pickLabel">次の 相手</div>
         <div id="towerNext"></div>
-        <div class="pickLabel">じぶんの キャラ</div>
+        <div class="pickLabel">自分の キャラ</div>
         <div id="towerMe" class="chars small"></div>
         <button id="towerGo" class="big start">ちょうせん！</button>
       </div>
@@ -926,7 +970,7 @@
         <div id="cupPick">
           <div class="pickLabel">カップ</div>
           <div id="cupCups"></div>
-          <div class="pickLabel">じぶんの キャラ</div>
+          <div class="pickLabel">自分の キャラ</div>
           <div id="cupMe" class="chars small"></div>
         </div>
         <div id="cupNext"></div>
@@ -937,16 +981,39 @@
   </div>
 </div>
 
+<!-- サバイバル（かちぬき）：ハートが なくなるまで 1ゲームの しあいを つづける。つぎの あいて・コート・天気は ルーレットで きまる。しあいの あとは ここへ もどる -->
+<div id="surv" class="overlay screen">
+  <div class="card">
+    <h1>サバイバル<span id="survBest"></span></h1>
+    <div class="sBody">
+      <div class="sMain">
+        <div class="sNow"><div id="survHearts" aria-label="ハート"></div><div id="survWins"></div></div>
+        <div class="pickLabel" id="survNextL">次の 相手</div>
+        <div id="survNext"></div>
+        <div id="survMsg"></div>
+      </div>
+      <div class="sSide">
+        <div id="survPick">
+          <div class="pickLabel">自分の キャラ</div>
+          <div id="survMe" class="chars small"></div>
+        </div>
+        <button id="survGo" class="big start">スタート！</button>
+        <button id="survQuit" class="pill">さいしょから やりなおす</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- れんしゅう：はじめての れんしゅう（js/tutorial.js）・マトあて・100かいラリー（あいては ロボマル。js/practice.js）。うしろの コートに マトが 見える -->
 <div id="practice" class="overlay screen">
   <div class="card">
-    <h1>れんしゅう</h1>
+    <h1>練習</h1>
     <div class="pModes">
-      <button class="pMode tut" data-practice="tut"><i>🔰</i><b>はじめての れんしゅう</b><small id="practiceTutSub"></small><span class="best" id="bestTut"></span></button>
-      <button class="pMode target" data-practice="target"><i>🎯</i><b>マトあて</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
-      <button class="pMode rally" data-practice="rally"><i>🔁</i><b>100かいラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
+      <button class="pMode tut" data-practice="tut"><i>🔰</i><b>はじめての 練習</b><small id="practiceTutSub"></small><span class="best" id="bestTut"></span></button>
+      <button class="pMode target" data-practice="target"><i>🎯</i><b>マト当て</b><small id="practiceTargetSub"></small><span class="best" id="bestTarget"></span></button>
+      <button class="pMode rally" data-practice="rally"><i>🔁</i><b>100回ラリー</b><small id="practiceRallySub"></small><span class="best" id="bestRally"></span></button>
     </div>
-    <div class="pickLabel">じぶんの キャラ</div>
+    <div class="pickLabel">自分の キャラ</div>
     <div id="practiceMe" class="chars small"></div>
   </div>
 </div>
@@ -955,7 +1022,7 @@
 <div id="zukan" class="overlay screen">
   <div class="card zk">
     <h1>ずかん<span id="zkCount"></span></h1>
-    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="combo">がったいワザ</button><button data-ztab="rec">きろく・トロフィー</button></div>
+    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="combo">合体ワザ</button><button data-ztab="rec">きろく・トロフィー</button></div>
     <div id="zkChars"><div id="zkGrid" class="chars grid"></div><div id="zkInfo"></div></div>
     <div id="zkCombo"><div id="zkcHead"></div><div id="zkcFaces"></div><div id="zkcList"></div></div>
     <div id="zkRec"><div id="zkStats"></div><div id="zkTrophies"></div></div>
@@ -965,30 +1032,31 @@
 <!-- あそびかた -->
 <div id="help" class="overlay screen">
   <div class="card">
-    <h1>あそびかた</h1>
+    <h1>遊び方</h1>
     <ul class="touch">
-      <li><b>ひだりて</b>：がめんの ひだりがわに ゆびを おいて うごかすと はしる</li>
-      <li><b>みぎて</b>：ボールが きたら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると じぶんの いる ところから まっすぐ。かたむけた ぶんだけ ひだり・みぎへ。いっぱい かたむけると てまえに おちて あいてを はしらせる。ゆっくりは まんなかくらい、はやいと おくへ つよく）</li>
-      <li><b>きどう</b>：うった ボールの とおりみちに 線が でる。いろで きゅうしゅが わかる（ひだりうえの 見本）</li>
-      <li><b>ロブ・ドロップ</b>：みぎしたの ボタンを わが かさなった ときに おす（おしたまま かたむけて はじくと コース）</li>
-      <li><b>サーブ</b>：みぎを タップで トス → いちばん 上で スワイプ</li>
+      <li><b>左手</b>：画面の 左がわに 指を おいて 動かすと 走る</li>
+      <li><b>右手</b>：ボールが 来たら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると 自分の いる ところから まっすぐ。かたむけた 分だけ 左・右へ。いっぱい かたむけると 手前に 落ちて 相手を 走らせる。ゆっくりは 真ん中くらい、速いと おくへ 強く）</li>
+      <li><b>きどう</b>：打った ボールの 通り道に 線が 出る。色で きゅうしゅが わかる（左上の 見本）</li>
+      <li><b>ロブ・ドロップ</b>：右下の ボタンを わが 重なった ときに おす（おしたまま かたむけて はじくと コース）</li>
+      <li><b>サーブ</b>：右を タップで トス → 一番 上で スワイプ</li>
     </ul>
     <ul class="pc">
-      <li><b>ひだりて WASD</b>：はしる　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
-      <li><b>みぎて J・K・L</b>：スピン（ひだり・まっすぐ・みぎ）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：つよく</li>
-      <li><b>サーブ</b>：スペースで トス → いちばん 上で J・K・L</li>
+      <li><b>左手 WASD</b>：走る　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
+      <li><b>右手 J・K・L</b>：スピン（左・まっすぐ・右）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：強く</li>
+      <li><b>サーブ</b>：スペースで トス → 一番 上で J・K・L</li>
     </ul>
     <ul>
-      <li><b>うつ コツ</b>：ボールの <b>よこ</b>に 立って、わが かさなるまで ひきつけて うつ。サーブは トスが いちばん 上に きた とき</li>
-      <li><b>しろい わ</b>に <b style="color:#d4a000">きいろい わ</b>が ちぢんで かさなる「ピッ・ピッ・<b>ポン</b>」の ポンで うつと <b>ジャスト！</b></li>
-      <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>みじかい球</b>は 前に入って せめる。あいてが <b>ネット</b>なら ぬく（とても ちかければ ロブ）。<b>ドロップ</b>は あいてが うしろで、じぶんが コートの中の とき。<b>ピンチ</b>は たかく ふかく クロスへ（あおい おしらせ）。<b>ロブ チャンス</b>は あいての あたまの うえへ、<b>ドロップ チャンス</b>は コートの 中から</li>
-      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで あいてを ひだり・みぎに ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">きんいろ</b>の レーンに ジャストで うつと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・きえる・レーザー・スター・かみなり）</li>
-      <li><b>れんしゅう</b>：<b>マトあて</b>は ロボマルの ボールを うって、あいての コートの マトに あてる（ちいさい マトほど たかい てん。まんなかの きんいろは おまけ・つづけて あてると コンボ）。<b>100かいラリー</b>は ロボマルと いっしょに つづける</li>
-      <li><b>トーナメント</b>：8にんで 3かい かつと ゆうしょう（1かいせん → じゅんけっしょう → けっしょう）。🥉ルーキー → 🥈スター → 🥇レジェンドの じゅんに カップが ふえる。まけたら さいしょから</li>
-      <li><b>ずかん</b>（メニューの 下）：キャラの つよさ・きろく・トロフィー。タワーの ボスを たおすと ずかんに でる</li>
-      <li><b>キャラ</b>：10にん。<b>カーブ</b>が とくいな キャラは スライス・ドロップが まがる。<b>リーチ</b>が とくいな キャラは とどく はんいが ひろい。<b>キング</b>は 3かい かつと つかえる</li>
+      <li><b>打つ コツ</b>：ボールの <b>横</b>に 立って、わが 重なるまで 引きつけて 打つ。サーブは トスが 一番 上に 来た とき</li>
+      <li><b>白い わ</b>に <b style="color:#d4a000">黄色い わ</b>が ちぢんで 重なる「ピッ・ピッ・<b>ポン</b>」の ポンで 打つと <b>ジャスト！</b></li>
+      <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>短い球</b>は 前に入って せめる。相手が <b>ネット</b>なら ぬく（とても 近ければ ロブ）。<b>ドロップ</b>は 相手が 後ろで、自分が コートの中の とき。<b>ピンチ</b>は 高く 深く クロスへ（青い おしらせ）。<b>ロブ チャンス</b>は 相手の 頭の 上へ、<b>ドロップ チャンス</b>は コートの 中から</li>
+      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで 相手を 左・右に ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">金色</b>の レーンに ジャストで 打つと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・消える・レーザー・スター・かみなり）</li>
+      <li><b>練習</b>：<b>マト当て</b>は ロボマルの ボールを 打って、相手の コートの マトに 当てる（小さい マトほど 高い 点。真ん中の 金色は おまけ・つづけて 当てると コンボ）。<b>100回ラリー</b>は ロボマルと いっしょに つづける</li>
+      <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう（1回せん → じゅん決勝 → 決勝）。🥉ルーキー → 🥈スター → 🥇レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
+      <li><b>サバイバル</b>：ハート3つで、1ゲームの しあいを つづける。負けると ハートが 1つ へる。次の 相手・コート・天気は ルーレットで きまる。5人ごとに ボスが 来る（勝つと ハートが 1つ もどる）。何人 勝ちぬけるかな？</li>
+      <li><b>ずかん</b>（メニューの 下）：キャラの 強さ・きろく・トロフィー。タワーの ボスを たおすと ずかんに 出る</li>
+      <li><b>キャラ</b>：10人。<b>カーブ</b>が とくいな キャラは スライス・ドロップが 曲がる。<b>リーチ</b>が とくいな キャラは とどく はんいが 広い。<b>キング</b>は 3回 勝つと 使える</li>
     </ul>
-    <p class="note">おうちの かたへ：タイトルの みぎしたの 🔒 を 2びょう ながおし すると、ぜんぶの キャラを つかえます（もう いちどで もとに もどります）</p>
+    <p class="note">おうちの 方へ：タイトルの 右下の 🔒 を 2秒 長おし すると、全部の キャラを 使えます（もう 一度で 元に もどります）</p>
   </div>
 </div>
 
@@ -998,16 +1066,16 @@
     <h1>せってい</h1>
     <h2 class="setH">がしつ</h2>
     <div id="pickQuality" class="levels"></div>
-    <p class="note">かくかく するときは「軽い」→「なし」→「いちばん軽い」の じゅんに。「じどう」は おそいと だんだん さがるよ</p>
+    <p class="note">かくかく するときは「軽い」→「なし」→「一番軽い」の じゅんに。「自動」は おそいと だんだん 下がるよ</p>
     <h2 class="setH">コーチ</h2>
     <div id="pickCoach" class="levels"><button data-c="on">ON</button><button data-c="off">OFF</button></div>
-    <p class="note">ON：「チャンス！」「いま！」や みじかい コツが でる。OFF：ひっさつチャンス だけ</p>
+    <p class="note">ON：「チャンス！」「今！」や 短い コツが 出る。OFF：ひっさつチャンス だけ</p>
     <h2 class="setH">はじめての ひとこと</h2>
-    <div class="levels"><button id="seenReset">もういちど だす</button></div>
-    <p class="note">ひっさつチャンス・ボス などが はじめて 出たときの ロボマルの ひとことを、もういちど 1かいずつ だす</p>
-    <h2 class="setH">おと</h2>
-    <label class="vol"><span>おんがく</span><input type="range" id="volMusic" min="0" max="100" step="10" value="100"><b id="volMusicN">100%</b></label>
-    <label class="vol"><span>こうかおん</span><input type="range" id="volSfx" min="0" max="100" step="10" value="100"><b id="volSfxN">100%</b></label>
+    <div class="levels"><button id="seenReset">もう一度 出す</button></div>
+    <p class="note">ひっさつチャンス・ボス などが はじめて 出たときの ロボマルの ひとことを、もう一度 1回ずつ 出す</p>
+    <h2 class="setH">音</h2>
+    <label class="vol"><span>音楽</span><input type="range" id="volMusic" min="0" max="100" step="10" value="100"><b id="volMusicN">100%</b></label>
+    <label class="vol"><span>こうか音</span><input type="range" id="volSfx" min="0" max="100" step="10" value="100"><b id="volSfxN">100%</b></label>
   </div>
 </div>
 
@@ -1041,9 +1109,9 @@
     <div id="overScore"></div>
     <div id="overNavi" class="off"><span class="face"></span><p></p></div>
     <div id="overUnlock"></div>
-    <div class="formats"><button class="big" id="againBtn">もういちど</button><button class="big sub" id="menuBtn">メニューへ</button></div>
+    <div class="formats"><button class="big" id="againBtn">もう一度</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261233a"></script>
+<script type="module" src="js/main.js?v=20261234a"></script>
 </body>
 </html>

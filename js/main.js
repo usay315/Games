@@ -158,7 +158,7 @@ stadium.onLamp = (k) => sfx.lampOn(k); // よるの 照明塔が 点く「ガチ
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
 const swA = new THREE.Vector3(), swB = new THREE.Vector3();
 const kindColor = (k) => (CONFIG.kinds[k] || CONFIG.kinds.flat).color;
-const KIND_NAME = { spin: 'スピン', flat: 'つよく', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
+const KIND_NAME = { spin: 'スピン', flat: '強く', slice: 'スライス', lob: 'ロブ', drop: 'ドロップ' };
 // 足元の丸い影：足が地面についている感じを足す（ふたり。2回描く）。どの画質でもいつも出す（6-C）
 //   こさは画質で：本物の影がない（いちばん軽い）＝こい・影はあるが AO（接地のうすい陰）がない＝中くらい・AO もある＝うすい
 const blobs = (() => {
@@ -297,12 +297,12 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     if (!e.target.closest('button, summary')) return;
     initSound();
     sfx.tap();
-    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo, #cupGo, [data-practice]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+    if (G.phase === 'title' && !e.target.closest('[data-format], #stageGo, #towerGo, #cupGo, #survGo, [data-practice]')) sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
   }, true);
 }
 $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist = !G.assist; updateHud(); });
@@ -310,17 +310,21 @@ $('assistBtn').addEventListener('click', (e) => { e.stopPropagation(); G.assist 
 let lastFormat = 'game1';
 let towerRun = null; // いま遊んでいるタワーの階（TOWER の1行）。フリーたいせんは null
 let cupPlay = null;  // いま しあい ちゅうの トーナメント（js/tournament.js の newRun）。ほかは null
+let survPlay = null; // いま しあい ちゅうの サバイバル（survNew）。ほかは null
 // opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ） }
 //   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, cpu, lv, bgm: 'boss'（けっしょう） }
+//   （サバイバル）：{ surv（サバイバル）, me, cpu, variant, lv, bgm: 'boss'・warn: true（ボス：らんにゅうの 演出） }
 function startMatch(format, opt = null) {
   initSound();
   towerRun = opt?.floor || null;
   cupPlay = opt?.cup || null;
+  survPlay = opt?.surv || null;
   practiceRun = null; G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
   G.bossBgm = !!towerRun?.boss || opt?.bgm === 'boss';
   // 試合の BGM（効果音より小さく。マッチポイントで もりあがる曲へ：updateHud）。ボスは、らんにゅうの サイレンのあとで ボスの曲
   //   トーナメントの けっしょうは、はじめから ボスの曲
-  sfx.bgm(towerRun?.boss ? null : G.bossBgm ? 'boss' : 'match', { vol: CONFIG.sound.matchBgm });
+  const warn = !!towerRun?.boss || !!opt?.warn; // ボスの らんにゅう（サイレンの あとで ボスの 曲）
+  sfx.bgm(warn ? null : G.bossBgm ? 'boss' : 'match', { vol: CONFIG.sound.matchBgm });
   lastFormat = format;
   screens.hide();
   director.cancel(); swoopWant = null;
@@ -372,10 +376,10 @@ function startMatch(format, opt = null) {
     weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
-    if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら かち{ロボ}！ オレンジの マトに あてると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
-    else if (cpu.variant) firstHint('boss', 'ボスは つよい{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
+    if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
+    else if (cpu.variant) firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
   });
-  if (towerRun?.boss) showWarn(vs); else vs();
+  if (warn) showWarn(vs); else vs();
 }
 
 // ボスの らんにゅう：「けいこく！」とサイレン → ボスを正面のアップで（決めポーズ・「チャレンジャー！」）→ VS
@@ -449,17 +453,17 @@ function buildPicker() {
     const c = CHARACTERS[k], role = small ? 'cpu' : 'me', L = handOf(role, k) === 'L', ok = canUse(k);
     return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L)}<div class="nm">${ok ? c.name : '？？？'}</div>`
       + (small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`)
-      + (ok ? '' : `<i class="lk">🔒 ${small ? '' : `${c.unlockWins}しょうで`}</i>`)
+      + (ok ? '' : `<i class="lk">🔒 ${small ? '' : `${c.unlockWins}勝で`}</i>`)
       + '</button>';
   };
-  const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? 'ひだりきき' : 'みぎきき'} ⇄</span>`; };
+  const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ⇄</span>`; };
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${handBtn('me', sel.me)}</div>`
       + `<div class="st"><span>パワー <i>${stars(c.stats.power)}</i></span> <span>スピード <i>${stars(c.stats.speed)}</i></span> <span>テクニック <i>${stars(c.stats.tech)}</i></span></div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
-    $('cpuInfo').innerHTML = sel.cpu === 'random' ? 'あいて：<b>おまかせ</b>' : `あいて：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
+    $('cpuInfo').innerHTML = sel.cpu === 'random' ? '相手：<b>おまかせ</b>' : `相手：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
   };
   const cards = () => {
     $('pickMe').innerHTML = ROSTER.map((k) => card(k)).join('');
@@ -494,7 +498,7 @@ function buildPicker() {
   };
   const locked = (k) => {
     const n = CHARACTERS[k].unlockWins - (record.wins || 0);
-    toast(`あと ${n}かい かつと つかえるよ！`);
+    toast(`あと ${n}回 勝つと 使えるよ！`);
   };
   $('pickInfo').onclick = $('cpuInfo').onclick = toggleHand;
   $('pickMe').onclick = (e) => {
@@ -625,7 +629,7 @@ function paintStage() {
   for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
   for (const b of $('pickWeather').children) b.classList.toggle('on', b.dataset.weather === stageSel.weather);
   $('stageGo').classList.toggle('wait', stageLoading > 0);
-  $('stageGo').textContent = stageLoading > 0 ? 'じゅんび ちゅう…' : 'しあい スタート！';
+  $('stageGo').textContent = stageLoading > 0 ? 'じゅんび中…' : 'しあい スタート！';
 }
 function applyStage() {
   try { localStorage.setItem(STAGE_KEY, JSON.stringify(stageSel)); } catch (e) { /* 保存できなくても遊べる */ }
@@ -661,8 +665,8 @@ tower.top = Math.max(tower.top || 0, tower.floor - 1, tower.clears ? TOWER.lengt
 const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch (e) { /* 保存できなくても遊べる */ } };
 const towerFloor = () => TOWER[tower.floor - 1];
 const towerEase = (f) => Math.min(CONFIG.tower.easeMax, CONFIG.tower.ease * (tower.lose[f.floor] || 0));
-const bossWord = (f) => (f.mid ? 'ちゅうボス' : 'ボス'); // ちゅうボス：きょだい・ぼうそう（1ゲーム）
-const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}かい`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}かい` });
+const bossWord = (f) => (f.mid ? '中ボス' : 'ボス'); // ちゅうボス：きょだい・ぼうそう（1ゲーム）
+const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}階`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}階` });
 const fmtName = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 const hidden = (f) => f.boss && f.floor >= tower.floor; // まだ勝っていないボスは ひみつ（らんにゅうで わかる）
 let towerLoading = 0;
@@ -674,21 +678,21 @@ function paintTower({ climb = false } = {}) {
     const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
       climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
-    const sub = f.final ? 'フィーバーカップ けっしょう 🏆' : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
-    return `<div class="${cls}"><b class="no">${f.floor}<small>かい</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
+    const sub = f.final ? 'フィーバーカップ 決勝 🏆' : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
+    return `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
       + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${WEATHERS[f.weather].icon}</i>`
-      + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? 'いま' : ''}</span></div>`;
+      + `<span class="st">${f.floor < cur ? '✔' : f.floor === cur ? '今' : ''}</span></div>`;
   }).join('');
   // つぎの あいて
   const f = towerFloor(), key = towerCpu(f, sel.me), hide = hidden(f), V = CONFIG.variants[f.variant];
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
-    + `<div><b>${f.floor}かい：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
+    + `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
-    + `${hide ? `<small class="bossNote">${bossWord(f)}の かい！ だれが くるかな？</small>` : ''}${towerEase(f) ? '<small>（すこし やさしく なっているよ）</small>' : ''}</div>`;
+    + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : ''}${towerEase(f) ? '<small>（少し やさしく なっているよ）</small>' : ''}</div>`;
   // じぶんの キャラ（つかえる キャラだけ）
   $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
   $('towerGo').classList.toggle('wait', towerLoading > 0);
-  $('towerGo').textContent = towerLoading > 0 ? 'じゅんび ちゅう…' : `${f.floor}かいに ちょうせん！`;
+  $('towerGo').textContent = towerLoading > 0 ? 'じゅんび中…' : `${f.floor}階に ちょうせん！`;
 }
 function enterTower(params = {}) {
   if (G.match || G.phase !== 'title') clearCourt();
@@ -726,8 +730,8 @@ function towerResult(won) {
     if (f.final) { tower.clears = (tower.clears || 0) + 1; tower.floor = 1; tower.lose = {}; } else tower.floor = f.floor + 1;
   } else tower.lose[f.floor] = (tower.lose[f.floor] || 0) + 1;
   saveTower();
-  if (won) return f.final ? '🏆 フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>' : `<span class="tw">▲ つぎは ${f.floor + 1}かい！</span>`;
-  return `<small>${f.floor}かいから もういちど できるよ${towerEase(f) ? '（すこし やさしく なるよ）' : ''}</small>`;
+  if (won) return f.final ? '🏆 フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>' : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
+  return `<small>${f.floor}階から もう一度 できるよ${towerEase(f) ? '（少し やさしく なるよ）' : ''}</small>`;
 }
 window.__game.tower = { state: tower, TOWER, start: startTower, save: saveTower }; // 動作確認用
 
@@ -745,7 +749,7 @@ const fmtShort = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セ�
 function paintCupGo() {
   const run = cupRun, live = run && !run.done;
   $('cupGo').classList.toggle('wait', cupLoading > 0 || cupAnim > 0);
-  $('cupGo').textContent = cupAnim ? 'くみあわせ…' : cupLoading ? 'じゅんび ちゅう…' : live ? 'しあい スタート！' : run ? 'もういちど！' : 'スタート！'; // 回の なまえは 上の「つぎの あいて」に
+  $('cupGo').textContent = cupAnim ? '組み合わせ…' : cupLoading ? 'じゅんび中…' : live ? 'しあい スタート！' : run ? 'もう一度！' : 'スタート！'; // 回の なまえは 上の「つぎの あいて」に
 }
 function paintCup() {
   const run = cupRun, live = !!run && !run.done, cup = cupOf(run ? run.cup : cupSel);
@@ -762,7 +766,7 @@ function paintCup() {
   $('cupMe').innerHTML = charBtns(sel.me);
   if (live) {
     const k = opponentOf(run), R = roundOf(run);
-    $('cupNext').innerHTML = `<div class="pickLabel">つぎの あいて（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
+    $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
   }
   $('cupMsg').textContent = !run ? '' : run.champ === run.me ? `${cup.icon} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
   paintCupGo();
@@ -787,7 +791,7 @@ $('cupCups').onclick = (e) => {
   const b = e.target.closest('[data-cup]');
   if (!b || cupAnim) return;
   const c = cupOf(b.dataset.cup);
-  if (!cupOpen(c)) { toast(`${cupOf(c.need).name}で ゆうしょう すると あそべるよ！`); return; }
+  if (!cupOpen(c)) { toast(`${cupOf(c.need).name}で ゆうしょう すると 遊べるよ！`); return; }
   cupSel = c.id;
   if (cupRun?.done) cupRun = null; // まえの けっかは けして、あたらしい カップの やぐらに
   loadCupStage();
@@ -846,12 +850,162 @@ function cupResult(won) {
     record.cups[cup.id] = (record.cups[cup.id] || 0) + 1;
     saveRecord();
     const nx = CUPS.find((c) => c.need === cup.id);
-    return `${cup.icon} ${cup.name} ゆうしょう！<small>${nx && record.cups[cup.id] === 1 ? `${nx.name}が あそべるように なったよ` : 'おめでとう！'}</small>`;
+    return `${cup.icon} ${cup.name} ゆうしょう！<small>${nx && record.cups[cup.id] === 1 ? `${nx.name}が 遊べるように なったよ` : 'おめでとう！'}</small>`;
   }
-  if (won) return `<span class="tw">▲ つぎは ${roundOf(run).name}！</span>`;
+  if (won) return `<span class="tw">▲ 次は ${roundOf(run).name}！</span>`;
   return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょう したよ</small>`;
 }
 window.__game.cup = { get run() { return cupRun; }, set run(v) { cupRun = v; }, start: startCup, CUPS, playResult }; // 動作確認用
+
+// ---------- サバイバル（かちぬき。CONFIG.survival）----------
+// 画面（'surv'）：ハート・勝ちぬいた 数・次の 相手（ルーレットで きまる）・自分の キャラ・「スタート」。しあいの あとは いつも ここへ もどる
+// ・1ゲームの しあいを つづける。負けると ハートが 1つ へる。0に なったら おしまい。つよさは 勝つほど 上がる（towerLevel）
+// ・次の 相手は まだ 会っていない キャラから じゅんに（ぜんいんと 会ったら また さいしょから）。コート・天気は くじ（さいしょの calm しあいは ハプニング天気なし）
+// ・5人目・10人目…は ボス（ゴールド・ダーク。らんにゅうの 演出）。勝つと ハートが 1つ もどる
+// ・ベスト（勝ちぬいた 数）は record.survBest。とちゅうの サバイバルは メモリだけ（ページを とじると さいしょから）
+// ・しあいを やめた（quit）ときは、同じ 相手・コート・天気の まま ここへ もどる（ハートは へらない）
+let survRun = null; // { me, wins, hearts, next（次の 相手：{ n, cpu, variant, boss, court, weather }）, bag（まだ 会っていない キャラ）, over, newBest, fx（ハートの うごき：'lost'・'gain'） }
+let survSpinning = 0, survLoading = 0;
+const SU = CONFIG.survival;
+const survBest = () => record.survBest || 0;
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+const survNew = (me) => ({ me, wins: 0, hearts: SU.hearts, next: null, bag: [], over: false, newBest: false, fx: null });
+function survPickNext(run) {
+  const n = run.wins + 1, B = SU.boss, boss = n % B.every === 0;
+  if (!run.bag.length) {
+    run.bag = ROSTER.filter((k) => canUse(k) && k !== run.me);
+    for (let i = run.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [run.bag[i], run.bag[j]] = [run.bag[j], run.bag[i]]; }
+  }
+  const weathers = Object.keys(WEATHERS).filter((w) => n > SU.calm || !WEATHERS[w].happen);
+  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court: pickOne(Object.keys(COURTS)), weather: pickOne(weathers) };
+}
+// CPU の つよさ：はじめ → 1人 勝つごとに ふえる（いちばん 上まで）。ボスは すこし つよい
+const survLV = (nx) => {
+  const L = SU.level, x = Math.min(L[2], L[0] + L[1] * (nx.n - 1)) + (nx.boss ? SU.boss.level : 0);
+  return { ...towerLevel(x), label: `${nx.n}人目`, vs: nx.boss ? 'サバイバル ボス' : `サバイバル ${nx.n}人目` };
+};
+function paintSurvNext(fake = null) {
+  const nx = fake || survRun?.next, el = $('survNext');
+  if (!nx) {
+    el.className = '';
+    el.innerHTML = `<i class="q">？</i><b>？？？</b><div class="sp"><span>コート ？</span><span>天気 ？</span></div>`;
+    return;
+  }
+  const V = !fake && CONFIG.variants[nx.variant], c = CHARACTERS[nx.cpu], W = WEATHERS[nx.weather];
+  el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
+  el.innerHTML = `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">`
+    + `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>`
+    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${W.icon} ${W.name}</span>${V ? '<span>👑 ボス</span>' : ''}</div>`;
+}
+function paintSurvGo() {
+  const run = survRun, live = !!run && !run.over;
+  $('survGo').classList.toggle('wait', survSpinning > 0 || survLoading > 0);
+  $('survGo').textContent = survSpinning ? 'ルーレット…' : survLoading ? 'じゅんび中…' : live ? (run.next ? 'しあい スタート！' : '次の 相手を きめる！') : run ? 'もう一度 ちょうせん！' : 'スタート！';
+}
+function paintSurv() {
+  const run = survRun, live = !!run && !run.over, S = SU;
+  $('survBest').textContent = survBest() ? `ベスト ${survBest()}人` : '';
+  const hearts = run ? run.hearts : S.hearts;
+  $('survHearts').innerHTML = Array.from({ length: S.hearts }, (_, i) => `<i class="${i < hearts ? 'on' : ''}${run?.fx === 'lost' && i === hearts ? ' lost' : run?.fx === 'gain' && i === hearts - 1 ? ' gain' : ''}">♥</i>`).join('');
+  $('survWins').innerHTML = `${run ? run.wins : 0}人<small>勝ちぬき</small>`;
+  $('survPick').style.display = live ? 'none' : '';
+  $('survQuit').style.display = live && (run.wins > 0 || run.hearts < S.hearts) ? '' : 'none';
+  $('survMe').innerHTML = charBtns(sel.me);
+  paintSurvNext();
+  $('survNext').style.display = $('survNextL').style.display = run?.over ? 'none' : ''; // おしまい：次の 相手は 出さない
+  $('survMsg').innerHTML = !run ? `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SU.boss.every}人ごとに ボスが 来るよ</small>`
+    : run.over ? `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせん してみよう</small>`
+      : run.next?.boss ? 'ボスが 来た！ 勝つと ハートが 1つ もどる' : '';
+  paintSurvGo();
+}
+// その しあいの コート・天気を 読む（読みおわるまで しあいは はじめない）
+function loadSurvStage() {
+  const nx = survRun?.next;
+  if (!nx) return;
+  survLoading++;
+  paintSurvGo();
+  stage.set({ court: nx.court, weather: nx.weather }).finally(() => { survLoading--; if (screens.current === 'surv') paintSurvGo(); });
+}
+// 次の 相手・コート・天気の ルーレット（顔・コート・天気が くるくる かわって、だんだん ゆっくり → きまる）
+function survSpin() {
+  const run = survRun;
+  if (!run || run.over || run.next || survSpinning) return;
+  initSound();
+  const nx = survPickNext(run), R = SU.spin;
+  const pool = ROSTER.filter((k) => canUse(k) && k !== run.me), courts = Object.keys(COURTS), weathers = Object.keys(WEATHERS);
+  const at = [0]; // k 回めに かわる 時刻（秒）。重い 端末で おくれても time 秒で きまるように 時計で きめる
+  for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
+  const scale = R.time / at[R.steps], t0 = performance.now();
+  let k = 0;
+  survSpinning = 1;
+  paintSurv();
+  const step = () => {
+    if (screens.current !== 'surv' || survRun !== run) { survSpinning = 0; run.bag.push(nx.cpu); return; } // とちゅうで ほかの 画面へ：もどったら もう一度
+    const now = (performance.now() - t0) / 1000, k0 = k;
+    while (k < R.steps && at[k] * scale <= now) k++;
+    if (k < R.steps) {
+      if (k !== k0) { paintSurvNext({ n: nx.n, cpu: pickOne(pool), court: pickOne(courts), weather: pickOne(weathers) }); sfx.tick(); }
+      setTimeout(step, Math.max(0, at[k] * scale - now) * 1000);
+      return;
+    }
+    survSpinning = 0;
+    run.next = nx;
+    paintSurv();
+    $('survNext').classList.add('land');
+    if (nx.boss) sfx.charge(); else sfx.chance();
+    loadSurvStage();
+  };
+  step();
+}
+function enterSurv(params = {}) {
+  if (G.match || G.phase !== 'title') clearCourt();
+  paintShowcase();
+  const run = survRun;
+  paintSurv();
+  if (run) run.fx = null; // ハートの うごきは 1回だけ
+  if (params.after === 'win') { setTimeout(() => { if (screens.current === 'surv') sfx.towerUp(); }, 250); $('survWins').classList.add('up'); }
+  if (params.after === 'over' && run?.newBest) { sfx.charge(); toast(`🏅 ベスト きろく！ ${run.wins}人 勝ちぬき！`); }
+  if (run && !run.over && !run.next) setTimeout(() => { if (screens.current === 'surv' && survRun === run) survSpin(); }, params.after ? 1000 : 350); // 次の 相手を きめる
+  else if (run?.next && !run.over) loadSurvStage(); // その コート・天気に もどす（ほかの 画面で かわったかも）
+}
+$('survMe').onclick = (e) => {
+  const b = e.target.closest('[data-k]');
+  if (!b || survSpinning) return;
+  sel.me = b.dataset.k; saveSel();
+  if (survRun?.over) survRun = null; // まえの けっかは けして、あたらしい キャラで
+  paintSurv();
+};
+$('survQuit').onclick = () => { if (!survSpinning) { survRun = null; paintSurv(); } };
+$('survGo').addEventListener('click', async () => {
+  if (screens.current !== 'surv' || survSpinning) return;
+  if (!survRun || survRun.over) { survRun = survNew(sel.me); survSpin(); return; }
+  if (!survRun.next) { survSpin(); return; }
+  await stage.ready;
+  if (screens.current === 'surv' && !survSpinning && survRun?.next) startSurv();
+});
+function startSurv() {
+  const run = survRun, nx = run.next;
+  startMatch(SU.format, { surv: run, me: run.me, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss });
+}
+// 試合のあと（showOver）：勝ちぬいた 数・ハート・ベスト
+function survResult(won) {
+  const run = survPlay, nx = run.next, S = SU;
+  run.next = null;
+  if (won) {
+    run.wins++;
+    const heal = nx.boss ? Math.min(S.boss.heal, S.hearts - run.hearts) : 0;
+    run.hearts += heal;
+    run.fx = heal ? 'gain' : null;
+    if (run.wins > survBest()) { record.survBest = run.wins; saveRecord(); run.newBest = true; } // ベストは とちゅうでも 覚える
+    return `<span class="tw">▲ ${run.wins}人 勝ちぬき！</span>${heal ? '<small>ボスに 勝った！ ハートが 1つ もどったよ</small>' : ''}`;
+  }
+  run.hearts--;
+  run.fx = 'lost';
+  if (run.hearts > 0) return `<small>ハートが へった… のこり ${run.hearts}つ</small>`;
+  run.over = true;
+  return `サバイバル おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '<small>ベスト きろく！ おめでとう！</small>' : survBest() ? `<small>ベストは ${survBest()}人</small>` : ''}`;
+}
+window.__game.surv = { get run() { return survRun; }, set run(v) { survRun = v; }, start: startSurv, spin: survSpin, level: survLV, pickNext: survPickNext }; // 動作確認用
 
 // ---------- れんしゅう（マトあて・100かいラリー）----------
 // あいては ロボマル（CONFIG.practice。自分が ロボマルなら ハル）。コートは ハード・はれ。しあいの かち には 数えない
@@ -864,11 +1018,11 @@ let practiceLoading = 0;
 const charBtns = (cur) => ROSTER.filter(canUse).map((k) => `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
 function paintPractice() {
   const pn = CHARACTERS[partnerKey()].name;
-  $('bestTarget').textContent = record.target ? `ハイスコア ${record.target}てん` : 'まだ きろく なし';
-  $('bestRally').textContent = record.rally ? `ベスト ${record.rally}かい` : 'まだ きろく なし';
-  $('practiceTargetSub').textContent = `${pn}の ボールを うって マトに あてよう（${CONFIG.practice.target.balls}きゅう）`;
-  $('practiceRallySub').textContent = `${pn}と いっしょに ながく つづけよう`;
-  $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ おしえるよ（4〜5ふん）`;
+  $('bestTarget').textContent = record.target ? `ハイスコア ${record.target}点` : 'まだ きろく なし';
+  $('bestRally').textContent = record.rally ? `ベスト ${record.rally}回` : 'まだ きろく なし';
+  $('practiceTargetSub').textContent = `${pn}の ボールを 打って マトに 当てよう（${CONFIG.practice.target.balls}球）`;
+  $('practiceRallySub').textContent = `${pn}と いっしょに 長く つづけよう`;
+  $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ 教えるよ（4〜5分）`;
   $('bestTut').textContent = record.tutDone ? '🔰 クリア！' : '';
   $('practiceMe').innerHTML = charBtns(sel.me);
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);
@@ -894,7 +1048,7 @@ $('practice').addEventListener('click', async (e) => {
 });
 function startPractice(kind) {
   initSound();
-  towerRun = null; cupPlay = null; G.bossBgm = false;
+  towerRun = null; cupPlay = null; survPlay = null; G.bossBgm = false;
   G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
   practiceRun = kind;
   navi.hide();
@@ -906,7 +1060,7 @@ function startPractice(kind) {
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
   setChar(me, sel.me);
   setChar(cpu, partnerKey());
-  LV = { ...CONFIG.cpuLevels.normal, label: 'れんしゅう', reaction: 0.4 };
+  LV = { ...CONFIG.cpuLevels.normal, label: '練習', reaction: 0.4 };
   if (kind === 'rally') { cpu.mod.speed *= CONFIG.practice.rally.speed; cpu.mod.reach *= CONFIG.practice.rally.reach; } // とりにくい球も ひろう
   G.match = createMatch('game1', 'cpu'); // 点数は使わない（サーブの係・点数板が見るので、形だけ）
   G.practice = { kind, left: CONFIG.practice.target.balls, score: 0, streak: 0, hits: 0, count: 0, best: record[kind] || 0, done: false };
@@ -919,11 +1073,11 @@ function startPractice(kind) {
     // はじめての れんしゅう：ロボマルの あいさつ → 1 はしる（5 の あとで「しあいへ」を えらんだ 人は 6 サーブから）
     document.body.classList.add('tutoring');
     tutorial.start(record.tutAt && !record.tutDone ? record.tutAt : 0);
-    showMsg('はじめての れんしゅう', 'info', `${cpu.name}と 1つずつ やってみよう`);
+    showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やってみよう`);
     return;
   }
   setupFeed(CONFIG.practice.feed.delay + 0.8);
-  showMsg(kind === 'target' ? 'マトあて！' : '100かいラリー！', 'info', kind === 'target' ? 'ちいさい マトほど たかい てん' : `${cpu.name}と いっしょに つづけよう`);
+  showMsg(kind === 'target' ? 'マト当て！' : '100回ラリー！', 'info', kind === 'target' ? '小さい マトほど 高い 点' : `${cpu.name}と いっしょに つづけよう`);
 }
 // ロボマルが 球を出す じゅんび：コートの おくで、ボールを手に（delay 秒あと practiceFeed）
 function setupFeed(delay = CONFIG.practice.feed.delay) {
@@ -962,11 +1116,11 @@ function practiceLand(x, z) {
     sfx.win();
     if (sc.center) sfx.perfect();
     stadium.cheer(sc.center ? 1.2 : 0.8);
-    popScore(`+${sc.total}`, x, z, sc.center ? 'ど まんなか！' : P.streak >= 2 ? `コンボ ×${P.streak}` : '');
+    popScore(`+${sc.total}`, x, z, sc.center ? 'ど真ん中！' : P.streak >= 2 ? `コンボ ×${P.streak}` : '');
   } else {
     P.streak = 0;
     if (!inCourt) sfx.call('Out!');
-    showTip(inCourt ? 'おしい！ マトの そと' : 'アウト', 'miss');
+    showTip(inCourt ? 'おしい！ マトの 外' : 'アウト', 'miss');
   }
   nextBall();
 }
@@ -981,7 +1135,7 @@ function nextBall() {
 // はじめての れんしゅう 7 ミラクル：ロボマルが ゆっくりの ひっさつを 出す（とび方は まっすぐな「おもい」・CONFIG.tutorial.miracle）
 function tutSpecialFeed(tf) {
   const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy', k = CONFIG.specialKinds[key], sp = cpu.info.special || {};
-  const csk = { ...k, kind: key, name: 'ゆっくり ひっさつ', color: sp.color ?? k.color, hint: 'ジャストで かえそう！' };
+  const csk = { ...k, kind: key, name: 'ゆっくり ひっさつ', color: sp.color ?? k.color, hint: 'ジャストで 返そう！' };
   const sv = spx.launch(csk, { from: ball.p, tx: tf.x, tz: tf.z, T: CONFIG.cpuSpecial.time * csk.cpuTime * tf.slow, side: 1, recv: me.pos, cpu: true });
   ball.v.copy(sv); ball.w.copy(sv.w); ball.kind = csk.phys; ball.netHit = false;
   ball.bounceK = sv.bounceK; ball.ghost = !!sv.ghost; ball.hold = 0;
@@ -1020,13 +1174,13 @@ function practiceEnd(winner, text) {
   if (P.kind === 'tut') return tutEnd({ ok: false, why }); // はじめての れんしゅう：ネット・とれなかった
   if (P.kind === 'target') {
     P.streak = 0;
-    showTip(why || 'とれなかった…', 'miss');
+    showTip(why || '取れなかった…', 'miss');
     return nextBall();
   }
   // ラリー：おちたら おわり
   const n = P.count, cn = cpu.name;
-  const sub = G.hitter === 'me' ? (winner === 'me' ? `${cn}が とどかなかった。やさしく かえそう` : why) : winner === 'me' ? `${cn}の ミス！` : 'とれなかった…';
-  showMsg(`${n}かい！`, n > P.best ? 'good' : 'info', sub || '');
+  const sub = G.hitter === 'me' ? (winner === 'me' ? `${cn}が とどかなかった。やさしく 返そう` : why) : winner === 'me' ? `${cn}の ミス！` : '取れなかった…';
+  showMsg(`${n}回！`, n > P.best ? 'good' : 'info', sub || '');
   sfx.crowd(n >= 10 ? 1 : 0.6);
   G.next = 'over'; G.timer = 1.8;
   updateHud();
@@ -1041,11 +1195,11 @@ function practiceStruck() {
     P.done = true;
     G.live = false; landMarker.visible = false;
     G.phase = 'point'; G.next = 'over'; G.timer = 2.4;
-    showMsg(`${R.goal}かい たっせい！`, 'special', 'すごい！');
+    showMsg(`${R.goal}回 たっせい！`, 'special', 'すごい！');
     sfx.special(); stadium.cheer(1.5); stadium.wave();
     fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
   } else if (R.marks.includes(n)) {
-    showMsg(`${n}かい！`, 'good', n > P.best && P.best ? 'ベスト こえ！' : 'その ちょうし！');
+    showMsg(`${n}回！`, 'good', n > P.best && P.best ? 'ベスト こえ！' : 'その 調子！');
     sfx.chance(); stadium.cheer(1);
     if (n >= 50) stadium.wave();
   } else if (P.best && n === P.best + 1) {
@@ -1076,16 +1230,16 @@ function showPracticeOver() {
   if (nb) { record[P.kind] = v; saveRecord(); }
   if (P.kind === 'target') {
     $('overTitle').textContent = nb ? 'ハイスコア！' : 'おしまい！';
-    $('overScore').textContent = `マトあて　${P.score}てん（あたった マト ${P.hits}/${CONFIG.practice.target.balls}）`;
+    $('overScore').textContent = `マト当て　${P.score}点（当たった マト ${P.hits}/${CONFIG.practice.target.balls}）`;
   } else {
-    $('overTitle').textContent = P.done ? `${CONFIG.practice.rally.goal}かい たっせい！` : nb ? 'ベスト きろく！' : 'ナイス ラリー！';
-    $('overScore').textContent = `100かいラリー　${P.count}かい`;
+    $('overTitle').textContent = P.done ? `${CONFIG.practice.rally.goal}回 たっせい！` : nb ? 'ベスト きろく！' : 'ナイス ラリー！';
+    $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
-  const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}てん` : `ベスト ${bv}かい`; // まだ きろくが なければ 出さない
-  $('overUnlock').innerHTML = trophyNews(before) + (best ? `<small>${best}${nb && best0 ? `（まえは ${best0}）` : ''}</small>` : '');
+  const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
+  $('overUnlock').innerHTML = trophyNews(before) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
   overWon = true;
-  $('againBtn').textContent = 'もういちど';
-  $('menuBtn').textContent = 'れんしゅうへ';
+  $('againBtn').textContent = 'もう一度';
+  $('menuBtn').textContent = '練習へ';
   if (nb || P.done) for (let i = 0; i < (P.done ? 3 : 1); i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
   $('shotBtns').style.display = 'none';
@@ -1102,13 +1256,13 @@ function showTutOver() {
   record.tutDone = true; record.tutAt = 0; saveRecord(); // トロフィー「はじめての れんしゅう」
   tutorial.stop(); document.body.classList.remove('tutoring');
   const n = Math.min(r.total, r.ok + r.from), all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
-  $('overTitle').textContent = all ? 'ぜんぶ できた！' : 'さいごまで できた！';
-  $('overScore').textContent = `はじめての れんしゅう　${n}/${r.total} できた`;
-  $('overUnlock').innerHTML = trophyNews(before) + '<small>つぎは しあいで ジャストと ひっさつを ためしてみよう！</small>';
+  $('overTitle').textContent = all ? '全部 できた！' : 'さいごまで できた！';
+  $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
+  $('overUnlock').innerHTML = trophyNews(before) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
   navi.hide();
   const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor('happy'));
-  el.querySelector('p').textContent = navi.fmt(all ? 'ぜんぶ できた{ロボ}！ すごい{ロボ}！' : 'さいごまで がんばった{ロボ}！ すごい{ロボ}！');
+  el.querySelector('p').textContent = navi.fmt(all ? '全部 できた{ロボ}！ すごい{ロボ}！' : 'さいごまで がんばった{ロボ}！ すごい{ロボ}！');
   el.classList.remove('off');
   setTimeout(() => { if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', 'happy', all ? 'clear' : 'great'); }, 600);
   overWon = true;
@@ -1131,13 +1285,13 @@ function askTut(kind) {
   const mid = kind === 'mid';
   if (!mid) navi.setCast([sel.me]); // 顔：ロボマル（じぶんが ロボマルなら ハル）
   $('tutAskH').textContent = mid ? 'ここまで できた！' : 'はじめて？';
-  $('tutAskP').textContent = mid ? 'つぎは サーブと ミラクル カウンター。つづける？' : `${CHARACTERS[partnerKey()].name}と れんしゅう してみる？（4〜5ふん）`;
+  $('tutAskP').textContent = mid ? '次は サーブと ミラクル カウンター。つづける？' : `${CHARACTERS[partnerKey()].name}と 練習 してみる？（4〜5分）`;
   $('tutYes').textContent = mid ? 'つづける' : 'やる';
   $('tutNo').textContent = mid ? 'しあいへ' : 'あとで';
   $('tutAskFace').replaceChildren(navi.faceFor('happy'));
   askKind = kind;
   askFn = mid ? { yes: () => { G.paused = false; tutorial.begin(); }, no: () => { G.paused = false; tutMatch(); } }
-    : { yes: () => goTutorial(), no: () => toast('れんしゅうの「はじめての れんしゅう」で いつでも できるよ') };
+    : { yes: () => goTutorial(), no: () => toast('練習の「はじめての 練習」で いつでも できるよ') };
   if (mid) G.paused = true;
   $('tutAsk').classList.add('show');
 }
@@ -1210,10 +1364,10 @@ function trophyNews(before) {
   if (!fresh.length) return '';
   setTimeout(() => sfx.charge(), 600);
   growStadium(true);
-  return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも たったよ</small>`;
+  return `🏅 トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${t.icon}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
 // この しあいで はっけんした 合体ワザ → けっかの 画面の 文
-const comboNews = (found = []) => (found.length ? `🧩 がったいワザ はっけん！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「がったいワザ」で みられるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
+const comboNews = (found = []) => (found.length ? `🧩 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
 // 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
 const CSEEN_KEY = 'tennis.comboSeen';
 const comboSeen = (() => { try { const a = JSON.parse(localStorage.getItem(CSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
@@ -1233,7 +1387,7 @@ function paintZukan() {
   const card = (k, v) => {
     const on = ok(k, v), c = CHARACTERS[k], sel0 = zk.k === k && zk.v === v;
     const img = `<img src="${portraits[k]?.face || ''}" alt="" class="${v ? `v-${v}` : ''}">`;
-    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? 'ちゅうボス' : 'ボス'}</i>` : ''}</button>`;
+    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? '中ボス' : 'ボス'}</i>` : ''}</button>`;
   };
   $('zkGrid').innerHTML = ROSTER.map((k) => card(k, null)).join('') + BOSSES.map((b) => card(b.key, b.variant)).join('');
   $('zkGrid').style.setProperty('--cols', 6);
@@ -1241,21 +1395,22 @@ function paintZukan() {
   const c = CHARACTERS[zk.k], sp = c.special, V = zk.v ? CONFIG.variants[zk.v] : null, r = record.chars?.[zk.k] || { w: 0, l: 0 };
   const boss = zk.v && BOSSES.find((b) => b.variant === zk.v);
   $('zkInfo').innerHTML = `<div class="pi"><b>${V ? V.name : ''}${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span></div>`
-    + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}かいの ${boss.mid ? 'ちゅうボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
+    + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}階の ${boss.mid ? '中ボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
     + `<div class="st5">${Object.entries(STAT_NAME).map(([s, n]) => `<span>${n} <i>${stars(c.stats[s])}</i></span>`).join('')}</div>`
     + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${hex(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
     + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`
-    + `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで ${r.w}しょう ${r.l}はい` : 'まだ しあいに でていない'}</div>`;
+    + `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで 勝ち ${r.w}・負け ${r.l}` : 'まだ しあいに 出ていない'}</div>`;
   // きろく・トロフィー
   const S = trophyStats(record, tower, ROSTER), got = new Set(earnedTrophies(S));
   $('zkStats').innerHTML = [
-    ['しあい', `${record.wins || 0}しょう ${record.losses || 0}はい`],
-    ['タワー', `${S.towerTop ? `${S.towerTop}かいまで クリア` : 'まだ'}${tower.clears ? `　🏆×${tower.clears}` : ''}`],
+    ['しあい', `勝ち ${record.wins || 0}・負け ${record.losses || 0}`],
+    ['タワー', `${S.towerTop ? `${S.towerTop}階まで クリア` : 'まだ'}${tower.clears ? `　🏆×${tower.clears}` : ''}`],
+    ['サバイバル', survBest() ? `ベスト ${survBest()}人 勝ちぬき` : 'まだ'],
     ['トーナメント', CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'まだ ゆうしょう なし'],
-    ['マトあて', record.target ? `${record.target}てん` : '—'],
-    ['100かいラリー', record.rally ? `${record.rally}かい` : '—'],
-    ['ひっさつで とった', `${record.specials || 0}ポイント`],
-    ['かった コート', `${S.courts} / ${Object.keys(COURTS).length}`],
+    ['マト当て', record.target ? `${record.target}点` : '—'],
+    ['100回ラリー', record.rally ? `${record.rally}回` : '—'],
+    ['ひっさつで 取った', `${record.specials || 0}ポイント`],
+    ['勝った コート', `${S.courts} / ${Object.keys(COURTS).length}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${t.icon}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').textContent = `🏅 ${got.size}/${TROPHIES.length}`;
@@ -1270,7 +1425,7 @@ function paintZukan() {
 function paintCombos() {
   const got = new Set(record.combos || []), k = COMBO_WORDS[zk.k] ? zk.k : 'yu';
   const sc = (c) => cssOf(specOf({ info: CHARACTERS[c] }).color);
-  $('zkcHead').innerHTML = `🧩 はっけん <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>あいての ひっさつを ジャストで かえすと、2人の ひっさつが がったい！</small>`;
+  $('zkcHead').innerHTML = `🧩 発見 <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>相手の ひっさつを ジャストで 返すと、2人の ひっさつが 合体！</small>`;
   $('zkcFaces').innerHTML = ROSTER.filter((c) => COMBO_WORDS[c]).map((c) => {
     const all = combosWith(c), n = all.filter((x) => got.has(x.key)).length;
     return `<button class="cf${c === k ? ' on' : ''}${n === all.length ? ' full' : ''}" data-ck="${c}"><img src="${portraits[c]?.face || ''}" alt=""><i>${n}/${all.length}</i></button>`;
@@ -1322,7 +1477,7 @@ $('zukan').addEventListener('click', (e) => {
     const x = combosWith(zk.k).find((c) => c.key === cw.dataset.key), P = CHARACTERS[cw.dataset.p];
     if (!x) return;
     if ((record.combos || []).includes(x.key)) { toast(`🧩 ${x.name}`); comboSfx(specOf({ info: P }).kind, specOf({ info: CHARACTERS[zk.k] }).kind); }
-    else toast(`${CHARACTERS[zk.k].name}で ${P.name}の ひっさつを ジャストで かえそう！`);
+    else toast(`${CHARACTERS[zk.k].name}で ${P.name}の ひっさつを ジャストで 返そう！`);
     return;
   }
   const b = e.target.closest('#zkGrid [data-k]');
@@ -1330,8 +1485,8 @@ $('zukan').addEventListener('click', (e) => {
   const k = b.dataset.k, v = b.dataset.v || null;
   if (v) {
     const boss = BOSSES.find((x) => x.variant === v);
-    if (!bossMet(boss)) return toast(`タワーの ${boss.floor}かいで あえるよ！`);
-  } else if (!canUse(k)) return toast(`あと ${CHARACTERS[k].unlockWins - (record.wins || 0)}かい かつと あえるよ！`);
+    if (!bossMet(boss)) return toast(`タワーの ${boss.floor}階で 会えるよ！`);
+  } else if (!canUse(k)) return toast(`あと ${CHARACTERS[k].unlockWins - (record.wins || 0)}回 勝つと 会えるよ！`);
   zk.k = k; zk.v = v;
   preview.show(k, false, v);
   paintZukan();
@@ -1342,9 +1497,9 @@ window.__game.practice = { targets, start: startPractice, record, trophies: () =
 // 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
 function buildQuality() {
   const st = post.state();
-  const opts = [['auto', st.choice === 'auto' ? `じどう（${CONFIG.post.quality[st.tier].label}）` : 'じどう'], ...Object.entries(CONFIG.post.quality).map(([k, v]) => [k, v.label])];
+  const opts = [['auto', st.choice === 'auto' ? `自動（${CONFIG.post.quality[st.tier].label}）` : '自動'], ...Object.entries(CONFIG.post.quality).map(([k, v]) => [k, v.label])];
   // この きかい で黒くなった画質には「くらくなる」と出す（押せば、もう一度ためせる）
-  $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && CONFIG.post.quality[k]?.post ? ' disabled' : ''}>${l}${st.broken.includes(k) ? '<small>（くらくなる）</small>' : ''}</button>`).join('');
+  $('pickQuality').innerHTML = opts.map(([k, l]) => `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && CONFIG.post.quality[k]?.post ? ' disabled' : ''}>${l}${st.broken.includes(k) ? '<small>（暗くなる）</small>' : ''}</button>`).join('');
 }
 $('pickQuality').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) post.choose(b.dataset.q); };
 // コーチ ON/OFF（せってい）
@@ -1378,7 +1533,7 @@ $('pickCoach').onclick = (e) => {
 $('seenReset').onclick = () => {
   seen.clear();
   try { localStorage.removeItem(SEEN_KEY); } catch (err) { /* 保存できなくても遊べる */ }
-  toast('はじめての ひとことを もういちど だすよ');
+  toast('はじめての ひとことを もう一度 出すよ');
 };
 // 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
 let shadowsOn = true;
@@ -1398,7 +1553,7 @@ post.onChange((st, why) => {
   buildQuality();
   applyDetail();
   if (why === 'auto') showTip(`がしつ「${st.label}」に しました`, 'miss');
-  if (why === 'broken') showTip(`画面が くらいので がしつ「${st.label}」に しました`, 'miss');
+  if (why === 'broken') showTip(`画面が 暗いので がしつ「${st.label}」に しました`, 'miss');
 });
 buildQuality();
 applyDetail();
@@ -1508,9 +1663,10 @@ screens
     el: $('menu'), back: 'title',
     enter() {
       if (G.match || G.phase !== 'title') clearCourt();
-      $('record').textContent = record.wins ? `しょうり ${record.wins}かい` : '';
-      $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}いま ${tower.floor}かい`;
+      $('record').textContent = record.wins ? `しょうり ${record.wins}回` : '';
+      $('towerProg').textContent = `${tower.clears ? `🏆×${tower.clears}　` : ''}今 ${tower.floor}階`;
       $('practiceProg').textContent = record.target || record.rally ? `🎯${record.target || 0}　🔁${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
+      $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
       $('cupProg').textContent = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${c.icon}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('zukanProg').innerHTML = `🏅 ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintShowcase();
@@ -1526,6 +1682,7 @@ screens
   .add('stage', { el: $('stage'), back: 'free', group: 'free', enter: enterStage })
   .add('tower', { el: $('tower'), back: 'menu', enter: enterTower })
   .add('cup', { el: $('cup'), back: 'menu', enter: enterCup, exit() { cupAnim = 0; } })
+  .add('surv', { el: $('surv'), back: 'menu', enter: enterSurv })
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
   .add('help', { el: $('help'), back: 'menu', group: 'menu' })
@@ -1571,7 +1728,7 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
       if (sel.cpu !== 'random' && !canUse(sel.cpu)) sel.cpu = 'random';
       paint(); cancel(); refreshPicker();
       sfx.charge();
-      toast(unlockAll ? 'ぜんぶの キャラを かいほう しました' : 'かいほうを もとに もどしました');
+      toast(unlockAll ? '全部の キャラを かいほう しました' : 'かいほうを 元に もどしました');
     }, CONFIG.ui.unlockHold * 1000);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, cancel);
@@ -1598,6 +1755,7 @@ $('againBtn').addEventListener('click', () => {
   if (practiceRun === 'tut') return tutMatch(); // はじめての れんしゅうの あと：しあいを してみる
   if (practiceRun) return startPractice(practiceRun);
   if (cupPlay) { sfx.bgm('menu'); return screens.go('cup', { after: cupPlay.champ === cupPlay.me ? 'champ' : overWon ? 'win' : 'lose' }); } // トーナメント：やぐらへ もどって かち上がりを 見せる
+  if (survPlay) { sfx.bgm('menu'); return screens.go('surv', { after: overWon ? 'win' : survPlay.over ? 'over' : 'lose' }); } // サバイバル：ハートと 勝ちぬいた 数を 見せて、次の 相手を ルーレットで
   if (!towerRun) return startMatch(lastFormat);
   if (overWon) { sfx.bgm('menu'); screens.go('tower', { climb: !towerRun.final, champion: !!towerRun.final }); } else startTower();
 });
@@ -1618,7 +1776,7 @@ $('quitYes').addEventListener('click', () => {
   clearCourt();
   $('warn').className = '';
   sfx.bgm('menu');
-  screens.go(towerRun ? 'tower' : cupPlay ? 'cup' : practiceRun ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・トーナメントは やぐらへ・れんしゅうは れんしゅうへ
+  screens.go(towerRun ? 'tower' : cupPlay ? 'cup' : survPlay ? 'surv' : practiceRun ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・トーナメントは やぐらへ・サバイバルは サバイバルへ（同じ 相手の まま）・れんしゅうは れんしゅうへ
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 titleReady = true; // タイトルの デモ試合を はじめて よい（js/demo.js）
@@ -1680,8 +1838,8 @@ function updateHud() {
   } else if (P) {
     // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
     const tg = P.kind === 'target', v = tg ? P.score : P.count, best = Math.max(P.best, v);
-    $('pBig').textContent = tg ? `🎯 ${P.score}てん` : `🔁 ${P.count}かい`;
-    $('pSub').textContent = tg ? `のこり ${P.left}きゅう${P.best ? `　ハイスコア ${best}` : ''}` : `ベスト ${best}かい　めざせ ${CONFIG.practice.rally.goal}かい`;
+    $('pBig').textContent = tg ? `🎯 ${P.score}点` : `🔁 ${P.count}回`;
+    $('pSub').textContent = tg ? `のこり ${P.left}球${P.best ? `　ハイスコア ${best}` : ''}` : `ベスト ${best}回　目指せ ${CONFIG.practice.rally.goal}回`;
     stadium.setScore([[me.name, v, '-'], [cpu.name, '-', '-']]);
   } else if (G.boss) stadium.setScore([[me.name, `♥${G.boss.hearts}`, '-'], [cpu.name, `HP${G.boss.hp}`, '-']]); // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
   else if (m) { const pl = pointLabels(m); stadium.setScore([[me.name, m.games.me, pl.me || '-'], [cpu.name, m.games.cpu, pl.cpu || '-']]); }
@@ -1701,14 +1859,14 @@ function updateGuide() {
   const p = G.phase;
   let t = '';
   if (p === 'serve' || p === 'toss') {
-    if (currentServer(G.match) === 'me') t = TOUCH ? 'みぎを タップで トス → いちばん 上で ↖ ↑ ↗ に スワイプ'
-      : '[A D] 立つ位置　[スペース] トス → いちばん 上で [J K L] サーブ';
+    if (currentServer(G.match) === 'me') t = TOUCH ? '右を タップで トス → 一番 上で ↖ ↑ ↗ に スワイプ'
+      : '[A D] 立つ場所　[スペース] トス → 一番 上で [J K L] サーブ';
     else t = `${cpu.name}の サーブ。かまえて まとう`;
   } else if (p === 'feed') {
-    t = `${cpu.name}が ボールを だすよ。かまえて まとう`;
+    t = `${cpu.name}が ボールを 出すよ。かまえて まとう`;
   } else if (p === 'rally' || p === 'point') {
-    t = TOUCH ? 'ひだり：はしる　みぎ：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
-      : '[WASD] はしる　[J K L] スピン　[M , .] スライス　[U I O] つよく　[Q] ロブ　[E] ドロップ';
+    t = TOUCH ? '左：走る　右：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
+      : '[WASD] 走る　[J K L] スピン　[M , .] スライス　[U I O] 強く　[Q] ロブ　[E] ドロップ';
   }
   if (G.practice?.kind === 'tut' && p !== 'serve' && p !== 'toss') t = ''; // はじめての れんしゅう：やることは ロボマルの ふきだしで（サーブの 操作だけ 帯も）
   if (t !== lastGuide) { $('guide').textContent = t; $('guide').style.display = t ? 'block' : 'none'; lastGuide = t; }
@@ -1792,7 +1950,7 @@ function setupServe() {
   resetRally();
   servesSeen++;
   // ハプニング天気の かぜ：2点ごとに 向き・強さが かわる（セカンドサーブ・れんしゅうは 数えない）
-  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('🌬️ かぜが かわった！'); sfx.swoosh(); }
+  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('🌬️ 風が かわった！'); sfx.swoosh(); }
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
@@ -1893,7 +2051,7 @@ function fault(text) {
     G.match.faults = 1;
     G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.faultDelay;
     showMsg(text, 'info', 'セカンドサーブ');
-    if (G.hitter === 'me' && G.serveMiss === 'power') coachSay('セカンドは ゆっくり うつと はいりやすい{ロボね}！', 'normal', CONFIG.navi.delay);
+    if (G.hitter === 'me' && G.serveMiss === 'power') coachSay('セカンドは ゆっくり 打つと 入りやすい{ロボね}！', 'normal', CONFIG.navi.delay);
     sfx.call('Fault');
     sfx.hush(false);
     updateHud();
@@ -1906,7 +2064,7 @@ function fault(text) {
 function letServe() {
   G.live = false; G.serveFlight = false;
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.faultDelay;
-  showMsg('レット', 'info', 'もういちど サーブ');
+  showMsg('レット', 'info', 'もう一度 サーブ');
   sfx.call('Let');
   sfx.hush(false);
 }
@@ -1915,20 +2073,20 @@ function letServe() {
 // コツ（コーチ ON のときだけ・みじかく）。長い説明は「あそびかた」に
 //   ④ ロボマルの ふきだしで 言う。{ロボ}・{ロボね} は 話す人の 語尾（ロボマル：「…ロボ！」。js/navi.js）
 const COACH = {
-  early: 'もっと ひきつけよう{ロボね}！', late: 'すこし はやめに うとう{ロボね}！',
-  near: 'ボールの よこに 立とう{ロボね}！', far: 'もっと ちかづこう{ロボね}！',
-  serveEarly: 'トスの いちばん 上で うとう{ロボね}！', serveLate: 'トスが おちる まえに うとう{ロボね}！',
+  early: 'もっと 引きつけよう{ロボね}！', late: '少し 早めに 打とう{ロボね}！',
+  near: 'ボールの 横に 立とう{ロボね}！', far: 'もっと 近づこう{ロボね}！',
+  serveEarly: 'トスの 一番 上で 打とう{ロボね}！', serveLate: 'トスが 落ちる 前に 打とう{ロボね}！',
 };
 // ミスの わけ（js/miss.js の cause）ごとの コツ。はやい・おそいは 上の COACH（いちばん 多かった ずれ）で 言う
 const MISS_TIP = {
-  power: 'つよく ふりすぎると アウトしやすい{ロボね}！', edge: 'ライン ぎりぎりは ミスしやすい{ロボね}！',
-  pace: 'はやい たまは まんなかへ かえそう{ロボね}！', far: 'はやめに うごいて ちかくで うとう{ロボね}！',
+  power: '強く ふりすぎると アウトしやすい{ロボね}！', edge: 'ライン ぎりぎりは ミスしやすい{ロボね}！',
+  pace: '速い 球は 真ん中へ 返そう{ロボね}！', far: '早めに 動いて 近くで 打とう{ロボね}！',
 };
 // CPU が ミスした わけ：くずした・つよい球・ねばった なら ほめる（じぶんから の ミスは 言わない）
 const CPU_MISS_TIP = {
   stretch: 'ナイス！ ふって ミスを さそった{ロボね}！', dive: 'ナイス！ ふって ミスを さそった{ロボね}！',
-  pace: 'ナイス！ つよい たまで ミスを さそった{ロボね}！', deep: 'ナイス！ ふかい たまで ミスを さそった{ロボね}！',
-  special: 'ナイス！ つよい たまで ミスを さそった{ロボね}！', rally: 'ナイス！ ねばって ミスを さそった{ロボね}！',
+  pace: 'ナイス！ 強い 球で ミスを さそった{ロボね}！', deep: 'ナイス！ 深い 球で ミスを さそった{ロボね}！',
+  special: 'ナイス！ 強い 球で ミスを さそった{ロボね}！', rally: 'ナイス！ ねばって ミスを さそった{ロボね}！',
 };
 
 // 審判のコール（英語）：サーブ側の点数を先に。アドバンテージ・ゲームは名前つき
@@ -1975,10 +2133,10 @@ function bossHitFx(res, winner) {
     // いかりモード：少し あとに 大きな 文字と ほえる声。つぎの ポイントから ボスの コートに 赤い ゾーン
     setTimeout(() => {
       if (!G.match || G.boss !== b) return;
-      showMsg('いかりモード！', 'bad', 'あかい ところに うつと ボスの ひっさつが くる！');
+      showMsg('いかりモード！', 'bad', '赤い ところに 打つと ボスの ひっさつが 来る！');
       sfx.bossRage(); fx.flash('#ff3b2f'); fx.shake(0.3);
       cpu.char.act('pose');
-      firstHint('rage', 'あかい ところは さけて うとう{ロボ}！ ひっさつが きたら ジャストで かえすんだ{ロボ}！', { mood: 'surprised', delay: 1.4, voice: 'careful' });
+      firstHint('rage', '赤い ところは さけて 打とう{ロボ}！ ひっさつが 来たら ジャストで 返すんだ{ロボ}！', { mood: 'surprised', delay: 1.4, voice: 'careful' });
       paintBossHud();
     }, CONFIG.bossHp.rageDelay * 1000);
   }
@@ -2013,7 +2171,7 @@ function endPoint(winner, text) {
   const main = winner === 'me' ? (err ? 'あなたの ポイント！' : text)
     : text.includes('エース') ? `${cn}の サービスエース！` : G.special && G.specialBy === 'cpu' ? `${cn}の ${specOf(cpu).name}！` : `${cn}の ポイント！`;
   let sub = '';
-  if (r.match) sub = winner === 'me' ? 'しあいに かった！' : 'ゲームセット';
+  if (r.match) sub = winner === 'me' ? 'しあいに 勝った！' : 'ゲームセット';
   else if (r.game) sub = `${r.broke ? 'ブレーク！ ' : ''}ゲーム ${winner === 'me' ? 'あなた' : cn}`;
   if (r.boss) sub = winner === 'me' ? (r.match ? 'ボスを たおした！' : `ボスに ${r.boss.dmg} ダメージ！`) : (r.match ? 'ハートが なくなった…' : `ハートが へった…　のこり ${G.boss.hearts}`);
   showMsg(main, mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad', [why, sub].filter(Boolean).join('　'));
@@ -2044,10 +2202,10 @@ function endPoint(winner, text) {
   const tact = myError && !G.serveFlight && ls?.miss && MISS_TIP[ls.miss] ? MISS_TIP[ls.miss]
     : cpuError && CPU_MISS_TIP[G.cpuMiss] && !['open', 'attack'].includes(ls?.chance) ? CPU_MISS_TIP[G.cpuMiss]
     : !ls ? null
-    : myError && ls.pinch && ls.line ? 'ピンチは クロスへ かえそう{ロボね}！'
-      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'ドロップは コートの 中から うとう{ロボね}！'
-        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'ロブは あいてが ネットに きた ときだ{ロボ}！'
-          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ あいた ところを ねらった{ロボね}！'
+    : myError && ls.pinch && ls.line ? 'ピンチは クロスへ 返そう{ロボね}！'
+      : myError && ls.kind === 'drop' && ls.z > HALF_L - 0.5 ? 'ドロップは コートの 中から 打とう{ロボね}！'
+        : myError && ls.kind === 'lob' && !ls.pinch && ls.chance !== 'offense' ? 'ロブは 相手が ネットに 来た ときだ{ロボ}！'
+          : winner === 'me' && ls.chance === 'open' ? 'ナイス！ 空いた ところを ねらった{ロボね}！'
             : winner === 'me' && ls.chance === 'attack' ? 'ナイス！ せめた{ロボね}！'
               : null;
   G.lastShot = null;
@@ -2056,7 +2214,7 @@ function endPoint(winner, text) {
   const D = CONFIG.navi.delay;
   if ((mySpecial && winner === 'me') || r.match) { /* リプレイ・けっかが あるので、コツは出さない */ } else if (tact) coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D, tact.startsWith('ナイス') ? 'nice' : null);
   else if (worst) coachSay(COACH[worst[0]], 'normal', D);
-  else if (!G.chanceSeen && G.rally >= 3) coachSay('ひだり・みぎに ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
+  else if (!G.chanceSeen && G.rally >= 3) coachSay('左・右に ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   // 必殺ショットで決めたらリプレイ
@@ -2073,8 +2231,8 @@ function showOver() {
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
   const cupFinal = cupPlay && won && cupPlay.round === ROUNDS.length - 1; // トーナメントの けっしょうで かった
-  $('overTitle').textContent = won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の かち`;
-  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}かい　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : ''}${m.f.label}　`
+  $('overTitle').textContent = won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`;
+  $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}階　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : survPlay?.next ? `サバイバル ${survPlay.next.n}人目　` : ''}${m.f.label}　`
     + (G.boss ? (won ? `のこり ハート ${G.boss.hearts}` : `${cpu.name}の HP のこり ${G.boss.hp}`) : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`);
   const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
@@ -2088,17 +2246,19 @@ function showOver() {
   // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
-  const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : '';
+  const survBoss = !!survPlay?.next?.boss;
+  const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
-  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が つかえるように なった！<small>フリーたいせんで えらべるよ</small>`
-    : won && next ? `<small>あと ${next[1].unlockWins - record.wins}かい かつと、あたらしい キャラが でるよ</small>` : '');
+  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `🎉 ${fresh.join('・')}が 使えるように なった！<small>フリーたいせんで えらべるよ</small>`
+    : won && next ? `<small>あと ${next[1].unlockWins - record.wins}回 勝つと、新しい キャラが 出るよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
-  $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : 'つぎの かいへ') : cupPlay ? (won && !cupPlay.done ? 'つぎの しあいへ' : 'トーナメントへ') : 'もういちど';
+  $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : '次の 階へ') : cupPlay ? (won && !cupPlay.done ? '次の しあいへ' : 'トーナメントへ')
+    : survPlay ? (survPlay.over ? 'サバイバルへ' : '次の しあいへ') : 'もう一度';
   $('menuBtn').textContent = towerRun && !won ? 'タワーへ' : 'メニューへ';
   if (fresh.length) { refreshPicker(); sfx.charge(); }
   // タワー・トーナメントの ゆうしょう：紙ふぶきを3回
-  if (won && (towerRun?.final || cupFinal || G.boss)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
+  if (won && (towerRun?.final || cupFinal || G.boss || survBoss)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
@@ -2109,16 +2269,16 @@ function showOver() {
 function naviPraise(won) {
   const m = G.ms || {}, P = CONFIG.navi.praise;
   const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
-  const body = m.found?.length ? `がったいワザ「${m.found[0].name}」を はっけんした{ロボ}！`
-    : G.boss && won ? (m.crits ? `マトに ${m.crits}かい あてて ボスを たおした{ロボ}！` : 'ボスを たおした{ロボ}！ すごい{ロボ}！')
-    : G.boss && m.crits ? `マトに ${m.crits}かい あてた{ロボね}！ つぎは たおせる{ロボ}！`
+  const body = m.found?.length ? `合体ワザ「${m.found[0].name}」を 発見した{ロボ}！`
+    : G.boss && won ? (m.crits ? `マトに ${m.crits}回 当てて ボスを たおした{ロボ}！` : 'ボスを たおした{ロボ}！ すごい{ロボ}！')
+    : G.boss && m.crits ? `マトに ${m.crits}回 当てた{ロボね}！ 次は たおせる{ロボ}！`
     : m.miracles ? 'ミラクル カウンター、すごかった{ロボ}！'
-    : m.specials ? 'ひっさつ、きまった{ロボね}！'
-      : m.maxRally >= P.rally ? `${m.maxRally}かいの ラリー、つづいた{ロボね}！`
-        : m.just >= P.just ? `ジャスト ${m.just}かい！ いい タイミングだった{ロボ}！`
-          : m.lobdrop ? 'ロブ・ドロップ、じょうずだった{ロボ}！'
-            : m.maxRally >= P.minRally ? `いちばん ながい ラリーは ${m.maxRally}かい だった{ロボ}！`
-              : won ? 'つぎも この ちょうしだ{ロボ}！' : 'つぎは ジャストを ねらおう{ロボね}！';
+    : m.specials ? 'ひっさつ、決まった{ロボね}！'
+      : m.maxRally >= P.rally ? `${m.maxRally}回の ラリー、つづいた{ロボね}！`
+        : m.just >= P.just ? `ジャスト ${m.just}回！ いい タイミングだった{ロボ}！`
+          : m.lobdrop ? 'ロブ・ドロップ、上手だった{ロボ}！'
+            : m.maxRally >= P.minRally ? `一番 長い ラリーは ${m.maxRally}回 だった{ロボ}！`
+              : won ? '次も この 調子だ{ロボ}！' : '次は ジャストを ねらおう{ロボね}！';
   return { text: `${head}\n${body}`, mood: won || m.miracles || m.specials ? 'happy' : 'normal' };
 }
 function showNaviPraise(won) {
@@ -2364,7 +2524,7 @@ function finishShot(o, r) {
   } else if (o.jump) {
     showCombo('ジャンプショット！', 'just');
   } else if (ch && ch.type === 'pinch') {
-    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) showCombo('ナイス たてなおし！', 'just');
+    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) showCombo('ナイス 立て直し！', 'just');
   } else if (ch && ch.type !== 'lane') {
     // ロブ・ドロップチャンス：そのボタンで、ポンで打てたか
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
@@ -2372,7 +2532,7 @@ function finishShot(o, r) {
     else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
     if (r.kind === ch.type && o.good && G.ms && !G.practice) G.ms.lobdrop++;
   } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(r.want !== ch.lane ? 'おしい！ きんいろへ' : 'おしい！ タイミング', 'miss');
+    showCombo(r.want !== ch.lane ? 'おしい！ 金色へ' : 'おしい！ タイミング', 'miss');
   } else if (r.lob) {
     showCombo('ロブに なった', 'miss');
   } else if (r.slip) {
@@ -2410,11 +2570,11 @@ function miracleCounter(sk) {
   G.ccam = { t: 0 };
   const found = cb ? findCombo(cb) : false;
   if (cb) {
-    showMsg(`${cb.name}！`, 'miracle combo', `がったいワザ　★+${M.stars}`, { '--ca': cssOf(mine.color), '--cb': cssOf(theirs.color) });
-    showCombo(found ? `はっけん！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで かえした！', 'just');
+    showMsg(`${cb.name}！`, 'miracle combo', `合体ワザ　★+${M.stars}`, { '--ca': cssOf(mine.color), '--cb': cssOf(theirs.color) });
+    showCombo(found ? `発見！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで 返した！', 'just');
   } else {
     showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`);
-    showCombo('ひっさつを ジャストで かえした！', 'just');
+    showCombo('ひっさつを ジャストで 返した！', 'just');
   }
   sfx.miracle();
   if (cb) comboSfx(theirs.kind, mine.kind);
@@ -2429,7 +2589,7 @@ function miracleCounter(sk) {
   fx.shake(0.18);
   fx.kick();
   if (G.ms && !G.practice) G.ms.miracles++;
-  if (found) firstHint('combo', 'がったいワザを はっけん{ロボ}！ ずかんの「がったいワザ」で みられる{ロボね}！', { delay: 1.2 });
+  if (found) firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2 });
   bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
 }
 // 合体ワザの 音：あいての ひっさつの 音 → すこし あとに 自分の ひっさつの 音
@@ -2515,7 +2675,7 @@ function tryPlayerHit(dt) {
     }
     onBallStruck();
     if (miracle) miracleCounter(csk);
-    else if (backSpecial) { showCombo(heavy ? 'おもい！ はじかれた' : 'ひっさつを かえした！', heavy ? 'miss' : 'just'); sfx.crowd(1.1); }
+    else if (backSpecial) { showCombo(heavy ? '重い！ はじかれた' : 'ひっさつを 返した！', heavy ? 'miss' : 'just'); sfx.crowd(1.1); }
   } else if (p.window <= 0) {
     me.pending = null;
   }
@@ -2548,7 +2708,7 @@ function tryCpuHit() {
     if (!G.specialRoll) { if (dive) startDive(cpu, ball.p); return; }
     G.special = false;
     fx.setSpecial(false);
-    showTip('かえされた！', 'miss');
+    showTip('返された！', 'miss');
   } else if (G.counter) {
     // ミラクルカウンターの 球：ひっさつより 少し 返しやすい（config.js の miracle.returnAdd）
     if (G.specialRoll === undefined) G.specialRoll = Math.random() < Math.min(0.9, LV.returnRate + CONFIG.miracle.returnAdd);
@@ -2638,9 +2798,9 @@ function tryCpuHit() {
     //   ゲームの 文字では「ポン」と 言わない（音と 輪で 合わせられる。ことばは 見える物：輪・トスの いちばん上・ジャスト）
     //   まん中の 小さい 文字は、いつも 型の ヒント
     //   コーチ OFF でも、その 端末で はじめての ときは 1回だけ（はじめての ひとこと）
-    if (!G.cpuSpecials) { if (G.coach) coachSay('ジャストで かえすと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just'); else firstHint('miracle', 'ジャストで かえすと ミラクル カウンターだ{ロボ}！', { mood: 'surprised', voice: 'just' }); }
+    if (!G.cpuSpecials) { if (G.coach) coachSay('ジャストで 返すと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just'); else firstHint('miracle', 'ジャストで 返すと ミラクル カウンターだ{ロボ}！', { mood: 'surprised', voice: 'just' }); }
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
-    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || 'かえせるかな？');
+    showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？');
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
     G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
@@ -3024,9 +3184,9 @@ function updateBall(dt) {
         }
         else { G.bounces = 1; bossLand(e.x, e.z); }
       } else if (G.rally === 1) {
-        endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを とられた…');
+        endPoint(G.hitter, G.hitter === 'me' ? 'サービスエース！' : 'エースを 取られた…');
       } else {
-        endPoint(G.hitter, G.special ? (G.hitter === 'me' ? `${specOf(me).name}！` : 'ひっさつ') : G.hitter === 'me' ? 'ナイスショット！' : 'とれなかった…');
+        endPoint(G.hitter, G.special ? (G.hitter === 'me' ? `${specOf(me).name}！` : 'ひっさつ') : G.hitter === 'me' ? 'ナイスショット！' : '取れなかった…');
       }
     }
   }
@@ -3053,7 +3213,7 @@ function bossLand(x, z) {
     G.bossZone = true;
     bossMarks.flash();
     sfx.charge();
-    showTip('いかりゾーン！ ひっさつが くるよ！', 'miss');
+    showTip('いかりゾーン！ ひっさつが 来るよ！', 'miss');
   }
 }
 // サーブが サービスボックスに 入ったか（rs：受ける がわの コート。ラインの 上は 入り）
@@ -3161,7 +3321,7 @@ function updateSigns(dt) {
     if (ch && (G.coach || power)) {
       const LOB = TOUCH ? '' : '（Q）', DROP = TOUCH ? '' : '（E）';
       $('chance').textContent = power ? 'ひっさつチャンス！'
-        : ch.type === 'pinch' ? 'ピンチ！ ふかく クロス'
+        : ch.type === 'pinch' ? 'ピンチ！ 深く クロス'
           : ch.type === 'lob' ? (ch.why === 'defense' ? `ピンチ！ ロブ${LOB}` : `ロブ チャンス！${LOB}`)
             : ch.type === 'drop' ? `ドロップ チャンス！${DROP}`
               : ch.why === 'attack' ? 'チャンス！ せめよう'
@@ -3171,8 +3331,8 @@ function updateSigns(dt) {
       if (power) sfx.charge(); else sfx.chance(); // ひっさつチャンスは、力がたまる音
     } else $('chance').className = '';
     // はじめての ひとこと：はじめて ひっさつチャンス・はじめて ロブ／ドロップの ボタンが 光った
-    if (ch && ch.type === 'lane' && ch.power) firstHint('power', 'きんいろの レーンへ ジャストで うつ{ロボ}！', { voice: 'chance' });
-    else if (ch && (ch.type === 'lob' || ch.type === 'drop')) firstHint('lobdrop', TOUCH ? 'ひかった ボタンを おしてみて{ロボね}！' : `${ch.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ'}を うってみて{ロボね}！`);
+    if (ch && ch.type === 'lane' && ch.power) firstHint('power', '金色の レーンへ ジャストで 打つ{ロボ}！', { voice: 'chance' });
+    else if (ch && (ch.type === 'lob' || ch.type === 'drop')) firstHint('lobdrop', TOUCH ? '光った ボタンを おしてみて{ロボね}！' : `${ch.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ'}を 打ってみて{ロボね}！`);
     G.chanceWas = chKey;
   }
   $('btnLob').classList.toggle('glow', ch?.type === 'lob');
@@ -3519,7 +3679,7 @@ function tick(dt) {
   else if (G.phase === 'toss') {
     G.tossT += dt;
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
-    else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もういちど トス', 'miss'); }
+    else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もう一度 トス', 'miss'); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
     if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else setupServe();
   }

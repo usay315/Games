@@ -98,8 +98,8 @@ export function bracketSVG(run, o) {
   }
   // まん中：ゆうしょうの 人（おうかん）と カップ
   const ck = L[3]?.[0];
-  out.push(`<text class="rl" x="${R1.x}" y="20">じゅんけっしょう</text><text class="rl" x="${W - R1.x}" y="20">じゅんけっしょう</text>`
-    + `<text class="rl" x="${CH.x}" y="20">けっしょう</text>`);
+  out.push(`<text class="rl" x="${R1.x}" y="20">じゅん決勝</text><text class="rl" x="${W - R1.x}" y="20">じゅん決勝</text>`
+    + `<text class="rl" x="${CH.x}" y="20">決勝</text>`);
   out.push(`<g class="nd ch ${ck === o.me ? 'me' : ''} ${fresh.has('3:0') ? 'pop' : ''}"><circle cx="${CH.x}" cy="${CH.y}" r="${CH.r}"/>${face('c30', ck, CH.x, CH.y, CH.r)}</g>`
     + (ck ? `<text class="crown${fresh.has('3:0') ? ' pop' : ''}" x="${CH.x}" y="${CH.y - CH.r - 4}">👑</text>` : '')
     + `<text class="cupI" x="${CH.x}" y="${CH.y + CH.r + 62}">${o.cup.icon}</text>`

@@ -171,9 +171,9 @@ export const CONFIG = {
   // CPUのつよさ（タイトルで選ぶ）。数字は「ふつう」に対する倍率（returnRate は必殺ショットを返す確率そのもの）
   cpuLevels: {
     // specialNeed：CPU の必殺ショットに要るゲージの数を、これだけふやす・へらす。miss：CPU の ミス（アウト・ネット・フォルト。config の miss）に かける
-    easy:   { label: 'よわい', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15, specialNeed: 2, miss: 1.1 },
+    easy:   { label: '弱い', speed: 0.86, reaction: 1.5,  error: 1.5, aggression: 0.5, shotTime: 1.12, dive: -0.3, returnRate: 0.15, specialNeed: 2, miss: 1.1 },
     normal: { label: 'ふつう', speed: 1.0,  reaction: 1.0,  error: 1.0, aggression: 1.0, shotTime: 1.0,  dive: 0,    returnRate: 0.35, specialNeed: 0, miss: 1 },
-    hard:   { label: 'つよい', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55, specialNeed: -1, miss: 0.75 },
+    hard:   { label: '強い', speed: 1.12, reaction: 0.65, error: 0.6, aggression: 1.5, shotTime: 0.9,  dive: 0.3,  returnRate: 0.55, specialNeed: -1, miss: 0.75 },
   },
 
   // CPU の必殺ショット：余裕をもって打てた球でゲージがたまり、たまったら、くずされていない球で打つ
@@ -187,28 +187,28 @@ export const CONFIG = {
   //   hint：CPU が打ったとき、名前の下に出す ひとこと（どう返すか）
   specialKinds: {
     // ユウ：いなずまのように ジグザグ。at：向きを変える時（届くまでの時間の わり合い）・swing：横に ふる はば（m）
-    zigzag:   { label: 'ジグザグ', time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xffd23f, shake: 0.3, trail: 'star', at: [0.3, 0.58], swing: 1.7, hint: 'しるしを みて！', desc: 'いなずまのように ジグザグに とぶ' },
+    zigzag:   { label: 'ジグザグ', time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xffd23f, shake: 0.3, trail: 'star', at: [0.3, 0.58], swing: 1.7, hint: 'しるしを 見て！', desc: 'いなずまのように ジグザグに とぶ' },
     // ガク：おもい 火の玉。返されると、返した球が よわくなる（back：そのときの深さ・時間）。push：はじかれて うしろへ（m）
-    heavy:    { label: 'おもい',   time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.1 }, color: 0xff6a1f, shake: 0.3, trail: 'fire', back: { depth: [5.2, 6.8], time: 1.45, side: 1.6 }, push: 0.6, hint: 'かえすと よわい球に なるよ', desc: 'おもい 火の玉。かえしても よわい球に なる' },
+    heavy:    { label: '重い',   time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.1 }, color: 0xff6a1f, shake: 0.3, trail: 'fire', back: { depth: [5.2, 6.8], time: 1.45, side: 1.6 }, push: 0.6, hint: '返すと 弱い球に なるよ', desc: '重い 火の玉。返しても 弱い球に なる' },
     // ハル：いちばん速い。はねると加速して ひくく すべる
-    sonic:    { label: 'ソニック', time: 0.8,  cpuTime: 0.95, phys: 'spin', bounce: { h: 0.7, v: 1.3 }, color: 0x9b5cff, shake: 0.2, trail: 'drive', hint: 'はやい！ はやめに かまえて', desc: 'いちばん はやい。はねると さらに かそく' },
+    sonic:    { label: 'ソニック', time: 0.8,  cpuTime: 0.95, phys: 'spin', bounce: { h: 0.7, v: 1.3 }, color: 0x9b5cff, shake: 0.2, trail: 'drive', hint: '速い！ 早めに かまえて', desc: '一番 速い。はねると さらに かそく' },
     // リン：はねのように ふわふわ ゆれて、ネットの前に ポトリ。depth：ネットからの深さ
     //   sway：ゆれ はば（m）・waves：ゆれる回数・every：ねらいなおす間かく（秒）・until：ゆれるのを やめる時
-    feather:  { label: 'ふわふわ', time: 2.1,  cpuTime: 1.75, phys: 'flat', bounce: { h: 0.3, v: 0.25 }, color: 0x17a2a2, shake: 0.1, trail: 'dots', depth: [2.4, 3.4], sway: 1.3, waves: 1.5, every: 0.1, until: 0.78, hint: 'まえに はしって！', desc: 'はねのように ふわふわ ゆれて ネットの まえに ポトリ' },
+    feather:  { label: 'ふわふわ', time: 2.1,  cpuTime: 1.75, phys: 'flat', bounce: { h: 0.3, v: 0.25 }, color: 0x17a2a2, shake: 0.1, trail: 'dots', depth: [2.4, 3.4], sway: 1.3, waves: 1.5, every: 0.1, until: 0.78, hint: '前に 走って！', desc: '羽のように ふわふわ ゆれて ネットの 前に ポトリ' },
     // シノブ：3つに分かれる（にせもの2つ）。spread：にせものの はなれ方（m）・grow：分かれ終わる時・poof：にせものが消える時
-    clone:    { label: 'ぶんしん', time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0x9b5cff, shake: 0.2, trail: 'drive', spread: 1.6, grow: 0.35, poof: 0.8, hint: 'かげが ある のが ほんもの！', desc: 'ボールが 3つに ふえる！ ほんものは 1つ' },
+    clone:    { label: '分身', time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0x9b5cff, shake: 0.2, trail: 'drive', spread: 1.6, grow: 0.35, poof: 0.8, hint: 'かげが ある のが 本物！', desc: 'ボールが 3つに ふえる！ 本物は 1つ' },
     // レックス：高く上がって、いんせきのように落ちる。up：てっぺんまでの秒・apex：てっぺんの場所（落ちる所までの わり合い）・fall：てっぺんから落ちる秒（cpuFall：CPU）
-    meteor:   { label: 'メテオ',   time: 1.0,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: 'たかく あがって いんせきのように おちる' },
+    meteor:   { label: 'メテオ',   time: 1.0,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: '高く 上がって いんせきのように 落ちる' },
     // ルイ：とちゅうで消えて、べつの所から あらわれる。hide・show：消える・あらわれる時・shift：ずれる はば（m）
-    warp:     { label: 'ワープ',   time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xff5fd2, shake: 0.15, trail: 'dots', hide: 0.3, show: 0.66, shift: 1.7, hint: 'しるしを みて！', desc: 'とちゅうで きえて べつの ところから でてくる' },
+    warp:     { label: 'ワープ',   time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xff5fd2, shake: 0.15, trail: 'dots', hide: 0.3, show: 0.66, shift: 1.7, hint: 'しるしを 見て！', desc: 'とちゅうで 消えて べつの ところから 出てくる' },
     // ロボマル：ネットの手前で止まって ためる → ビーム。near：止まる所（ネットまでの m）・hold：止まる秒・fire：発射してから届くまで（秒。cpuFire：CPU）
-    charge:   { label: 'ビーム',   time: 0.9,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 0.6, v: 1.1 }, color: 0x4de8ff, shake: 0.2, trail: 'laser', near: 1.3, hold: 0.55, fire: 0.3, cpuFire: 0.38, hint: 'せんの さきへ！', desc: 'ネットの まえで とまって ためて ビーム！' },
+    charge:   { label: 'ビーム',   time: 0.9,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 0.6, v: 1.1 }, color: 0x4de8ff, shake: 0.2, trail: 'laser', near: 1.3, hold: 0.55, fire: 0.3, cpuFire: 0.38, hint: '線の 先へ！', desc: 'ネットの 前で 止まって ためて ビーム！' },
     // ミオ：あいてから いちばん遠い すみへ。margin：ラインの内がわ（m）・short：手前の すみの深さ・shortTime：そのときの時間（わり合い）
-    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ はしって！', desc: 'あいてから いちばん とおい すみを ズバリ' },
+    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ 走って！', desc: '相手から 一番 遠い すみを ズバリ' },
     // キング：ボールが きょだいに。scale：大きさ・grow：大きくなる秒・stun：はねたら あいてが よろける（秒・足の速さ）
-    giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると あいてが よろける' },
+    giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると 相手が よろける' },
     // タツ：たつまきで 大きく まがる（外に出ると思ったら 中に入る）
-    tornado:  { label: 'たつまき', time: 1.0,  cpuTime: 1.05, phys: 'flat', side: 1500, color: 0x6fe3ff, shake: 0.2, trail: 'dots', hint: 'まがるよ！', desc: 'たつまきで 大きく まがる' },
+    tornado:  { label: 'たつまき', time: 1.0,  cpuTime: 1.05, phys: 'flat', side: 1500, color: 0x6fe3ff, shake: 0.2, trail: 'dots', hint: '曲がるよ！', desc: 'たつまきで 大きく 曲がる' },
     // フワリ：ネットを すりぬける ゆうれいボール。depth：落ちる深さ（ネットから）・alpha：うすさ
     phase:    { label: 'すりぬけ', time: 0.85, cpuTime: 0.95, phys: 'flat', bounce: { h: 0.45, v: 1.05 }, color: 0xc9b6ff, shake: 0.15, trail: 'dots', depth: [6.5, 8.5], alpha: 0.5, hint: 'ネットを すりぬける！', desc: 'ネットを すりぬける ゆうれいボール' },
   },
@@ -491,6 +491,20 @@ export const CONFIG = {
   //   shuffle：くみあわせを きめるときの、顔が くるくる かわる 秒
   tournament: { edge: 0.04, odds: [0.25, 0.75], shuffle: 1.0 },
 
+  // サバイバル（かちぬき。js/main.js の 画面 'surv'）：ハートが なくなるまで、1ゲームの しあいを つづける。何人 勝ちぬけるか
+  //   hearts：はじめの ハート（まけると 1つ へる）。format：しあいの ながさ
+  //   level：CPU の つよさ（js/stages.js の towerLevel）＝ [はじめ, 1人 勝つごとに ふえる, いちばん 上]
+  //   boss：every 人目ごとに ボス（variants を じゅんに。らんにゅうの 演出・ボスの 曲）。level は ふつうより これだけ つよい。勝つと ハートが heal こ もどる（hearts まで）
+  //   calm：さいしょの この 数の しあいは、ハプニング天気（風・雨・かみなり）を 出さない
+  //   spin：つぎの あいて・コート・天気を きめる ルーレット（steps 回 かわる・first → last 秒で だんだん ゆっくり・ぜんぶで time 秒）
+  survival: {
+    hearts: 3, format: 'game1',
+    level: [0.2, 0.17, 2.6],
+    boss: { every: 5, variants: ['gold', 'dark'], level: 0.3, heal: 1 },
+    calm: 2,
+    spin: { steps: 14, first: 0.05, last: 0.28, time: 1.6 },
+  },
+
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
   //   sandDetail：砂の写真の むらだけ もらう（暗い所 → 明るい所の 色・こさ）。色は コート・まわり・地面ごとに かける
   //   ground：まわりの 地面（砂はま）の 色。shore：島（砂はま）の はんけい m。木・観客席・照明塔は この中。外は 海（seaOuter まで）
@@ -616,14 +630,14 @@ export const CONFIG = {
       spark: { n: 30, size: 0.14, r: 0.6, h: 1.9, speed: 0.35, color: 0xa874ff }, eyes: { color: 0xff8ae8, size: 0.06, x: 0.27, y: -0.075 } },
     // きょだい：体が 1.6ばい。届く距離は 少しだけ（強くなりすぎない）。大きいぶん 少し おそい。歩くと すなぼこり
     giant: { name: 'きょだい', size: 1.6, vs: '#2f9e6a', band: '#3dd68c', mods: { reach: 1.25, speed: 0.9 },
-      steps: { every: 0.45, vy: 5 }, desc: 'からだが 1.6ばい！ とどく はんいが ひろい。でも すこし おそい' },
+      steps: { every: 0.45, vy: 5 }, desc: '体が 1.6倍！ とどく はんいが 広い。でも 少し おそい' },
     // ぼうそう：赤オレンジに光って、頭から湯気と おこりマーク。速い球・速い足。でも あらっぽくて ミスも多い。ひっさつが すぐ たまる
     rampage: { name: 'ぼうそう', desat: 0.45, tint: 0xff6a48, bright: 1.06, emissive: 0x3a0a00, vs: '#e0601f', band: '#ff7a3d',
       rim: { color: 0xff5a2a, pow: 2.0, k: 1.0, pulse: 0.5, speed: 9 },
       // 湯気：頭の てっぺんから ぷしゅー（白い けむり。足し算の光では 昼に 見えないので、ふつうの うすい白）
       spark: { n: 14, size: 0.3, r: 0.13, h: 0.7, speed: 0.5, color: 0xffffff, from: 'head', steam: true }, eyes: null,
       mark: { color: 0xff3b5c, size: 0.3, x: 0.17, y: 0.0 }, // 頭の てっぺんの 高さから
-      mods: { speed: 1.15, shotT: 0.93, cpuErr: 1.3 }, specialNeed: -2, desc: 'おこって ぼうそう ちゅう！ はやいけど、ミスも おおい' },
+      mods: { speed: 1.15, shotT: 0.93, cpuErr: 1.3 }, specialNeed: -2, desc: 'おこって ぼうそう中！ 速いけど、ミスも 多い' },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく
@@ -681,7 +695,7 @@ export const CONFIG = {
       normal: { label: 'ふつう', ao: true,  aoHalfRes: true,  post: true,  pixelRatio: 1.5 },
       light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25, bloomScale: 0.5, aa: 'fxaa' }, // Bloom は半分の大きさ・ジャギー消しは FXAA（1回で描ける）
       off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 1.5 }, // 2 だと Retina の画面ぜんぶを描くので重い（12/5：古い iPad mini でカクカク）
-      lowest: { label: 'いちばん軽い', ao: false, aoHalfRes: true, post: false, pixelRatio: 1, shadows: false, lite: true }, // 古いタブレット用：影なし・観客と木を へらす・画面を あらく
+      lowest: { label: '一番軽い', ao: false, aoHalfRes: true, post: false, pixelRatio: 1, shadows: false, lite: true }, // 古いタブレット用：影なし・観客と木を へらす・画面を あらく
     },
     maxHDR: 32,             // 光の量の上限（これより明るい点は、Bloom の前にここまで下げる。こわれた点 NaN・無限大は黒に）
     // 黒い画面の見はり：組み直してから every コマごとに、画面のまん中あたり12点の明るさを見る（count 回まで）
