@@ -487,6 +487,13 @@ function buildPicker() {
     for (const b of $('pickMe').children) b.classList.toggle('on', b.dataset.k === sel.me);
     for (const b of $('pickCpu').children) b.classList.toggle('on', b.dataset.k === sel.cpu);
     for (const b of $('pickLevel').children) b.classList.toggle('on', b.dataset.level === sel.level);
+    // スマホ横：相手（CPU）の 顔は 横に すべらせる 1だん。えらんで いる 顔が 見える ところまで ずらす
+    const row = $('pickCpu'), on = row.querySelector('.on');
+    if (on && row.scrollWidth > row.clientWidth + 2) {
+      const r = on.getBoundingClientRect(), rr = row.getBoundingClientRect();
+      if (r.left < rr.left) row.scrollLeft -= rr.left - r.left + 6;
+      else if (r.right > rr.right) row.scrollLeft += r.right - rr.right + 6;
+    }
   };
   $('pickLevel').innerHTML = Object.entries(CONFIG.cpuLevels).map(([k, v]) => `<button data-level="${k}">${v.label}</button>`).join('');
   $('pickLevel').onclick = (e) => {
