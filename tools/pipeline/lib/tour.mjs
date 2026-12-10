@@ -243,7 +243,8 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         if (vi === 0 && loops > 0) {
           log.step(`メモリ：試合 → やめる を ${loops}回（相手は ${MEM_CPU}）`);
           const samples = [];
-          const measure = async (label, played = null) => { await page.evaluate(() => window.gc && window.gc()); await sleep(300); const p = await page.evaluate(probe); samples.push({ label, played, ...p }); log.info(`  ${label}${played === false ? '（試合に ならなかった）' : ''}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・シーンの 物 ${p.objects}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`); };
+          // BGM・観客の 音の 切りかえ（前の 音は 2.7〜4秒 小さく なってから 止まる）が 終わるまで 待ってから 測る
+          const measure = async (label, played = null) => { await sleep(4500); await page.evaluate(() => window.gc && window.gc()); await sleep(300); const p = await page.evaluate(probe); samples.push({ label, played, ...p }); log.info(`  ${label}${played === false ? '（試合に ならなかった）' : ''}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・シーンの 物 ${p.objects}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`); };
           await sleep(1500);
           await measure('はじめ');
           for (let i = 1; i <= loops; i++) {
