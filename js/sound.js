@@ -490,6 +490,13 @@ export const sfx = {
   back: () => { if (!play('ui_back', { vol: SND.ui.back, rate: jitter(0.03), bus: uiBus })) sfx.tap(); },
   toggle: () => { if (!play('ui_toggle', { vol: SND.ui.toggle, rate: jitter(0.04), bus: uiBus })) sfx.tap(); },
   text: (delay = 0) => { if (!play('ui_text', { vol: SND.ui.text, delay, bus: uiBus })) tone(1600, 0.3, 'triangle', 0.06, 1200, uiBus, delay); },
+  // コイン（docs/gacha-events.md の 2）：数が ふえる 間の 小さな 音（k ＝ 何回め：少しずつ 高く）・さいごの 「チャリーン」。その場で 作る 音
+  coinTick: (k = 0) => { if (ctx) tone(2350 * 2 ** (Math.min(k, 12) / 48), 0.05, 'square', 0.025, 0, uiBus); },
+  coin: () => {
+    if (!ctx) return;
+    tone(1975, 0.09, 'square', 0.05, 0, uiBus); tone(2637, 0.35, 'square', 0.05, 0, uiBus, 0.08);
+    tone(5274, 0.25, 'sine', 0.03, 0, uiBus, 0.08); tone(3951, 0.4, 'sine', 0.025, 0, uiBus, 0.16);
+  },
   // 音階の ロゴ（UI-3）：k ばんめの 音（ド・レ・ミ…）。木琴のような 音を その場で 作る（もとの 音＋2ばいの 音を すぐ 小さく）
   note(k) {
     if (!ctx) return;

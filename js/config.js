@@ -519,6 +519,29 @@ export const CONFIG = {
     spin: { steps: 14, first: 0.05, last: 0.28, time: 1.6 },
   },
 
+  // コイン（js/coins.js・docs/gacha-events.md の 2）：どの 遊びでも もらえる。負けても 少し。ゲームの 中だけ（本物の お金・広告は ない）
+  //   lose：しあいに 負けた（フリー・タワー・トーナメント・サバイバル。どれも 同じ）
+  //   free：フリーたいせんで 勝った
+  //   tower：base＋階×perFloor。ボスの 階は boss を たす。てっぺん（10階）は final を たす
+  //   cup：1勝 win。決勝で 負けた（じゅんゆうしょう）は runnerUp。ゆうしょうは champ（決勝の 勝ちの かわり）
+  //   surv：1人 勝ちぬく ごとに win。ボスに 勝つと boss を たす
+  //   practice：マト当て・100回ラリーの きろく ÷ per（マト当ては 点、ラリーは 回）を min〜max に。tut：はじめての 練習を はじめて 終えた（2回め からは tutAgain）
+  //   trophy：トロフィーを とった（tier ごと）。combo：合体ワザを はじめて 見つけた（1こ ごと）
+  //   bonus：コインが できる 前に 勝った 回数 × perWin（いちど だけ。いちばん 多くて max。多すぎると なかまカプセルが すぐ おわって しまう）
+  //   count：けっかの 画面で 数え上がる 秒（はじめ・かかる 時間）
+  coins: {
+    lose: 10,
+    free: 30,
+    tower: { base: 20, perFloor: 5, boss: 50, final: 50 },
+    cup: { win: 20, runnerUp: 30, champ: 60 },
+    surv: { win: 15, boss: 15 },
+    practice: { target: { per: 10, min: 3, max: 20 }, rally: { per: 5, min: 1, max: 20 }, tut: 50, tutAgain: 10 },
+    trophy: { bronze: 50, silver: 80, gold: 120 },
+    combo: 20,
+    bonus: { perWin: 10, max: 600 },
+    count: { delay: 0.9, time: 0.9 },
+  },
+
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
   //   sandDetail：砂の写真の むらだけ もらう（暗い所 → 明るい所の 色・こさ）。色は コート・まわり・地面ごとに かける
   //   ground：まわりの 地面（砂はま）の 色。shore：島（砂はま）の はんけい m。木・観客席・照明塔は この中。外は 海（seaOuter まで）
