@@ -36,8 +36,9 @@ const HELP = `
   ブラウザの自動操作（API がないサービス用。Mac で）
     browser list | browser login <レシピ> | browser record <レシピ> | browser run <レシピ> [素材id…] [--headed]
   見る
-    shots [--page index.html] [--preset game|lookdev|models|motion] [--query char=gaku] [--out dir]
+    shots [--page index.html] [--preset game|lookdev|models|motion|tour] [--query char=gaku] [--out dir]
                                              ブラウザを自動で動かして画面を撮る（game＝タイトル→メニュー→1ゲーム、motion＝動きのシート：コマ割り）
+                                             tour＝全画面の 自動巡回（画面の 大きさ 6つ。[--only ipad-land,…] [--loops 5]）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
 `;
 

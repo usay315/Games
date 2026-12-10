@@ -30,6 +30,7 @@
   - `node tools/pipeline/cli.mjs build [id…] [--dry-run]`：取る・作る・軽くする・検査する
   - `node tools/pipeline/cli.mjs validate` と `budget`：決まりと重さ
   - `node tools/pipeline/cli.mjs shots --preset game|lookdev|models`：画面を撮る（描画の回数・三角形も数える）
+  - `node tools/pipeline/cli.mjs shots --preset tour`：全画面の自動巡回（画面の大きさ6つ。はみ出し・重なり・漢字・メモリ）
 - お金がかかる生成（Tripo・ElevenLabs）
   - 先に `--dry-run` で中身を見せる
   - 送った仕事は `assets/_raw/tripo-tasks.json` に記録され、同じものは二度送らない
