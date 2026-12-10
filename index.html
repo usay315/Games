@@ -17,11 +17,11 @@
   /* 見た目の決まり（6-A → UI-1・12/9。docs/ui-look.md）：紺の 太い ふち・かたい 影・袋文字。フォントは 3層＋叫び（どれも 使う 文字だけに しぼってある：tools/pipeline の font.*）
      見出し・ボタン＝Mochiy Pop One（英数字は Titan One：同じ 名前で 文字の はんいを 分ける）、説明・セリフ＝M PLUS Rounded 1c（700・800）、
      叫び（ひっさつの 名前・けいこく・VS・フィーバー）とロゴ＝Dela Gothic One */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261240a') format('woff2'); font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261240a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261240a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261240a') format('woff2'); font-weight: 100 750; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261240a') format('woff2'); font-weight: 751 1000; font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261241a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261241a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261241a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261241a') format('woff2'); font-weight: 100 750; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261241a') format('woff2'); font-weight: 751 1000; font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #c3cfe4;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -469,7 +469,8 @@
   .tile.hap.on { border-style: solid; }
   #stageGo.wait { opacity: .6; }
   /* 🎲 おまかせ（ルーレット）：ラベルの 右に 小さく。まわっている あいだは さいころが 回り、カードが じゅんばんに 白く 光る（.roll） */
-  .dice { float: right; margin-top: -3px; padding: 1px 12px 1px 8px; border-radius: 999px; border: 2px solid var(--edge); background: rgba(255,255,255,.12);
+  /* 指で おせる 高さ 32px（12/10 の 巡回で 小さかった）。上下の マイナスの 余白で、ラベルの 行の 高さは かえない */
+  .dice { float: right; min-height: 32px; margin: -9px 0 -6px; padding: 4px 14px 4px 10px; border-radius: 999px; border: 2px solid var(--edge); background: rgba(255,255,255,.12);
     font: inherit; font-size: 13px; font-weight: 900; letter-spacing: 0; color: var(--fg); cursor: pointer; }
   .dice i { display: inline-block; font-style: normal; margin-right: 3px; }
   .dice.spin { border-color: var(--good); background: rgba(255,210,63,.2); }
@@ -510,8 +511,9 @@
   #towerNext img { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.12); flex: none; }
   #towerNext b { font-family: var(--display); font-weight: 400; font-size: 17px; color: #fff; display: block; }
   #towerNext small { display: block; font-size: 11px; font-weight: 800; color: var(--fg2); } #towerNext .bossNote { color: #ffd98a; }
-  #towerMe { flex-wrap: wrap; justify-content: flex-start; gap: 3px; } #towerMe .chr { flex: 0 0 38px; width: 38px; }
-  #towerMe .chr img { width: 30px; height: 30px; } #towerMe .chr .nm { font-size: 8px; }
+  /* 自分の キャラ：指で おせる 大きさ（はば 46px・顔 36px。12/10 の 巡回で 38px は 小さかった）*/
+  #towerMe { flex-wrap: wrap; justify-content: flex-start; gap: 4px; } #towerMe .chr { flex: 0 0 46px; width: 46px; }
+  #towerMe .chr img { width: 36px; height: 36px; } #towerMe .chr .nm { font-size: 10px; }
   #towerGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 6px; }
   #towerGo.wait { opacity: .6; }
   #towerGo, #cupGo { word-break: keep-all; overflow-wrap: normal; line-height: 1.2; } /* 「1階に / ちょうせん！」のように 言葉の きれめで おりかえす */
@@ -592,15 +594,15 @@
   #survNext.boss { border-color: #ffd23f; box-shadow: 0 0 18px rgba(255,210,63,.35); }
   #survNext.land { animation: popIn .45s cubic-bezier(.2,.9,.3,1.4) both; }
   #survMsg { font-weight: 900; font-size: 14px; color: #ffd98a; } #survMsg:empty { display: none; } #survMsg small { display: block; font-size: 12px; color: var(--fg2); margin-top: 2px; }
-  #survMe { flex-wrap: wrap; justify-content: flex-start; gap: 3px; } #survMe .chr { flex: 0 0 38px; width: 38px; }
-  #survMe .chr img { width: 30px; height: 30px; } #survMe .chr .nm { font-size: 8px; }
+  #survMe { flex-wrap: wrap; justify-content: flex-start; gap: 4px; } #survMe .chr { flex: 0 0 46px; width: 46px; }
+  #survMe .chr img { width: 36px; height: 36px; } #survMe .chr .nm { font-size: 10px; }
   #survGo { font-size: clamp(18px, 2.6vw, 24px); padding: 12px 10px; letter-spacing: 1px; margin-top: 6px; word-break: keep-all; overflow-wrap: normal; line-height: 1.2; }
   #survGo.wait { opacity: .6; }
   #survQuit { align-self: center; font-size: 12px; padding: 4px 12px; }
   @media (max-height: 520px) { #surv .card { padding: 6px 12px 8px; } #surv .card h1 { font-size: 18px; margin-bottom: 2px; } .sBody { grid-template-columns: minmax(0, 1fr) 200px; gap: 8px; }
     .sMain, .sSide { gap: 3px; } .sNow { padding: 4px 10px; } #survHearts i { font-size: 24px; } #survWins { font-size: 22px; }
     #survNext { grid-template-columns: 44px minmax(0, 1fr); padding: 5px 8px; } #survNext img, #survNext .q { width: 44px; height: 44px; } #survNext .q { font-size: 22px; } #survNext b { font-size: 16px; }
-    #survGo { padding: 8px; font-size: 17px; } #survMe .chr { flex-basis: 32px; width: 32px; } #survMe .chr img { width: 24px; height: 24px; } }
+    #survGo { padding: 8px; font-size: 17px; } #survMe .chr { flex-basis: 42px; width: 42px; } #survMe .chr img { width: 28px; height: 28px; } #survMe .chr .nm { font-size: 9px; } }
   @media (orientation: portrait) { #surv { justify-content: center; align-items: flex-end; } #surv .card { margin: 0 auto; } .sBody { grid-template-columns: 1fr; } }
   /* ボス（ゴールド・ダーク）の顔・全身の絵：色をかけて、ふちを光らせる */
   img.v-gold, .vsBox img.v-gold { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a); }
@@ -787,7 +789,7 @@
     .fl { min-height: 27px; grid-template-columns: 42px 24px minmax(0, 1fr) 18px 18px 30px; padding: 1px 5px; border-radius: 8px; }
     .fl img { width: 24px; height: 24px; } .fl .no { font-size: 14px; } .fl .nm { font-size: 12px; } .fl .nm small { font-size: 8px; } .fl .wi { font-size: 13px; }
     #towerNext img { width: 40px; height: 40px; } #towerNext b { font-size: 14px; } #towerGo { padding: 8px; font-size: 17px; }
-    #towerMe .chr { flex-basis: 32px; width: 32px; } #towerMe .chr img { width: 24px; height: 24px; }
+    #towerMe .chr { flex-basis: 42px; width: 42px; } #towerMe .chr img { width: 28px; height: 28px; } #towerMe .chr .nm { font-size: 9px; }
     #board { padding: 4px 8px; }
     #board .row { grid-template-columns: 9px 20px 40px 20px 26px; line-height: 1.3; font-size: 12px; }
     #board .ic { width: 17px; height: 17px; }
@@ -824,7 +826,7 @@
     #over { align-items: flex-end; } #over .card { margin: 0 auto; padding: 4px 14px 8px; } #overTitle { font-size: 22px; } #overScore { font-size: 12px; margin-bottom: 4px; }
     #overNavi { margin-bottom: 4px; gap: 10px; } #overNavi .face { width: 38px; height: 38px; } #overNavi p { font-size: 13px; padding: 4px 10px; }
     #navi .face { width: 42px; height: 42px; } #navi.robo .face { width: 50px; height: 50px; } #navi .say { font-size: 15px; padding: 5px 10px; }
-    details { margin: 0 0 2px; font-size: 12px; } .pickLabel { font-size: 12px; margin-top: 2px; } .dice { font-size: 11px; padding: 0 9px 0 6px; margin-top: -1px; border-width: 1px; }
+    details { margin: 0 0 2px; font-size: 12px; } .pickLabel { font-size: 12px; margin-top: 2px; } .dice { font-size: 11px; min-height: 30px; padding: 3px 11px 3px 8px; margin: -8px 0 -6px; border-width: 1px; }
     .chars { gap: 5px; margin: 2px 0 4px; }
     .chr { padding: 2px 4px; border-width: 2px; }
     /* キャラ選び：板は右半分。カード・字を小さく */
@@ -945,52 +947,52 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261240a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261240a",
-    "./js/main.js": "./js/main.js?v=20261240a",
-    "./js/config.js": "./js/config.js?v=20261240a",
-    "./js/ball.js": "./js/ball.js?v=20261240a",
-    "./js/scene.js": "./js/scene.js?v=20261240a",
-    "./js/input.js": "./js/input.js?v=20261240a",
-    "./js/sound.js": "./js/sound.js?v=20261240a",
-    "./js/match.js": "./js/match.js?v=20261240a",
-    "./js/signs.js": "./js/signs.js?v=20261240a",
-    "./js/effects.js": "./js/effects.js?v=20261240a",
-    "./js/specials.js": "./js/specials.js?v=20261240a",
-    "./js/entrance.js": "./js/entrance.js?v=20261240a",
-    "./js/navi.js": "./js/navi.js?v=20261240a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261240a",
-    "./js/demo.js": "./js/demo.js?v=20261240a",
-    "./js/avatar.js": "./js/avatar.js?v=20261240a",
-    "./js/portraits.js": "./js/portraits.js?v=20261240a",
-    "./js/stadium.js": "./js/stadium.js?v=20261240a",
-    "./js/replay.js": "./js/replay.js?v=20261240a",
-    "./js/assets.js": "./js/assets.js?v=20261240a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261240a",
-    "./js/post.js": "./js/post.js?v=20261240a",
-    "./js/light.js": "./js/light.js?v=20261240a",
-    "./js/screens.js": "./js/screens.js?v=20261240a",
-    "./js/transitions.js": "./js/transitions.js?v=20261240a",
-    "./js/director.js": "./js/director.js?v=20261240a",
-    "./js/events.js": "./js/events.js?v=20261240a",
-    "./js/fever.js": "./js/fever.js?v=20261240a",
-    "./js/showcase.js": "./js/showcase.js?v=20261240a",
-    "./js/flags.js": "./js/flags.js?v=20261240a",
-    "./js/icons.js": "./js/icons.js?v=20261240a",
-    "./js/logo.js": "./js/logo.js?v=20261240a",
-    "./js/uifx.js": "./js/uifx.js?v=20261240a",
-    "./js/space.js": "./js/space.js?v=20261240a",
-    "./js/characters.js": "./js/characters.js?v=20261240a",
-    "./js/stages.js": "./js/stages.js?v=20261240a",
-    "./js/variants.js": "./js/variants.js?v=20261240a",
-    "./js/tournament.js": "./js/tournament.js?v=20261240a",
-    "./js/beach.js": "./js/beach.js?v=20261240a",
-    "./js/practice.js": "./js/practice.js?v=20261240a",
-    "./js/trophies.js": "./js/trophies.js?v=20261240a",
-    "./js/combos.js": "./js/combos.js?v=20261240a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261240a",
-    "./js/weather.js": "./js/weather.js?v=20261240a",
-    "./js/miss.js": "./js/miss.js?v=20261240a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261241a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261241a",
+    "./js/main.js": "./js/main.js?v=20261241a",
+    "./js/config.js": "./js/config.js?v=20261241a",
+    "./js/ball.js": "./js/ball.js?v=20261241a",
+    "./js/scene.js": "./js/scene.js?v=20261241a",
+    "./js/input.js": "./js/input.js?v=20261241a",
+    "./js/sound.js": "./js/sound.js?v=20261241a",
+    "./js/match.js": "./js/match.js?v=20261241a",
+    "./js/signs.js": "./js/signs.js?v=20261241a",
+    "./js/effects.js": "./js/effects.js?v=20261241a",
+    "./js/specials.js": "./js/specials.js?v=20261241a",
+    "./js/entrance.js": "./js/entrance.js?v=20261241a",
+    "./js/navi.js": "./js/navi.js?v=20261241a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261241a",
+    "./js/demo.js": "./js/demo.js?v=20261241a",
+    "./js/avatar.js": "./js/avatar.js?v=20261241a",
+    "./js/portraits.js": "./js/portraits.js?v=20261241a",
+    "./js/stadium.js": "./js/stadium.js?v=20261241a",
+    "./js/replay.js": "./js/replay.js?v=20261241a",
+    "./js/assets.js": "./js/assets.js?v=20261241a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261241a",
+    "./js/post.js": "./js/post.js?v=20261241a",
+    "./js/light.js": "./js/light.js?v=20261241a",
+    "./js/screens.js": "./js/screens.js?v=20261241a",
+    "./js/transitions.js": "./js/transitions.js?v=20261241a",
+    "./js/director.js": "./js/director.js?v=20261241a",
+    "./js/events.js": "./js/events.js?v=20261241a",
+    "./js/fever.js": "./js/fever.js?v=20261241a",
+    "./js/showcase.js": "./js/showcase.js?v=20261241a",
+    "./js/flags.js": "./js/flags.js?v=20261241a",
+    "./js/icons.js": "./js/icons.js?v=20261241a",
+    "./js/logo.js": "./js/logo.js?v=20261241a",
+    "./js/uifx.js": "./js/uifx.js?v=20261241a",
+    "./js/space.js": "./js/space.js?v=20261241a",
+    "./js/characters.js": "./js/characters.js?v=20261241a",
+    "./js/stages.js": "./js/stages.js?v=20261241a",
+    "./js/variants.js": "./js/variants.js?v=20261241a",
+    "./js/tournament.js": "./js/tournament.js?v=20261241a",
+    "./js/beach.js": "./js/beach.js?v=20261241a",
+    "./js/practice.js": "./js/practice.js?v=20261241a",
+    "./js/trophies.js": "./js/trophies.js?v=20261241a",
+    "./js/combos.js": "./js/combos.js?v=20261241a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261241a",
+    "./js/weather.js": "./js/weather.js?v=20261241a",
+    "./js/miss.js": "./js/miss.js?v=20261241a"
 } }
 </script>
 </head>
@@ -1198,7 +1200,7 @@
       <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう（1回せん → じゅん決勝 → 決勝）。<span data-ic="cupB"></span>ルーキー → <span data-ic="cupS"></span>スター → <span data-ic="cupG"></span>レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
       <li><b>サバイバル</b>：ハート3つで、1ゲームの しあいを つづける。負けると ハートが 1つ へる。次の 相手・コート・天気は ルーレットで きまる。5人ごとに ボスが 来る（勝つと ハートが 1つ もどる）。何人 勝ちぬけるかな？</li>
       <li><b>ずかん</b>（メニューの 下）：キャラの 強さ・きろく・トロフィー。タワーの ボスを たおすと ずかんに 出る</li>
-      <li><b>キャラ</b>：10人。<b>カーブ</b>が とくいな キャラは スライス・ドロップが 曲がる。<b>リーチ</b>が とくいな キャラは とどく はんいが 広い。<b>キング</b>は 3回 勝つと 使える</li>
+      <li><b>キャラ</b>：12人。<b>カーブ</b>が とくいな キャラは スライス・ドロップが 曲がる。<b>リーチ</b>が とくいな キャラは とどく はんいが 広い。<b>キング</b>は 3回 勝つと 使える</li>
     </ul>
     <p class="note">おうちの 方へ：タイトルの 右下の <span data-ic="lock"></span> を 2秒 長おし すると、全部の キャラを 使えます（もう 一度で 元に もどります）</p>
   </div>
@@ -1256,6 +1258,6 @@
     <div class="formats"><button class="big" id="againBtn">もう一度</button><button class="big sub" id="menuBtn">メニューへ</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261240a"></script>
+<script type="module" src="js/main.js?v=20261241a"></script>
 </body>
 </html>
