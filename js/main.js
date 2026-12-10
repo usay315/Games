@@ -1575,7 +1575,7 @@ function paintCapsule() {
   else if (cap.phase !== 'ready' && cap.phase !== 'show') { go.disabled = true; go.textContent = '出てくるよ…'; }
   else if (capsuleDone(record, CAP)) { go.disabled = true; go.textContent = 'コンプリート！'; hint = 'みんな そろって、みんな なかよし Lv5！'; }
   else if (need > 0) { go.disabled = true; go.innerHTML = `${icon('coin')} あと ${need}`; hint = 'しあいや 練習で コインを ためよう'; }
-  else { go.disabled = false; go.innerHTML = `${icon('coin')} ${CAP.cost}で まわす`; hint = 'マシンの ハンドルを ゆびで ぐるっと なぞっても まわせるよ'; }
+  else { go.disabled = false; go.innerHTML = `${icon('coin')} ${CAP.cost}で まわす`; hint = `マシンの ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞっても まわせるよ`; }
   $('capHint').textContent = hint;
 }
 // まわす：はらって くじ → ハンドルが 1回 回る（swipe：ゆびで もう 回した ので すぐ 出す）。again：前の 結果を 出しなおす（お金は とらない）
@@ -1696,7 +1696,7 @@ window.addEventListener('pointerup', (e) => {
   if (!d || !cap.on || d.len > 12 || performance.now() - d.at > 500) return;
   if (cap.phase === 'wait') capOpen();
   else if (cap.phase === 'show' && overChar(e.clientX, e.clientY)) { const text = entrance.poke(me, performance.now() / 1000); if (text) bubble.show(text); }
-  else if (cap.phase === 'ready' && capCanPull()) toast('ハンドルを ゆびで ぐるっと なぞってね');
+  else if (cap.phase === 'ready' && capCanPull()) toast(`ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞってね`);
 });
 // まいコマ：ハンドル（カチッ）・カメラ（マシンと 台座が 板の ない あきに 入る。★★★ と 結果は 台座に よる）・なかよし Lv5 の キラキラ
 const capV = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
