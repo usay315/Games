@@ -10,9 +10,9 @@ import { startServer, routeCDN } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 
-export async function launch(opts = {}) {
+export async function launch(opts = {}, extraArgs = []) {
   const { chromium } = require('playwright');
-  const args = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+  const args = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...extraArgs];
   try { return await chromium.launch({ args, ...opts }); }
   catch (e) {
     // 入っている Playwright とブラウザの版がちがうとき（クラウドの作業環境）
@@ -24,7 +24,7 @@ export async function launch(opts = {}) {
 }
 
 // 描画の数を数える仕掛け（ページの最初に入れる）
-const COUNTER = `(() => {
+export const COUNTER = `(() => {
   const S = { frames: 0, draws: 0, tris: 0, last: null, hist: [] };
   window.__gpuStats = S;
   const wrap = (proto) => {
@@ -140,6 +140,7 @@ ${results.map((r) => `<figure><img src="${path.basename(r.file)}"><figcaption>${
 
 export async function cli(args) {
   const preset = args.preset || 'game';
+  if (preset === 'tour') return (await import('./tour.mjs')).cli(args); // 全画面の 自動巡回（画面の 大きさ 6つ）
   const pagePath = args.page || { game: 'index.html', lookdev: 'tools/lookdev.html', models: 'tools/model-sheet.html', motion: 'tools/motion-sheet.html' }[preset];
   // lookdev は調整パネルを隠して撮る（見比べに要らない。ソフトウェア描画だとパネルの下が黒く写ることもある）
   const query = args.query ?? (preset === 'lookdev' ? 'gui=0' : '');

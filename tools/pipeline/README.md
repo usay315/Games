@@ -29,6 +29,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |
+| 全画面の 自動巡回（画面の 大きさ 6つ × 全画面。ボタンの はみ出し・重なり・小ささ・文字の 切れ・4年生 より 上の 漢字・鳴りっぱなしの 音・試合 → やめる の くりかえしで メモリ） | `node tools/pipeline/cli.mjs shots --preset tour [--only ipad-land,phone-port] [--loops 5]` |
 | 手元で開く（iPad からも同じ Wi‑Fi で） | `node tools/pipeline/cli.mjs serve` |
 
 ## コマンドの中身
@@ -145,6 +146,13 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - ゲームのコードを変えずに、**描画の回数（draw call）と三角形の数**を数える（WebGL の呼び出しを数える）
 - CDN（cdn.jsdelivr.net）に出られない場所でも、npm から同じ版の three.js などを取ってきて代わりに出す
 - この作業環境には GPU がないので fps は参考にならない。fps と見た目の最終判断はタブレットで
+- `--preset tour`（全画面の 自動巡回。`lib/tour.mjs`）
+  - 画面の 大きさ 6つ：`ipad-land`（1180×820）・`ipad-port`・`mini-land`（1133×744）・`phone-land`（844×390）・`phone-port`・`pc`（1440×900）。`--only` で しぼれる
+  - じっさいに クリックして まわる：タイトル → メニュー → タワー・トーナメント・サバイバル・練習・ずかん・遊び方・せってい → フリーたいせん → コート＆てんき → 試合 → やめる
+  - 画面ごとに 見る こと：画面の 外の ボタン・ボタンの 重なり・ボタンの 上の 物（おせない）・指で おすには 小さい ボタン（40×32 より 小さい）・切れた 文字・画面の 外の 文字・小学4年生 より 上の 漢字（`lib/kanji.mjs` の 440字）・鳴りっぱなしの 長い 音
+    - 確かめの 窓（`.overlay`）が 出て いる ときは 窓の 中だけ。スクロールする 箱の 中は 「画面の 外」に 数えない
+  - メモリ：さいしょの 大きさで 試合 → やめる を `--loops` 回（ふつう 5）。three.js の 形・絵・シェーダーの 数・JS の メモリ・DOM の 数が、2回め から ふえ続けて いないか
+  - 出力：`assets/_report/tour/…/tour.html`（表と スクリーンショット）・`tour-report.json`
 
 ## テスト
 ```bash

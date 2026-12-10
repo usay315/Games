@@ -18,6 +18,8 @@ import { levelsLUT, makeSky } from '../lib/polyhaven.mjs';
 import sharp from 'sharp';
 import { staleCredits } from '../lib/util.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
+import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
+import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -418,4 +420,25 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
     server.close();
   }
+});
+
+test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・まとめ', () => {
+  assert.equal(KANJI_OK.size, 440, '小学1〜3年の 440字');
+  assert.deepEqual(kanjiOver('練習で 強い 相手と 試合・優勝・試合'), ['試', '優'], '3年生 までの 字は 通す。同じ 字は 1回');
+  assert.deepEqual(kanjiOver('ゆうしょう！ ABC 123'), []);
+  const r = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
+  assert.equal(overlapFrac(r(0, 0, 10, 10), r(20, 0, 10, 10)), 0, 'はなれて いる');
+  assert.equal(overlapFrac(r(0, 0, 10, 10), r(5, 0, 10, 10)), 0.5, '半分 重なる');
+  assert.equal(overlapFrac(r(0, 0, 100, 100), r(10, 10, 10, 10)), 1, '小さい ほうが ぜんぶ 入る');
+  assert.equal(growing([100, 120, 130, 140, 150]), true, '2回め から ふえ続け');
+  assert.equal(growing([100, 130, 130, 130, 130]), false, '読みこみの あとは 同じ');
+  assert.equal(growing([100, 130, 140, 135, 150]), false, 'とちゅうで へった');
+  assert.equal(growing([100, 130, 131, 131.5]), false, 'ふえかたが 小さい');
+  assert.equal(VIEWPORTS.length, 6);
+  const a = (o = {}) => ({ outside: [], small: [], overlap: [], covered: [], overflow: [], textOutside: [], kanji: {}, ...o });
+  const sum = summarize({ viewports: [{ id: 'x', name: 'X', errors: ['e'], shots: [
+    { audit: a({ small: [{}, {}], kanji: { 試: '試合' } }), longSounds: [48, 21] },
+    { audit: a({ kanji: { 試: '試合', 優: '優勝' }, covered: [{}] }), longSounds: [48, 48, 21] },
+  ] }] })[0];
+  assert.deepEqual([sum.shots, sum.small, sum.covered, sum.kanji, sum.kanjiChars, sum.longSounds, sum.errors], [2, 2, 1, 2, '試優', 3, 1]);
 });
