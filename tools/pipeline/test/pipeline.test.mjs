@@ -431,6 +431,7 @@ test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・ま
   assert.equal(overlapFrac(r(0, 0, 10, 10), r(5, 0, 10, 10)), 0.5, '半分 重なる');
   assert.equal(overlapFrac(r(0, 0, 100, 100), r(10, 10, 10, 10)), 1, '小さい ほうが ぜんぶ 入る');
   assert.equal(growing([100, 120, 130, 140, 150]), true, '2回め から ふえ続け');
+  assert.equal(growing([112, 119, 118, 123, 126, 131, 132, 133, 133]), false, 'はじめて 出る 形で ふえて、さいごは 止まった（12/10 の 試し）');
   assert.equal(growing([100, 130, 130, 130, 130]), false, '読みこみの あとは 同じ');
   assert.equal(growing([100, 130, 140, 135, 150]), false, 'とちゅうで へった');
   assert.equal(growing([100, 130, 131, 131.5]), false, 'ふえかたが 小さい');

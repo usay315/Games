@@ -24,6 +24,9 @@ export const VIEWPORTS = [
 // 指で おす ボタンの 小ささの めやす（CSS の px。これより 小さいと 子どもの 指では おしにくい）
 export const TAP_MIN = { w: 40, h: 32 };
 
+// メモリの くりかえしで 使う 相手（毎回 同じ）
+export const MEM_CPU = 'gaku';
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 2つの 四角が 重なる わり合い（小さい ほうの 面積に 対して。0〜1）。r = { left, top, right, bottom }
@@ -36,12 +39,12 @@ export function overlapFrac(a, b) {
 }
 
 // メモリの 数の ならび（くりかえすごと）が ふえ続けて いるか。1回めは 読みこみで ふえるので 2回めからを 見る
-//   ふえ続け ＝ 2回め → 最後 で minGrow 以上 ふえて、とちゅうで へった 回が ない
+//   ふえ続け ＝ 2回め → 最後 で minGrow 以上 ふえて、さいごの 3回も まだ ふえて いる（はじめて 出る 演出の 形などは、何回かで 止まる）
 export function growing(values, minGrow = 0.1) {
   const v = values.filter((x) => Number.isFinite(x)).slice(1);
   if (v.length < 3) return false;
-  for (let i = 1; i < v.length; i++) if (v[i] < v[i - 1]) return false;
-  return v[v.length - 1] > v[0] * (1 + minGrow) && v[v.length - 1] - v[0] >= 2;
+  const n = v.length;
+  return v[n - 1] > v[0] * (1 + minGrow) && v[n - 1] - v[0] >= 2 && v[n - 3] < v[n - 2] && v[n - 2] < v[n - 1];
 }
 
 // 鳴りっぱなしの 長い 音（BGM・ループ）を 数える 仕掛け（ページの 最初に 入れる）
@@ -86,8 +89,9 @@ function audit({ okStr, tap }) {
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     return w <= 0 || h <= 0 ? 0 : (w * h) / Math.max(1e-6, Math.min(a.width * a.height, b.width * b.height));
   };
-  // 確かめの 窓（.overlay）が 出て いる ときは、その 窓の 中だけを 見る（下の ボタンが おせないのは 正しい）
-  const modal = [...document.querySelectorAll('.overlay')].find(vis) || null;
+  // 確かめの 窓（.overlay で 画面（.screen）では ない もの）が 出て いる ときは、その 窓の 中だけを 見る（下の ボタンが おせないのは 正しい）
+  //   画面そのものも .overlay なので、いちばん 上（あと）に ある 窓を えらぶ
+  const modal = [...document.querySelectorAll('.overlay:not(.screen)')].filter(vis).pop() || null;
   const inScope = (el) => !modal || modal.contains(el);
   const scrolls = (el) => {
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
@@ -154,6 +158,8 @@ function probe() {
     geometries: mem.geometries ?? null, textures: mem.textures ?? null,
     programs: g.renderer?.info?.programs?.length ?? null,
     heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
+    objects: (() => { let n = 0; g.scene?.traverse?.(() => n++); return n || null; })(),
+    match: !!g.G?.match,
     dom: document.getElementsByTagName('*').length,
   };
 }
@@ -195,21 +201,36 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await sleep(wait);
         return true;
       };
-      // はじめて ひらいた ときの「はじめて？ れんしゅう してみる？」が 出たら「あとで」→ もう一度
-      const open = async (sel, wait) => {
-        if (!(await click(sel, wait))) return false;
-        if (await click('#tutNo', 1200)) await click(sel, wait);
-        return true;
+      // 画面の 切りかえ（ワイプ）の あいだは、ゲームが ボタンを うけつけない。終わるまで 待つ
+      const idle = () => page.waitForFunction(() => !document.body.classList.contains('wiping'), null, { timeout: 8000 }).catch(() => {});
+      const screen = () => page.evaluate(() => document.body.dataset.screen || null).catch(() => null);
+      // 画面を ひらく。はじめて ひらいた ときの「はじめて？ れんしゅう してみる？」が 出たら「あとで」→ もう一度。
+      // expect（行き先の 画面の 名前）に 着かなければ、もう1回 おす
+      const open = async (sel, wait, expect = null) => {
+        for (let i = 0; i < 2; i++) {
+          await idle();
+          if (!(await click(sel, wait))) return false;
+          if (await click('#tutNo', 1200)) { await idle(); await click(sel, wait); }
+          await idle();
+          if (!expect || (await screen()) === expect) return true;
+        }
+        return (await screen()) === expect;
       };
-      const back = async () => { if (!(await click('#backBtn', 1500))) await page.evaluate(() => window.__game?.screens?.go('menu')); await sleep(400); };
+      // メニューへ もどる（メニューに いる ときは おさない：タイトルまで もどって しまう）
+      const back = async () => {
+        await idle();
+        if ((await screen()) === 'menu') return;
+        await click('#backBtn', 1500); await idle();
+        if ((await screen()) !== 'menu') { await page.evaluate(() => window.__game?.screens?.go('menu')); await sleep(1200); await idle(); }
+      };
       try {
         await page.goto(`${url}/${pagePath}${query ? `?${query}` : ''}`, { waitUntil: 'load', timeout: 120000 });
         await page.waitForSelector('#title:not(.loading)', { timeout: 120000 }).catch(() => {});
         await sleep(2500); await snap('title');
         if (await click('#startBtn', 2200)) await snap('menu');
-        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan']) if (await open(`[data-mode="${m}"]`, 2400)) { await snap(m); await back(); }
-        for (const m of ['help', 'settings']) if (await open(`[data-go="${m}"]`, 1800)) { await snap(m); await back(); }
-        if (await open('[data-mode="free"]', 2400)) {
+        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
+        for (const m of ['help', 'settings']) { if (await open(`[data-go="${m}"]`, 1800, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
+        if (await open('[data-mode="free"]', 2400, 'free')) {
           await snap('free');
           if (await click('button[data-format="game1"]', 2400)) {
             if (await page.$('#stageGo') && (await page.isVisible('#stageGo'))) { await snap('stage'); await click('#stageGo', 7000); }
@@ -218,21 +239,25 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
             if (await click('#quitBtn', 1200)) { await snap('quit'); await click('#quitYes', 3000); await snap('after-quit'); }
           }
         }
-        // メモリ：さいしょの 画面の 大きさだけ。試合 → やめる を loops 回
+        // メモリ：さいしょの 画面の 大きさだけ。試合 → やめる を loops 回。相手は 毎回 同じ キャラ（おまかせ だと、はじめて 出る キャラの 形で ふえて 見える）
         if (vi === 0 && loops > 0) {
-          log.step(`メモリ：試合 → やめる を ${loops}回`);
+          log.step(`メモリ：試合 → やめる を ${loops}回（相手は ${MEM_CPU}）`);
           const samples = [];
-          const measure = async (label) => { await page.evaluate(() => window.gc && window.gc()); await sleep(300); const p = await page.evaluate(probe); samples.push({ label, ...p }); log.info(`  ${label}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`); };
+          // BGM・観客の 音の 切りかえ（前の 音は 2.7〜4秒 小さく なってから 止まる）が 終わるまで 待ってから 測る
+          const measure = async (label, played = null) => { await sleep(4500); await page.evaluate(() => window.gc && window.gc()); await sleep(300); const p = await page.evaluate(probe); samples.push({ label, played, ...p }); log.info(`  ${label}${played === false ? '（試合に ならなかった）' : ''}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・シーンの 物 ${p.objects}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`); };
+          await sleep(1500);
           await measure('はじめ');
           for (let i = 1; i <= loops; i++) {
-            if (!(await open('[data-mode="free"]', 2200))) { await page.evaluate(() => window.__game?.screens?.go('menu')); await sleep(800); await open('[data-mode="free"]', 2200); }
-            await click('button[data-format="game1"]', 2200);
+            if (!(await open('[data-mode="free"]', 2400, 'free'))) { await page.evaluate(() => window.__game?.screens?.go('menu')); await sleep(1500); await open('[data-mode="free"]', 2400, 'free'); }
+            await click(`#pickCpu [data-k="${MEM_CPU}"]`, 600);
+            await click('button[data-format="game1"]', 2400);
             if (await page.isVisible('#stageGo').catch(() => false)) await click('#stageGo', 6000);
+            const played = await page.evaluate(() => !!window.__game?.G?.match);
             await page.keyboard.press('Space'); await sleep(2500);
-            await click('#quitBtn', 1000); await click('#quitYes', 2500);
-            await measure(`${i}回め`);
+            await click('#quitBtn', 1000); await click('#quitYes', 3000);
+            await measure(`${i}回め`, played);
           }
-          const keys = ['geometries', 'textures', 'programs', 'heapMB', 'dom'];
+          const keys = ['geometries', 'textures', 'programs', 'objects', 'heapMB', 'dom'];
           report.memory = { loops, samples, growing: keys.filter((k) => growing(samples.map((s) => s[k]))) };
           if (report.memory.growing.length) log.warn(`ふえ続けて いる：${report.memory.growing.join('・')}`);
         }
@@ -277,7 +302,7 @@ function html(report) {
   const list = (title, arr, f) => (arr.length ? `<details><summary>${title} ${arr.length}</summary><ul>${arr.map((x) => `<li>${esc(f(x))}</li>`).join('')}</ul></details>` : '');
   const shots = report.viewports.map((v) => `<h2>${esc(v.name)}（${v.width}×${v.height}）</h2>${v.errors.length ? `<pre class="err">${esc(v.errors.join('\n'))}</pre>` : ''}<div class="grid">${v.shots.map((s) => `<figure><img src="${s.file}" loading="lazy"><figcaption><b>${esc(s.name)}</b>（${esc(s.screen || '試合')}・BGM ${esc(s.bgm || 'なし')}・長い音 ${s.longSounds.length}）
 ${list('画面の 外', s.audit.outside, (x) => `${x.el} ${x.box}`)}${list('ボタンの 重なり', s.audit.overlap, (x) => `${x.a} × ${x.b}（${x.frac}）`)}${list('上に 物（おせない）', s.audit.covered, (x) => `${x.el} ← ${x.by}`)}${list('小さい ボタン', s.audit.small, (x) => `${x.el} ${x.box}`)}${list('文字の はみ出し', s.audit.overflow, (x) => `${x.el} +${x.over}px`)}${list('画面の 外の 文字', s.audit.textOutside, (x) => `${x.el} ${x.box}`)}${list('4年生 より 上の 漢字', Object.entries(s.audit.kanji), ([k, t]) => `${k}：${t}`)}</figcaption></figure>`).join('')}</div>`).join('');
-  const mem = report.memory ? `<h2>メモリ（試合 → やめる × ${report.memory.loops}）</h2><table><tr><th></th><th>形</th><th>絵</th><th>シェーダー</th><th>JS MB</th><th>DOM</th><th>長い音</th></tr>${report.memory.samples.map((s) => `<tr><td>${esc(s.label)}</td><td>${s.geometries}</td><td>${s.textures}</td><td>${s.programs}</td><td>${s.heapMB}</td><td>${s.dom}</td><td>${s.longSounds.length}</td></tr>`).join('')}</table><p>ふえ続けて いる：${esc(report.memory.growing.join('・') || 'なし')}</p>` : '';
+  const mem = report.memory ? `<h2>メモリ（試合 → やめる × ${report.memory.loops}）</h2><table><tr><th></th><th>形</th><th>絵</th><th>シェーダー</th><th>シーンの 物</th><th>JS MB</th><th>DOM</th><th>長い音</th></tr>${report.memory.samples.map((s) => `<tr><td>${esc(s.label)}${s.played === false ? '（試合に ならなかった）' : ''}</td><td>${s.geometries}</td><td>${s.textures}</td><td>${s.programs}</td><td>${s.objects}</td><td>${s.heapMB}</td><td>${s.dom}</td><td>${s.longSounds.length}</td></tr>`).join('')}</table><p>ふえ続けて いる：${esc(report.memory.growing.join('・') || 'なし')}</p>` : '';
   return `<!doctype html><meta charset="utf-8"><title>tour</title><style>body{font-family:system-ui;background:#111;color:#eee;margin:16px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:3px 8px;text-align:right}td:first-child{text-align:left}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}img{max-width:100%;border:1px solid #333}figcaption{font-size:12px}.err{color:#f88;white-space:pre-wrap}details{margin:2px 0}</style>
 <h1>全画面の 自動巡回（${esc(report.at)}）</h1>
 <table><tr><th>画面の 大きさ</th><th>枚</th><th>画面の 外</th><th>重なり</th><th>上に 物</th><th>小さい</th><th>はみ出し</th><th>外の 文字</th><th>漢字</th><th>長い音</th><th>エラー</th></tr>${rows}</table>${mem}${shots}`;
@@ -285,7 +310,7 @@ ${list('画面の 外', s.audit.outside, (x) => `${x.el} ${x.box}`)}${list('ボ�
 
 export async function cli(args) {
   const only = args.only ? String(args.only).split(',') : null;
-  const r = await tour({ out: args.out, only, loops: num(args.loops, 5), page: args.page || 'index.html', query: args.query || '' });
+  const r = await tour({ out: args.out, only, loops: num(args.loops, 8), page: args.page || 'index.html', query: args.query || '' });
   if (r.viewports.some((v) => v.errors.some((e) => e.startsWith('pageerror')))) process.exitCode = 1;
   return r;
 }
