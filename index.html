@@ -781,6 +781,7 @@
   #capGo:disabled { filter: saturate(.25) brightness(.85); cursor: default; }
   #capGo.open { animation: capGlow .6s ease-in-out infinite alternate; }
   #capHint { margin: 6px 0 0; }
+  #capHint, #capStamps small, .cr .sub { word-break: keep-all; overflow-wrap: anywhere; } /* 言葉の きれめ（空白）で おりかえす */
   #capResult { display: none; } #capsule.res #capResult { display: block; } #capsule.res #capPick { display: none; }
   .cr { text-align: center; }
   .cr .kd { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.1; color: #ffe27a; -webkit-text-stroke: 5px var(--line); paint-order: stroke fill; text-shadow: 0 3px 0 var(--line); animation: popIn .45s cubic-bezier(.2,.9,.3,1.4) backwards; }
