@@ -228,7 +228,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await page.waitForSelector('#title:not(.loading)', { timeout: 120000 }).catch(() => {});
         await sleep(2500); await snap('title');
         if (await click('#startBtn', 2200)) await snap('menu');
-        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
+        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan', 'capsule']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         for (const m of ['help', 'settings']) { if (await open(`[data-go="${m}"]`, 1800, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         if (await open('[data-mode="free"]', 2400, 'free')) {
           await snap('free');

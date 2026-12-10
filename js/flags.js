@@ -1,5 +1,5 @@
 // 育つスタジアム（docs/screens-3d.md の E）：トロフィーの 絵・ゆれる 旗・観客席の 旗
-// ・トロフィーの 絵（trophyAtlas）：20こまでの トロフィーの アイコン（js/icons.js）を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
+// ・トロフィーの 絵（trophyAtlas）：24こまでの トロフィーの アイコン（js/icons.js）を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
 //   アイコンは SVG の 絵なので 読みこみを まってから 描く（それまでは 色の 丸だけ）
 //   灰色は 色つきを 写して 1つずつ 色を ぬく（Safari の canvas は filter が きかない）
 // ・旗（createFlagMesh）：ポールと 布を 1つの 形にして、何本でも まとめて1回で 描く（InstancedMesh）
@@ -13,11 +13,11 @@ import { CONFIG } from './config.js';
 import { iconURL } from './icons.js';
 
 const F = CONFIG.flags;
-const TC = 5, TR = 4, PX = 128; // トロフィーは 5れつ × 4だん（20こまで）
-const COLS = TC * 2, ROWS = TR + 1; // 左の 5れつ：色つき、右の 5れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
+const TC = 6, TR = 4, PX = 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）
+const COLS = TC * 2, ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
 export const TROPHY_MAX = TC * TR;
 
-// trophies：js/trophies.js の TROPHIES（20こまで・5×4 に ならべる）
+// trophies：js/trophies.js の TROPHIES（24こまで・6×4 に ならべる）
 export function trophyAtlas(trophies) {
   const cv = document.createElement('canvas');
   cv.width = COLS * PX; cv.height = ROWS * PX;

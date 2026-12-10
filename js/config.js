@@ -437,13 +437,13 @@ export const CONFIG = {
       menuCup: { land: { pos: [-1.5, 2.2, -8.5], look: [-6.6, 1.0, -16.6], fx: 0.5, fy: -0.66 }, port: { pos: [-2.6, 1.8, -9.6], look: [-6.6, 1.3, -16.6], fx: 0, fy: -0.5 }, sway: 0.25 },
       menuPractice: { land: { pos: [6.5, 5, 13], look: [0, 0.6, -4], fx: 0.5, fy: 0 }, port: { pos: [4, 6, 15], look: [0, 0.4, -2], fx: 0, fy: -0.4 }, sway: 0.4 },
     },
-    // ずかんの トロフィー棚（docs/screens-3d.md の E）：コートの 右おく（表彰台の 反対）。5×4 の くぼみに トロフィー（js/trophies.js の じゅん。いまは 19こ）
+    // ずかんの トロフィー棚（docs/screens-3d.md の E）：コートの 右おく（表彰台の 反対）。6×4 の くぼみに トロフィー（js/trophies.js の じゅん。いまは 21こ）
     //   cw・ch：くぼみの はば・高さ。board：くぼみの 下の 板（前に 名札）。post：たての 柱。depth：おくゆき。base：台。plate：名札の 大きさ。cupH：トロフィーの 高さ
     //   tiers：金・銀・銅の 色（とった トロフィー）。halo：うしろの まるい 光の 色（銀は 白だと トロフィーが 暗く 見えるので 水色）。glow：うしろの 光の 明るさ（fresh：新しい ものは ここまで 点めつ）
     //   dim：まだの くぼみの うしろの 色。dull：まだの トロフィー（灰色の かげ）。metal：とった トロフィーの 金ぞくの 強さ（1 だと 前の 景色が 映って 暗い）。spin：とった トロフィーが 回る 速さ。hop：タップで はねる 高さ
     //   カメラ：板（パネル）の ない あきに 棚が ちょうど 入る きょりから（margin：まわりの すきま。lift：見下ろす 高さ。sway：ゆらす はば）
     shelf: {
-      cols: 5, rows: 4, // くぼみの かず（トロフィーは 20こまで。旗の 絵も 20こまで：js/flags.js）
+      cols: 6, rows: 4, // くぼみの かず（トロフィーは 24こまで。旗の 絵も 24こまで：js/flags.js）
       pos: [6.6, 0, -16.6], ry: -0.38, cw: 0.7, ch: 0.68, board: 0.22, post: 0.07, depth: 0.5, base: 0.3, plate: 0.17, cupH: 0.46,
       tiers: { gold: '#ffd23f', silver: '#dfe6f2', bronze: '#e8a065' }, halo: { gold: '#ffc21a', silver: '#8fbcff', bronze: '#ff8a3d' }, glow: 1.0, fresh: 1.9, dim: '#3a4670', metal: 0.6, dull: '#30364a',
       wood: '#2a3560', trim: '#ffc93c', spin: 0.6, hop: 0.12, margin: 1.22, lift: 0.4, sway: 0.12,
@@ -459,7 +459,7 @@ export const CONFIG = {
     palette: ['#ff5a5f', '#ffb400', '#2ec4b6', '#7a5cff', '#3dbb6a', '#ff7ab6', '#ff8a3d', '#1e9bff'],
     grayK: 0.5, poleColor: '#dfe3ea',
     pole: { r: 0.05, h: 5.4 }, cloth: { w: 1.6, h: 1.0 }, wave: { amp: 0.14, k: 3.4, speed: 4.2 },
-    stand: { slots: [[4.8, -25.3], [6.8, -25.3], [8.8, -25.3], [10.8, -25.3], [13.9, -14], [13.9, -11], [13.9, -8], [13.9, -5], [13.9, -2], [13.9, 1]], pop: 0.9 }, // 10か所 × 左右 ＝ 20本（トロフィーの かずまで）
+    stand: { slots: [[4.8, -25.3], [6.8, -25.3], [8.8, -25.3], [10.8, -25.3], [13.9, -14], [13.9, -11], [13.9, -8], [13.9, -5], [13.9, -2], [13.9, 1], [13.9, 4]], pop: 0.9 }, // 11か所 × 左右 ＝ 22本（トロフィーの かずまで。21こめ：なかま コンプリート）
     tower: { scale: 2, up: 3.6 },
   },
   // ラリー・フィーバー（js/fever.js・docs/next-ideas.md の ①）：heat ラリーで「ヒートアップ！」、at ラリーで「フィーバータイム！」（自分と CPU の 打った数。サーブも 1）
@@ -540,6 +540,33 @@ export const CONFIG = {
     combo: 20,
     bonus: { perWin: 10, max: 600 },
     count: { delay: 0.9, time: 0.9 },
+  },
+  // なかまカプセル（js/capsule.js・js/machine.js・docs/gacha-events.md の 3）：コインで ハンドルを まわすと、なかまが 1人 出る
+  //   cost：1回の コイン。rates：レア度ごとの でやすさ（％。画面にも 出す。レア度は js/characters.js の rarity）
+  //   stamp：新しい なかまが 出なかった ときに 1こ。need こ たまると、つぎは かならず 新しい なかま
+  //   lv：なかよし レベル（同じ キャラが また 出ると 1つ 上がる。max まで）
+  //       star：1つ 上がる ごとに、とくいの ★に 足す 数（自分の キャラだけ。CPU は 変えない）。boost：タイプごとの とくい（足す ★を 分ける）
+  //       Lv5 で ★＋2 ＝ パワーなら 球の 速さ 約12%・スピードなら 走る 速さ 約12%
+  //       gold：この Lv から ラケットの 光の 帯が 金色。aura：この Lv から 登場で 光の つぶ。refund：Lv が もう 上がらない（max）ときに もどる コインの わりあい
+  //   tier：レア度ごとの カプセルの 色（top：上の 半分・glow：光・name：画面の 名前）
+  //   turn：ハンドルを スワイプで 1回 まわす 長さ（px。指で なぞった 長さを たす）
+  //   time：カプセルが 出る（drop）・台座まで ころがる（roll）・ゆれて あく（shake）秒
+  //   machine：マシンの 場所（台座の となり。キャラ選びの カメラから 見て 左）・大きさ。cam：マシンと 台座が あき（板の ない ところ）に 入る きょり（margin：すきま・lift：見下ろす 高さ・y：見る 高さ）
+  capsule: {
+    cost: 50,
+    rates: { 1: 60, 2: 30, 3: 10 },
+    stamp: { need: 5 },
+    lv: { max: 5, star: 0.5, gold: 3, aura: 5, refund: 0.5 },
+    boost: { パワー: ['power'], スピード: ['speed'], テクニック: ['tech'], トリッキー: ['tech', 'curve'], ディフェンス: ['reach', 'speed'], バランス: ['power', 'speed', 'tech'] },
+    tier: {
+      1: { top: '#3d8bff', glow: '#7ab8ff', name: 'ノーマル' },
+      2: { top: '#e9eef7', glow: '#bfe3ff', name: 'レア' },
+      3: { top: '#ffd23f', glow: '#ffe98a', name: 'スーパーレア' },
+    },
+    turn: 520,
+    time: { crank: 0.9, drop: 0.55, roll: 0.75, shake: 0.6 },
+    machine: { pos: [2.15, 0, 13.0], ry: 0.35, scale: 1 },
+    cam: { margin: 1.15, lift: 0.9, y: 1.05, near: 0.55 },
   },
 
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る

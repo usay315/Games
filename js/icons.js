@@ -150,6 +150,12 @@ const ICONS = {
     return bk(d) + fc(d, K.gd) + fc(low(24, 24, 18), K.gdS) + ln(O(24, 24, 13), 2.4, K.gdS)
       + fc(star(24, 25, 8, 3.6), K.gdS) + fc(star(24, 24, 8, 3.6), '#fff3b0') + hiC(24, 24, 18);
   },
+  // なかまカプセル（js/capsule.js）：ななめの カプセル（上は 赤・下は 白・まん中に 紺の 帯）と キラッ
+  capsule: () => {
+    const d = O(24, 26, 16), top = 'M8 26A16 16 0 0 1 40 26Z', bot = 'M8 26A16 16 0 0 0 40 26Z';
+    return `<g transform="rotate(-24 24 26)">${bk(d)}${fc(top, K.r)}${fc('M8 26A16 16 0 0 1 40 26A16 9 0 0 0 8 26Z', K.rS)}${fc(bot, K.w)}${fc(low(24, 26, 16), K.wS)}`
+      + `${ln('M8.6 26H39.4', 3.2)}${hiC(24, 26, 16)}</g>` + bk(spark(39, 9, 6)) + fc(spark(39, 9, 6), K.y);
+  },
   // メダル・カップ・おうかん
   medal: () => medal(K.gd, K.gdS, 'star'),
   gold: () => medal(K.gd, K.gdS, 1),
