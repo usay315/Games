@@ -45,6 +45,7 @@ import { createPost, patchTransparent } from './post.js';
 import { logoSVG } from './logo.js';
 import { icon, fillIcons } from './icons.js';
 import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
+import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -439,6 +440,19 @@ const coachSay = (text, mood = 'normal', delay = 0, voice = null) => { if (G.coa
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
 const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
 const saveRecord = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } };
+// コイン（js/coins.js・docs/gacha-events.md の 2）：record.coins（もっている）・record.coinsTotal（ぜんぶで もらった）
+//   ゲームの 中だけの コイン（本物の お金・広告は ない）。つかう のは なかまカプセル（次の だんかい）
+const CC = CONFIG.coins;
+function coinAdd(items) {
+  const n = sumCoins(items);
+  if (n > 0) { record.coins = (record.coins || 0) + n; record.coinsTotal = (record.coinsTotal || 0) + n; saveRecord(); }
+  return n;
+}
+// コインが できる 前から 遊んでいた 人：前の しょうり × perWin（上限 max）を いちど だけ（メニューで「ごほうび！」の まど）
+if (record.coinBonus === undefined) {
+  record.coinBonus = bonusCoins(CC, record.wins || 0);
+  if (!coinAdd([{ label: 'ごほうび', n: record.coinBonus }])) saveRecord();
+}
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
 const canUse = (k) => ROSTER.includes(k) && isUnlocked(k, record.wins || 0, unlockAll);
@@ -1257,6 +1271,7 @@ function showPracticeOver() {
     $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
   const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
+  showCoins([...practiceCoins(CC, P.kind, v), ...extraCoins(CC, freshTiers(before))]);
   $('overUnlock').innerHTML = trophyNews(before) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
   overWon = true;
   $('againBtn').textContent = 'もう一度';
@@ -1270,7 +1285,7 @@ function showPracticeOver() {
 // はじめての れんしゅう の おわり：「ぜんぶ できた！」・トロフィー・ロボマルの ひとこと（声）
 //   ボタン：「しあいを してみる」（よわい CPU と 1ゲーム）・「メニューへ」
 function showTutOver() {
-  const before = trophiesNow(), r = tutorial.result();
+  const before = trophiesNow(), r = tutorial.result(), first = !record.tutDone;
   G.phase = 'over';
   G.closeUp = { who: me, t: 1 };
   G.overT = 0;
@@ -1279,6 +1294,7 @@ function showTutOver() {
   const n = Math.min(r.total, r.ok + r.from), all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
   setOverTitle(all ? '全部 できた！' : 'さいごまで できた！');
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
+  showCoins([...practiceCoins(CC, 'tut', 0, first), ...extraCoins(CC, freshTiers(before))]);
   $('overUnlock').innerHTML = trophyNews(before) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
   navi.hide();
   const el = $('overNavi');
@@ -1432,6 +1448,7 @@ function paintZukan() {
     ['100回ラリー', record.rally ? `${record.rally}回` : '—'],
     ['ひっさつで 取った', `${record.specials || 0}ポイント`],
     ['勝った コート', `${S.courts} / ${Object.keys(COURTS).length}`],
+    ['コイン', `${icon('coin')} ${record.coins || 0}${record.coinsTotal ? `<small>（ぜんぶで ${record.coinsTotal}）</small>` : ''}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${icon(t.icon)}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').innerHTML = `${icon('medal')} ${got.size}/${TROPHIES.length}`;
@@ -1666,6 +1683,67 @@ function toast(text, ic = '') { // ic：前に つける アイコン（js/icons
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
 }
+// ---------- コイン の 見せかた（けっかの「＋30」・メニュー 右上の もっている 数・前の 勝ちの ごほうび）----------
+// 数を from から to へ ふやして 見せる：time 秒（はじめ 速く、さいご ゆっくり）。ふえる たびに 小さな 音、おわりに done
+function countUp(el, from, to, time, fmt = (v) => `${v}`, done = null) {
+  const id = (el._count = (el._count || 0) + 1), t0 = performance.now();
+  let last = from, k = 0, tick = 0;
+  el.textContent = fmt(from);
+  const step = (now) => {
+    if (el._count !== id) return; // もっと 新しい 数え上げが はじまった
+    const t = Math.min(1, (now - t0) / (time * 1000)), v = Math.round(from + (to - from) * (1 - (1 - t) ** 2));
+    if (v !== last) { el.textContent = fmt(v); last = v; if (t < 1 && now - tick > 60) { sfx.coinTick(k++); tick = now; } }
+    if (t < 1) requestAnimationFrame(step);
+    else { el.textContent = fmt(to); done?.(); }
+  };
+  requestAnimationFrame(step);
+}
+// けっかの 画面：「＋30」が 数え上がって チャリーン。下に 小さく 内わけ と もっている 数
+function showCoins(items) {
+  const el = $('overCoins'), n = coinAdd(items);
+  el._count = (el._count || 0) + 1; // 前の 数え上げを 止める
+  if (!n) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escH(x.label)} ${x.n}`).join('・')}<br>もっている ${record.coins}</small>`;
+  const cn = el.querySelector('.cn'), b = cn.querySelector('b');
+  setTimeout(() => {
+    if (G.phase !== 'over' || !cn.isConnected) return;
+    countUp(b, 0, n, CC.count.time, (v) => `+${v}`, () => { cn.classList.add('done'); sfx.coin(); });
+  }, CC.count.delay * 1000);
+}
+// とった トロフィー（before：前の id）の tier の ならび（コインの おまけ）
+const freshTiers = (before) => trophiesNow().filter((id) => !before.includes(id)).map((id) => TROPHIES.find((t) => t.id === id)?.tier).filter(Boolean);
+// まだ わたしていない ごほうび（メニューの まどで わたす まで、右上の 数に 入れない）
+const giftPending = () => record.coinBonus > 0 && !record.coinGiftSeen;
+// メニュー 右上の もっている コイン。from を わたすと そこから 数え上がって ぽんっ
+function paintCoins(from = null) {
+  const b = $('coinN'), n = (record.coins || 0) - (giftPending() ? record.coinBonus : 0);
+  if (from === null || from >= n) { b._count = (b._count || 0) + 1; b.textContent = n; return; }
+  countUp(b, from, n, CC.count.time, undefined, () => {
+    const p = $('coinPill');
+    p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+    sfx.coin();
+  });
+}
+// 前の 勝ちの ごほうび（いちど だけ）：メニューに 来たら「ごほうび！ いままで ○回 勝った」と コインを わたす
+function coinGift() {
+  if (!giftPending() || $('coinGift').classList.contains('show')) return;
+  if (screens.busy) return void setTimeout(coinGift, 150);
+  if (screens.current !== 'menu' || $('tutAsk').classList.contains('show')) return;
+  $('giftFace').replaceChildren(navi.faceFor('happy'));
+  $('giftP').textContent = `いままで ${record.wins || 0}回 勝った ごほうび！`;
+  $('coinGift').classList.add('show');
+  sfx.charge();
+  const b = $('giftN').querySelector('b');
+  b.textContent = '0';
+  setTimeout(() => { if ($('coinGift').classList.contains('show')) countUp(b, 0, record.coinBonus, CC.count.time * 1.4, undefined, () => sfx.coin()); }, 500);
+}
+$('giftOk').addEventListener('click', (e) => {
+  e.stopPropagation();
+  initSound(); sfx.ok();
+  $('coinGift').classList.remove('show');
+  record.coinGiftSeen = true; saveRecord();
+  setTimeout(() => paintCoins(Math.max(0, (record.coins || 0) - record.coinBonus)), 250);
+});
 // 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
@@ -1690,6 +1768,8 @@ screens
       $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
       $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
+      paintCoins();
+      setTimeout(coinGift, 300);
       paintShowcase();
       tourStart();
     },
@@ -2278,8 +2358,12 @@ function showOver() {
   const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
   const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
   const survBoss = !!survPlay?.next?.boss;
+  // コイン：あそびの けっか（勝ち・階・ボス・ゆうしょう）＋ この しあいで とった トロフィー・はじめて 見つけた 合体ワザ
+  const coinRun = towerRun ? { mode: 'tower', floor: towerRun.floor, boss: !!towerRun.boss, final: !!towerRun.final }
+    : cupPlay ? { mode: 'cup', final: cupPlay.round === ROUNDS.length - 1, champ: cupFinal } : survPlay ? { mode: 'surv', boss: survBoss } : { mode: 'free' };
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
+  showCoins([...matchCoins(CC, { ...coinRun, won }), ...extraCoins(CC, freshTiers(trophies0), found.length)]);
   $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `${icon('party')} ${fresh.join('・')}が 使えるように なった！<small>フリーたいせんで えらべるよ</small>`
     : won && next ? `<small>あと ${next[1].unlockWins - record.wins}回 勝つと、新しい キャラが 出るよ</small>` : '');
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」

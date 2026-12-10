@@ -144,6 +144,12 @@ const ICONS = {
       + fc(cone, K.y) + ln('M11 30.8L17.8 37.5M13.8 23.3L25 34.5', 3.2, K.p, 'butt') + mouth
       + dotO(36, 8, 2.6, K.g) + dotO(42, 20, 2.4, K.p) + dotO(27, 7, 2.2, K.sky) + `<rect x="21" y="10" width="4.5" height="4.5" rx="1" transform="rotate(25 23 12)" fill="${K.r}" stroke="${L}" stroke-width="2"/>`;
   },
+  // コイン（js/coins.js）：金の まるに 星
+  coin: () => {
+    const d = O(24, 24, 18);
+    return bk(d) + fc(d, K.gd) + fc(low(24, 24, 18), K.gdS) + ln(O(24, 24, 13), 2.4, K.gdS)
+      + fc(star(24, 25, 8, 3.6), K.gdS) + fc(star(24, 24, 8, 3.6), '#fff3b0') + hiC(24, 24, 18);
+  },
   // メダル・カップ・おうかん
   medal: () => medal(K.gd, K.gdS, 'star'),
   gold: () => medal(K.gd, K.gdS, 1),
