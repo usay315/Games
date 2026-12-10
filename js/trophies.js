@@ -1,10 +1,10 @@
-// トロフィー（ずかんの「きろく」）。20こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つ、12/9 に ボス HP バトルの 1つを 足した）。とれていない ものは、とりかた（hint）を見せる
-// ・ならびの じゅん ＝ 棚の くぼみ・旗の 絵の じゅん（js/showcase.js・js/flags.js。いまは 20こまで）。新しい ものは うしろに 足す
+// トロフィー（ずかんの「きろく」）。21こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つ、12/9 に ボス HP バトルの 1つ、12/10 に なかま コンプリートを 足した）。とれていない ものは、とりかた（hint）を見せる
+// ・ならびの じゅん ＝ 棚の くぼみ・旗の 絵の じゅん（js/showcase.js・js/flags.js。いまは 24こまで）。新しい ものは うしろに 足す
 // ・数えるもの（js/main.js の record・tower）
 //   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
 //           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
 //           tutDone（はじめての れんしゅうを さいごまで やった）、combos（はっけんした 合体ワザ。js/combos.js）
-//           bossHp（ボス HP バトルで たおした かず。キャラごと { robo: 1, rex: 2 }）
+//           bossHp（ボス HP バトルで たおした かず。キャラごと { robo: 1, rex: 2 }）、owned（なかまカプセルで いる なかま。js/capsule.js）
 //   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
 // ・れんしゅう は しあいの かち に 数えない
 // ・tier：ずかんの トロフィー棚での 色（bronze 銅・silver 銀・gold 金。js/showcase.js）
@@ -31,6 +31,7 @@ export const TROPHIES = [
   { id: 'combo10', tier: 'silver', icon: 'link', name: '合体ワザ 10こ', hint: '合体ワザを 10こ 発見 する', ok: (s) => s.combos >= 10 },
   { id: 'combo66', tier: 'gold', icon: 'bigstar', name: '合体ワザ コンプリート', hint: '合体ワザを 66こ 全部 発見 する', ok: (s) => s.combos >= COMBO_TOTAL },
   { id: 'bossHp', tier: 'silver', icon: 'boss', name: 'ボス たいじ', hint: 'タワーの ボス HP バトル（3階・8階）で ボスの HP を 0に する', ok: (s) => s.bossHp >= 1 },
+  { id: 'nakama', tier: 'gold', icon: 'capsule', name: 'なかま コンプリート', hint: 'なかまカプセルで 12人 全員 そろえる', ok: (s) => s.charTotal > 0 && s.nakama >= s.charTotal },
 ];
 
 // record・tower → 数（roster：数える キャラの名前）
@@ -43,6 +44,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     beach: courts.beach || 0,
     charWins: roster.filter((k) => chars[k]?.w > 0).length,
     charTotal: roster.length,
+    nakama: roster.filter((k) => (record.owned || []).includes(k)).length,
     towerTop: Math.max(tower.top || 0, tower.clears ? 10 : 0),
     cups: tower.clears || 0,
     cupWins: Object.values(record.cups || {}).reduce((a, n) => a + (n || 0), 0),

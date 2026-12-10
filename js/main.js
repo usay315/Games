@@ -6,7 +6,7 @@ import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
-import { CHARACTERS, TYPE_COLOR, isUnlocked } from './characters.js';
+import { CHARACTERS, TYPE_COLOR } from './characters.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
 import { createReplay } from './replay.js';
@@ -46,6 +46,8 @@ import { logoSVG } from './logo.js';
 import { icon, fillIcons } from './icons.js';
 import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
+import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats } from './capsule.js';
+import { createMachine } from './machine.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -132,6 +134,7 @@ const onStage = new Map(); // いま画面に出ているキャラ：'me' → 'y
 const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
 let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
+let lvFor = () => 1; // 自分の キャラの なかよし Lv（なかまカプセル。保存を 読んだ あとで 入れかえる）
 const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
 const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
 light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
@@ -162,6 +165,7 @@ const standFlags = createStadiumFlags({ scene, art: trophyArt });
 light.patch(standFlags.mesh);
 // 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー（クリアで 旗）・表彰台とカップ・ずかんの トロフィー棚。メニュー・タイトルの間だけ 出す
 const showcase = createShowcase({ scene, home: new THREE.Vector3(0, 0, HALF_L + 0.6), art: trophyArt, trophies: TROPHIES });
+const machine = createMachine({ scene, ped: new THREE.Vector3(0, showcase.pedTop, HALF_L + 0.6) }); // なかまカプセルの マシン（台座の となり）
 patchTransparent(showcase.root); light.patch(showcase.root);
 stadium.onLamp = (k) => sfx.lampOn(k); // よるの 照明塔が 点く「ガチャン」
 const swooshes = [createSwoosh(scene), createSwoosh(scene)]; // ラケットの光の帯（自分・CPU）
@@ -206,7 +210,9 @@ function setChar(a, key, variant = null) {
   a.variant = CONFIG.variants[variant] ? variant : null;
   a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
-  a.mod = statMods(a.info.stats);
+  // なかよし Lv（なかまカプセル）：自分の キャラだけ、とくいの ★が 少し ふえる（CPU・ボスは そのまま）
+  a.lv = a.role === 'me' && !a.variant ? lvFor(key) : 1;
+  a.mod = statMods(a.lv > 1 ? lvStats(a.info.stats, a.info.type, a.lv, CONFIG.capsule) : a.info.stats);
   const V = CONFIG.variants[a.variant];
   if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x; // きょだい・ぼうそう：届く距離・速さ など
   a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
@@ -307,7 +313,7 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     const btn = e.target.closest('button, summary');
     if (!btn) return;
@@ -343,7 +349,7 @@ function startMatch(format, opt = null) {
   G.closeUp = null; G.paused = false;
   $('shotBtns').style.display = TOUCH ? 'block' : 'none';
   $('shotBtns').style.display = 'none';
-  const keys = ROSTER.filter((k) => k !== sel.me && canUse(k)); // おまかせ：まだ使えないキャラ（キング）は出さない
+  const keys = ROSTER.filter((k) => k !== sel.me); // おまかせ：CPU は 12人 みんな（まだ なかまに なっていない キャラも 相手には 出る）
   const cpuKey = opt ? opt.cpu : sel.cpu === 'random' ? keys[Math.floor(Math.random() * keys.length)] : sel.cpu;
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
@@ -436,7 +442,7 @@ const tutorial = createTutorial({
 window.__game.tutorial = tutorial; // 動作確認用
 // コーチの ひとことを ふきだしで（コーチ OFF なら 出さない）
 const coachSay = (text, mood = 'normal', delay = 0, voice = null) => { if (G.coach) navi.say(text, { mood, delay, voice }); };
-// 勝ち・負けの数（キャラの解放に使う）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
+// 勝ち・負けの数・コイン・なかま（なかまカプセル）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
 const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
 const saveRecord = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } };
@@ -453,9 +459,17 @@ if (record.coinBonus === undefined) {
   record.coinBonus = bonusCoins(CC, record.wins || 0);
   if (!coinAdd([{ label: 'ごほうび', n: record.coinBonus }])) saveRecord();
 }
+// なかま（js/capsule.js・docs/gacha-events.md の 3）：record.owned（いる なかま。はじめは 4人）・lv（なかよし Lv）・stamps（スタンプ）
+//   自分が 使えるのは いる なかま だけ。CPU（相手）は 12人 みんな
+capsuleInit(record); saveRecord();
+const CAP = CONFIG.capsule;
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
-const canUse = (k) => ROSTER.includes(k) && isUnlocked(k, record.wins || 0, unlockAll);
+const owned = (k) => record.owned.includes(k);
+const canUse = (k) => ROSTER.includes(k) && (unlockAll || owned(k));
+const lvOf = (k) => lvIn(record, k) || 1; // いない キャラ（ぜんぶ かいほう）は Lv1
+lvFor = lvOf;
+const lvTag = (k, small = false) => (owned(k) && lvOf(k) > 1 ? `<i class="lv${lvOf(k) >= CAP.lv.gold ? ' gd' : ''}">${small ? '' : 'Lv'}${lvOf(k)}</i>` : '');
 const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 try {
   const lv = localStorage.getItem('tennis.level'); if (lv && CONFIG.cpuLevels[lv]) sel.level = lv;
@@ -464,27 +478,28 @@ try {
   if (s0.cpu === 'random' || CHARACTERS[s0.cpu]) sel.cpu = s0.cpu;
 } catch (e) { /* 保存できなくても遊べる */ }
 if (!canUse(sel.me)) sel.me = 'yu';
-if (sel.cpu !== 'random' && !canUse(sel.cpu)) sel.cpu = 'random';
+if (sel.cpu !== 'random' && !ROSTER.includes(sel.cpu)) sel.cpu = 'random';
 const saveSel = () => { try { localStorage.setItem('tennis.sel', JSON.stringify({ me: sel.me, cpu: sel.cpu })); } catch (e) { /* 保存できなくても遊べる */ } };
 let LV = CONFIG.cpuLevels[sel.level]; // CPUのつよさ
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 // キャラ選び（フリーたいせん）：10人の顔のカード（5×2）・えらんだキャラの くわしい（星3つ・とくい・ひっさつ）・あいて・つよさ
 //   えらんだキャラは、画面の左に大きく（いまのレンダラーで。コートの自分の場所に立たせて、カメラを前へ）
-//   まだ使えないキャラ（キング）は、かげ と「あと ○かい かつ」
+//   まだ なかまに なっていない キャラは、かげ と カプセルの しるし（相手には えらべる）
 function buildPicker() {
   const face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
   const card = (k, small) => {
-    const c = CHARACTERS[k], role = small ? 'cpu' : 'me', L = handOf(role, k) === 'L', ok = canUse(k);
+    const c = CHARACTERS[k], role = small ? 'cpu' : 'me', L = handOf(role, k) === 'L', ok = small || canUse(k);
     return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L)}<div class="nm">${ok ? c.name : '？？？'}</div>`
       + (small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`)
-      + (ok ? '' : `<i class="lk">${icon('lock')}${small ? '' : ` ${c.unlockWins}勝で`}</i>`)
+      + (ok ? (small ? '' : lvTag(k)) : `<i class="lk">${icon('capsule')}</i>`)
       + '</button>';
   };
   const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ${icon('swap')}</span>`; };
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
-    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${handBtn('me', sel.me)}</div>`
-      + `<div class="st"><span>パワー <i>${stars(c.stats.power)}</i></span> <span>スピード <i>${stars(c.stats.speed)}</i></span> <span>テクニック <i>${stars(c.stats.tech)}</i></span></div>`
+    const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(c.stats[s])}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
+    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}</div>`
+      + `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
     $('cpuInfo').innerHTML = sel.cpu === 'random' ? '相手：<b>おまかせ</b>' : `相手：<b>${CHARACTERS[sel.cpu].name}</b> ${handBtn('cpu', sel.cpu)}`;
@@ -528,16 +543,13 @@ function buildPicker() {
     cards();
     return true;
   };
-  const locked = (k) => {
-    const n = CHARACTERS[k].unlockWins - (record.wins || 0);
-    toast(`あと ${n}回 勝つと 使えるよ！`);
-  };
+  const locked = () => toast('なかまカプセルで 出るよ！', 'capsule');
   $('pickInfo').onclick = $('cpuInfo').onclick = toggleHand;
   $('pickMe').onclick = (e) => {
     if (e.isTrusted) stopRoulette($('rollMe')); // 🎲 おまかせの とちゅうで 手で えらんだ
     const b = e.target.closest('.chr');
     if (!b) return;
-    if (!canUse(b.dataset.k)) return locked(b.dataset.k);
+    if (!canUse(b.dataset.k)) return locked();
     sel.me = b.dataset.k; saveSel();
     preview.show(sel.me);
     info(); mark();
@@ -545,7 +557,6 @@ function buildPicker() {
   $('pickCpu').onclick = (e) => {
     const b = e.target.closest('.chr');
     if (!b) return;
-    if (b.dataset.k !== 'random' && !canUse(b.dataset.k)) return locked(b.dataset.k);
     sel.cpu = b.dataset.k; saveSel();
     info(); mark();
   };
@@ -848,7 +859,7 @@ $('cupGo').addEventListener('click', async () => {
 });
 // くみあわせ：あいての 顔が くるくる かわって、きまる（CONFIG.tournament.shuffle 秒）
 function drawCup() {
-  const pool = ROSTER.filter((k) => canUse(k) && k !== sel.me);
+  const pool = ROSTER.filter((k) => k !== sel.me); // 相手は 12人 みんな
   cupRun = newRun(cupSel, sel.me, pool);
   cupAnim = 1; paintCupGo();
   $('cupPick').style.display = 'none';
@@ -908,7 +919,7 @@ const survNew = (me) => ({ me, wins: 0, hearts: SU.hearts, next: null, bag: [], 
 function survPickNext(run) {
   const n = run.wins + 1, B = SU.boss, boss = n % B.every === 0;
   if (!run.bag.length) {
-    run.bag = ROSTER.filter((k) => canUse(k) && k !== run.me);
+    run.bag = ROSTER.filter((k) => k !== run.me);
     for (let i = run.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [run.bag[i], run.bag[j]] = [run.bag[j], run.bag[i]]; }
   }
   const weathers = pickWeathers().filter((w) => n > SU.calm || !WEATHERS[w].happen), court = pickOne(Object.keys(COURTS));
@@ -967,7 +978,7 @@ function survSpin() {
   if (!run || run.over || run.next || survSpinning) return;
   initSound();
   const nx = survPickNext(run), R = SU.spin;
-  const pool = ROSTER.filter((k) => canUse(k) && k !== run.me), courts = Object.keys(COURTS), weathers = pickWeathers();
+  const pool = ROSTER.filter((k) => k !== run.me), courts = Object.keys(COURTS), weathers = pickWeathers();
   const at = [0]; // k 回めに かわる 時刻（秒）。重い 端末で おくれても time 秒で きまるように 時計で きめる
   for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
   const scale = R.time / at[R.steps], t0 = performance.now();
@@ -1271,8 +1282,9 @@ function showPracticeOver() {
     $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
   const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
+  const coins0 = record.coins || 0;
   showCoins([...practiceCoins(CC, P.kind, v), ...extraCoins(CC, freshTiers(before))]);
-  $('overUnlock').innerHTML = trophyNews(before) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
+  $('overUnlock').innerHTML = trophyNews(before) + capsuleNews(coins0) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
   overWon = true;
   $('againBtn').textContent = 'もう一度';
   $('menuBtn').textContent = '練習へ';
@@ -1294,8 +1306,9 @@ function showTutOver() {
   const n = Math.min(r.total, r.ok + r.from), all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
   setOverTitle(all ? '全部 できた！' : 'さいごまで できた！');
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
+  const coins0 = record.coins || 0;
   showCoins([...practiceCoins(CC, 'tut', 0, first), ...extraCoins(CC, freshTiers(before))]);
-  $('overUnlock').innerHTML = trophyNews(before) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
+  $('overUnlock').innerHTML = trophyNews(before) + capsuleNews(coins0) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
   navi.hide();
   const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor('happy'));
@@ -1313,7 +1326,7 @@ function showTutOver() {
 // はじめての れんしゅうの あと：よわい CPU と 1ゲーム（コートは いまの ハード・はれ。あいては じぶんと ちがう 人）
 function tutMatch() {
   const M = CONFIG.tutorial.match;
-  const opp = M.cpu.find((k) => k !== sel.me && canUse(k)) || ROSTER.find((k) => k !== sel.me && canUse(k));
+  const opp = M.cpu.find((k) => k !== sel.me) || ROSTER.find((k) => k !== sel.me);
   startMatch('game1', { cpu: opp, lv: CONFIG.cpuLevels[M.level] });
 }
 // 「つづける？」の まど：mid（はじめての れんしゅう 5 の あと。そのあいだ 止める）・first（はじめて ひらいた とき：「れんしゅう してみる？」）
@@ -1376,7 +1389,7 @@ bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firs
 // ---------- ずかん（キャラ・きろく・トロフィー）----------
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
 // がったいワザ：はっけんした 合体ワザ（66とおり。js/combos.js）
-// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー20こ（js/trophies.js。とれていない ものは とりかたを 見せる）
+// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー21こ（js/trophies.js。とれていない ものは とりかたを 見せる）
 const trophiesNow = (rec = record) => earnedTrophies(trophyStats(rec, tower, ROSTER));
 // 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
 const TSEEN_KEY = 'tennis.trophySeen';
@@ -1403,6 +1416,9 @@ function trophyNews(before) {
   growStadium(true);
   return `${icon('medal')} トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
+// コインが カプセル 1回ぶん（cost の かず）を こえた → けっかの 画面で「なかまカプセルを 回せるよ！」（coins0：しあいの 前）
+const capsuleNews = (coins0) => (!capsuleDone(record, CAP) && Math.floor(coins0 / CAP.cost) < Math.floor((record.coins || 0) / CAP.cost)
+  ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかまカプセル」（1回 コイン ${CAP.cost}）</small>` : '');
 // この しあいで はっけんした 合体ワザ → けっかの 画面の 文
 const comboNews = (found = []) => (found.length ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
 // 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
@@ -1424,14 +1440,15 @@ function paintZukan() {
   const card = (k, v) => {
     const on = ok(k, v), c = CHARACTERS[k], sel0 = zk.k === k && zk.v === v;
     const img = `<img src="${portraits[k]?.face || ''}" alt="" class="${v ? `v-${v}` : ''}">`;
-    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? '中ボス' : 'ボス'}</i>` : ''}</button>`;
+    return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? '中ボス' : 'ボス'}</i>` : on ? lvTag(k) : `<i class="lk">${icon('capsule')}</i>`}</button>`;
   };
   $('zkGrid').innerHTML = ROSTER.map((k) => card(k, null)).join('') + BOSSES.map((b) => card(b.key, b.variant)).join('');
   $('zkGrid').style.setProperty('--cols', 6);
   // くわしい
   const c = CHARACTERS[zk.k], sp = c.special, V = zk.v ? CONFIG.variants[zk.v] : null, r = record.chars?.[zk.k] || { w: 0, l: 0 };
   const boss = zk.v && BOSSES.find((b) => b.variant === zk.v);
-  $('zkInfo').innerHTML = `<div class="pi"><b>${V ? V.name : ''}${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span></div>`
+  $('zkInfo').innerHTML = `<div class="pi"><b>${V ? V.name : ''}${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>`
+    + `${!V ? `<span class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</span>` : ''}${!V && owned(zk.k) && lvOf(zk.k) > 1 ? `<span class="lvb">なかよし Lv${lvOf(zk.k)}</span>` : ''}</div>`
     + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}階の ${boss.mid ? '中ボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
     + `<div class="st5">${Object.entries(STAT_NAME).map(([s, n]) => `<span>${n} <i>${stars(c.stats[s])}</i></span>`).join('')}</div>`
     + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${hex(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
@@ -1524,12 +1541,188 @@ $('zukan').addEventListener('click', (e) => {
   if (v) {
     const boss = BOSSES.find((x) => x.variant === v);
     if (!bossMet(boss)) return toast(`タワーの ${boss.floor}階で 会えるよ！`);
-  } else if (!canUse(k)) return toast(`あと ${CHARACTERS[k].unlockWins - (record.wins || 0)}回 勝つと 会えるよ！`);
+  } else if (!canUse(k)) return toast('なかまカプセルで 出るよ！', 'capsule');
   zk.k = k; zk.v = v;
   preview.show(k, false, v);
   paintZukan();
 });
 $('zukan').addEventListener('pointerdown', (e) => { if (e.target === $('zukan')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
+
+// ---------- なかまカプセル（js/capsule.js・js/machine.js・docs/gacha-events.md の 3）----------
+// まわす（ボタン・ハンドルを ゆびで ぐるっと なぞる）→ コインを はらって くじ（その とき 保存）→ カプセルが 台座へ → タップで パカッ → 出た キャラが 登場 → 結果の カード
+//   台座は はじめ 空っぽ（キャラは かくす）。画面を はなれたら えらんで いた キャラに もどす
+//   とちゅうで はなれた とき：結果は もう 保存して ある。もう一度 来たら お金を とらずに カプセルを 出しなおす（res・shown）
+//   phase：ready（まわせる）→ crank（ハンドルが 回る）→ roll（カプセルが ころがる）→ wait（あけるのを 待つ）→ open（パカッ）→ show（結果）
+const cap = { on: false, phase: 'ready', res: null, shown: true, spun: 0, angle: 0, a0: 0, t: 0, crankT: 0, tick: 0, hide: false, near: false, focus: 0, drag: null, aura: 0 };
+const capCanPull = () => !capsuleDone(record, CAP) && (record.coins || 0) >= CAP.cost;
+function capHideMe(h) { cap.hide = h; me.char.root.visible = !h; }
+function paintCapsule() {
+  const coinsEl = $('capCoins');
+  coinsEl.innerHTML = `${icon('coin')}<b>${record.coins || 0}</b>`;
+  $('capRates').innerHTML = `でやすさ ${[1, 2, 3].map((t) => `<span class="r r${t}"><i>${'★'.repeat(t)}</i> ${CAP.rates[t]}%</span>`).join('')}`;
+  $('capFaces').innerHTML = ROSTER.map((k) => {
+    const c = CHARACTERS[k], on = owned(k);
+    return `<div class="chr${on ? '' : ' lock'}${cap.res?.key === k && cap.phase === 'show' ? ' on' : ''}"><img src="${portraits[k]?.face || ''}" alt=""><div class="nm">${on ? c.name : '？？？'}</div><i class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</i>${on ? lvTag(k) : ''}</div>`;
+  }).join('');
+  const all = capsuleAll(record), st = Math.min(CAP.stamp.need, record.stamps || 0);
+  $('capStamps').innerHTML = all ? `<small>${icon('party')} みんな そろった！ 同じ なかまが 出ると なかよし Lv が 上がるよ</small>`
+    : `スタンプ <span class="st">${Array.from({ length: CAP.stamp.need }, (_, i) => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>`
+      + `<small>${st >= CAP.stamp.need ? 'つぎは かならず 新しい なかま！' : `新しい なかまが 出なかったら 1こ。${CAP.stamp.need}こで つぎは かならず 新しい なかま`}</small>`;
+  const go = $('capGo'), need = CAP.cost - (record.coins || 0);
+  let hint = '';
+  go.classList.toggle('open', cap.phase === 'wait');
+  if (cap.phase === 'wait') { go.disabled = false; go.textContent = 'あける！'; hint = 'カプセルを タップしても あくよ'; }
+  else if (cap.phase !== 'ready' && cap.phase !== 'show') { go.disabled = true; go.textContent = '出てくるよ…'; }
+  else if (capsuleDone(record, CAP)) { go.disabled = true; go.textContent = 'コンプリート！'; hint = 'みんな そろって、みんな なかよし Lv5！'; }
+  else if (need > 0) { go.disabled = true; go.innerHTML = `${icon('coin')} あと ${need}`; hint = 'しあいや 練習で コインを ためよう'; }
+  else { go.disabled = false; go.innerHTML = `${icon('coin')} ${CAP.cost}で まわす`; hint = 'マシンの ハンドルを ゆびで ぐるっと なぞっても まわせるよ'; }
+  $('capHint').textContent = hint;
+}
+// まわす：はらって くじ → ハンドルが 1回 回る（swipe：ゆびで もう 回した ので すぐ 出す）。again：前の 結果を 出しなおす（お金は とらない）
+function capPull(swipe = false, again = false) {
+  if (cap.phase !== 'ready' && cap.phase !== 'show') return false;
+  if (!again) {
+    if (!capCanPull()) { if (!capsuleDone(record, CAP)) toast(`コインが ${CAP.cost} いるよ`, 'coin'); return false; }
+    record.coins -= CAP.cost;
+    const r = capsuleDraw(record, CAP);
+    if (r.refund) record.coins += r.refund;
+    saveRecord();
+    cap.res = r; cap.shown = false;
+    countUp($('capCoins').querySelector('b'), record.coins + CAP.cost - r.refund, record.coins - r.refund, 0.4, undefined, null);
+  }
+  initSound();
+  $('capsule').classList.remove('res');
+  capHideMe(true); entrance.stop(); bubble.hide();
+  cap.phase = 'crank'; cap.t = 0; cap.a0 = cap.angle; cap.crankT = swipe ? 0 : CAP.time.crank; cap.spun = 0; cap.near = false;
+  paintCapsule();
+  return true;
+}
+function capDispense() {
+  cap.phase = 'roll';
+  machine.dispense(cap.res.tier, { onLand: capLand });
+  sfx.pop();
+  setTimeout(() => { if (cap.on && cap.phase === 'roll') sfx.roll(); }, CAP.time.drop * 1000);
+}
+function capLand() {
+  if (!cap.on) return;
+  cap.phase = 'wait'; cap.near = cap.res.tier >= 3; // ★★★：カメラが よる
+  sfx.spx('thud', 0.35);
+  if (cap.res.tier >= 2) { sfx.spx('sparkle', cap.res.tier >= 3 ? 0.8 : 0.5); spx.sparkle(machine.capPos(new THREE.Vector3()).setY(showcase.pedTop + 0.4), CAP.tier[cap.res.tier].glow, cap.res.tier >= 3 ? 26 : 14, 2.2); }
+  paintCapsule();
+}
+function capOpen() {
+  if (cap.phase !== 'wait' || !machine.open({ onBurst: capBurst })) return;
+  cap.phase = 'open';
+  sfx.spx('charge', 0.35);
+  paintCapsule();
+}
+// パカッ：光と 紙ふぶき → 出た キャラが 台座へ 登場（js/entrance.js）
+function capBurst() {
+  if (!cap.on) return;
+  const r = cap.res, p = machine.capPos(new THREE.Vector3());
+  sfx.open(r.tier);
+  fx.burst(p.clone().setY(p.y + 0.4), CONFIG.cutin.confetti, r.tier >= 3 ? 1 : 0.7);
+  spx.sparkle(p, CAP.tier[r.tier].glow, 24 + r.tier * 8, 3);
+  if (r.tier >= 3) fx.shake(0.05);
+  capHideMe(false);
+  preview.show(r.key);
+  cap.phase = 'show'; cap.near = true; cap.shown = true;
+  setTimeout(() => { if (cap.on && cap.phase === 'show') capResult(); }, 700);
+}
+function capResult() {
+  const r = cap.res, c = CHARACTERS[r.key], T = CAP.tier[r.tier];
+  const ups = (CAP.boost[c.type] || []).map((s) => STAT_NAME[s]).join('・');
+  const head = r.kind === 'new' ? 'NEW！' : r.kind === 'up' ? 'Lv UP！' : 'Lv MAX！';
+  const sub = r.kind === 'new' ? `あたらしい なかま！ フリーたいせんで えらべるよ${r.pity ? '<br>（スタンプ 5こ たまって いたよ）' : ''}`
+    : r.kind === 'up' ? `なかよし <b>Lv${r.lv}</b>！ ${ups}が 少し 強く なった${r.lv === CAP.lv.gold ? '<br>ラケットの 光が 金色に！' : r.lv === CAP.lv.aura ? '<br>キラキラの オーラ！' : ''}`
+      : `もう Lv${CAP.lv.max}！ コインが <b>${r.refund}</b> もどったよ`;
+  const line = r.kind === 'new' ? (r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : 'あたらしい なかまだ{ロボ}！') : r.kind === 'up' ? 'もっと なかよしに なった{ロボ}！' : 'コインが もどった{ロボ}！';
+  $('capResult').innerHTML = `<div class="cr t${r.tier} k-${r.kind}"><div class="kd">${head}</div>`
+    + `<div class="who" style="--tc:${T.top}"><img src="${portraits[r.key]?.face || ''}" alt=""><div><span class="rar r${r.tier}">${'★'.repeat(r.tier)}</span> <small style="display:inline">${T.name}</small><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvTag(r.key) ? `<span class="lvb">なかよし Lv${lvOf(r.key)}</span>` : ''}</div></div>`
+    + `<div class="sub">${sub}</div><div class="nv"><div class="face"></div><p>${escH(navi.fmt(line))}</p></div>`
+    + `<div class="formats"><button class="big" id="capUse" type="button">つかって みる</button><button class="big sub" id="capAgain" type="button">${capCanPull() ? 'もう1回' : 'とじる'}</button></div></div>`;
+  $('capResult').querySelector('.face').replaceChildren(navi.faceFor('happy'));
+  $('capsule').classList.add('res');
+  paintCapsule();
+  sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', 'happy', r.kind === 'new' ? 'great' : 'nice');
+  if (r.kind === 'new' && capsuleAll(record)) setTimeout(() => { if (cap.on) toast('なかま コンプリート！ ずかんに トロフィーが ふえたよ', 'medal'); }, 1200);
+}
+function enterCapsule() {
+  if (G.match || G.phase !== 'title') clearCourt();
+  preview.stop();
+  cap.on = true; cap.focus = 0; cap.near = false; cap.spun = 0;
+  $('capsule').classList.remove('res');
+  machine.reset();
+  capHideMe(true);
+  me.pos.set(0, 0, HALF_L + 0.6); me.vel.set(0, 0, 0); me.target.copy(me.pos);
+  if (cap.res && !cap.shown) { cap.phase = 'ready'; capPull(false, true); } // とちゅうで はなれた：もう一度 出す（お金は もう はらった）
+  else { cap.phase = 'ready'; paintCapsule(); }
+}
+function exitCapsule() {
+  cap.on = false; cap.drag = null;
+  machine.reset();
+  entrance.stop(); bubble.hide();
+  capHideMe(false);
+  if (me.key !== sel.me || me.variant) setChar(me, sel.me);
+  me.spinY = 0; me.lookAt = null;
+}
+$('capGo').addEventListener('click', () => { if (cap.phase === 'wait') capOpen(); else capPull(); });
+$('capResult').addEventListener('click', (e) => {
+  if (e.target.closest('#capUse')) { sel.me = cap.res.key; saveSel(); screens.go('free'); return; }
+  if (e.target.closest('#capAgain')) {
+    if (capCanPull()) capPull();
+    else { $('capsule').classList.remove('res'); cap.phase = 'ready'; paintCapsule(); }
+  }
+});
+// ハンドルを ゆびで なぞる（板の ない 所）：なぞった 長さ ぶん 回る。CAP.turn で 1回 → まわす。タップ：カプセルを あける・キャラを つつく
+$('capsule').addEventListener('pointerdown', (e) => {
+  if (e.target !== $('capsule')) return;
+  cap.drag = { x: e.clientX, y: e.clientY, at: performance.now(), len: 0 };
+  if (cap.phase === 'ready' && !capCanPull() && !capsuleDone(record, CAP)) toast(`コインが ${CAP.cost} いるよ`, 'coin');
+});
+window.addEventListener('pointermove', (e) => {
+  const d = cap.drag;
+  if (!d || !cap.on) return;
+  const step = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+  d.x = e.clientX; d.y = e.clientY; d.len += step;
+  if (cap.phase !== 'ready' || !capCanPull()) return;
+  cap.spun += step;
+  cap.angle += (step / CAP.turn) * Math.PI * 2;
+  if (cap.spun >= CAP.turn) { cap.drag = null; capPull(true); }
+});
+window.addEventListener('pointerup', (e) => {
+  const d = cap.drag;
+  cap.drag = null;
+  if (!d || !cap.on || d.len > 12 || performance.now() - d.at > 500) return;
+  if (cap.phase === 'wait') capOpen();
+  else if (cap.phase === 'show' && overChar(e.clientX, e.clientY)) { const text = entrance.poke(me, performance.now() / 1000); if (text) bubble.show(text); }
+  else if (cap.phase === 'ready' && capCanPull()) toast('ハンドルを ゆびで ぐるっと なぞってね');
+});
+// まいコマ：ハンドル（カチッ）・カメラ（マシンと 台座が 板の ない あきに 入る。★★★ と 結果は 台座に よる）・なかよし Lv5 の キラキラ
+const capV = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+function capUpdate(dt) {
+  if (cap.phase === 'crank') {
+    cap.t += dt;
+    const u = cap.crankT > 0 ? Math.min(1, cap.t / cap.crankT) : 1;
+    if (cap.crankT > 0) cap.angle = cap.a0 + Math.PI * 2 * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+    if (u >= 1) capDispense();
+  }
+  machine.setAngle(cap.angle);
+  const k = Math.floor(cap.angle / (Math.PI / 4));
+  if (k !== cap.tick) { if (k > cap.tick) sfx.crank(k); cap.tick = k; }
+  // カメラ
+  const K = CAP.cam, r = freeRegion(dt), tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
+  cap.focus += ((cap.near ? 1 : 0) - cap.focus) * Math.min(1, dt * 2.2);
+  const f = cap.focus, mx = machine.root.position.x;
+  const xl = THREE.MathUtils.lerp(mx + 0.75, 1.05, f), xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
+  const w = xl - xr, h = THREE.MathUtils.lerp(2.35, 2.25 * (me.size || 1), f), cx = (xl + xr) / 2, cz = HALF_L + 0.75;
+  const d = THREE.MathUtils.clamp(Math.max(w * K.margin / ((r.x1 - r.x0) * th), h * K.margin / ((r.y1 - r.y0) * tv)), 2.4, 16);
+  capV.look.set(cx, K.y + f * 0.05, cz);
+  capV.pos.set(cx, K.y + K.lift * (d / 6), cz - d);
+  camN.copy(capV.pos);
+  showcase.frame(camera, capV.pos, capV.look, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, lookN);
+}
+window.__game.capsule = { cap, machine, pull: capPull, open: capOpen, record }; // 動作確認用
 window.__game.practice = { targets, start: startPractice, record, trophies: () => trophiesNow() }; // 動作確認用
 
 // 画質（じどう・高・ふつう・軽い・なし）。「じどう」は、遅いと1段ずつ下がる
@@ -1767,6 +1960,8 @@ screens
       $('practiceProg').innerHTML = record.target || record.rally ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
       $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
+      $('capProg').textContent = capsuleDone(record, CAP) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
+      $('menu').querySelector('.mode.capsule').classList.toggle('ready', capCanPull()); // 1回 まわせる だけ コインが ある：光る
       $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintCoins();
       setTimeout(coinGift, 300);
@@ -1786,6 +1981,7 @@ screens
   .add('surv', { el: $('surv'), back: 'menu', enter: enterSurv })
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
+  .add('capsule', { el: $('capsule'), back: 'menu', enter: enterCapsule, exit: exitCapsule })
   .add('help', { el: $('help'), back: 'menu', group: 'menu' })
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
@@ -1827,7 +2023,6 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
       unlockAll = !unlockAll;
       try { localStorage.setItem(UNLOCK_KEY, unlockAll ? '1' : '0'); } catch (err) { /* 保存できなくても遊べる */ }
       if (!canUse(sel.me)) sel.me = 'yu';
-      if (sel.cpu !== 'random' && !canUse(sel.cpu)) sel.cpu = 'random';
       paint(); cancel(); refreshPicker();
       sfx.charge();
       toast(unlockAll ? '全部の キャラを かいほう しました' : 'かいほうを 元に もどしました');
@@ -1888,7 +2083,7 @@ function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
     $(img).classList.toggle('flip', a.hand === 'L');
-    $(nm).innerHTML = `${a.name}<small>${a.info.type}${a === cpu ? `・${LV.vs || `CPU ${LV.label}`}` : ''}</small>`;
+    $(nm).innerHTML = `${a.name}${a.lv > 1 ? `<i class="lv${a.lv >= CAP.lv.gold ? ' gd' : ''}">Lv${a.lv}</i>` : ''}<small>${a.info.type}${a === cpu ? `・${LV.vs || `CPU ${LV.label}`}` : ''}</small>`;
     for (const v of Object.keys(CONFIG.variants)) $(img).classList.toggle(`v-${v}`, a.variant === v);
     $(box).style.background = a.variant ? CONFIG.variants[a.variant].vs : '#' + new THREE.Color(a.info.shirt).getHexString(); // ボスは金・むらさき
   };
@@ -2345,7 +2540,6 @@ function showOver() {
   setOverTitle(won ? (towerRun?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`);
   $('overScore').textContent = `${towerRun ? `タワー ${towerRun.floor}階　` : cupPlay ? `${cupOf(cupPlay.cup).name} ${roundOf(cupPlay).name}　` : survPlay?.next ? `サバイバル ${survPlay.next.n}人目　` : ''}${m.f.label}　`
     + (G.boss ? (won ? `のこり ハート ${G.boss.hearts}` : `${cpu.name}の HP のこり ${G.boss.hp}`) : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`);
-  const before = ROSTER.filter(canUse);
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   // ずかんの きろく：キャラごとの かち・まけ、かった コート
   record.chars = record.chars || {};
@@ -2354,24 +2548,20 @@ function showOver() {
   if (won) { record.courts = record.courts || {}; record.courts[stage.state.court] = (record.courts[stage.state.court] || 0) + 1; }
   if (won && G.boss) { record.bossHp = record.bossHp || {}; record.bossHp[cpu.key] = (record.bossHp[cpu.key] || 0) + 1; } // ⑤ ボス HP バトルで たおした（トロフィー「ボス たいじ」）
   saveRecord();
-  // 解放：勝って、新しいキャラが使えるようになった（キング：3しょう）。まだなら「あと ○かい」
-  const fresh = ROSTER.filter((k) => canUse(k) && !before.includes(k)).map((k) => CHARACTERS[k].name);
-  const next = ROSTER.map((k) => [k, CHARACTERS[k]]).filter(([k]) => !canUse(k)).sort((a, b) => a[1].unlockWins - b[1].unlockWins)[0];
   const survBoss = !!survPlay?.next?.boss;
   // コイン：あそびの けっか（勝ち・階・ボス・ゆうしょう）＋ この しあいで とった トロフィー・はじめて 見つけた 合体ワザ
   const coinRun = towerRun ? { mode: 'tower', floor: towerRun.floor, boss: !!towerRun.boss, final: !!towerRun.final }
     : cupPlay ? { mode: 'cup', final: cupPlay.round === ROUNDS.length - 1, champ: cupFinal } : survPlay ? { mode: 'surv', boss: survBoss } : { mode: 'free' };
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
+  const coins0 = record.coins || 0;
   showCoins([...matchCoins(CC, { ...coinRun, won }), ...extraCoins(CC, freshTiers(trophies0), found.length)]);
-  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + (fresh.length ? `${icon('party')} ${fresh.join('・')}が 使えるように なった！<small>フリーたいせんで えらべるよ</small>`
-    : won && next ? `<small>あと ${next[1].unlockWins - record.wins}回 勝つと、新しい キャラが 出るよ</small>` : '');
+  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + capsuleNews(coins0);
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
   $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : '次の 階へ') : cupPlay ? (won && !cupPlay.done ? '次の しあいへ' : 'トーナメントへ')
     : survPlay ? (survPlay.over ? 'サバイバルへ' : '次の しあいへ') : 'もう一度';
   $('menuBtn').textContent = towerRun && !won ? 'タワーへ' : 'メニューへ';
-  if (fresh.length) { refreshPicker(); sfx.charge(); }
   // タワー・トーナメントの ゆうしょう：紙ふぶきを3回
   if (won && (towerRun?.final || cupFinal || G.boss || survBoss)) for (let i = 0; i < 3; i++) setTimeout(() => { if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8); }, 500 + i * 700);
   screens.go('over');
@@ -3509,6 +3699,7 @@ function playReplay(dt) {
 }
 
 const spinAxis = new THREE.Vector3();
+const auraAt = new THREE.Vector3(); // なかよし Lv5 の キラキラの 場所
 const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3(), ccPos = new THREE.Vector3();
 let camBlend = 0, closeWho = null, cutinOn = false;
 // タイトル・メニューの回るカメラ：コートのまわりを楕円で回る（いまの角度・横と縦のはなれ具合・高さ・見る高さ）
@@ -3591,12 +3782,14 @@ function render(dt, gdt) {
   // 画面ごとの「場所」：メニュー・タイトルの間だけ。自分のキャラは 台座の上に
   const inMenu = G.phase === 'title' && !demo.on;
   showcase.setVisible(inMenu);
+  machine.setVisible(inMenu && (screens.current === 'capsule' || screens.current === 'menu')); // なかまカプセルの マシン：メニューと カプセルの 画面だけ
   tickFlags(dt); standFlags.update(dt); // 旗の 波・生える 旗
   weather.update(dt, G.phase !== 'title' || demo.on); // ハプニング天気（雨つぶ・木の葉・ピカッは 試合と デモの ときだけ）
   if (inMenu) {
     me.pos.y = showcase.pedTop;
     if (themeKey !== me.key) { themeKey = me.key; showcase.setTheme(TYPE_COLOR[me.info.type] || '#ff7a3d'); }
     showcase.update(dt);
+    machine.update(dt, performance.now() / 1000);
     tourStep(dt);
   }
   updateFeed(dt);
@@ -3606,6 +3799,12 @@ function render(dt, gdt) {
     if (inMenu) entrance.pre(dt); else entrance.stop(); // 登場の うごき（台座の上の 位置・回転・大きさを 上のせ）
     syncActor(me, gdt);
     if (inMenu) { entrance.post(); bubble.update(dt); } else if (bubble.t > 0) bubble.hide(); // 試合へ 行ったら ふきだしは 消す
+    if (cap.on && cap.hide) me.char.root.visible = false; // なかまカプセル：カプセルが あくまで 台座は 空っぽ
+    // なかよし Lv5（なかまカプセル）：台座の 上で 金の キラキラ（キャラ選び・カプセル・ずかん）
+    if (inMenu && me.lv >= CAP.lv.aura && me.char.root.visible && (preview.on || cap.on) && (cap.aura -= dt) <= 0) {
+      cap.aura = 0.16;
+      spx.sparkle(auraAt.set(me.pos.x + (Math.random() - 0.5) * 0.9, me.pos.y + 0.2 + Math.random() * 1.6 * (me.info.height || 1), me.pos.z + (Math.random() - 0.5) * 0.6), 0xffd23f, 2, 0.7);
+    }
     navi.update(dt); // ④ ロボマルの ふきだし（ほんとうの 時間で 消える）
     syncActor(cpu, gdt);
   }
@@ -3635,7 +3834,7 @@ function render(dt, gdt) {
   [me, cpu].forEach((a, i) => {
     if (G.phase === 'replay') { swooshes[i].hide(); return; }
     a.char.racketEnds(swA, swB);
-    swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, kindColor(ball.kind));
+    swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, a.lv >= CAP.lv.gold ? 0xffd23f : kindColor(ball.kind)); // なかよし Lv3 から 金色
   });
   // 足元の丸い影：とび上がると小さく・うすく
   blobs[0].material.opacity = blobAlpha(); // ふたりで同じ材質
@@ -3701,7 +3900,7 @@ function render(dt, gdt) {
     cutFill.target.position.copy(lookC);
   }
   // キャラ選び・ずかん：うしろから テーマ色の光（ふちが 光る）。カットインの 光を 使いまわす（光の数を ふやさない）
-  rimK += ((G.phase === 'title' && preview.on ? 1 : 0) - rimK) * Math.min(1, dt * 3);
+  rimK += ((G.phase === 'title' && (preview.on || cap.on) ? 1 : 0) - rimK) * Math.min(1, dt * 3);
   studioLight(rimK);
   if (rimK > 0.01 && camBlend < 0.01) {
     cutFill.color.copy(showcase.theme);
@@ -3732,7 +3931,13 @@ function render(dt, gdt) {
     orbit.pos.lerp(camN, k); orbit.look.lerp(lookN, k);
     camN.copy(orbit.pos); lookN.copy(orbit.look);
   };
-  if (G.phase === 'title' && !G.closeUp && preview.on) {
+  if (G.phase === 'title' && !G.closeUp && cap.on) {
+    // なかまカプセル：マシンと 台座（js/machine.js）。結果は 台座の キャラへ よる
+    capUpdate(dt);
+    if (!cap.hide) { preview.update(dt); me.lookAt = camera.position; }
+    follow(Math.min(1, dt * 2.5));
+    orbit.on = true;
+  } else if (G.phase === 'title' && !G.closeUp && preview.on) {
     // キャラ選び：自分のキャラを前から。横長の画面は左に（右はカードの板）、縦長は上に
     const PV = CONFIG.screens.preview, k = Math.min(1, dt * 2.5), z = (me.size || 1) * (PV.far[me.key] || 1), sx = view.portrait ? 0 : previewSide(z, dt); // z：きょだい（ずかん）・背の高いキャラ（タツ）は はなれて 頭が切れないように
     preview.update(dt);
@@ -3823,7 +4028,7 @@ function demoCast(a, b, text) {
 }
 const demo = createDemo({
   me, cpu, ball, spx, fx, sfx, traj, kindColor,
-  roster: () => ROSTER.filter(canUse),
+  roster: () => ROSTER, // デモは CPU どうし：12人 みんな（まだ なかまに なっていない キャラも 見せる）
   back: () => ({ me: canUse(sel.me) ? sel.me : 'yu' }), // タイトルを はなれたら：自分は えらんだ キャラ（メニューの 台座）
   setChar, isFore, moveActor, toward, startDive, snapBall, specOf,
   shoot: (a, tx, tz, T, kind) => solveShot(ball.p, tx, tz, T, kind, curveSide(ball.p, tx, tz, curveOf(a, kind))),
