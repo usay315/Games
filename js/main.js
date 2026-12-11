@@ -1714,7 +1714,7 @@ function capUpdate(dt) {
   const K = CAP.cam, r = freeRegion(dt), tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
   cap.focus += ((cap.near ? 1 : 0) - cap.focus) * Math.min(1, dt * 2.2);
   const f = cap.focus, mx = machine.root.position.x;
-  const xl = THREE.MathUtils.lerp(mx + 0.75, 1.05, f), xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
+  const xl = THREE.MathUtils.lerp(mx + Math.max(0.75, machine.reach + K.pad), 1.05, f), xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
   const w = xl - xr, h = THREE.MathUtils.lerp(2.35, 2.25 * (me.size || 1), f), cx = (xl + xr) / 2, cz = HALF_L + 0.75;
   const d = THREE.MathUtils.clamp(Math.max(w * K.margin / ((r.x1 - r.x0) * th), h * K.margin / ((r.y1 - r.y0) * tv)), 2.4, 16);
   capV.look.set(cx, K.y + f * 0.05, cz);

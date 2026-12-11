@@ -841,6 +841,26 @@
       }
     },
     {
+      "id": "prop.capsule_machine",
+      "kind": "model",
+      "contract": "prop",
+      "height": 2.3,
+      "count": 1,
+      "note": "なかまカプセルの マシン（docs/gacha-events.md の 3・活用術 ③ の 主役の 小物）。メニュー・カプセルの 画面で 台座の となりに 1台。ハンドルは ゲームが 回すので、前の まん中は 丸い 金の 板だけ（js/machine.js が ハンドルを 重ねる）。中の カプセル・ガラスの 玉も この 形に 入れる",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a cute toy capsule vending machine for a kids game, a red rounded box body with gold trim standing on a short dark navy base, a big clear round glass globe on top filled with many small colorful plastic toy capsules, a small red dome cap with a gold star on the very top, a gold coin slot and a square prize chute opening on the front, a flat round gold plate on the front center",
+          "face_limit": 8000
+        }
+      },
+      "raw": "assets/_raw/models/capsule_machine.glb",
+      "out": "assets/models/props/capsule_machine.glb",
+      "optimize": {
+        "tex": 1024
+      }
+    },
+    {
       "id": "char.yu",
       "kind": "model",
       "contract": "character",
@@ -1679,6 +1699,60 @@
       "post": {
         "trim": true,
         "peak": -2
+      }
+    },
+    {
+      "id": "sfx.capsule_crank",
+      "kind": "sfx",
+      "count": 1,
+      "note": "なかまカプセル：ハンドルが 回る「カチッ」（1回転で 8回 鳴らす。少しずつ 高く）",
+      "source": {
+        "elevenlabs": {
+          "text": "single crisp ratchet click of a toy capsule vending machine handle turning, small plastic gear clack, short and clean",
+          "duration": 0.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/capsule_crank.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.capsule_drop",
+      "kind": "sfx",
+      "count": 1,
+      "note": "なかまカプセル：カプセルが 出口から ごとんと 出て、ころころ 台座へ",
+      "source": {
+        "elevenlabs": {
+          "text": "a plastic toy capsule drops out of a vending machine chute with a hollow clunk, then rolls and bounces lightly on a hard floor, cartoon kids game",
+          "duration": 1.5,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/capsule_drop.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -18
+      }
+    },
+    {
+      "id": "sfx.capsule_open",
+      "kind": "sfx",
+      "count": 1,
+      "note": "なかまカプセル：パカッと ひらいて、光が あふれる（★★・★★★ は ゲームが キラキラを 足す）",
+      "source": {
+        "elevenlabs": {
+          "text": "a plastic toy capsule pops open with a bright snap, followed by a short magical sparkly reveal chime, cheerful and exciting, kids game",
+          "duration": 1.6,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/capsule_open.mp3",
+      "post": {
+        "trim": true,
+        "lufs": -16
       }
     },
     {

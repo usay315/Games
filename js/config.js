@@ -551,7 +551,10 @@ export const CONFIG = {
   //   tier：レア度ごとの カプセルの 色（top：上の 半分・glow：光・name：画面の 名前）
   //   turn：ハンドルを スワイプで 1回 まわす 長さ（px。指で なぞった 長さを たす）
   //   time：カプセルが 出る（drop）・台座まで ころがる（roll）・ゆれて あく（shake）秒
-  //   machine：マシンの 場所（台座の となり。キャラ選びの カメラから 見て 左）・大きさ。cam：マシンと 台座が あき（板の ない ところ）に 入る きょり（margin：すきま・lift：見下ろす 高さ・y：見る 高さ）
+  //   machine：マシンの 場所（台座の となり。キャラ選びの カメラから 見て 左）・大きさ・ハンドルを 回すと ゆれる 大きさ（rattle：ラジアン）
+  //     code：プログラムで 描いた マシンの ハンドル・出口の 場所。glb：Tripo の マシン（prop.capsule_machine）の 向き（ry）・大きさ（scale）と、
+  //     形の 中の ハンドル（横の 金の 板）・出口の 場所。crankYaw・chuteYaw：その 面の 向き（0 ＝ 前。-1.571 ＝ 形の +X の 面）。crankScale：ハンドルの 大きさ
+  //   cam：マシンと 台座が あき（板の ない ところ）に 入る きょり（margin：すきま・lift：見下ろす 高さ・y：見る 高さ・pad：マシンの はしの 外の よゆう m）
   capsule: {
     cost: 50,
     rates: { 1: 60, 2: 30, 3: 10 },
@@ -565,8 +568,10 @@ export const CONFIG = {
     },
     turn: 520,
     time: { crank: 0.9, drop: 0.55, roll: 0.75, shake: 0.6 },
-    machine: { pos: [2.15, 0, 13.0], ry: 0.35, scale: 1 },
-    cam: { margin: 1.15, lift: 0.9, y: 1.05, near: 0.55 },
+    machine: { pos: [2.15, 0, 13.0], ry: 0.35, scale: 1, rattle: 0.012,
+      code: { crank: [0, 0.6, -0.43], chute: [0, 0.25, -0.45] },
+      glb: { ry: 2.356, scale: 0.75, crank: [0.81, 0.6, 0], crankYaw: -1.571, crankScale: 1, chute: [0, 0.64, 0.74], chuteYaw: 3.1416 } },
+    cam: { margin: 1.15, lift: 0.9, y: 1.05, near: 0.55, pad: 0.25 },
   },
 
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
@@ -832,6 +837,7 @@ export const CONFIG = {
     tossMusic: 0.8,       // トスの あいだ BGM を この 大きさまで 少し 下げる（1 で 下げない）
     navi: 0.9,            // ④ ロボマルの 声（ふきだし・はじめての れんしゅう）
     squeak: 0.32,         // シューズのキュッ
+    capsule: { crank: 0.45, crankRise: 0.02, drop: 0.7, open: 0.8 }, // なかまカプセル（ElevenLabs の 録音）：ハンドルの カチッ（1回ごとに crankRise ずつ 高く）・ころん・パカッ
     volumeStep: 10,       // せってい の「おんがく」「こうかおん」の目もり（%）
   },
 };

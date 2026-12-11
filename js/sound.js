@@ -497,14 +497,24 @@ export const sfx = {
     tone(1975, 0.09, 'square', 0.05, 0, uiBus); tone(2637, 0.35, 'square', 0.05, 0, uiBus, 0.08);
     tone(5274, 0.25, 'sine', 0.03, 0, uiBus, 0.08); tone(3951, 0.4, 'sine', 0.025, 0, uiBus, 0.16);
   },
-  // なかまカプセル（docs/gacha-events.md の 3）：その場で 作る 音（ElevenLabs の 音は あとで 人に 聞いてから）
-  //   crank：ハンドルの カチッ（k ＝ 何回め：少しずつ 高く）・pop：カプセルが ころん と 出る・roll：ころころ・open：パカッ → 光の 音（tier：レア度。高いほど 長く 高く）
-  crank: (k = 0) => { if (!ctx) return; noise(0.04, 0.35, 2600 + (k % 8) * 120, 1800, 4); tone(900 + (k % 8) * 40, 0.035, 'square', 0.04, -200, sfxBus); },
-  pop: () => { if (!ctx) return; tone(320, 0.16, 'sine', 0.35, 420, sfxBus); noise(0.08, 0.3, 1800, 600, 1.2); },
-  roll: () => { if (!ctx) return; for (let i = 0; i < 5; i++) noise(0.05, 0.22 - i * 0.03, 900 - i * 60, 500, 2, 'bandpass', i * 0.11); },
+  // なかまカプセル（docs/gacha-events.md の 3）：ElevenLabs の 録音（capsule_crank・capsule_drop・capsule_open。各 3案から ランダム）。ないときは その場で 作る 音
+  //   crank：ハンドルの カチッ（k ＝ 何回め：少しずつ 高く）・pop：カプセルが ころん と 出る（録音は ころころ まで 入っている）・roll：ころころ
+  //   open：パカッ → 光の 音（tier：レア度。★★ から 音階の かけあがりと キラキラを 足す。高いほど 長く 高く）
+  crank: (k = 0) => {
+    if (!ctx) return;
+    if (play('capsule_crank', { vol: SND.capsule.crank, rate: (1 + (k % 8) * SND.capsule.crankRise) * jitter(0.02) })) return;
+    noise(0.04, 0.35, 2600 + (k % 8) * 120, 1800, 4); tone(900 + (k % 8) * 40, 0.035, 'square', 0.04, -200, sfxBus);
+  },
+  pop: () => {
+    if (!ctx || play('capsule_drop', { vol: SND.capsule.drop, rate: jitter(0.03) })) return;
+    tone(320, 0.16, 'sine', 0.35, 420, sfxBus); noise(0.08, 0.3, 1800, 600, 1.2);
+  },
+  roll: () => { if (!ctx || B.capsule_drop?.length) return; for (let i = 0; i < 5; i++) noise(0.05, 0.22 - i * 0.03, 900 - i * 60, 500, 2, 'bandpass', i * 0.11); },
   open(tier = 1) {
     if (!ctx) return;
-    tone(520, 0.12, 'square', 0.12, 700, sfxBus); noise(0.12, 0.4, 3000, 900, 1); // パカッ
+    const rec = play('capsule_open', { vol: SND.capsule.open });
+    if (!rec) { tone(520, 0.12, 'square', 0.12, 700, sfxBus); noise(0.12, 0.4, 3000, 900, 1); } // パカッ
+    if (rec && tier < 2) return; // ★ は 録音の キラッ だけ
     const notes = tier >= 3 ? [0, 4, 7, 12, 16, 19, 24] : tier === 2 ? [0, 4, 7, 12, 16] : [0, 4, 7, 12];
     notes.forEach((st, i) => { const f = 784 * 2 ** (st / 12); tone(f, 0.5, 'triangle', 0.12, 0, uiBus, 0.12 + i * 0.075); tone(f * 2, 0.25, 'sine', 0.05, 0, uiBus, 0.12 + i * 0.075); });
     if (tier >= 2) sfx.spx('sparkle', tier >= 3 ? 0.9 : 0.6);
