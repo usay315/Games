@@ -240,6 +240,78 @@
     "note": "eleven_text_to_sound_v2「cheerful energetic young male video game announcer shouts one word \"Challenger!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo」"
   },
   {
+    "file": "assets/audio/sfx/capsule_crank0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「single crisp ratchet click of a toy capsule vending machine handle turning, small plastic gear clack, short and clean」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_crank1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「single crisp ratchet click of a toy capsule vending machine handle turning, small plastic gear clack, short and clean」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_crank2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「single crisp ratchet click of a toy capsule vending machine handle turning, small plastic gear clack, short and clean」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_drop0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule drops out of a vending machine chute with a hollow clunk, then rolls and bounces lightly on a hard floor, cartoon kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_drop1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule drops out of a vending machine chute with a hollow clunk, then rolls and bounces lightly on a hard floor, cartoon kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_drop2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule drops out of a vending machine chute with a hollow clunk, then rolls and bounces lightly on a hard floor, cartoon kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_open0.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule pops open with a bright snap, followed by a short magical sparkly reveal chime, cheerful and exciting, kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_open1.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule pops open with a bright snap, followed by a short magical sparkly reveal chime, cheerful and exciting, kids game」"
+  },
+  {
+    "file": "assets/audio/sfx/capsule_open2.mp3",
+    "source": "ElevenLabs で生成",
+    "url": "https://elevenlabs.io/",
+    "author": "",
+    "license": "ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要）",
+    "note": "eleven_text_to_sound_v2「a plastic toy capsule pops open with a bright snap, followed by a short magical sparkly reveal chime, cheerful and exciting, kids game」"
+  },
+  {
     "file": "assets/audio/sfx/cv_dragon0.mp3",
     "source": "ElevenLabs で生成",
     "url": "https://elevenlabs.io/",
@@ -1243,6 +1315,14 @@
     "url": "https://www.tripo3d.ai/",
     "license": "Tripo の利用規約（有料・API）",
     "note": "v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05）"
+  },
+  {
+    "file": "assets/models/props/capsule_machine.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 4d38801d-5582-466d-ae71-983f2d61a7a4（2026-12-10）"
   },
   {
     "file": "assets/models/props/lifeguard.glb",

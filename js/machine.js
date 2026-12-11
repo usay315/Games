@@ -1,4 +1,6 @@
-// なかまカプセルの マシン（docs/gacha-events.md の 3）：プログラムで 描く（Tripo の マシンは あとで。できるまでの かわり）
+// なかまカプセルの マシン（docs/gacha-events.md の 3）
+// ・形は Tripo の マシン（prop.capsule_machine）。読めるまで・ないときは プログラムで 描いた マシン（下の 手づくりの 体）
+// ・ハンドルと 出る カプセルは、どちらの ときも プログラムで 描く（ゲームが 回す・動かす）。場所は CONFIG.capsule.machine の glb / code
 // ・台座の となり（キャラ選びの カメラから 見て 左）。メニュー・カプセルの 画面の 間だけ 見える（main.js が setVisible）
 // ・形：赤い 台（金の ふち）・すきとおった まるい 玉（中に 小さな カプセルが 18こ）・前に ハンドル と 出口・てっぺんに 星
 // ・出る カプセル：上が レア度の 色（青・銀・金）、下が 白。出口から ころんと 出て、台座へ ぴょんと のる → ゆれて 待つ → タップで パカッ
@@ -8,6 +10,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
+import { loadModel, modelParts, single } from './assets.js';
 
 const C = CONFIG.capsule;
 const clamp01 = (u) => Math.max(0, Math.min(1, u));
@@ -43,10 +46,14 @@ export function createMachine({ scene, ped }) {
   root.scale.setScalar(M.scale);
   root.visible = false;
   scene.add(root);
+  // shell：マシン ぜんたい（ハンドルを 回すと 少し ゆれる）。body：手づくりの 体（Tripo の マシンが 読めたら かくす）
+  const shell = new THREE.Group(), body = new THREE.Group();
+  root.add(shell);
+  shell.add(body);
 
   const std = (color, rough = 0.4, metal = 0.1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
   const red = std(0xff4d5e, 0.35, 0.05), gold = std(0xffc93c, 0.3, 0.6), navy = std(0x1c2540, 0.5, 0.2), white = std(0xffffff, 0.3, 0.0), dark = std(0x0b1020, 0.8, 0.0);
-  const add = (geo, mat, x, y, z, parent = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  const add = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
 
   // 台：あし（紺）・からだ（赤）・金の ふち
   add(new RoundedBoxGeometry(1.06, 0.1, 0.92, 2, 0.03), navy, 0, 0.05, 0);
@@ -62,7 +69,7 @@ export function createMachine({ scene, ped }) {
   const GR = 0.5, GY = 1.5;
   const glass = new THREE.Mesh(new THREE.SphereGeometry(GR, 40, 24), new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.2, depthWrite: false }));
   glass.position.set(0, GY, 0); glass.renderOrder = 2;
-  root.add(glass);
+  body.add(glass);
   // てっぺん：赤い ふた・金の 星（回る）
   add(new THREE.SphereGeometry(0.17, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, GY + GR - 0.06, 0);
   const star = add(starGeometry(), gold, 0, GY + GR + 0.28, 0);
@@ -73,7 +80,7 @@ export function createMachine({ scene, ped }) {
   const smallBot = new THREE.SphereGeometry(0.085, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
   const N = 18, pile = new THREE.Group();
   pile.position.set(0, GY, 0);
-  root.add(pile);
+  body.add(pile);
   const tops = new THREE.InstancedMesh(smallTop, std(0xffffff, 0.35, 0.1), N), bots = new THREE.InstancedMesh(smallBot, std(0xffffff, 0.35, 0.0), N);
   const COLS = [C.tier[1].top, C.tier[1].top, C.tier[2].top, C.tier[3].top, '#ff6ad5', '#3dd68c', '#ff8a3d'];
   {
@@ -95,12 +102,45 @@ export function createMachine({ scene, ped }) {
 
   // ハンドル（前・まん中）：金の まるい 板・白い うで・赤い にぎり。前の 向き（-z）を 軸に 回る
   const crank = new THREE.Group();
-  crank.position.set(0, 0.6, -0.43);
-  root.add(crank);
+  // P：ハンドルの 中心・出口の 場所（マシンの 中の 位置）・カプセルが 出て いく 向き
+  const P = { crank: new THREE.Vector3(), chute: new THREE.Vector3(), out: new THREE.Vector3(0, 0, -1) };
+  // L：CONFIG の code / glb。xf：Tripo の 形（向き・大きさ）。L の 位置は 形の 中の 位置なので、形の 向き・大きさを かける
+  //   crankYaw / chuteYaw：その 面の 向き（0 ＝ 前（-z）。形の 中の 向き）
+  function usePlace(L, xf = null) {
+    P.crank.fromArray(L.crank); P.chute.fromArray(L.chute);
+    let ry = 0;
+    if (xf) { xf.updateMatrix(); P.crank.applyMatrix4(xf.matrix); P.chute.applyMatrix4(xf.matrix); ry = xf.rotation.y; }
+    crank.position.copy(P.crank);
+    crank.rotation.y = ry + (L.crankYaw || 0);
+    crank.scale.setScalar(L.crankScale || 1);
+    const a = ry + (L.chuteYaw || 0);
+    P.out.set(-Math.sin(a), 0, -Math.cos(a));
+  }
+  usePlace(M.code);
+  shell.add(crank);
+  // reach：マシンの 右はし（world の +x。キャラ選びの カメラでは 画面の 左はし）が、マシンの 中心から どれだけ 出て いるか（m）。カメラが 見切れない ように つかう
+  let reach = 0;
+  const measure = (obj) => { root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj, true).expandByObject(crank, true); reach = b.max.x - root.position.x; };
   add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 36).rotateX(Math.PI / 2), gold, 0, 0, 0, crank);
   add(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 20).rotateX(Math.PI / 2), white, 0, 0, -0.04, crank);
   add(new RoundedBoxGeometry(0.08, 0.32, 0.05, 2, 0.02), white, 0, 0.14, -0.07, crank);
   add(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 20).rotateX(Math.PI / 2), red, 0, 0.28, -0.13, crank);
+  measure(body);
+
+  // Tripo の マシン：読めたら 手づくりの 体を かくして 入れかえる。ハンドル・出口の 場所は M.glb に（形に あわせる）
+  //   ?codemachine で 手づくりの マシンの まま（くらべる とき）
+  if (!new URLSearchParams(location.search).has('codemachine')) loadModel('prop.capsule_machine').then((t) => {
+    const parts = t && modelParts(t.gltf, { height: t.info.height });
+    if (!parts?.length) return;
+    const g = single(parts);
+    g.name = 'capsuleMachineModel';
+    g.rotation.y = M.glb.ry || 0;
+    g.scale.setScalar(M.glb.scale || 1);
+    shell.add(g);
+    body.visible = false;
+    usePlace(M.glb, g);
+    measure(g);
+  });
 
   // ---------- 出る カプセル（大きい） ----------
   const R = 0.17;
@@ -120,7 +160,7 @@ export function createMachine({ scene, ped }) {
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), axis = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
   // st：いまの ようす。phase：idle → drop（出口から 出る）→ roll（台座へ）→ wait（まつ）→ shake（ゆれる）→ open（パカッ）→ idle
-  const st = { phase: 'idle', t: 0, tier: 1, angle: 0, roll: 0, cb: null, burst: null, spinT: 0 };
+  const st = { phase: 'idle', t: 0, tier: 1, angle: 0, roll: 0, cb: null, burst: null, spinT: 0, rattle: 0 };
   const T = C.time;
   const restY = () => ped.y + R; // 台座の 上に のった ときの 高さ
 
@@ -147,18 +187,19 @@ export function createMachine({ scene, ped }) {
     get phase() { return st.phase; },
     get angle() { return st.angle; },
     get tier() { return st.tier; },
+    get reach() { return reach; },
     // カメラで 見る 所（マシンの まん中 と カプセル）
     center(out) { return root.localToWorld(out.set(0, 0.95, 0)); },
     capPos(out) { return out.copy(cap.position); },
     setVisible(v) { root.visible = v; if (!v) { cap.visible = false; } },
     // ハンドルの 角度（ラジアン。スワイプ・ボタンで 回す）
-    setAngle(a) { st.angle = a; crank.rotation.z = -a; pile.rotation.y = a * 0.35; },
+    setAngle(a) { st.rattle = Math.min(1, st.rattle + Math.abs(a - st.angle) * 1.5); st.angle = a; crank.rotation.z = -a; pile.rotation.y = a * 0.35; },
     // カプセルを 出す（tier：レア度）。onLand：台座に のった とき
     dispense(tier, { onLand } = {}) {
       resetCap(); setTier(tier);
       st.phase = 'drop'; st.t = 0; st.cb = onLand || null;
-      root.localToWorld(from.set(0, 0.25, -0.45));
-      root.localToWorld(to.set(0, 0, -0.78)); to.y = R;
+      root.localToWorld(from.copy(P.chute));
+      root.localToWorld(to.copy(P.chute).addScaledVector(P.out, 0.33)); to.y = R;
       cap.position.copy(from); cap.visible = true;
     },
     // あける（shake → open）。onBurst：パカッと ひらいた とき（ここで キャラを 出す）
@@ -180,6 +221,10 @@ export function createMachine({ scene, ped }) {
     update(dt, clock) {
       if (!root.visible) return;
       star.rotation.y += dt * 1.2;
+      // ハンドルを 回すと、マシンが 少し がたがた ゆれる（足もとを 中心に）
+      st.rattle = Math.max(0, st.rattle - dt * 3);
+      shell.rotation.z = Math.sin(clock * 47) * M.rattle * st.rattle;
+      shell.rotation.x = Math.sin(clock * 31 + 1) * M.rattle * 0.6 * st.rattle;
       if (st.phase === 'idle') return;
       st.t += dt;
       if (st.phase === 'drop') {

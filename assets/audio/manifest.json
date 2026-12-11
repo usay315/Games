@@ -237,5 +237,20 @@
     "sfx/cv_ghost0.mp3",
     "sfx/cv_ghost1.mp3",
     "sfx/cv_ghost2.mp3"
+  ],
+  "capsule_crank": [
+    "sfx/capsule_crank0.mp3",
+    "sfx/capsule_crank1.mp3",
+    "sfx/capsule_crank2.mp3"
+  ],
+  "capsule_drop": [
+    "sfx/capsule_drop0.mp3",
+    "sfx/capsule_drop1.mp3",
+    "sfx/capsule_drop2.mp3"
+  ],
+  "capsule_open": [
+    "sfx/capsule_open0.mp3",
+    "sfx/capsule_open1.mp3",
+    "sfx/capsule_open2.mp3"
   ]
 }
