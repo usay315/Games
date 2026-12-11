@@ -29,6 +29,14 @@ function drawRobo(cv, st) {
   g.restore();
 }
 
+// ロボマルの 顔の 絵（ミラクル新聞の「記者」）
+export function roboFace(mood = 'happy', px = 128) {
+  const c = document.createElement('canvas');
+  c.width = c.height = px;
+  drawRobo(c, { expr: mood, blink: false, eye: '#5ff0ff' });
+  return c;
+}
+
 export function createNavi({ el, sfx, portraits }) {
   const N = CONFIG.navi;
   const face = el.querySelector('.face'), say = el.querySelector('.say');

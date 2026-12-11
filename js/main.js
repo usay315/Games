@@ -28,7 +28,7 @@ import { createFever } from './fever.js';
 import { createShowcase } from './showcase.js';
 import { trophyAtlas, createStadiumFlags, tickFlags } from './flags.js';
 import { createEntrance } from './entrance.js';
-import { createNavi } from './navi.js';
+import { createNavi, roboFace } from './navi.js';
 import { createTutorial } from './tutorial.js';
 import { createDemo } from './demo.js';
 import { COURTS, WEATHERS, createStage, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, pickWeathers, weatherFor } from './stages.js';
@@ -49,6 +49,7 @@ import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './c
 import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats } from './capsule.js';
 import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
+import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -295,6 +296,7 @@ const G = {
   practice: null,   // れんしゅうの あいだ：{ kind: 'target'|'rally', left, score, streak, hits, count, best, done }（startPractice）
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
+const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
 try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
 window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
@@ -392,6 +394,7 @@ function startMatch(format, opt = null) {
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
   // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
   G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [], crits: 0 }; // found：この しあいで はっけんした 合体ワザ・crits：ボスの マトに あてた かず
+  reporter.start(); // ミラクル新聞：この しあいの 写真を あつめなおす
   navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
   G.phase = 'vs';
   updateHud();
@@ -1350,6 +1353,7 @@ function popScore(text, x, z, sub) {
 }
 // けっか：ハイスコア・ベストを 覚える。トロフィーが とれたら 知らせる
 function showPracticeOver() {
+  hideNews(); // ミラクル新聞は 試合だけ
   if (G.practice.kind === 'tut') return showTutOver();
   const P = G.practice, before = trophiesNow();
   G.phase = 'over';
@@ -1381,6 +1385,7 @@ function showPracticeOver() {
 // はじめての れんしゅう の おわり：「ぜんぶ できた！」・トロフィー・ロボマルの ひとこと（声）
 //   ボタン：「しあいを してみる」（よわい CPU と 1ゲーム）・「メニューへ」
 function showTutOver() {
+  hideNews();
   const before = trophiesNow(), r = tutorial.result(), first = !record.tutDone;
   G.phase = 'over';
   G.closeUp = { who: me, t: 1 };
@@ -1551,6 +1556,7 @@ function paintZukan() {
     ['勝った コート', `${S.courts} / ${Object.keys(COURTS).length}`],
     ['コイン', `${icon('coin')} ${record.coins || 0}${record.coinsTotal ? `<small>（ぜんぶで ${record.coinsTotal}）</small>` : ''}`],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  paintZkNews();
   $('zkTrophies').innerHTML = TROPHIES.map((t, i) => `<div class="tr${got.has(t.id) ? ' got' : ''}${zk.fresh.includes(t.id) ? ' new' : ''}" data-i="${i}"><i>${icon(t.icon)}</i><b>${t.name}</b><small>${got.has(t.id) ? 'ゲット！' : t.hint}</small></div>`).join('');
   $('zkCount').innerHTML = `${icon('medal')} ${got.size}/${TROPHIES.length}`;
   paintCombos();
@@ -1601,6 +1607,8 @@ function zukanTab(tab) {
 $('zukan').addEventListener('click', (e) => {
   const t = e.target.closest('[data-ztab]');
   if (t) { if (t.dataset.ztab !== zk.tab) { zukanTab(t.dataset.ztab); swoopWant = { dur: 1.1, ease: 'inout' }; } return; }
+  const np = e.target.closest('#zkNews .np');
+  if (np) { openNews(loadNews()[+np.dataset.n]); return; }
   const tr = e.target.closest('#zkTrophies .tr');
   if (tr) { // 一覧を タップ → 棚の その トロフィーが はねる・とりかた（スマホ たてでは 一覧に 出ない）
     const t = TROPHIES[+tr.dataset.i];
@@ -2134,6 +2142,7 @@ $('menu').addEventListener('click', (e) => {
 // もういちど：おなじ キャラ・おなじ ながさで（タワーは、勝ったら地図へ・負けたら その階を もういちど）
 let overWon = false;
 $('againBtn').addEventListener('click', () => {
+  hideNews();
   if (practiceRun === 'tut') return tutMatch(); // はじめての れんしゅうの あと：しあいを してみる
   if (practiceRun) return startPractice(practiceRun);
   if (cupPlay) { sfx.bgm('menu'); return screens.go('cup', { after: cupPlay.champ === cupPlay.me ? 'champ' : overWon ? 'win' : 'lose' }); } // トーナメント：やぐらへ もどって かち上がりを 見せる
@@ -2141,7 +2150,7 @@ $('againBtn').addEventListener('click', () => {
   if (!towerRun) return startMatch(lastFormat);
   if (overWon) { sfx.bgm('menu'); screens.go('tower', { climb: !towerRun.final, champion: !!towerRun.final }); } else startTower();
 });
-$('menuBtn').addEventListener('click', () => { sfx.bgm('menu'); screens.go(practiceRun === 'tut' ? 'menu' : practiceRun ? 'practice' : towerRun && !overWon ? 'tower' : 'menu'); });
+$('menuBtn').addEventListener('click', () => { hideNews(); sfx.bgm('menu'); screens.go(practiceRun === 'tut' ? 'menu' : practiceRun ? 'practice' : towerRun && !overWon ? 'tower' : 'menu'); });
 // しあいを やめる：たしかめてから。たしかめているあいだは止める
 const PLAYING = ['serve', 'toss', 'rally', 'point', 'feed'];
 $('quitBtn').addEventListener('click', (e) => {
@@ -2326,6 +2335,7 @@ function resetRally() {
   G.live = false; G.serveFlight = false; G.cord = false; G.rally = 0;
   G.special = false; G.specialBy = null; G.prov = null; G.chance = null; G.chanceSeen = false; G.chanceWas = null; G.myLanes = [];
   G.counter = false; G.ccam = null;
+  G.pt = { miracle: false, combo: null, dive: false }; // ミラクル新聞：この 1点で 自分が した すごい こと
   $('chance').className = ''; G.cpuStretch = 0; G.misses = {}; G.tj = null; G.cpuMiss = null; G.serveMiss = null;
   fx.setSpecial(false);
   G.closeUp = null;
@@ -2558,6 +2568,7 @@ function endPoint(winner, text) {
   G.phase = 'point'; G.next = 'serve'; G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
   const r = G.boss ? bossResult(winner, mySpecial) : pointWon(G.match, winner);
+  if (winner === 'me') reporter.point({ combo: G.pt?.combo || null, special: mySpecial ? specOf(me).name : null, miracle: !!G.pt?.miracle, dive: !!G.pt?.dive, match: !!r.match, rally: G.rally }); // ミラクル新聞：すごい 点なら カットインで 撮る
   // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
   const cn = cpu.name, err = /^(アウト|ネット|ダブルフォルト)/.test(text), why = err ? text.replace(/！$/, '') : '';
   const main = winner === 'me' ? (err ? 'あなたの ポイント！' : text)
@@ -2641,6 +2652,7 @@ function showOver() {
     : cupPlay ? { mode: 'cup', final: cupPlay.round === ROUNDS.length - 1, champ: cupFinal } : survPlay ? { mode: 'surv', boss: survBoss } : { mode: 'free' };
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
+  overNews(won); // ミラクル新聞：いちばん すごい 点の 写真で 新聞を 作って 保存（カードの 右上に 小さく）
   const coins0 = record.coins || 0;
   showCoins([...matchCoins(CC, { ...coinRun, won, happen: G.hapPlayed }), ...extraCoins(CC, freshTiers(trophies0), found.length)]); // happen：イベント球の しあい
   $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + capsuleNews(coins0);
@@ -2654,6 +2666,76 @@ function showOver() {
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める
+}
+
+// ---------- ミラクル新聞（js/newspaper.js・docs/gacha-events.md の 5） ----------
+let newsNow = null, newsDrawn = null, newsBlob = null, newsTok = 0;
+// 記者（その ときの ふきだしの 人）と 2人の 顔
+const newsArt = (e) => ({ robo: e.repKey && e.repKey !== CONFIG.navi.who && portraits[e.repKey] ? portraits[e.repKey].face : roboFace(e.mood || 'happy'), me: portraits[e.me]?.face, cpu: portraits[e.cpu]?.face });
+function hideNews() {
+  newsTok++;
+  $('newsBtn').classList.add('off'); $('newsBtn').classList.remove('pop');
+  $('news').classList.remove('show');
+}
+// 新聞を 大きな canvas に 描いて、ほぞん用の 絵も 先に 作る（iPad は 押した すぐ あとで ないと 共有の 画面が 出ない）
+async function paintNews(e) {
+  if (newsDrawn === e) return $('newsCv');
+  newsDrawn = null; newsBlob = null; $('newsSave').disabled = true;
+  const cv = await drawNewspaper($('newsCv'), e, newsArt(e));
+  newsDrawn = e;
+  paperBlob(cv).then((b) => { if (newsDrawn === e) { newsBlob = b; $('newsSave').disabled = !b; } });
+  return cv;
+}
+// けっか：この しあいの いちばん すごい 写真から 新聞を 作って 保存し、カードの 右上に 小さく 出す（れんしゅうは なし）
+function overNews(won) {
+  hideNews();
+  newsNow = null;
+  const b = reporter.best;
+  if (!b || G.practice) return;
+  const st = stage.state, W = WEATHERS[st.weather], { text, mood } = naviPraise(won);
+  const e = {
+    no: nextIssue(), t: Date.now(), photo: b.photo, pw: b.pw, ph: b.ph, kind: b.kind, rally: b.rally, special: b.special, combo: b.combo,
+    me: me.key, cpu: cpu.key, meName: me.name, cpuName: cpu.name, won, mood, repKey: navi.who, reporter: CHARACTERS[navi.who]?.name || 'ロボマル',
+    sub: $('overScore').textContent.trim(), place: `${COURTS[st.court]?.name || ''}コート${W && !W.only ? `・${W.name}` : ''}`, praise: navi.fmt(text),
+  };
+  e.head = headline(e);
+  saveNews(e);
+  newsNow = e;
+  const tok = newsTok;
+  paintNews(e).then((cv) => {
+    if (tok !== newsTok || G.phase !== 'over') return;
+    const th = $('newsThumb');
+    th.getContext('2d').drawImage(cv, 0, 0, th.width, th.height);
+    setTimeout(() => {
+      if (tok !== newsTok || G.phase !== 'over') return;
+      const btn = $('newsBtn');
+      btn.classList.remove('off'); void btn.offsetWidth; btn.classList.add('pop');
+      sfx.swoosh();
+    }, CONFIG.news.popDelay * 1000);
+  }).catch((err) => console.warn('ミラクル新聞:', err));
+}
+// 大きく 見る（けっかの 画面・ずかんの「きろく」）
+async function openNews(e) {
+  if (!e) return;
+  initSound(); sfx.tap();
+  await paintNews(e);
+  $('news').classList.add('show');
+  sfx.swoosh();
+}
+$('newsBtn').addEventListener('click', () => openNews(newsNow));
+window.__game.news = { reporter, open: openNews, list: loadNews, get now() { return newsNow; } }; // 動作確認用
+$('newsClose').addEventListener('click', () => { sfx.tap(); $('news').classList.remove('show'); });
+$('newsSave').addEventListener('click', () => {
+  const e = newsDrawn;
+  if (!e || !newsBlob) return;
+  const d = new Date(e.t), z = (n) => String(n).padStart(2, '0');
+  sfx.tap();
+  savePaper(newsBlob, `rally-shinbun-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${e.no}.jpg`);
+});
+// ずかんの「きろく」：新しい 新聞（CONFIG.news.keep まい）
+function paintZkNews() {
+  const list = loadNews();
+  $('zkNews').innerHTML = list.length ? `<div class="setH">${icon('news')} しんぶん</div><div class="nps">${list.map((e, i) => `<button class="np" data-n="${i}"><img src="${e.photo}" alt=""><b>${paperDate(e.t).replace(/^[0-9]+年/, '')}</b></button>`).join('')}</div>` : '';
 }
 
 // ④ けっかの ひとこと（コーチ OFF でも 出す）：この試合で いちばん よかった ことを 1つ ほめる
@@ -2982,6 +3064,7 @@ function miracleCounter(sk) {
   fx.shake(0.18);
   fx.kick();
   if (G.ms && !G.practice) G.ms.miracles++;
+  if (G.pt) { G.pt.miracle = true; if (cb) G.pt.combo = cb.name; }
   if (found) firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2 });
   bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
 }
@@ -3050,7 +3133,7 @@ function tryPlayerHit(dt) {
     const inSpeed = ball.v.length(); // 来た球の 速さ（打つ音・はやい球の ミス）
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
     sfx.swing(p.power, me.pos);
-    if (dive) startDive(me, ball.p);
+    if (dive) { startDive(me, ball.p); if (G.pt) G.pt.dive = true; }
     else if (smash) { me.char.act('smash'); me.char.hit(ball.p); if (jump) me.char.jump(); }
     else {
       if (me.char.actName() === 'smash') me.char.act(isFore(me, ball.p.x) ? 'fore' : 'back'); // 高いと思って構えたが、ふつうの高さだった
@@ -4063,6 +4146,8 @@ function render(dt, gdt) {
   fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point' || demo.live) && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
   fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' }); // ラリー・フィーバーの 光・ネオン・リング
   post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase) || demo.on); // 試合中と タイトルの デモ試合で、速さを見はる（画質「じどう」）
+  // ミラクル新聞：得点の カメラが 勝った 人に よった コマを 撮る（描いた すぐ あとで ないと 絵が 消えて いる）。画面を 押して 飛ばせる 前に 撮りおわる
+  if (reporter.want && G.phase === 'point' && G.closeUp && closeWho && camBlend > 0.85 && G.closeUp.t >= CONFIG.cutin.start + CONFIG.news.snap) reporter.snap(renderer.domElement);
 
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';

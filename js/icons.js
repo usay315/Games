@@ -305,6 +305,17 @@ const ICONS = {
     const g = 'M4 43.5H44', t = 'M5 41Q10 22 16.5 41Q24 12 31.5 27', B = ballArt(34.5, 16, 8.5);
     return tbB(g, 3) + tbB(t, 3) + B.b + tbF(g, 3, K.sand) + tbF(t, 3, K.p) + B.f;
   },
+  // ミラクル新聞（js/newspaper.js）：新聞（赤い 見出し・写真・文字の 線）と うしろの 1まい
+  news: () => {
+    const p = 'M9.5 7H34.5Q37 7 37 9.5V36Q37 40.5 41 40.5H10Q7 40.5 7 37.5V9.5Q7 7 9.5 7Z', f = 'M37 14H40Q42.5 14 42.5 16.5V37.5Q42.5 40.5 40 40.5H37Z';
+    return bk(f) + bk(p) + fc(f, K.wS) + fc(p, K.w) + fc(RR(11.5, 11.5, 21, 5, 1.5), K.r) + fc(RR(11.5, 20.5, 12.5, 11, 1.5), K.sky)
+      + fc('M11.5 31.5V28.5L15.5 25L19 28L21.5 26L24 28.5V31.5Z', K.g) + ln('M27.5 22.5H32.5M27.5 26.5H32.5M27.5 30.5H32.5M11.5 35.5H32.5', 2.2, K.svS);
+  },
+  // しゃしんに ほぞん：下むきの 矢じるしと 受け皿
+  save: () => {
+    const a = 'M24 6V27M15 18.5L24 27.5L33 18.5', t = 'M8 28V37Q8 41 12 41H36Q40 41 40 37V28';
+    return tbB(t, 4) + tbB(a, 4.6) + tbF(t, 4, K.w) + tbF(a, 4.6, K.g);
+  },
 };
 export const ICON_NAMES = Object.keys(ICONS);
 const cache = new Map();
