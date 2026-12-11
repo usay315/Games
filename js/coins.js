@@ -10,7 +10,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 //   tower：r.floor（階）・r.boss（ボスの 階）・r.final（10階）
 //   cup：r.final（決勝）・r.champ（ゆうしょう した）
 //   surv：r.boss（ボスに 勝った）
+//   r.happen：ハプニング（イベント球）の しあい だった（どの 遊びでも。勝つと C.happen を たす）
 export function matchCoins(C, r) {
+  const out = baseCoins(C, r);
+  if (r.won && r.happen && C.happen) out.push({ label: 'ハプニング', n: C.happen });
+  return out;
+}
+function baseCoins(C, r) {
   if (!r.won) {
     if (r.mode === 'cup' && r.final) return [{ label: 'じゅんゆうしょう', n: C.cup.runnerUp }];
     return [{ label: 'がんばった', n: C.lose }];

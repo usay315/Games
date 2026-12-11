@@ -117,6 +117,8 @@ export function stepBall(b, dt, events) {
     const vin = bounce(b);   // ぶつかった速さ（音の大きさに使う）
     // ひっさつショットの はずみ（1回目のバウンドだけ）：bounceK＝{ h：高さ, v：前への速さ }にかける。スターは ほとんど進まない、ほのおは大きくはねる
     if (b.bounceK) { b.v.y *= b.bounceK.h ?? 1; b.v.x *= b.bounceK.v ?? 1; b.v.z *= b.bounceK.v ?? 1; b.bounceK = null; }
+    // イベント球の ぽよんぽよん（P.hop：はねる 高さの 倍。高さは 速さの 2じょう なので √）。CPU の 読み（predict）も ここを 通る
+    if (P.hop > 0 && P.hop !== 1) b.v.y *= Math.sqrt(P.hop);
     events?.push({ type: 'bounce', x: b.p.x, z: b.p.z, vy: vin });
   }
 }

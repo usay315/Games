@@ -125,7 +125,8 @@ const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'obj
 // beach：createBeach（js/beach.js）、onChange(コートの key)：コートが かわったとき（波の 音など）
 // space：createSpace（js/space.js）
 export function createStage({ world, light, fx, stadium, beach = null, space = null, happen = null, onChange = null }) {
-  const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution, gravity: P.gravity };
+  const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution, gravity: P.gravity, ballRadius: P.ballRadius, drag: P.drag };
+  let mods = {}; // イベント球（js/happenings.js の hapPhys）：setMods で かわる
   const sunny = clone(light.look);                       // はれ＝決めた値
   const dome = world.sky, daySky = dome.material.map, dayRot = dome.rotation.y;
   const skies = new Map();                               // 空の絵（id → Promise<Texture|null>）。1回だけ読む
@@ -144,13 +145,22 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
     P.friction = phys0.friction * c.friction * (w.phys?.friction ?? 1);
     P.restitution = phys0.restitution * c.bounce * (w.phys?.bounce ?? 1);
     P.grip = w.grip ?? 1;
-    // うちゅう：重力を 下げて、とどくまでの 秒を のばす（js/ball.js の timeK）・ジャンプを 高く
-    const SP = CONFIG.space;
-    P.gravity = phys0.gravity * (c.space ? SP.gravity : 1);
-    P.timeK = c.space ? SP.time : 1;
-    P.jumpK = c.space ? SP.jump : 1;
+    applyMods(c);
     fx.setDust(w.dust ?? c.dust ?? undefined);
     world.setCourt({ ...c, tex: c.sand ? sandTex : null, wet: w.wet || 0 });
+  }
+
+  // うちゅう：重力を 下げて、とどくまでの 秒を のばす（js/ball.js の timeK）・ジャンプを 高く
+  // イベント球（mods）：ふわふわ重力は どの コートでも うちゅうの 重力。でかボールは 大きく・ゆっくり（うちゅうでは うちゅうの まま）・とどく 距離。ぽよんぽよんは 高く はねる
+  function applyMods(c = COURTS[state.court] || COURTS.hard) {
+    const SP = CONFIG.space, m = mods, floaty = c.space || m.floaty;
+    P.gravity = phys0.gravity * (floaty ? SP.gravity : m.gravity ?? 1);
+    P.timeK = floaty ? SP.time : m.time ?? 1;
+    P.jumpK = floaty ? SP.jump : 1;
+    P.ballRadius = phys0.ballRadius * (m.radius ?? 1);
+    P.drag = phys0.drag * (m.drag ?? 1);
+    P.reachK = m.reach ?? 1;
+    P.hop = m.hop ?? 1;
   }
 
   function setCourt(key) {
@@ -203,5 +213,8 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
       return weather !== state.weather ? setWeather(weather) : chain;
     },
     get ready() { return chain; },
+    // イベント球の 物理（js/happenings.js の hapPhys。null で もとに）。コートの 見た目は かえない（試合の とちゅうでも かるい）
+    setMods(m) { mods = m || {}; applyMods(); },
+    get mods() { return mods; },
   };
 }
