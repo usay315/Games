@@ -550,6 +550,21 @@ export const CONFIG = {
   //   happen：ハプニングの しあい（イベント球）で 勝った
   //   bonus：コインが できる 前に 勝った 回数 × perWin（いちど だけ。いちばん 多くて max。多すぎると なかまカプセルが すぐ おわって しまう）
   //   count：けっかの 画面で 数え上がる 秒（はじめ・かかる 時間）
+  // ミラクル新聞（docs/gacha-events.md の 5・js/newspaper.js）
+  //   score：自分が 取った 点の すごさ（いちばん 大きい ものを 1つ）。どの 点も plain＋ラリーの 数。rally は minRally 回 から
+  //   shots：1試合で 撮る 写真の 数の 上限（すごい 点が 出た ときだけ 撮りなおす。毎コマ 撮らない）
+  //   snap：得点の カメラ（カットイン）が はじまって 何秒の コマを 撮るか（cutin.skipAfter と 同じ：それより 前は 画面を 押しても 飛ばせない）
+  //   photo：写真の 長い 辺（px）・JPEG の 質。portrait：たて長の 画面は 2:3 で、下より（足まで 入れる）
+  //   keep：ずかんで 見返せる 新聞の 数（この 端末の 中だけ）・popDelay：けっかの 画面に 小さな 新聞が 出るまでの 秒
+  news: {
+    score: { combo: 100, special: 80, miracle: 70, rally: 50, dive: 40, match: 30, plain: 10 },
+    minRally: 10,
+    shots: 4,
+    snap: 0.5,
+    photo: { long: 640, q: 0.82, portraitBias: 0.75 },
+    keep: 5,
+    popDelay: 1.1, // けっかの 画面が 出て 何秒で 小さな 新聞が 回って 出るか
+  },
   coins: {
     lose: 10,
     free: 30,
