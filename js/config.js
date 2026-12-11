@@ -29,6 +29,9 @@ export const CONFIG = {
     // うちゅうコート（js/stages.js が かえる。ふだんは 1）：timeK＝ボールが とどくまでの 秒に かける（重力を 下げた ぶん ゆっくり）・jumpK＝ジャンプの 高さ
     timeK: 1,
     jumpK: 1,
+    // イベント球（ハプニング。js/stages.js が かえる。ふだんは 1）：reachK＝ラケットが とどく 距離に かける（自分も CPU も）・hop＝バウンドの 高さ（倍）
+    reachK: 1,
+    hop: 1,
   },
 
   // 球種：回転の量（rad/s。プラス＝トップスピン、マイナス＝バックスピン）と、軌跡の色
@@ -519,6 +522,23 @@ export const CONFIG = {
     spin: { steps: 14, first: 0.05, last: 0.28, time: 1.6 },
   },
 
+  // イベント球（ハプニング。js/happenings.js・docs/gacha-events.md の 4）：ときどき 試合の きまりが ハチャメチャに なる
+  //   surv：サバイバルで 4つめの 枠（ハプニング）が 回る わりあい（calm の あと。ボスの しあいは なし）
+  //   spin：おまつりルール（フリーたいせん）の ミニ ルーレット（サバイバルの spin と 同じ 書き方）・band：帯を 出して おく 秒
+  //   big（でかボール）：radius＝ボールの 大きさ・time＝とどくまでの 秒・gravity＝重力（time² で わると 同じ 形の 山なり）・drag＝空気の ていこう・reach＝とどく 距離・sound＝はねる 音の 高さ
+  //   hop（ぽよんぽよん）：はねる 高さ（倍）
+  //   gold（ゴールデンタイム）：自分は ジャスト 1回で ★まんタン。cpu＝CPU が 余ゆうの ある 1球で たまる ★（ひっさつ がっせん）
+  //   turn（かぜグルグル）：1点 ごとに 風が まわる 向き（8方向の いくつ。2 ＝ 90度）・level：風の 強さ（1〜3）
+  happen: {
+    surv: 0.34,
+    spin: { steps: 10, first: 0.06, last: 0.24, time: 1.3 },
+    band: 2.2,
+    big: { radius: 2.5, time: 1.25, gravity: 0.64, drag: 1.0, reach: 1.25, sound: 0.62 },
+    hop: 1.5,
+    gold: { cpu: 3 },
+    turn: 2, level: 2,
+  },
+
   // コイン（js/coins.js・docs/gacha-events.md の 2）：どの 遊びでも もらえる。負けても 少し。ゲームの 中だけ（本物の お金・広告は ない）
   //   lose：しあいに 負けた（フリー・タワー・トーナメント・サバイバル。どれも 同じ）
   //   free：フリーたいせんで 勝った
@@ -527,6 +547,7 @@ export const CONFIG = {
   //   surv：1人 勝ちぬく ごとに win。ボスに 勝つと boss を たす
   //   practice：マト当て・100回ラリーの きろく ÷ per（マト当ては 点、ラリーは 回）を min〜max に。tut：はじめての 練習を はじめて 終えた（2回め からは tutAgain）
   //   trophy：トロフィーを とった（tier ごと）。combo：合体ワザを はじめて 見つけた（1こ ごと）
+  //   happen：ハプニングの しあい（イベント球）で 勝った
   //   bonus：コインが できる 前に 勝った 回数 × perWin（いちど だけ。いちばん 多くて max。多すぎると なかまカプセルが すぐ おわって しまう）
   //   count：けっかの 画面で 数え上がる 秒（はじめ・かかる 時間）
   coins: {
@@ -538,6 +559,7 @@ export const CONFIG = {
     practice: { target: { per: 10, min: 3, max: 20 }, rally: { per: 5, min: 1, max: 20 }, tut: 50, tutAgain: 10 },
     trophy: { bronze: 50, silver: 80, gold: 120 },
     combo: 20,
+    happen: 5,
     bonus: { perWin: 10, max: 600 },
     count: { delay: 0.9, time: 0.9 },
   },

@@ -278,6 +278,33 @@ const ICONS = {
     const s = star(31, 16.5, 11.5, 5.2, 5, -80), tr = 'M6 38Q13 27 22.5 22.5M11 44Q19 34 27 28.5M5 29Q11 23.5 19 19.5';
     return tbB(tr, 3.4) + bk(s) + tbF('M6 38Q13 27 22.5 22.5', 3.4, K.p) + tbF('M11 44Q19 34 27 28.5', 3.4, K.sky) + tbF('M5 29Q11 23.5 19 19.5', 3.4, K.y) + fc(s, K.y) + hl(`M${pt(31, 16.5, 7.5, 200)}L${pt(31, 16.5, 7.5, 230)}`, 2);
   },
+  // イベント球（ハプニング。js/happenings.js）
+  // でかボール：大きな ボールと、くらべる 小さな ボール・ひろがる しるし
+  hapBig: () => {
+    const B = ballArt(28, 28, 15.5), s = ballArt(8.5, 10, 4.5), m = 'M17 5.5L22 5.5M22 5.5L22 10.5M5 16.5L5 21.5M5 21.5L10 21.5';
+    return tbB(m, 2.6) + s.b + B.b + tbF(m, 2.6, K.w) + s.f + B.f;
+  },
+  // ふわふわ重力：うく ボールと、下の ふわっと した 線・キラッ
+  hapFloat: () => {
+    const B = ballArt(24, 18, 10.5), f = 'M12 34Q24 30 36 34M16 40.5Q24 37.5 32 40.5';
+    return tbB(f, 3.2) + B.b + bk(spark(40, 8, 4.5)) + bk(spark(8, 24, 3.5)) + tbF(f, 3.2, K.sky) + B.f + fc(spark(40, 8, 4.5), K.w) + fc(spark(8, 24, 3.5), K.v);
+  },
+  // ゴールデンタイム：金の 大きな 星と キラキラ
+  hapGold: () => {
+    const s = star(24, 26, 18, 8);
+    return bk(s) + bk(spark(40, 7, 5.5)) + bk(spark(7, 9, 4)) + fc(s, K.gd) + bevel(24, 26, 18, 8, K.gdS) + fc(star(24, 26, 9, 4), '#fff3b0')
+      + fc(spark(40, 7, 5.5), K.y) + fc(spark(7, 9, 4), K.w) + hl(`M${pt(24, 26, 12, 245)}L${pt(24, 26, 15, 260)}`, 2);
+  },
+  // かぜグルグル：ぐるっと まわる 風の 矢じるし
+  hapSpin: () => {
+    const c = 'M24 9.5A14.5 14.5 0 1 1 9.5 24', a = 'M3.5 26.5L9.5 16.5L15.5 26.5Z', w = 'M17 22H28M20 28H31';
+    return tbB(c, 4.6) + bk(a) + tbB(w, 3) + tbF(c, 4.6, K.sky) + fc(a, K.sky) + tbF(w, 3, K.w);
+  },
+  // ぽよんぽよん：はねる 線と ボール・地面
+  hapHop: () => {
+    const g = 'M4 43.5H44', t = 'M5 41Q10 22 16.5 41Q24 12 31.5 27', B = ballArt(34.5, 16, 8.5);
+    return tbB(g, 3) + tbB(t, 3) + B.b + tbF(g, 3, K.sand) + tbF(t, 3, K.p) + B.f;
+  },
 };
 export const ICON_NAMES = Object.keys(ICONS);
 const cache = new Map();

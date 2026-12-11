@@ -331,11 +331,13 @@ export const sfx = {
     play('swing', { vol: (0.18 + 0.3 * power) * w.g, rate: (0.92 + power * 0.18) * jitter(0.05), pan: w.pan, lp: w.lp });
   },
   // バウンド。speed：ぶつかった速さ（上下）
-  bounce(pos, speed = 6) {
+  // k：音の 高さに かける（イベント球の でかボールは ひくい「ぼよん」：ゆるく 下がる ひくい 音も かさねる）
+  bounce(pos, speed = 6, k = 1) {
     const w = where(pos);
     const soft = speed < 3.2;
     const vol = Math.max(0.1, Math.min(1, speed / 11)) * w.g;
-    if (!play(soft ? 'bounceSoft' : 'bounce', { vol, rate: jitter(0.04) * (soft ? 1 : 0.96 + Math.min(1, speed / 14) * 0.08), pan: w.pan, lp: w.lp })) tone(150, 0.12, 'sine', 0.25 * vol, -60, sfxBus);
+    if (!play(soft ? 'bounceSoft' : 'bounce', { vol, rate: k * jitter(0.04) * (soft ? 1 : 0.96 + Math.min(1, speed / 14) * 0.08), pan: w.pan, lp: w.lp })) tone(150 * k, 0.12, 'sine', 0.25 * vol, -60, sfxBus);
+    if (k < 1) tone(170 * k, 0.22, 'sine', 0.3 * vol, -70, sfxBus);
   },
   // ネットに当たる（白帯にかすったときは軽く）
   net(pos, cord = false) {

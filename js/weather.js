@@ -126,7 +126,7 @@ void main() {
   })));
 
   // ---------- かぜ：向き 8つ × 強さ 3つ。右上の 矢印（画面の 右 ＝ +x、画面の 下 ＝ 手前 +z：試合の カメラは じぶんの うしろ）----------
-  const st = { kind: null, dir: -1, level: 0, n: 0, t: 0, flashT: -1, nextFlash: 0, base: null };
+  const st = { kind: null, dir: -1, level: 0, n: 0, t: 0, flashT: -1, nextFlash: 0, base: null, spin: 0 }; // spin：イベント球の かぜグルグル（1点 ごとに 8方向の いくつ まわるか。0 は なし）
   const hud = typeof document !== 'undefined' ? document.getElementById('windHud') : null;
   function paintHud(pulse) {
     if (!hud) return;
@@ -135,9 +135,12 @@ void main() {
     hud.querySelector('.wn').textContent = STRENGTH[st.level] || '';
     if (pulse) { hud.classList.remove('pulse'); void hud.offsetWidth; hud.classList.add('pulse'); }
   }
-  function pickWind(pulse) {
-    let d; do { d = Math.floor(Math.random() * 8); } while (d === st.dir);
-    st.dir = d; st.level = 1 + Math.floor(Math.random() * Wd.speeds.length);
+  // turn：いまの 向きから まわす（かぜグルグル。強さは そのまま）。なし：向き・強さを くじで（かぜグルグルの 強さは level）
+  function pickWind(pulse, turn = 0) {
+    let d;
+    if (turn && st.dir >= 0) d = (st.dir + turn) % 8;
+    else { do { d = Math.floor(Math.random() * 8); } while (d === st.dir); }
+    st.dir = d; st.level = st.spin ? Math.min(Wd.speeds.length, Math.max(1, CONFIG.happen.level)) : 1 + Math.floor(Math.random() * Wd.speeds.length);
     const a = (d * Math.PI) / 4, sp = Wd.speeds[st.level - 1];
     P.wind.x = Math.cos(a) * sp; P.wind.z = Math.sin(a) * sp;
     const k = st.level / Wd.speeds.length;
@@ -161,6 +164,15 @@ void main() {
     st.flashT = -1;
   }
 
+  // 風が ふいているか（かぜの 天気・かぜグルグル）：木の葉・旗・風の 音・右上の 矢印
+  const windy = () => st.kind === 'wind' || st.spin > 0;
+  function setWindy() {
+    const on = windy();
+    leaves.visible = on;
+    if (on) { st.dir = -1; pickWind(false); } else { P.wind.x = P.wind.z = 0; setFlagWind(0); sfx.ambLoop('wind', 0); }
+    document.body.classList.toggle('windy', on);
+  }
+
   const v2 = new THREE.Vector2();
   return {
     get kind() { return st.kind; },
@@ -169,26 +181,35 @@ void main() {
       if (kind === st.kind) return;
       endFlash();
       st.kind = kind;
-      const wind = kind === 'wind', wet = kind === 'rain' || kind === 'storm';
-      leaves.visible = wind; rain.visible = splash.visible = wet;
-      if (wind) { st.dir = -1; pickWind(false); } else { P.wind.x = P.wind.z = 0; setFlagWind(0); sfx.ambLoop('wind', 0); }
+      const wet = kind === 'rain' || kind === 'storm';
+      rain.visible = splash.visible = wet;
+      setWindy();
       sfx.ambLoop('rain', wet ? (kind === 'storm' ? S.sound : R.sound) : 0);
       if (kind === 'storm') { sfx.prepare('thunder'); st.nextFlash = st.t + rnd(2.5, 5); }
-      document.body.classList.toggle('windy', wind);
+    },
+    // イベント球の かぜグルグル（turn：1点 ごとに まわる 向き。0 で やめる）。雨・かみなりとも いっしょに おきる
+    spin(turn = 0) {
+      if (turn === st.spin) return;
+      st.spin = turn;
+      st.n = -1;
+      setWindy();
     },
     // 試合の はじめ：風を 新しく（矢印は ゆらさない）
-    start() { st.n = -1; if (st.kind === 'wind') pickWind(false); },
+    start() { st.n = -1; if (windy()) pickWind(false); },
     // 1点 おわって つぎの サーブ（セカンドサーブは 数えない）：every 点ごとに 風が かわる → true（「かぜが かわった！」）
+    //   かぜグルグル：1点 ごとに spin だけ まわる → 'turn'
     point() {
-      if (st.kind !== 'wind') return false;
-      if (++st.n <= 0 || st.n % Wd.every) return false; // 試合の はじめの サーブは 数えない
+      if (!windy()) return false;
+      if (++st.n <= 0) return false; // 試合の はじめの サーブは 数えない
+      if (st.spin) { pickWind(true, st.spin); return 'turn'; }
+      if (st.n % Wd.every) return false;
       pickWind(true);
       return true;
     },
     // active：試合中・デモ（かみなりの ピカッは そのときだけ）
     update(dt, active = true) {
       st.t += dt; time.value = st.t % 1000;
-      if (st.kind === 'wind') {
+      if (windy()) {
         renderer.getDrawingBufferSize(v2);
         px.value = v2.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
         off.value.x = (off.value.x + P.wind.x * dt) % 6400; off.value.y = (off.value.y + P.wind.z * dt) % 6400;
@@ -205,6 +226,6 @@ void main() {
     },
     // 動作確認用
     flash: () => { if (st.flashT < 0) startFlash(); },
-    state: () => ({ kind: st.kind, wind: { ...P.wind }, level: st.level, dir: st.dir, n: st.n, grip: P.grip, flashing: st.flashT >= 0 }),
+    state: () => ({ kind: st.kind, spin: st.spin, wind: { ...P.wind }, level: st.level, dir: st.dir, n: st.n, grip: P.grip, flashing: st.flashT >= 0 }),
   };
 }

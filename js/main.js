@@ -48,6 +48,7 @@ import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
 import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats } from './capsule.js';
 import { createMachine } from './machine.js';
+import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -142,6 +143,7 @@ const dayLight = { hemi: { ...light.look.hemi }, sun: { ...light.look.sun } }; /
 
 const ball = createBallState();
 const ballView = createBall(scene);
+const BALL_R0 = CONFIG.physics.ballRadius; // ボールの 見た目の 大きさ（でかボールの ときは js/stages.js が P.ballRadius を かえる）
 const landMarker = createRing(scene, 0xffef5a, 0.4);
 const marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22));
 let markIdx = 0;
@@ -289,6 +291,7 @@ const G = {
   timeScale: 1, slowTimer: 0, slowNext: null, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
   counter: false, ccam: null, // ミラクルカウンター：返した球が 飛んでいる間・ボールに 寄る カメラ（{ t }）
+  hap: null, hapPlayed: false, festa: false, // イベント球：いまの ハプニング（js/happenings.js）・この しあいで あったか（コイン）・おまつりルールの しあいか
   practice: null,   // れんしゅうの あいだ：{ kind: 'target'|'rally', left, score, streak, hits, count, best, done }（startPractice）
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
@@ -343,6 +346,10 @@ function startMatch(format, opt = null) {
   const warn = !!towerRun?.boss || !!opt?.warn; // ボスの らんにゅう（サイレンの あとで ボスの 曲）
   sfx.bgm(warn ? null : G.bossBgm ? 'boss' : 'match', { vol: CONFIG.sound.matchBgm });
   lastFormat = format;
+  // イベント球：サバイバルは ルーレットで きまった もの（opt.happen）。フリーたいせんは おまつりルールの とき ミニ ルーレット。ほかは なし
+  setHap(null); hideHapBand(); G.hapPlayed = false;
+  G.festa = !opt && festa;
+  const hapKey = opt ? opt.happen || null : G.festa ? happenFor(stage.state.court) : null;
   screens.hide();
   director.cancel(); swoopWant = null;
   vsHold.pos.copy(orbit.pos); vsHold.look.copy(orbit.look); // VS の間は いまの カメラのまま
@@ -388,13 +395,17 @@ function startMatch(format, opt = null) {
   navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
   G.phase = 'vs';
   updateHud();
-  const vs = () => showVS(() => {
-    $('shotBtns').style.display = TOUCH ? 'block' : 'none';
-    weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
+  const begin = () => {
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
     if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
     else if (cpu.variant) firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
+  };
+  const vs = () => showVS(() => {
+    $('shotBtns').style.display = TOUCH ? 'block' : 'none';
+    weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
+    if (hapKey) hapBand(hapKey, G.festa, begin); // イベント球：帯（おまつりルールは ミニ ルーレット）→ サーブ
+    else begin();
   });
   if (warn) showWarn(vs); else vs();
 }
@@ -417,6 +428,76 @@ function showWarn(done) {
     done();
   }, CONFIG.tower.warn * 1000);
 }
+
+// ---------- イベント球（ハプニング。js/happenings.js・CONFIG.happen・docs/gacha-events.md の 4）----------
+// ・サバイバル：ルーレットの 4つめの 枠で きまる（survPickNext の happen）→ VS の あとに 帯
+// ・フリーたいせんの「おまつりルール」（コート＆てんきの 画面の スイッチ。この 端末に 覚える）：試合の はじめと 1ゲーム ごとに ミニ ルーレット
+// ・G.hap：いまの ハプニング（null は ふだん）。点数板の 下に 小さな しるし（#hapRow）
+const HC = CONFIG.happen, FESTA_KEY = 'tennis.festa';
+let festa = false, hapTok = 0;
+try { festa = localStorage.getItem(FESTA_KEY) === 'on'; } catch (e) { /* 保存できなくても遊べる */ }
+function setHap(key) {
+  const k = HAPPENINGS[key] ? key : null, H = HAPPENINGS[k];
+  G.hap = k;
+  if (k) G.hapPlayed = true;
+  stage.setMods(hapPhys(k)); // でかボール・ふわふわ重力・ぽよんぽよん（js/stages.js → js/ball.js。CPU の 読みも 同じ）
+  weather.spin(k === 'spin' ? HC.turn : 0); // かぜグルグル（js/weather.js）
+  $('hapRow').innerHTML = H ? `${icon(H.icon)}<b>${H.name}</b>` : '';
+  document.body.classList.toggle('happening', !!k);
+}
+function hideHapBand() { hapTok++; $('hapBand').className = ''; }
+function paintHapBand(k) { const H = HAPPENINGS[k]; $('hbIc').innerHTML = icon(H.icon); $('hbName').textContent = `${H.name}！`; }
+// 帯「ハプニング　でかボール！」。spin：ミニ ルーレット（アイコンと 名前が くるくる → だんだん ゆっくり → きまる）
+//   きまったら ハプニングを かえて、ロボマルの 1行。band 秒 たったら 帯を けして done（とちゅうで やめたら なにも しない）
+function hapBand(key, spin, done) {
+  const tok = ++hapTok, m = G.match, el = $('hapBand');
+  const alive = () => tok === hapTok && G.match === m;
+  const land = () => {
+    if (!alive()) return;
+    paintHapBand(key);
+    el.className = 'show land';
+    setHap(key);
+    sfx.chance();
+    navi.say(HAPPENINGS[key].say, { mood: 'happy', delay: 0.4 });
+    setTimeout(() => { if (!alive()) return; el.className = ''; done(); }, HC.band * 1000);
+  };
+  el.className = spin ? 'show spin' : 'show';
+  if (!spin) { land(); return; }
+  const pool = happenList(stage.state.court), R = HC.spin, at = [0]; // k 回めに かわる 時刻（サバイバルの ルーレットと 同じ）
+  for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
+  const scale = R.time / at[R.steps], t0 = performance.now();
+  let k = 0, last = key;
+  const step = () => {
+    if (!alive()) return;
+    const now = (performance.now() - t0) / 1000, k0 = k;
+    while (k < R.steps && at[k] * scale <= now) k++;
+    if (k >= R.steps) { land(); return; }
+    if (k !== k0) {
+      let c; do { c = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && c === last);
+      last = c; paintHapBand(c); sfx.tick();
+    }
+    setTimeout(step, Math.max(0, at[k] * scale - now) * 1000);
+  };
+  paintHapBand(pool[0]);
+  step();
+}
+// おまつりルール：ゲームが おわったら、つぎの サーブの 前に ミニ ルーレット（さっきと ちがう ハプニング）
+function hapNext() {
+  G.phase = 'point'; G.next = 'serve'; G.timer = Infinity; // ルーレットの あいだは まつ
+  hapBand(happenFor(stage.state.court, G.hap), true, () => { if (G.phase === 'point' && G.next === 'serve') G.timer = 0.15; });
+}
+function paintFesta() {
+  $('festaBtn').classList.toggle('on', festa);
+  $('festaBtn').setAttribute('aria-pressed', festa ? 'true' : 'false');
+  $('festaOn').textContent = festa ? 'ON' : 'OFF';
+}
+$('festaBtn').onclick = () => {
+  festa = !festa;
+  try { localStorage.setItem(FESTA_KEY, festa ? 'on' : 'off'); } catch (e) { /* 保存できなくても遊べる */ }
+  paintFesta();
+  if (festa) sfx.chance();
+};
+window.__game.hap = { set: setHap, band: hapBand, next: hapNext, point: (w, text = 'ナイス！') => endPoint(w, text), get festa() { return festa; }, set festa(v) { festa = !!v; paintFesta(); } }; // 動作確認用（point：その 点を おわらせる）
 
 // ---------- キャラ選び・VS画面 ----------
 const portraits = makePortraits(STYLE, { only: ROSTER });
@@ -676,6 +757,7 @@ function paintStage() {
   $('pickWeather').classList.toggle('lock', noWx); $('rollWeather').disabled = noWx; $('wxNote').hidden = !noWx;
   $('stageGo').classList.toggle('wait', stageLoading > 0);
   $('stageGo').textContent = stageLoading > 0 ? 'じゅんび中…' : 'しあい スタート！';
+  paintFesta();
 }
 function applyStage() {
   try { localStorage.setItem(STAGE_KEY, JSON.stringify(stageSel)); } catch (e) { /* 保存できなくても遊べる */ }
@@ -923,7 +1005,8 @@ function survPickNext(run) {
     for (let i = run.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [run.bag[i], run.bag[j]] = [run.bag[j], run.bag[i]]; }
   }
   const weathers = pickWeathers().filter((w) => n > SU.calm || !WEATHERS[w].happen), court = pickOne(Object.keys(COURTS));
-  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court, weather: weatherFor(court, pickOne(weathers)) }; // うちゅうの 天気は うちゅう
+  const happen = !boss && n > SU.calm && Math.random() < HC.surv ? happenFor(court) : null; // イベント球：ときどき 4つめの 枠（ボスの しあいは なし）
+  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court, weather: weatherFor(court, pickOne(weathers)), happen }; // うちゅうの 天気は うちゅう
 }
 // CPU の つよさ：はじめ → 1人 勝つごとに ふえる（いちばん 上まで）。ボスは すこし つよい
 const survLV = (nx) => {
@@ -941,7 +1024,7 @@ function paintSurvNext(fake = null) {
   el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
   el.innerHTML = `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">`
     + `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>`
-    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}</div>`;
+    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}${nx.happen ? `<span class="hap">${icon(HAPPENINGS[nx.happen].icon)} ${HAPPENINGS[nx.happen].name}</span>` : ''}</div>`;
 }
 function paintSurvGo() {
   const run = survRun, live = !!run && !run.over;
@@ -961,7 +1044,7 @@ function paintSurv() {
   $('survNext').style.display = $('survNextL').style.display = run?.over ? 'none' : ''; // おしまい：次の 相手は 出さない
   $('survMsg').innerHTML = !run ? `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SU.boss.every}人ごとに ボスが 来るよ</small>`
     : run.over ? `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせん してみよう</small>`
-      : run.next?.boss ? 'ボスが 来た！ 勝つと ハートが 1つ もどる' : '';
+      : run.next?.boss ? 'ボスが 来た！ 勝つと ハートが 1つ もどる' : run.next?.happen ? `ハプニング！ 勝つと コイン ＋${CC.happen}` : '';
   paintSurvGo();
 }
 // その しあいの コート・天気を 読む（読みおわるまで しあいは はじめない）
@@ -990,7 +1073,7 @@ function survSpin() {
     const now = (performance.now() - t0) / 1000, k0 = k;
     while (k < R.steps && at[k] * scale <= now) k++;
     if (k < R.steps) {
-      if (k !== k0) { const c = pickOne(courts); paintSurvNext({ n: nx.n, cpu: pickOne(pool), court: c, weather: weatherFor(c, pickOne(weathers)) }); sfx.tick(); }
+      if (k !== k0) { const c = pickOne(courts); paintSurvNext({ n: nx.n, cpu: pickOne(pool), court: c, weather: weatherFor(c, pickOne(weathers)), happen: nx.happen ? happenFor(c) : null }); sfx.tick(); } // ハプニングの 枠は、ある ときだけ 回る
       setTimeout(step, Math.max(0, at[k] * scale - now) * 1000);
       return;
     }
@@ -998,7 +1081,7 @@ function survSpin() {
     run.next = nx;
     paintSurv();
     $('survNext').classList.add('land');
-    if (nx.boss) sfx.charge(); else sfx.chance();
+    if (nx.boss || nx.happen) sfx.charge(); else sfx.chance();
     loadSurvStage();
   };
   step();
@@ -1031,7 +1114,7 @@ $('survGo').addEventListener('click', async () => {
 });
 function startSurv() {
   const run = survRun, nx = run.next;
-  startMatch(SU.format, { surv: run, me: run.me, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss });
+  startMatch(SU.format, { surv: run, me: run.me, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss, happen: nx.happen });
 }
 // 試合のあと（showOver）：勝ちぬいた 数・ハート・ベスト
 function survResult(won) {
@@ -1096,6 +1179,7 @@ function startPractice(kind) {
   initSound();
   towerRun = null; cupPlay = null; survPlay = null; G.bossBgm = false;
   G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
+  hideHapBand(); setHap(null); G.festa = false; // 練習に イベント球は ない
   practiceRun = kind;
   navi.hide();
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
@@ -1940,6 +2024,7 @@ $('giftOk').addEventListener('click', (e) => {
 // 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
 function clearCourt() {
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
+  hideHapBand(); setHap(null); G.festa = false; // イベント球：もとの 物理・風に
   G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
   G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
   if (askKind === 'mid') { $('tutAsk').classList.remove('show'); askKind = null; }
@@ -2255,7 +2340,8 @@ function setupServe() {
   resetRally();
   servesSeen++;
   // ハプニング天気の かぜ：2点ごとに 向き・強さが かわる（セカンドサーブ・れんしゅうは 数えない）
-  if (G.match && !G.practice && !G.match.faults && weather.point()) { toast('風が かわった！', 'wind'); sfx.swoosh(); }
+  const wp = G.match && !G.practice && !G.match.faults && weather.point();
+  if (wp) { toast(wp === 'turn' ? '風が ぐるっと まわった！' : '風が かわった！', 'wind'); sfx.swoosh(); } // かぜグルグル（イベント球）は 1点 ごと
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
@@ -2523,6 +2609,7 @@ function endPoint(winner, text) {
   else if (!G.chanceSeen && G.rally >= 3) coachSay('左・右に ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
   $('chance').className = '';
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
+  else if (r.game && G.festa) G.next = 'hap'; // おまつりルール：1ゲーム ごとに ハプニングが かわる（hapNext）
   // 必殺ショットで決めたらリプレイ
   if (mySpecial && winner === 'me') { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
   updateHud();
@@ -2555,7 +2642,7 @@ function showOver() {
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
   const coins0 = record.coins || 0;
-  showCoins([...matchCoins(CC, { ...coinRun, won }), ...extraCoins(CC, freshTiers(trophies0), found.length)]);
+  showCoins([...matchCoins(CC, { ...coinRun, won, happen: G.hapPlayed }), ...extraCoins(CC, freshTiers(trophies0), found.length)]); // happen：イベント球の しあい
   $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + capsuleNews(coins0);
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
@@ -2688,7 +2775,7 @@ function judge(bp, bv, d) {
 function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
-    if (!G.practice || tutorial.allow('charge')) G.charge = Math.min(me.mod.charge, G.charge + 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）
+    if (!G.practice || tutorial.allow('charge')) G.charge = G.hap === 'gold' ? me.mod.charge : Math.min(me.mod.charge, G.charge + 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）。ゴールデンタイム：1回で まんタン
     updateHud();
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
@@ -2931,7 +3018,7 @@ function tryPlayerHit(dt) {
   // もっと高い球はジャンプしてスマッシュ。強いショットで高めの球はジャンプショット
   const jump = ball.p.y > SH.jumpHeight || (!smash && p.power >= 0.75 && ball.p.y > SH.jumpShotHeight);
   // 届く範囲なら打つ。届かなくても、遠ざかっていく球には飛びこんで打つ
-  const reach = PL.reach * me.mod.reach;
+  const reach = PL.reach * me.mod.reach * CONFIG.physics.reachK; // reachK：イベント球の でかボール
   const dive = ok && d >= reach && d < reach + PL.diveReach + me.mod.dive + me.mod.diveR && d > lastD;
   if (ok && (d < reach || dive)) {
     me.pending = null;
@@ -3005,7 +3092,7 @@ function tryCpuHit() {
   // ちょうどいい距離まで引きつけて打つ。そこまで来ずに離れていく球は、届けば打つ（くずされた）／届かなければ飛びこむ
   const leaving = d > lastD;
   const dying = G.bounces === 1 && ball.v.y < 0 && ball.p.y < 0.45; // もうすぐ2回目のバウンド
-  const cReach = CP.reach * cpu.mod.reach, cSweet = CP.sweet * cpu.mod.reach;
+  const rk = CONFIG.physics.reachK, cReach = CP.reach * cpu.mod.reach * rk, cSweet = CP.sweet * cpu.mod.reach * rk;
   const dive = (leaving || dying) && d >= cReach && d < cReach + CP.dive + cpu.mod.dive + cpu.mod.diveR;
   if (!(d <= cSweet || ((leaving || dying) && d < cReach) || dive)) return;
   if (G.special) {
@@ -3109,7 +3196,7 @@ function tryCpuHit() {
     showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？', null, KT[csk.kind]);
   } else if (comfy && !G.specialRoll && !coop) {
     // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
-    G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + 1);
+    G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + (G.hap === 'gold' ? HC.gold.cpu : 1)); // ゴールデンタイム：CPU も はやく たまる
     if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) { G.cpuWarned = true; sfx.charge(); coachSay(`${cpu.name}の ひっさつ ★が たまった{ロボ}！`, 'surprised', 0, 'careful'); }
   }
   if (cSmash) { cpu.char.act('smash'); if (ball.p.y > SH.jumpHeight) cpu.char.jump(); }
@@ -3406,8 +3493,8 @@ function foreseeHit(a, horizon = 0.25) {
     for (const e of predEv) if (e.type === 'bounce') bounces++;
     if (predB.netHit || bounces > 1) return null;
     const t = i / 120, d = Math.hypot(predB.p.x - (a.pos.x + a.vel.x * t), predB.p.z - (a.pos.z + a.vel.z * t));
-    const ok = isMe ? predB.p.z > 0.2 && predB.p.y < SH.reachHigh && d < PL.reach * me.mod.reach && !(G.serveFlight && bounces === 0)
-      : predB.p.z < 0 && predB.p.y <= SH.reachHigh - 0.4 && d <= CP.sweet * cpu.mod.reach && (bounces === 1 || (bounces === 0 && cpu.pos.z > -7 && predB.p.z < -0.5));
+    const ok = isMe ? predB.p.z > 0.2 && predB.p.y < SH.reachHigh && d < PL.reach * me.mod.reach * CONFIG.physics.reachK && !(G.serveFlight && bounces === 0)
+      : predB.p.z < 0 && predB.p.y <= SH.reachHigh - 0.4 && d <= CP.sweet * cpu.mod.reach * CONFIG.physics.reachK && (bounces === 1 || (bounces === 0 && cpu.pos.z > -7 && predB.p.z < -0.5));
     if (ok) return { t, p: predB.p };
   }
   return null;
@@ -3467,7 +3554,7 @@ function updateBall(dt) {
       else endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ネット！');
     } else if (e.type === 'bounce') {
       if (Math.abs(ball.v.y) > 0.5 || e.vy > 0.8) {
-        sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4);
+        sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4, G.hap === 'big' ? HC.big.sound : 1); // でかボール：ひくい「ぼよん」
         fx.bounce(e.x, e.z, e.vy ?? Math.abs(ball.v.y) * 1.4, ball.v); // 砂ぼこり
       }
       if (G.bounces === 0) { const r = spx.bounce(ball.p, ball.v); if (r?.stun && G.live) stun(e.z > 0 ? me : cpu, r.stun); } // ひっさつの1回目のバウンド（型ごとの はじけ方）
@@ -3685,7 +3772,7 @@ function playReplay(dt) {
   const f = fr.find((x) => x.t >= t);
   if (!f) {
     $('replayTag').style.display = 'none'; spx.endReplay();
-    if (G.afterReplay === 'over') showOver(); else setupServe();
+    if (G.afterReplay === 'over') showOver(); else if (G.afterReplay === 'hap') hapNext(); else setupServe();
     return;
   }
   me.char.apply(f.me);
@@ -3817,7 +3904,8 @@ function render(dt, gdt) {
   // ボールがつぶれる（打った瞬間）
   G.squash = Math.max(0, (G.squash || 0) - dt);
   const sq = G.squash / 0.12;
-  ballView.mesh.scale.set(1 + 0.6 * sq, 1 - 0.45 * sq, 1 + 0.6 * sq);
+  const bsz = CONFIG.physics.ballRadius / BALL_R0; // イベント球の でかボール
+  ballView.mesh.scale.set((1 + 0.6 * sq) * bsz, (1 - 0.45 * sq) * bsz, (1 + 0.6 * sq) * bsz);
   // ひっさつの見た目（js/specials.js）：大きさ・うすさ（すりぬけ）・消える（ワープ）・にせもの・光・ねらう線
   const SV = spx.view(gdt, bp), bm = ballView.mesh.material, see = SV.alpha < 0.99;
   if (SV.scale !== 1) ballView.mesh.scale.multiplyScalar(SV.scale);
@@ -3829,7 +3917,7 @@ function render(dt, gdt) {
   // ボールの回転（スピンは前に、スライスは逆に回る）
   const wl = ball.w.length();
   if (wl > 1) ballView.mesh.rotateOnWorldAxis(spinAxis.copy(ball.w).divideScalar(wl), Math.min(wl * 0.075, 26) * gdt);
-  ballView.shadow.scale.setScalar((1 + ball.p.y * 0.15) * SV.scale);
+  ballView.shadow.scale.setScalar((1 + ball.p.y * 0.15) * SV.scale * bsz);
   // ラケットの光の帯（打ったあと、少しだけ）。リプレイでは出さない
   [me, cpu].forEach((a, i) => {
     if (G.phase === 'replay') { swooshes[i].hide(); return; }
@@ -4002,7 +4090,7 @@ function tick(dt) {
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
     else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もう一度 トス', 'miss'); sfx.hush(false); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
-    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else setupServe();
+    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else if (G.next === 'hap') hapNext(); else setupServe();
   }
 }
 function frame(now) {
