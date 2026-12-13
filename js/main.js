@@ -50,6 +50,7 @@ import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStat
 import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
+import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -304,8 +305,9 @@ try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /*
 window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
 bus.on('feverBonus', ({ pos }) => {
-  G.charge = Math.min(me.mod.charge, G.charge + 1);
+  addCharge(1);
   updateHud();
+  hintDone('fever'); hintDone('ring'); G.ringTag = false; // フィーバーリングを 通せた：もう 教えない
   showCombo('フィーバーボーナス！ ★+1', 'just');
   sfx.feverBonus();
   fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // setHex なので 数で わたす
@@ -379,7 +381,7 @@ function startMatch(format, opt = null) {
   const first = Math.random() < 0.5 ? 'me' : 'cpu';
   G.match = createMatch(format, first);
   // ⑤ ボス HP バトル（タワーの ちゅうボス）：点の かわりに ボスの HP と じぶんの ハート（js/bosshp.js）
-  G.boss = towerRun?.hp ? newBossHp(towerRun.hp, towerEase(towerRun) > 0) : null;
+  G.boss = towerRun?.hp ? newBossHp(towerRun.hp) : null;
   if (G.boss) G.match.f = { ...G.match.f, label: 'ボス HP バトル' };
   G.bossCrit = false; G.bossZone = false;
   document.body.classList.toggle('bossing', !!G.boss); document.body.classList.remove('bossShow');
@@ -395,6 +397,7 @@ function startMatch(format, opt = null) {
   G.charge = 0;
   G.cpuCharge = 0; G.cpuWarned = false;
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
+  G.hinted = new Set(); G.ringTag = false; hideStarTip(); // はじめての ひとことは 1しあいに 1回まで（js/config.js の hints）
   // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
   G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [], crits: 0 }; // found：この しあいで はっけんした 合体ワザ・crits：ボスの マトに あてた かず
   reporter.start(); // ミラクル新聞：この しあいの 写真を あつめなおす
@@ -404,8 +407,8 @@ function startMatch(format, opt = null) {
   const begin = () => {
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
-    if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
-    else if (cpu.variant) firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
+    if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful', once: true }); // はじめての ボス HP バトル
+    else if (cpu.variant) firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful', once: true }); // はじめての ボス（タワー）
   };
   if (SIM) { weather.start(); if (hapKey) setHap(hapKey); begin(); return; } // バランス監査：らんにゅう・VS・帯を とばして すぐ サーブ
   const vs = () => showVS(() => {
@@ -791,18 +794,17 @@ window.__game.stage = stage; window.__game.weather = weather; window.__game.spac
 
 // ---------- チャンピオン・タワー（10かい。5かい・10かいは ボス）----------
 // 地図：下が1かい、上が10かい（フィーバーカップ けっしょう）。いまの階・のぼった階・まだの階。まだ行っていないボスは「？？？」
-// 保存（この端末）：いまの階・ゆうしょうの数・階ごとの負けの数（負けるたびに、その階だけ少し やさしく：CONFIG.tower.ease）
+// 保存（この端末）：いまの階・ゆうしょうの数（まけても つよさは かわらない。前の 版の「階ごとの 負けの 数」は 読んだら すてる）
 const TOWER_KEY = 'tennis.tower';
-const tower = { floor: 1, clears: 0, lose: {} };
+const tower = { floor: 1, clears: 0 };
 try { Object.assign(tower, JSON.parse(localStorage.getItem(TOWER_KEY) || '{}') || {}); } catch (e) { /* 保存できなくても遊べる */ }
 tower.floor = Math.min(TOWER.length, Math.max(1, Math.floor(tower.floor) || 1));
-if (!tower.lose || typeof tower.lose !== 'object') tower.lose = {};
+delete tower.lose;
 tower.top = Math.max(tower.top || 0, tower.floor - 1, tower.clears ? TOWER.length : 0); // 勝った いちばん上の かい（ずかんの ボス・トロフィー）
 const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch (e) { /* 保存できなくても遊べる */ } };
 const towerFloor = () => TOWER[tower.floor - 1];
-const towerEase = (f) => Math.min(CONFIG.tower.easeMax, CONFIG.tower.ease * (tower.lose[f.floor] || 0));
 const bossWord = (f) => (f.mid ? '中ボス' : 'ボス'); // ちゅうボス：きょだい・ぼうそう（1ゲーム）
-const towerLV = (f) => ({ ...towerLevel(Math.max(0, f.level - towerEase(f))), label: `${f.floor}階`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}階` });
+const towerLV = (f) => ({ ...towerLevel(f.level), label: `${f.floor}階`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}階` });
 const fmtName = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 const hidden = (f) => f.boss && f.floor >= tower.floor; // まだ勝っていないボスは ひみつ（らんにゅうで わかる）
 let towerLoading = 0;
@@ -824,7 +826,7 @@ function paintTower({ climb = false } = {}) {
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
-    + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : ''}${towerEase(f) ? '<small>（少し やさしく なっているよ）</small>' : ''}</div>`;
+    + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : ''}</div>`;
   // じぶんの キャラ（つかえる キャラだけ）
   $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
   $('towerGo').classList.toggle('wait', towerLoading > 0);
@@ -857,17 +859,16 @@ function startTower() {
   const f = towerFloor();
   startMatch(f.format, { floor: f, cpu: towerCpu(f, sel.me), variant: f.variant, lv: towerLV(f) });
 }
-// 試合のあと（showOver）：勝ったら1つのぼる（10かいで勝ったら ゆうしょう → 1かいから）。負けたら その階の負けを数える
+// 試合のあと（showOver）：勝ったら1つのぼる（10かいで勝ったら ゆうしょう → 1かいから）。負けたら その階に もう一度
 function towerResult(won) {
   const f = towerRun;
   if (won) {
-    delete tower.lose[f.floor];
     tower.top = Math.max(tower.top || 0, f.floor);
-    if (f.final) { tower.clears = (tower.clears || 0) + 1; tower.floor = 1; tower.lose = {}; } else tower.floor = f.floor + 1;
-  } else tower.lose[f.floor] = (tower.lose[f.floor] || 0) + 1;
+    if (f.final) { tower.clears = (tower.clears || 0) + 1; tower.floor = 1; } else tower.floor = f.floor + 1;
+  }
   saveTower();
   if (won) return f.final ? `${icon('cup')} フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>` : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
-  return `<small>${f.floor}階から もう一度 できるよ${towerEase(f) ? '（少し やさしく なるよ）' : ''}</small>`;
+  return `<small>${f.floor}階から もう一度 できるよ</small>`;
 }
 window.__game.tower = { state: tower, TOWER, start: startTower, save: saveTower }; // 動作確認用
 
@@ -1466,19 +1467,90 @@ $('tutSkip').addEventListener('click', (e) => {
   tutorial.skip();
 });
 
-// はじめての ひとこと：新しい しくみが はじめて 出たとき、その 端末で 1回だけ ロボマルが 1行（コーチ OFF でも。試合は 止めない）
-//   見たかどうかは tennis.seen。せっていの「もういちど だす」で わすれる
-const SEEN_KEY = 'tennis.seen';
+// はじめての ひとこと：新しい しくみが 出たとき、ロボマルが 1行（コーチ OFF でも。試合は 止めない）
+//   12/13：1回で おわりに しない。できるように なるまで（hintDone）、1しあいに 1回・CONFIG.hints.repeat 回まで くりかえす。once：1回だけ
+//   できた／もう 出さない ものは tennis.seen、出した 回数は tennis.hintN。せっていの「もう一度 出す」で わすれる
+//   出会った しくみは ひみつノート（ずかん）に 1ページ ふえる：meetNote
+const SEEN_KEY = 'tennis.seen', HINTN_KEY = 'tennis.hintN';
 const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } })();
+const hintN = (() => { try { const o = JSON.parse(localStorage.getItem(HINTN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+function saveSeen() {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); localStorage.setItem(HINTN_KEY, JSON.stringify(hintN)); } catch (e) { /* 保存できなくても遊べる */ }
+}
+const NOTE_OF = { power: 'special', full: 'special' }; // ひとことの 名前 → ノートの ページ（同じ 名前は そのまま）
 function firstHint(key, text, o = {}) {
-  if (seen.has(key) || G.practice) return false;
-  seen.add(key);
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) { /* 保存できなくても遊べる */ }
-  navi.say(text, { mood: 'happy', ...o });
+  meetNote(NOTE_OF[key] || key);
+  if (seen.has(key) || G.practice || G.hinted?.has(key)) return false;
+  const { once, ...say } = o;
+  G.hinted?.add(key);
+  hintN[key] = (hintN[key] || 0) + 1;
+  if (once || hintN[key] >= CONFIG.hints.repeat) seen.add(key);
+  saveSeen();
+  navi.say(text, { mood: 'happy', ...say });
   return true;
 }
-// はじめて 5ラリー（ヒートアップ）：フィーバーを 教える
-bus.on('struck', (e) => { if (!e.practice && e.rally === CONFIG.fever.heat) firstHint('fever', 'ラリーが つづくと フィーバーに なる{ロボ}！', { delay: 0.4 }); });
+// できるように なった：もう 出さない
+function hintDone(key) {
+  if (seen.has(key)) return;
+  seen.add(key); saveSeen();
+}
+// ★を たす（ジャスト・フィーバーリング・ミラクルカウンター）。はじめて いっぱいに なったら、ひっさつの 打ち方を 教える
+function addCharge(n) {
+  const was = G.charge, full = me.mod.charge;
+  G.charge = Math.min(full, G.charge + n);
+  if (G.charge > was) meetNote('star');
+  if (was < full && G.charge >= full && !G.practice) firstHint('full', '★が いっぱい{ロボ}！ 相手を 左・右に ふると 金色の レーンが 出る{ロボね}！', { delay: 0.5, voice: 'chance' });
+}
+// 5ラリー（ヒートアップ）：フィーバーと リングを 教える（リングを 通せるまで）。10ラリー（フィーバータイム）：リングの 上に「通すと ★+1」
+bus.on('struck', (e) => {
+  if (e.practice) return;
+  if (e.rally === CONFIG.fever.heat) firstHint('fever', 'ラリーが 10回 つづくと フィーバータイム{ロボ}！ ピンクの わに 通すと ★+1{ロボね}！', { delay: 0.4 });
+  if (e.rally === CONFIG.fever.at) {
+    meetNote('ring');
+    if (!seen.has('ring')) {
+      hintN.ring = (hintN.ring || 0) + 1;
+      if (hintN.ring >= CONFIG.hints.ringTag) seen.add('ring');
+      saveSeen();
+      G.ringTag = true;
+    }
+  }
+});
+bus.on('pointEnd', () => { G.ringTag = false; });
+// フィーバーリングの 上の「ここを 通すと ★+1」：リングに ついて いく（frame から）
+function paintRingTag() {
+  const el = $('ringTag'), r = fever.ring;
+  const on = !!G.ringTag && G.live && r.visible && r.material.opacity > 0.25;
+  if (on !== el._on) { el._on = on; el.style.display = on ? 'block' : 'none'; }
+  if (on) placeOver(el, r.position.x, r.position.y + CONFIG.fever.ring.r * r.scale.x + 0.3, r.position.z);
+}
+// ★の ゲージ（左上の「ひっさつ」）を タップ：★の ためかたと ひっさつの 打ち方（試合は 止めない。もう一度 タップか 数秒で きえる）
+let starTipTimer = 0;
+function hideStarTip() { clearTimeout(starTipTimer); $('starTip').classList.remove('show'); }
+$('chargeRow').addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  if ($('starTip').classList.contains('show')) return hideStarTip();
+  meetNote('star');
+  const b = $('board').getBoundingClientRect();
+  $('starTip').style.top = `${Math.round(b.bottom + 6)}px`;
+  $('starTip').style.left = `${Math.round(b.left)}px`;
+  $('starTip').innerHTML = `<b>★の ためかた</b>`
+    + `<div class="row">ジャスト <i>★+1</i>・フィーバーリング <i>★+1</i>・ミラクルカウンター <i>★+2</i></div>`
+    + `<div>★が ${me.mod.charge}こ たまったら、相手を 左・右に ふると <i>金色の レーン</i>。そこへ ジャストで ひっさつ！</div>`;
+  $('starTip').classList.add('show');
+  clearTimeout(starTipTimer);
+  starTipTimer = setTimeout(hideStarTip, CONFIG.hints.starTip * 1000);
+});
+
+// ---------- ひみつノート（ずかんの タブ・js/notes.js）----------
+// 出会った しくみ → 1ページ（NEW）。ノートで 見ると NEW が 消える。メニューの ずかんにも NEW
+const notes = loadNotes();
+function meetNote(key) {
+  if (!NOTE_KEYS.has(key) || notes[key] || SIM) return;
+  notes[key] = 1; saveNotes(notes);
+}
+const noteFresh = () => NOTES.filter((n) => notes[n.key] === 1).map((n) => n.key);
+// ノートの 文の {cost} などに js/config.js の 数を 入れる
+const noteText = (t) => t.replace(/\{(\w+)\}/g, (m, k) => ({ cost: CONFIG.capsule.cost, stamp: CONFIG.capsule.stamp.need, keep: CONFIG.news.keep }[k] ?? (k.length > 1 ? icon(k) : m)));
 
 // ---------- ずかん（キャラ・きろく・トロフィー）----------
 // キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
@@ -1527,7 +1599,7 @@ function markCombosSeen() {
 }
 const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor, mid: !!f.mid }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
-const zk = { k: 'yu', v: null, tab: 'chars', fresh: [], cfresh: [] }; // fresh・cfresh：この ずかんで 見せる「NEW」（トロフィー・合体ワザ）
+const zk = { k: 'yu', v: null, tab: 'chars', fresh: [], cfresh: [], nk: 'just' }; // fresh・cfresh：この ずかんで 見せる「NEW」（トロフィー・合体ワザ）・nk：ひみつノートで ひらいて いる ページ
 const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
 function paintZukan() {
   const ok = (k, v) => (v ? bossMet(BOSSES.find((b) => b.variant === v)) : canUse(k));
@@ -1569,6 +1641,28 @@ function paintZukan() {
   $('zkChars').style.display = zk.tab === 'chars' ? '' : 'none';
   $('zkCombo').style.display = zk.tab === 'combo' ? '' : 'none';
   $('zkRec').style.display = zk.tab === 'rec' ? '' : 'none';
+  $('zkNote').style.display = zk.tab === 'note' ? '' : 'none';
+  paintNotes();
+}
+// ひみつノート：上に ひらいた ページ（アイコン・名前・絵の 行・2行）、下に ぜんぶの ページ（出会って いない ものは ？？？）
+function paintNotes() {
+  const got = NOTES.filter((n) => notes[n.key]).length, fresh = noteFresh();
+  for (const b of document.querySelectorAll('[data-ztab="note"]')) b.classList.toggle('nw', fresh.length > 0);
+  if (zk.tab !== 'note') return;
+  const n = NOTES.find((x) => x.key === zk.nk && notes[x.key]);
+  $('znPage').innerHTML = n
+    ? `<div class="nh">${icon(n.icon)}<b>${n.name}</b></div><div class="hpic">${n.pic.split(' > ').map(noteText).join('<i>→</i>')}</div>${n.lines.map((l) => `<p>${noteText(l)}</p>`).join('')}`
+    : `<div class="nh">${icon('book')}<b>ひみつノート</b></div><p>しあいで 新しい しくみに 出会うと、ページが ふえるよ。</p><p>？？？ を タップすると、出会い方が わかる。</p>`;
+  $('znList').innerHTML = `<div class="nc">${got} / ${NOTES.length}</div>` + NOTES.map((x) => {
+    const on = !!notes[x.key];
+    return `<button class="nt${on ? ' got' : ''}${x.key === zk.nk && on ? ' on' : ''}${notes[x.key] === 1 ? ' new' : ''}" data-nk="${x.key}">${on ? icon(x.icon) : '<i>？</i>'}<b>${on ? x.name : '？？？'}</b></button>`;
+  }).join('');
+}
+// ページを ひらく：NEW を 消す
+function openNote(key) {
+  zk.nk = key;
+  if (notes[key] === 1) { notes[key] = 2; saveNotes(notes); }
+  paintNotes();
 }
 // がったいワザ：12人の 顔（その キャラの はっけんした かず）→ えらんだ キャラと くむ 11の ワザ（はっけんした ものは 名前、まだは ？？？）
 //   3D は キャラの タブと 同じ（えらんだ キャラが 台座に）
@@ -1589,6 +1683,8 @@ function enterZukan() {
   if (!canUse(zk.k)) { zk.k = 'yu'; zk.v = null; }
   if (trophyFresh().length) zk.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
   else if (comboFresh().length) zk.tab = 'combo'; // 新しい 合体ワザ
+  else if (noteFresh().length) zk.tab = 'note'; // 新しい ひみつノートの ページ
+  if (zk.tab === 'note') { const f = noteFresh(); if (f.length) zk.nk = f[0]; }
   zukanTab(zk.tab);
 }
 // タブ：キャラ（台座の キャラ）・きろく（トロフィー棚へ カメラ）
@@ -1600,6 +1696,11 @@ function zukanTab(tab) {
     showcase.setShelf(trophiesNow(), zk.fresh);
     preview.stop();
   } else {
+    if (tab === 'note') {
+      const f = noteFresh();
+      if (f.length) zk.nk = f[0];
+      if (notes[zk.nk] === 1) { notes[zk.nk] = 2; saveNotes(notes); }
+    }
     if (tab === 'combo') {
       zk.cfresh = comboFresh();
       markCombosSeen();
@@ -1612,6 +1713,13 @@ function zukanTab(tab) {
 $('zukan').addEventListener('click', (e) => {
   const t = e.target.closest('[data-ztab]');
   if (t) { if (t.dataset.ztab !== zk.tab) { zukanTab(t.dataset.ztab); swoopWant = { dur: 1.1, ease: 'inout' }; } return; }
+  const nt = e.target.closest('#znList [data-nk]');
+  if (nt) { // ひみつノート：出会った ページは ひらく・まだの ページは 出会い方
+    const n = NOTES.find((x) => x.key === nt.dataset.nk);
+    if (!n) return;
+    if (notes[n.key]) { openNote(n.key); sfx.spx('sparkle', 0.4); } else toast(n.where, 'book');
+    return;
+  }
   const np = e.target.closest('#zkNews .np');
   if (np) { openNews(loadNews()[+np.dataset.n]); return; }
   const tr = e.target.closest('#zkTrophies .tr');
@@ -1857,10 +1965,24 @@ $('pickCoach').onclick = (e) => {
   try { localStorage.setItem('tennis.coach', G.coach ? 'on' : 'off'); } catch (err) { /* 保存できなくても遊べる */ }
   buildSettings();
 };
-// はじめての ひとこと（ひっさつチャンス・ロブ／ドロップ・フィーバー・CPU の ひっさつ・ボス）を、もういちど 1かいずつ 出す
+// 遊び方（12/13）：しくみ ごとの カード。上の ボタンで きりかえ（さいごに 見た カードを 覚えて おく）。数は js/config.js から
+let helpAt = 'ctrl';
+function helpTab(t) {
+  helpAt = t;
+  for (const b of document.querySelectorAll('[data-htab]')) b.classList.toggle('on', b.dataset.htab === t);
+  for (const c of document.querySelectorAll('#help .hc')) c.classList.toggle('on', c.dataset.hc === t);
+  $('help').querySelector('.card').scrollTop = 0;
+}
+for (const el of document.querySelectorAll('[data-cfg]')) el.textContent = { capCost: CONFIG.capsule.cost, capStamp: CONFIG.capsule.stamp.need }[el.dataset.cfg] ?? '';
+$('help').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-htab]');
+  if (t && t.dataset.htab !== helpAt) helpTab(t.dataset.htab); // 音は ボタンの 音（上の 画面ごとの click）
+});
+// はじめての ひとこと（ひっさつチャンス・ロブ／ドロップ・フィーバー・CPU の ひっさつ・ボス）を、もういちど 出す（できるまで くりかえす）
 $('seenReset').onclick = () => {
   seen.clear();
-  try { localStorage.removeItem(SEEN_KEY); } catch (err) { /* 保存できなくても遊べる */ }
+  for (const k of Object.keys(hintN)) delete hintN[k];
+  try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(HINTN_KEY); } catch (err) { /* 保存できなくても遊べる */ }
   toast('はじめての ひとことを もう一度 出すよ');
 };
 // 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
@@ -2060,7 +2182,7 @@ screens
       $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
       $('capProg').textContent = capsuleDone(record, CAP) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
       $('menu').querySelector('.mode.capsule').classList.toggle('ready', capCanPull()); // 1回 まわせる だけ コインが ある：光る
-      $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
+      $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length || noteFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintCoins();
       setTimeout(coinGift, 300);
       paintShowcase();
@@ -2080,7 +2202,7 @@ screens
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
   .add('capsule', { el: $('capsule'), back: 'menu', enter: enterCapsule, exit: exitCapsule })
-  .add('help', { el: $('help'), back: 'menu', group: 'menu' })
+  .add('help', { el: $('help'), back: 'menu', group: 'menu', enter: () => helpTab(helpAt) })
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
 screens.go('title');
@@ -2543,7 +2665,7 @@ function bossHitFx(res, winner) {
       showMsg('いかりモード！', 'bad', '赤い ところに 打つと ボスの ひっさつが 来る！');
       sfx.bossRage(); fx.flash('#ff3b2f'); fx.shake(0.3);
       cpu.char.act('pose');
-      firstHint('rage', '赤い ところは さけて 打とう{ロボ}！ ひっさつが 来たら ジャストで 返すんだ{ロボ}！', { mood: 'surprised', delay: 1.4, voice: 'careful' });
+      firstHint('rage', '赤い ところは さけて 打とう{ロボ}！ ひっさつが 来たら ジャストで 返すんだ{ロボ}！', { mood: 'surprised', delay: 1.4, voice: 'careful', once: true });
       paintBossHud();
     }, CONFIG.bossHp.rageDelay * 1000);
   }
@@ -2862,7 +2984,8 @@ function judge(bp, bv, d) {
 function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
-    if (!G.practice || tutorial.allow('charge')) G.charge = G.hap === 'gold' ? me.mod.charge : Math.min(me.mod.charge, G.charge + 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）。ゴールデンタイム：1回で まんタン
+    meetNote('just');
+    if (!G.practice || tutorial.allow('charge')) addCharge(G.hap === 'gold' ? me.mod.charge : 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）。ゴールデンタイム：1回で まんタン
     updateHud();
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
@@ -2989,6 +3112,7 @@ function finishShot(o, r) {
     const sk = specOf(me);
     G.sk = sk;
     G.charge = 0;
+    meetNote('special'); hintDone('power'); hintDone('full'); // ひっさつを 打てた：もう 教えない
     updateHud();
     sfx.special();
     fx.setSpecial(onCourt(sk));
@@ -3010,7 +3134,7 @@ function finishShot(o, r) {
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
     if (r.kind !== ch.type) showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
     else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
-    if (r.kind === ch.type && o.good && G.ms && !G.practice) G.ms.lobdrop++;
+    if (r.kind === ch.type && o.good && G.ms && !G.practice) { G.ms.lobdrop++; hintDone('lobdrop'); }
   } else if (ch && ch.type === 'lane' && ch.power) {
     showCombo(r.want !== ch.lane ? 'おしい！ 金色へ' : 'おしい！ タイミング', 'miss');
   } else if (r.lob) {
@@ -3044,8 +3168,9 @@ function miracleCounter(sk) {
   G.counter = true; // スワイプの 向きが まだでも（あとで 打ち直す）、すぐ 光の つぶを 出す
   // 帯と 玉の 軌跡：ミラクルは 水色・合体ワザは 2人の 色（CPU が 返すか、ポイントが おわると もどる）
   fx.setSpecial(onCourt(cb ? { kind: 'combo', trail: 'combo', color: mine.color, color2: theirs.color, stripe: CONFIG.combo.stripe } : { kind: 'miracle', trail: 'plain', color: col.getHex() }));
-  G.charge = Math.min(me.mod.charge, G.charge + M.stars);
+  addCharge(M.stars);
   updateHud();
+  meetNote('miracle'); hintDone('miracle');
   slowmo(FX.hitstopScale, M.stop, [M.slowScale, M.slow]);
   G.ccam = { t: 0 };
   const found = cb ? findCombo(cb) : false;
@@ -3070,7 +3195,7 @@ function miracleCounter(sk) {
   fx.kick();
   if (G.ms && !G.practice) G.ms.miracles++;
   if (G.pt) { G.pt.miracle = true; if (cb) G.pt.combo = cb.name; }
-  if (found) firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2 });
+  if (found) firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2, once: true });
   bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
 }
 // 合体ワザの 音：あいての ひっさつの 音 → すこし あとに 自分の ひっさつの 音
@@ -4150,6 +4275,7 @@ function render(dt, gdt) {
   if (G.match) { updateSigns(gdt); updateGuide(); }
   fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point' || demo.live) && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
   fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' }); // ラリー・フィーバーの 光・ネオン・リング
+  paintRingTag();
   post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase) || demo.on); // 試合中と タイトルの デモ試合で、速さを見はる（画質「じどう」）
   // ミラクル新聞：得点の カメラが 勝った 人に よった コマを 撮る（描いた すぐ あとで ないと 絵が 消えて いる）。画面を 押して 飛ばせる 前に 撮りおわる
   if (reporter.want && G.phase === 'point' && G.closeUp && closeWho && camBlend > 0.85 && G.closeUp.t >= CONFIG.cutin.start + CONFIG.news.snap) reporter.snap(renderer.domElement);

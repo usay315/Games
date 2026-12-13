@@ -186,6 +186,9 @@ export const CONFIG = {
   // ひっさつショットの型（キャラごと。js/characters.js の special.kind。動きは js/specials.js・設計は docs/specials-12.md）
   //   出し方（ゲージ・レーン・ジャスト）は全員同じ。CPU も同じ型を使う。CPU が返せる確率（cpuLevels.returnRate）は どの型も同じ
   //   time：届くまでの時間にかける（自分のひっさつ。special.time が 1）。cpuTime：CPU のひっさつ（子どもが返せるよう、1 に近く）
+  //   12/13：CPU が つよすぎた ミオ（ズバリ 1.0→1.25）・フワリ（すりぬけ 0.95→1.25）・キング（きょだい 1.0→1.05）と、
+  //   テクを 上げた レックス（メテオ 1.0→1.05。CPU の ときは つよく ならない ように）を ゆっくりに。
+  //   自分で 使う レックスは メテオを 少し 速く（1.0→0.92）（docs/plan.md の バランス調整）
   //   phys：飛ぶ計算の球種（回転）。side：横回転（大きいほど曲がる。ねらった所に落ちるよう計算する）
   //   bounce：1回目のバウンドのあと { h：高さ, v：前への速さ } にかける
   //   color：軌跡・光の色（キャラの special.color があれば、そちら）。shake：画面のゆれ（0.3 まで。酔わないように）
@@ -204,19 +207,19 @@ export const CONFIG = {
     // シノブ：3つに分かれる（にせもの2つ）。spread：にせものの はなれ方（m）・grow：分かれ終わる時・poof：にせものが消える時
     clone:    { label: '分身', time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0x9b5cff, shake: 0.2, trail: 'drive', spread: 1.6, grow: 0.35, poof: 0.8, hint: 'かげが ある のが 本物！', desc: 'ボールが 3つに ふえる！ 本物は 1つ' },
     // レックス：高く上がって、いんせきのように落ちる。up：てっぺんまでの秒・apex：てっぺんの場所（落ちる所までの わり合い）・fall：てっぺんから落ちる秒（cpuFall：CPU）
-    meteor:   { label: 'メテオ',   time: 1.0,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: '高く 上がって いんせきのように 落ちる' },
+    meteor:   { label: 'メテオ',   time: 0.92, cpuTime: 1.05, phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: '高く 上がって いんせきのように 落ちる' },
     // ルイ：とちゅうで消えて、べつの所から あらわれる。hide・show：消える・あらわれる時・shift：ずれる はば（m）
     warp:     { label: 'ワープ',   time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xff5fd2, shake: 0.15, trail: 'dots', hide: 0.3, show: 0.66, shift: 1.7, hint: 'しるしを 見て！', desc: 'とちゅうで 消えて べつの ところから 出てくる' },
     // ロボマル：ネットの手前で止まって ためる → ビーム。near：止まる所（ネットまでの m）・hold：止まる秒・fire：発射してから届くまで（秒。cpuFire：CPU）
     charge:   { label: 'ビーム',   time: 0.9,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 0.6, v: 1.1 }, color: 0x4de8ff, shake: 0.2, trail: 'laser', near: 1.3, hold: 0.55, fire: 0.3, cpuFire: 0.38, hint: '線の 先へ！', desc: 'ネットの 前で 止まって ためて ビーム！' },
     // ミオ：あいてから いちばん遠い すみへ。margin：ラインの内がわ（m）・short：手前の すみの深さ・shortTime：そのときの時間（わり合い）
-    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ 走って！', desc: '相手から 一番 遠い すみを ズバリ' },
+    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.25, phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ 走って！', desc: '相手から 一番 遠い すみを ズバリ' },
     // キング：ボールが きょだいに。scale：大きさ・grow：大きくなる秒・stun：はねたら あいてが よろける（秒・足の速さ）
-    giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.0,  phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると 相手が よろける' },
+    giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.05, phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると 相手が よろける' },
     // タツ：たつまきで 大きく まがる（外に出ると思ったら 中に入る）
     tornado:  { label: 'たつまき', time: 1.0,  cpuTime: 1.05, phys: 'flat', side: 1500, color: 0x6fe3ff, shake: 0.2, trail: 'dots', hint: '曲がるよ！', desc: 'たつまきで 大きく 曲がる' },
     // フワリ：ネットを すりぬける ゆうれいボール。depth：落ちる深さ（ネットから）・alpha：うすさ
-    phase:    { label: 'すりぬけ', time: 0.85, cpuTime: 0.95, phys: 'flat', bounce: { h: 0.45, v: 1.05 }, color: 0xc9b6ff, shake: 0.15, trail: 'dots', depth: [6.5, 8.5], alpha: 0.5, hint: 'ネットを すりぬける！', desc: 'ネットを すりぬける ゆうれいボール' },
+    phase:    { label: 'すりぬけ', time: 0.85, cpuTime: 1.25, phys: 'flat', bounce: { h: 0.45, v: 1.05 }, color: 0xc9b6ff, shake: 0.15, trail: 'dots', depth: [6.5, 8.5], alpha: 0.5, hint: 'ネットを すりぬける！', desc: 'ネットを すりぬける ゆうれいボール' },
   },
 
   cpuSpecial: {
@@ -481,21 +484,26 @@ export const CONFIG = {
     ring: { r: 0.85, tube: 0.08, y: 1.9, sway: 2.6, speed: 0.22, hit: 1.15, color: '#ff5ce1' },
   },
 
+  // はじめての ひとこと（12/13・js/main.js の firstHint）：できるように なるまで、1しあいに 1回・repeat 回まで くりかえす（ボス・合体ワザは 1回）
+  //   ringTag：フィーバーリングの 上に「ここを 通すと ★+1」を 出す フィーバーの 回数（1回 通せたら もう 出さない）
+  //   starTip：左上の「ひっさつ」を タップした ときの ★の ためかたを 出して おく 秒
+  hints: { repeat: 3, ringTag: 3, starTip: 6 },
+
   // チャンピオン・タワー（js/stages.js の TOWER）
-  //   ease：負けるたびに、その階の CPU のつよさを これだけ下げる（easeMax まで。勝てば もとにもどる）。0 で なし
+  //   まけても つよさは かわらない（12/13：「まけると やさしく なる」は なくした。docs/plan.md の バランス調整）
   //   warn：ボスの らんにゅう（「けいこく！」）の秒。voice：「チャレンジャー！」の声を出す
-  tower: { ease: 0.15, easeMax: 0.45, warn: 2.2, voice: true },
+  tower: { warn: 2.2, voice: true },
 
   // ⑤ ボス HP バトル（js/bosshp.js・js/main.js）：タワーの ちゅうボス（js/stages.js の TOWER で hp の ある かい）
   //   点の かわりに ボスの HP と じぶんの ハート。ポイントを とると ボスに ダメージ、とられると ハートが 1つ へる
-  //   hearts：じぶんの ハート（タワーで まけて やさしく なっているときは easeHeart こ ふえる）
+  //   hearts：じぶんの ハート
   //   dmg：ポイントを とった ときの ダメージ。base に、マト（crit）・じぶんの ひっさつ（special）・ミラクルカウンター（miracle）の ぶんを 足す
   //   rage：HP が この わりあい いかに なると「いかりモード！」（ボスの コートに いかりゾーンが 出る）
   //   mark：ボスの コートの マト（r：はんけい m。x・z：置く はんい。ボスの いる 所から minGap m いじょう はなす）。label：上の 字の 大きさ・高さ
   //   zone：いかりゾーン（r：はんけい m。マトから gap m いじょう はなす）。ここに はねると ボスが ひっさつで かえしてくる
   //   crit：マトに あたった とき、ボスが うしろへ よろける つよさ（knockBack）
   bossHp: {
-    hearts: 3, easeHeart: 1,
+    hearts: 3,
     dmg: { base: 25, crit: 25, special: 25, miracle: 40 },
     rage: 0.5, rageDelay: 1.3, // rageDelay：いかりモードの 大きな 字を、ポイントの 字の あと この 秒で 出す
     mark: { r: 1.05, x: [0.8, 3.0], z: [4.2, 10.0], minGap: 1.6, color: 0xffb21a, label: 1.4, labelY: 1.25 },
@@ -540,6 +548,7 @@ export const CONFIG = {
   },
 
   // コイン（js/coins.js・docs/gacha-events.md の 2）：どの 遊びでも もらえる。負けても 少し。ゲームの 中だけ（本物の お金・広告は ない）
+  //   12/13：ためるのを 大変に した（負け 10→5・フリー 30→20・カプセル 50→100）。モードの 差を へらす ため サバイバルの ボスは 15→30（docs/plan.md の バランス調整）
   //   lose：しあいに 負けた（フリー・タワー・トーナメント・サバイバル。どれも 同じ）
   //   free：フリーたいせんで 勝った
   //   tower：base＋階×perFloor。ボスの 階は boss を たす。てっぺん（10階）は final を たす
@@ -566,11 +575,11 @@ export const CONFIG = {
     popDelay: 1.1, // けっかの 画面が 出て 何秒で 小さな 新聞が 回って 出るか
   },
   coins: {
-    lose: 10,
-    free: 30,
+    lose: 5,
+    free: 20,
     tower: { base: 20, perFloor: 5, boss: 50, final: 50 },
     cup: { win: 20, runnerUp: 30, champ: 60 },
-    surv: { win: 15, boss: 15 },
+    surv: { win: 15, boss: 30 },
     practice: { target: { per: 10, min: 3, max: 20 }, rally: { per: 5, min: 1, max: 20 }, tut: 50, tutAgain: 10 },
     trophy: { bronze: 50, silver: 80, gold: 120 },
     combo: 20,
@@ -593,9 +602,9 @@ export const CONFIG = {
   //     形の 中の ハンドル（横の 金の 板）・出口の 場所。crankYaw・chuteYaw：その 面の 向き（0 ＝ 前。-1.571 ＝ 形の +X の 面）。crankScale：ハンドルの 大きさ
   //   cam：マシンと 台座が あき（板の ない ところ）に 入る きょり（margin：すきま・lift：見下ろす 高さ・y：見る 高さ・pad：マシンの はしの 外の よゆう m）
   capsule: {
-    cost: 50,
-    rates: { 1: 60, 2: 30, 3: 10 },
-    stamp: { need: 5 },
+    cost: 100, // 12/13：50→100（集めるのを 大変に）
+    rates: { 1: 65, 2: 27, 3: 8 }, // 12/13：60/30/10→65/27/8
+    stamp: { need: 7 }, // 12/13：5→7（ぜんいん そろうまで 平均 約32回）
     lv: { max: 5, star: 0.5, gold: 3, aura: 5, refund: 0.5 },
     boost: { パワー: ['power'], スピード: ['speed'], テクニック: ['tech'], トリッキー: ['tech', 'curve'], ディフェンス: ['reach', 'speed'], バランス: ['power', 'speed', 'tech'] },
     tier: {
