@@ -1,0 +1,390 @@
+// 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
+// ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
+//   window.__balance.play / floor / climb / surv を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
+// ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
+// ・カプセルは ブラウザ なしで js/capsule.js の くじを そのまま 回す。コインは js/coins.js の 計算を そのまま 使う
+// ・出す もの：assets/_report/balance/<日時>/balance.md・balance.json（コミットしない）
+// ・人の 子どもとは ちがう。「どこが 目立って 強い／弱いか」を 見つける ための 道具。数を 変える 前に、タブレットで 遊んで 確かめる
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { abs, rel, log, list, num, ensureDir, writeJSON, PIPE_DIR } from './util.mjs';
+import { launch } from './shots.mjs';
+import { startServer, routeCDN } from './server.mjs';
+
+export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins'];
+export const SKILLS = ['beginner', 'normal', 'good'];
+const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
+
+// 1回の 監査の 数（--scale で まとめて かける）
+const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000 };
+// 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
+//   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
+export const REAL = { match: 12, special: 3, happen: 3 };
+// 気になる所の しきい（パーセントの 差）
+export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4 };
+// なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
+const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
+// タワー・サバイバルの 1回の うちきり（試合の 数）
+const CLIMB_CAP = 80, SURV_CAP = 60;
+
+// ---------- 数の まとめ（ブラウザ なし。テストあり） ----------
+// 勝率の 95% の はば（ウィルソン）
+export function wilson(k, n, z = 1.96) {
+  if (!n) return { p: 0, lo: 0, hi: 0 };
+  const p = k / n, z2 = z * z, d = 1 + z2 / n, c = p + z2 / (2 * n), s = z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return { p, lo: Math.max(0, (c - s) / d), hi: Math.min(1, (c + s) / d) };
+}
+export const groupBy = (rows, f) => rows.reduce((m, r) => { const k = f(r); (m[k] ||= []).push(r); return m; }, {});
+const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
+const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const quant = (a, q) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+// 本物の 秒（見つもり）
+export const realSecs = (r, R = REAL) => r.secs + R.match + R.special * (r.mySpecials || 0) + (r.happen ? R.happen : 0);
+// 試合の まとめ：勝率・はば・ラリー・ひっさつ・長さ
+export function stat(rows, R = REAL) {
+  const n = rows.length, won = rows.filter((r) => r.won).length, w = wilson(won, n);
+  const avg = (f) => mean(rows.map(f));
+  return {
+    n, won, p: w.p, lo: w.lo, hi: w.hi,
+    rally: avg((r) => r.rally), maxRally: avg((r) => r.maxRally), just: avg((r) => r.just), sp: avg((r) => r.mySpecials), cpuSp: avg((r) => r.cpuSpecials),
+    miracles: avg((r) => r.miracles), secs: avg((r) => r.secs), real: avg((r) => realSecs(r, R)), unfinished: rows.filter((r) => !r.done).length,
+  };
+}
+// 1試合の コイン（js/coins.js の matchCoins を そのまま）
+export const coinsOf = (matchCoins, CC, r, ctx) => matchCoins(CC, { ...ctx, won: r.won, happen: !!r.happen }).reduce((s, x) => s + x.n, 0);
+
+// なかまカプセル：はじめの 4人から、全員 そろう・全員 Lv5 までの 回数と コイン（Lv5 の かぶりは コインが もどる）
+export function capsuleRuns(mod, C, n, rng = Math.random) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const rec = {};
+    let all = 0, allCoins = 0, pulls = 0, coins = 0;
+    while (!mod.capsuleDone(rec, C) && pulls < 5000) {
+      const d = mod.capsuleDraw(rec, C, rng);
+      pulls++; coins += C.cost - (d.refund || 0);
+      if (!all && mod.capsuleAll(rec)) { all = pulls; allCoins = coins; }
+    }
+    out.push({ all, allCoins, done: pulls, doneCoins: coins });
+  }
+  const k = (f) => out.map(f);
+  return { n, all: { mean: mean(k((r) => r.all)), p90: quant(k((r) => r.all), 0.9), coins: mean(k((r) => r.allCoins)) }, done: { mean: mean(k((r) => r.done)), p90: quant(k((r) => r.done), 0.9), coins: mean(k((r) => r.doneCoins)) } };
+}
+
+// 気になる所（しきいは TH）。rep は analyze の かえす 形
+export function flagsOf(rep, T = TH) {
+  const out = [];
+  const P = (x) => Math.round(x * 100);
+  // 数が 少なくて たまたま かも しれない ものは 出さない（95% の はばが 物さしの 数を ふくまない ときだけ）
+  const sure = (st, ref) => st && st.n && (st.hi < ref || st.lo > ref);
+  if (rep.chars) {
+    const { avgMe, avgVs, rows } = rep.chars;
+    for (const c of rows) {
+      const dMe = P(c.me.p - avgMe), dVs = P(c.vs.p - avgVs);
+      if (Math.abs(dMe) > T.char && sure(c.me, avgMe)) out.push({ kind: 'chars', text: `${c.name}（${c.type}）を 自分で 使うと 勝率 ${P(c.me.p)}%（へいきん ${P(avgMe)}%・${dMe > 0 ? '+' : ''}${dMe}）${dMe > 0 ? '：強すぎ かも' : '：弱すぎ かも'}` });
+      if (Math.abs(dVs) > T.char && sure(c.vs, avgVs)) out.push({ kind: 'chars', text: `CPU の ${c.name}に 勝てる 率 ${P(c.vs.p)}%（へいきん ${P(avgVs)}%・${dVs > 0 ? '+' : ''}${dVs}）${dVs < 0 ? '：CPU で 強すぎ かも' : '：CPU で 弱すぎ かも'}` });
+    }
+  }
+  if (rep.tower?.floors) {
+    const fl = rep.tower.floors;
+    for (let i = 1; i < fl.length; i++) {
+      const a = fl[i - 1].skills.normal, b = fl[i].skills.normal;
+      if (a && b && P(a.p - b.p) > T.wall && b.hi < a.p) out.push({ kind: 'tower', text: `タワー ${fl[i].floor}階で かべ：ふつうの 勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）` });
+    }
+    const f1 = fl[0]?.skills.beginner;
+    if (f1 && f1.n && f1.hi < 0.5) out.push({ kind: 'tower', text: `はじめての 子が タワー 1階で 勝てる 率 ${P(f1.p)}%：1階は 半分 以上 勝てる ように したい` });
+  }
+  if (rep.tower?.climbs) for (const c of rep.tower.climbs) if (c.skill === 'normal' && c.top < 0.5) out.push({ kind: 'tower', text: `ふつうの 子が タワーの てっぺんまで 行ける 率 ${P(c.top)}%（いちばん 負けた 階：${c.stuck}階）` });
+  if (rep.surv) for (const s of rep.surv.skills) {
+    if (s.skill === 'normal' && s.mean < T.survMin) out.push({ kind: 'surv', text: `サバイバル：ふつうの 子の 勝ちぬきが へいきん ${s.mean.toFixed(1)}人（${T.survMin}人 より 少ない：むずかしすぎ かも）` });
+    if (s.skill === 'normal' && s.mean > T.survMax) out.push({ kind: 'surv', text: `サバイバル：ふつうの 子の 勝ちぬきが へいきん ${s.mean.toFixed(1)}人（${T.survMax}人 より 多い：おわらない かも）` });
+  }
+  if (rep.happen) {
+    const none = rep.happen.rows.find((h) => h.key === 'none');
+    if (none) for (const h of rep.happen.rows) if (h.key !== 'none' && Math.abs(P(h.p - none.p)) > T.happen && sure(h, none.p)) out.push({ kind: 'happen', text: `ハプニング「${h.name}」の 勝率 ${P(h.p)}%（なし ${P(none.p)}%・${P(h.p - none.p) > 0 ? '+' : ''}${P(h.p - none.p)}）` });
+  }
+  if (rep.lv) for (const c of rep.lv.rows) if (P(c.diff) > T.lv && c.lv5.lo > c.lv1.p) out.push({ kind: 'lv', text: `なかよし Lv5 の ${c.name}（${c.type}）：勝率 +${P(c.diff)}（Lv1 ${P(c.lv1.p)}% → Lv5 ${P(c.lv5.p)}%）：強く なりすぎ かも` });
+  if (rep.coins) {
+    // いちばん もうかる 遊びが ほかの 倍 ちかく：その 遊びばかりに なる かも
+    const nm = rep.coins.modes.filter((m) => m.skill === 'normal' && m.coinsPerHour).sort((a, b) => b.coinsPerHour - a.coinsPerHour);
+    if (nm.length > 1 && nm[0].coinsPerHour > T.coinGap * nm[1].coinsPerHour) out.push({ kind: 'coins', text: `ふつうの 子は ${nm[0].label}が いちばん コインが たまる（1時間 ${Math.round(nm[0].coinsPerHour)}・つぎは ${nm[1].label} ${Math.round(nm[1].coinsPerHour)}）：その 遊びばかりに なる かも` });
+    for (const m of rep.coins.modes) if (m.skill === 'normal') {
+      if (m.hoursAll > T.hoursMax) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMax} 時間 より 長い）` });
+      if (m.hoursAll < T.hoursMin) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMin} 時間 より 短い：すぐ そろいすぎ）` });
+      if (m.minPerMatch > T.matchMin) out.push({ kind: 'coins', text: `${m.label}の 1試合が 約 ${m.minPerMatch.toFixed(1)} 分（${T.matchMin} 分 より 長い）` });
+    }
+  }
+  return out;
+}
+
+// ---------- 試合の 仕事を 作る ----------
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
+  const n = (k) => Math.max(1, Math.round(N[k] * scale));
+  const T = [], keys = meta.roster, start = meta.start;
+  const others = (me) => keys.filter((k) => k !== me);
+  if (suites.includes('tower')) {
+    for (const skill of skills) for (let i = 0; i < n('climb'); i++) T.push({ suite: 'climb', fn: 'climb', o: { me: start[i % start.length], skill, cap: CLIMB_CAP } });
+  }
+  if (suites.includes('surv')) {
+    for (const skill of skills) for (let i = 0; i < n('surv'); i++) T.push({ suite: 'surv', fn: 'surv', o: { me: start[i % start.length], skill, cap: SURV_CAP } });
+  }
+  if (suites.includes('chars')) {
+    for (const me of keys) for (const cpu of others(me)) for (let i = 0; i < n('chars'); i++) T.push({ suite: 'chars', fn: 'play', o: { me, cpu, format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal' } });
+  }
+  if (suites.includes('tower')) {
+    for (const skill of skills) for (const f of meta.tower) for (let i = 0; i < n('floor'); i++) T.push({ suite: 'floor', fn: 'floor', o: { me: start[i % start.length], floor: f.floor, skill } });
+  }
+  if (suites.includes('happen')) {
+    for (const h of ['none', ...meta.happen]) for (let i = 0; i < n('happen'); i++) {
+      const me = start[i % start.length];
+      T.push({ suite: 'happen', fn: 'play', o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal', happen: h === 'none' ? null : h }, tag: h });
+    }
+  }
+  if (suites.includes('lv')) {
+    for (const me of LV_CHARS.filter((k) => keys.includes(k))) for (const lvMe of [1, 5]) for (let i = 0; i < n('lv'); i++) {
+      T.push({ suite: 'lv', fn: 'play', o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal', lvMe }, tag: lvMe });
+    }
+  }
+  if (suites.includes('coins')) {
+    for (const skill of skills) for (let i = 0; i < n('free'); i++) {
+      const me = start[i % start.length];
+      T.push({ suite: 'free', fn: 'play', o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill } });
+    }
+  }
+  return T;
+}
+
+// ---------- まとめる ----------
+const P = (x) => `${Math.round(x * 100)}%`;
+const PR = (s) => (s && s.n ? `${P(s.p)} <small>(${Math.round(s.lo * 100)}–${Math.round(s.hi * 100)})</small>` : '—');
+export function analyze(tasks, meta, game, capsule) {
+  const ok = tasks.filter((t) => t.r);
+  const by = groupBy(ok, (t) => t.suite);
+  const rep = { meta: { roster: meta.roster, skills: meta.skills, real: REAL, th: TH } };
+  const nm = (k) => meta.chars[k]?.name || k, ty = (k) => meta.chars[k]?.type || '';
+  if (by.chars) {
+    const rs = by.chars;
+    const rows = meta.roster.map((k) => {
+      const mine = rs.filter((t) => t.o.me === k).map((t) => t.r), vs = rs.filter((t) => t.o.cpu === k).map((t) => t.r);
+      return { key: k, name: nm(k), type: ty(k), me: stat(mine), vs: stat(vs) };
+    });
+    const grid = {};
+    for (const a of meta.roster) { grid[a] = {}; for (const b of meta.roster) if (a !== b) grid[a][b] = stat(rs.filter((t) => t.o.me === a && t.o.cpu === b).map((t) => t.r)); }
+    rep.chars = { rows, grid, avgMe: mean(rows.map((r) => r.me.p)), avgVs: mean(rows.map((r) => r.vs.p)), all: stat(rs.map((t) => t.r)) };
+  }
+  if (by.floor || by.climb) {
+    rep.tower = {};
+    if (by.floor) rep.tower.floors = meta.tower.map((f) => ({ ...f, name: nm(f.cpu), skills: Object.fromEntries(meta.skills.map((s) => [s, stat(by.floor.filter((t) => t.o.floor === f.floor && t.o.skill === s).map((t) => t.r))])) }));
+    if (by.climb) rep.tower.climbs = meta.skills.map((s) => {
+      const cs = by.climb.filter((t) => t.o.skill === s).map((t) => t.r);
+      const losses = {};
+      for (const c of cs) for (const l of c.log) if (!l.won) losses[l.floor] = (losses[l.floor] || 0) + 1;
+      const stuck = Object.entries(losses).sort((a, b) => b[1] - a[1])[0];
+      const matches = cs.map((c) => c.log.length), real = cs.map((c) => c.log.reduce((t, l) => t + l.secs + REAL.match + REAL.special * l.sp, 0));
+      const coins = cs.map((c) => c.log.reduce((t, l) => t + coinsOf(game.matchCoins, game.CONFIG.coins, l, { mode: 'tower', floor: l.floor, boss: l.boss, final: l.final }), 0));
+      return { skill: s, n: cs.length, capped: cs.filter((c) => !c.top && c.log.length >= CLIMB_CAP).length, top: cs.length ? cs.filter((c) => c.top).length / cs.length : 0, matches: mean(matches), minutes: mean(real) / 60, coins: mean(coins), stuck: stuck ? +stuck[0] : '—', losses, coinsPerHour: mean(real) ? (mean(coins) / mean(real)) * 3600 : 0, secsPerMatch: mean(real) / Math.max(1, mean(matches)) };
+    });
+  }
+  if (by.surv) {
+    const runs = by.surv.map((t) => t.r);
+    const allMatches = runs.flatMap((r) => r.log.map((l) => ({ ...l, skill: r.skill })));
+    const skills = meta.skills.map((s) => {
+      const rs = runs.filter((r) => r.skill === s), w = rs.map((r) => r.wins);
+      const real = rs.map((r) => r.log.reduce((t, l) => t + l.secs + REAL.match + REAL.special * l.sp + (l.happen ? REAL.happen : 0), 0));
+      const coins = rs.map((r) => r.log.reduce((t, l) => t + coinsOf(game.matchCoins, game.CONFIG.coins, l, { mode: 'surv', boss: l.boss }), 0));
+      const ms = allMatches.filter((l) => l.skill === s), matches = mean(rs.map((r) => r.log.length));
+      const band = (a, b) => { const x = ms.filter((l) => l.n >= a && l.n <= b && !l.boss); return { n: x.length, p: x.length ? x.filter((l) => l.won).length / x.length : 0 }; };
+      const boss = ms.filter((l) => l.boss);
+      return {
+        skill: s, n: rs.length, mean: mean(w), median: median(w), max: Math.max(0, ...w), minutes: mean(real) / 60, coins: mean(coins),
+        matches, coinsPerHour: mean(real) ? (mean(coins) / mean(real)) * 3600 : 0, secsPerMatch: mean(real) / Math.max(1, matches),
+        bands: { '1〜4': band(1, 4), '6〜9': band(6, 9), '11〜': band(11, 999) }, boss: { n: boss.length, p: boss.length ? boss.filter((l) => l.won).length / boss.length : 0 },
+      };
+    });
+    const hap = groupBy(allMatches.filter((l) => !l.boss), (l) => l.happen || 'none');
+    rep.surv = { skills, happen: Object.entries(hap).map(([k, a]) => ({ key: k, name: k === 'none' ? 'なし' : meta.happenName[k] || k, n: a.length, p: a.filter((l) => l.won).length / a.length })) };
+  }
+  if (by.happen) {
+    const g = groupBy(by.happen, (t) => t.tag);
+    rep.happen = { rows: ['none', ...meta.happen].filter((k) => g[k]).map((k) => ({ key: k, name: k === 'none' ? 'なし' : meta.happenName[k] || k, ...stat(g[k].map((t) => t.r)) })) };
+  }
+  if (by.lv) {
+    rep.lv = {
+      rows: LV_CHARS.filter((k) => by.lv.some((t) => t.o.me === k)).map((k) => {
+        const lv1 = stat(by.lv.filter((t) => t.o.me === k && t.tag === 1).map((t) => t.r)), lv5 = stat(by.lv.filter((t) => t.o.me === k && t.tag === 5).map((t) => t.r));
+        return { key: k, name: nm(k), type: ty(k), lv1, lv5, diff: lv5.p - lv1.p };
+      }),
+    };
+  }
+  if (by.free || rep.tower?.climbs || rep.surv) {
+    const CC = game.CONFIG.coins, cost = game.CONFIG.capsule.cost, modes = [];
+    const need = capsule ? capsule.all.coins : 0;
+    const push = (label, skill, cph, spm, extra = {}) => modes.push({ label, skill, coinsPerHour: cph, pullsPerHour: cph / cost, minPerMatch: spm / 60, hoursAll: cph ? need / cph : Infinity, hoursDone: cph && capsule ? capsule.done.coins / cph : Infinity, ...extra });
+    if (by.free) for (const s of meta.skills) {
+      const rs = by.free.filter((t) => t.o.skill === s).map((t) => t.r);
+      if (!rs.length) continue;
+      const c = mean(rs.map((r) => coinsOf(game.matchCoins, CC, r, { mode: 'free' }))), sec = mean(rs.map((r) => realSecs(r)));
+      push('フリーたいせん（ふつうの CPU）', s, (c / sec) * 3600, sec, { win: stat(rs).p, coinsPerMatch: c });
+    }
+    if (rep.tower?.climbs) for (const c of rep.tower.climbs) if (c.n) push('タワー（1かいから のぼる）', c.skill, c.coinsPerHour, c.secsPerMatch, { coinsPerMatch: c.coins / Math.max(1, c.matches) });
+    if (rep.surv) for (const s of rep.surv.skills) if (s.n) push('サバイバル', s.skill, s.coinsPerHour, s.secsPerMatch, { coinsPerMatch: s.coins / Math.max(1, s.matches) });
+    rep.coins = { cost, capsule, modes };
+  } else if (capsule) rep.coins = { cost: game.CONFIG.capsule.cost, capsule, modes: [] };
+  rep.flags = flagsOf(rep);
+  return rep;
+}
+
+// ---------- 表（Markdown） ----------
+export function toMarkdown(rep, info) {
+  const L = [];
+  const sk = (s) => SKILL_NAME[s] || s;
+  L.push('# 自動バランス監査', '');
+  L.push(`- 日時：${info.when}・試合 ${info.matches} 回（エラー ${info.errors}）・かかった 時間 ${info.minutes.toFixed(1)} 分・ページ ${info.jobs} つ`);
+  L.push(`- 自動の 自分：うごきは いどうアシスト。押す 時刻 ＝ ジャスト ＋ ずれ（ふつう分布）。うでまえ：${info.skills.map((s) => `${sk(s.key)}（ずれ ±${s.sd}秒・おくれ ${s.bias}・押しわすれ ${P(s.skip)}・チャンスに 従う ${P(s.follow)}）`).join('／')}`);
+  L.push(`- 本物の 時間の 見つもり：ゲームの 時計 ＋ 1試合 ${REAL.match}秒 ＋ ひっさつの リプレイ ${REAL.special}秒／回 ＋ イベント球の 帯 ${REAL.happen}秒`);
+  L.push('- 勝率の（ ）は 95% の はば。数が 少ない ところは はばが 広い', '');
+  L.push('## 気になる所', '');
+  if (rep.flags.length) for (const f of rep.flags) L.push(`- ${f.text}`); else L.push('- なし（しきいを こえた ところは ない）');
+  L.push('');
+  if (rep.chars) {
+    const c = rep.chars;
+    L.push('## キャラ（ふつうの 子・ふつうの CPU・1ゲーム・ハード・はれ）', '');
+    L.push(`ぜんぶで ${c.all.n} 試合・勝率 ${P(c.all.p)}・へいきん ラリー ${c.all.rally.toFixed(1)}`, '');
+    L.push('| キャラ | タイプ | 自分で 使って 勝つ | CPU の この キャラに 勝つ | ラリー | 自分の ひっさつ／試合 |', '|---|---|---|---|---|---|');
+    for (const r of [...c.rows].sort((a, b) => b.me.p - a.me.p)) L.push(`| ${r.name} | ${r.type} | ${PR(r.me)} | ${PR(r.vs)} | ${r.me.rally.toFixed(1)} | ${r.me.sp.toFixed(2)} |`);
+    L.push('', '<details><summary>組み合わせ（たて：自分・よこ：CPU。自分の 勝率）</summary>', '');
+    const ks = rep.meta.roster, nm = Object.fromEntries(c.rows.map((r) => [r.key, r.name]));
+    L.push(`| | ${ks.map((k) => nm[k]).join(' | ')} |`, `|---|${ks.map(() => '---').join('|')}|`);
+    for (const a of ks) L.push(`| ${nm[a]} | ${ks.map((b) => (a === b ? '—' : c.grid[a][b].n ? Math.round(c.grid[a][b].p * 100) : '')).join(' | ')} |`);
+    L.push('', '</details>', '');
+  }
+  if (rep.tower) {
+    L.push('## タワー', '');
+    if (rep.tower.floors) {
+      L.push('1つの 階を（まけて やさしく なる 前の つよさで）。はじめの 4人で 遊んだ ときの 勝率', '');
+      L.push(`| 階 | 相手 | つよさ | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の 長さ（ふつう） |`, `|---|---|---|${info.skills.map(() => '---').join('|')}|---|`);
+      for (const f of rep.tower.floors) {
+        const tag = [f.variant ? { giant: 'きょだい', gold: 'ゴールド', rampage: 'ぼうそう', dark: 'ダーク' }[f.variant] || f.variant : '', f.hp ? 'HP' : '', f.format === 'game3' ? '3ゲーム' : ''].filter(Boolean).join('・');
+        L.push(`| ${f.floor} | ${f.name}${tag ? `（${tag}）` : ''} | ${f.level} | ${info.skills.map((s) => PR(f.skills[s.key])).join(' | ')} | ${f.skills.normal ? (f.skills.normal.real / 60).toFixed(1) + '分' : '—'} |`);
+      }
+      L.push('');
+    }
+    if (rep.tower.climbs) {
+      L.push(`1かいから てっぺんまで（まけると その 階が やさしく なる・ボス HP の ハートが ふえる）。${CLIMB_CAP} 試合で うちきり`, '');
+      L.push('| うでまえ | てっぺんまで 行けた | 試合の 数 | 時間 | コイン | いちばん 負けた 階 | 階ごとの 負け |', '|---|---|---|---|---|---|---|');
+      for (const c of rep.tower.climbs) L.push(`| ${sk(c.skill)} | ${P(c.top)}（${c.n}回${c.capped ? `・うちきり ${c.capped}` : ''}） | ${c.matches.toFixed(1)} | ${c.minutes.toFixed(0)}分 | ${Math.round(c.coins)} | ${c.stuck} | ${Object.entries(c.losses).map(([f, k]) => `${f}階×${k}`).join(' ') || '—'} |`);
+      L.push('');
+    }
+  }
+  if (rep.surv) {
+    L.push('## サバイバル', '');
+    L.push('| うでまえ | 勝ちぬき へいきん | まん中 | 最高 | 1〜4人目 | 6〜9人目 | 11人目〜 | ボス | 1回の 時間 |', '|---|---|---|---|---|---|---|---|---|');
+    for (const s of rep.surv.skills) L.push(`| ${sk(s.skill)} | ${s.mean.toFixed(1)} | ${s.median} | ${s.max} | ${P(s.bands['1〜4'].p)} | ${s.bands['6〜9'].n ? P(s.bands['6〜9'].p) : '—'} | ${s.bands['11〜'].n ? P(s.bands['11〜'].p) : '—'} | ${s.boss.n ? P(s.boss.p) : '—'} | ${s.minutes.toFixed(0)}分 |`);
+    L.push('', `ハプニングごとの 勝率（サバイバルの ボス 以外）：${rep.surv.happen.map((h) => `${h.name} ${P(h.p)}（${h.n}）`).join('・')}`, '');
+  }
+  if (rep.happen) {
+    L.push('## ハプニング（ふつうの 子・ふつうの CPU・1ゲーム・ハード）', '');
+    L.push('| ハプニング | 勝率 | ラリー | 自分の ひっさつ／試合 | CPU の ひっさつ／試合 | 試合の 長さ |', '|---|---|---|---|---|---|');
+    for (const h of rep.happen.rows) L.push(`| ${h.name} | ${PR(h)} | ${h.rally.toFixed(1)} | ${h.sp.toFixed(2)} | ${h.cpuSp.toFixed(2)} | ${(h.real / 60).toFixed(1)}分 |`);
+    L.push('');
+  }
+  if (rep.lv) {
+    L.push('## なかよし Lv（Lv1 と Lv5。ふつうの 子・ふつうの CPU）', '');
+    L.push('| キャラ | タイプ | Lv1 | Lv5 | 差 |', '|---|---|---|---|---|');
+    for (const r of rep.lv.rows) L.push(`| ${r.name} | ${r.type} | ${PR(r.lv1)} | ${PR(r.lv5)} | ${r.diff >= 0 ? '+' : ''}${Math.round(r.diff * 100)} |`);
+    L.push('');
+  }
+  if (rep.coins) {
+    const c = rep.coins;
+    L.push('## コインと なかまカプセル', '');
+    if (c.capsule) L.push(`- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`, `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`, `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`, '');
+    if (c.modes.length) {
+      L.push('| 遊び | うでまえ | 1試合の 時間 | 1試合の コイン | 1時間の コイン | 1時間の カプセル | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|---|---|---|---|---|');
+      for (const m of c.modes) L.push(`| ${m.label} | ${sk(m.skill)} | ${m.minPerMatch.toFixed(1)}分 | ${m.coinsPerMatch ? Math.round(m.coinsPerMatch) : '—'} | ${Math.round(m.coinsPerHour)} | ${m.pullsPerHour.toFixed(1)} | ${m.hoursAll.toFixed(1)}時間 | ${m.hoursDone.toFixed(1)}時間 |`);
+      L.push('');
+    }
+  }
+  L.push('## 読み方の 注意', '');
+  L.push('- 自動の 自分は 子どもでは ない（うごきは アシスト・押す 時刻だけ ばらつく）。くらべる ための 物さし として 使う');
+  L.push('- 数を 変えたら もう一度 回して、前の balance.json と くらべる。変える かどうかは タブレットで 遊んで きめる');
+  return L.join('\n') + '\n';
+}
+
+// ---------- ブラウザで 回す ----------
+async function openPage(browser, url, bot) {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
+  await routeCDN(ctx);
+  await ctx.addInitScript(() => { try { localStorage.setItem('tennis.tutAsked', '1'); localStorage.setItem('tennis.seen', JSON.stringify(['boss', 'bossHp', 'rage', 'combo', 'miracle', 'power', 'lobdrop', 'fever'])); } catch (e) { /* なくても 動く */ } });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(`${url}/index.html?sim=1&demo=0`, { waitUntil: 'load', timeout: 180000 });
+  await page.waitForSelector('#title:not(.loading)', { timeout: 180000 });
+  await page.addScriptTag({ path: bot });
+  return { page, ctx, errs };
+}
+
+export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILLS, out } = {}) {
+  const t0 = Date.now();
+  const dir = abs(out || `assets/_report/balance/${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`);
+  const game = {
+    CONFIG: (await import(pathToFileURL(abs('js/config.js')).href)).CONFIG,
+    matchCoins: (await import(pathToFileURL(abs('js/coins.js')).href)).matchCoins,
+  };
+  const capMod = await import(pathToFileURL(abs('js/capsule.js')).href);
+  const capsule = suites.includes('coins') ? capsuleRuns(capMod, game.CONFIG.capsule, Math.max(200, Math.round(N.capsule * scale))) : null;
+  let tasks = [], meta = null, pages = [], info;
+  const { server, url } = await startServer();
+  const browser = await launch();
+  try {
+    log.step(`ゲームを ${jobs} ページ ひらく（?sim=1）`);
+    const bot = path.join(PIPE_DIR, 'lib', 'balance-bot.js');
+    pages = await Promise.all(Array.from({ length: jobs }, () => openPage(browser, url, bot)));
+    meta = await pages[0].page.evaluate(() => {
+      const S = window.__game.sim, B = window.__balance;
+      return {
+        roster: S.ROSTER.slice(), start: ['yu', 'gaku', 'haru', 'rin'].filter((k) => S.ROSTER.includes(k)),
+        chars: Object.fromEntries(S.ROSTER.map((k) => [k, { name: S.CHARACTERS[k].name, type: S.CHARACTERS[k].type }])),
+        tower: S.TOWER.map((f) => ({ floor: f.floor, cpu: f.cpu, level: f.level, variant: f.variant || null, boss: !!f.boss, hp: f.hp || 0, format: f.format, final: !!f.final })),
+        happen: Object.keys(S.HAPPENINGS).filter((k) => S.happenList('hard').includes(k)), happenName: Object.fromEntries(Object.entries(S.HAPPENINGS).map(([k, h]) => [k, h.name])),
+        skillDefs: B.SKILLS,
+      };
+    });
+    meta.skills = skills;
+    tasks = buildTasks(suites, meta, scale, skills);
+    log.step(`試合の 仕事 ${tasks.length} こ（${Object.entries(groupBy(tasks, (t) => t.suite)).map(([k, a]) => `${k} ${a.length}`).join('・')}）`);
+    let next = 0, done = 0, lastPct = -1;
+    await Promise.all(pages.map(async (p) => {
+      while (next < tasks.length) {
+        const t = tasks[next++];
+        try { t.r = await p.page.evaluate(({ fn, o }) => window.__balance[fn](o), t); } catch (e) { t.err = String(e.message || e).split('\n')[0]; }
+        done++;
+        const pct = Math.floor((done / tasks.length) * 10);
+        if (pct !== lastPct) { lastPct = pct; log.info(`  ${done}/${tasks.length}（${Math.round((Date.now() - t0) / 1000)}秒）`); }
+      }
+    }));
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  const errors = tasks.filter((t) => t.err), pageErrs = pages.flatMap((p) => p.errs);
+  const matches = tasks.reduce((s, t) => s + (!t.r ? 0 : t.fn === 'climb' || t.fn === 'surv' ? t.r.log.length : 1), 0);
+  const rep = analyze(tasks, meta, game, capsule);
+  info = { when: new Date().toISOString(), matches, errors: errors.length + pageErrs.length, minutes: (Date.now() - t0) / 60000, jobs, suites, scale, skills: skills.map((k) => ({ key: k, ...meta.skillDefs[k] })) };
+  await ensureDir(dir);
+  await writeJSON(path.join(dir, 'balance.json'), { info, report: rep, errors: errors.slice(0, 20).map((t) => ({ suite: t.suite, o: t.o, err: t.err })), pageErrors: pageErrs.slice(0, 20) });
+  await fs.writeFile(path.join(dir, 'balance.md'), toMarkdown(rep, info));
+  return { dir, rep, info, errors, pageErrs };
+}
+
+export async function cli(args) {
+  const suites = list(args.suite, SUITES).filter((s) => SUITES.includes(s));
+  const scale = args.quick ? 0.25 : num(args.scale, 1);
+  const r = await run({ suites, scale, jobs: Math.max(1, num(args.jobs, 3)), skills: list(args.skills, SKILLS).filter((s) => SKILLS.includes(s)), out: args.out });
+  log.ok(`試合 ${r.info.matches} 回・${r.info.minutes.toFixed(1)} 分 → ${rel(r.dir)}/balance.md`);
+  if (r.errors.length || r.pageErrs.length) log.warn(`エラー：仕事 ${r.errors.length}・ページ ${r.pageErrs.length}（balance.json の errors）`);
+  if (r.rep.flags.length) { log.warn(`気になる所 ${r.rep.flags.length}`); for (const f of r.rep.flags) log.info(`  - ${f.text}`); } else log.ok('気になる所 なし');
+  if (r.pageErrs.length) process.exitCode = 1;
+}

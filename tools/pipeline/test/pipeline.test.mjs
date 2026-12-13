@@ -20,6 +20,10 @@ import { staleCredits } from '../lib/util.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
+import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, analyze, toMarkdown, REAL } from '../lib/balance.mjs';
+import { CONFIG as GAME_CONFIG } from '../../../js/config.js';
+import { matchCoins } from '../../../js/coins.js';
+import * as capsuleMod from '../../../js/capsule.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -442,4 +446,59 @@ test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・ま
     { audit: a({ kanji: { 試: '試合', 優: '優勝' }, covered: [{}] }), longSounds: [48, 48, 21] },
   ] }] })[0];
   assert.deepEqual([sum.shots, sum.small, sum.covered, sum.kanji, sum.kanjiChars, sum.longSounds, sum.errors], [2, 2, 1, 2, '試優', 3, 1]);
+});
+
+test('自動バランス監査：勝率の はば・まとめ・コイン・カプセル・気になる所・表', () => {
+  // ウィルソンの はば
+  assert.deepEqual(wilson(0, 0), { p: 0, lo: 0, hi: 0 });
+  const w = wilson(5, 10);
+  assert.equal(w.p, 0.5);
+  assert.ok(Math.abs(w.lo - 0.237) < 0.002 && Math.abs(w.hi - 0.763) < 0.002);
+  assert.ok(wilson(10, 10).hi === 1 && wilson(10, 10).lo > 0.6);
+  // 試合の まとめ・本物の 秒
+  const g = (won, o = {}) => ({ won, done: true, secs: 60, rally: 6, maxRally: 10, just: 4, mySpecials: 1, cpuSpecials: 0, miracles: 0, happen: null, ...o });
+  const st = stat([g(true), g(false), g(true, { happen: 'hop', mySpecials: 3 })]);
+  assert.equal(st.n, 3); assert.equal(st.won, 2);
+  assert.equal(realSecs(g(true)), 60 + REAL.match + REAL.special);
+  assert.equal(realSecs(g(true, { happen: 'hop', mySpecials: 0 })), 60 + REAL.match + REAL.happen);
+  // コイン（js/coins.js の 計算を そのまま）
+  const CC = GAME_CONFIG.coins;
+  assert.equal(coinsOf(matchCoins, CC, { won: false }, { mode: 'free' }), CC.lose);
+  assert.equal(coinsOf(matchCoins, CC, { won: true }, { mode: 'tower', floor: 3, boss: true }), CC.tower.base + CC.tower.perFloor * 3 + CC.tower.boss);
+  assert.equal(coinsOf(matchCoins, CC, { won: true, happen: 'big' }, { mode: 'surv' }), CC.surv.win + CC.happen);
+  // カプセル：はじめの 4人 → 全員（あと 8人）・全員 Lv5（12人 × 4回 あげる）より 少なくは ならない。同じ たねなら 同じ けっか
+  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const a = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7)), b = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
+  assert.deepEqual(a, b);
+  assert.ok(a.all.mean >= 8 && a.done.mean >= 8 + 12 * 4 && a.all.p90 >= a.all.mean * 0.9);
+  const full = a.all.mean * GAME_CONFIG.capsule.cost; // はじめの 4人は そろう 前に Lv5 に なる ことが ある → その かぶりは 半分 もどる
+  assert.ok(a.all.coins <= full && a.all.coins > full * 0.8);
+  // 仕事の 数
+  const meta = { roster: ['yu', 'gaku', 'haru'], start: ['yu', 'gaku'], tower: [{ floor: 1 }, { floor: 2 }], happen: ['big'], skills: ['normal'] };
+  const T = buildTasks(['chars', 'tower', 'happen'], meta, 0.25, ['normal']);
+  assert.equal(T.filter((t) => t.suite === 'chars').length, 3 * 2 * 4);
+  assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
+  assert.equal(T.filter((t) => t.suite === 'happen').length, 2 * 15);
+  assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
+  // 気になる所：はばが 物さしを ふくむ（たまたま かも）ときは 出さない
+  const S = (p, n) => ({ ...wilson(Math.round(p * n), n), n });
+  const rep = (me, n) => ({ chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] } });
+  assert.equal(flagsOf(rep(0.9, 200)).length, 1);
+  assert.equal(flagsOf(rep(0.9, 6)).length, 0);
+  const tower = { tower: { floors: [{ floor: 1, skills: { normal: S(0.9, 60), beginner: S(0.8, 60) } }, { floor: 2, skills: { normal: S(0.3, 60) } }] } };
+  assert.match(flagsOf(tower)[0].text, /2階で かべ/);
+  // まとめ → 表（ブラウザの 結果の 形を まねる）
+  const tasks = [
+    { suite: 'chars', o: { me: 'yu', cpu: 'gaku' }, r: g(true) }, { suite: 'chars', o: { me: 'gaku', cpu: 'yu' }, r: g(false) },
+    { suite: 'free', o: { skill: 'normal' }, r: g(true) },
+    { suite: 'surv', fn: 'surv', o: { skill: 'normal' }, r: { wins: 2, skill: 'normal', log: [{ n: 1, won: true, secs: 50, sp: 0 }, { n: 2, won: true, secs: 50, sp: 1, happen: 'big' }, { n: 3, won: false, secs: 50, sp: 0 }] } },
+  ];
+  const m2 = { roster: ['yu', 'gaku'], chars: { yu: { name: 'ユウ', type: 'バランス' }, gaku: { name: 'ガク', type: 'パワー' } }, tower: [], happen: [], happenName: { big: 'でかボール' }, skills: ['normal'] };
+  const cap = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 20, seeded(3));
+  const r = analyze(tasks, m2, { CONFIG: GAME_CONFIG, matchCoins }, cap);
+  assert.equal(r.chars.rows.find((x) => x.key === 'yu').me.p, 1);
+  assert.equal(r.surv.skills[0].mean, 2);
+  assert.equal(r.coins.modes.length, 2);
+  const md = toMarkdown(r, { when: 'x', matches: 6, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
+  for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル']) assert.ok(md.includes(h), h);
 });

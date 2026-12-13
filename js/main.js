@@ -55,6 +55,9 @@ import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper,
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
 // ない・読めないものは、いままでの形で描く。URL に ?nomodels をつけると、ぜんぶいままでの形
 const Q = new URLSearchParams(location.search);
+// ?sim=1：自動バランス監査（tools/pipeline の balance・docs/gacha-events.md の 6）。描かない・音なし・VS／リプレイ／ルーレットを とばして、
+//   道具が window.__game.advance で 試合を 早送りする。ふだんの ゲームは 何も かわらない
+const SIM = Q.get('sim') === '1';
 document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title', parts: true }); // タイトルのロゴ（名前は CONFIG.ui.title）。1文字ずつ つつける（音階の ロゴ）
 const uifx = createUiFx({ sfx, initSound }); // UI-3 さわって 楽しい 4つ（js/uifx.js）
 uifx.logoNotes(document.getElementById('logo'));
@@ -337,7 +340,7 @@ let survPlay = null; // いま しあい ちゅうの サバイバル（survNew�
 //   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, cpu, lv, bgm: 'boss'（けっしょう） }
 //   （サバイバル）：{ surv（サバイバル）, me, cpu, variant, lv, bgm: 'boss'・warn: true（ボス：らんにゅうの 演出） }
 function startMatch(format, opt = null) {
-  initSound();
+  if (!SIM) initSound(); // バランス監査は 音なし（音の 関数は 何も しない）
   towerRun = opt?.floor || null;
   cupPlay = opt?.cup || null;
   survPlay = opt?.surv || null;
@@ -404,6 +407,7 @@ function startMatch(format, opt = null) {
     if (G.boss) firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス HP バトル
     else if (cpu.variant) firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', { mood: 'focus', delay: 1.6, voice: 'careful' }); // はじめての ボス（タワー）
   };
+  if (SIM) { weather.start(); if (hapKey) setHap(hapKey); begin(); return; } // バランス監査：らんにゅう・VS・帯を とばして すぐ サーブ
   const vs = () => showVS(() => {
     $('shotBtns').style.display = TOUCH ? 'block' : 'none';
     weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
@@ -486,6 +490,7 @@ function hapBand(key, spin, done) {
 }
 // おまつりルール：ゲームが おわったら、つぎの サーブの 前に ミニ ルーレット（さっきと ちがう ハプニング）
 function hapNext() {
+  if (SIM) { setHap(happenFor(stage.state.court, G.hap)); G.phase = 'point'; G.next = 'serve'; G.timer = 0.15; return; } // バランス監査：ルーレットなしで きめる
   G.phase = 'point'; G.next = 'serve'; G.timer = Infinity; // ルーレットの あいだは まつ
   hapBand(happenFor(stage.state.court, G.hap), true, () => { if (G.phase === 'point' && G.next === 'serve') G.timer = 0.15; });
 }
@@ -2622,7 +2627,7 @@ function endPoint(winner, text) {
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   else if (r.game && G.festa) G.next = 'hap'; // おまつりルール：1ゲーム ごとに ハプニングが かわる（hapNext）
   // 必殺ショットで決めたらリプレイ
-  if (mySpecial && winner === 'me') { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
+  if (mySpecial && winner === 'me' && !SIM) { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
   updateHud();
 }
 
@@ -4175,10 +4180,11 @@ function tick(dt) {
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
     else if (srvMe && ball.v.y < 0 && ball.p.y < SV.tossHand - 0.3) { G.phase = 'serve'; showTip('もう一度 トス', 'miss'); sfx.hush(false); }
   } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
-    if (G.next === 'over') showOver(); else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else if (G.next === 'hap') hapNext(); else setupServe();
+    if (G.next === 'over') { if (SIM) G.phase = 'over'; else showOver(); } else if (G.next === 'replay') startReplay(); else if (G.next === 'feed') setupFeed(); else if (G.next === 'tut') tutorial.begin(); else if (G.next === 'hap') hapNext(); else setupServe();
   }
 }
 function frame(now) {
+  if (SIM) return; // バランス監査：描かない（道具が advance で すすめる）
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (G.slowTimer > 0) G.slowTimer -= dt;
@@ -4245,3 +4251,5 @@ requestAnimationFrame(frame);
 Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble, bossMarks }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
 window.__game.updateJust = updateJust; // 動作確認用：advance で すすめるときは 描画が ないので、ボットが よぶ
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）
+// 自動バランス監査（?sim=1 の ときだけ）：道具（tools/pipeline/lib/balance.mjs）の「自動の 自分」が 使う
+if (SIM) window.__game.sim = { startMatch, onShot, computeChance, updateJust, tossApex, currentServer, CONFIG, ROSTER, CHARACTERS, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, matchCoins, HAPPENINGS, happenList, record };

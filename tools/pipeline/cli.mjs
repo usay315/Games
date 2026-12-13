@@ -40,6 +40,11 @@ const HELP = `
                                              ブラウザを自動で動かして画面を撮る（game＝タイトル→メニュー→1ゲーム、motion＝動きのシート：コマ割り）
                                              tour＝全画面の 自動巡回（画面の 大きさ 6つ。[--only ipad-land,…] [--loops 8]）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
+  調べる（遊びの バランス）
+    balance [--suite chars,tower,surv,happen,lv,coins] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
+                                             自動バランス監査：ゲームを ?sim=1 で 早送りして「自動の 自分」が 本物の 試合を する
+                                             （キャラの 強さ・タワーの かべ・サバイバル・ハプニング・なかよし Lv・コインと カプセル）。
+                                             assets/_report/balance/<日時>/balance.md に 表と「気になる所」
 `;
 
 const args = parseArgs(process.argv.slice(2));
@@ -56,6 +61,7 @@ const routes = {
   shots: () => import('./lib/shots.mjs'),
   serve: () => import('./lib/server.mjs'),
   browser: () => import('./lib/browser.mjs'),
+  balance: () => import('./lib/balance.mjs'),
 };
 if (!cmd || args.help || !routes[cmd]) { console.log(HELP); process.exit(cmd && !routes[cmd] ? 1 : 0); }
 try {
