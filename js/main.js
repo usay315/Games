@@ -1655,7 +1655,7 @@ function paintNotes() {
     : `<div class="nh">${icon('book')}<b>ひみつノート</b></div><p>しあいで 新しい しくみに 出会うと、ページが ふえるよ。</p><p>？？？ を タップすると、出会い方が わかる。</p>`;
   $('znList').innerHTML = `<div class="nc">${got} / ${NOTES.length}</div>` + NOTES.map((x) => {
     const on = !!notes[x.key];
-    return `<button class="nt${on ? ' got' : ''}${x.key === zk.nk && on ? ' on' : ''}${notes[x.key] === 1 ? ' new' : ''}" data-nk="${x.key}">${on ? icon(x.icon) : '<i>？</i>'}<b>${on ? x.name : '？？？'}</b></button>`;
+    return `<button class="nt${on ? ' got' : ''}${x.key === zk.nk && on ? ' on' : ''}${notes[x.key] === 1 ? ' new' : ''}" data-nk="${x.key}">${on ? icon(x.icon) : '<i>？</i>'}<b>${on ? (x.tile || x.name).split('|').join('<wbr>') : '？？？'}</b></button>`;
   }).join('');
 }
 // ページを ひらく：NEW を 消す
