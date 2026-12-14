@@ -593,7 +593,7 @@ const gearBtn = () => (gearUi() ? `<button class="chr gearOpen" data-gearopen="1
 const gearPop = {
   slot: 'racket', fresh: [],
   open() { this.fresh = [...record.gearNew]; if (gearSeen(record)) saveRecord(); this.paint(); $('gearPop').style.display = 'flex'; },
-  close() { $('gearPop').style.display = 'none'; this.fresh = []; for (const b of document.querySelectorAll('.gearOpen .gnw')) b.remove(); },
+  close() { $('gearPop').style.display = 'none'; this.fresh = []; for (const b of document.querySelectorAll('[data-gearopen] .gnw')) b.remove(); },
   paint() {
     const all = gearAll(), s = this.slot, cur = gearOn(record, s, all);
     for (const b of $('gearTabs').children) b.classList.toggle('on', b.dataset.gslot === s);
@@ -643,7 +643,7 @@ function buildPicker() {
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(c.stats[s])}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
-    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア</span>` : ''}</div>`
+    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</span>` : ''}</div>`
       + `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
