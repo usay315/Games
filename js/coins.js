@@ -11,9 +11,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 //   cup：r.final（決勝）・r.champ（ゆうしょう した）
 //   surv：r.boss（ボスに 勝った）
 //   r.happen：ハプニング（イベント球）の しあい だった（どの 遊びでも。勝つと C.happen を たす）
+//   r.mult：勝った ときの コインを 何ばいに するか（へんしんチケットの ゴールド。ふえた ぶんを「ゴールド」として たす）
 export function matchCoins(C, r) {
   const out = baseCoins(C, r);
   if (r.won && r.happen && C.happen) out.push({ label: 'ハプニング', n: C.happen });
+  if (r.won && r.mult > 1) out.push({ label: 'ゴールド', n: Math.round(sumCoins(out) * (r.mult - 1)) });
   return out;
 }
 function baseCoins(C, r) {

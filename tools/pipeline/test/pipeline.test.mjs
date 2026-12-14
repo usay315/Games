@@ -502,3 +502,33 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   const md = toMarkdown(r, { when: 'x', matches: 6, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
   for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル']) assert.ok(md.includes(h), h);
 });
+
+test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {
+  const { capsuleInit, capsuleDraw, tkList, tkCount, tkGive, tkUse, tkSplit } = capsuleMod;
+  const C = GAME_CONFIG.capsule, T = C.tickets;
+  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  // へんな もの（ない キャラ・0 まい・数で ない）は けす
+  const rec = capsuleInit({ coins: 0, tickets: { 'gold.rin': 2, 'gold.zzz': 1, 'dark.yu': 0, 'giant.gaku': 'x' } });
+  assert.deepEqual(rec.tickets, { 'gold.rin': 2 });
+  tkGive(rec, 'dark.yu'); tkGive(rec, 'dark.yu');
+  assert.equal(tkCount(rec), 4);
+  assert.deepEqual(tkList(rec, T.order).map((t) => t.key), ['gold.rin', 'dark.yu']);
+  assert.ok(tkUse(rec, 'gold.rin') && tkUse(rec, 'gold.rin'));
+  assert.equal(tkUse(rec, 'gold.rin'), false);
+  assert.equal(rec.tickets['gold.rin'], undefined);
+  assert.deepEqual(tkSplit('rampage.mio'), { v: 'rampage', k: 'mio' });
+  // くじ：レアごとの 出る 数・へんしんの 種類・もっている 数に 足す
+  const r2 = capsuleInit({ coins: 0 }), rng = seeded(11), by = { 1: [], 2: [], 3: [] };
+  for (let i = 0; i < 3000; i++) {
+    const before = tkCount(r2), d = capsuleDraw(r2, C, rng);
+    if (!d) break;
+    by[d.tier].push(d.tickets.length);
+    assert.equal(tkCount(r2), before + d.tickets.length);
+    for (const key of d.tickets) { const { v, k } = tkSplit(key); assert.ok(T.kinds[v] && GAME_CONFIG.variants[v]?.me, key); assert.ok(k, key); }
+    if (capsuleMod.capsuleDone(r2, C)) break;
+  }
+  assert.ok(by[3].length && by[3].every((n) => n >= 1), '★★★ は かならず 1まい 以上');
+  assert.ok(by[1].every((n) => n <= 1), '★ は 1まい まで');
+  const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  assert.ok(Math.abs(avg(by[1]) - T.drop[1][0] / 100) < 0.08, `★ の へいきん ${avg(by[1])}`);
+});
