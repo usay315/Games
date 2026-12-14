@@ -799,7 +799,7 @@ export const CONFIG = {
   // ギア（ラケット・シューズ。12/14。docs/gear.md）：js/gears.js が つかう。そうびは 全員の キャラで 同じ（record.gear）
   //   name：名前・good／bad：いいところ・がまん する ところ（そうびの 画面に 出す）・capsule：なかまカプセルから 出る とくべつな ギア
   //   ラケット：color（色）・trail（振った ときの 光の 帯）・spark（打った ときの つぶ）・size（大きさ）。std は キャラの ままの ラケット
-  //   シューズ：color（上）・sole（底）・deco（かざり：spike・wing・spring・star・jet・bolt。js/shoes.js）。std は キャラの ままの くつ
+  //   シューズ：model（Tripo の くつの 素材 id。読みこめた ときに はく）・color（上）・sole（底）・deco（読みこむ 前・読めない ときの かんたんな くつの かざり：spike・wing・spring・star・jet・bolt。js/shoes.js）。std は キャラの ままの くつ
   //   fx：効き目。1つの 効き目は ★1つ（球の 速さ・走る 速さ 6%）より 小さく。「いいところ ＋ がまん」か「とくいな 場面だけ」
   //     ラケット：shotT（球が とどく 時間に かける。小さいほど 速い）・justAdd（ジャストの はば 秒に 足す。テクニック ★1つ＝0.015）・reach（とどく はんいに かける）
   //       hardT（自分の 強打・スマッシュの 時間に かける）・softErr（ロブ・ドロップの ずれに かける）・curve（スライス・ドロップの 曲がりに 足す。0〜1）
@@ -825,17 +825,19 @@ export const CONFIG = {
     },
     shoes: {
       std:     { name: 'いつもの くつ', good: 'キャラの ままの くつ', bad: '', fx: {} },
-      spike:   { name: 'クレースパイク', good: '雨でも すべらない・クレーで 走りだしが 速い', bad: 'しばふで 少し おそい', color: 0xc8642d, sole: 0x3a2a20, deco: 'spike', fx: { noSlip: true, clayAcc: 1.15, grass: 0.96 } },
-      feather: { name: 'ウインドフェザー', good: '前へ 走るのが 速い・風の 日 来る 球が 曲がりにくい', bad: '後ろへ 走るのが 少し おそい', color: 0xe8fbff, sole: 0x3ec9bd, deco: 'wing', fx: { fwd: 1.05, back: 0.96, windIn: 0.6 } },
-      spring:  { name: 'スプリングホッパー', good: 'とびこめる きょりが のびる', bad: 'ふだん 走るのが 少し おそい', color: 0x7ee04a, sole: 0xffde3a, deco: 'spring', fx: { dive: 0.2, speed: 0.97 } },
-      cosmo:   { name: 'コスモブーツ', good: 'うちゅうで 足が 軽い・ふみこんで 打つ 球が 速い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, deco: 'star', fx: { space: 1.3, spaceT: 0.95 } },
-      robo:    { name: 'ロボジェット', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, deco: 'jet', fx: { fever: 1.05, calm: 0.98 } },
-      thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, deco: 'bolt', fx: { start: 1.15, stop: 0.9 } },
-      pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, deco: 'wing', fx: { back: 1.05, fwd: 0.96 } },
+      spike:   { name: 'クレースパイク', good: '雨でも すべらない・クレーで 走りだしが 速い', bad: 'しばふで 少し おそい', color: 0xc8642d, sole: 0x3a2a20, model: 'prop.shoe_spike', deco: 'spike', fx: { noSlip: true, clayAcc: 1.15, grass: 0.96 } },
+      feather: { name: 'ウインドフェザー', good: '前へ 走るのが 速い・風の 日 来る 球が 曲がりにくい', bad: '後ろへ 走るのが 少し おそい', color: 0xe8fbff, sole: 0x3ec9bd, model: 'prop.shoe_feather', deco: 'wing', fx: { fwd: 1.05, back: 0.96, windIn: 0.6 } },
+      spring:  { name: 'スプリングホッパー', good: 'とびこめる きょりが のびる', bad: 'ふだん 走るのが 少し おそい', color: 0x7ee04a, sole: 0xffde3a, model: 'prop.shoe_spring', deco: 'spring', fx: { dive: 0.2, speed: 0.97 } },
+      cosmo:   { name: 'コスモブーツ', good: 'うちゅうで 足が 軽い・ふみこんで 打つ 球が 速い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, model: 'prop.shoe_cosmo', deco: 'star', fx: { space: 1.3, spaceT: 0.95 } },
+      robo:    { name: 'ロボジェット', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, model: 'prop.shoe_robo', deco: 'jet', fx: { fever: 1.05, calm: 0.98 } },
+      thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, model: 'prop.shoe_thunder', deco: 'bolt', fx: { start: 1.15, stop: 0.9 } },
+      pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, model: 'prop.shoe_pegasus', deco: 'wing', fx: { back: 1.05, fwd: 0.96 } },
     },
     sparkN: 8,            // ラケットの spark：打った ときの つぶの 数
     shoeFit: 1.12,        // くつの 大きさ：もとの 足の はこの 何ばいか（はき口が 足首の すきまを かくす）
     shoeCut: 0.5,         // もとの くつを 描かない 高さ：足の 点の いちばん上 ＋ 足の 高さ × これ（もとの 姿勢で。js/shoes.js）
+    shoeTop: 0.25,        // Tripo の くつの 上の はし：きる 高さ ＋ 足の 高さ × これ まで とどく ように、たてに のばす（脚の 切り口を かくす）
+    shoeTall: 1.5,        // たてに のばすのは 何ばいまで（形が くずれない ように）
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく

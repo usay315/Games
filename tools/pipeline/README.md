@@ -47,6 +47,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | `glb inspect <file>` | 三角形・大きさ・絵・骨・動きを表示 | なし |
 | `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |
 | `glb optimize <in> <out> --height 0.61 --align long --top 0.01` | 長い物（ラケット）：向きをそろえる（原点＝細い端・太い端が -Y・面が Z）。下の「長い物」 | なし |
+| `glb optimize <in> <out> --height 0.15 --tex 256 --color-only` | 色の絵だけ残す（凹凸・粗さと金属・影の絵を外し、つやなしに）。下の `optimize.colorOnly` | なし |
 | `browser login/record/run <レシピ>` | API がないサービスをブラウザで自動操作（下の「ブラウザの自動操作」） | 各サービス |
 
 ## 素材の流れ
@@ -98,6 +99,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - マニフェストの素材に `optimize.faces`（三角形の数の目安）を書くと、決まり（contract）の上限より少なく減らせる
 - 形がくずれないように止まって、目安まで減らないときは `optimize.simplifyError` を上げる（既定 0.01。骨入りは 0.005）。例：観客は `faces: 500, simplifyError: 0.05`、木は `faces: 1200, simplifyError: 0.04`
 - `optimize.tex`（絵の一辺の px）を書くと、決まりの上限より小さくできる。例：ガク・ハル・リンは `tex: 1024`（4人とも 2048px だと、`budget` の GPU の絵が上限をこえる）
+- `optimize.colorOnly: true`：色の絵だけ残す（凹凸・粗さと金属・影の絵を外し、つやなしにする）。ゲームの小物は軽い材質（Lambert）で色の絵しか使わないので、そのぶんファイルが軽くなる。例：ギアのくつ（`prop.shoe_*`。`tex: 256` もあわせて 1足 約 28KB）
 - `budget` の `onScreen`（マニフェストの `budget.onScreen`：id の頭 → 同時に画面に出る数）：同時に出ない素材は、重い順にその数だけ数える。例：`"char.": 2`（キャラは10人いても、画面に出るのは2人。出ていないキャラの絵はゲームが GPU からおろす）。ダウンロードは ぜんぶ数える
 - 減らしたら `shots --preset models` で形を見る
 

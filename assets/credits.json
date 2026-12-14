@@ -1741,6 +1741,62 @@
     "note": "v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05）"
   },
   {
+    "file": "assets/models/props/shoe_cosmo.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 310a2884-8824-4e0e-8f37-86b0670b9524（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_feather.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 72f435fb-0cd3-4ec7-a590-db8f10439da4（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_pegasus.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 578387f6-1ec6-4c86-a465-a6c39c5ee881（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_robo.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 34c2f61f-cb92-49aa-be86-fecd2868ce93（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_spike.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 4ad875fd-e516-4ca1-99b2-e753ef10b8bb（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_spring.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task 3dc94eb1-4e1c-4e14-abda-36123c5c4168（2026-12-14）"
+  },
+  {
+    "file": "assets/models/props/shoe_thunder.glb",
+    "author": "",
+    "source": "Tripo API で生成",
+    "url": "https://www.tripo3d.ai/",
+    "license": "Tripo の利用規約（有料・API）",
+    "note": "v3.1-20260211 task ca1143bf-67ad-4d4e-885e-0cd1db3b5746（2026-12-14）"
+  },
+  {
     "file": "assets/models/props/surfboards.glb",
     "author": "",
     "source": "Tripo API で生成",

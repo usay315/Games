@@ -24,7 +24,7 @@ const HELP = `
     audio post <in> <out> [--lufs -16] [--loop | --loop best] [--trim] [--robot 1.08]  音の後処理（無音を切る・音量をそろえる・ループ。best：曲の中の同じに聞こえる2か所でつなぐ。robot：ロボットの声）
   軽くする・調べる
     glb inspect <file.glb>
-    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01]
+    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01] [--color-only]
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
     budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ。"load": "select" の素材は、えらんだときだけ読む量も出す）
   まとめて

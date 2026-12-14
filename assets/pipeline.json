@@ -861,6 +861,172 @@
       }
     },
     {
+      "id": "prop.shoe_spike",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「クレースパイク」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single chunky kids tennis cleat shoe, ankle high, terracotta orange leather with a dark brown toe cap and heel, a rugged thick sole with big cone shaped spikes sticking out underneath, splashes of reddish clay dirt on the sides, thick cream laces",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_spike.glb",
+      "out": "assets/models/props/shoe_spike.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "yaw": -36,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_feather",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「ウインドフェザー」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single light kids running shoe, ankle high, white and mint green, the side panels shaped like layered overlapping bird feathers, swirling teal wind stripes, a small white feather fin rising from the back of the heel, a thin airy sole",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_feather.glb",
+      "out": "assets/models/props/shoe_feather.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_spring",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「スプリングホッパー」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single bouncy kids sneaker, ankle high, lime green upper with yellow trim, a big shiny coiled metal spring built into the heel under the sole, a rounded toe, a thick springy sole with an upward chevron pattern",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_spring.glb",
+      "out": "assets/models/props/shoe_spring.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "yaw": -127,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_cosmo",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「コスモブーツ」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single puffy kids astronaut space boot, ankle high, deep purple and navy padded fabric, a pattern of small gold stars and ringed planets, a glowing cyan ring around the ankle opening, a very thick rounded silver sole",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_cosmo.glb",
+      "out": "assets/models/props/shoe_cosmo.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "yaw": -90,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_robo",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「ロボジェット」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single blocky kids robot boot, ankle high, made of silver metal plates with round rivets and panel lines, small blue lights on the side, two round jet thruster nozzles on the back of the heel with an orange glow inside",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_robo.glb",
+      "out": "assets/models/props/shoe_robo.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "yaw": -90,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_thunder",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「サンダーダッシュ」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single sleek kids speed sneaker, ankle high, black upper with bright yellow lightning bolt zigzag shapes on both sides, a zigzag yellow sole edge, a pointed fast looking toe",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_thunder.glb",
+      "out": "assets/models/props/shoe_thunder.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.shoe_pegasus",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.15,
+      "count": 1,
+      "load": "select",
+      "note": "ギアの くつ「ペガサスウイング」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single kids high-top sneaker, ankle high, pure white upper with a light sky blue sole, a pair of large white feathered wings attached to both sides of the ankle, a thin gold trim around the ankle opening",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/shoe_pegasus.glb",
+      "out": "assets/models/props/shoe_pegasus.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "yaw": -90,
+        "colorOnly": true
+      }
+    },
+    {
       "id": "char.yu",
       "kind": "model",
       "contract": "character",

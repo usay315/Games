@@ -205,6 +205,13 @@
 | assets/models/props/parasol.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task a09e90e7-327e-420d-940e-a541992ae3a1（2026-12-06） |
 | assets/models/props/racket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 447169b7-9011-467c-a9da-2572099ee34f（2026-12-05） |
 | assets/models/props/scoreboard.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6b62fc4e-b9f4-4f73-8c0e-44c7d5dc237d（2026-12-05） |
+| assets/models/props/shoe_cosmo.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 310a2884-8824-4e0e-8f37-86b0670b9524（2026-12-14） |
+| assets/models/props/shoe_feather.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 72f435fb-0cd3-4ec7-a590-db8f10439da4（2026-12-14） |
+| assets/models/props/shoe_pegasus.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 578387f6-1ec6-4c86-a465-a6c39c5ee881（2026-12-14） |
+| assets/models/props/shoe_robo.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 34c2f61f-cb92-49aa-be86-fecd2868ce93（2026-12-14） |
+| assets/models/props/shoe_spike.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 4ad875fd-e516-4ca1-99b2-e753ef10b8bb（2026-12-14） |
+| assets/models/props/shoe_spring.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 3dc94eb1-4e1c-4e14-abda-36123c5c4168（2026-12-14） |
+| assets/models/props/shoe_thunder.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task ca1143bf-67ad-4d4e-885e-0cd1db3b5746（2026-12-14） |
 | assets/models/props/surfboards.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 78359391-8e91-4b7b-b7b5-1bb590d259c3（2026-12-06） |
 | assets/models/props/trophy.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 223016d9-c3bb-42ab-8fdb-4e15b3fc06c0（2026-12-08） |
 | assets/models/props/umpire_chair.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6cc14115-e17c-4efa-99ee-bb98b8b68b39（2026-12-05） |

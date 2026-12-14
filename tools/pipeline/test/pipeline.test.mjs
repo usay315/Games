@@ -95,6 +95,27 @@ test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、
   assert.ok(r.steps.some((s) => s.startsWith('normalize')));
 });
 
+test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金属・影の 絵を 外して つや なしに する', async () => {
+  const doc = new Document(); doc.createBuffer();
+  let k = 0;
+  const tex = async (n) => { // 絵は 1まいずつ ちがう もよう（同じだと 1まいに まとめられ、1色だけだと 色の 数に おきかえられる）
+    const px = Buffer.alloc(8 * 8 * 4).map((_, i) => (i * 37 * ++k) % 256);
+    return doc.createTexture(n).setMimeType('image/png').setImage(new Uint8Array(await sharp(px, { raw: { width: 8, height: 8, channels: 4 } }).png().toBuffer()));
+  };
+  const mesh = boxDoc(doc, 'b', 1);
+  const prim = mesh.listPrimitives()[0]; // 絵の 位置（UV）が ないと 絵は 使われて いない ことに なる
+  prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(16).map((_, i) => (i % 3) / 2)).setBuffer(doc.getRoot().listBuffers()[0]));
+  prim.getMaterial().setBaseColorTexture(await tex('base')).setNormalTexture(await tex('nrm')).setMetallicRoughnessTexture(await tex('mr')).setOcclusionTexture(await tex('ao'));
+  doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
+  const raw = path.join(tmp, 'tex.glb'), out = path.join(tmp, 'tex_opt.glb');
+  await (await getIO()).write(raw, doc);
+  const r = await optimize(raw, out, { height: 1, compress: 'none', format: 'keep', colorOnly: true });
+  const st = await inspect(out);
+  assert.equal(st.textures.length, 1, '色の 絵 1まいだけ');
+  assert.ok(st.materials[0].metal === 0 && st.materials[0].rough === 1, `つや なし ${JSON.stringify(st.materials[0])}`);
+  assert.ok(r.steps.some((x) => x.startsWith('色の絵だけ（3')));
+});
+
 test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
   const doc = new Document();
   const scene = doc.createScene('s');
