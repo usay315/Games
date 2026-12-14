@@ -51,7 +51,7 @@ import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
-import { GEAR_SLOTS, gearDef, gearInit, gearList, gearOn, gearMods, gearFx, gearMove } from './gears.js';
+import { GEAR_SLOTS, gearIds, gearDef, gearInit, gearList, gearOn, gearHas, gearMods, gearFx, gearMove, gearKey, gearSplit, gearHow, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount } from './gears.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -337,7 +337,7 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     const btn = e.target.closest('button, summary');
     if (!btn) return;
@@ -580,21 +580,26 @@ lvFor = lvOf;
 // ギア（js/gears.js・docs/gear.md）：record.gear（そうび）・record.gearOwn（もって いる もの）。ぜんぶ かいほう なら ぜんぶ つかえる
 gearInit(record); saveRecord();
 const gearAll = () => unlockAll;
-meGear = () => ({ racket: gearOn(record, 'racket', gearAll()), shoes: gearOn(record, 'shoes', gearAll()) });
+let gearTry = null; // おみせで ためしに もつ・はく（{ racket, shoes }）。null ＝ そうびの まま
+const gearNow = () => ({ racket: gearOn(record, 'racket', gearAll()), shoes: gearOn(record, 'shoes', gearAll()) });
+meGear = () => gearTry || gearNow();
+const gearColor = (d) => (d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)');
+const gearIc = (s) => icon(s === 'racket' ? 'racket' : 'shoe');
+const gearNewTag = (fresh, s, id) => (fresh.includes(gearKey(s, id)) ? '<i class="gnw">NEW</i>' : '');
 // ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
-//   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-1 では おうちの人の「ぜんぶ かいほう」の とき）
+//   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-2：おみせ・ごほうび・カプセルで ふえる）。新しい ものが あれば NEW
 const gearUi = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
-const gearBtn = () => (gearUi() ? `<button class="chr gearOpen" data-gearopen="1"><i class="tkI">${icon('racket')}</i><div class="nm">ギア</div></button>` : ''); // キャラの ならびの さいご
+const gearBtn = () => (gearUi() ? `<button class="chr gearOpen" data-gearopen="1"><i class="tkI">${icon('racket')}</i><div class="nm">ギア</div>${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</button>` : ''); // キャラの ならびの さいご
 const gearPop = {
-  slot: 'racket',
-  open() { this.paint(); $('gearPop').style.display = 'flex'; },
-  close() { $('gearPop').style.display = 'none'; },
+  slot: 'racket', fresh: [],
+  open() { this.fresh = [...record.gearNew]; if (gearSeen(record)) saveRecord(); this.paint(); $('gearPop').style.display = 'flex'; },
+  close() { $('gearPop').style.display = 'none'; this.fresh = []; for (const b of document.querySelectorAll('.gearOpen .gnw')) b.remove(); },
   paint() {
     const all = gearAll(), s = this.slot, cur = gearOn(record, s, all);
     for (const b of $('gearTabs').children) b.classList.toggle('on', b.dataset.gslot === s);
     $('gearList').innerHTML = gearList(record, s, all).map((id) => {
-      const d = gearDef(s, id), c = d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)';
-      return `<button class="gi${id === cur ? ' on' : ''}" data-gid="${id}" style="--gc:${c}"><i class="sw">${icon(s === 'racket' ? 'racket' : 'shoe')}</i><b>${d.name}</b>${d.capsule ? `<em>${icon('capsule')}</em>` : ''}</button>`;
+      const d = gearDef(s, id);
+      return `<button class="gi${id === cur ? ' on' : ''}" data-gid="${id}" style="--gc:${gearColor(d)}"><i class="sw">${gearIc(s)}</i><b>${d.name}</b>${d.capsule ? `<em>${icon('capsule')}</em>` : ''}${gearNewTag(this.fresh, s, id)}</button>`;
     }).join('');
     const d = gearDef(s, cur);
     $('gearDesc').innerHTML = `<b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}`;
@@ -1483,7 +1488,7 @@ function showPracticeOver() {
   const bv = record[P.kind] || 0, best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
   const coins0 = record.coins || 0;
   showCoins([...practiceCoins(CC, P.kind, v), ...extraCoins(CC, freshTiers(before))]);
-  $('overUnlock').innerHTML = trophyNews(before) + capsuleNews(coins0) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
+  $('overUnlock').innerHTML = trophyNews(before) + gearNews() + capsuleNews(coins0) + (best ? `<small>${best}${nb && best0 ? `（前は ${best0}）` : ''}</small>` : '');
   overWon = true;
   $('againBtn').textContent = 'もう一度';
   $('menuBtn').textContent = '練習へ';
@@ -1508,7 +1513,7 @@ function showTutOver() {
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
   const coins0 = record.coins || 0;
   showCoins([...practiceCoins(CC, 'tut', 0, first), ...extraCoins(CC, freshTiers(before))]);
-  $('overUnlock').innerHTML = trophyNews(before) + capsuleNews(coins0) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
+  $('overUnlock').innerHTML = trophyNews(before) + gearNews() + capsuleNews(coins0) + '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
   navi.hide();
   const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor('happy'));
@@ -1679,6 +1684,16 @@ function growStadium(pop = true) {
 }
 growStadium(false);
 window.__game.stand = { flags: standFlags, grow: growStadium }; // 動作確認用
+// ギアの ごほうび（G-2・js/gears.js の gearRewards）：前に とった トロフィー・うちゅうの かち の ぶんも、ひらいた ときに わたす（NEW の しるし）
+if (gearRewards(record, new Set(trophiesNow())).length) saveRecord();
+// しあい・練習の あと：新しく もらえた ギア → けっかの 画面の 文
+function gearNews() {
+  const got = gearRewards(record, new Set(trophiesNow()));
+  if (!got.length) return '';
+  saveRecord();
+  return `${icon('racket')} ごほうび！ ${got.map((k) => { const g = gearSplit(k); return `<span style="white-space:nowrap">${gearDef(g.slot, g.id).name}</span>`; }).join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうび できるよ</small>`;
+}
+window.__game.gearNews = gearNews; // 動作確認用
 // 新しく とれた トロフィー（before：前の id）→ けっかの 画面の 文。観客席に 旗が 生える
 function trophyNews(before) {
   const fresh = trophiesNow().filter((id) => !before.includes(id)).map((id) => TROPHIES.find((t) => t.id === id));
@@ -1688,7 +1703,7 @@ function trophyNews(before) {
   return `${icon('medal')} トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
 // コインが カプセル 1回ぶん（cost の かず）を こえた → けっかの 画面で「なかまカプセルを 回せるよ！」（coins0：しあいの 前）
-const capsuleNews = (coins0) => (!capsuleDone(record, CAP) && Math.floor(coins0 / CAP.cost) < Math.floor((record.coins || 0) / CAP.cost)
+const capsuleNews = (coins0) => (!capsuleDone(record, CAP, gearLeft(record)) && Math.floor(coins0 / CAP.cost) < Math.floor((record.coins || 0) / CAP.cost)
   ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかまカプセル」（1回 コイン ${CAP.cost}）</small>` : '');
 // この しあいで はっけんした 合体ワザ → けっかの 画面の 文
 const comboNews = (found = []) => (found.length ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
@@ -1858,13 +1873,97 @@ $('zukan').addEventListener('click', (e) => {
 });
 $('zukan').addEventListener('pointerdown', (e) => { if (e.target === $('zukan')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
 
+// ---------- どうぐの おみせ（G-2・docs/gear.md の 4）----------
+// ぜんぶの ギアが ならぶ（ギアの 一覧も かねる）。おすと 台座の キャラが ためしに もつ・はく（gearTry。もって いない ものも）
+//   下に いいところ・がまん する ところと、おみせの ギアは「買う」（コイン。買うと すぐ そうび）・もって いる ものは「そうび する」
+//   ごほうび・カプセルの ギアは 手に 入れ方を 出す。おうちの人の「ぜんぶ かいほう」なら ぜんぶ もって いる
+//   新しく 手に 入れた もの（record.gearNew）は この 画面の あいだ NEW（入った ときに 見た ことに する）
+const shop = { slot: 'racket', id: null, fresh: [] };
+function gearHowText(s, id) {
+  const d = gearDef(s, id), how = gearHow(s, id);
+  if (how === 'shop') return `${icon('coin')} おみせで ${d.shop}`;
+  if (how === 'capsule') return `${icon('capsule')} なかまカプセルの おまけで ときどき 出る`;
+  if (how === 'reward') return `${icon('medal')} ごほうび：${d.reward === 'space' ? CONFIG.gear.spaceHint : TROPHIES.find((t) => t.id === d.reward)?.hint || ''}`;
+  return 'はじめから もって いる';
+}
+function paintShop() {
+  const all = gearAll(), s = shop.slot, cur = gearOn(record, s, all), coins = record.coins || 0;
+  if (!shop.id || !gearIds(s).includes(shop.id)) shop.id = gearTry?.[s] || cur;
+  $('shopCoins').innerHTML = `${icon('coin')}<b>${coins}</b>`;
+  for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.sslot === s);
+  const c = gearCount(record, all);
+  $('shopCount').textContent = `もって いる ギア ${c.own}/${c.total}`;
+  $('shopList').innerHTML = gearIds(s).map((id) => {
+    const d = gearDef(s, id), has = gearHas(record, s, id, all) || id === 'std', how = gearHow(s, id);
+    const tag = has ? (id === cur ? `<em class="eq">そうび</em>` : '')
+      : how === 'shop' ? `<em class="pr${coins >= d.shop ? ' ok' : ''}">${icon('coin')}${d.shop}</em>` : `<em class="lk">${icon(how === 'capsule' ? 'capsule' : 'medal')}</em>`;
+    return `<button class="gi${id === shop.id ? ' on' : ''}${has ? '' : ' no'}" data-sid="${id}" style="--gc:${gearColor(d)}"><i class="sw">${gearIc(s)}</i><b>${d.name}</b>${tag}${gearNewTag(shop.fresh, s, id)}</button>`;
+  }).join('');
+  const id = shop.id, d = gearDef(s, id), has = gearHas(record, s, id, all) || id === 'std', how = gearHow(s, id);
+  let btn = '';
+  if (has) btn = id === cur ? '<button class="big" type="button" disabled>そうび ちゅう</button>' : '<button class="big" id="shopEquip" type="button">そうび する</button>';
+  else if (how === 'shop') btn = coins >= d.shop ? `<button class="big buy" id="shopBuy" type="button">${icon('coin')} ${d.shop}で 買う</button>` : `<button class="big" type="button" disabled>${icon('coin')} あと ${d.shop - coins}</button>`;
+  $('shopInfo').innerHTML = `<div class="sd"><b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}${has || how === 'shop' ? '' : `<span class="how">${gearHowText(s, id)}</span>`}</div>`
+    + (btn ? `<div class="formats">${btn}</div>` : '');
+}
+// ためしに もつ・はく（台座の キャラが すぐ かわる）
+function shopTry(id) {
+  shop.id = id;
+  const now = gearNow();
+  gearTry = { ...now, ...(gearTry || {}), [shop.slot]: id };
+  if (gearTry.racket === now.racket && gearTry.shoes === now.shoes) gearTry = null;
+  preview.show(me.key, true);
+  paintShop();
+}
+function shopBuy() {
+  const s = shop.slot, id = shop.id, d = gearDef(s, id), c0 = record.coins || 0;
+  if (!gearBuy(record, s, id)) return;
+  record.gear[s] = id; saveRecord();
+  if (gearTry) { gearTry[s] = id; const now = gearNow(); if (gearTry.racket === now.racket && gearTry.shoes === now.shoes) gearTry = null; }
+  preview.show(me.key, true);
+  paintShop();
+  countUp($('shopCoins').querySelector('b'), c0, record.coins, 0.4, undefined, null);
+  sfx.charge(); sfx.spx('sparkle', 0.6);
+  const p = me.char.root.position;
+  spx.sparkle(new THREE.Vector3(p.x, p.y + 0.9, p.z), d.color ?? 0xffd23f, 26, 2.4);
+  toast(`${d.name} ゲット！ そうび したよ`, s === 'racket' ? 'racket' : 'shoe');
+}
+function shopEquip() {
+  record.gear[shop.slot] = shop.id; saveRecord();
+  if (gearTry) { const now = gearNow(); if (gearTry.racket === now.racket && gearTry.shoes === now.shoes) gearTry = null; }
+  preview.show(me.key, true);
+  paintShop();
+  sfx.spx('sparkle', 0.4);
+}
+function enterShop() {
+  shop.fresh = [...record.gearNew];
+  if (gearSeen(record)) saveRecord();
+  shop.id = null; gearTry = null;
+  preview.start(sel.me);
+  paintShop();
+}
+function exitShop() {
+  preview.stop();
+  shop.fresh = [];
+  if (gearTry) { gearTry = null; setChar(me, sel.me); } // ためしに もった ものを もどす
+}
+$('shop').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sslot]');
+  if (t) { if (t.dataset.sslot !== shop.slot) { shop.slot = t.dataset.sslot; shop.id = null; paintShop(); } return; }
+  const g = e.target.closest('[data-sid]');
+  if (g) { shopTry(g.dataset.sid); return; }
+  if (e.target.closest('#shopBuy')) shopBuy();
+  else if (e.target.closest('#shopEquip')) shopEquip();
+});
+$('shop').addEventListener('pointerdown', (e) => { if (e.target === $('shop')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
+
 // ---------- なかまカプセル（js/capsule.js・js/machine.js・docs/gacha-events.md の 3）----------
 // まわす（ボタン・ハンドルを ゆびで ぐるっと なぞる）→ コインを はらって くじ（その とき 保存）→ カプセルが 台座へ → タップで パカッ → 出た キャラが 登場 → 結果の カード
 //   台座は はじめ 空っぽ（キャラは かくす）。画面を はなれたら えらんで いた キャラに もどす
 //   とちゅうで はなれた とき：結果は もう 保存して ある。もう一度 来たら お金を とらずに カプセルを 出しなおす（res・shown）
 //   phase：ready（まわせる）→ crank（ハンドルが 回る）→ roll（カプセルが ころがる）→ wait（あけるのを 待つ）→ open（パカッ）→ show（結果）
 const cap = { on: false, phase: 'ready', res: null, shown: true, spun: 0, angle: 0, a0: 0, t: 0, crankT: 0, tick: 0, hide: false, near: false, focus: 0, drag: null, aura: 0 };
-const capCanPull = () => !capsuleDone(record, CAP) && (record.coins || 0) >= CAP.cost;
+const capCanPull = () => !capsuleDone(record, CAP, gearLeft(record)) && (record.coins || 0) >= CAP.cost;
 function capHideMe(h) { cap.hide = h; me.char.root.visible = !h; }
 function paintCapsule() {
   const coinsEl = $('capCoins');
@@ -1875,7 +1974,8 @@ function paintCapsule() {
     return `<div class="chr${on ? '' : ' lock'}${cap.res?.key === k && cap.phase === 'show' ? ' on' : ''}"><img src="${portraits[k]?.face || ''}" alt=""><div class="nm">${on ? c.name : '？？？'}</div><i class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</i>${on ? lvTag(k) : ''}</div>`;
   }).join('');
   const all = capsuleAll(record), st = Math.min(CAP.stamp.need, record.stamps || 0), nTk = tkCount(record);
-  $('capTk').innerHTML = `${icon('ticket')} へんしんチケット <b>${nTk}</b>まい<small>${nTk ? 'タワー・トーナメント・サバイバルで「自分の キャラ」の おわりから つかえる' : 'カプセルの おまけで ときどき 出る（★★★なら かならず）'}</small>`;
+  const gAll = GEAR_SLOTS.flatMap((s) => gearIds(s).filter((id) => gearDef(s, id).capsule)).length, gHave = gAll - gearLeft(record).length;
+  $('capTk').innerHTML = `${icon('ticket')} へんしんチケット <b>${nTk}</b>まい　${icon('racket')} とくべつな ギア <b>${gHave}</b>/${gAll}<small>${nTk ? 'チケットは タワー・トーナメント・サバイバルで「自分の キャラ」の おわりから つかえる' : 'どちらも カプセルの おまけで ときどき 出る（★★★なら チケットは かならず）'}</small>`;
   $('capStamps').innerHTML = all ? `<small>${icon('party')} みんな そろった！ 同じ なかまが 出ると なかよし Lv が 上がるよ</small>`
     : `スタンプ <span class="st">${Array.from({ length: CAP.stamp.need }, (_, i) => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>`
       + `<small>${st >= CAP.stamp.need ? 'つぎは かならず 新しい なかま！' : `新しい なかまが 出なかったら 1こ。${CAP.stamp.need}こで つぎは かならず 新しい なかま`}</small>`;
@@ -1884,7 +1984,7 @@ function paintCapsule() {
   go.classList.toggle('open', cap.phase === 'wait');
   if (cap.phase === 'wait') { go.disabled = false; go.textContent = 'あける！'; hint = 'カプセルを タップしても あくよ'; }
   else if (cap.phase !== 'ready' && cap.phase !== 'show') { go.disabled = true; go.textContent = '出てくるよ…'; }
-  else if (capsuleDone(record, CAP)) { go.disabled = true; go.textContent = 'コンプリート！'; hint = 'みんな そろって、みんな なかよし Lv5！'; }
+  else if (capsuleDone(record, CAP, gearLeft(record))) { go.disabled = true; go.textContent = 'コンプリート！'; hint = 'みんな そろって なかよし Lv5、とくべつな ギアも ぜんぶ！'; }
   else if (need > 0) { go.disabled = true; go.innerHTML = `${icon('coin')} あと ${need}`; hint = 'しあいや 練習で コインを ためよう'; }
   else { go.disabled = false; go.innerHTML = `${icon('coin')} ${CAP.cost}で まわす`; hint = `マシンの ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞっても まわせるよ`; }
   $('capHint').textContent = hint;
@@ -1893,10 +1993,11 @@ function paintCapsule() {
 function capPull(swipe = false, again = false) {
   if (cap.phase !== 'ready' && cap.phase !== 'show') return false;
   if (!again) {
-    if (!capCanPull()) { if (!capsuleDone(record, CAP)) toast(`コインが ${CAP.cost} いるよ`, 'coin'); return false; }
+    if (!capCanPull()) { if (!capsuleDone(record, CAP, gearLeft(record))) toast(`コインが ${CAP.cost} いるよ`, 'coin'); return false; }
     record.coins -= CAP.cost;
-    const r = capsuleDraw(record, CAP);
+    const r = capsuleDraw(record, CAP, Math.random, gearLeft(record));
     if (r.refund) record.coins += r.refund;
+    if (r.gear) { const g = gearSplit(r.gear); gearGive(record, g.slot, g.id); } // おまけの とくべつな ギア（G-2）
     saveRecord();
     cap.res = r; cap.shown = false;
     countUp($('capCoins').querySelector('b'), record.coins + CAP.cost - r.refund, record.coins - r.refund, 0.4, undefined, null);
@@ -1948,9 +2049,11 @@ function capResult() {
     : r.kind === 'up' ? `なかよし <b>Lv${r.lv}</b>！ ${ups}が 少し 強く なった${r.lv === CAP.lv.gold ? '<br>ラケットの 光が 金色に！' : r.lv === CAP.lv.aura ? '<br>キラキラの オーラ！' : ''}`
       : `もう Lv${CAP.lv.max}！ コインが <b>${r.refund}</b> もどったよ`;
   const tks = r.tickets || [];
-  const line = tks.length && r.kind !== 'new' ? 'へんしんチケットも 出た{ロボ}！ タワーで つかって みて{ロボね}！'
+  const line = r.gear ? 'とくべつな ギアも 出た{ロボ}！ キャラを えらぶ 画面の「ギア」で そうび して みて{ロボね}！'
+    : tks.length && r.kind !== 'new' ? 'へんしんチケットも 出た{ロボ}！ タワーで つかって みて{ロボね}！'
     : r.kind === 'new' ? (r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : 'あたらしい なかまだ{ロボ}！') : r.kind === 'up' ? 'もっと なかよしに なった{ロボ}！' : 'コインが もどった{ロボ}！';
-  const tkHtml = tks.length ? `<div class="tks"><div class="tkH">${icon('ticket')} おまけ！ へんしんチケット${tks.length > 1 ? ` ×${tks.length}` : ''}</div>${tks.map((key) => `<div class="tkC v-${tkSplit(key).v}">${tkFace(key)}<b>${tkName(key)}</b><small>${CONFIG.variants[tkSplit(key).v].meDesc}</small></div>`).join('')}</div>` : '';
+  const gd = r.gear ? (() => { const g = gearSplit(r.gear), d = gearDef(g.slot, g.id); return `<div class="tks gearB"><div class="tkH">${icon('racket')} おまけ！ とくべつな ギア</div><div class="tkC"><i class="sw" style="--gc:${gearColor(d)}">${gearIc(g.slot)}</i><b>${d.name}</b><small>◎ ${d.good}</small></div></div>`; })() : '';
+  const tkHtml = gd + (tks.length ? `<div class="tks"><div class="tkH">${icon('ticket')} おまけ！ へんしんチケット${tks.length > 1 ? ` ×${tks.length}` : ''}</div>${tks.map((key) => `<div class="tkC v-${tkSplit(key).v}">${tkFace(key)}<b>${tkName(key)}</b><small>${CONFIG.variants[tkSplit(key).v].meDesc}</small></div>`).join('')}</div>` : '');
   if (tks.length) meetNote('ticket');
   $('capResult').innerHTML = `<div class="cr t${r.tier} k-${r.kind}"><div class="kd">${head}</div>`
     + `<div class="who" style="--tc:${T.top}"><img src="${portraits[r.key]?.face || ''}" alt=""><div><span class="rar r${r.tier}">${'★'.repeat(r.tier)}</span> <small style="display:inline">${T.name}</small><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvTag(r.key) ? `<span class="lvb">なかよし Lv${lvOf(r.key)}</span>` : ''}</div></div>`
@@ -1993,7 +2096,7 @@ $('capResult').addEventListener('click', (e) => {
 $('capsule').addEventListener('pointerdown', (e) => {
   if (e.target !== $('capsule')) return;
   cap.drag = { x: e.clientX, y: e.clientY, at: performance.now(), len: 0 };
-  if (cap.phase === 'ready' && !capCanPull() && !capsuleDone(record, CAP)) toast(`コインが ${CAP.cost} いるよ`, 'coin');
+  if (cap.phase === 'ready' && !capCanPull() && !capsuleDone(record, CAP, gearLeft(record))) toast(`コインが ${CAP.cost} いるよ`, 'coin');
 });
 window.addEventListener('pointermove', (e) => {
   const d = cap.drag;
@@ -2293,8 +2396,9 @@ screens
       $('practiceProg').innerHTML = record.target || record.rally ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
       $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
-      $('capProg').textContent = capsuleDone(record, CAP) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
+      $('capProg').textContent = capsuleDone(record, CAP, gearLeft(record)) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
       $('menu').querySelector('.mode.capsule').classList.toggle('ready', capCanPull()); // 1回 まわせる だけ コインが ある：光る
+      { const c = gearCount(record, gearAll()); $('shopProg').textContent = record.gearNew.length ? 'NEW' : `ギア ${c.own}/${c.total}`; }
       $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length || noteFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintCoins();
       setTimeout(coinGift, 300);
@@ -2315,6 +2419,7 @@ screens
   .add('practice', { el: $('practice'), back: 'menu', enter: enterPractice, exit() { targets.show(false); } })
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
   .add('capsule', { el: $('capsule'), back: 'menu', enter: enterCapsule, exit: exitCapsule })
+  .add('shop', { el: $('shop'), back: 'menu', enter: enterShop, exit: exitShop })
   .add('help', { el: $('help'), back: 'menu', group: 'menu', enter: () => helpTab(helpAt) })
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
@@ -2901,7 +3006,7 @@ function showOver() {
   overNews(won); // ミラクル新聞：いちばん すごい 点の 写真で 新聞を 作って 保存（カードの 右上に 小さく）
   const coins0 = record.coins || 0;
   showCoins([...matchCoins(CC, { ...coinRun, won, happen: G.hapPlayed, mult: CONFIG.variants[me.variant]?.me?.coins || 1 }), ...extraCoins(CC, freshTiers(trophies0), found.length)]); // happen：イベント球の しあい・mult：へんしんチケットの ゴールド
-  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + capsuleNews(coins0);
+  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + gearNews() + capsuleNews(coins0);
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
   $('againBtn').textContent = towerRun && won ? (towerRun.final ? 'タワーへ' : '次の 階へ') : cupPlay ? (won && !cupPlay.done ? '次の しあいへ' : 'トーナメントへ')

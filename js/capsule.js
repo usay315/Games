@@ -7,6 +7,8 @@
 // ・へんしんチケット（12/14）：カプセルの おまけ。レア度ごとの わりあい（tickets.drop）で 1〜2まい。1まい ＝ へんしん（ゴールド・ダーク・きょだい・ぼうそう）× キャラ 1人
 //   タワー・トーナメント・サバイバルで 1回 つかえる（フリーたいせん・れんしゅうは なし。つかう 所は js/main.js）。まだ なかまに なって いない キャラの チケットも 出る
 //   保存は record.tickets（{ 'gold.rin': 2 } ＝ へんしん.キャラ: まい数）
+// ・とくべつな ギア（G-2・12/14）：カプセルの おまけ。レア度ごとの わりあい（gear）で、まだ もって いない もの（gearLeft：'racket.dragon' など。js/gears.js）から 1つ
+//   ここでは えらぶ だけ（もたせるのは 呼ぶ 方）。gearLeft を わたさない ときは 何も しない（乱数も つかわない）
 import { CHARACTERS, START } from './characters.js';
 
 const KEYS = Object.keys(CHARACTERS);
@@ -65,8 +67,8 @@ function drawTickets(C, tier, rng) {
 // レア度ごとの キャラ
 export const byTier = (t) => KEYS.filter((k) => (CHARACTERS[k].rarity || 1) === t);
 
-// まだ 出す ものが あるか（全員 いて、全員 Lv が max なら おしまい）
-export const capsuleDone = (rec, C) => KEYS.every((k) => lvOf(rec, k) >= C.lv.max);
+// まだ 出す ものが あるか（全員 いて、全員 Lv が max で、とくべつな ギアも ぜんぶ 出たら おしまい）
+export const capsuleDone = (rec, C, gearLeft = []) => KEYS.every((k) => lvOf(rec, k) >= C.lv.max) && !gearLeft.length;
 // 全員 そろった か（トロフィー「なかま コンプリート」）
 export const capsuleAll = (rec) => KEYS.every((k) => owns(rec, k));
 
@@ -81,7 +83,8 @@ function pickTier(C, rng, ok = () => true) {
 
 // 1回 まわす：{ key, tier, kind: 'new' | 'up' | 'max', lv, refund, stamps, pity, tickets }。rec を 書きかえる（コインは 呼ぶ 方で）
 //   pity：スタンプが たまって かならず 新しい なかま だった・tickets：おまけの へんしんチケット（['gold.rin', …]。もう rec に 足して ある）
-export function capsuleDraw(rec, C, rng = Math.random) {
+//   gear：おまけの とくべつな ギア（'racket.dragon' など。なければ null。もたせるのは 呼ぶ 方）
+export function capsuleDraw(rec, C, rng = Math.random, gearLeft = []) {
   capsuleInit(rec);
   const fresh = (k) => !owns(rec, k);
   const pity = rec.stamps >= C.stamp.need && KEYS.some(fresh);
@@ -102,6 +105,7 @@ export function capsuleDraw(rec, C, rng = Math.random) {
   out.stamps = rec.stamps;
   out.tickets = drawTickets(C, tier, rng);
   for (const t of out.tickets) tkGive(rec, t);
+  out.gear = gearLeft.length && rng() * 100 < (C.gear?.[tier] || 0) ? gearLeft[Math.min(gearLeft.length - 1, Math.floor(rng() * gearLeft.length))] : null;
   return out;
 }
 
