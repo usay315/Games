@@ -159,7 +159,7 @@ const fever = createFever({ scene, world, fx, sfx, events: bus, stadium, rallyEl
 const beach = createBeach({ scene, world }); // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
 const weather = createWeather({ scene, camera, renderer, world, fx, sfx }); // ハプニング天気の 動き（かぜ・あめ・かみなり：js/weather.js）
 const space = createSpace({ scene, world }); // うちゅうコートの 星空・地球・月の 地面（js/space.js。はじめて えらんだときに 作る）
-const stage = createStage({ world, light, fx, stadium, beach, space, happen: weather, onChange: (k) => sfx.waves(k === 'beach') }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
+const stage = createStage({ world, light, fx, stadium, beach, space, happen: weather, onChange: (k) => sfx.waves(k === 'beach'), onGround: (g) => sfx.ground(g) }); // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
 const traj = createTrajectory(scene); // 打ったボールの軌道（球種の色）
 const spx = createSpecials({ scene, ball, ballView, fx, sfx }); // ひっさつ12種の 飛び方・見た目（js/specials.js）
 const entrance = createEntrance({ fx, sfx, spx }); // キャラの 登場・つつく（js/entrance.js）
@@ -3224,7 +3224,7 @@ function startDive(a, tp) {
   a.recover = (a === me ? PL.diveRecover : CP.diveRecover) * a.mod.recover;
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
   a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1), dur: a.recover }); // キャラから見た左右。dur：起き上がって動けるようになるまで
-  sfx.dive();
+  sfx.dive(a.pos);
   sfx.gasp(0.5);
 }
 
@@ -4034,7 +4034,7 @@ function syncActor(a, dt) {
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
-  if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35); } // おばけは 足音なし
+  if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35, a.pos); } // おばけは 足音なし
   const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
   a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
   a.squeakT = (a.squeakT ?? 0) - dt;

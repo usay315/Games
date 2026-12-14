@@ -252,5 +252,84 @@
     "sfx/capsule_open0.mp3",
     "sfx/capsule_open1.mp3",
     "sfx/capsule_open2.mp3"
+  ],
+  "bnc_clay": [
+    "sfx/bnc_clay0.mp3",
+    "sfx/bnc_clay1.mp3",
+    "sfx/bnc_clay2.mp3"
+  ],
+  "bnc_grass": [
+    "sfx/bnc_grass0.mp3",
+    "sfx/bnc_grass1.mp3",
+    "sfx/bnc_grass2.mp3"
+  ],
+  "bnc_sand": [
+    "sfx/bnc_sand0.mp3",
+    "sfx/bnc_sand1.mp3",
+    "sfx/bnc_sand2.mp3"
+  ],
+  "bnc_wet": [
+    "sfx/bnc_wet0.mp3",
+    "sfx/bnc_wet1.mp3",
+    "sfx/bnc_wet2.mp3"
+  ],
+  "bnc_space": [
+    "sfx/bnc_space0.mp3",
+    "sfx/bnc_space1.mp3"
+  ],
+  "step_hard": [
+    "sfx/step_hard0.mp3",
+    "sfx/step_hard1.mp3",
+    "sfx/step_hard2.mp3",
+    "sfx/step_hard3.mp3"
+  ],
+  "step_clay": [
+    "sfx/step_clay0.mp3",
+    "sfx/step_clay1.mp3",
+    "sfx/step_clay2.mp3",
+    "sfx/step_clay3.mp3"
+  ],
+  "step_grass": [
+    "sfx/step_grass0.mp3",
+    "sfx/step_grass1.mp3",
+    "sfx/step_grass2.mp3",
+    "sfx/step_grass3.mp3"
+  ],
+  "step_sand": [
+    "sfx/step_sand0.mp3",
+    "sfx/step_sand1.mp3",
+    "sfx/step_sand2.mp3",
+    "sfx/step_sand3.mp3"
+  ],
+  "step_wet": [
+    "sfx/step_wet0.mp3",
+    "sfx/step_wet1.mp3",
+    "sfx/step_wet2.mp3",
+    "sfx/step_wet3.mp3"
+  ],
+  "step_space": [
+    "sfx/step_space0.mp3",
+    "sfx/step_space1.mp3",
+    "sfx/step_space2.mp3"
+  ],
+  "dive_hard": [
+    "sfx/dive_hard0.mp3",
+    "sfx/dive_hard1.mp3"
+  ],
+  "dive_clay": [
+    "sfx/dive_clay0.mp3",
+    "sfx/dive_clay1.mp3"
+  ],
+  "dive_grass": [
+    "sfx/dive_grass0.mp3",
+    "sfx/dive_grass1.mp3"
+  ],
+  "dive_sand": [
+    "sfx/dive_sand0.mp3",
+    "sfx/dive_sand1.mp3"
+  ],
+  "dive_wet": [
+    "sfx/dive_wet0.mp3",
+    "sfx/dive_wet1.mp3"
   ]
 }
