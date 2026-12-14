@@ -1,0 +1,160 @@
+// くつの はきかえ（ギアの シューズ。12/14。docs/gear.md の 3）：Tripo の キャラは くつまで 1つの 形なので、
+// ・もとの くつを 描かない：もとの 姿勢（T ポーズ）で、脚の 骨（UpLeg・Leg・Foot・ToeBase・Toe_End）に ついた 点の うち、
+//   高さが「足の 点の いちばん上 ＋ 足の 高さ × CONFIG.gear.shoeCut」より 下の ところ（材質の シェーダーで すてる。足が 動いても ずれない）
+// ・新しい くつ：足の 骨の 子に つける。大きさ・向きは、もとの 足の 点（足の 骨から 見た 場所）と、きる 高さの 脚の 太さから きめる
+//   （キャラごとに 手で きめない）。はき口（collar）が きる 高さの 少し 上まで とどいて、脚の 切り口を かくす
+// ・いまは プログラムで 作った かんたんな くつ（上・底・はき口・かざり）。G-3 で Tripo の くつに かえる
+// ・骨の ない キャラ（おばけ）・足の 骨が ない キャラは null（はきかえない）
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+
+const LEG = /(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
+const FOOT = /(Left|Right)(Foot|ToeBase|Toe_End)$/;
+const TOE = /(Left|Right)(ToeBase|Toe_End)$/;
+
+// 材質に「もとの くつを すてる」を 足す（前の onBeforeCompile の あとに）。U＝{ cut, on }（この キャラだけの 数）
+// （userData は clone で うつるので、しるしは WeakSet に）
+const PATCHED = new WeakSet();
+function patchCut(m, U) {
+  if (!m || PATCHED.has(m)) return;
+  PATCHED.add(m);
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) {
+    prev.call(this, sh, r);
+    sh.uniforms.uShoeCut = U.cut; sh.uniforms.uShoeOn = U.on;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLeg;\nvarying float vShoeY;\nvarying float vShoeLeg;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShoeY = position.y; vShoeLeg = aLeg;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShoeY;\nvarying float vShoeLeg;\nuniform float uShoeCut;\nuniform float uShoeOn;')
+      .replace('void main() {', 'void main() {\n  if (uShoeOn > 0.5 && vShoeLeg > 0.5 && vShoeY < uShoeCut) discard;');
+  };
+  m.customProgramCacheKey = function () { return `${prevKey.call(this)}|shoeCut`; };
+  m.needsUpdate = true;
+}
+
+// 足の 測り（片足）：足の 骨・足の 骨から 見た 向き（r 右・u 上・f つまさき）・足の はこ（その 向きで）・きる 高さの 脚の 輪
+function measure(rec, side, cut, fh) {
+  const { m, dom, names } = rec;
+  const fi = names.findIndex((n) => n.endsWith(`${side}Foot`));
+  if (fi < 0) return null;
+  const pos = m.geometry.attributes.position, toM = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[fi], m.bindMatrix);
+  const v = new THREE.Vector3(), foot = [], ring = [], cF = new THREE.Vector3(), cT = new THREE.Vector3();
+  let nF = 0, nT = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const n = names[dom[i]] || '';
+    if (!n.includes(side) || !LEG.test(n)) continue;
+    const y = pos.getY(i);
+    v.fromBufferAttribute(pos, i).applyMatrix4(toM);
+    if (FOOT.test(n)) { foot.push(v.clone()); if (TOE.test(n)) { cT.add(v); nT++; } else { cF.add(v); nF++; } }
+    if (y > cut - fh * 0.15 && y < cut + fh * 0.3 && !/UpLeg$/.test(n)) ring.push(v.clone()); // はき口の 高さの すね（太ももは 入れない）
+  }
+  if (foot.length < 8) return null;
+  // すねの 骨：はき口は すねに つける（ひざを まげても すねが はき口から 出ない）。もとの 姿勢で 足の 骨から すねの 骨へ うつす 行列
+  const li = names.findIndex((n) => n.endsWith(`${side}Leg`));
+  const toLeg = li >= 0 ? new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[li], new THREE.Matrix4().copy(m.skeleton.boneInverses[fi]).invert()) : null;
+  // 上：もとの 姿勢の 上（メッシュの +y）を 足の 骨から 見た 向き・つまさき：つま先の 点の まん中 − 足の 点の まん中
+  const u = new THREE.Vector3(0, 1, 0).transformDirection(toM);
+  const f = nT && nF ? cT.multiplyScalar(1 / nT).sub(cF.multiplyScalar(1 / nF)) : new THREE.Vector3(0, 1, 0);
+  f.addScaledVector(u, -f.dot(u)).normalize();
+  if (!(f.lengthSq() > 0.5)) f.set(0, 0, 1).addScaledVector(u, -u.z).normalize();
+  const r = new THREE.Vector3().crossVectors(u, f).normalize();
+  const B = new THREE.Matrix4().makeBasis(r, u, f), Bi = B.clone().invert();
+  const box = new THREE.Box3(), rb = new THREE.Box3();
+  for (const p of foot) box.expandByPoint(p.applyMatrix4(Bi));
+  for (const p of ring) rb.expandByPoint(p.applyMatrix4(Bi));
+  return { bone: m.skeleton.bones[fi], leg: li >= 0 ? m.skeleton.bones[li] : null, toLeg, B, box, ring: ring.length >= 4 ? rb : null };
+}
+
+// くつを 1つ 作る（足の 骨から 見た 場所に）。d：CONFIG.gear.shoes の 1つ・M：measure の けっか
+// 返り値：[くつ（足の 骨に つける）, はき口（すねの 骨に つける）]
+function buildShoe(d, M) {
+  const g = new THREE.Group(), gc = new THREE.Group();
+  g.quaternion.setFromRotationMatrix(M.B); gc.quaternion.copy(g.quaternion);
+  const b = M.box, S = b.getSize(new THREE.Vector3()), C = b.getCenter(new THREE.Vector3()), k = CONFIG.gear.shoeFit;
+  const W = S.x * k, H = S.y, L = S.z * k;
+  const up = new THREE.MeshLambertMaterial({ color: d.color ?? 0xffffff }), sole = new THREE.MeshLambertMaterial({ color: d.sole ?? 0x333333 });
+  const put = (to) => (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; to.add(o); return o; };
+  const add = put(g), addC = put(gc);
+  const ball = new THREE.SphereGeometry(0.5, 20, 14);
+  add(ball, up, C.x, b.min.y + H * 0.52, C.z + L * 0.02, W, H * 1.05, L);           // 上（まるい くつの 形）
+  add(ball, sole, C.x, b.min.y + H * 0.12, C.z + L * 0.02, W * 1.06, H * 0.3, L * 1.06); // 底
+  // はき口：きる 高さから 少し 上までの 脚より 少し 太く、その 上まで
+  const R = M.ring, rc = R ? R.getCenter(new THREE.Vector3()) : new THREE.Vector3(C.x, b.max.y + H * 0.5, C.z - L * 0.15);
+  const rs = R ? R.getSize(new THREE.Vector3()) : new THREE.Vector3(W * 0.6, 0, L * 0.4);
+  const rad = Math.min(Math.max(rs.x, rs.z) * 0.5 * 1.18 + 0.002, Math.max(W, L) * 0.45), y0 = b.min.y + H * 0.45, y1 = (R ? R.max.y : rc.y) + H * 0.08; // rad：足より 太くは しない
+  addC(new THREE.CylinderGeometry(rad, rad * 1.08, 1, 18), up, rc.x, (y0 + y1) / 2, rc.z, 1, y1 - y0, Math.max(1, (rs.z / Math.max(rs.x, 1e-4)) * 0.9));
+  addC(new THREE.TorusGeometry(rad * 1.02, rad * 0.16, 8, 20), sole, rc.x, y1, rc.z).rotation.x = Math.PI / 2; // はき口の ふち
+  deco(d, add, addC, { C, W, H, L, b, rc, rad, y1 });
+  if (M.toLeg) gc.applyMatrix4(M.toLeg); else g.add(gc); // すねの 骨が ない ときは 足に
+  return [g, gc];
+}
+
+// かざり：spike（底の とげ）・wing（はき口の よこの つばさ）・spring（かかとの ばね）・star（よこの 星）・jet（かかとの ふんしゃ口）・bolt（よこの いなずま）
+function deco(d, add, addC, { C, W, H, L, b, rc, rad, y1 }) {
+  const accent = new THREE.MeshLambertMaterial({ color: d.sole ?? 0xffffff });
+  if (d.deco === 'spike') {
+    const cone = new THREE.ConeGeometry(Math.min(W, L) * 0.08, H * 0.25, 6);
+    for (const [x, z] of [[-0.25, 0.3], [0.25, 0.3], [-0.25, -0.2], [0.25, -0.2], [0, 0.05]]) add(cone, accent, C.x + x * W, b.min.y - H * 0.04, C.z + z * L).rotation.x = Math.PI;
+  } else if (d.deco === 'wing') {
+    const w = new THREE.SphereGeometry(0.5, 12, 8);
+    for (const s of [-1, 1]) { const o = addC(w, accent, rc.x + s * (rad + W * 0.12), y1 - H * 0.15, rc.z - L * 0.05, W * 0.08, H * 0.7, L * 0.55); o.rotation.x = -0.6; }
+  } else if (d.deco === 'spring') {
+    const t = new THREE.TorusGeometry(Math.min(W, L) * 0.22, Math.min(W, L) * 0.05, 6, 16);
+    for (let i = 0; i < 3; i++) add(t, accent, C.x, b.min.y - H * (0.02 + i * 0.12), C.z - L * 0.28).rotation.x = Math.PI / 2;
+  } else if (d.deco === 'star') {
+    const st = new THREE.OctahedronGeometry(Math.min(W, H) * 0.22);
+    const glow = new THREE.MeshBasicMaterial({ color: 0xfff27a });
+    for (const s of [-1, 1]) add(st, glow, C.x + s * W * 0.5, b.min.y + H * 0.55, C.z);
+  } else if (d.deco === 'jet') {
+    add(new THREE.CylinderGeometry(rad * 0.45, rad * 0.6, H * 0.5, 12), accent, rc.x, b.min.y + H * 0.6, C.z - L * 0.55).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(rad * 0.4, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a }), rc.x, b.min.y + H * 0.6, C.z - L * 0.62);
+  } else if (d.deco === 'bolt') {
+    const y = new THREE.MeshBasicMaterial({ color: d.sole ?? 0xffd31a }), bx = new THREE.BoxGeometry(1, 1, 1);
+    for (const s of [-1, 1]) {
+      add(bx, y, C.x + s * W * 0.49, b.min.y + H * 0.62, C.z + L * 0.12, W * 0.04, H * 0.14, L * 0.4).rotation.x = 0.5;
+      add(bx, y, C.x + s * W * 0.49, b.min.y + H * 0.42, C.z - L * 0.12, W * 0.04, H * 0.14, L * 0.4).rotation.x = 0.5;
+    }
+  }
+}
+
+// キャラ（Tripo の 骨入りの 体 holder）に くつの しくみを つける。set(d)：d＝CONFIG.gear.shoes の 1つ（std・null は もとの くつ）
+export function createShoes(holder) {
+  const meshes = [];
+  holder.traverse((o) => { if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) meshes.push(o); });
+  if (!meshes.length) return null;
+  let footTop = -Infinity, minY = Infinity;
+  const recs = meshes.map((m) => {
+    const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const names = m.skeleton.bones.map((b) => b.name), dom = new Int16Array(pos.count), leg = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0, bw = -1;
+      for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > bw) { bw = w; best = si.getComponent(i, j); } }
+      dom[i] = best;
+      const n = names[best] || '';
+      if (LEG.test(n)) leg[i] = 1;
+      if (FOOT.test(n)) { const y = pos.getY(i); footTop = Math.max(footTop, y); minY = Math.min(minY, y); }
+    }
+    if (!g.attributes.aLeg) g.setAttribute('aLeg', new THREE.BufferAttribute(leg, 1)); // 同じ 形の ほかの キャラにも 同じ 数（形は 使い回し）
+    return { m, dom, names };
+  });
+  if (!Number.isFinite(footTop) || footTop <= minY) return null;
+  const fh = footTop - minY, U = { cut: { value: footTop + fh * CONFIG.gear.shoeCut }, on: { value: 0 } };
+  const feet = [];
+  for (const side of ['Left', 'Right']) for (const r of recs) { const M = measure(r, side, U.cut.value, fh); if (M) { feet.push(M); break; } }
+  if (feet.length < 2) return null;
+  const built = new Map(); // くつの id → [左, 右]
+  let cur = null;
+  return {
+    cut: U.cut.value,
+    set(d) {
+      const id = d?.deco ? d.name : null; // いつもの（かざりなし）は もとの くつ
+      if (id === cur) return;
+      if (cur) for (const o of built.get(cur)) o.visible = false;
+      cur = id;
+      U.on.value = id ? 1 : 0;
+      if (!id) return;
+      for (const m of meshes) for (const mt of [].concat(m.material)) patchCut(mt, U);
+      if (!built.has(id)) built.set(id, feet.flatMap((M) => { const [s, c] = buildShoe(d, M); M.bone.add(s); if (M.toLeg) M.leg.add(c); return M.toLeg ? [s, c] : [s]; }));
+      for (const o of built.get(id)) o.visible = true;
+    },
+  };
+}

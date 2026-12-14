@@ -142,7 +142,7 @@ const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
 let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
 let lvFor = () => 1; // 自分の キャラの なかよし Lv（なかまカプセル。保存を 読んだ あとで 入れかえる）
-let meGear = () => null, simGear = null; // 自分の ギアの そうび（保存を 読んだ あとで 入れかえる）・バランス監査で ためす ギア
+let meGear = () => null; // 自分の ギアの そうび（保存を 読んだ あとで 入れかえる）
 const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
 const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
 light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
@@ -231,8 +231,8 @@ function setChar(a, key, variant = null, lv = null, gear = null) {
     for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
   }
   a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
-  // ギア（js/gears.js）：自分は そうび（バランス監査は simGear）。タイトルの デモ（gear＝false）と CPU は まだ なし（G-2 で CPU にも）
-  a.gear = a.role === 'me' && gear !== false ? (gear || simGear || meGear()) : null;
+  // ギア（js/gears.js）：自分は そうび（バランス監査は startMatch の opt.gear）。タイトルの デモ（gear＝false）と CPU は まだ なし（G-2 で CPU にも）
+  a.gear = a.role === 'me' && gear !== false ? (gear || meGear()) : null;
   if (a.gear) gearMods(a.mod, a.gear);
   a.gR = gearFx(a.gear, 'racket'); a.gS = gearFx(a.gear, 'shoes'); a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null; // gRd：ラケットの 見た目（帯・つぶ）
   a.stepT = 0;
@@ -337,7 +337,7 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     const btn = e.target.closest('button, summary');
     if (!btn) return;
@@ -383,7 +383,7 @@ function startMatch(format, opt = null) {
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
   const meKey = opt?.me || sel.me;
-  setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null); // へんしんチケット：なかよし Lv は そのまま
+  setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null, SIM ? opt?.gear || null : null); // へんしんチケット：なかよし Lv は そのまま・ギア：バランス監査で ためす もの
   for (const v of Object.keys(CONFIG.variants)) $('icMe').classList.toggle(`v-${v}`, me.variant === v);
   setChar(cpu, cpuKey, opt?.variant);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
@@ -581,6 +581,34 @@ lvFor = lvOf;
 gearInit(record); saveRecord();
 const gearAll = () => unlockAll;
 meGear = () => ({ racket: gearOn(record, 'racket', gearAll()), shoes: gearOn(record, 'shoes', gearAll()) });
+// ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
+//   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-1 では おうちの人の「ぜんぶ かいほう」の とき）
+const gearUi = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
+const gearBtn = () => (gearUi() ? `<button class="chr gearOpen" data-gearopen="1"><i class="tkI">${icon('racket')}</i><div class="nm">ギア</div></button>` : ''); // キャラの ならびの さいご
+const gearPop = {
+  slot: 'racket',
+  open() { this.paint(); $('gearPop').style.display = 'flex'; },
+  close() { $('gearPop').style.display = 'none'; },
+  paint() {
+    const all = gearAll(), s = this.slot, cur = gearOn(record, s, all);
+    for (const b of $('gearTabs').children) b.classList.toggle('on', b.dataset.gslot === s);
+    $('gearList').innerHTML = gearList(record, s, all).map((id) => {
+      const d = gearDef(s, id), c = d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)';
+      return `<button class="gi${id === cur ? ' on' : ''}" data-gid="${id}" style="--gc:${c}"><i class="sw">${icon(s === 'racket' ? 'racket' : 'shoe')}</i><b>${d.name}</b>${d.capsule ? `<em>${icon('capsule')}</em>` : ''}</button>`;
+    }).join('');
+    const d = gearDef(s, cur);
+    $('gearDesc').innerHTML = `<b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}`;
+  },
+  pick(id) {
+    record.gear[this.slot] = id; saveRecord();
+    this.paint();
+    if (preview.on) preview.show(me.key, true); // キャラ選びの 3D：はきかえて 見せる
+  },
+};
+$('gearTabs').onclick = (e) => { const b = e.target.closest('[data-gslot]'); if (b) { gearPop.slot = b.dataset.gslot; gearPop.paint(); } };
+$('gearList').onclick = (e) => { const b = e.target.closest('[data-gid]'); if (b) gearPop.pick(b.dataset.gid); };
+$('gearOk').onclick = () => gearPop.close();
+$('gearPop').addEventListener('click', (e) => { if (e.target === $('gearPop')) gearPop.close(); });
 const lvTag = (k, small = false) => (owned(k) && lvOf(k) > 1 ? `<i class="lv${lvOf(k) >= CAP.lv.gold ? ' gd' : ''}">${small ? '' : 'Lv'}${lvOf(k)}</i>` : '');
 const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 try {
@@ -610,7 +638,7 @@ function buildPicker() {
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(c.stats[s])}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
-    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}</div>`
+    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア</span>` : ''}</div>`
       + `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
@@ -656,7 +684,8 @@ function buildPicker() {
     return true;
   };
   const locked = () => toast('なかまカプセルで 出るよ！', 'capsule');
-  $('pickInfo').onclick = $('cpuInfo').onclick = toggleHand;
+  $('cpuInfo').onclick = toggleHand;
+  $('pickInfo').onclick = (e) => { if (e.target.closest('[data-gearopen]')) gearPop.open(); else toggleHand(e); };
   $('pickMe').onclick = (e) => {
     if (e.isTrusted) stopRoulette($('rollMe')); // 🎲 おまかせの とちゅうで 手で えらんだ
     const b = e.target.closest('.chr');
@@ -1198,12 +1227,13 @@ function meBtns() {
   }
   tkUi.open = false;
   return charBtns(sel.tk ? null : sel.me)
-    + (list.length ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? tkFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>` : '') + info;
+    + (list.length ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? tkFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>` : '') + gearBtn() + info;
 }
 // ならびを おした：'ui'（チケットの ならびを ひらく・とじる）・'tk'（チケット）・'me'（キャラ）・false（ほかの 所）
 function mePick(e) {
-  const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback]');
+  const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback],[data-gearopen]');
   if (!b) return false;
+  if (b.dataset.gearopen) { gearPop.open(); return false; } // ギア：まどを ひらく だけ（ならびは そのまま）
   if (b.dataset.tkopen) { tkUi.open = true; return 'ui'; }
   if (b.dataset.tkback) { tkUi.open = false; return 'ui'; }
   if (b.dataset.tk) { sel.tk = sel.tk === b.dataset.tk ? null : b.dataset.tk; tkUi.open = false; return 'tk'; }
@@ -1236,7 +1266,7 @@ function paintPractice() {
   $('practiceRallySub').textContent = `${pn}と いっしょに 長く つづけよう`;
   $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ 教えるよ（4〜5分）`;
   $('bestTut').innerHTML = record.tutDone ? `${icon('beginner')} クリア！` : '';
-  $('practiceMe').innerHTML = charBtns(sel.me);
+  $('practiceMe').innerHTML = charBtns(sel.me) + gearBtn();
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);
 }
 function enterPractice() {
@@ -1247,6 +1277,7 @@ function enterPractice() {
   paintPractice();
 }
 $('practiceMe').onclick = (e) => {
+  if (e.target.closest('[data-gearopen]')) { gearPop.open(); return; }
   const b = e.target.closest('[data-k]');
   if (!b) return;
   sel.me = b.dataset.k; saveSel();
@@ -2327,7 +2358,7 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
       if (!canUse(sel.me)) sel.me = 'yu';
       paint(); cancel(); refreshPicker();
       sfx.charge();
-      toast(unlockAll ? '全部の キャラを かいほう しました' : 'かいほうを 元に もどしました');
+      toast(unlockAll ? '全部の キャラと ギアを かいほう しました' : 'かいほうを 元に もどしました');
     }, CONFIG.ui.unlockHold * 1000);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, cancel);
@@ -2338,7 +2369,8 @@ window.addEventListener('keydown', (e) => { if (screens.current === 'title' && (
 // Esc：メニューでは「もどる」、試合中は「やめる？」（もう一度で つづける）
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Escape') return;
-  if ($('quitAsk').style.display === 'flex') $('quitNo').click();
+  if ($('gearPop').style.display === 'flex') gearPop.close();
+  else if ($('quitAsk').style.display === 'flex') $('quitNo').click();
   else if (screens.current) screens.back();
   else $('quitBtn').click();
 });

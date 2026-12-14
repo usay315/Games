@@ -480,6 +480,14 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
   assert.equal(T.filter((t) => t.suite === 'happen').length, 2 * 15);
   assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
+  // ギア：ハード・晴れで みんな（いつもの ＋ 1つずつ）・効く 場所（クレー・雨）は その ギアと いつもの だけ
+  const TG = buildTasks(['gear'], { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } }, 0.05, ['normal']);
+  const per = (tag, cond) => TG.filter((t) => t.tag === tag && t.cond === cond).length;
+  assert.equal(per('std', 'hard.sunny'), 4); assert.equal(per('racket.big', 'hard.sunny'), 4);
+  assert.equal(per('shoes.spike', 'clay.sunny'), 4); assert.equal(per('std', 'hard.rain'), 4); assert.equal(per('racket.big', 'clay.sunny'), 0);
+  assert.equal(TG.length, 4 * (4 + 2 + 2));
+  assert.deepEqual(TG.find((t) => t.tag === 'shoes.spike').o.gear, { racket: 'std', shoes: 'spike' });
+  assert.ok(TG.every((t) => t.o.me !== t.o.cpu && t.o.skill === 'normal'));
   // 気になる所：はばが 物さしを ふくむ（たまたま かも）ときは 出さない
   const S = (p, n) => ({ ...wilson(Math.round(p * n), n), n });
   const rep = (me, n) => ({ chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] } });
@@ -501,6 +509,15 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(r.coins.modes.length, 2);
   const md = toMarkdown(r, { when: 'x', matches: 6, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
   for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル']) assert.ok(md.includes(h), h);
+  // ギア：いつもの と くらべた 差・気になる所（差が 大きく、はばが いつもの を ふくまない とき）
+  const gt = [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'std', cond: 'hard.sunny', o: {}, r: g(i < 20) }))
+    .concat([...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'racket.big', cond: 'hard.sunny', o: {}, r: g(i < 36) })), [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'shoes.robo', cond: 'hard.sunny', o: {}, r: g(i < 22) })));
+  const rg = analyze(gt, { ...m2, gearName: { std: 'いつもの', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  assert.equal(rg.gear.rows[0].key, 'std');
+  assert.ok(Math.abs(rg.gear.rows.find((x) => x.key === 'racket.big').lift - 0.4) < 1e-9);
+  const gf = rg.flags.filter((f) => f.kind === 'gear');
+  assert.equal(gf.length, 1); assert.match(gf[0].text, /でかラケット.*強すぎ/);
+  assert.ok(toMarkdown(rg, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## ギア'));
 });
 
 test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {
