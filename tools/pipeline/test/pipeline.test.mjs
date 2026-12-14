@@ -95,6 +95,27 @@ test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、
   assert.ok(r.steps.some((s) => s.startsWith('normalize')));
 });
 
+test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金属・影の 絵を 外して つや なしに する', async () => {
+  const doc = new Document(); doc.createBuffer();
+  let k = 0;
+  const tex = async (n) => { // 絵は 1まいずつ ちがう もよう（同じだと 1まいに まとめられ、1色だけだと 色の 数に おきかえられる）
+    const px = Buffer.alloc(8 * 8 * 4).map((_, i) => (i * 37 * ++k) % 256);
+    return doc.createTexture(n).setMimeType('image/png').setImage(new Uint8Array(await sharp(px, { raw: { width: 8, height: 8, channels: 4 } }).png().toBuffer()));
+  };
+  const mesh = boxDoc(doc, 'b', 1);
+  const prim = mesh.listPrimitives()[0]; // 絵の 位置（UV）が ないと 絵は 使われて いない ことに なる
+  prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(16).map((_, i) => (i % 3) / 2)).setBuffer(doc.getRoot().listBuffers()[0]));
+  prim.getMaterial().setBaseColorTexture(await tex('base')).setNormalTexture(await tex('nrm')).setMetallicRoughnessTexture(await tex('mr')).setOcclusionTexture(await tex('ao'));
+  doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
+  const raw = path.join(tmp, 'tex.glb'), out = path.join(tmp, 'tex_opt.glb');
+  await (await getIO()).write(raw, doc);
+  const r = await optimize(raw, out, { height: 1, compress: 'none', format: 'keep', colorOnly: true });
+  const st = await inspect(out);
+  assert.equal(st.textures.length, 1, '色の 絵 1まいだけ');
+  assert.ok(st.materials[0].metal === 0 && st.materials[0].rough === 1, `つや なし ${JSON.stringify(st.materials[0])}`);
+  assert.ok(r.steps.some((x) => x.startsWith('色の絵だけ（3')));
+});
+
 test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
   const doc = new Document();
   const scene = doc.createScene('s');
@@ -480,6 +501,14 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
   assert.equal(T.filter((t) => t.suite === 'happen').length, 2 * 15);
   assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
+  // ギア：ハード・晴れで みんな（いつもの ＋ 1つずつ）・効く 場所（クレー・雨）は その ギアと いつもの だけ
+  const TG = buildTasks(['gear'], { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } }, 0.05, ['normal']);
+  const per = (tag, cond) => TG.filter((t) => t.tag === tag && t.cond === cond).length;
+  assert.equal(per('std', 'hard.sunny'), 4); assert.equal(per('racket.big', 'hard.sunny'), 4);
+  assert.equal(per('shoes.spike', 'clay.sunny'), 4); assert.equal(per('std', 'hard.rain'), 4); assert.equal(per('racket.big', 'clay.sunny'), 0);
+  assert.equal(TG.length, 4 * (4 + 2 + 2));
+  assert.deepEqual(TG.find((t) => t.tag === 'shoes.spike').o.gear, { racket: 'std', shoes: 'spike' });
+  assert.ok(TG.every((t) => t.o.me !== t.o.cpu && t.o.skill === 'normal'));
   // 気になる所：はばが 物さしを ふくむ（たまたま かも）ときは 出さない
   const S = (p, n) => ({ ...wilson(Math.round(p * n), n), n });
   const rep = (me, n) => ({ chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] } });
@@ -501,6 +530,15 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(r.coins.modes.length, 2);
   const md = toMarkdown(r, { when: 'x', matches: 6, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
   for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル']) assert.ok(md.includes(h), h);
+  // ギア：いつもの と くらべた 差・気になる所（差が 大きく、はばが いつもの を ふくまない とき）
+  const gt = [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'std', cond: 'hard.sunny', o: {}, r: g(i < 20) }))
+    .concat([...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'racket.big', cond: 'hard.sunny', o: {}, r: g(i < 36) })), [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'shoes.robo', cond: 'hard.sunny', o: {}, r: g(i < 22) })));
+  const rg = analyze(gt, { ...m2, gearName: { std: 'いつもの', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  assert.equal(rg.gear.rows[0].key, 'std');
+  assert.ok(Math.abs(rg.gear.rows.find((x) => x.key === 'racket.big').lift - 0.4) < 1e-9);
+  const gf = rg.flags.filter((f) => f.kind === 'gear');
+  assert.equal(gf.length, 1); assert.match(gf[0].text, /でかラケット.*強すぎ/);
+  assert.ok(toMarkdown(rg, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## ギア'));
 });
 
 test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {

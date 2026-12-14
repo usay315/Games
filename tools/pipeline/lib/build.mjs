@@ -112,6 +112,7 @@ function optimizeOptions(m, a) {
     align: o.align, // 'long'：長い物（ラケット）の向きそろえ。height を長さに使う
     top: o.top,
     hollow: o.hollow, // ラケットの頭の内側（ガット）を抜く
+    colorOnly: o.colorOnly, // 色の絵だけ残す（ゲームが Lambert の 軽い 材質で 描く 小物。凹凸・粗さ・影の 絵を 外して 軽く）
   };
 }
 

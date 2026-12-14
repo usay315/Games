@@ -24,7 +24,7 @@ const HELP = `
     audio post <in> <out> [--lufs -16] [--loop | --loop best] [--trim] [--robot 1.08]  音の後処理（無音を切る・音量をそろえる・ループ。best：曲の中の同じに聞こえる2か所でつなぐ。robot：ロボットの声）
   軽くする・調べる
     glb inspect <file.glb>
-    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01]
+    glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01] [--color-only]
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
     budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ。"load": "select" の素材は、えらんだときだけ読む量も出す）
   まとめて
@@ -41,9 +41,9 @@ const HELP = `
                                              tour＝全画面の 自動巡回（画面の 大きさ 6つ。[--only ipad-land,…] [--loops 8]）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
   調べる（遊びの バランス）
-    balance [--suite chars,tower,surv,happen,lv,coins,ticket] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
+    balance [--suite chars,tower,surv,happen,lv,coins,ticket,gear] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
                                              自動バランス監査：ゲームを ?sim=1 で 早送りして「自動の 自分」が 本物の 試合を する
-                                             （キャラの 強さ・タワーの かべ・サバイバル・ハプニング・なかよし Lv・コインと カプセル・へんしんチケット）。
+                                             （キャラの 強さ・タワーの かべ・サバイバル・ハプニング・なかよし Lv・コインと カプセル・へんしんチケット・ギア）。
                                              assets/_report/balance/<日時>/balance.md に 表と「気になる所」
 `;
 

@@ -1,5 +1,5 @@
 // 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
-//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins,ticket] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins,ticket,gear] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
 // ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
 //   window.__balance.play / floor / climb / surv を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
 // ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
@@ -13,21 +13,32 @@ import { abs, rel, log, list, num, ensureDir, writeJSON, PIPE_DIR } from './util
 import { launch } from './shots.mjs';
 import { startServer, routeCDN } from './server.mjs';
 
-export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins', 'ticket'];
+export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins', 'ticket', 'gear'];
 export const SKILLS = ['beginner', 'normal', 'good'];
 const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
 
 // 1回の 監査の 数（--scale で まとめて かける）
-const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40 };
+const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40, gear: 80 };
 // 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
 //   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
 export const REAL = { match: 12, special: 3, happen: 3 };
 // 気になる所の しきい（パーセントの 差）
-export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4, tkMin: 8, tkMax: 45 };
+export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4, tkMin: 8, tkMax: 45, gear: 10 };
 // へんしんチケット（--suite ticket）：むずかしい 階で、自分が へんしん した ときと しない ときを くらべる
 //   tkMin・tkMax：ふつうの 子の 勝率が へんしんで 何 ポイント 上がるか（4つの 階の へいきん）。少なすぎ：つかう 意味が ない・多すぎ：かんたんに なりすぎ
 //   階は「へんしん なし」で 勝ちきれない 所（ほぼ 100% の 階を まぜると 上がる 分が うすまる）。じょうずは どの 階も ほぼ 100% なので はかない
 const TICKET_FLOORS = [4, 7, 9, 10], TICKET_SKILLS = ['beginner', 'normal'];
+// ギア（--suite gear・docs/gear.md）：ふつうの 子・ふつうの CPU・1ゲーム・はじめの 4人。1つずつ つけて「いつもの」と くらべる
+//   ハード・晴れ（みんな）と、効く 場所（その ギアと「いつもの」だけ）。TH.gear：「いつもの」との 差（ポイント）が これより 大きいと 気になる所
+//   （docs/gear.md の きまり：強さの 差は ★ 1つ ぶん まで・とくい な 場所でも ±10〜15% くらい）
+export const GEAR_BASE = { court: 'hard', weather: 'sunny' };
+export const GEAR_HOME = {
+  'shoes.spike': [{ court: 'clay', weather: 'sunny' }, { court: 'hard', weather: 'rain' }],
+  'shoes.cosmo': [{ court: 'space', weather: 'space' }],
+  'shoes.feather': [{ court: 'hard', weather: 'wind' }],
+};
+const COND_NAME = { 'hard.sunny': 'ハード・晴れ', 'clay.sunny': 'クレー・晴れ', 'hard.rain': 'ハード・雨', 'space.space': 'うちゅう', 'hard.wind': 'ハード・風' };
+const condKey = (c) => `${c.court}.${c.weather}`;
 // なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
 const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
 // タワー・サバイバルの 1回の うちきり（試合の 数）
@@ -110,6 +121,10 @@ export function flagsOf(rep, T = TH) {
     if (none) for (const h of rep.happen.rows) if (h.key !== 'none' && Math.abs(P(h.p - none.p)) > T.happen && sure(h, none.p)) out.push({ kind: 'happen', text: `ハプニング「${h.name}」の 勝率 ${P(h.p)}%（なし ${P(none.p)}%・${P(h.p - none.p) > 0 ? '+' : ''}${P(h.p - none.p)}）` });
   }
   if (rep.lv) for (const c of rep.lv.rows) if (P(c.diff) > T.lv && c.lv5.lo > c.lv1.p) out.push({ kind: 'lv', text: `なかよし Lv5 の ${c.name}（${c.type}）：勝率 +${P(c.diff)}（Lv1 ${P(c.lv1.p)}% → Lv5 ${P(c.lv5.p)}%）：強く なりすぎ かも` });
+  if (rep.gear) for (const r of rep.gear.rows) if (r.lift != null) {
+    const d = P(r.lift), where = COND_NAME[r.cond] || r.cond;
+    if (Math.abs(d) > T.gear && sure(r, r.base.p)) out.push({ kind: 'gear', text: `ギア「${r.name}」（${where}）：勝率 ${P(r.p)}%（いつもの ${P(r.base.p)}%・${d > 0 ? '+' : ''}${d}）${d > 0 ? '：強すぎ かも' : '：弱すぎ かも'}` });
+  }
   if (rep.ticket) for (const r of rep.ticket.rows) if (r.key !== 'none' && r.lift.normal != null) {
     const d = P(r.lift.normal);
     if (d > T.tkMax) out.push({ kind: 'ticket', text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が +${d}（むずかしい 階 ${rep.ticket.floors.join('・')}の へいきん）：強すぎ かも` });
@@ -160,6 +175,18 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   if (suites.includes('ticket')) {
     for (const skill of skills.filter((k) => TICKET_SKILLS.includes(k))) for (const floor of TICKET_FLOORS.filter((f) => meta.tower.some((t) => t.floor === f))) for (const v of ['none', ...(meta.variants || [])]) for (let i = 0; i < n('ticket'); i++) {
       T.push({ suite: 'ticket', fn: 'floor', o: { me: start[i % start.length], floor, skill, meVariant: v === 'none' ? null : v }, tag: v });
+    }
+  }
+  if (suites.includes('gear') && meta.gear) {
+    // 仕事：場所（コート・天気）ごとに くらべる ギア。'std'（いつもの）・'racket.big'・'shoes.spike' …
+    const items = ['std', ...['racket', 'shoes'].flatMap((s) => (meta.gear[s] || []).filter((id) => id !== 'std').map((id) => `${s}.${id}`))];
+    const jobs = new Map();
+    const add = (c, k) => { const ck = condKey(c); if (!jobs.has(ck)) jobs.set(ck, { c, ks: new Set() }); jobs.get(ck).ks.add(k); };
+    for (const k of items) add(GEAR_BASE, k);
+    for (const [k, cs] of Object.entries(GEAR_HOME)) if (items.includes(k)) for (const c of cs) { add(c, 'std'); add(c, k); }
+    for (const { c, ks } of jobs.values()) for (const k of ks) for (let i = 0; i < n('gear'); i++) {
+      const me = start[i % start.length], [slot, id] = k === 'std' ? [null, null] : k.split('.');
+      T.push({ suite: 'gear', fn: 'play', tag: k, cond: condKey(c), o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: c.court, weather: c.weather, skill: 'normal', gear: { racket: slot === 'racket' ? id : 'std', shoes: slot === 'shoes' ? id : 'std' } } });
     }
   }
   if (suites.includes('coins')) {
@@ -242,6 +269,17 @@ export function analyze(tasks, meta, game, capsule) {
     const none = rows.find((r) => r.key === 'none');
     for (const r of rows) r.lift = Object.fromEntries(skills.map((s) => [s, none ? avg(r, s) - avg(none, s) : 0]));
     rep.ticket = { floors, skills, rows };
+  }
+  if (by.gear) {
+    const rows = [], conds = [...new Set(by.gear.map((t) => t.cond))];
+    for (const cond of conds) {
+      const g = groupBy(by.gear.filter((t) => t.cond === cond), (t) => t.tag), base = g.std ? stat(g.std.map((t) => t.r)) : null;
+      for (const k of Object.keys(g).sort((a, b) => (a === 'std' ? -1 : b === 'std' ? 1 : 0))) {
+        const s = stat(g[k].map((t) => t.r));
+        rows.push({ key: k, cond, name: meta.gearName?.[k] || k, ...s, base, lift: base && k !== 'std' ? s.p - base.p : null });
+      }
+    }
+    rep.gear = { conds, rows };
   }
   if (by.free || rep.tower?.climbs || rep.surv) {
     const CC = game.CONFIG.coins, cost = game.CONFIG.capsule.cost, modes = [];
@@ -330,6 +368,12 @@ export function toMarkdown(rep, info) {
     for (const r of t.rows) L.push(`| ${r.name} | ${t.floors.flatMap((f) => ks.map((s) => PR(r.cells[f][s]))).join(' | ')} | ${ks.map((s) => (r.key === 'none' ? '—' : `${r.lift[s] >= 0 ? '+' : ''}${Math.round(r.lift[s] * 100)}`)).join(' | ')} |`);
     L.push('');
   }
+  if (rep.gear) {
+    L.push('## ギア（ふつうの 子・ふつうの CPU・1ゲーム・はじめの 4人。1つずつ つけて「いつもの」と くらべる）', '');
+    L.push('| ギア | コート・天気 | 勝率 | いつもの との 差 | ラリー | ジャスト／試合 | 自分の ひっさつ／試合 |', '|---|---|---|---|---|---|---|');
+    for (const r of rep.gear.rows) L.push(`| ${r.name} | ${COND_NAME[r.cond] || r.cond} | ${PR(r)} | ${r.lift == null ? '—' : `${r.lift >= 0 ? '+' : ''}${Math.round(r.lift * 100)}`} | ${r.rally.toFixed(1)} | ${r.just.toFixed(1)} | ${r.sp.toFixed(2)} |`);
+    L.push('');
+  }
   if (rep.coins) {
     const c = rep.coins;
     L.push('## コインと なかまカプセル', '');
@@ -385,6 +429,8 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
         happen: Object.keys(S.HAPPENINGS).filter((k) => S.happenList('hard').includes(k)), happenName: Object.fromEntries(Object.entries(S.HAPPENINGS).map(([k, h]) => [k, h.name])),
         variants: (S.CONFIG.capsule.tickets?.order || []).filter((v) => S.CONFIG.variants[v]?.me), variantName: Object.fromEntries(Object.entries(S.CONFIG.variants).map(([k, v]) => [k, v.name])),
         skillDefs: B.SKILLS,
+        gear: { racket: Object.keys(S.CONFIG.gear.racket), shoes: Object.keys(S.CONFIG.gear.shoes) },
+        gearName: { std: 'いつもの', ...Object.fromEntries(['racket', 'shoes'].flatMap((s) => Object.entries(S.CONFIG.gear[s]).map(([id, d]) => [`${s}.${id}`, d.name]))) },
       };
     });
     meta.skills = skills;

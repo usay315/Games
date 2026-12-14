@@ -66,7 +66,7 @@ export function createDemo(o) {
     const rest = (fresh.length >= 2 ? fresh : keys).filter((k) => k !== a);
     const b = pick(rest.length ? rest : keys);
     if (puff) for (const p of [me, cpu]) fx.burst(new THREE.Vector3(p.pos.x, 1, p.pos.z), 22, 0.7, [0xffffff, 0xfff1b8, 0xd6ecff]);
-    o.setChar(me, a); o.setChar(cpu, b);
+    o.setChar(me, a, null, null, false); o.setChar(cpu, b); // デモは ギアなし（自分の そうびは 見せない）
     for (const p of [me, cpu]) { p.char.holdPose(null); p.lookAt = null; p.spinY = 0; }
     if (puff) sfx.spx?.('poof', 0.6);
     S.keys = [a, b];

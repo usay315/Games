@@ -51,6 +51,7 @@ import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
+import { GEAR_SLOTS, gearDef, gearInit, gearList, gearOn, gearMods, gearFx, gearMove } from './gears.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -141,6 +142,7 @@ const stadium = createStadium(scene, MODELS);
 const rec = createReplay();
 let light = null; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
 let lvFor = () => 1; // 自分の キャラの なかよし Lv（なかまカプセル。保存を 読んだ あとで 入れかえる）
+let meGear = () => null; // 自分の ギアの そうび（保存を 読んだ あとで 入れかえる）
 const me = makeActor('me', 'yu', HALF_L + 0.6, 0);
 const cpu = makeActor('cpu', 'haru', -(HALF_L + 0.6), Math.PI);
 light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
@@ -210,7 +212,7 @@ function makeActor(role, key, z, yaw) {
 // 一度作ったキャラは とっておいて使い回す（avatars。キャラ選びで何回も えらびなおしても、GPU のデータがふえつづけない）。自分・CPU・利き手で別々
 // variant：'gold' | 'dark' | 'giant' | 'rampage'（タワーのボス・ちゅうボス。js/variants.js。ふつうのキャラとは別に作る）
 //   自分の variant：ずかんの ボス・へんしんチケット（CONFIG.variants の me を 足す）。lv：なかよし Lv（わたさない ときは 自分の ふつうの キャラだけ）
-function setChar(a, key, variant = null, lv = null) {
+function setChar(a, key, variant = null, lv = null, gear = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
@@ -229,6 +231,10 @@ function setChar(a, key, variant = null, lv = null) {
     for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
   }
   a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
+  // ギア（js/gears.js）：自分は そうび（バランス監査は startMatch の opt.gear）。タイトルの デモ（gear＝false）と CPU は まだ なし（G-2 で CPU にも）
+  a.gear = a.role === 'me' && gear !== false ? (gear || meGear()) : null;
+  if (a.gear) gearMods(a.mod, a.gear);
+  a.gR = gearFx(a.gear, 'racket'); a.gS = gearFx(a.gear, 'shoes'); a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null; // gRd：ラケットの 見た目（帯・つぶ）
   a.stepT = 0;
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : ''}`;
   a.char = avatars.get(ck);
@@ -240,6 +246,7 @@ function setChar(a, key, variant = null, lv = null) {
     light?.patch(a.char.root);
     if (a.variant) a.char.vfx = applyVariant(a.char, a.variant, key);
   }
+  a.char.setGear?.(a.gear ? { racket: gearDef('racket', a.gear.racket), shoes: gearDef('shoes', a.gear.shoes) } : null); // ラケットの 色・大きさ・くつ
   a.spinY = 0; a.lookAt = null;
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
@@ -330,7 +337,7 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     const btn = e.target.closest('button, summary');
     if (!btn) return;
@@ -376,7 +383,7 @@ function startMatch(format, opt = null) {
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
   const meKey = opt?.me || sel.me;
-  setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null); // へんしんチケット：なかよし Lv は そのまま
+  setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null, SIM ? opt?.gear || null : null); // へんしんチケット：なかよし Lv は そのまま・ギア：バランス監査で ためす もの
   for (const v of Object.keys(CONFIG.variants)) $('icMe').classList.toggle(`v-${v}`, me.variant === v);
   setChar(cpu, cpuKey, opt?.variant);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
@@ -570,6 +577,38 @@ const owned = (k) => record.owned.includes(k);
 const canUse = (k) => ROSTER.includes(k) && (unlockAll || owned(k));
 const lvOf = (k) => lvIn(record, k) || 1; // いない キャラ（ぜんぶ かいほう）は Lv1
 lvFor = lvOf;
+// ギア（js/gears.js・docs/gear.md）：record.gear（そうび）・record.gearOwn（もって いる もの）。ぜんぶ かいほう なら ぜんぶ つかえる
+gearInit(record); saveRecord();
+const gearAll = () => unlockAll;
+meGear = () => ({ racket: gearOn(record, 'racket', gearAll()), shoes: gearOn(record, 'shoes', gearAll()) });
+// ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
+//   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-1 では おうちの人の「ぜんぶ かいほう」の とき）
+const gearUi = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
+const gearBtn = () => (gearUi() ? `<button class="chr gearOpen" data-gearopen="1"><i class="tkI">${icon('racket')}</i><div class="nm">ギア</div></button>` : ''); // キャラの ならびの さいご
+const gearPop = {
+  slot: 'racket',
+  open() { this.paint(); $('gearPop').style.display = 'flex'; },
+  close() { $('gearPop').style.display = 'none'; },
+  paint() {
+    const all = gearAll(), s = this.slot, cur = gearOn(record, s, all);
+    for (const b of $('gearTabs').children) b.classList.toggle('on', b.dataset.gslot === s);
+    $('gearList').innerHTML = gearList(record, s, all).map((id) => {
+      const d = gearDef(s, id), c = d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)';
+      return `<button class="gi${id === cur ? ' on' : ''}" data-gid="${id}" style="--gc:${c}"><i class="sw">${icon(s === 'racket' ? 'racket' : 'shoe')}</i><b>${d.name}</b>${d.capsule ? `<em>${icon('capsule')}</em>` : ''}</button>`;
+    }).join('');
+    const d = gearDef(s, cur);
+    $('gearDesc').innerHTML = `<b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}`;
+  },
+  pick(id) {
+    record.gear[this.slot] = id; saveRecord();
+    this.paint();
+    if (preview.on) preview.show(me.key, true); // キャラ選びの 3D：はきかえて 見せる
+  },
+};
+$('gearTabs').onclick = (e) => { const b = e.target.closest('[data-gslot]'); if (b) { gearPop.slot = b.dataset.gslot; gearPop.paint(); } };
+$('gearList').onclick = (e) => { const b = e.target.closest('[data-gid]'); if (b) gearPop.pick(b.dataset.gid); };
+$('gearOk').onclick = () => gearPop.close();
+$('gearPop').addEventListener('click', (e) => { if (e.target === $('gearPop')) gearPop.close(); });
 const lvTag = (k, small = false) => (owned(k) && lvOf(k) > 1 ? `<i class="lv${lvOf(k) >= CAP.lv.gold ? ' gd' : ''}">${small ? '' : 'Lv'}${lvOf(k)}</i>` : '');
 const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 try {
@@ -599,7 +638,7 @@ function buildPicker() {
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
     const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(c.stats[s])}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
-    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}</div>`
+    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア</span>` : ''}</div>`
       + `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
@@ -645,7 +684,8 @@ function buildPicker() {
     return true;
   };
   const locked = () => toast('なかまカプセルで 出るよ！', 'capsule');
-  $('pickInfo').onclick = $('cpuInfo').onclick = toggleHand;
+  $('cpuInfo').onclick = toggleHand;
+  $('pickInfo').onclick = (e) => { if (e.target.closest('[data-gearopen]')) gearPop.open(); else toggleHand(e); };
   $('pickMe').onclick = (e) => {
     if (e.isTrusted) stopRoulette($('rollMe')); // 🎲 おまかせの とちゅうで 手で えらんだ
     const b = e.target.closest('.chr');
@@ -1187,12 +1227,13 @@ function meBtns() {
   }
   tkUi.open = false;
   return charBtns(sel.tk ? null : sel.me)
-    + (list.length ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? tkFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>` : '') + info;
+    + (list.length ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? tkFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>` : '') + gearBtn() + info;
 }
 // ならびを おした：'ui'（チケットの ならびを ひらく・とじる）・'tk'（チケット）・'me'（キャラ）・false（ほかの 所）
 function mePick(e) {
-  const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback]');
+  const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback],[data-gearopen]');
   if (!b) return false;
+  if (b.dataset.gearopen) { gearPop.open(); return false; } // ギア：まどを ひらく だけ（ならびは そのまま）
   if (b.dataset.tkopen) { tkUi.open = true; return 'ui'; }
   if (b.dataset.tkback) { tkUi.open = false; return 'ui'; }
   if (b.dataset.tk) { sel.tk = sel.tk === b.dataset.tk ? null : b.dataset.tk; tkUi.open = false; return 'tk'; }
@@ -1225,7 +1266,7 @@ function paintPractice() {
   $('practiceRallySub').textContent = `${pn}と いっしょに 長く つづけよう`;
   $('practiceTutSub').textContent = record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ 教えるよ（4〜5分）`;
   $('bestTut').innerHTML = record.tutDone ? `${icon('beginner')} クリア！` : '';
-  $('practiceMe').innerHTML = charBtns(sel.me);
+  $('practiceMe').innerHTML = charBtns(sel.me) + gearBtn();
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);
 }
 function enterPractice() {
@@ -1236,6 +1277,7 @@ function enterPractice() {
   paintPractice();
 }
 $('practiceMe').onclick = (e) => {
+  if (e.target.closest('[data-gearopen]')) { gearPop.open(); return; }
   const b = e.target.closest('[data-k]');
   if (!b) return;
   sel.me = b.dataset.k; saveSel();
@@ -2225,7 +2267,10 @@ $('giftOk').addEventListener('click', (e) => {
   setTimeout(() => paintCoins(Math.max(0, (record.coins || 0) - record.coinBonus)), 250);
 });
 // 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
+// 風で 球が 曲がる 大きさ（CONFIG.physics.windK）：つぎに 打つ 球を うける 人の くつ（ウインドフェザー：来る 球が 曲がりにくい）
+function windTo(recv) { CONFIG.physics.windK = recv?.gS?.windIn ?? 1; }
 function clearCourt() {
+  windTo(null);
   G.match = null; G.phase = 'title'; G.next = null; G.closeUp = null; G.paused = false;
   hideHapBand(); setHap(null); G.festa = false; // イベント球：もとの 物理・風に
   G.boss = null; bossMarks.show(false); document.body.classList.remove('bossing', 'bossShow');
@@ -2313,7 +2358,7 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
       if (!canUse(sel.me)) sel.me = 'yu';
       paint(); cancel(); refreshPicker();
       sfx.charge();
-      toast(unlockAll ? '全部の キャラを かいほう しました' : 'かいほうを 元に もどしました');
+      toast(unlockAll ? '全部の キャラと ギアを かいほう しました' : 'かいほうを 元に もどしました');
     }, CONFIG.ui.unlockHold * 1000);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, cancel);
@@ -2324,7 +2369,8 @@ window.addEventListener('keydown', (e) => { if (screens.current === 'title' && (
 // Esc：メニューでは「もどる」、試合中は「やめる？」（もう一度で つづける）
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Escape') return;
-  if ($('quitAsk').style.display === 'flex') $('quitNo').click();
+  if ($('gearPop').style.display === 'flex') gearPop.close();
+  else if ($('quitAsk').style.display === 'flex') $('quitNo').click();
   else if (screens.current) screens.back();
   else $('quitBtn').click();
 });
@@ -2604,6 +2650,7 @@ function playerServe(shot) {
   const tz = -(SL - SV.boxDepth);
   const err = (1 - q) * lerp(SV.errorBase, SV.errorPower, shot.power) + shot.power * (just ? 0.08 : 0.2);
   const T = (lerp(SV.slowTime, SV.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT * timeK(); // うちゅうコートでは ゆっくり
+  windTo(cpu);
   // フォルト：強い サーブ・トスの いちばん上から ずれた ときに おきやすい（セカンドは ていねい。js/miss.js）
   const sm = G.practice ? null : rollMiss(rateServe({ q, off, just, power: shot.power, second: G.match.faults === 1 }), 'flat');
   G.serveMiss = sm?.cause ?? null;
@@ -2627,6 +2674,7 @@ function cpuServe() {
   const second = G.match.faults === 1;
   const err = second ? CP.serveSecondError : CP.serveFirstError;
   const T = (second ? CP.serveTimes[1] + 0.1 : rand(CP.serveTimes[0], CP.serveTimes[1])) * cpu.mod.shotT * timeK();
+  windTo(me);
   const tx = lerp(box[0] + 0.35, box[1] - 0.35, Math.random());
   // フォルト：ファーストは ときどき・セカンドは たまに（つよさ・テクニックで かわる。ダブルフォルトも ある）
   const fp = CONFIG.miss.cpu.serve[second ? 1 : 0] * cpu.mod.cpuErr * (LV.miss ?? 1);
@@ -2637,6 +2685,7 @@ function cpuServe() {
     v = sm.type === 'net' ? solveNetShot(ball.p, a.tx, 1, 'flat', a.depth) : solveShot(ball.p, a.tx, a.tz, T);
   } else v = solveShot(ball.p, tx + gauss() * err, SL - SV.boxDepth + gauss() * err, T);
   sfx.hit(second ? 0.45 : 0.8, { pos: ball.p, hard: !second });
+  G.inHard = !second; // ファーストサーブは 強打（ギアの アイスクリスタル）
   cpu.target.set(0, 0, -CP.homeZ);
   launchServe(v, 'cpu');
 }
@@ -3067,6 +3116,11 @@ function judgeFeedback(res) {
   }
 }
 
+// いまの ジャストの はば（秒）：ギアの ラケットで、相手の ひっさつ（miracleWin）・強打・スマッシュ（hardWin）を 返す ときだけ 広く
+function justWinNow() {
+  const R = me.gR;
+  return me.mod.justWin * (R.miracleWin && G.special && G.specialBy === 'cpu' ? R.miracleWin : 1) * (R.hardWin && G.inHard && !G.special ? R.hardWin : 1);
+}
 const hittable = () => G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveFlight && ball.p.z > 0.2 && ball.p.y < SH.reachHigh;
 
 // 打ち出す：今のボールの位置から、レーン・強さ・球種・当たりの良さで飛ばす
@@ -3098,6 +3152,7 @@ function curveSide(from, tx, tz, amount) {
 // カーブ（キャラの curve）：スライス・ドロップは、ねらった所へ曲がりながら落ちる
 const curveOf = (a, kind) => (kind === 'slice' || kind === 'drop' ? a.mod.curve * SH.curveSpin : 0);
 function shootTo(o) {
+  windTo(cpu);
   const ch = o.chance;
   let aim = o.aim ?? o.lane ?? 0;
   const want = laneAt(courseX(aim)); // ねらったレーン（ずれる前）
@@ -3119,6 +3174,11 @@ function shootTo(o) {
   let tz, T, err;
   const sk = special ? specOf(me) : null;
   let cx = null;
+  // ギアの ラケット（js/gears.js）：強打・スマッシュ（hardT）・ジャストが つづく（rhythm）・ジャストで ない（offJustT）の 速さ。ロブ・ドロップの ずれ（softErr）
+  const R = me.gR, hardShot = o.smash || o.jump || o.power >= 0.75;
+  let gk = R.hardT && hardShot ? R.hardT : 1;
+  if (R.rhythm) gk *= o.res === 'just' ? 1 - R.rhythm * Math.min(R.rhythmMax, G.streak + 1) : R.offJustT; // G.streak は この あと（judgeFeedback）で ふえる
+  if (me.gS?.spaceT && stage.state.court === 'space') gk *= me.gS.spaceT; // コスモブーツ：うちゅうで ふみこんで 打つ 球が 速い
   if (special) {
     kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time * me.mod.special; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
   } else if (o.counter) {
@@ -3129,18 +3189,18 @@ function shootTo(o) {
     // CPU の「おもい」ひっさつを返した：はじかれて、よわい球（あいての チャンスボール）になる
     kind = 'spin'; tz = -rand(...o.heavy.depth); T = o.heavy.time; err = 0.3;
   } else if (o.smash) {
-    tz = -rand(9, 10.5); T = 0.65; err = (1 - o.q) * 1.2 + 0.1;
+    tz = -rand(9, 10.5); T = 0.65 * gk; err = (1 - o.q) * 1.2 + 0.1;
   } else if (o.jump) {
-    tz = -lerp(9.5, 10.8, o.power); T = SH.fastTime * 0.85 * me.mod.shotT + (1 - o.q) * 0.2; err = (1 - o.q) * 1.2 + 0.15; // ジャンプショット：上から速く
+    tz = -lerp(9.5, 10.8, o.power); T = SH.fastTime * 0.85 * me.mod.shotT * gk + (1 - o.q) * 0.2; err = (1 - o.q) * 1.2 + 0.15; // ジャンプショット：上から速く
   } else if (kind === 'lob') {
     if (lob) { tz = -rand(6.5, 9.5); T = rand(2.1, 2.6); err = 0.6; } // ふわっと浮いてしまった
-    else { tz = -rand(10, 11); T = rand(1.9, 2.2); err = 0.35 + (1 - o.q) * 1.5; } // ねらったロブ：相手の頭をこえて深く
+    else { tz = -rand(10, 11); T = rand(1.9, 2.2); err = (0.35 + (1 - o.q) * 1.5) * (R.softErr || 1); } // ねらったロブ：相手の頭をこえて深く
   } else if (kind === 'drop') {
-    tz = -rand(1.6, 3.0); T = rand(1.25, 1.45); err = 0.3 + (1 - o.q) * 1.2;
+    tz = -rand(1.6, 3.0); T = rand(1.25, 1.45); err = (0.3 + (1 - o.q) * 1.2) * (R.softErr || 1);
   } else {
     // 前後：ゆっくり振ると、まん中くらい（サービスラインのあたり）。はやく振ると奥。鋭い角度は手前へ
     tz = -Math.max(SH.depthMin, lerp(SH.depthSlow, SH.depthFast, o.power) - angle * SH.angleShort) + (kind === 'slice' ? 0.6 : 0);
-    T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT + (1 - o.q) * 0.3;
+    T = (lerp(SH.slowTime, SH.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT * gk + (1 - o.q) * 0.3;
     err = (1 - o.q) * lerp(SH.errorBase, SH.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
   let ax = cx !== null ? cx + gauss() * err : o.heavy ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3 : tx + gauss() * err * 0.6, az = tz + gauss() * err;
@@ -3311,10 +3371,10 @@ function tryPlayerHit(dt) {
     if (dive) {
       res = 'far'; q = 0.35;
     } else if (G.justAt !== null) {
-      const off = p.pressAt - G.justAt;
-      good = Math.abs(off) <= me.mod.justWin;
-      res = Math.abs(off) <= me.mod.justWin ? 'just' : off < 0 ? 'early' : 'late';
-      q = clamp(1 - Math.max(0, Math.abs(off) - me.mod.justWin) / 0.3, 0.2, 1);
+      const off = p.pressAt - G.justAt, jw = justWinNow();
+      good = Math.abs(off) <= jw;
+      res = Math.abs(off) <= jw ? 'just' : off < 0 ? 'early' : 'late';
+      q = clamp(1 - Math.max(0, Math.abs(off) - jw) / 0.3, 0.2, 1);
     } else {
       res = judge(ball.p, ball.v, d);
       q = clamp(1 - Math.max(0, Math.abs(d - PL.sweetSpot) - PL.justTol) / 0.8, 0.2, 1);
@@ -3333,6 +3393,7 @@ function tryPlayerHit(dt) {
     const inSpeed = ball.v.length(); // 来た球の 速さ（打つ音・はやい球の ミス）
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
     sfx.swing(p.power, me.pos);
+    if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]); // ギアの ラケット：打った ときの つぶ
     if (dive) { startDive(me, ball.p); if (G.pt) G.pt.dive = true; }
     else if (smash) { me.char.act('smash'); me.char.hit(ball.p); if (jump) me.char.jump(); }
     else {
@@ -3449,6 +3510,7 @@ function tryCpuHit() {
     if (Math.random() < CP.sliceRate) { kind = 'slice'; T += 0.15; }
   }
   T *= cpu.mod.shotT * timeK();
+  windTo(me);
   const err = coop ? CONFIG.practice.rally.err : CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1); // 必殺ショットはぶれにくい
   let cx = tx + gauss() * err, cz = tz + gauss() * err;
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ・はやい球の ミス）
@@ -3468,6 +3530,7 @@ function tryCpuHit() {
   G.hitter = 'cpu';
   G.bounces = 0;
   G.cpuStretch = stretch;
+  G.inHard = cSmash || (attack && !fire && kind === 'flat'); // 強打・スマッシュ（ギアの アイスクリスタル）
   if (fire) {
     cpuSpecialFx(csk);
     // コーチ ON：試合で 1回めの ひっさつは、ロボマルが「ジャストで かえすと ミラクル カウンターだロボ！」（知らないと 気づけないので）
@@ -3626,8 +3689,13 @@ function crossAt(z, src = ball) {
 // ---------- 動き ----------
 function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
   if (a.slowT > 0) { a.slowT -= dt; speed *= a.slowK; } // よろけている（ひっさつ「ジャイアントスマッシュ」）
+  const wet = CONFIG.physics.grip < 1;
+  if (a.gear) { // ギアの くつ（js/gears.js）：前・後ろ・コート・フィーバー・走りだし・止まり
+    const gm = gearMove(a.gS, Math.sign(a.pos.z) || 1, wish, a.vel, { court: stage.state.court, fever: fever.level, wet });
+    speed *= gm.speed; accel *= gm.accel;
+  }
   const dv = wish.clone().multiplyScalar(speed).sub(a.vel);
-  accel *= CONFIG.physics.grip; // あめ：走りだし・止まりが すべる（自分も CPU も。js/stages.js）
+  if (!(wet && a.gS?.noSlip)) accel *= CONFIG.physics.grip; // あめ：走りだし・止まりが すべる（自分も CPU も。js/stages.js）。クレースパイクは すべらない
   if (dv.length() > accel * dt) dv.setLength(accel * dt);
   a.vel.add(dv);
   a.pos.addScaledVector(a.vel, dt);
@@ -3955,7 +4023,7 @@ function updateSigns(dt) {
   let ringT = null;
   if (srvToss) ringT = G.tossAt + tossApex() - G.clock;
   else if (coming && G.justAt !== null) ringT = G.justAt - G.clock;
-  const win = srvToss ? SV.apexWindow : me.mod.justWin;
+  const win = srvToss ? SV.apexWindow : justWinNow();
   const isJust = ringT !== null && Math.abs(ringT) <= win;
 
   // 白い的の輪に、黄色い輪が縮んで重なる。ポンの瞬間は両方とも金色に光る
@@ -4206,7 +4274,7 @@ function render(dt, gdt) {
   [me, cpu].forEach((a, i) => {
     if (G.phase === 'replay') { swooshes[i].hide(); return; }
     a.char.racketEnds(swA, swB);
-    swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, a.lv >= CAP.lv.gold ? 0xffd23f : kindColor(ball.kind)); // なかよし Lv3 から 金色
+    swooshes[i].update(gdt, a.char.sinceHit(), swA, swB, a.gRd?.trail ?? (a.lv >= CAP.lv.gold ? 0xffd23f : kindColor(ball.kind))); // ギアの ラケットの 色・なかよし Lv3 から 金色
   });
   // 足元の丸い影：とび上がると小さく・うすく
   blobs[0].material.opacity = blobAlpha(); // ふたりで同じ材質

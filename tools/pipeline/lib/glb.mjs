@@ -273,7 +273,8 @@ async function tameShine(doc, { roughMin, metalMax }) {
 // opts: height, faces（三角形の上限）, tex（絵の一辺の上限 px）, compress（draco|meshopt|none）, format（webp|jpeg|png|keep）,
 //       roughMin, metalMax, yaw, keepAnimations, join（同じ材質のメッシュをまとめる）,
 //       align（'long'＝長い物の向きそろえ：ラケット。height を長さに使う）, top（align のとき、細い端の y）,
-//       hollow（align のあと、ラケットの頭の内側＝ガットを抜く。true か、だ円の何倍の内側か）
+//       hollow（align のあと、ラケットの頭の内側＝ガットを抜く。true か、だ円の何倍の内側か）,
+//       colorOnly（色の絵だけ残す。凹凸・粗さと金属・影の絵を外す：ゲームの軽い材質は色の絵しか使わないので、ファイルが軽くなる）
 export async function optimize(inFile, outFile, opts = {}) {
   const io = await getIO();
   const doc = await io.read(abs(inFile));
@@ -321,6 +322,16 @@ export async function optimize(inFile, outFile, opts = {}) {
 
   if (opts.keepAnimations !== false && doc.getRoot().listAnimations().length) { await doc.transform(resample()); steps.push('resample（動きのキーを間引く）'); }
 
+  if (opts.colorOnly) {
+    let n = 0;
+    for (const m of doc.getRoot().listMaterials()) {
+      for (const k of ['Normal', 'MetallicRoughness', 'Occlusion']) if (m[`get${k}Texture`]()) { m[`set${k}Texture`](null); n++; }
+      m.setMetallicFactor(0).setRoughnessFactor(1); // 粗さ・金属の 絵が ないと 金属 1 の まま 暗く 見えるので、つや なしに（ゲームの Lambert と 同じ 見え方）
+    }
+    await doc.transform(prune());
+    steps.push(`色の絵だけ（${n} まい外す）`);
+  }
+
   // 絵：一辺の上限＋形式（webp が軽い。iPad の Safari 14 以降は対応）
   const fmt = opts.format || 'webp';
   if (opts.tex || fmt !== 'keep') {
@@ -349,11 +360,11 @@ export async function cli(args) {
     return r;
   }
   if (sub === 'optimize') {
-    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m]');
+    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--color-only]');
     const r = await optimize(a, b, {
       height: num(args.height), faces: num(args.faces), tex: num(args.tex), compress: args.compress, format: args.format,
       roughMin: num(args['roughness-min']), metalMax: num(args['metal-max']), yaw: num(args.yaw, 0), align: args.align, top: num(args.top),
-      ground: args['no-ground'] ? false : true, center: args['no-center'] ? false : true,
+      ground: args['no-ground'] ? false : true, center: args['no-center'] ? false : true, colorOnly: !!args['color-only'],
     });
     log.ok(`${rel(abs(a))} → ${rel(abs(b))}`);
     log.info(`  手順：${r.steps.join(' → ')}`);

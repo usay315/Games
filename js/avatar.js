@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
+import { createShoes } from './shoes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 
@@ -969,6 +970,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const racket = new THREE.Group();
   racket.rotation.y = Math.PI / 2;
   bones.rH.add(racket);
+  const rkTint = []; // キャラの 色を かけた ラケットの 材質（ギアの ラケットで 色を かえる）
   let rkHead = { cy: -0.46, b: 0.143 }; // 頭のまん中の y と、高さの半分（手づくりのラケット）
   const stringMat = () => new THREE.MeshBasicMaterial({ map: racketStrings(), transparent: true, side: THREE.DoubleSide, depthWrite: false });
   if (RACKET_GLB && !p.stickers) {
@@ -980,6 +982,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       if (!o.isMesh) return;
       o.material = o.material.clone();
       o.material.color.set(p.racket ?? 0xffffff);
+      rkTint.push(o.material);
       o.castShadow = true;
     });
     racket.add(g);
@@ -989,8 +992,9 @@ export function createAvatar(p, S = STYLES.sporty) {
   } else {
     // 手づくりのラケット（Tripo のラケットがないとき・ステッカーつきのデザイン案）
     rigid(racket, new THREE.CylinderGeometry(0.017, 0.016, 0.2, 10), toon(0x2b2b33), [0, -0.12, 0]);
-    for (const s of [-1, 1]) rigid(racket, new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), toon(p.racket), [s * 0.03, -0.27, 0], [1, 1, 1], [0, 0, s * 0.3], false);
-    rigid(racket, new THREE.TorusGeometry(0.112, 0.012, 8, 32), toon(p.racket), [0, -0.46, 0], [1, 1.28, 1]);
+    const rkM = toon(p.racket); rkTint.push(rkM);
+    for (const s of [-1, 1]) rigid(racket, new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), rkM, [s * 0.03, -0.27, 0], [1, 1, 1], [0, 0, s * 0.3], false);
+    rigid(racket, new THREE.TorusGeometry(0.112, 0.012, 8, 32), rkM, [0, -0.46, 0], [1, 1.28, 1]);
     (p.stickers || []).forEach((c, i) => { const a = 0.5 + i * 1.5; rigid(racket, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 12), toon(c), [Math.cos(a) * 0.112, -0.46 + Math.sin(a) * 0.112 * 1.28, 0.013], [1, 1, 1], [Math.PI / 2, 0, 0], false); }); // ステッカー
     rigid(racket, new THREE.CircleGeometry(0.108, 28), stringMat(), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
   }
@@ -1104,6 +1108,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
   if (mix) mix.holdRacket(racket);
+  let shoes; // くつの はきかえ（js/shoes.js）。はじめて ギアの くつを はく ときに 作る（null：はきかえ できない キャラ）
   // 腕をボールへのばす骨（肩・ひじ・手首）：骨入りのモデルはモデルの骨、手づくりは手づくりの骨
   const armChain = mix?.armChain || [bones.rUA, bones.rLA, bones.rH], ikSaved = armChain.map(() => new THREE.Quaternion());
   // ラケットを持たない手（待つ構えで、ラケットののどにそえる）
@@ -1328,6 +1333,15 @@ export function createAvatar(p, S = STYLES.sporty) {
 
   const api = {
     root, bones, skeleton, hand: H, // hand：1＝右きき、-1＝左きき
+    // ギア（js/gears.js・docs/gear.md）：g＝{ racket, shoes }（CONFIG.gear の 1つずつ）か null（キャラの まま）
+    //   ラケット：色（color）・大きさ（size）。くつ：はきかえ（骨入りの 体だけ。js/shoes.js）
+    setGear(g) {
+      const rd = g?.racket, sd = g?.shoes;
+      for (const m of rkTint) m.color.set(rd?.color ?? p.racket ?? 0xffffff);
+      racket.scale.setScalar(CONFIG.anim.racketScale * (rd?.size ?? 1));
+      if (shoes === undefined && sd?.deco) shoes = mix ? createShoes(mix.holder) : null;
+      shoes?.set(sd?.deco ? sd : null);
+    },
     headBone: mix ? mix.headBone : null, // 顔写真で使う頭の骨（骨入りのモデルのとき）
     // name：'fore' | 'back' | 'serve' | 'smash' | 'dive' | 'cheer' | 'sad' | 'split' | 'pose'（決めポーズ） | 'dance'（くり返す）
     act(name, o = {}) {
