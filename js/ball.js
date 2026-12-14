@@ -48,7 +48,7 @@ function air(b, dt) {
   const sp = v.length();
   let ax = 0, ay = -P.gravity, az = 0;
   if (sp > 0.05) {
-    const W = P.wind, wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) : 0;
+    const W = P.wind, wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) * (P.windK ?? 1) : 0; // windK：ギア（来る 球が 曲がりにくい）
     const ux = v.x - (wk && W.x * wk), uz = v.z - (wk && W.z * wk), sa = wk ? Math.hypot(ux, v.y, uz) : sp;
     ax -= P.drag * sa * ux; ay -= P.drag * sa * v.y; az -= P.drag * sa * uz;
     const wl = w.length();
