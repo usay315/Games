@@ -17,11 +17,11 @@
   /* 見た目の決まり（6-A → UI-1・12/9。docs/ui-look.md）：紺の 太い ふち・かたい 影・袋文字。フォントは 3層＋叫び（どれも 使う 文字だけに しぼってある：tools/pipeline の font.*）
      見出し・ボタン＝Mochiy Pop One（英数字は Titan One：同じ 名前で 文字の はんいを 分ける）、説明・セリフ＝M PLUS Rounded 1c（700・800）、
      叫び（ひっさつの 名前・けいこく・VS・フィーバー）とロゴ＝Dela Gothic One */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261248a') format('woff2'); font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261248a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261248a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261248a') format('woff2'); font-weight: 100 750; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261248a') format('woff2'); font-weight: 751 1000; font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261249a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261249a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261249a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261249a') format('woff2'); font-weight: 100 750; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261249a') format('woff2'); font-weight: 751 1000; font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #c3cfe4;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -128,7 +128,7 @@
   #cine::before, #cine::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #0b1020; transform: scaleY(0); transition: transform .28s ease-out; }
   #cine::before { top: 0; transform-origin: top; } #cine::after { bottom: 0; transform-origin: bottom; }
   body.cutin #cine::before, body.cutin #cine::after { transform: scaleY(1); }
-  body.cutin :is(#board, #top, #assistBtn, #windHud, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #navi) { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
+  body.cutin :is(#board, #top, #assistBtn, #windHud, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #navi, #starTip, #ringTag) { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
   #msg, #tip { position: fixed; left: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
     font-family: var(--shout); font-weight: 400; color: #fff; white-space: nowrap; text-align: center; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 4px 0 var(--ink); }
   #msg { top: 40%; font-size: clamp(32px, 7vw, 64px); }
@@ -231,6 +231,23 @@
   #board .charge.full { color: #ff5a1f; animation: fullglow .3s infinite alternate; }
   #board .charge.cpu { color: var(--cpuC); }
   #board .charge.cpu.full { color: #e07bff; }
+  /* ★の ゲージは タップできる（★の ためかた）。小さな ？ */
+  #board #chargeRow { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; padding-right: 2px; }
+  #chargeRow .q { font-style: normal; font-size: 10px; line-height: 14px; width: 14px; height: 14px; border-radius: 50%; text-align: center; color: #1a1300; background: rgba(255,210,63,.85); margin-left: 3px; }
+  #starTip { position: fixed; z-index: 21; display: none; max-width: min(380px, 70vw); padding: 8px 12px; border-radius: 12px; pointer-events: none;
+    background: rgba(15,23,42,.88); border: 2px solid #ffd23f; color: #fff; font-weight: 800; font-size: 13px; line-height: 1.5; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  #starTip.show { display: block; animation: tipIn .2s ease-out; }
+  #starTip b { color: #ffd23f; font-family: var(--display); font-weight: 400; font-size: 15px; }
+  #starTip i { font-style: normal; color: #ffd23f; }
+  #starTip .row { color: #dfe6f2; }
+  @keyframes tipIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  /* フィーバーリングの 上の ふだ：リングに ついて ゆれる。下の 三角が リングを さす */
+  #ringTag { position: fixed; z-index: 15; display: none; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+    padding: 4px 12px; border-radius: 999px; background: #ff5ce1; color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 #a3238f; animation: ringTagBob .6s ease-in-out infinite alternate; }
+  #ringTag b { color: #fff36b; }
+  #ringTag::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #ff5ce1; }
+  @keyframes ringTagBob { from { margin-top: 0; } to { margin-top: -6px; } }
+  @media (prefers-reduced-motion: reduce) { #ringTag { animation: none; } }
   @keyframes fullglow { from { opacity: 1; } to { opacity: .45; } }
   /* ロブ・ドロップのボタン（タブレット・スマホの右手の親指の近く） */
   #shotBtns { display: none; }
@@ -291,6 +308,19 @@
   .card ul { text-align: left; margin: 6px 0 12px; padding-left: 1.2em; line-height: 1.7; font-size: 15px; }
   .card ul b { color: #ffe9a8; }
   .card .pc, .card .touch { display: none; }
+  /* 遊び方（12/13）：しくみ ごとの カード。上の ボタンで きりかえ */
+  #help .card.hp { max-width: 620px; padding: 14px 20px 14px; }
+  #help .card.hp h1 { margin-bottom: 6px; }
+  #help .hTabs { flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  #help .hTabs button { font-size: 14px; padding: 6px 12px; }
+  #help .hc { display: none; }
+  #help .hc.on { display: block; }
+  #help .hc ul { margin: 4px 0 8px; }
+  .hpic { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; margin: 6px 0 2px; padding: 8px 10px; border-radius: 12px;
+    background: rgba(15,23,42,.45); border: 1px solid var(--edge); font-weight: 800; font-size: 14px; }
+  .hpic b { color: #ffd23f; }
+  .hpic i { font-style: normal; color: #9fb0c9; }
+  @media (max-height: 520px) { #help .card.hp { padding: 8px 14px; } #help .card.hp h1 { font-size: 20px; margin-bottom: 2px; } #help .hTabs button { font-size: 12px; padding: 4px 8px; } #help .hc ul { font-size: 13px; line-height: 1.5; } }
   @media (pointer: coarse) { .card .touch { display: block; } }
   @media (pointer: fine) { .card .pc { display: block; } }
   .formats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -302,7 +332,7 @@
   #title.loading #startBtn { opacity: .35; pointer-events: none; }
 
   /* 画面（タイトル・メニュー・フリーたいせん…）：うしろでコートが回る。試合の表示はかくす */
-  body.menuing :is(#board, #top, #assistBtn, #windHud, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip, #navi) { display: none !important; }
+  body.menuing :is(#board, #top, #assistBtn, #windHud, #quitBtn, #now, #combo, #trail, #laneTag, #chance, #shotBtns, #guide, #joyBase, #msg, #tip, #navi, #starTip, #ringTag) { display: none !important; }
   .screen { background: linear-gradient(180deg, rgba(8,12,24,.05), rgba(8,12,24,.5)); }
   /* JS が とどく 前（回線が おそい スマホ）は タイトルだけ。ほかの 画面は js/screens.js が 出すまで かくす（ぜんぶ 重なって 見えるのを ふせぐ）。
      得点板などは <body class="menuing"> で かくす（タイトルと 同じ） */
@@ -796,6 +826,22 @@
   #zukan .card h1 { font-size: 26px; margin-bottom: 2px; }
   #zkCount { margin-left: 10px; font-size: .62em; color: var(--good); }
   .zTabs { margin: 2px 0 6px; }
+  .zTabs button.nw::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ffd23f; margin-left: 4px; vertical-align: 2px; animation: nwPulse 1s ease-in-out infinite alternate; }
+  /* ひみつノート（12/13）：上に ひらいた ページ・下に ページの 一覧 */
+  #znPage { text-align: left; padding: 8px 12px; border-radius: 14px; background: rgba(255,248,225,.1); border: 1px solid var(--edge); min-height: 120px; }
+  #znPage .nh { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 20px; color: #fff; }
+  #znPage .nh .ico { width: 32px; height: 32px; }
+  #znPage p { margin: 4px 0 0; font-weight: 700; font-size: 14px; line-height: 1.55; }
+  #znPage .hpic { justify-content: flex-start; }
+  #znList { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-top: 8px; max-height: 34vh; overflow: auto; padding: 2px; }
+  #znList .nc { grid-column: 1 / -1; text-align: right; font-weight: 900; font-size: 12px; color: #9fb0c9; }
+  #znList .nt { position: relative; display: flex; align-items: center; gap: 4px; min-height: 38px; padding: 4px 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,.18); background: rgba(15,23,42,.45); color: #9fb0c9; font: inherit; font-weight: 800; font-size: 12px; text-align: left; cursor: pointer; }
+  #znList .nt .ico { width: 20px; height: 20px; flex: none; }
+  #znList .nt i { font-style: normal; width: 20px; text-align: center; flex: none; }
+  #znList .nt b { line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; } /* 長い 名前は 2行に。切れ目は ことばの 間だけ（notes.js の tile の |） */
+  #znList .nt.got { color: #fff; border-color: rgba(255,255,255,.35); }
+  #znList .nt.on { border-color: #ffd23f; background: rgba(255,210,63,.18); }
+  #znList .nt.new::after { content: 'NEW'; position: absolute; top: -6px; right: -4px; font-family: var(--display); font-weight: 400; font-size: 10px; line-height: 1; color: #1a1300; background: #ffd23f; border-radius: 999px; padding: 2px 5px; }
   #zkGrid .chr.boss { border-color: rgba(255,210,63,.55); }
   #zkGrid .chr .nm { overflow: hidden; text-overflow: ellipsis; } #zkGrid .chr .nm .vn { display: block; font-size: .72em; line-height: 1; color: #ffe9a8; } /* ボスは「きょだい」を上の行に（スマホで はみ出さない） */
   #zkGrid .chr .bt { position: absolute; top: 2px; left: 2px; font-style: normal; font-size: 9px; font-weight: 900; color: #1a1300; background: #ffd23f; border-radius: 999px; padding: 0 5px; }
@@ -1088,57 +1134,58 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261248a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261248a",
-    "./js/main.js": "./js/main.js?v=20261248a",
-    "./js/config.js": "./js/config.js?v=20261248a",
-    "./js/ball.js": "./js/ball.js?v=20261248a",
-    "./js/scene.js": "./js/scene.js?v=20261248a",
-    "./js/input.js": "./js/input.js?v=20261248a",
-    "./js/sound.js": "./js/sound.js?v=20261248a",
-    "./js/match.js": "./js/match.js?v=20261248a",
-    "./js/signs.js": "./js/signs.js?v=20261248a",
-    "./js/effects.js": "./js/effects.js?v=20261248a",
-    "./js/specials.js": "./js/specials.js?v=20261248a",
-    "./js/entrance.js": "./js/entrance.js?v=20261248a",
-    "./js/navi.js": "./js/navi.js?v=20261248a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261248a",
-    "./js/demo.js": "./js/demo.js?v=20261248a",
-    "./js/avatar.js": "./js/avatar.js?v=20261248a",
-    "./js/portraits.js": "./js/portraits.js?v=20261248a",
-    "./js/stadium.js": "./js/stadium.js?v=20261248a",
-    "./js/replay.js": "./js/replay.js?v=20261248a",
-    "./js/assets.js": "./js/assets.js?v=20261248a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261248a",
-    "./js/post.js": "./js/post.js?v=20261248a",
-    "./js/light.js": "./js/light.js?v=20261248a",
-    "./js/screens.js": "./js/screens.js?v=20261248a",
-    "./js/transitions.js": "./js/transitions.js?v=20261248a",
-    "./js/director.js": "./js/director.js?v=20261248a",
-    "./js/events.js": "./js/events.js?v=20261248a",
-    "./js/fever.js": "./js/fever.js?v=20261248a",
-    "./js/showcase.js": "./js/showcase.js?v=20261248a",
-    "./js/flags.js": "./js/flags.js?v=20261248a",
-    "./js/icons.js": "./js/icons.js?v=20261248a",
-    "./js/logo.js": "./js/logo.js?v=20261248a",
-    "./js/uifx.js": "./js/uifx.js?v=20261248a",
-    "./js/space.js": "./js/space.js?v=20261248a",
-    "./js/characters.js": "./js/characters.js?v=20261248a",
-    "./js/stages.js": "./js/stages.js?v=20261248a",
-    "./js/variants.js": "./js/variants.js?v=20261248a",
-    "./js/tournament.js": "./js/tournament.js?v=20261248a",
-    "./js/beach.js": "./js/beach.js?v=20261248a",
-    "./js/practice.js": "./js/practice.js?v=20261248a",
-    "./js/trophies.js": "./js/trophies.js?v=20261248a",
-    "./js/combos.js": "./js/combos.js?v=20261248a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261248a",
-    "./js/weather.js": "./js/weather.js?v=20261248a",
-    "./js/miss.js": "./js/miss.js?v=20261248a",
-    "./js/coins.js": "./js/coins.js?v=20261248a",
-    "./js/capsule.js": "./js/capsule.js?v=20261248a",
-    "./js/machine.js": "./js/machine.js?v=20261248a",
-    "./js/happenings.js": "./js/happenings.js?v=20261248a",
-    "./js/newspaper.js": "./js/newspaper.js?v=20261248a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261249a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261249a",
+    "./js/main.js": "./js/main.js?v=20261249a",
+    "./js/config.js": "./js/config.js?v=20261249a",
+    "./js/ball.js": "./js/ball.js?v=20261249a",
+    "./js/scene.js": "./js/scene.js?v=20261249a",
+    "./js/input.js": "./js/input.js?v=20261249a",
+    "./js/sound.js": "./js/sound.js?v=20261249a",
+    "./js/match.js": "./js/match.js?v=20261249a",
+    "./js/signs.js": "./js/signs.js?v=20261249a",
+    "./js/effects.js": "./js/effects.js?v=20261249a",
+    "./js/specials.js": "./js/specials.js?v=20261249a",
+    "./js/entrance.js": "./js/entrance.js?v=20261249a",
+    "./js/navi.js": "./js/navi.js?v=20261249a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261249a",
+    "./js/demo.js": "./js/demo.js?v=20261249a",
+    "./js/avatar.js": "./js/avatar.js?v=20261249a",
+    "./js/portraits.js": "./js/portraits.js?v=20261249a",
+    "./js/stadium.js": "./js/stadium.js?v=20261249a",
+    "./js/replay.js": "./js/replay.js?v=20261249a",
+    "./js/assets.js": "./js/assets.js?v=20261249a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261249a",
+    "./js/post.js": "./js/post.js?v=20261249a",
+    "./js/light.js": "./js/light.js?v=20261249a",
+    "./js/screens.js": "./js/screens.js?v=20261249a",
+    "./js/transitions.js": "./js/transitions.js?v=20261249a",
+    "./js/director.js": "./js/director.js?v=20261249a",
+    "./js/events.js": "./js/events.js?v=20261249a",
+    "./js/fever.js": "./js/fever.js?v=20261249a",
+    "./js/showcase.js": "./js/showcase.js?v=20261249a",
+    "./js/flags.js": "./js/flags.js?v=20261249a",
+    "./js/icons.js": "./js/icons.js?v=20261249a",
+    "./js/logo.js": "./js/logo.js?v=20261249a",
+    "./js/uifx.js": "./js/uifx.js?v=20261249a",
+    "./js/space.js": "./js/space.js?v=20261249a",
+    "./js/characters.js": "./js/characters.js?v=20261249a",
+    "./js/stages.js": "./js/stages.js?v=20261249a",
+    "./js/variants.js": "./js/variants.js?v=20261249a",
+    "./js/tournament.js": "./js/tournament.js?v=20261249a",
+    "./js/beach.js": "./js/beach.js?v=20261249a",
+    "./js/practice.js": "./js/practice.js?v=20261249a",
+    "./js/trophies.js": "./js/trophies.js?v=20261249a",
+    "./js/combos.js": "./js/combos.js?v=20261249a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261249a",
+    "./js/weather.js": "./js/weather.js?v=20261249a",
+    "./js/miss.js": "./js/miss.js?v=20261249a",
+    "./js/coins.js": "./js/coins.js?v=20261249a",
+    "./js/capsule.js": "./js/capsule.js?v=20261249a",
+    "./js/machine.js": "./js/machine.js?v=20261249a",
+    "./js/happenings.js": "./js/happenings.js?v=20261249a",
+    "./js/newspaper.js": "./js/newspaper.js?v=20261249a",
+    "./js/notes.js": "./js/notes.js?v=20261249a"
 } }
 </script>
 </head>
@@ -1147,7 +1194,7 @@
 <div id="board" class="pill">
   <div class="row me"><span class="srv" id="srvMe">●</span><img class="ic" id="icMe" alt=""><span class="name">あなた</span><span class="g" id="gMe">0</span><span class="p" id="pMe">0</span></div>
   <div class="row cpu"><span class="srv" id="srvCpu">●</span><img class="ic" id="icCpu" alt=""><span class="name">CPU</span><span class="g" id="gCpu">0</span><span class="p" id="pCpu">0</span></div>
-  <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span></div>
+  <div id="chargeRow" class="charge">ひっさつ <span id="charge">☆☆☆</span><i class="q">?</i></div>
   <div id="cpuChargeRow" class="charge cpu">CPU ひっさつ <span id="cpuCharge">☆☆☆☆☆☆</span></div>
   <div id="hapRow"></div>
   <div id="kindLegend"></div>
@@ -1186,6 +1233,9 @@
 <div id="coinPill" class="pill" aria-label="もっている コイン"><i data-ic="coin"></i><b id="coinN">0</b></div>
 <button id="tutSkip" class="pill">次へ ▶</button>
 <div id="toast"></div>
+<!-- ★の ためかた（左上の「ひっさつ」を タップ）・フィーバーリングの 上の ふだ（12/13） -->
+<div id="starTip"></div>
+<div id="ringTag">ここを 通すと <b>★+1</b></div>
 
 <!-- タイトル：コートの上をカメラが回る -->
 <div id="title" class="overlay screen loading">
@@ -1319,10 +1369,11 @@
 <div id="zukan" class="overlay screen">
   <div class="card zk">
     <h1>ずかん<span id="zkCount"></span></h1>
-    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="combo">合体ワザ</button><button data-ztab="rec">きろく・トロフィー</button></div>
+    <div class="levels zTabs"><button data-ztab="chars">キャラ</button><button data-ztab="combo">合体ワザ</button><button data-ztab="rec">きろく・トロフィー</button><button data-ztab="note">ひみつノート</button></div>
     <div id="zkChars"><div id="zkGrid" class="chars grid"></div><div id="zkInfo"></div></div>
     <div id="zkCombo"><div id="zkcHead"></div><div id="zkcFaces"></div><div id="zkcList"></div></div>
     <div id="zkRec"><div id="zkStats"></div><div id="zkNews"></div><div id="zkTrophies"></div></div>
+    <div id="zkNote"><div id="znPage"></div><div id="znList"></div></div>
   </div>
 </div>
 
@@ -1341,34 +1392,73 @@
   </div>
 </div>
 
-<!-- あそびかた -->
+<!-- あそびかた（12/13：しくみ ごとの カード。上の ボタンで きりかえ。数は js/main.js が js/config.js から 入れる：data-cfg） -->
 <div id="help" class="overlay screen">
-  <div class="card">
+  <div class="card hp">
     <h1>遊び方</h1>
-    <ul class="touch">
-      <li><b>左手</b>：画面の 左がわに 指を おいて 動かすと 走る</li>
-      <li><b>右手</b>：ボールが 来たら ↑ に スワイプで スピン、↓ で スライス（まっすぐ ふると 自分の いる ところから まっすぐ。かたむけた 分だけ 左・右へ。いっぱい かたむけると 手前に 落ちて 相手を 走らせる。ゆっくりは 真ん中くらい、速いと おくへ 強く）</li>
-      <li><b>きどう</b>：打った ボールの 通り道に 線が 出る。色で きゅうしゅが わかる（左上の 見本）</li>
-      <li><b>ロブ・ドロップ</b>：右下の ボタンを わが 重なった ときに おす（おしたまま かたむけて はじくと コース）</li>
-      <li><b>サーブ</b>：右を タップで トス → 一番 上で スワイプ</li>
-    </ul>
-    <ul class="pc">
-      <li><b>左手 WASD</b>：走る　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
-      <li><b>右手 J・K・L</b>：スピン（左・まっすぐ・右）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：強く</li>
-      <li><b>サーブ</b>：スペースで トス → 一番 上で J・K・L</li>
-    </ul>
-    <ul>
-      <li><b>打つ コツ</b>：ボールの <b>横</b>に 立って、わが 重なるまで 引きつけて 打つ。サーブは トスが 一番 上に 来た とき</li>
-      <li><b>白い わ</b>に <b style="color:#d4a000">黄色い わ</b>が ちぢんで 重なる「ピッ・ピッ・<b>ポン</b>」の ポンで 打つと <b>ジャスト！</b></li>
-      <li><b>せんじゅつ</b>：ラリーは <b>クロス（ななめ）</b>が きほん。<b>短い球</b>は 前に入って せめる。相手が <b>ネット</b>なら ぬく（とても 近ければ ロブ）。<b>ドロップ</b>は 相手が 後ろで、自分が コートの中の とき。<b>ピンチ</b>は 高く 深く クロスへ（青い おしらせ）。<b>ロブ チャンス</b>は 相手の 頭の 上へ、<b>ドロップ チャンス</b>は コートの 中から</li>
-      <li>ジャストで <b>ひっさつ ★</b>が たまる。★3つで 相手を 左・右に ふると「<b>ひっさつチャンス！</b>」。<b style="color:#d4a000">金色</b>の レーンに ジャストで 打つと <b>ひっさつショット！</b>。ひっさつは キャラごとに ちがう（ほのお・ドライブ・消える・レーザー・スター・かみなり）</li>
-      <li><b>練習</b>：<b>マト当て</b>は ロボマルの ボールを 打って、相手の コートの マトに 当てる（小さい マトほど 高い 点。真ん中の 金色は おまけ・つづけて 当てると コンボ）。<b>100回ラリー</b>は ロボマルと いっしょに つづける</li>
-      <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう（1回せん → じゅん決勝 → 決勝）。<span data-ic="cupB"></span>ルーキー → <span data-ic="cupS"></span>スター → <span data-ic="cupG"></span>レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
-      <li><b>サバイバル</b>：ハート3つで、1ゲームの しあいを つづける。負けると ハートが 1つ へる。次の 相手・コート・天気は ルーレットで きまる。5人ごとに ボスが 来る（勝つと ハートが 1つ もどる）。何人 勝ちぬけるかな？</li>
-      <li><b>ずかん</b>（メニューの 下）：キャラの 強さ・きろく・トロフィー。タワーの ボスを たおすと ずかんに 出る</li>
-      <li><b>キャラ</b>：12人。<b>カーブ</b>が とくいな キャラは スライス・ドロップが 曲がる。<b>リーチ</b>が とくいな キャラは とどく はんいが 広い</li>
-      <li><b>なかまカプセル</b>（メニュー）：しあいや 練習で もらった <b>コイン</b>で まわすと、なかまが 1人 出る。はじめは 4人。同じ なかまが 出ると <b>なかよし Lv</b> が 上がって、とくいが 少し 強く なる（Lv5 まで）。新しい なかまが 出なかったら スタンプ 1こ、5こで つぎは かならず 新しい なかま</li>
-    </ul>
+    <div class="levels hTabs"><button data-htab="ctrl">そうさ</button><button data-htab="star">★と ひっさつ</button><button data-htab="fever">フィーバー</button><button data-htab="boss">ボス</button><button data-htab="mode">モード</button><button data-htab="coin">コインと カプセル</button></div>
+    <section class="hc" data-hc="ctrl">
+      <ul class="touch">
+        <li><b>左手</b>：画面の 左がわに 指を おいて 動かすと 走る</li>
+        <li><b>右手</b>：ボールが 来たら ↑ に スワイプで スピン、↓ で スライス。かたむけた 分だけ 左・右へ。速く ふると おくへ 強く</li>
+        <li><b>ロブ・ドロップ</b>：右下の ボタンを わが 重なった ときに おす（おしたまま かたむけて はじくと コース）</li>
+        <li><b>サーブ</b>：右を タップで トス → 一番 上で スワイプ</li>
+      </ul>
+      <ul class="pc">
+        <li><b>左手 WASD</b>：走る　<b>Q</b>：ロブ　<b>E</b>：ドロップ</li>
+        <li><b>右手 J・K・L</b>：スピン（左・まっすぐ・右）　<b>M・,・.</b>：スライス　<b>U・I・O</b>：強く</li>
+        <li><b>サーブ</b>：スペースで トス → 一番 上で J・K・L</li>
+      </ul>
+      <ul>
+        <li><b>ジャスト</b>：<b>白い わ</b>に <b style="color:#d4a000">黄色い わ</b>が ちぢんで 重なった ときに 打つと ジャスト！ いい 球が 行って、★が 1つ たまる</li>
+        <li><b>打つ コツ</b>：ボールの <b>横</b>に 立って、わが 重なるまで 引きつける。<b>クロス（ななめ）</b>が きほん。<b>短い球</b>は 前に 入って せめる</li>
+        <li><b>きどう</b>：打った ボールの 通り道に 線が 出る。色で きゅうしゅが わかる（左上の 見本）</li>
+      </ul>
+    </section>
+    <section class="hc" data-hc="star">
+      <div class="hpic">ジャスト <b>★+1</b><i>・</i>フィーバーリング <b>★+1</b><i>・</i>ミラクルカウンター <b>★+2</b></div>
+      <ul>
+        <li><b>★の ためかた</b>：★は 左上の「ひっさつ」に たまる。しあいの 間に <b>★を タップ</b> すると、ためかたが 見られる</li>
+        <li><b>ひっさつショット</b>：★が いっぱいで 相手を <b>左・右に ふる</b>と「ひっさつチャンス！」。<b style="color:#d4a000">金色の レーン</b>に ジャストで 打つと ひっさつ！</li>
+        <li><b>★の 数</b>：キャラで ちがう。テクニックが 高い キャラは 少しで いっぱい</li>
+        <li><b>ミラクルカウンター</b>：相手の ひっさつを <b>ジャストで 返す</b>と ★+2。相手が 返しにくい 球に なる</li>
+        <li><b>合体ワザ</b>：ちがう キャラの ひっさつを 返すと、2人の ワザが 合体！ ずかんの「合体ワザ」に のる</li>
+      </ul>
+    </section>
+    <section class="hc" data-hc="fever">
+      <div class="hpic">ラリー 5回 <b>ヒートアップ</b><i>→</i>10回 <b>フィーバータイム！</b><i>→</i>リングに 通す <b>★+1</b></div>
+      <ul>
+        <li><b>フィーバー</b>：ラリーが つづくと 音楽が 速く なって、コートが 光る。点が 決まると もどる</li>
+        <li><b>フィーバーリング</b>：フィーバータイムに ネットの 上に <b style="color:#ff7ae6">ピンクの わ</b>が 出る。自分の ボールを わの 中に 通すと <b>フィーバーボーナス ★+1</b>（1ラリーに 1回）</li>
+        <li><b>コツ</b>：わは 左・右に ゆれる。わが 来る ほうへ ふわっと 打つと 通りやすい</li>
+      </ul>
+    </section>
+    <section class="hc" data-hc="boss">
+      <ul>
+        <li><b>タワー</b>：10階まで 1つずつ 上がる。負けても その 階から もう一度 できる。5階と 10階の ボスは 3ゲーム とった ほうが 勝ち</li>
+        <li><b>ボスの HP</b>（3階・8階）：ポイントを とると ボスに ダメージ。<b style="color:#ff9a3d">オレンジの マト</b>に 当てると 大ダメージ。とられると ハートが へって、0で 負け</li>
+        <li><b>いかりモード</b>：ボスの HP が へると コートに <b style="color:#ff6a6a">赤い ところ</b>が 出る。そこに はねると ひっさつで 返して くるので、さけて 打とう</li>
+        <li><b>ずかん</b>：たおした ボスは ずかんに のる</li>
+      </ul>
+    </section>
+    <section class="hc" data-hc="mode">
+      <ul>
+        <li><b>トーナメント</b>：8人で 3回 勝つと ゆうしょう。<span data-ic="cupB"></span>ルーキー → <span data-ic="cupS"></span>スター → <span data-ic="cupG"></span>レジェンドの じゅんに カップが ふえる。負けたら さいしょから</li>
+        <li><b>サバイバル</b>：ハート3つで 1ゲームの しあいを つづける。負けると ハートが 1つ へる。5人ごとに ボス（勝つと ハートが もどる）。ルーレットで <b>ハプニング</b>（でかボール など）が 出る ことも</li>
+        <li><b>フリーたいせん</b>：キャラ・コート・天気・つよさを えらんで しあい。天気の 風・雨・かみなりは ボールの 動きが かわる</li>
+        <li><b>練習</b>：<b>マト当て</b>は 相手の コートの マトに 当てる（小さい マトほど 高い 点）。<b>100回ラリー</b>は ロボマルと つづける</li>
+        <li><b>ずかん</b>（メニューの 下）：キャラ・合体ワザ・きろく・トロフィー・<b>ひみつノート</b>（新しい しくみに 出会うと 1ページ ふえる）</li>
+        <li><b>ミラクル新聞</b>：すごい 点を とって 勝つと 新聞が 出る。ずかんの「きろく」で 見返せる</li>
+      </ul>
+    </section>
+    <section class="hc" data-hc="coin">
+      <ul>
+        <li><b>コイン</b>：しあいや 練習で もらえる。勝つと 多く、負けても 少し。タワーは 上の 階ほど 多い。トロフィーや 合体ワザの 発見でも もらえる</li>
+        <li><b>なかまカプセル</b>（メニュー）：<span data-ic="coin"></span><b data-cfg="capCost"></b> で 1回 まわすと、なかまが 1人 出る。はじめは 4人。★が 多い キャラほど 出にくい</li>
+        <li><b>スタンプ</b>：新しい なかまが 出なかったら 1こ。<b data-cfg="capStamp"></b>こ たまると つぎは かならず 新しい なかま</li>
+        <li><b>なかよし Lv</b>：同じ なかまが また 出ると Lv が 上がって、自分で 使う とき とくいが 少し 強く なる（Lv5 まで）</li>
+      </ul>
+    </section>
     <p class="note">おうちの 方へ：タイトルの 右下の <span data-ic="lock"></span> を 2秒 長おし すると、全部の キャラを 使えます（もう 一度で 元に もどります）。コインは ゲームの 中だけの もので、本物の お金や こうこくは ありません</p>
   </div>
 </div>
@@ -1385,7 +1475,7 @@
     <p class="note">ON：「チャンス！」「今！」や 短い コツが 出る。OFF：ひっさつチャンス だけ</p>
     <h2 class="setH">はじめての ひとこと</h2>
     <div class="levels"><button id="seenReset">もう一度 出す</button></div>
-    <p class="note">ひっさつチャンス・ボス などが はじめて 出たときの ロボマルの ひとことを、もう一度 1回ずつ 出す</p>
+    <p class="note">ひっさつチャンス・フィーバー・ボス などの ロボマルの ひとことを、もう一度 出す（できるように なるまで、しあい ごとに 1回・3回まで）</p>
     <h2 class="setH">音</h2>
     <label class="vol"><span>音楽</span><input type="range" id="volMusic" min="0" max="100" step="10" value="100"><b id="volMusicN">100%</b></label>
     <label class="vol"><span>こうか音</span><input type="range" id="volSfx" min="0" max="100" step="10" value="100"><b id="volSfxN">100%</b></label>
@@ -1447,6 +1537,6 @@
     <div class="formats"><button class="big" id="newsSave"><i data-ic="save"></i> しゃしんに ほぞん</button><button class="big sub" id="newsClose">とじる</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261248a"></script>
+<script type="module" src="js/main.js?v=20261249a"></script>
 </body>
 </html>

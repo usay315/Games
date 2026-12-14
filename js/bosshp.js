@@ -16,8 +16,8 @@ const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 const rnd = (a, b, rand) => a + rand() * (b - a);
 
 // HP バトルの はじめ：hp（ボスの HP）・ease（タワーで まけて やさしく なっている）
-export function newBossHp(hp, ease = false) {
-  const B = CONFIG.bossHp, hearts = B.hearts + (ease ? B.easeHeart : 0);
+export function newBossHp(hp) {
+  const hearts = CONFIG.bossHp.hearts;
   return { hp, max: hp, hearts, maxHearts: hearts, rage: false };
 }
 

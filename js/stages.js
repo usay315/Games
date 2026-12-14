@@ -71,17 +71,18 @@ export const WEATHERS = {
 //   level：CPU のつよさ（0＝よわい、1＝ふつう、2＝つよい、2 より上＝もっと。CONFIG.cpuLevels のあいだ・その先を計算する：towerLevel）
 //   format：しあいの長さ（js/match.js。ふつうの階は1ゲーム、ボスは3ゲーム先取）
 //   ボスのあとの階（6かい）は、ひとやすみで少しだけ よわい
+//   12/13：4かい 0.9→0.7・8かい 1.6→1.1・9かい 2.0→1.9・10かい 2.4→1.55（まけても やさしく ならなく なった かわり。docs/plan.md の バランス調整）
 export const TOWER = [
   { floor: 1, cpu: 'haru', alt: 'rin', court: 'hard', weather: 'sunny', level: 0, format: 'game1' },
   { floor: 2, cpu: 'rin', alt: 'haru', court: 'hard', weather: 'sunny', level: 0.3, format: 'game1' },
   { floor: 3, cpu: 'robo', variant: 'giant', court: 'grass', weather: 'sunny', level: 0.5, format: 'game1', boss: true, mid: true, hp: 100 },
-  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.9, format: 'game1' },
+  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.7, format: 'game1' },
   { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true },
   { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1' },
   { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.6, format: 'game1' },
-  { floor: 8, cpu: 'rex', variant: 'rampage', court: 'hard', weather: 'night', level: 1.6, format: 'game1', boss: true, mid: true, hp: 125 },
-  { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 2.0, format: 'game1' },
-  { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 2.4, format: 'game3', boss: true, final: true },
+  { floor: 8, cpu: 'rex', variant: 'rampage', court: 'hard', weather: 'night', level: 1.1, format: 'game1', boss: true, mid: true, hp: 125 },
+  { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 1.9, format: 'game1' },
+  { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 1.55, format: 'game3', boss: true, final: true },
 ];
 // トーナメント（8人・3しあいで ゆうしょう）：カップ3つ。まえの カップで ゆうしょう すると つぎが あそべる（need）
 //   court・weather：その カップの コート・てんき（トーナメントの あいだ ずっと同じ）

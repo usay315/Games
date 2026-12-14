@@ -96,25 +96,22 @@
     };
   }
 
-  // タワーの 1つの 階（やさしく なる 前の つよさ）
+  // タワーの 1つの 階
   function floor(o) {
     const f = S.TOWER[o.floor - 1];
-    g.tower.state.lose = {};
     return play({ me: o.me, cpu: S.towerCpu(f, o.me), variant: f.variant, format: f.format, lv: f.level, floor: f, court: f.court, weather: f.weather, skill: o.skill });
   }
 
-  // タワーを 1かいから のぼる（まけると その 階が やさしく なる：CONFIG.tower の ease。ボス HP の ハートも ふえる）。cap 試合で うちきり
+  // タワーを 1かいから のぼる（まけたら 同じ 階に もう一度。つよさは かわらない）。cap 試合で うちきり
   async function climb(o) {
-    const T = S.TOWER, E = C.tower, lose = {}, log = [];
+    const T = S.TOWER, log = [];
     let floor = 1;
     while (floor <= T.length && log.length < (o.cap || 80)) {
-      const f = T[floor - 1], ease = Math.min(E.easeMax, E.ease * (lose[floor] || 0));
-      g.tower.state.lose = { ...lose }; // ボス HP バトルの ハート（towerEase）
-      const r = await play({ me: o.me, cpu: S.towerCpu(f, o.me), variant: f.variant, format: f.format, lv: Math.max(0, f.level - ease), floor: f, court: f.court, weather: f.weather, skill: o.skill });
+      const f = T[floor - 1];
+      const r = await play({ me: o.me, cpu: S.towerCpu(f, o.me), variant: f.variant, format: f.format, lv: f.level, floor: f, court: f.court, weather: f.weather, skill: o.skill });
       log.push({ floor, won: r.won, secs: r.secs, sp: r.mySpecials, boss: !!f.boss, final: !!f.final });
-      if (r.won) floor++; else lose[floor] = (lose[floor] || 0) + 1;
+      if (r.won) floor++;
     }
-    g.tower.state.lose = {};
     return { me: o.me, skill: o.skill, top: floor > T.length, floor: Math.min(floor, T.length), log };
   }
 

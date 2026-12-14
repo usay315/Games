@@ -110,8 +110,8 @@ export function flagsOf(rep, T = TH) {
     const nm = rep.coins.modes.filter((m) => m.skill === 'normal' && m.coinsPerHour).sort((a, b) => b.coinsPerHour - a.coinsPerHour);
     if (nm.length > 1 && nm[0].coinsPerHour > T.coinGap * nm[1].coinsPerHour) out.push({ kind: 'coins', text: `ふつうの 子は ${nm[0].label}が いちばん コインが たまる（1時間 ${Math.round(nm[0].coinsPerHour)}・つぎは ${nm[1].label} ${Math.round(nm[1].coinsPerHour)}）：その 遊びばかりに なる かも` });
     for (const m of rep.coins.modes) if (m.skill === 'normal') {
-      if (m.hoursAll > T.hoursMax) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMax} 時間 より 長い）` });
-      if (m.hoursAll < T.hoursMin) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMin} 時間 より 短い：すぐ そろいすぎ）` });
+      if (m.hoursAll != null && m.hoursAll > T.hoursMax) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMax} 時間 より 長い）` });
+      if (m.hoursAll != null && m.hoursAll < T.hoursMin) out.push({ kind: 'coins', text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMin} 時間 より 短い：すぐ そろいすぎ）` });
       if (m.minPerMatch > T.matchMin) out.push({ kind: 'coins', text: `${m.label}の 1試合が 約 ${m.minPerMatch.toFixed(1)} 分（${T.matchMin} 分 より 長い）` });
     }
   }
@@ -221,7 +221,8 @@ export function analyze(tasks, meta, game, capsule) {
   if (by.free || rep.tower?.climbs || rep.surv) {
     const CC = game.CONFIG.coins, cost = game.CONFIG.capsule.cost, modes = [];
     const need = capsule ? capsule.all.coins : 0;
-    const push = (label, skill, cph, spm, extra = {}) => modes.push({ label, skill, coinsPerHour: cph, pullsPerHour: cph / cost, minPerMatch: spm / 60, hoursAll: cph ? need / cph : Infinity, hoursDone: cph && capsule ? capsule.done.coins / cph : Infinity, ...extra });
+    // hoursAll・hoursDone：カプセルを 回して いない（--suite に coins が ない）ときは null（表は —・気になる所に 出さない）
+    const push = (label, skill, cph, spm, extra = {}) => modes.push({ label, skill, coinsPerHour: cph, pullsPerHour: cph / cost, minPerMatch: spm / 60, hoursAll: cph && capsule ? need / cph : null, hoursDone: cph && capsule ? capsule.done.coins / cph : null, ...extra });
     if (by.free) for (const s of meta.skills) {
       const rs = by.free.filter((t) => t.o.skill === s).map((t) => t.r);
       if (!rs.length) continue;
@@ -263,7 +264,7 @@ export function toMarkdown(rep, info) {
   if (rep.tower) {
     L.push('## タワー', '');
     if (rep.tower.floors) {
-      L.push('1つの 階を（まけて やさしく なる 前の つよさで）。はじめの 4人で 遊んだ ときの 勝率', '');
+      L.push('1つの 階ごとの 勝率（はじめの 4人で 遊んだ とき）', '');
       L.push(`| 階 | 相手 | つよさ | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の 長さ（ふつう） |`, `|---|---|---|${info.skills.map(() => '---').join('|')}|---|`);
       for (const f of rep.tower.floors) {
         const tag = [f.variant ? { giant: 'きょだい', gold: 'ゴールド', rampage: 'ぼうそう', dark: 'ダーク' }[f.variant] || f.variant : '', f.hp ? 'HP' : '', f.format === 'game3' ? '3ゲーム' : ''].filter(Boolean).join('・');
@@ -272,7 +273,7 @@ export function toMarkdown(rep, info) {
       L.push('');
     }
     if (rep.tower.climbs) {
-      L.push(`1かいから てっぺんまで（まけると その 階が やさしく なる・ボス HP の ハートが ふえる）。${CLIMB_CAP} 試合で うちきり`, '');
+      L.push(`1かいから てっぺんまで（まけたら 同じ 階に もう一度）。${CLIMB_CAP} 試合で うちきり`, '');
       L.push('| うでまえ | てっぺんまで 行けた | 試合の 数 | 時間 | コイン | いちばん 負けた 階 | 階ごとの 負け |', '|---|---|---|---|---|---|---|');
       for (const c of rep.tower.climbs) L.push(`| ${sk(c.skill)} | ${P(c.top)}（${c.n}回${c.capped ? `・うちきり ${c.capped}` : ''}） | ${c.matches.toFixed(1)} | ${c.minutes.toFixed(0)}分 | ${Math.round(c.coins)} | ${c.stuck} | ${Object.entries(c.losses).map(([f, k]) => `${f}階×${k}`).join(' ') || '—'} |`);
       L.push('');
@@ -302,7 +303,7 @@ export function toMarkdown(rep, info) {
     if (c.capsule) L.push(`- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`, `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`, `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`, '');
     if (c.modes.length) {
       L.push('| 遊び | うでまえ | 1試合の 時間 | 1試合の コイン | 1時間の コイン | 1時間の カプセル | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|---|---|---|---|---|');
-      for (const m of c.modes) L.push(`| ${m.label} | ${sk(m.skill)} | ${m.minPerMatch.toFixed(1)}分 | ${m.coinsPerMatch ? Math.round(m.coinsPerMatch) : '—'} | ${Math.round(m.coinsPerHour)} | ${m.pullsPerHour.toFixed(1)} | ${m.hoursAll.toFixed(1)}時間 | ${m.hoursDone.toFixed(1)}時間 |`);
+      for (const m of c.modes) L.push(`| ${m.label} | ${sk(m.skill)} | ${m.minPerMatch.toFixed(1)}分 | ${m.coinsPerMatch ? Math.round(m.coinsPerMatch) : '—'} | ${Math.round(m.coinsPerHour)} | ${m.pullsPerHour.toFixed(1)} | ${m.hoursAll != null ? `${m.hoursAll.toFixed(1)}時間` : '—'} | ${m.hoursDone != null ? `${m.hoursDone.toFixed(1)}時間` : '—'} |`);
       L.push('');
     }
   }

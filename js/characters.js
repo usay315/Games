@@ -1,7 +1,8 @@
 // キャラクター12人の表（キャラ選び・ステータス・ひっさつ・見た目）
 // ・案と決まったことは docs/characters-10.md・ドラゴン（タツ）と おばけ（フワリ）・ひっさつ12種は docs/specials-12.md
 // ・type：パワー・スピード・テクニック・バランス・トリッキー・ディフェンス（カードの色は TYPE_COLOR）
-// ・stats：1〜5（3 がふつう）。合計 15（キングだけ 18）
+// ・stats：1〜5（3 がふつう）。合計 15（キングだけ 17）
+//   12/13：レックス（テク 1→2・リーチ 4→3）・タツ（パワー 4→3・テク 2→3）を 少し つよく、キング（パワー 5→4）を 少し よわく（docs/plan.md の バランス調整）
 //     power＝球の速さ、speed＝足の速さ、tech＝ジャストの取りやすさ・コースの正確さ、curve＝スライス・ドロップの曲がり、reach＝ラケットが届く・飛びこめる距離
 //   カードに出すのは power・speed・tech の3つの星と「とくい」（good）の1行。curve・reach は中だけで使う
 // ・special：ひっさつの型（1人1つ：zigzag・heavy・sonic・feather・clone・meteor・warp・charge・pinpoint・giant・tornado・phase。
@@ -69,7 +70,7 @@ export const CHARACTERS = {
   },
   rex: {
     call: 'Rex', name: 'レックス', type: 'パワー', good: 'ドカンと 強い', tagline: 'ドカンと 強い ボール！',
-    stats: { power: 5, speed: 2, tech: 1, curve: 3, reach: 4 }, special: { kind: 'meteor', name: 'メテオファイア', color: 0xff5a1f },
+    stats: { power: 5, speed: 2, tech: 2, curve: 3, reach: 3 }, special: { kind: 'meteor', name: 'メテオファイア', color: 0xff5a1f },
     modelId: 'char.rex', rarity: 2, pose: 'power',
     entrance: 'bigDrop', lines: ['ガオー！', 'メテオ 行くぞー！', 'しっぽも 強いんだぞ！'],
     build: 1.15, height: 1.0, voice: 0.8,
@@ -111,7 +112,7 @@ export const CHARACTERS = {
   },
   king: {
     call: 'King', name: 'キング', type: 'パワー', good: '全部 強い', tagline: 'さいきょうの チャンピオン',
-    stats: { power: 5, speed: 3, tech: 3, curve: 3, reach: 4 }, special: { kind: 'giant', name: 'ジャイアントスマッシュ', color: 0xffd23f },
+    stats: { power: 4, speed: 3, tech: 3, curve: 3, reach: 4 }, special: { kind: 'giant', name: 'ジャイアントスマッシュ', color: 0xffd23f },
     modelId: 'char.king', rarity: 3, pose: 'power',
     entrance: 'roar', lines: ['わしが チャンピオンじゃ！', 'かかって 来なさい！', 'ガッハッハ！'],
     build: 1.32, height: 1.08, voice: 0.65,
@@ -124,7 +125,7 @@ export const CHARACTERS = {
   //   12/6：子どもの声「もっと つよそうで 大きく たくましく」→ 作りなおし（大きさ 1.1・パワー 4）
   dragon: {
     call: 'Tatsu', name: 'タツ', type: 'バランス', good: 'とびつきが すごい', tagline: '強くて たくましい ドラゴン！',
-    stats: { power: 4, speed: 3, tech: 2, curve: 2, reach: 4 }, special: { kind: 'tornado', name: 'ドラゴントルネード', color: 0x6fe3ff },
+    stats: { power: 3, speed: 3, tech: 3, curve: 2, reach: 4 }, special: { kind: 'tornado', name: 'ドラゴントルネード', color: 0x6fe3ff },
     modelId: 'char.dragon', rarity: 3, pose: 'power',
     entrance: 'fly', lines: ['空から 見てたよ！', 'つばさで ひとっとび！', 'トルネード、行くよ！'],
     build: 1.25, height: 1.1, voice: 0.75,
