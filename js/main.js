@@ -3178,6 +3178,7 @@ function shootTo(o) {
   const R = me.gR, hardShot = o.smash || o.jump || o.power >= 0.75;
   let gk = R.hardT && hardShot ? R.hardT : 1;
   if (R.rhythm) gk *= o.res === 'just' ? 1 - R.rhythm * Math.min(R.rhythmMax, G.streak + 1) : R.offJustT; // G.streak は この あと（judgeFeedback）で ふえる
+  if (me.gS?.spaceT && stage.state.court === 'space') gk *= me.gS.spaceT; // コスモブーツ：うちゅうで ふみこんで 打つ 球が 速い
   if (special) {
     kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time * me.mod.special; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
   } else if (o.counter) {

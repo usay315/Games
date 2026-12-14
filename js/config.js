@@ -807,9 +807,10 @@ export const CONFIG = {
   //       miracleWin（相手の ひっさつを 返す ときの ジャストの はばに かける）・hardWin（相手の 強打・スマッシュを 返す ときに かける）・specialT（自分の ひっさつの 時間に かける）
   //     シューズ：speed（走る 速さに かける）・fwd／back（前へ・後ろへ 走る ときに かける）・dive（とびこめる きょりに 足す m。リーチ ★1つ＝0.15）
   //       start／stop（走りだし・止まりの はやさに かける）・noSlip（雨でも すべらない）・clayAcc（クレーで 走りだし・止まりに かける）・grass（しばふで 走る 速さに かける）
-  //       space（うちゅうで 走りだし・止まりに かける）・fever（ラリー・フィーバー 5回から 走る 速さに かける）・calm（フィーバーで ない ときに かける）
+  //       space（うちゅうで 走りだし・止まりに かける）・spaceT（うちゅうで 自分の 強打・ふつうの 球・スマッシュの 時間に かける。うちゅうは 球が ゆっくりで 足の 速さが 効かない ので）・fever（ラリー・フィーバー 5回から 走る 速さに かける）・calm（フィーバーで ない ときに かける）
   //       windIn（風の 日、相手から 来る 球が 風で 曲がる 大きさに かける。自分の 球は 風が あっても ねらった 所に おちる ように 打つので、来る 球に かけた）
-  //   強さは 自動バランス監査の --suite gear で はかる（ふだんの 場面で 勝率の 変化 ±5 くらいまで・とくいな 場面で +5〜12 を めやすに）
+  //   強さは 自動バランス監査の --suite gear で はかる（ふだんの 場面で 勝率の 変化 ±5 くらいまで・とくいな 場面で +5〜12 を めやすに。
+  //   ただし くつの 走る・止まる・すべらない は ボットの 勝率に ほとんど 出ない ので、手ざわりで きめる。12/14 の けっかは docs/gear.md の 進み具合）
   gear: {
     racket: {
       std:    { name: 'いつもの ラケット', good: 'キャラの ままの ラケット', bad: '', fx: {} },
@@ -827,7 +828,7 @@ export const CONFIG = {
       spike:   { name: 'クレースパイク', good: '雨でも すべらない・クレーで 走りだしが 速い', bad: 'しばふで 少し おそい', color: 0xc8642d, sole: 0x3a2a20, deco: 'spike', fx: { noSlip: true, clayAcc: 1.15, grass: 0.96 } },
       feather: { name: 'ウインドフェザー', good: '前へ 走るのが 速い・風の 日 来る 球が 曲がりにくい', bad: '後ろへ 走るのが 少し おそい', color: 0xe8fbff, sole: 0x3ec9bd, deco: 'wing', fx: { fwd: 1.05, back: 0.96, windIn: 0.6 } },
       spring:  { name: 'スプリングホッパー', good: 'とびこめる きょりが のびる', bad: 'ふだん 走るのが 少し おそい', color: 0x7ee04a, sole: 0xffde3a, deco: 'spring', fx: { dive: 0.2, speed: 0.97 } },
-      cosmo:   { name: 'コスモブーツ', good: 'うちゅうで 走りだし・止まりが 軽い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, deco: 'star', fx: { space: 1.3 } },
+      cosmo:   { name: 'コスモブーツ', good: 'うちゅうで 足が 軽い・ふみこんで 打つ 球が 速い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, deco: 'star', fx: { space: 1.3, spaceT: 0.95 } },
       robo:    { name: 'ロボジェット', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, deco: 'jet', fx: { fever: 1.05, calm: 0.98 } },
       thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, deco: 'bolt', fx: { start: 1.15, stop: 0.9 } },
       pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, deco: 'wing', fx: { back: 1.05, fwd: 0.96 } },

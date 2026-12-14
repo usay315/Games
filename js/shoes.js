@@ -6,6 +6,7 @@
 // ・いまは プログラムで 作った かんたんな くつ（上・底・はき口・かざり）。G-3 で Tripo の くつに かえる
 // ・骨の ない キャラ（おばけ）・足の 骨が ない キャラは null（はきかえない）
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 
 const LEG = /(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
@@ -72,7 +73,7 @@ function buildShoe(d, M) {
   const b = M.box, S = b.getSize(new THREE.Vector3()), C = b.getCenter(new THREE.Vector3()), k = CONFIG.gear.shoeFit;
   const W = S.x * k, H = S.y, L = S.z * k;
   const up = new THREE.MeshLambertMaterial({ color: d.color ?? 0xffffff }), sole = new THREE.MeshLambertMaterial({ color: d.sole ?? 0x333333 });
-  const put = (to) => (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; to.add(o); return o; };
+  const put = (to) => (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); to.add(o); return o; };
   const add = put(g), addC = put(gc);
   const ball = new THREE.SphereGeometry(0.5, 20, 14);
   add(ball, up, C.x, b.min.y + H * 0.52, C.z + L * 0.02, W, H * 1.05, L);           // 上（まるい くつの 形）
@@ -83,14 +84,14 @@ function buildShoe(d, M) {
   const rad = Math.min(Math.max(rs.x, rs.z) * 0.5 * 1.18 + 0.002, Math.max(W, L) * 0.45), y0 = b.min.y + H * 0.45, y1 = (R ? R.max.y : rc.y) + H * 0.08; // rad：足より 太くは しない
   addC(new THREE.CylinderGeometry(rad, rad * 1.08, 1, 18), up, rc.x, (y0 + y1) / 2, rc.z, 1, y1 - y0, Math.max(1, (rs.z / Math.max(rs.x, 1e-4)) * 0.9));
   addC(new THREE.TorusGeometry(rad * 1.02, rad * 0.16, 8, 20), sole, rc.x, y1, rc.z).rotation.x = Math.PI / 2; // はき口の ふち
-  deco(d, add, addC, { C, W, H, L, b, rc, rad, y1 });
+  deco(d, add, addC, sole, { C, W, H, L, b, rc, rad, y1 });
+  bake(g); bake(gc);
   if (M.toLeg) gc.applyMatrix4(M.toLeg); else g.add(gc); // すねの 骨が ない ときは 足に
   return [g, gc];
 }
 
 // かざり：spike（底の とげ）・wing（はき口の よこの つばさ）・spring（かかとの ばね）・star（よこの 星）・jet（かかとの ふんしゃ口）・bolt（よこの いなずま）
-function deco(d, add, addC, { C, W, H, L, b, rc, rad, y1 }) {
-  const accent = new THREE.MeshLambertMaterial({ color: d.sole ?? 0xffffff });
+function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
   if (d.deco === 'spike') {
     const cone = new THREE.ConeGeometry(Math.min(W, L) * 0.08, H * 0.25, 6);
     for (const [x, z] of [[-0.25, 0.3], [0.25, 0.3], [-0.25, -0.2], [0.25, -0.2], [0, 0.05]]) add(cone, accent, C.x + x * W, b.min.y - H * 0.04, C.z + z * L).rotation.x = Math.PI;
@@ -114,6 +115,19 @@ function deco(d, add, addC, { C, W, H, L, b, rc, rad, y1 }) {
       add(bx, y, C.x + s * W * 0.49, b.min.y + H * 0.42, C.z - L * 0.12, W * 0.04, H * 0.14, L * 0.4).rotation.x = 0.5;
     }
   }
+}
+
+// 部品を 材質ごとに 1つの 形に まとめる（描く 回数を へらす：くつ 1足で 4〜5回）。影は 出さない（足元の 丸い 影が ある）
+function bake(grp) {
+  const by = new Map();
+  for (const o of grp.children) {
+    o.updateMatrix();
+    const geo = o.geometry.clone().applyMatrix4(o.matrix);
+    if (!by.has(o.material)) by.set(o.material, []);
+    by.get(o.material).push(geo);
+  }
+  grp.clear();
+  for (const [mat, geos] of by) grp.add(new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat));
 }
 
 // キャラ（Tripo の 骨入りの 体 holder）に くつの しくみを つける。set(d)：d＝CONFIG.gear.shoes の 1つ（std・null は もとの くつ）
