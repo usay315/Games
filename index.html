@@ -379,7 +379,7 @@
   #shopInfo .sd b { display: block; font-family: var(--display); font-weight: 400; font-size: 16px; color: #fff; }
   #shopInfo .sd span { display: block; word-break: keep-all; overflow-wrap: anywhere; } #shopInfo .gd { color: #bff3a8; } #shopInfo .bd { color: #ffc9a8; } #shopInfo .how { color: #ffe9a8; } #shopInfo .how .ico { width: 16px; height: 16px; vertical-align: -3px; }
   #shopInfo .formats { margin: 0; } #shopInfo .big { min-width: 200px; } #shopInfo .big .ico { width: 22px; height: 22px; vertical-align: -4px; }
-  #shopInfo .big.buy { background: linear-gradient(#ffe066, #ffb02e); color: #3a2200; }
+  #shopInfo .big.buy { --face: linear-gradient(#fff3a8, #ffd23f 45%, #ff9a1f); } /* 買う：スタートと 同じ 金色（文字は ほかの ボタンと 同じ 白に ふち） */
   #shopInfo .big:disabled { filter: saturate(.25) brightness(.85); cursor: default; }
   #shopCount { margin: 6px 0 0; font-size: 12px; }
   @media (orientation: portrait) { #shop { justify-content: center; align-items: flex-end; background: radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8,12,24,0) 45%, rgba(8,12,24,.4)), linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #shop .card.shop { margin: 0 auto; } }
