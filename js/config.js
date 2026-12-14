@@ -189,6 +189,9 @@ export const CONFIG = {
   //   12/13：CPU が つよすぎた ミオ（ズバリ 1.0→1.25）・フワリ（すりぬけ 0.95→1.25）・キング（きょだい 1.0→1.05）と、
   //   テクを 上げた レックス（メテオ 1.0→1.05。CPU の ときは つよく ならない ように）を ゆっくりに。
   //   自分で 使う レックスは メテオを 少し 速く（1.0→0.92）（docs/plan.md の バランス調整）
+  //   12/14：まだ つよかった リン・ミオ・CPU の レックス。ズバリ 自分 0.95→1.05・CPU 1.25→1.4・すみからの はば 0.35→1.2 m（ゆっくりに する だけでは 下がらなかった）・
+  //   CPU の メテオ 1.05→1.15・落ちる 時間 cpuFall 0.46→0.55。リン・ミオが CPU の ときは テク 5 でも ★の 数を へらさない（js/main.js の cpuNeed）。
+  //   ふわふわは ためしに 遅く・深く したが かわらなかった ので もとの まま
   //   phys：飛ぶ計算の球種（回転）。side：横回転（大きいほど曲がる。ねらった所に落ちるよう計算する）
   //   bounce：1回目のバウンドのあと { h：高さ, v：前への速さ } にかける
   //   color：軌跡・光の色（キャラの special.color があれば、そちら）。shake：画面のゆれ（0.3 まで。酔わないように）
@@ -207,13 +210,13 @@ export const CONFIG = {
     // シノブ：3つに分かれる（にせもの2つ）。spread：にせものの はなれ方（m）・grow：分かれ終わる時・poof：にせものが消える時
     clone:    { label: '分身', time: 0.95, cpuTime: 1.0,  phys: 'flat', color: 0x9b5cff, shake: 0.2, trail: 'drive', spread: 1.6, grow: 0.35, poof: 0.8, hint: 'かげが ある のが 本物！', desc: 'ボールが 3つに ふえる！ 本物は 1つ' },
     // レックス：高く上がって、いんせきのように落ちる。up：てっぺんまでの秒・apex：てっぺんの場所（落ちる所までの わり合い）・fall：てっぺんから落ちる秒（cpuFall：CPU）
-    meteor:   { label: 'メテオ',   time: 0.92, cpuTime: 1.05, phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.46, hint: 'しるしの ところへ！', desc: '高く 上がって いんせきのように 落ちる' },
+    meteor:   { label: 'メテオ',   time: 0.92, cpuTime: 1.15, phys: 'flat', bounce: { h: 1.3, v: 0.9 }, color: 0xff5a1f, shake: 0.3, trail: 'fire', up: 0.95, apex: 0.72, fall: 0.38, cpuFall: 0.55, hint: 'しるしの ところへ！', desc: '高く 上がって いんせきのように 落ちる' },
     // ルイ：とちゅうで消えて、べつの所から あらわれる。hide・show：消える・あらわれる時・shift：ずれる はば（m）
     warp:     { label: 'ワープ',   time: 1.0,  cpuTime: 1.05, phys: 'flat', color: 0xff5fd2, shake: 0.15, trail: 'dots', hide: 0.3, show: 0.66, shift: 1.7, hint: 'しるしを 見て！', desc: 'とちゅうで 消えて べつの ところから 出てくる' },
     // ロボマル：ネットの手前で止まって ためる → ビーム。near：止まる所（ネットまでの m）・hold：止まる秒・fire：発射してから届くまで（秒。cpuFire：CPU）
     charge:   { label: 'ビーム',   time: 0.9,  cpuTime: 1.0,  phys: 'flat', bounce: { h: 0.6, v: 1.1 }, color: 0x4de8ff, shake: 0.2, trail: 'laser', near: 1.3, hold: 0.55, fire: 0.3, cpuFire: 0.38, hint: '線の 先へ！', desc: 'ネットの 前で 止まって ためて ビーム！' },
     // ミオ：あいてから いちばん遠い すみへ。margin：ラインの内がわ（m）・short：手前の すみの深さ・shortTime：そのときの時間（わり合い）
-    pinpoint: { label: 'ズバリ',   time: 0.95, cpuTime: 1.25, phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 0.35, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ 走って！', desc: '相手から 一番 遠い すみを ズバリ' },
+    pinpoint: { label: 'ズバリ',   time: 1.05, cpuTime: 1.4,  phys: 'flat', color: 0xffc23a, shake: 0.15, trail: 'star', margin: 1.2, short: 2.6, shortTime: 1.5, shortBounce: { h: 0.45, v: 0.3 }, hint: 'すみへ 走って！', desc: '相手から 一番 遠い すみを ズバリ' },
     // キング：ボールが きょだいに。scale：大きさ・grow：大きくなる秒・stun：はねたら あいてが よろける（秒・足の速さ）
     giant:    { label: 'きょだい', time: 0.95, cpuTime: 1.05, phys: 'flat', bounce: { h: 1.2, v: 1.0 }, color: 0xffd23f, shake: 0.3, trail: 'plain', scale: 3.2, grow: 0.25, stun: { t: 0.6, k: 0.5 }, hint: 'はねたら よろけるよ', desc: 'ボールが きょだいに！ はねると 相手が よろける' },
     // タツ：たつまきで 大きく まがる（外に出ると思ったら 中に入る）
@@ -618,6 +621,15 @@ export const CONFIG = {
       code: { crank: [0, 0.6, -0.43], chute: [0, 0.25, -0.45] },
       glb: { ry: 2.356, scale: 0.75, crank: [0.81, 0.6, 0], crankYaw: -1.571, crankScale: 1, chute: [0, 0.64, 0.74], chuteYaw: 3.1416 } },
     cam: { margin: 1.15, lift: 0.9, y: 1.05, near: 0.55, pad: 0.25 },
+    // へんしんチケット（12/14・js/capsule.js）：カプセルの おまけ。タワー・トーナメント・サバイバルで 1回 つかえる
+    //   drop：レア度ごとの [1まい 出る %, 2まいめも 出る %]（★★★は かならず 1まい）。へいきん 1回で 約 0.4まい
+    //   kinds：どの へんしんが 出るか（わりあい）。強い ゴールド・ダークは 少なめ
+    //   order：もって いる チケットを ならべる じゅん
+    tickets: {
+      drop: { 1: [25, 0], 2: [50, 10], 3: [100, 40] },
+      kinds: { giant: 35, rampage: 35, gold: 15, dark: 15 },
+      order: ['gold', 'dark', 'giant', 'rampage'],
+    },
   },
 
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
@@ -754,23 +766,33 @@ export const CONFIG = {
   //   steps：きょだいの足音の すなぼこり（every 秒ごと・vy：強さ）・mark：おこりマーク（color・size m・x・y：頭の てっぺんからの ずれ m）
   //   spark の from: 'head'：頭の てっぺんから 出す・steam: true：足し算の光ではなく うすい白（湯気）
   //   band：らんにゅうの しましまの色・desc：ずかんの 一言
+  //   me：へんしんチケット（12/14）で 自分が へんしん した ときに 足す 強さ（mods は 自分にも かかる）。meDesc：チケットの 一言
+  //     charge：ひっさつの ★の 数に 足す（2 より 少なく ならない）・mul：statMods の 数に かける・add：statMods の 数に 足す
+  //     （special：自分の ひっさつが とどく 時間・justWin：ジャストの はば 秒・shaky：コースの ずれ）
+  //     cpuNeed：CPU の ひっさつに いる ★に 足す（相手の ★が たまりにくい）・coins：しあいの コインを 何ばいに するか
+  //     強さは 自動バランス監査の --suite ticket で はかる（タワー 5・8・9・10階。ふつうの 子で +15〜25 くらい を めやすに）
+  //     きょだいの mul.speed 1.11 は、mods の speed 0.9（CPU の ボス用）を 打ち消す（自分の ときは おそく しない）
   variants: {
     gold: { name: 'ゴールド', desat: 0.75, tint: 0xffdc70, bright: 1.6, emissive: 0x2a1b00, vs: '#c98f1c',
       rim: { color: 0xffe9a0, pow: 2.4, k: 0.85, pulse: 0.25, speed: 2.2 },
-      spark: { n: 36, size: 0.1, r: 0.55, h: 2.1, speed: 0.55, color: 0xffe27a }, eyes: null },
+      spark: { n: 36, size: 0.1, r: 0.55, h: 2.1, speed: 0.55, color: 0xffe27a }, eyes: null,
+      me: { charge: -1, add: { justWin: 0.03 }, mul: { shaky: 0.85 }, coins: 2 }, meDesc: '★が 早く たまる。ジャストも とりやすい。勝つと コイン 2ばい' },
     dark: { name: 'ダーク', desat: 0.6, tint: 0xa48cff, bright: 0.55, emissive: 0x0a0418, vs: '#4b2f8f',
       rim: { color: 0xc98cff, pow: 2.2, k: 0.65, pulse: 0.3, speed: 1.8 },
-      spark: { n: 30, size: 0.14, r: 0.6, h: 1.9, speed: 0.35, color: 0xa874ff }, eyes: { color: 0xff8ae8, size: 0.06, x: 0.27, y: -0.075 } },
+      spark: { n: 30, size: 0.14, r: 0.6, h: 1.9, speed: 0.35, color: 0xa874ff }, eyes: { color: 0xff8ae8, size: 0.06, x: 0.27, y: -0.075 },
+      me: { mul: { special: 0.75 }, cpuNeed: 3 }, meDesc: 'ひっさつが 速い。相手の ★が なかなか たまらない' },
     // きょだい：体が 1.6ばい。届く距離は 少しだけ（強くなりすぎない）。大きいぶん 少し おそい。歩くと すなぼこり
     giant: { name: 'きょだい', size: 1.6, vs: '#2f9e6a', band: '#3dd68c', mods: { reach: 1.25, speed: 0.9 },
-      steps: { every: 0.45, vy: 5 }, desc: '体が 1.6倍！ とどく はんいが 広い。でも 少し おそい' },
+      steps: { every: 0.45, vy: 5 }, desc: '体が 1.6倍！ とどく はんいが 広い。でも 少し おそい',
+      me: { mul: { speed: 1.11, reach: 1.15 }, add: { diveR: 0.5 } }, meDesc: 'とどく はんいが とても 広い。とびつきも 大きい' },
     // ぼうそう：赤オレンジに光って、頭から湯気と おこりマーク。速い球・速い足。でも あらっぽくて ミスも多い。ひっさつが すぐ たまる
     rampage: { name: 'ぼうそう', desat: 0.45, tint: 0xff6a48, bright: 1.06, emissive: 0x3a0a00, vs: '#e0601f', band: '#ff7a3d',
       rim: { color: 0xff5a2a, pow: 2.0, k: 1.0, pulse: 0.5, speed: 9 },
       // 湯気：頭の てっぺんから ぷしゅー（白い けむり。足し算の光では 昼に 見えないので、ふつうの うすい白）
       spark: { n: 14, size: 0.3, r: 0.13, h: 0.7, speed: 0.5, color: 0xffffff, from: 'head', steam: true }, eyes: null,
       mark: { color: 0xff3b5c, size: 0.3, x: 0.17, y: 0.0 }, // 頭の てっぺんの 高さから
-      mods: { speed: 1.15, shotT: 0.93, cpuErr: 1.3 }, specialNeed: -2, desc: 'おこって ぼうそう中！ 速いけど、ミスも 多い' },
+      mods: { speed: 1.15, shotT: 0.93, cpuErr: 1.3 }, specialNeed: -2, desc: 'おこって ぼうそう中！ 速いけど、ミスも 多い',
+      me: { mul: { speed: 1.05, shotT: 0.95, shaky: 1.1 } }, meDesc: 'とても 速い 球と 速い 足。ねらいは 少し ずれやすい' },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく

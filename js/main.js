@@ -46,7 +46,7 @@ import { logoSVG } from './logo.js';
 import { icon, fillIcons } from './icons.js';
 import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
-import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats } from './capsule.js';
+import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats, tkSplit, tkList, tkCount, tkGive, tkUse } from './capsule.js';
 import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
@@ -209,7 +209,8 @@ function makeActor(role, key, z, yaw) {
 // キャラを入れかえる（見た目とステータス）
 // 一度作ったキャラは とっておいて使い回す（avatars。キャラ選びで何回も えらびなおしても、GPU のデータがふえつづけない）。自分・CPU・利き手で別々
 // variant：'gold' | 'dark' | 'giant' | 'rampage'（タワーのボス・ちゅうボス。js/variants.js。ふつうのキャラとは別に作る）
-function setChar(a, key, variant = null) {
+//   自分の variant：ずかんの ボス・へんしんチケット（CONFIG.variants の me を 足す）。lv：なかよし Lv（わたさない ときは 自分の ふつうの キャラだけ）
+function setChar(a, key, variant = null, lv = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
@@ -218,10 +219,15 @@ function setChar(a, key, variant = null) {
   a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
   // なかよし Lv（なかまカプセル）：自分の キャラだけ、とくいの ★が 少し ふえる（CPU・ボスは そのまま）
-  a.lv = a.role === 'me' && !a.variant ? lvFor(key) : 1;
+  a.lv = lv ?? (a.role === 'me' && !a.variant ? lvFor(key) : 1);
   a.mod = statMods(a.lv > 1 ? lvStats(a.info.stats, a.info.type, a.lv, CONFIG.capsule) : a.info.stats);
   const V = CONFIG.variants[a.variant];
   if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x; // きょだい・ぼうそう：届く距離・速さ など
+  if (a.role === 'me' && V?.me) { // へんしんチケット：★の 数（charge）・かける（mul）・足す（add）
+    if (V.me.charge) a.mod.charge = Math.max(2, a.mod.charge + V.me.charge);
+    for (const [k, x] of Object.entries(V.me.mul || {})) a.mod[k] *= x;
+    for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
+  }
   a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
   a.stepT = 0;
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : ''}`;
@@ -267,6 +273,7 @@ function statMods(st) {
     curve: clamp(((st.curve ?? 3) - 3) / 2, 0, 1), // カーブ：スライス・ドロップの横回転（0＝なし、1＝いちばん曲がる。数字は config.js の shot.curveSpin）
     reach: 1 + SH.reachStat * ((st.reach ?? 3) - 3), // リーチ：ラケットが届く距離にかける
     diveR: SH.diveStat * ((st.reach ?? 3) - 3),    // リーチ：飛びこめる距離に足す
+    special: 1,                                    // 自分の ひっさつが とどく 時間に かける（へんしんチケットの ダーク）
   };
 }
 
@@ -338,9 +345,10 @@ let lastFormat = 'game1';
 let towerRun = null; // いま遊んでいるタワーの階（TOWER の1行）。フリーたいせんは null
 let cupPlay = null;  // いま しあい ちゅうの トーナメント（js/tournament.js の newRun）。ほかは null
 let survPlay = null; // いま しあい ちゅうの サバイバル（survNew）。ほかは null
-// opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ） }
-//   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, cpu, lv, bgm: 'boss'（けっしょう） }
-//   （サバイバル）：{ surv（サバイバル）, me, cpu, variant, lv, bgm: 'boss'・warn: true（ボス：らんにゅうの 演出） }
+let towerTk = null;  // タワーの いまの しあいで つかって いる へんしんチケット（tkTake）。トーナメント・サバイバルは run.tk
+// opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ）, me・meVariant（へんしんチケット） }
+//   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, meVariant, cpu, lv, bgm: 'boss'（けっしょう） }
+//   （サバイバル）：{ surv（サバイバル）, me, meVariant, cpu, variant, lv, bgm: 'boss'・warn: true（ボス：らんにゅうの 演出） }
 function startMatch(format, opt = null) {
   if (!SIM) initSound(); // バランス監査は 音なし（音の 関数は 何も しない）
   towerRun = opt?.floor || null;
@@ -368,7 +376,8 @@ function startMatch(format, opt = null) {
   preview.on = false;
   me.pos.set(0, 0, HALF_L + 0.6); cpu.pos.set(0, 0, -(HALF_L + 0.6));
   const meKey = opt?.me || sel.me;
-  setChar(me, meKey);
+  setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null); // へんしんチケット：なかよし Lv は そのまま
+  for (const v of Object.keys(CONFIG.variants)) $('icMe').classList.toggle(`v-${v}`, me.variant === v);
   setChar(cpu, cpuKey, opt?.variant);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
   LV = opt?.lv || CONFIG.cpuLevels[sel.level];
@@ -812,7 +821,7 @@ function paintTower({ climb = false } = {}) {
   const cur = tower.floor;
   $('towerCups').innerHTML = tower.clears ? `${icon('cup')}×${tower.clears}` : '';
   $('towerList').innerHTML = TOWER.slice().reverse().map((f) => {
-    const key = towerCpu(f, sel.me), c = CHARACTERS[key], V = CONFIG.variants[f.variant], hide = hidden(f);
+    const key = towerCpu(f, meNow()), c = CHARACTERS[key], V = CONFIG.variants[f.variant], hide = hidden(f);
     const cls = ['fl', f.boss ? `boss ${f.variant}` : '', f.floor < cur ? 'done' : '', f.floor === cur ? 'now' : '',
       climb && f.floor === cur - 1 ? 'justDone' : '', climb && f.floor === cur ? 'arrive' : ''].filter(Boolean).join(' ');
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
@@ -822,13 +831,13 @@ function paintTower({ climb = false } = {}) {
       + `<span class="st">${f.floor < cur ? icon('check') : f.floor === cur ? '今' : ''}</span></div>`;
   }).join('');
   // つぎの あいて
-  const f = towerFloor(), key = towerCpu(f, sel.me), hide = hidden(f), V = CONFIG.variants[f.variant];
+  const f = towerFloor(), key = towerCpu(f, meNow()), hide = hidden(f), V = CONFIG.variants[f.variant];
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
     + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : ''}</div>`;
-  // じぶんの キャラ（つかえる キャラだけ）
-  $('towerMe').innerHTML = ROSTER.filter(canUse).map((k) => `<button class="chr${k === sel.me ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
+  // じぶんの キャラ（つかえる キャラだけ）＋ へんしんチケット
+  $('towerMe').innerHTML = meBtns();
   $('towerGo').classList.toggle('wait', towerLoading > 0);
   $('towerGo').textContent = towerLoading > 0 ? 'じゅんび中…' : `${f.floor}階に ちょうせん！`;
 }
@@ -844,12 +853,7 @@ function enterTower(params = {}) {
   if (params.champion) { sfx.charge(); toast('フィーバーカップ ゆうしょう！ おめでとう！', 'cup'); }
   $('towerList').querySelector('.now')?.scrollIntoView({ block: 'center' });
 }
-$('towerMe').onclick = (e) => {
-  const b = e.target.closest('[data-k]');
-  if (!b) return;
-  sel.me = b.dataset.k; saveSel();
-  paintTower();
-};
+$('towerMe').onclick = (e) => { if (mePick(e)) paintTower(); };
 $('towerGo').addEventListener('click', async () => {
   if (screens.current !== 'tower') return;
   await stage.ready;
@@ -857,7 +861,9 @@ $('towerGo').addEventListener('click', async () => {
 });
 function startTower() {
   const f = towerFloor();
-  startMatch(f.format, { floor: f, cpu: towerCpu(f, sel.me), variant: f.variant, lv: towerLV(f) });
+  towerTk = tkTake(); // へんしんチケット（えらんで いれば）。この しあい だけ
+  const meKey = towerTk ? towerTk.k : sel.me;
+  startMatch(f.format, { floor: f, me: meKey, meVariant: towerTk?.v, cpu: towerCpu(f, meKey), variant: f.variant, lv: towerLV(f) });
 }
 // 試合のあと（showOver）：勝ったら1つのぼる（10かいで勝ったら ゆうしょう → 1かいから）。負けたら その階に もう一度
 function towerResult(won) {
@@ -900,7 +906,7 @@ function paintCup() {
     return `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${icon(open ? c.icon : 'lock')}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>`
       + `<small>${open ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${n ? `　${icon(c.icon)}×${n}` : ''}` : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`}</small></button>`;
   }).join('');
-  $('cupMe').innerHTML = charBtns(sel.me);
+  $('cupMe').innerHTML = meBtns();
   if (live) {
     const k = opponentOf(run), R = roundOf(run);
     $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
@@ -935,13 +941,13 @@ $('cupCups').onclick = (e) => {
   paintCup();
 };
 $('cupMe').onclick = (e) => {
-  const b = e.target.closest('[data-k]');
-  if (!b || cupAnim) return;
-  sel.me = b.dataset.k; saveSel();
-  if (cupRun?.done) cupRun = null;
+  if (cupAnim) return;
+  const p = mePick(e);
+  if (!p) return;
+  if (p !== 'ui' && cupRun?.done) cupRun = null;
   paintCup();
 };
-$('cupQuit').onclick = () => { if (!cupAnim) { cupRun = null; paintCup(); } };
+$('cupQuit').onclick = () => { if (!cupAnim) { tkBack(cupRun?.tk); cupRun = null; paintCup(); } }; // まだ しあいが 1つも おわって いない チケットは もどす
 $('cupGo').addEventListener('click', async () => {
   if (screens.current !== 'cup' || cupAnim) return;
   if (!cupRun || cupRun.done) { drawCup(); return; }
@@ -950,8 +956,10 @@ $('cupGo').addEventListener('click', async () => {
 });
 // くみあわせ：あいての 顔が くるくる かわって、きまる（CONFIG.tournament.shuffle 秒）
 function drawCup() {
-  const pool = ROSTER.filter((k) => k !== sel.me); // 相手は 12人 みんな
-  cupRun = newRun(cupSel, sel.me, pool);
+  const tk = tkTake(), meKey = tk ? tk.k : sel.me; // へんしんチケット：この トーナメントの あいだ ずっと
+  const pool = ROSTER.filter((k) => k !== meKey); // 相手は 12人 みんな
+  cupRun = newRun(cupSel, meKey, pool);
+  cupRun.tk = tk;
   cupAnim = 1; paintCupGo();
   $('cupPick').style.display = 'none';
   const fake = { ...cupRun, list: [cupRun.list[0].slice()], fresh: [] }, cup = cupOf(cupSel);
@@ -976,7 +984,7 @@ function drawCup() {
 function startCup() {
   const run = cupRun, cup = cupOf(run.cup), r = run.round, R = ROUNDS[r];
   const lv = { ...towerLevel(cup.levels[r]), label: R.name, vs: `${cup.name} ${R.name}` };
-  startMatch(R.format, { cup: run, me: run.me, cpu: opponentOf(run), lv, bgm: r === ROUNDS.length - 1 ? 'boss' : null });
+  startMatch(R.format, { cup: run, me: run.me, meVariant: run.tk?.v, cpu: opponentOf(run), lv, bgm: r === ROUNDS.length - 1 ? 'boss' : null });
 }
 // 試合のあと（showOver）：かち上がり・ほかの しあいを きめる。ゆうしょうしたら record.cups に 数える
 function cupResult(won) {
@@ -1048,7 +1056,7 @@ function paintSurv() {
   $('survWins').innerHTML = `${run ? run.wins : 0}人<small>勝ちぬき</small>`;
   $('survPick').style.display = live ? 'none' : '';
   $('survQuit').style.display = live && (run.wins > 0 || run.hearts < S.hearts) ? '' : 'none';
-  $('survMe').innerHTML = charBtns(sel.me);
+  $('survMe').innerHTML = meBtns();
   paintSurvNext();
   $('survNext').style.display = $('survNextL').style.display = run?.over ? 'none' : ''; // おしまい：次の 相手は 出さない
   $('survMsg').innerHTML = !run ? `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SU.boss.every}人ごとに ボスが 来るよ</small>`
@@ -1107,23 +1115,23 @@ function enterSurv(params = {}) {
   else if (run?.next && !run.over) loadSurvStage(); // その コート・天気に もどす（ほかの 画面で かわったかも）
 }
 $('survMe').onclick = (e) => {
-  const b = e.target.closest('[data-k]');
-  if (!b || survSpinning) return;
-  sel.me = b.dataset.k; saveSel();
-  if (survRun?.over) survRun = null; // まえの けっかは けして、あたらしい キャラで
+  if (survSpinning) return;
+  const p = mePick(e);
+  if (!p) return;
+  if (p !== 'ui' && survRun?.over) survRun = null; // まえの けっかは けして、あたらしい キャラで
   paintSurv();
 };
-$('survQuit').onclick = () => { if (!survSpinning) { survRun = null; paintSurv(); } };
+$('survQuit').onclick = () => { if (!survSpinning) { tkBack(survRun?.tk); survRun = null; paintSurv(); } };
 $('survGo').addEventListener('click', async () => {
   if (screens.current !== 'surv' || survSpinning) return;
-  if (!survRun || survRun.over) { survRun = survNew(sel.me); survSpin(); return; }
+  if (!survRun || survRun.over) { const tk = tkTake(); survRun = survNew(tk ? tk.k : sel.me); survRun.tk = tk; survSpin(); return; } // へんしんチケット：この サバイバルの あいだ ずっと
   if (!survRun.next) { survSpin(); return; }
   await stage.ready;
   if (screens.current === 'surv' && !survSpinning && survRun?.next) startSurv();
 });
 function startSurv() {
   const run = survRun, nx = run.next;
-  startMatch(SU.format, { surv: run, me: run.me, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss, happen: nx.happen });
+  startMatch(SU.format, { surv: run, me: run.me, meVariant: run.tk?.v, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss, happen: nx.happen });
 }
 // 試合のあと（showOver）：勝ちぬいた 数・ハート・ベスト
 function survResult(won) {
@@ -1154,6 +1162,61 @@ let practiceRun = null; // 'target' | 'rally'（けっかの「もういちど�
 const partnerKey = () => (sel.me === CONFIG.practice.partner ? CONFIG.practice.alt : CONFIG.practice.partner);
 let practiceLoading = 0;
 const charBtns = (cur) => ROSTER.filter(canUse).map((k) => `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
+
+// ---------- へんしんチケット（12/14・js/capsule.js の tk…・CONFIG.capsule.tickets）----------
+// カプセルの おまけ。1まい ＝ へんしん（ゴールド・ダーク・きょだい・ぼうそう）× キャラ 1人。タワー・トーナメント・サバイバルで 1回 つかえる
+// ・えらぶ：「自分の キャラ」の ならびの おわりの「チケット」→ チケットの ならびに かわる（もどる で キャラへ）。えらんだ ものは sel.tk（'gold.rin'）
+// ・つかう：タワーは その しあい、トーナメント・サバイバルは その ちょうせんの あいだ ずっと。はじめる ときに もって いる 数から へらす（tkTake）
+//   しあいが 1つ おわると（勝っても 負けても）つかった ことに なる（tkSpend）。その 前に やめたら もどす（tkBack）
+//   とちゅうで ページを とじた：record.tkHeld に のこって いる ので、つぎに ひらいた とき もどす
+// ・まだ なかまに なって いない キャラの チケットも つかえる（ためしに 1回）。なかよし Lv は その キャラの まま
+const TKC = CAP.tickets, tkUi = { open: false };
+const tkOk = (key) => !!key && record.tickets?.[key] > 0 && !!CONFIG.variants[tkSplit(key).v] && ROSTER.includes(tkSplit(key).k);
+const meNow = () => (tkOk(sel.tk) ? tkSplit(sel.tk).k : sel.me); // えらんで いる 自分の キャラ（チケットなら その キャラ）
+const tkName = (key) => { const { v, k } = tkSplit(key); return `${CONFIG.variants[v].name}${CHARACTERS[k].name}`; };
+const tkFace = (key) => { const { v, k } = tkSplit(key); return `<img src="${portraits[k]?.face || ''}" alt="" class="v-${v}">`; };
+const tkHas = () => tkList(record).some((t) => tkOk(t.key));
+// 「自分の キャラ」の ならび（タワー・トーナメント・サバイバル）
+function meBtns() {
+  if (sel.tk && !tkOk(sel.tk)) sel.tk = null;
+  const list = tkList(record, TKC.order).filter((t) => tkOk(t.key));
+  const info = sel.tk ? `<div class="tkInfo"><b>${tkName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。つかうと なくなるよ</small></div>` : '';
+  if (tkUi.open && list.length) {
+    return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>`
+      + list.map((t) => `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${tkFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`).join('') + info;
+  }
+  tkUi.open = false;
+  return charBtns(sel.tk ? null : sel.me)
+    + (list.length ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? tkFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>` : '') + info;
+}
+// ならびを おした：'ui'（チケットの ならびを ひらく・とじる）・'tk'（チケット）・'me'（キャラ）・false（ほかの 所）
+function mePick(e) {
+  const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback]');
+  if (!b) return false;
+  if (b.dataset.tkopen) { tkUi.open = true; return 'ui'; }
+  if (b.dataset.tkback) { tkUi.open = false; return 'ui'; }
+  if (b.dataset.tk) { sel.tk = sel.tk === b.dataset.tk ? null : b.dataset.tk; tkUi.open = false; return 'tk'; }
+  sel.me = b.dataset.k; sel.tk = null; saveSel();
+  return 'me';
+}
+// はじめる：えらんだ チケットを 1まい へらして とっておく（{ key, v, k }）。えらんで いない・もう ない ときは null
+function tkTake() {
+  const key = sel.tk;
+  sel.tk = null; tkUi.open = false;
+  if (!tkOk(key) || !tkUse(record, key)) return null;
+  record.tkHeld = [...(record.tkHeld || []), key];
+  saveRecord();
+  return { key, ...tkSplit(key), done: false };
+}
+const tkHeldOff = (key) => { const h = record.tkHeld || [], i = h.indexOf(key); if (i >= 0) h.splice(i, 1); };
+// しあいが 1つ おわった：つかった ことに する
+function tkSpend(t) { if (!t || t.done) return; t.done = true; tkHeldOff(t.key); saveRecord(); }
+// しあいが 1つも おわらない うちに やめた：もどす
+function tkBack(t) { if (!t || t.done) return; t.done = true; tkHeldOff(t.key); tkGive(record, t.key); saveRecord(); }
+// 前に とじた とき とって おいた まま だった チケットを もどす
+if (Array.isArray(record.tkHeld) && record.tkHeld.length) for (const key of record.tkHeld) if (typeof key === 'string') tkGive(record, key);
+record.tkHeld = [];
+saveRecord();
 function paintPractice() {
   const pn = CHARACTERS[partnerKey()].name;
   $('bestTarget').textContent = record.target ? `ハイスコア ${record.target}点` : 'まだ きろく なし';
@@ -1769,7 +1832,8 @@ function paintCapsule() {
     const c = CHARACTERS[k], on = owned(k);
     return `<div class="chr${on ? '' : ' lock'}${cap.res?.key === k && cap.phase === 'show' ? ' on' : ''}"><img src="${portraits[k]?.face || ''}" alt=""><div class="nm">${on ? c.name : '？？？'}</div><i class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</i>${on ? lvTag(k) : ''}</div>`;
   }).join('');
-  const all = capsuleAll(record), st = Math.min(CAP.stamp.need, record.stamps || 0);
+  const all = capsuleAll(record), st = Math.min(CAP.stamp.need, record.stamps || 0), nTk = tkCount(record);
+  $('capTk').innerHTML = `${icon('ticket')} へんしんチケット <b>${nTk}</b>まい<small>${nTk ? 'タワー・トーナメント・サバイバルで「自分の キャラ」の おわりから つかえる' : 'カプセルの おまけで ときどき 出る（★★★なら かならず）'}</small>`;
   $('capStamps').innerHTML = all ? `<small>${icon('party')} みんな そろった！ 同じ なかまが 出ると なかよし Lv が 上がるよ</small>`
     : `スタンプ <span class="st">${Array.from({ length: CAP.stamp.need }, (_, i) => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>`
       + `<small>${st >= CAP.stamp.need ? 'つぎは かならず 新しい なかま！' : `新しい なかまが 出なかったら 1こ。${CAP.stamp.need}こで つぎは かならず 新しい なかま`}</small>`;
@@ -1838,13 +1902,17 @@ function capResult() {
   const r = cap.res, c = CHARACTERS[r.key], T = CAP.tier[r.tier];
   const ups = (CAP.boost[c.type] || []).map((s) => STAT_NAME[s]).join('・');
   const head = r.kind === 'new' ? 'NEW！' : r.kind === 'up' ? 'Lv UP！' : 'Lv MAX！';
-  const sub = r.kind === 'new' ? `あたらしい なかま！ フリーたいせんで えらべるよ${r.pity ? '<br>（スタンプ 5こ たまって いたよ）' : ''}`
+  const sub = r.kind === 'new' ? `あたらしい なかま！ フリーたいせんで えらべるよ${r.pity ? `<br>（スタンプ ${CAP.stamp.need}こ たまって いたよ）` : ''}`
     : r.kind === 'up' ? `なかよし <b>Lv${r.lv}</b>！ ${ups}が 少し 強く なった${r.lv === CAP.lv.gold ? '<br>ラケットの 光が 金色に！' : r.lv === CAP.lv.aura ? '<br>キラキラの オーラ！' : ''}`
       : `もう Lv${CAP.lv.max}！ コインが <b>${r.refund}</b> もどったよ`;
-  const line = r.kind === 'new' ? (r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : 'あたらしい なかまだ{ロボ}！') : r.kind === 'up' ? 'もっと なかよしに なった{ロボ}！' : 'コインが もどった{ロボ}！';
+  const tks = r.tickets || [];
+  const line = tks.length && r.kind !== 'new' ? 'へんしんチケットも 出た{ロボ}！ タワーで つかって みて{ロボね}！'
+    : r.kind === 'new' ? (r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : 'あたらしい なかまだ{ロボ}！') : r.kind === 'up' ? 'もっと なかよしに なった{ロボ}！' : 'コインが もどった{ロボ}！';
+  const tkHtml = tks.length ? `<div class="tks"><div class="tkH">${icon('ticket')} おまけ！ へんしんチケット${tks.length > 1 ? ` ×${tks.length}` : ''}</div>${tks.map((key) => `<div class="tkC v-${tkSplit(key).v}">${tkFace(key)}<b>${tkName(key)}</b><small>${CONFIG.variants[tkSplit(key).v].meDesc}</small></div>`).join('')}</div>` : '';
+  if (tks.length) meetNote('ticket');
   $('capResult').innerHTML = `<div class="cr t${r.tier} k-${r.kind}"><div class="kd">${head}</div>`
     + `<div class="who" style="--tc:${T.top}"><img src="${portraits[r.key]?.face || ''}" alt=""><div><span class="rar r${r.tier}">${'★'.repeat(r.tier)}</span> <small style="display:inline">${T.name}</small><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvTag(r.key) ? `<span class="lvb">なかよし Lv${lvOf(r.key)}</span>` : ''}</div></div>`
-    + `<div class="sub">${sub}</div><div class="nv"><div class="face"></div><p>${escH(navi.fmt(line))}</p></div>`
+    + `<div class="sub">${sub}</div>${tkHtml}<div class="nv"><div class="face"></div><p>${escH(navi.fmt(line))}</p></div>`
     + `<div class="formats"><button class="big" id="capUse" type="button">つかって みる</button><button class="big sub" id="capAgain" type="button">${capCanPull() ? 'もう1回' : 'とじる'}</button></div></div>`;
   $('capResult').querySelector('.face').replaceChildren(navi.faceFor('happy'));
   $('capsule').classList.add('res');
@@ -2290,6 +2358,7 @@ $('quitBtn').addEventListener('click', (e) => {
 $('quitNo').addEventListener('click', () => { $('quitAsk').style.display = 'none'; G.paused = false; });
 $('quitYes').addEventListener('click', () => {
   $('quitAsk').style.display = 'none';
+  if (towerRun) { tkBack(towerTk); towerTk = null; } // タワーの へんしんチケット：おわらずに やめたら もどす（トーナメント・サバイバルは つづきが ある ので そのまま）
   $('shotBtns').style.display = 'none';
   clearCourt();
   $('warn').className = '';
@@ -2777,11 +2846,12 @@ function showOver() {
   // コイン：あそびの けっか（勝ち・階・ボス・ゆうしょう）＋ この しあいで とった トロフィー・はじめて 見つけた 合体ワザ
   const coinRun = towerRun ? { mode: 'tower', floor: towerRun.floor, boss: !!towerRun.boss, final: !!towerRun.final }
     : cupPlay ? { mode: 'cup', final: cupPlay.round === ROUNDS.length - 1, champ: cupFinal } : survPlay ? { mode: 'surv', boss: survBoss } : { mode: 'free' };
+  for (const t of [towerRun && towerTk, cupPlay?.tk, survPlay?.tk]) tkSpend(t); // へんしんチケット：しあいが 1つ おわった
   const tw = towerRun ? towerResult(won) : cupPlay ? cupResult(won) : survPlay ? survResult(won) : '';
   showNaviPraise(won);
   overNews(won); // ミラクル新聞：いちばん すごい 点の 写真で 新聞を 作って 保存（カードの 右上に 小さく）
   const coins0 = record.coins || 0;
-  showCoins([...matchCoins(CC, { ...coinRun, won, happen: G.hapPlayed }), ...extraCoins(CC, freshTiers(trophies0), found.length)]); // happen：イベント球の しあい
+  showCoins([...matchCoins(CC, { ...coinRun, won, happen: G.hapPlayed, mult: CONFIG.variants[me.variant]?.me?.coins || 1 }), ...extraCoins(CC, freshTiers(trophies0), found.length)]); // happen：イベント球の しあい・mult：へんしんチケットの ゴールド
   $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + capsuleNews(coins0);
   // ボタン：タワーで勝った →「つぎの かいへ」（地図で1つのぼる）。負けた →「もういちど」（その階から）・「タワーへ」
   overWon = won;
@@ -3050,7 +3120,7 @@ function shootTo(o) {
   const sk = special ? specOf(me) : null;
   let cx = null;
   if (special) {
-    kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
+    kind = sk.phys; tz = -SP.depth; T = SP.time * sk.time * me.mod.special; err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
   } else if (o.counter) {
     // ミラクルカウンター：スワイプした がわ（まん中なら あいての いない がわ）の 深い すみへ 速く（config.js の miracle.shot）
     const MS = CONFIG.miracle.shot, sd = Math.abs(aim) > 0.15 ? Math.sign(aim) : cpu.pos.x > 0 ? -1 : 1;
@@ -3445,8 +3515,9 @@ function cpuSpecialFx(csk) {
   slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
 }
 // CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
+// CPU の ひっさつに いる ★：テクニック 5 でも へらさない（12/14：CPU の リン・ミオが 強すぎた。自分で 使う ときは ★2つで いっぱいの まま）
 function cpuSpecialNeed() {
-  return clamp(CONFIG.cpuSpecial.need + (cpu.mod.charge - 3) + (LV.specialNeed || 0) + (CONFIG.variants[cpu.variant]?.specialNeed || 0), 2, 9);
+  return clamp(CONFIG.cpuSpecial.need + Math.max(0, cpu.mod.charge - 3) + (LV.specialNeed || 0) + (CONFIG.variants[cpu.variant]?.specialNeed || 0) + (CONFIG.variants[me.variant]?.me?.cpuNeed || 0), 2, 9); // 自分が ダークに へんしん：相手の ★が たまりにくい
 }
 
 // チャンス：{ type: 'lane'（空いたレーン）| 'lob'（相手がネット）| 'drop'（相手が後ろ）, lane, power（ひっさつゲージ満タン） }

@@ -156,6 +156,12 @@ const ICONS = {
     return `<g transform="rotate(-24 24 26)">${bk(d)}${fc(top, K.r)}${fc('M8 26A16 16 0 0 1 40 26A16 9 0 0 0 8 26Z', K.rS)}${fc(bot, K.w)}${fc(low(24, 26, 16), K.wS)}`
       + `${ln('M8.6 26H39.4', 3.2)}${hiC(24, 26, 16)}</g>` + bk(spark(39, 9, 6)) + fc(spark(39, 9, 6), K.y);
   },
+  // へんしんチケット（12/14・カプセルの おまけ）：ななめの チケット（左右に まるい きりかけ）・ピンクと 金・星・きりとり線
+  ticket: () => {
+    const d = 'M6 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H6V27.5A3.5 3.5 0 0 0 6 20.5Z', sh = 'M6 29H42V34H6Z';
+    return `<g transform="rotate(-14 24 24)">${bk(d)}${fc(d, K.p)}${fc(sh, K.pS)}${fc('M31 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H31Z', K.y)}${fc('M31 29H42V34H31Z', K.yS)}`
+      + `${ln('M31 16.5V18.5M31 22.5V25.5M31 29.5V31.5', 2.2)}${fc(star(18.5, 23.5, 6.4, 2.9), '#fff')}${hl('M9.5 17.5H17', 2.2)}</g>` + bk(spark(40, 8, 5.5)) + fc(spark(40, 8, 5.5), K.y);
+  },
   // メダル・カップ・おうかん
   medal: () => medal(K.gd, K.gdS, 'star'),
   gold: () => medal(K.gd, K.gdS, 1),

@@ -69,7 +69,7 @@
     if (me.pending || G.hitter === 'me') st.done = true; // 飛びこんだ あとの 起き上がり中は 打てない：つぎの コマで もう一度
   }
 
-  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe }
+  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット） }
   async function play(o) {
     if (o.court || o.weather) await g.stage.set({ court: o.court || g.stage.state.court, weather: o.weather || g.stage.state.weather });
     const rec = S.record;
@@ -77,7 +77,7 @@
     if (o.lvMe) { rec.owned = [...new Set([...(rec.owned || []), o.me])]; rec.lv[o.me] = o.lvMe; } // なかよし Lv（自分の キャラだけ）
     else rec.lv[o.me] = 1; // 前の 試合の Lv を のこさない
     const lv = typeof o.lv === 'number' ? S.towerLevel(o.lv) : o.lv || C.cpuLevels.normal;
-    S.startMatch(o.format || 'game1', { me: o.me, cpu: o.cpu, variant: o.variant || null, lv, floor: o.floor || null, happen: o.happen || null });
+    S.startMatch(o.format || 'game1', { me: o.me, meVariant: o.meVariant || null, cpu: o.cpu, variant: o.variant || null, lv, floor: o.floor || null, happen: o.happen || null });
     G.assist = true;
     const st = { sk: SKILLS[o.skill || 'normal'], key: null, done: false, off: 0, serveAt: null, tossHit: null };
     const pts = [];
@@ -96,10 +96,10 @@
     };
   }
 
-  // タワーの 1つの 階
+  // タワーの 1つの 階（meVariant：へんしんチケット）
   function floor(o) {
     const f = S.TOWER[o.floor - 1];
-    return play({ me: o.me, cpu: S.towerCpu(f, o.me), variant: f.variant, format: f.format, lv: f.level, floor: f, court: f.court, weather: f.weather, skill: o.skill });
+    return play({ me: o.me, meVariant: o.meVariant, cpu: S.towerCpu(f, o.me), variant: f.variant, format: f.format, lv: f.level, floor: f, court: f.court, weather: f.weather, skill: o.skill });
   }
 
   // タワーを 1かいから のぼる（まけたら 同じ 階に もう一度。つよさは かわらない）。cap 試合で うちきり

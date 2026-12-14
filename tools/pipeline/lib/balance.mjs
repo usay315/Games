@@ -1,5 +1,5 @@
 // 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
-//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins,ticket] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
 // ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
 //   window.__balance.play / floor / climb / surv を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
 // ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
@@ -13,17 +13,21 @@ import { abs, rel, log, list, num, ensureDir, writeJSON, PIPE_DIR } from './util
 import { launch } from './shots.mjs';
 import { startServer, routeCDN } from './server.mjs';
 
-export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins'];
+export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins', 'ticket'];
 export const SKILLS = ['beginner', 'normal', 'good'];
 const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
 
 // 1回の 監査の 数（--scale で まとめて かける）
-const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000 };
+const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40 };
 // 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
 //   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
 export const REAL = { match: 12, special: 3, happen: 3 };
 // 気になる所の しきい（パーセントの 差）
-export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4 };
+export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4, tkMin: 8, tkMax: 45 };
+// へんしんチケット（--suite ticket）：むずかしい 階で、自分が へんしん した ときと しない ときを くらべる
+//   tkMin・tkMax：ふつうの 子の 勝率が へんしんで 何 ポイント 上がるか（4つの 階の へいきん）。少なすぎ：つかう 意味が ない・多すぎ：かんたんに なりすぎ
+//   階は「へんしん なし」で 勝ちきれない 所（ほぼ 100% の 階を まぜると 上がる 分が うすまる）。じょうずは どの 階も ほぼ 100% なので はかない
+const TICKET_FLOORS = [4, 7, 9, 10], TICKET_SKILLS = ['beginner', 'normal'];
 // なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
 const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
 // タワー・サバイバルの 1回の うちきり（試合の 数）
@@ -60,16 +64,17 @@ export function capsuleRuns(mod, C, n, rng = Math.random) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const rec = {};
-    let all = 0, allCoins = 0, pulls = 0, coins = 0;
+    let all = 0, allCoins = 0, pulls = 0, coins = 0, tk = 0;
     while (!mod.capsuleDone(rec, C) && pulls < 5000) {
       const d = mod.capsuleDraw(rec, C, rng);
-      pulls++; coins += C.cost - (d.refund || 0);
+      pulls++; coins += C.cost - (d.refund || 0); tk += (d.tickets || []).length;
       if (!all && mod.capsuleAll(rec)) { all = pulls; allCoins = coins; }
     }
-    out.push({ all, allCoins, done: pulls, doneCoins: coins });
+    out.push({ all, allCoins, done: pulls, doneCoins: coins, tk });
   }
   const k = (f) => out.map(f);
-  return { n, all: { mean: mean(k((r) => r.all)), p90: quant(k((r) => r.all), 0.9), coins: mean(k((r) => r.allCoins)) }, done: { mean: mean(k((r) => r.done)), p90: quant(k((r) => r.done), 0.9), coins: mean(k((r) => r.doneCoins)) } };
+  return { n, all: { mean: mean(k((r) => r.all)), p90: quant(k((r) => r.all), 0.9), coins: mean(k((r) => r.allCoins)) }, done: { mean: mean(k((r) => r.done)), p90: quant(k((r) => r.done), 0.9), coins: mean(k((r) => r.doneCoins)) },
+    tickets: { perPull: mean(k((r) => r.tk)) / Math.max(1, mean(k((r) => r.done))) } };
 }
 
 // 気になる所（しきいは TH）。rep は analyze の かえす 形
@@ -105,6 +110,11 @@ export function flagsOf(rep, T = TH) {
     if (none) for (const h of rep.happen.rows) if (h.key !== 'none' && Math.abs(P(h.p - none.p)) > T.happen && sure(h, none.p)) out.push({ kind: 'happen', text: `ハプニング「${h.name}」の 勝率 ${P(h.p)}%（なし ${P(none.p)}%・${P(h.p - none.p) > 0 ? '+' : ''}${P(h.p - none.p)}）` });
   }
   if (rep.lv) for (const c of rep.lv.rows) if (P(c.diff) > T.lv && c.lv5.lo > c.lv1.p) out.push({ kind: 'lv', text: `なかよし Lv5 の ${c.name}（${c.type}）：勝率 +${P(c.diff)}（Lv1 ${P(c.lv1.p)}% → Lv5 ${P(c.lv5.p)}%）：強く なりすぎ かも` });
+  if (rep.ticket) for (const r of rep.ticket.rows) if (r.key !== 'none' && r.lift.normal != null) {
+    const d = P(r.lift.normal);
+    if (d > T.tkMax) out.push({ kind: 'ticket', text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が +${d}（むずかしい 階 ${rep.ticket.floors.join('・')}の へいきん）：強すぎ かも` });
+    if (d < T.tkMin) out.push({ kind: 'ticket', text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が ${d >= 0 ? '+' : ''}${d}：つかう 意味が 少ない かも` });
+  }
   if (rep.coins) {
     // いちばん もうかる 遊びが ほかの 倍 ちかく：その 遊びばかりに なる かも
     const nm = rep.coins.modes.filter((m) => m.skill === 'normal' && m.coinsPerHour).sort((a, b) => b.coinsPerHour - a.coinsPerHour);
@@ -145,6 +155,11 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   if (suites.includes('lv')) {
     for (const me of LV_CHARS.filter((k) => keys.includes(k))) for (const lvMe of [1, 5]) for (let i = 0; i < n('lv'); i++) {
       T.push({ suite: 'lv', fn: 'play', o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal', lvMe }, tag: lvMe });
+    }
+  }
+  if (suites.includes('ticket')) {
+    for (const skill of skills.filter((k) => TICKET_SKILLS.includes(k))) for (const floor of TICKET_FLOORS.filter((f) => meta.tower.some((t) => t.floor === f))) for (const v of ['none', ...(meta.variants || [])]) for (let i = 0; i < n('ticket'); i++) {
+      T.push({ suite: 'ticket', fn: 'floor', o: { me: start[i % start.length], floor, skill, meVariant: v === 'none' ? null : v }, tag: v });
     }
   }
   if (suites.includes('coins')) {
@@ -217,6 +232,16 @@ export function analyze(tasks, meta, game, capsule) {
         return { key: k, name: nm(k), type: ty(k), lv1, lv5, diff: lv5.p - lv1.p };
       }),
     };
+  }
+  if (by.ticket) {
+    const floors = TICKET_FLOORS.filter((f) => by.ticket.some((t) => t.o.floor === f)), vs = ['none', ...(meta.variants || [])].filter((v) => by.ticket.some((t) => t.tag === v));
+    const cell = (v, f, s) => stat(by.ticket.filter((t) => t.tag === v && t.o.floor === f && t.o.skill === s).map((t) => t.r));
+    const skills = meta.skills.filter((s) => by.ticket.some((t) => t.o.skill === s));
+    const rows = vs.map((v) => ({ key: v, name: v === 'none' ? 'へんしん なし' : meta.variantName?.[v] || v, cells: Object.fromEntries(floors.map((f) => [f, Object.fromEntries(skills.map((s) => [s, cell(v, f, s)]))])) }));
+    const avg = (r, s) => mean(floors.map((f) => r.cells[f][s].p).filter((x) => x != null));
+    const none = rows.find((r) => r.key === 'none');
+    for (const r of rows) r.lift = Object.fromEntries(skills.map((s) => [s, none ? avg(r, s) - avg(none, s) : 0]));
+    rep.ticket = { floors, skills, rows };
   }
   if (by.free || rep.tower?.climbs || rep.surv) {
     const CC = game.CONFIG.coins, cost = game.CONFIG.capsule.cost, modes = [];
@@ -297,10 +322,18 @@ export function toMarkdown(rep, info) {
     for (const r of rep.lv.rows) L.push(`| ${r.name} | ${r.type} | ${PR(r.lv1)} | ${PR(r.lv5)} | ${r.diff >= 0 ? '+' : ''}${Math.round(r.diff * 100)} |`);
     L.push('');
   }
+  if (rep.ticket) {
+    const t = rep.ticket;
+    L.push('## へんしんチケット（タワーの むずかしい 階で 自分が へんしん。はじめの 4人）', '');
+    const ks = t.skills || info.skills.map((s) => s.key);
+    L.push(`| へんしん | ${t.floors.flatMap((f) => ks.map((s) => `${f}階 ${sk(s)}`)).join(' | ')} | ${ks.map((s) => `上がる（${sk(s)}）`).join(' | ')} |`, `|---|${t.floors.flatMap(() => ks.map(() => '---')).join('|')}|${ks.map(() => '---').join('|')}|`);
+    for (const r of t.rows) L.push(`| ${r.name} | ${t.floors.flatMap((f) => ks.map((s) => PR(r.cells[f][s]))).join(' | ')} | ${ks.map((s) => (r.key === 'none' ? '—' : `${r.lift[s] >= 0 ? '+' : ''}${Math.round(r.lift[s] * 100)}`)).join(' | ')} |`);
+    L.push('');
+  }
   if (rep.coins) {
     const c = rep.coins;
     L.push('## コインと なかまカプセル', '');
-    if (c.capsule) L.push(`- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`, `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`, `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`, '');
+    if (c.capsule) L.push(`- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`, `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`, `- へんしんチケット：1回 まわすと へいきん ${(c.capsule.tickets?.perPull || 0).toFixed(2)} まい`, `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`, '');
     if (c.modes.length) {
       L.push('| 遊び | うでまえ | 1試合の 時間 | 1試合の コイン | 1時間の コイン | 1時間の カプセル | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|---|---|---|---|---|');
       for (const m of c.modes) L.push(`| ${m.label} | ${sk(m.skill)} | ${m.minPerMatch.toFixed(1)}分 | ${m.coinsPerMatch ? Math.round(m.coinsPerMatch) : '—'} | ${Math.round(m.coinsPerHour)} | ${m.pullsPerHour.toFixed(1)} | ${m.hoursAll != null ? `${m.hoursAll.toFixed(1)}時間` : '—'} | ${m.hoursDone != null ? `${m.hoursDone.toFixed(1)}時間` : '—'} |`);
@@ -350,6 +383,7 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
         chars: Object.fromEntries(S.ROSTER.map((k) => [k, { name: S.CHARACTERS[k].name, type: S.CHARACTERS[k].type }])),
         tower: S.TOWER.map((f) => ({ floor: f.floor, cpu: f.cpu, level: f.level, variant: f.variant || null, boss: !!f.boss, hp: f.hp || 0, format: f.format, final: !!f.final })),
         happen: Object.keys(S.HAPPENINGS).filter((k) => S.happenList('hard').includes(k)), happenName: Object.fromEntries(Object.entries(S.HAPPENINGS).map(([k, h]) => [k, h.name])),
+        variants: (S.CONFIG.capsule.tickets?.order || []).filter((v) => S.CONFIG.variants[v]?.me), variantName: Object.fromEntries(Object.entries(S.CONFIG.variants).map(([k, v]) => [k, v.name])),
         skillDefs: B.SKILLS,
       };
     });
