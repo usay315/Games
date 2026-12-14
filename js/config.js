@@ -905,6 +905,22 @@ export const CONFIG = {
     tossMusic: 0.8,       // トスの あいだ BGM を この 大きさまで 少し 下げる（1 で 下げない）
     navi: 0.9,            // ④ ロボマルの 声（ふきだし・はじめての れんしゅう）
     squeak: 0.32,         // シューズのキュッ
+    // S-2 コートの 地面（12/14。docs/sound-look.md）：コート・雨ごとの はねる音（bnc_）・足音（step_）・飛びこみ（dive_）
+    //   録音は assets/audio（ElevenLabs。その 地面の ときだけ 読む）。ないときは いまの 音（ハードの はねる 録音・その場で 作る 足音と 飛びこみ）
+    //   ball：いまの ボールの 録音（ハード）を 重ねる 大きさ（地面の 音が あるとき）・bnc：地面の はねる音・step：足音・dive：飛びこみ
+    //   録音は 平均の 大きさを そろえて あるので、ball と bnc の 2じょうの 和が 1 くらいだと ハードと 同じ 大きさ。足音は 1秒に 3回ほど 鳴るので 小さめ（キュッと 同じ くらい）
+    //   squeak：シューズの「キュッ」に かける（クレー・砂は すべるので ほぼ 鳴らない・ぬれた コートは よく 鳴る）
+    //   地面の 決め方：コートの ground（ビーチ＝sand・うちゅう＝space）→ 雨・かみなり（wet）→ コートの key（hard・clay・grass）
+    ground: {
+      hard:  { ball: 1,    bnc: 0,    step: 0.3,  dive: 0.7, squeak: 1 },
+      clay:  { ball: 0.55, bnc: 0.8,  step: 0.32, dive: 0.8, squeak: 0.25 },
+      grass: { ball: 0.45, bnc: 0.8,  step: 0.3,  dive: 0.7, squeak: 0.15 },
+      sand:  { ball: 0.2,  bnc: 0.9,  step: 0.35, dive: 0.8, squeak: 0 },
+      wet:   { ball: 0.6,  bnc: 0.7,  step: 0.32, dive: 0.8, squeak: 1.2 },
+      space: { ball: 0.6,  bnc: 0.6,  step: 0.28, dive: 0.7, squeak: 0.5 },
+    },
+    // 足音・はねる音の 録音は、1本に 2〜3回 入って いたり、おわりが 長かったり する。はじめの 1回だけ、この 秒数までで 切って 鳴らす
+    groundCut: { step: 0.3, bnc: 0.45 },
     capsule: { crank: 0.45, crankRise: 0.02, drop: 0.7, open: 0.8 }, // なかまカプセル（ElevenLabs の 録音）：ハンドルの カチッ（1回ごとに crankRise ずつ 高く）・ころん・パカッ
     volumeStep: 10,       // せってい の「おんがく」「こうかおん」の目もり（%）
   },

@@ -21,11 +21,11 @@ export const COURTS = {
     mow: { period: CONFIG.court.length / 8, dark: 214 }, bounce: 0.9, friction: 0.8, dust: 0x9fc47a },
   // ビーチ（12/6）：砂の絵（sand：js/beach.js が はじめて えらんだときに 読む）・まわりは 砂はまと 海。ふかふかで「ゆっくり・ひくく」
   beach: { name: 'ビーチ', sub: 'ふかふか・ゆっくり ひくく', swatch: 0xe6c189, surface: 0xeac88c, apron: 0xcb9a5c, rough: 0.97, apronRough: 0.97, wear: 0xfff3dc,
-    sand: true, bounce: 0.9, friction: 1.2, dust: 0xe9d3a2 },
+    sand: true, ground: 'sand', bounce: 0.9, friction: 1.2, dust: 0xe9d3a2 },
   // うちゅう（12/9。docs/space-court.md）：月の 上の スタジアム。重力が ひくく、ボールが ふわ〜っと ゆっくり（CONFIG.space）
   //   space：景色（星空・地球・月の 地面。js/space.js）・weather：天気は えらべず、いつも これ（WEATHERS.space）・glow：ラインの 光
   space: { name: 'うちゅう', sub: 'ふわふわ・ゆっくり 高く', swatch: 0x5a3aa0, surface: 0x5a3aa0, apron: 0x2f2a4a, rough: 0.86, apronRough: 0.9, wear: 0xd7c8ff,
-    space: true, weather: 'space', glow: CONFIG.space.lineGlow, bounce: 1.06, friction: 0.9, dust: CONFIG.space.dust },
+    space: true, ground: 'space', weather: 'space', glow: CONFIG.space.lineGlow, bounce: 1.06, friction: 0.9, dust: CONFIG.space.dust },
 };
 // えらべる 天気（うちゅうの 天気は うちゅうコートの ときだけ）・コートに あわせた 天気
 export const pickWeathers = () => Object.keys(WEATHERS).filter((k) => !WEATHERS[k].only);
@@ -125,7 +125,9 @@ const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'obj
 // world：createWorld の返り値（setCourt・sky）、light：createLight の返り値、fx：createEffects、stadium：createStadium
 // beach：createBeach（js/beach.js）、onChange(コートの key)：コートが かわったとき（波の 音など）
 // space：createSpace（js/space.js）
-export function createStage({ world, light, fx, stadium, beach = null, space = null, happen = null, onChange = null }) {
+// onGround(地面)：コート・てんきが かわったとき。地面は hard・clay・grass・sand・space・wet（雨の 日。S-2 の 地面の 音：CONFIG.sound.ground）
+export const groundOf = (court, weather) => { const c = COURTS[court] || COURTS.hard; return c.ground || (WEATHERS[weather]?.wet ? 'wet' : COURTS[court] ? court : 'hard'); };
+export function createStage({ world, light, fx, stadium, beach = null, space = null, happen = null, onChange = null, onGround = null }) {
   const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution, gravity: P.gravity, ballRadius: P.ballRadius, drag: P.drag };
   let mods = {}; // イベント球（js/happenings.js の hapPhys）：setMods で かわる
   const sunny = clone(light.look);                       // はれ＝決めた値
@@ -149,6 +151,7 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
     applyMods(c);
     fx.setDust(w.dust ?? c.dust ?? undefined);
     world.setCourt({ ...c, tex: c.sand ? sandTex : null, wet: w.wet || 0 });
+    onGround?.(groundOf(state.court, state.weather));
   }
 
   // うちゅう：重力を 下げて、とどくまでの 秒を のばす（js/ball.js の timeK）・ジャンプを 高く

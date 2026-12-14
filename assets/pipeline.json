@@ -2592,6 +2592,358 @@
       }
     },
     {
+      "id": "sfx.bnc_clay",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：クレーで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a single tennis ball bouncing once on a red clay tennis court, a soft dull thud with a gritty crunch of loose clay grains, one bounce only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/bnc_clay.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.bnc_grass",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：しばふで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a single tennis ball bouncing once on a short-cut grass lawn tennis court, a soft muffled low thump with a faint swish of grass blades, one bounce only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/bnc_grass.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.bnc_sand",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ビーチの 砂で ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a single tennis ball bouncing once on soft dry beach sand, a very dull soft whump with a light sandy crunch and a few grains scattering, one bounce only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/bnc_sand.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.bnc_wet",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：雨の 日の ぬれた コートで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a single tennis ball bouncing once on a wet rain-soaked hard tennis court with thin puddles, a rubbery bounce with a small splash of water spray, one bounce only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/bnc_wet.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.bnc_space",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：うちゅうコートで ボールが はねる 音（ふわっと 「ぽよん」）。うちゅうコートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a single cartoon rubber ball bouncing once in low gravity on the moon, a soft springy boing with a gentle shimmering sci-fi sparkle tail, playful kids game, one bounce only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/bnc_space.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_hard",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ハードの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a tennis sneaker on a hard acrylic tennis court, a short soft rubber tap, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 4
+        }
+      },
+      "out": "assets/audio/sfx/step_hard.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_clay",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：クレーの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a tennis shoe on a red clay court, a short gritty crunchy scuff of loose clay, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 4
+        }
+      },
+      "out": "assets/audio/sfx/step_clay.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_grass",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：しばふの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a tennis shoe on a short grass lawn, a soft muffled swishy thud, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 4
+        }
+      },
+      "out": "assets/audio/sfx/step_grass.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_sand",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ビーチの 砂の 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a bare foot sinking in dry soft beach sand, a soft crunchy squish, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 4
+        }
+      },
+      "out": "assets/audio/sfx/step_sand.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_wet",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ぬれた コートの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a sneaker on a wet puddled tennis court, a small splashy slap of water, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 4
+        }
+      },
+      "out": "assets/audio/sfx/step_wet.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.step_space",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：うちゅうの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "one single footstep of a puffy cartoon space boot in low gravity on the moon, a muffled cushioned bouncy thump with a faint airy hiss, playful, one step only, close up, dry, no music, no voices, no background noise",
+          "duration": 1,
+          "influence": 0.7,
+          "variations": 3
+        }
+      },
+      "out": "assets/audio/sfx/step_space.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.dive_hard",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ハードで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a tennis player diving and landing on a hard court, a soft body thump with a short rubbery shoe skid, single action, close up, dry, no music, no voices, no background noise",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/dive_hard.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.dive_clay",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：クレーで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a tennis player sliding on a red clay court, a long gritty scraping slide through loose clay ending with a soft thump, single action, close up, dry, no music, no voices, no background noise",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/dive_clay.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.dive_grass",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：しばふで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a tennis player diving onto a grass lawn, a soft body thump with a swishy slide over grass, single action, close up, dry, no music, no voices, no background noise",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/dive_grass.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.dive_sand",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ビーチの 砂で 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a person diving into soft beach sand, a heavy soft whump with sand spraying and scattering, single action, close up, dry, no music, no voices, no background noise",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/dive_sand.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
+      "id": "sfx.dive_wet",
+      "kind": "sfx",
+      "count": 1,
+      "load": "select",
+      "note": "S-2 コートの 地面（12/14）：ぬれた コートで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "source": {
+        "elevenlabs": {
+          "text": "a tennis player sliding on a wet rain-soaked court, a splashy water slide ending with a soft thump, single action, close up, dry, no music, no voices, no background noise",
+          "duration": 1.5,
+          "influence": 0.7,
+          "variations": 2
+        }
+      },
+      "out": "assets/audio/sfx/dive_wet.mp3",
+      "post": {
+        "trim": true,
+        "peak": -1,
+        "mono": true,
+        "kbps": 64
+      }
+    },
+    {
       "id": "font.display",
       "kind": "font",
       "note": "叫びの太い字（ひっさつの名前・ボスの けいこく・VS・フィーバー）とロゴ（6-A）。見出し・ボタンは font.head（UI-1・12/9）",
