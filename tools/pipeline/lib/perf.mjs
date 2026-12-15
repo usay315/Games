@@ -31,7 +31,8 @@ export async function runBench(browser, url, { quality, size = 'ipad-mini', secs
     await page.goto(`${url}/index.html?${q}`, { waitUntil: 'load', timeout: timeout * 1000 });
     await page.waitForFunction(() => window.__perf?.bench?.done, null, { timeout: timeout * 1000, polling: 1000 });
     const out = await page.evaluate(() => ({ summary: window.__perf.summary(), report: window.__perf.bench.result }));
-    if (shot) await page.screenshot({ path: shot });
+    // 撮る のが おそくても（GPU の ない 箱の 高い 画質）、はかった 数字は のこす
+    if (shot) await page.screenshot({ path: shot, timeout: 120000 }).catch((e) => errors.push(`screenshot: ${e.message.split('\n')[0]}`));
     return { ...out, errors };
   } finally {
     await context.close();

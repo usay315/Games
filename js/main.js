@@ -2228,6 +2228,7 @@ function applyDetail() {
     renderer.shadowMap.enabled = sh;
     scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 影のある・なしで、材質を作り直す
   }
+  light?.shadowCap(q.shadowSize); // 画質ごとの 影の 絵の 大きさ（VS-1）
   scene.traverse((o) => { if (o.userData.liteHide) o.visible = !q.lite; });
   document.body.classList.toggle('lite', !!q.lite); // 画面のぼかし（CSS）もしない
   stadium.setLite(q.lite);

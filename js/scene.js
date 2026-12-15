@@ -110,7 +110,7 @@ export function createWorld(scene, models = {}) {
   // 下の面がまだらに透けて見える（深さの精度が足りない）。描くときに少しずつ手前へずらして、必ず上の面が勝つようにする
   const layer = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -4 * n });
 
-  // ---------- コートの面：塗装（アクリル）のこまかい凹凸・つやのむら（assets/tex/pbr/court：1024px） ----------
+  // ---------- コートの面：塗装（アクリル）のこまかい凹凸・つやのむら（assets/tex/pbr/court：512px。VS-1 で 1024 から。2.4m ごとに しきつめる） ----------
   const nor = texture('pbr/court/court_nor_gl.jpg');
   const rough = texture('pbr/court/court_rough.jpg');
   const mott = texture('pbr/court/court_diff.jpg');   // 色のむら（光のかげりとして少しだけ）
