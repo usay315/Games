@@ -24,6 +24,7 @@ import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, anal
 import { CONFIG as GAME_CONFIG } from '../../../js/config.js';
 import { matchCoins } from '../../../js/coins.js';
 import * as capsuleMod from '../../../js/capsule.js';
+import * as gearsMod from '../../../js/gears.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -569,4 +570,63 @@ test('へんしんチケット：カプセルの おまけ（js/capsule.js の t
   assert.ok(by[1].every((n) => n <= 1), '★ は 1まい まで');
   const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   assert.ok(Math.abs(avg(by[1]) - T.drop[1][0] / 100) < 0.08, `★ の へいきん ${avg(by[1])}`);
+});
+
+test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつな ギア・NEW（js/gears.js・js/capsule.js）', () => {
+  const { gearInit, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, gearHow, gearIds, GEAR_SLOTS } = gearsMod;
+  const G = GAME_CONFIG.gear, C = GAME_CONFIG.capsule;
+  // どの ギアも 手に 入れ方が 1つ だけ（いつもの いがい）
+  for (const s of GEAR_SLOTS) for (const id of gearIds(s)) {
+    const d = G[s][id], n = ['shop', 'reward', 'capsule'].filter((k) => d[k]).length;
+    assert.equal(n, id === 'std' ? 0 : 1, `${s}.${id}`);
+    if (d.shop) assert.ok(Number.isInteger(d.shop) && d.shop > 0, `${s}.${id} の ねだん`);
+  }
+  assert.equal(gearHow('racket', 'magma'), 'shop'); assert.equal(gearHow('shoes', 'cosmo'), 'reward'); assert.equal(gearHow('racket', 'dragon'), 'capsule'); assert.equal(gearHow('racket', 'std'), 'std');
+  // 保存を そろえる：へんな NEW（ない ギア・もって いない・いつもの・かさなり）は けす
+  const rec = { coins: 1000, gearOwn: { racket: ['std', 'big'] }, gearNew: ['racket.big', 'racket.big', 'racket.zzz', 'shoes.spike', 'racket.std', 3] };
+  gearInit(rec);
+  assert.deepEqual(rec.gearNew, ['racket.big']);
+  assert.deepEqual(rec.gearOwn.shoes, ['std']);
+  assert.ok(gearSeen(rec)); assert.deepEqual(rec.gearNew, []); assert.equal(gearSeen(rec), false);
+  // おみせ：コインが へって もつ。NEW は つかない。もう もって いる・おみせに ない・コインが たりない は 買えない
+  assert.ok(gearBuy(rec, 'racket', 'magma'));
+  assert.equal(rec.coins, 1000 - G.racket.magma.shop);
+  assert.ok(rec.gearOwn.racket.includes('magma')); assert.deepEqual(rec.gearNew, []);
+  assert.equal(gearBuy(rec, 'racket', 'magma'), false);
+  assert.equal(gearBuy(rec, 'racket', 'dragon'), false);
+  rec.coins = G.shoes.spike.shop - 1;
+  assert.equal(gearBuy(rec, 'shoes', 'spike'), false); assert.equal(rec.coins, G.shoes.spike.shop - 1);
+  // ごほうび：トロフィーと うちゅうコート。1回 だけ もらえて NEW が つく
+  assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), ['racket.shield']);
+  assert.deepEqual(rec.gearNew, ['racket.shield']);
+  assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), []);
+  rec.courts = { space: 1 };
+  assert.deepEqual(gearRewards(rec, new Set(['rally30'])), ['shoes.cosmo', 'shoes.robo']);
+  gearSeen(rec, ['shoes.cosmo']); assert.deepEqual(rec.gearNew, ['racket.shield', 'shoes.robo']);
+  // 数：いつもの いがい
+  const all = GEAR_SLOTS.reduce((n, s) => n + gearIds(s).length - 1, 0);
+  assert.deepEqual(gearCount(rec), { own: 5, total: all });
+  assert.deepEqual(gearCount(rec, true), { own: all, total: all });
+  // カプセルの とくべつな ギア：まだ ない ものだけ。ぜんぶ もつと もう 出ない
+  const left = gearLeft(rec);
+  assert.deepEqual(left, ['racket.dragon', 'racket.ice', 'shoes.thunder', 'shoes.pegasus']);
+  gearGive(rec, 'racket', 'ice');
+  assert.deepEqual(gearLeft(rec), ['racket.dragon', 'shoes.thunder', 'shoes.pegasus']);
+  assert.equal(gearGive(rec, 'racket', 'ice'), false);
+  // くじ：レアごとの 出る わりあい（gearLeft を わたさない ときは 出ない・くじの 数も 前と 同じ）
+  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const { capsuleInit, capsuleDraw, capsuleDone } = capsuleMod;
+  const a = capsuleInit({ coins: 0 }), b = capsuleInit({ coins: 0 }), ra = seeded(5), rb = seeded(5);
+  for (let i = 0; i < 40; i++) { const x = capsuleDraw(a, C, ra), y = capsuleDraw(b, C, rb, []); assert.equal(x.key, y.key); assert.equal(x.gear, null); }
+  const by = { 1: [0, 0], 2: [0, 0], 3: [0, 0] }, rng = seeded(23);
+  for (let i = 0; i < 6000; i++) {
+    const c = capsuleInit({ coins: 0 }), d = capsuleDraw(c, C, rng, ['racket.dragon', 'shoes.thunder']);
+    by[d.tier][0]++; if (d.gear) { by[d.tier][1]++; assert.ok(['racket.dragon', 'shoes.thunder'].includes(d.gear)); }
+  }
+  for (const t of [1, 2, 3]) assert.ok(Math.abs(by[t][1] / by[t][0] - C.gear[t] / 100) < 0.05, `★${t} ${by[t][1]}/${by[t][0]}`);
+  // ぜんいん Lv5 でも とくべつな ギアが のこって いれば まだ おわらない
+  const done = capsuleInit({ coins: 0 });
+  for (let i = 0; i < 5000 && !capsuleDone(done, C); i++) capsuleDraw(done, C, rng);
+  assert.ok(capsuleDone(done, C));
+  assert.equal(capsuleDone(done, C, ['racket.dragon']), false);
 });
