@@ -221,12 +221,12 @@
 | assets/models/trees/tree_pine.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 3bd2251d-0cf3-4309-809c-3dd3ffbffd74（2026-12-05） |
 | assets/models/trees/tree_round.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 57fcbfea-a52e-4a4c-9f4b-cdcc985ed158（2026-12-05） |
 | assets/models/trees/tree_tall.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 2d76a81f-7857-4618-b6fb-c03862f96e0a（2026-12-05） |
-| assets/tex/pbr/apron/apron_diff.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
-| assets/tex/pbr/apron/apron_nor_gl.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
-| assets/tex/pbr/apron/apron_rough.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→1024px |
-| assets/tex/pbr/court/court_diff.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
-| assets/tex/pbr/court/court_nor_gl.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
-| assets/tex/pbr/court/court_rough.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→1024px |
+| assets/tex/pbr/apron/apron_diff.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→512px |
+| assets/tex/pbr/apron/apron_nor_gl.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→512px |
+| assets/tex/pbr/apron/apron_rough.jpg | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 | 1k→512px |
+| assets/tex/pbr/court/court_diff.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→512px |
+| assets/tex/pbr/court/court_nor_gl.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→512px |
+| assets/tex/pbr/court/court_rough.jpg | [Poly Haven: Painted Concrete](https://polyhaven.com/a/painted_concrete) | Dario Barresi, Dimitrios Savva | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_diff.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_nor_gl.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |
 | assets/tex/pbr/grass/grass_rough.jpg | [Poly Haven: Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni | CC0 | 1k→512px |

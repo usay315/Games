@@ -53,7 +53,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   scene.add(sun.target);
   const gameBg = scene.background;
   let envRT = null, hdriTex = null, hdriPath = null;
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  let shadowCap = Infinity; // 影の 絵の 大きさの 上限（画質ごと：CONFIG.post.quality の shadowSize。main.js の applyDetail が きめる）
   const aimV = new THREE.Vector3();
 
   // 影のカメラ：影を落とす物（人・ネット・審判台・ベンチ）がある範囲が、ちょうど入る大きさ（lookdev.js の fitShadow と同じ。横はベンチまで）
@@ -84,7 +84,10 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
         const tex = await new RGBELoader(manager).setDataType(THREE.HalfFloatType).loadAsync(ROOT(E.hdri));
         tex.mapping = THREE.EquirectangularReflectionMapping;
         envRT?.dispose(); hdriTex?.dispose();
+        // 映りこみ用の 絵を 作る 係は、使ったら すてる（とちゅうの 絵 約6MB を GPU に のこさない）
+        const pmrem = new THREE.PMREMGenerator(renderer);
         envRT = pmrem.fromEquirectangular(tex); hdriTex = tex; hdriPath = E.hdri;
+        pmrem.dispose();
       } catch (e) { console.warn('HDRI を読みこめなかった（空の光なしで描く）', e?.message || e); E.on = false; }
     }
     scene.environment = E.on && envRT ? envRT.texture : null;
@@ -93,7 +96,14 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     scene.background = bgHDRI ? hdriTex : E.background === 'game' ? gameBg : new THREE.Color(S.fog.color);
     scene.backgroundBlurriness = bgHDRI ? E.blurriness : 0;
     scene.backgroundIntensity = E.bgIntensity;
+    if (!bgHDRI) hdriTex?.dispose(); // 空の 絵に 使わない ときは、もとの HDRI を GPU から おろす（約4MB。使う ときは 自動で のせなおす）
     patch(scene);
+  }
+
+  // 影の 絵の 大きさ：見た目の 決まり（S.sun.mapSize）と 画質の 上限の 小さい ほう。かわったら 作りなおす
+  function shadowSize() {
+    const n = Math.min(S.sun.mapSize, shadowCap);
+    if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   }
 
   function apply() {
@@ -101,7 +111,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     if (S.hemi.sky) hemi.color.set(S.hemi.sky);
     if (S.hemi.ground) hemi.groundColor.set(S.hemi.ground);
     sun.intensity = S.sun.intensity; sun.color.set(S.sun.color);
-    if (sun.shadow.mapSize.x !== S.sun.mapSize) { sun.shadow.mapSize.set(S.sun.mapSize, S.sun.mapSize); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    shadowSize();
     sun.shadow.radius = S.sun.radius; sun.shadow.bias = S.sun.bias; sun.shadow.normalBias = S.sun.normalBias;
     fitShadow();
     scene.fog = S.fog.on ? new THREE.Fog(S.fog.color, S.fog.near, S.fog.far) : null;
@@ -115,6 +125,8 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     look: S,
     patch,
     async set(next) { merge(S, next); await applyEnv(); apply(); },
+    // 画質ごとの 影の 絵の 大きさの 上限（1024 など。なし＝見た目の 決まり どおり）
+    shadowCap(n) { shadowCap = n > 0 ? n : Infinity; shadowSize(); },
     // 太陽の 向きを (az, el)（度）へ k だけ よせる（影の 範囲も その向きで 合わせ直す）。k＝0 で てんきの 向きに もどす
     //   キャラ選び・ずかん：太陽は 手前の うしろ（キャラの せなか）に あって、顔が 暗かった → 前から 当てる（main.js の studioLight）
     aim(k, az, el) {

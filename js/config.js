@@ -922,12 +922,12 @@ export const CONFIG = {
     alphaGamma: 1.4,      // 半とうめいの重ね（レーン・軌道など）を、ポストプロセスなしのときと同じくらいの見え方に（1＝そのまま）
     // 「なし」「いちばん軽い」：ポストプロセスと同じ色の仕上げ（assets/lookdev/default.json の grade）に、これを足す（AO・ビネットがないぶん、少しくっきり）
     offGrade: { saturation: 0.04, contrast: 0.03 },
-    // 画質（タイトルで選ぶ）。pixelRatio：画面の細かさの上限（iPad は 2）
+    // 画質（タイトルで選ぶ）。pixelRatio：画面の細かさの上限（iPad は 2）・shadowSize：影の絵の大きさの上限（VS-1：軽い・なし は 1024。GPU の絵 12MB へる・描く 画素も 4分の1）
     quality: {
-      high:   { label: '高',     ao: true,  aoHalfRes: false, post: true,  pixelRatio: 2 },
-      normal: { label: 'ふつう', ao: true,  aoHalfRes: true,  post: true,  pixelRatio: 1.5 },
-      light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25, bloomScale: 0.5, aa: 'fxaa' }, // Bloom は半分の大きさ・ジャギー消しは FXAA（1回で描ける）
-      off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 1.5 }, // 2 だと Retina の画面ぜんぶを描くので重い（12/5：古い iPad mini でカクカク）
+      high:   { label: '高',     ao: true,  aoHalfRes: false, post: true,  pixelRatio: 2, shadowSize: 2048 },
+      normal: { label: 'ふつう', ao: true,  aoHalfRes: true,  post: true,  pixelRatio: 1.5, shadowSize: 2048 },
+      light:  { label: '軽い',   ao: false, aoHalfRes: true,  post: true,  pixelRatio: 1.25, bloomScale: 0.5, aa: 'fxaa', shadowSize: 1024 }, // Bloom は半分の大きさ・ジャギー消しは FXAA（1回で描ける）
+      off:    { label: 'なし',   ao: false, aoHalfRes: true,  post: false, pixelRatio: 1.5, shadowSize: 1024 }, // 2 だと Retina の画面ぜんぶを描くので重い（12/5：古い iPad mini でカクカク）
       lowest: { label: '一番軽い', ao: false, aoHalfRes: true, post: false, pixelRatio: 1, shadows: false, lite: true }, // 古いタブレット用：影なし・観客と木を へらす・画面を あらく
     },
     maxHDR: 32,             // 光の量の上限（これより明るい点は、Bloom の前にここまで下げる。こわれた点 NaN・無限大は黒に）

@@ -1874,7 +1874,7 @@
     "url": "https://polyhaven.com/a/asphalt_02",
     "author": "Rob Tuytel",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/apron/apron_nor_gl.jpg",
@@ -1882,7 +1882,7 @@
     "url": "https://polyhaven.com/a/asphalt_02",
     "author": "Rob Tuytel",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/apron/apron_rough.jpg",
@@ -1890,7 +1890,7 @@
     "url": "https://polyhaven.com/a/asphalt_02",
     "author": "Rob Tuytel",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/court/court_diff.jpg",
@@ -1898,7 +1898,7 @@
     "url": "https://polyhaven.com/a/painted_concrete",
     "author": "Dario Barresi, Dimitrios Savva",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/court/court_nor_gl.jpg",
@@ -1906,7 +1906,7 @@
     "url": "https://polyhaven.com/a/painted_concrete",
     "author": "Dario Barresi, Dimitrios Savva",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/court/court_rough.jpg",
@@ -1914,7 +1914,7 @@
     "url": "https://polyhaven.com/a/painted_concrete",
     "author": "Dario Barresi, Dimitrios Savva",
     "license": "CC0",
-    "note": "1k→1024px"
+    "note": "1k→512px"
   },
   {
     "file": "assets/tex/pbr/grass/grass_diff.jpg",
