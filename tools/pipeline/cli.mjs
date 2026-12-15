@@ -40,6 +40,10 @@ const HELP = `
                                              ブラウザを自動で動かして画面を撮る（game＝タイトル→メニュー→1ゲーム、motion＝動きのシート：コマ割り）
                                              tour＝全画面の 自動巡回（画面の 大きさ 6つ。[--only ipad-land,…] [--loops 8]）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
+    perf [--quality light | high,light,lowest | all] [--size ipad-mini|ipad|phone|pc] [--secs 10]
+                                             重さの ベンチ：ゲームを ?bench=1 で 開き、おなじ 試合（ユウ×ガク・ハード・晴れ）を 自動で 回して
+                                             描く 回数・三角形・GPU の 絵の 量を 表に（assets/_report/perf/<日時>/perf.md）。
+                                             fps は ここでは 参考に ならない：iPad で index.html?bench=1（または ?perf=1）を 開いて「コピー」
   調べる（遊びの バランス）
     balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
                                              自動バランス監査：ゲームを ?sim=1 で 早送りして「自動の 自分」が 本物の 試合を する
@@ -62,6 +66,7 @@ const routes = {
   serve: () => import('./lib/server.mjs'),
   browser: () => import('./lib/browser.mjs'),
   balance: () => import('./lib/balance.mjs'),
+  perf: () => import('./lib/perf.mjs'),
 };
 if (!cmd || args.help || !routes[cmd]) { console.log(HELP); process.exit(cmd && !routes[cmd] ? 1 : 0); }
 try {

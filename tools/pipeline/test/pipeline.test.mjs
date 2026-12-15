@@ -669,3 +669,17 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
   // サバイバル：ラケットの 人目より くつの 人目が あと
   assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);
 });
+
+test('index.html：js の import は みな importmap に あり、?v= が ぜんぶ 同じ（VS-0 の js/perf.js も）', () => {
+  const root = new URL('../../../', import.meta.url);
+  const html = fs.readFileSync(new URL('index.html', root), 'utf8');
+  const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  const vs = new Set([...html.matchAll(/\?v=([0-9a-z]+)/g)].map((m) => m[1]));
+  assert.equal(vs.size, 1, `?v= が ${[...vs].join('・')}`);
+  const [v] = vs;
+  assert.equal(map['./js/perf.js'], `./js/perf.js?v=${v}`);
+  for (const f of fs.readdirSync(new URL('js/', root)).filter((n) => n.endsWith('.js'))) {
+    const src = fs.readFileSync(new URL(`js/${f}`, root), 'utf8');
+    for (const m of src.matchAll(/^import[^'"]*['"](\.\/[\w-]+\.js)['"]/gm)) assert.ok(map[`./js/${m[1].slice(2)}`], `${f} の ${m[1]} が importmap に ない`);
+  }
+});

@@ -1,5 +1,6 @@
 // ゲームの進行：サーブ、ラリー、自分とCPUの動き、ポイント判定、サインと演出
 import * as THREE from 'three';
+import { PERF, BENCH, BENCH_OPT, startPerf } from './perf.js'; // 重さを はかる（?perf=1・?bench=1。描き係を 作る 前に 用意する ので 先に 読む）
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, solveNetShot, predict, timeK, tossSpeed, tossApex } from './ball.js';
 import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
@@ -557,7 +558,7 @@ const coachSay = (text, mood = 'normal', delay = 0, voice = null) => { if (G.coa
 // 勝ち・負けの数・コイン・なかま（なかまカプセル）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
 const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
-const saveRecord = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } };
+const saveRecord = () => { if (BENCH) return; try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } }; // ?bench=1：子どもの きろくを かえない
 // コイン（js/coins.js・docs/gacha-events.md の 2）：record.coins（もっている）・record.coinsTotal（ぜんぶで もらった）
 //   ゲームの 中だけの コイン（本物の お金・広告は ない）。つかう のは なかまカプセル（次の だんかい）
 const CC = CONFIG.coins;
@@ -1673,7 +1674,7 @@ $('chargeRow').addEventListener('pointerdown', (e) => {
 // 出会った しくみ → 1ページ（NEW）。ノートで 見ると NEW が 消える。メニューの ずかんにも NEW
 const notes = loadNotes();
 function meetNote(key) {
-  if (!NOTE_KEYS.has(key) || notes[key] || SIM) return;
+  if (!NOTE_KEYS.has(key) || notes[key] || SIM || BENCH) return;
   notes[key] = 1; saveNotes(notes);
 }
 const noteFresh = () => NOTES.filter((n) => notes[n.key] === 1).map((n) => n.key);
@@ -2539,6 +2540,18 @@ $('title').classList.remove('loading'); // 読みこみが終わった：ボタ�
 titleReady = true; // タイトルの デモ試合を はじめて よい（js/demo.js）
 if (record.gear?.shoes && record.gear.shoes !== 'std') preloadShoes(gearDef('shoes', record.gear.shoes)); // はいて いる くつを 先に 読む（VS の 絵・G-3）
 post.recheck();
+// ?perf=1・?bench=1：重さの 板（js/perf.js）。場面の 名前：試合中は「試合」、ほかは 画面の 名前
+if (PERF) {
+  const dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+  const gpu = dbg ? renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
+  startPerf({
+    scene: () => (G.match && PLAYING.includes(G.phase) ? '試合' : G.phase === 'replay' ? 'リプレイ' : screens.current || (G.match ? '試合の あいだ' : 'その他')),
+    info: () => { const q = post.state(); return { label: q.label, choice: q.choice, ratio: renderer.getPixelRatio(), size: `${renderer.domElement.width}×${renderer.domElement.height}`, gpu }; },
+    onBenchDone: () => { G.paused = true; },
+  });
+}
+// ?bench=1：ユウ × ガク・ハードコート・晴れ・1セットを すぐ 始める（せーぶは しない：とちゅうで 止める）
+if (BENCH) stage.set({ court: BENCH_OPT.court, weather: BENCH_OPT.weather }).finally(() => startMatch(BENCH_OPT.format, { me: BENCH_OPT.me, cpu: BENCH_OPT.cpu }));
 
 // VS の 全身の 絵（G-3）：はじめに 撮った 絵（makePortraits）は ギア なし。ギアを もつ ときは、試合の キャラ
 //   （ギアの ラケット・くつを もう もって いる）を ゲームの 描き係で その場で 撮る。同じ キャラ・ギアは 1回だけ（vsArts）
@@ -4639,7 +4652,7 @@ function render(dt, gdt) {
   fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point' || demo.live) && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり
   fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' }); // ラリー・フィーバーの 光・ネオン・リング
   paintRingTag();
-  post.render(dt, ['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase) || demo.on); // 試合中と タイトルの デモ試合で、速さを見はる（画質「じどう」）
+  post.render(dt, !BENCH && (['serve', 'toss', 'rally', 'point', 'feed'].includes(G.phase) || demo.on)); // 試合中と タイトルの デモ試合で、速さを見はる（画質「じどう」）。?bench=1 は とちゅうで かえない
   // ミラクル新聞：得点の カメラが 勝った 人に よった コマを 撮る（描いた すぐ あとで ないと 絵が 消えて いる）。画面を 押して 飛ばせる 前に 撮りおわる
   if (reporter.want && G.phase === 'point' && G.closeUp && closeWho && camBlend > 0.85 && G.closeUp.t >= CONFIG.cutin.start + CONFIG.news.snap) reporter.snap(renderer.domElement);
 
@@ -4652,10 +4665,27 @@ function render(dt, gdt) {
 // ---------- メインループ ----------
 const STEP = 1 / 120;
 let acc = 0, last = performance.now();
+// ?bench=1（js/perf.js）：じぶんも 自動で 打つ。いどうアシストで 走り、ボールが 来たら ボタンを おした ことに する。
+//   コースは じゅんばんに 左・まん中・右・まん中（毎回 同じ 試合に 近く なるように）
+const bot = { t: 0, n: 0 };
+function benchBot(dt) {
+  if (!G.match || G.paused) return;
+  if (!G.assist) { G.assist = true; updateHud(); } // いどうアシストで 自動で 動く（ボタンの 文字も ON に）
+  const lane = [-1, 0, 1, 0][bot.n % 4], shot = () => { bot.n++; return { aim: lane * 0.7, lane, power: 0.5, kind: 'spin' }; };
+  const srvMe = currentServer(G.match) === 'me';
+  if (G.phase === 'serve' && srvMe) { if ((bot.t += dt) > 0.8) { bot.t = 0; onShot(shot()); } return; }
+  bot.t = 0;
+  if (G.phase === 'toss' && srvMe) { if (G.clock - G.tossAt >= tossApex()) onShot(shot()); return; }
+  if (G.phase === 'rally' && G.live && G.hitter === 'cpu' && !me.pending && !G.prov && ball.v.z > 0.5) {
+    const t = (me.pos.z - ball.p.z) / ball.v.z;
+    if (t > 0 && t < PL.swingWindow * 0.7) onShot(shot());
+  }
+}
 function tick(dt) {
   if (['title', 'over', 'vs', 'replay'].includes(G.phase)) return;
   G.clock += dt;
   const srvMe = currentServer(G.match) === 'me';
+  if (BENCH) benchBot(dt);
   updatePlayer(dt);
   updateCpu(dt);
   tryPlayerHit(dt);
