@@ -41,7 +41,7 @@ export function modelTextures(gltf) {
 }
 
 // model：{ gltf, info }（js/assets.js の loadModel）。root：キャラの根っこ。bones：手づくりの骨
-export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {}) {
+export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip = null } = {}) {
   const { gltf, info } = model;
   const scene = cloneSkinned(gltf.scene);
   const holder = new THREE.Group();
@@ -96,7 +96,41 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
   const upLocal = new THREE.Vector3(0, 1, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(
     hips.parent.matrixWorld.clone().invert().multiply(root.matrixWorld)));
 
+  // ラケットの にぎり方（CONFIG.models.grip）：手の 形から、指の 向き f・人さし指の 側 a・手の甲の 向き u・手のひらの 向き n を 出す（手の骨の 中で）
+  //   グリップは 手のひらを ななめに 横切って（f から a へ tilt 度）、まげた 指の 中に。ラケットの 向きを あまり かえない ように、その ぶん 手首を 小指の 側へ まげる
+  const GR = (() => {
+    const RH = B.RightHand, ks = ['Index1', 'Middle1', 'Ring1', 'Pinky1'].map((n) => B[`RightHand${n}`]);
+    if (!grip || !RH || ks.some((b) => !b)) return null;
+    root.updateMatrixWorld(true);
+    const toHand = (o) => RH.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+    const K = ks.reduce((v, b) => v.add(toHand(b)), new THREE.Vector3()).multiplyScalar(0.25); // 指の つけねの まん中
+    const L = K.length(), f = K.clone().normalize();
+    const a = toHand(ks[0]).sub(toHand(ks[3])); a.addScaledVector(f, -a.dot(f)).normalize();
+    const u = new THREE.Vector3().crossVectors(f, a).normalize(), n = u.clone().negate();
+    const tilt = THREE.MathUtils.degToRad(grip.tilt || 0), w = grip.wrist ?? 1;
+    const handRQi = restRQ.get(RH).clone().invert();
+    // 指：つけねから 先へ、手のひらの 側に まげる（じくは 人さし指の 側 a。親の 骨が まがると 子の じくも いっしょに 回る）
+    const curl = [];
+    const bend = (name, angles, axis) => angles.forEach((ang, i) => {
+      const b = B[`RightHand${name}${i + 1}`];
+      if (!b || !ang) return;
+      const local = axis.clone().applyQuaternion(handRQi.clone().multiply(restRQ.get(b)).invert()); // 手の じく → その骨の じく
+      curl.push([b, rest.get(b).clone().multiply(new THREE.Quaternion().setFromAxisAngle(local.normalize(), ang))]);
+    });
+    for (const nm of ['Index', 'Middle', 'Ring', 'Pinky']) bend(nm, grip.curl || [], a);
+    bend('Thumb', grip.thumb || [], f); // おや指：グリップに かぶせる（指の 向きの じくで まげる）
+    return {
+      L, f, a, u, n, curl,
+      fix: new THREE.Quaternion().setFromAxisAngle(u, -tilt * w), // 手首を 小指の 側へ
+      adj: new THREE.Quaternion().setFromAxisAngle(u, tilt * (1 - w)), // ラケットの 向きの かわる ぶん
+      tilt,
+    };
+  })();
+  const handPre = new THREE.Quaternion(); // 手首を まげる 前の 右手の 向き（毎コマ ここから。動きの 中に 手の 骨が ないとき、まげ が たまらない ように）
+  let handPreSet = false;
+
   // ラケット：手づくりの右手（休みの姿勢）と同じ向きのまま、モデルの右手の位置に移して、右手の骨につける
+  //   GR が あれば、手のひらの 中で にぎる（手首の まげ fix の ぶんだけ ラケットを 逆に 回して、向きは adj しか かわらない）
   function holdRacket(racket) {
     const hand = B.RightHand;
     if (!hand) return;
@@ -104,6 +138,12 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
     const d = hand.getWorldPosition(new THREE.Vector3()).sub(bones.rH.getWorldPosition(new THREE.Vector3()));
     racket.position.add(bones.rH.worldToLocal(bones.rH.getWorldPosition(new THREE.Vector3()).add(d)));
     hand.attach(racket);
+    if (!GR) return;
+    racket.quaternion.premultiply(GR.adj).premultiply(GR.fix.clone().invert());
+    // にぎる 場所 C（指の つけねの 近く・手のひらの 側）。グリップの はし（ラケットの 原点）は そこから 小指の 側へ
+    const C = GR.f.clone().multiplyScalar(grip.along * GR.L).addScaledVector(GR.n, grip.palm * GR.L);
+    const head = new THREE.Vector3(0, -1, 0).applyQuaternion(racket.quaternion); // ラケットの 頭の 向き（手の 骨の 中で。ラケットの 頭は -Y）
+    racket.position.copy(C).addScaledVector(head, -grip.butt * GR.L);
   }
 
   // 動き（待つ・走る）
@@ -123,6 +163,7 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
 
   // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, step（0〜1：横歩き・うしろ歩き）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
   function update(dt, pose) {
+    if (GR && handPreSet) B.RightHand.quaternion.copy(handPre);
     const k = dt > 0 ? Math.min(1, dt / blend) : 1, ka = dt > 0 ? Math.min(1, dt / 0.1) : 1;
     runW += ((pose.run || 0) - runW) * k;
     actW += ((pose.act ? 1 : 0) - actW) * ka;
@@ -161,8 +202,10 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2 } = {
         else want.copy(rest.get(b)); // 肩：休みの向きへ
         if (w >= 1) b.quaternion.copy(want); else b.quaternion.slerp(want, w);
       }
+      if (GR && b === B.RightHand) { handPre.copy(b.quaternion); handPreSet = true; b.quaternion.multiply(GR.fix); } // ラケットを にぎる 手首
       RQ.get(b).multiplyQuaternions(pq, b.quaternion);
     }
+    if (GR) for (const [b, q] of GR.curl) b.quaternion.copy(q); // 右手の 指で グリップを にぎる（モデルの 動きの 指は つかわない）
   }
 
   // 腕をボールへのばすとき（js/avatar.js の IK）に回す骨：肩・ひじ・手首

@@ -1106,7 +1106,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   }
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
-  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend }) : null;
+  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
   if (mix) mix.holdRacket(racket);
   let shoes; // くつの はきかえ（js/shoes.js）。はじめて ギアの くつを はく ときに 作る（null：はきかえ できない キャラ）
   // 腕をボールへのばす骨（肩・ひじ・手首）：骨入りのモデルはモデルの骨、手づくりは手づくりの骨
