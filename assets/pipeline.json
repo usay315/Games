@@ -111,6 +111,19 @@
     "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える",
     "_noteDownload": "ダウンロードの上限。25MB（12/8 に 23.84MB から上げた：表彰台の トロフィーを Tripo に したため・E 育つスタジアムの ぶん）"
   },
+  "ktx2": {
+    "_note": "VS-1b（12/15）：モデルの 絵（色・凹凸）と 空の 絵を、GPU に 縮めたまま 載る KTX2（Basis ETC1S）に する。JPG・WebP は GPU で 1画素 4バイトに 広がるが、KTX2 は iPad で 0.5〜1バイト。ゲームは three.js の KTX2Loader で 読む（js/assets.js）。素材ごとに optimize.ktx2（空は ktx2）を false に すると その素材だけ やめる",
+    "quality": 128,
+    "_quality": "ETC1S の 画質（1〜255）。128 で 小物・木・観客・凹凸の 絵は 試合の カメラで 見分けが つかない（VS-1b の 見比べ：docs/quality-up.md）",
+    "slots": "baseColorTexture|normalTexture",
+    "_slots": "KTX2 に する 絵の 使われ方。キャラは MeshLambertMaterial（色と 凹凸の 絵だけ）なので、粗さと 金属の 絵は WebP の まま（GPU には 載らない）",
+    "contracts": {
+      "character": {
+        "slots": "normalTexture",
+        "_why": "キャラの 色の 絵は WebP の まま（元の 画質）。ETC1S は 顔の 大写し（キャラ選び・カットイン）で 目の ふちが ブロック状に なり、肌が まだらに なる（q255 でも 少し 残る）。UASTC なら 元と 同じだが 1人 +0.9MB で ダウンロードの 上限 25MB を こえる。凹凸の 絵は KTX2 で 見分けが つかない"
+      }
+    }
+  },
   "batches": {
     "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
     "1": {
@@ -180,6 +193,19 @@
       },
       "name": "sky_sunset",
       "out": "assets/hdri/sky_sunset_1k.hdr"
+    },
+    {
+      "id": "sky.day",
+      "kind": "sky",
+      "note": "はれの 背景の 空（空の ドームに はる。env.day と 同じ 空）。はじめは 手で 置いた JPG だった（VS-1b で マニフェストに 書き、道具で 作るように した。色の 調整は なし）",
+      "source": {
+        "polyhaven": "kloofendal_48d_partly_cloudy_puresky"
+      },
+      "sky": {
+        "width": 4096
+      },
+      "name": "sky_day",
+      "out": "assets/tex/sky.jpg"
     },
     {
       "id": "sky.sunset",
@@ -897,7 +923,9 @@
         "tex": 256,
         "faces": 2500,
         "yaw": -36,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -920,7 +948,9 @@
       "optimize": {
         "tex": 256,
         "faces": 2500,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -944,7 +974,9 @@
         "tex": 256,
         "faces": 2500,
         "yaw": -127,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -968,7 +1000,9 @@
         "tex": 256,
         "faces": 2500,
         "yaw": -90,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -992,7 +1026,9 @@
         "tex": 256,
         "faces": 2500,
         "yaw": -90,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -1015,7 +1051,9 @@
       "optimize": {
         "tex": 256,
         "faces": 2500,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -1039,7 +1077,9 @@
         "tex": 256,
         "faces": 2500,
         "yaw": -90,
-        "colorOnly": true
+        "colorOnly": true,
+        "ktx2": false,
+        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
       }
     },
     {
@@ -1410,7 +1450,11 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ほかのキャラと同じ向きの直し（出てきた向きは model-sheet で確かめる）"
+        "_note": "ほかのキャラと同じ向きの直し（出てきた向きは model-sheet で確かめる）",
+        "ktx2": {
+          "slots": "normalTexture"
+        },
+        "_ktx2": "顔の ある キャラなので、ほかの キャラ（ktx2.contracts.character）と 同じく 色の 絵は WebP の まま"
       }
     },
     {

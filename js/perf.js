@@ -17,7 +17,10 @@ const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v')
 
 // ---------- WebGL の 呼び出しを 数える（描く 回数・三角形・GPU の 絵の 量）----------
 const gl = { draws: 0, tris: 0, texBytes: 0, rbBytes: 0, peak: 0 };
-const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8D62: 2, 0x8051: 3, 0x8C41: 3, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x8CAD: 8, 0x8D48: 1, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x822E: 4, 0x881B: 6, 0x8815: 12, 0x8C3A: 4, 0x8C3D: 4, 0x8D7C: 16, 0x8D70: 16, 0x1908: 4, 0x1907: 3, 0x1906: 1, 0x1909: 1, 0x190A: 2, 0x1902: 4 };
+// 縮めた 絵（KTX2 から：VS-1b）の 1画素の バイト数。BC7・DXT5・ETC2 の すける 絵・ASTC 4x4 は 1、DXT1・ETC2・ETC1 は 0.5、PVRTC 2bpp は 0.25
+const BPP_C = { 0x8E8C: 1, 0x8E8D: 1, 0x83F0: 0.5, 0x83F1: 0.5, 0x83F2: 1, 0x83F3: 1, 0x8C4C: 0.5, 0x8C4D: 0.5, 0x8C4E: 1, 0x8C4F: 1,
+  0x9274: 0.5, 0x9275: 0.5, 0x9276: 0.5, 0x9277: 0.5, 0x9278: 1, 0x9279: 1, 0x8D64: 0.5, 0x93B0: 1, 0x93D0: 1, 0x8C00: 0.5, 0x8C02: 0.5, 0x8C01: 0.25, 0x8C03: 0.25 };
+const BPP = { ...BPP_C, 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8D62: 2, 0x8051: 3, 0x8C41: 3, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x8CAD: 8, 0x8D48: 1, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x822E: 4, 0x881B: 6, 0x8815: 12, 0x8C3A: 4, 0x8C3D: 4, 0x8D7C: 16, 0x8D70: 16, 0x1908: 4, 0x1907: 3, 0x1906: 1, 0x1909: 1, 0x190A: 2, 0x1902: 4 };
 function hookGL() {
   const tex = new Map(), base = new Map(), rbs = new Map(), bound = new Map(); // base：細かい 絵（mipmap）を 入れない 大きさ。0 より 小さい ＝ もう mipmap の ぶんが 入って いる
   let rb = null;
@@ -43,6 +46,15 @@ function hookGL() {
     };
     // 絵を 書きかえる たびに よばれる：mipmap の ぶん（1/3）は 1回だけ 足す
     P.generateMipmap = function (t) { const x = bound.get(t), b = x && base.get(x); if (b > 0) { base.set(x, -b); setTex(x, b * 4 / 3); } return o.gm.call(this, t); };
+    // WebGL1 の 縮めた 絵は 段ごとに 1回ずつ よばれる（WebGL2 は 上の texStorage2D）
+    if (P.compressedTexImage2D) {
+      const oc = P.compressedTexImage2D;
+      P.compressedTexImage2D = function (t, lv, f, w, h) {
+        const k = faceOf(t), x = bound.get(k);
+        if (x && w && h) { const b = w * h * (BPP[f] || 1) * (k === CUBE ? 6 : 1); setTex(x, (lv === 0 ? 0 : tex.get(x) || 0) + b); base.set(x, -1); }
+        return oc.apply(this, arguments);
+      };
+    }
     P.deleteTexture = function (x) { if (tex.has(x)) { gl.texBytes -= tex.get(x); tex.delete(x); base.delete(x); } return o.dt.call(this, x); };
     P.bindRenderbuffer = function (t, x) { rb = x; return o.br.call(this, t, x); };
     const setRb = (b) => { if (!rb) return; gl.rbBytes += b - (rbs.get(rb) || 0); rbs.set(rb, b); gl.peak = Math.max(gl.peak, gl.texBytes + gl.rbBytes); };

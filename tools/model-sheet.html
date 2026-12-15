@@ -34,6 +34,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { ktx2Loader } from '../js/assets.js'; // KTX2 の 絵（VS-1b）：ゲームと 同じ 1つの 読みこみ係
 
 const Q = new URLSearchParams(location.search);
 const ROOT = new URL('../', import.meta.url).href;
@@ -46,6 +47,7 @@ renderer.setScissorTest(true);
 const loader = new GLTFLoader()
   .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'))
   .setMeshoptDecoder(MeshoptDecoder);
+if (ktx2Loader()) loader.setKTX2Loader(ktx2Loader());
 
 // どれを並べるか
 let items = [];

@@ -8,7 +8,7 @@
 // ・トーナメント：カップ3つの表（CUPS）と、しあいの回（ROUNDS）。組み合わせ・ほかの しあいは js/tournament.js
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { assetInfo, loadTexture } from './assets.js';
+import { assetInfo, loadSky } from './assets.js';
 
 // コート：surface・apron（外まわり）の色、rough（つや）、wear（すり減りの色）、mow（しばふの刈りあと：帯1組の長さ m・暗い帯の明るさ）
 //   bounce・friction：はね返り・まさつに かける数字。dust：バウンドの砂ぼこりの色（null は いつもの色）
@@ -134,10 +134,10 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
   const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution, gravity: P.gravity, ballRadius: P.ballRadius, drag: P.drag };
   let mods = {}; // イベント球（js/happenings.js の hapPhys）：setMods で かわる
   const sunny = clone(light.look);                       // はれ＝決めた値
-  const dome = world.sky, daySky = dome.material.map, dayRot = dome.rotation.y;
+  const dome = world.sky, dayRot = dome.rotation.y; // はれの 空の 絵は world.daySky（読みおわる Promise。js/scene.js）
   const skies = new Map();                               // 空の絵（id → Promise<Texture|null>）。1回だけ読む
   const skyTex = (id) => {
-    if (!skies.has(id)) skies.set(id, assetInfo(id).then((a) => (a?.out ? loadTexture(a.out) : null)).then((t) => {
+    if (!skies.has(id)) skies.set(id, loadSky(id).then((t) => { // KTX2 が あれば それ（js/assets.js）
       if (t) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; }
       return t;
     }));
@@ -198,12 +198,12 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
     chain = chain.then(async () => {
       if (state.weather !== want) return;
       const w = WEATHERS[want], look = merge(clone(sunny), w.look || {});
-      const [tex, hdri] = await Promise.all([w.sky ? (w.sky.make ? space?.skyTex() : skyTex(w.sky.id)) : daySky, w.hdri ? assetInfo(w.hdri) : null]);
+      const [tex, hdri, day] = await Promise.all([w.sky ? (w.sky.make ? space?.skyTex() : skyTex(w.sky.id)) : null, w.hdri ? assetInfo(w.hdri) : null, world.daySky]);
       if (state.weather !== want) return;
       if (hdri?.out) look.env.hdri = hdri.out;
       await light.set(look);
       // 空の絵：太陽・月が、決めた方角に来るように回す（js/scene.js の空のドームの UV）
-      dome.material.map = tex || daySky;
+      dome.material.map = tex || day || dome.material.map;
       dome.rotation.y = tex && w.sky ? THREE.MathUtils.degToRad(w.sky.az) - 2 * Math.PI * w.sky.u + Math.PI / 2 : dayRot;
       stadium.setNight(!!w.lights);
     }).catch((e) => console.warn('てんきを変えられなかった', e?.message || e));

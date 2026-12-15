@@ -17,6 +17,7 @@ import { totals, groupOf } from '../lib/budget.mjs';
 import { levelsLUT, makeSky } from '../lib/polyhaven.mjs';
 import sharp from 'sharp';
 import { staleCredits } from '../lib/util.mjs';
+import { ktx2Info, encodeImage, ktx2Options } from '../lib/ktx2.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
@@ -115,6 +116,49 @@ test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金�
   assert.equal(st.textures.length, 1, '色の 絵 1まいだけ');
   assert.ok(st.materials[0].metal === 0 && st.materials[0].rough === 1, `つや なし ${JSON.stringify(st.materials[0])}`);
   assert.ok(r.steps.some((x) => x.startsWith('色の絵だけ（3')));
+});
+
+test('optimize の ktx2：色と 凹凸の 絵だけ KTX2 に（粗さと 金属の 絵は WebP の まま）・大きさは KTX2 の 頭から 読む・GPU は 1画素 1バイトで 数える', async () => {
+  const doc = new Document(); doc.createBuffer();
+  let k = 0;
+  const tex = async (n, w = 16) => { // 絵ごとに ちがう もよう（同じだと dedup で 1まいに まとめられる）
+    const s = ++k;
+    const px = Buffer.alloc(w * w * 4).map((_, i) => (i * (29 + 2 * s) + s * 53 + (i >> 5) * s) % 256);
+    return doc.createTexture(n).setMimeType('image/png').setImage(new Uint8Array(await sharp(px, { raw: { width: w, height: w, channels: 4 } }).png().toBuffer()));
+  };
+  const mesh = boxDoc(doc, 'b', 1);
+  const prim = mesh.listPrimitives()[0];
+  prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(16).map((_, i) => (i % 3) / 2)).setBuffer(doc.getRoot().listBuffers()[0]));
+  prim.getMaterial().setBaseColorTexture(await tex('base', 32)).setNormalTexture(await tex('nrm', 32)).setMetallicRoughnessTexture(await tex('mr', 32));
+  doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
+  const raw = path.join(tmp, 'ktx.glb'), out = path.join(tmp, 'ktx_opt.glb');
+  await (await getIO()).write(raw, doc);
+  const r = await optimize(raw, out, { height: 1, compress: 'none', tex: 16, ktx2: { quality: 64 } });
+  const st = await inspect(out);
+  const by = (m) => st.textures.filter((t) => t.mime === m);
+  assert.equal(by('image/ktx2').length, 2, `KTX2 は 色と 凹凸の 2まい ${JSON.stringify(st.textures)}`);
+  assert.equal(by('image/webp').length, 1, '粗さと 金属は WebP');
+  for (const t of st.textures) assert.ok(t.w === 16 && t.h === 16, `大きさ（tex: 16 に 縮めてから）${t.w}x${t.h}`);
+  assert.ok(Math.abs(st.texGPU - (2 * 16 * 16 * 1 + 16 * 16 * 4) * 4 / 3) < 1, `GPU ${st.texGPU}`);
+  assert.ok(st.extensions.includes('KHR_texture_basisu'));
+  assert.ok(r.steps.some((x) => x.startsWith('KTX2 2まい（q64）')), r.steps.join(' / '));
+});
+
+test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上下を 返す）・マニフェストの 決まりの 重ね方', async () => {
+  const png = await sharp(Buffer.alloc(8 * 4 * 3, 200), { raw: { width: 8, height: 4, channels: 3 } }).png().toBuffer();
+  const k = await encodeImage(png, { color: true, quality: 32, flipY: true });
+  assert.deepEqual(ktx2Info(k), { w: 8, h: 4, levels: 4 });
+  assert.equal(ktx2Info(png), null, 'KTX2 で ない 絵は null');
+  const m = { ktx2: { _note: 'x', quality: 128, slots: 'baseColorTexture' } };
+  assert.deepEqual(ktx2Options(m, undefined), { quality: 128, slots: 'baseColorTexture' }, '説明の 欄（_）は 落とす');
+  assert.deepEqual(ktx2Options(m, { quality: 200 }), { quality: 200, slots: 'baseColorTexture' }, '素材ごとに 上書き');
+  assert.equal(ktx2Options(m, false), undefined, 'false で その素材だけ やめる');
+  assert.equal(ktx2Options({}, undefined), undefined, '決まりが なければ KTX2 に しない');
+  assert.deepEqual(ktx2Options({}, true), {}, '決まりが なくても 素材に true なら 既定の 値で');
+  const mc = { ktx2: { quality: 128, slots: 'baseColorTexture|normalTexture', contracts: { character: { slots: 'normalTexture', _why: 'x' } } } };
+  assert.deepEqual(ktx2Options(mc, undefined, 'character'), { quality: 128, slots: 'normalTexture' }, '種類ごとの 上書き（contracts は 結果に 入れない）');
+  assert.deepEqual(ktx2Options(mc, undefined, 'prop'), { quality: 128, slots: 'baseColorTexture|normalTexture' }, '上書きの ない 種類は そのまま');
+  assert.deepEqual(ktx2Options(mc, { slots: 'baseColorTexture' }, 'character'), { quality: 128, slots: 'baseColorTexture' }, '素材ごとの 設定が いちばん 強い');
 });
 
 test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
