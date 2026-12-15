@@ -126,6 +126,29 @@ function modelShoe(S, M) {
   return g;
 }
 
+// 先に 読んで おく（G-3）：はいて いる くつは 起動の あとに 読む。VS の 絵を 撮る ときに まにあう ように
+export function preloadShoes(d) { if (d?.model) shoeModel(d.model); }
+
+// おばけ（足が ない）の くつ（G-3）：すその 下に 浮く 1足。d：CONFIG.gear.shoes の 1つ・len：くつの 長さ（m）・x：左右の はなれ
+//   → Promise<Group | null>（子は 2つ。つまさき ＋z・底 y=0 の 向きで、左足は ＋x・右足は −x に 鏡うつし）。Tripo の くつが 読めない ときは null（はかない）
+export function floatShoes(d, len, x) {
+  if (!d?.model) return Promise.resolve(null);
+  return shoeModel(d.model).then((S) => {
+    if (!S) return null;
+    const g = new THREE.Group(), s = len / S.size.z;
+    for (const side of [-1, 1]) {
+      const one = new THREE.Group(), inner = new THREE.Group();
+      const m = side < 0 ? -1 : 1; // 右足（−x）は 鏡うつし（Tripo の くつは 左足）
+      inner.scale.set(s * m, s, s);
+      inner.position.set(-S.ctr.x * s * m, -S.min.y * s, -S.ctr.z * s);
+      for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, p.material));
+      one.add(inner); one.position.x = side * x;
+      g.add(one);
+    }
+    return g;
+  }, () => null);
+}
+
 // かざり：spike（底の とげ）・wing（はき口の よこの つばさ）・spring（かかとの ばね）・star（よこの 星）・jet（かかとの ふんしゃ口）・bolt（よこの いなずま）
 function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
   if (d.deco === 'spike') {
@@ -167,6 +190,7 @@ function bake(grp) {
 }
 
 // キャラ（Tripo の 骨入りの 体 holder）に くつの しくみを つける。set(d)：d＝CONFIG.gear.shoes の 1つ（std・null は もとの くつ）
+//   set は Promise を 返す（Tripo の くつを 読みおわって はいたら おわる。VS の 絵を 撮る 前に 待つ）
 export function createShoes(holder) {
   const meshes = [];
   holder.traverse((o) => { if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) meshes.push(o); });
@@ -203,7 +227,7 @@ export function createShoes(holder) {
     cut: U.cut.value,
     set(d) {
       const id = d?.deco ? d.name : null; // いつもの（かざりなし）は もとの くつ
-      if (id === cur) return;
+      if (id === cur) return Promise.resolve(built.get(id));
       cur = id;
       if (id) {
         for (const m of meshes) for (const mt of [].concat(m.material)) patchCut(mt, U);
@@ -217,6 +241,7 @@ export function createShoes(holder) {
         }
       }
       show();
+      return Promise.resolve(id ? built.get(id) : null);
     },
   };
 }
