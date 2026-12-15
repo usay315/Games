@@ -69,7 +69,7 @@
     if (me.pending || G.hitter === 'me') st.done = true; // 飛びこんだ あとの 起き上がり中は 打てない：つぎの コマで もう一度
   }
 
-  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの） }
+  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの）, cpuGear（CPU の ギア。タワーは floor の gear） }
   async function play(o) {
     if (o.court || o.weather) await g.stage.set({ court: o.court || g.stage.state.court, weather: o.weather || g.stage.state.weather });
     const rec = S.record;
@@ -77,7 +77,7 @@
     if (o.lvMe) { rec.owned = [...new Set([...(rec.owned || []), o.me])]; rec.lv[o.me] = o.lvMe; } // なかよし Lv（自分の キャラだけ）
     else rec.lv[o.me] = 1; // 前の 試合の Lv を のこさない
     const lv = typeof o.lv === 'number' ? S.towerLevel(o.lv) : o.lv || C.cpuLevels.normal;
-    S.startMatch(o.format || 'game1', { me: o.me, meVariant: o.meVariant || null, cpu: o.cpu, variant: o.variant || null, lv, floor: o.floor || null, happen: o.happen || null, gear: o.gear || null });
+    S.startMatch(o.format || 'game1', { me: o.me, meVariant: o.meVariant || null, cpu: o.cpu, variant: o.variant || null, lv, floor: o.floor || null, happen: o.happen || null, gear: o.gear || null, cpuGear: o.cpuGear || null });
     G.assist = true;
     const st = { sk: SKILLS[o.skill || 'normal'], key: null, done: false, off: 0, serveAt: null, tossHit: null };
     const pts = [];
@@ -120,12 +120,19 @@
     const SU = C.survival, run = { me: o.me, wins: 0, hearts: SU.hearts, bag: [], next: null }, log = [];
     while (run.hearts > 0 && log.length < (o.cap || 60)) {
       const nx = g.surv.pickNext(run);
-      const r = await play({ me: o.me, cpu: nx.cpu, variant: nx.variant, format: SU.format, lv: g.surv.level(nx), court: nx.court, weather: nx.weather, happen: nx.happen, skill: o.skill });
+      const r = await play({ me: o.me, cpu: nx.cpu, variant: nx.variant, format: SU.format, lv: g.surv.level(nx), cpuGear: nx.gear, court: nx.court, weather: nx.weather, happen: nx.happen, skill: o.skill });
       log.push({ n: nx.n, boss: nx.boss, happen: nx.happen, won: r.won, secs: r.secs, sp: r.mySpecials });
       if (r.won) { run.wins++; if (nx.boss) run.hearts = Math.min(SU.hearts, run.hearts + SU.boss.heal); } else run.hearts--;
     }
     return { me: o.me, skill: o.skill, wins: run.wins, log };
   }
 
-  window.__balance = { SKILLS, play, floor, climb, surv };
+  // トーナメントの 1しあい（G-2b）：o = { me, cpu, cup（CUPS の id）, round（0〜2）, skill }。CPU の ギアは ゲームと 同じ（S.cpuGear が ない 前の 版は なし）
+  function cup(o) {
+    const c = S.CUPS.find((x) => x.id === o.cup), R = S.ROUNDS[o.round];
+    const gear = S.cpuGear ? S.cpuGear(o.cpu, c.gear?.[o.round] || 0) : null;
+    return play({ me: o.me, cpu: o.cpu, format: R.format, lv: c.levels[o.round], court: c.court, weather: c.weather, cpuGear: gear, skill: o.skill });
+  }
+
+  window.__balance = { SKILLS, play, floor, climb, surv, cup };
 })();

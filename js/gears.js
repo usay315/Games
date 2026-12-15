@@ -87,6 +87,14 @@ export function gearMods(mod, g) {
   if (S.speed) mod.speed *= S.speed;
   if (S.dive) mod.dive += S.dive;
 }
+// CPU の ギア（G-2b）：キャラに にあう ギア（CONFIG.gear.cpuFav）から slots 枠（0 なし・1 ラケット・2 ラケットと くつ）。なければ null
+//   racket・shoes を 直に わたすと その 枠だけ（サバイバル：ラケットだけ・両方）
+export function cpuGear(key, slots) {
+  const fav = GC.cpuFav[key];
+  if (!fav || !slots) return null;
+  const g = { racket: slots >= 1 && fav[0] ? fav[0] : 'std', shoes: slots >= 2 && fav[1] ? fav[1] : 'std' };
+  return g.racket === 'std' && g.shoes === 'std' ? null : g;
+}
 // 場面で かわる 効き目（なければ {}）
 export const gearFx = (g, slot) => (g ? gearDef(slot, g[slot]).fx : {});
 

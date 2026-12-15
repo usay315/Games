@@ -501,6 +501,11 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(T.filter((t) => t.suite === 'chars').length, 3 * 2 * 4);
   assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
   assert.equal(T.filter((t) => t.suite === 'happen').length, 2 * 15);
+  // floor：階ごと だけ（のぼる climb は なし）
+  const TF = buildTasks(['floor'], meta, 0.25, ['normal']);
+  assert.equal(TF.filter((t) => t.suite === 'floor').length, 2 * 8);
+  assert.equal(TF.filter((t) => t.suite === 'climb').length, 0);
+  assert.ok(T.filter((t) => t.suite === 'climb').length > 0);
   assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
   // ギア：ハード・晴れで みんな（いつもの ＋ 1つずつ）・効く 場所（クレー・雨）は その ギアと いつもの だけ
   const TG = buildTasks(['gear'], { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } }, 0.05, ['normal']);
@@ -540,6 +545,18 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   const gf = rg.flags.filter((f) => f.kind === 'gear');
   assert.equal(gf.length, 1); assert.match(gf[0].text, /でかラケット.*強すぎ/);
   assert.ok(toMarkdown(rg, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## ギア'));
+  // トーナメント（G-2b）：カップ × 回 × うでまえ。相手は 自分 いがい・回ごとの ギアの 枠・回の かべ
+  const cm = { ...meta, cups: [{ id: 'rookie', name: 'ルーキーカップ', levels: [0, 0.35, 0.7], gear: [0, 0, 1] }], rounds: [{ name: '1回せん', format: 'game1' }, { name: 'じゅん決勝', format: 'game1' }, { name: '決勝', format: 'game3' }] };
+  const TC = buildTasks(['cup'], cm, 0.1, ['normal']);
+  assert.equal(TC.length, 3 * 3);
+  assert.ok(TC.every((t) => t.fn === 'cup' && t.o.me !== t.o.cpu && t.o.cup === 'rookie'));
+  const ct = [0, 1, 2].flatMap((round) => [...Array(40)].map((_, i) => ({ suite: 'cup', o: { cup: 'rookie', round, skill: 'normal' }, r: g(i < [36, 34, 8][round]) })));
+  const rc = analyze(ct, { ...m2, ...cm, skills: ['normal'] }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  assert.deepEqual(rc.cup.cups[0].rounds.map((r) => [r.level, r.gear, r.skills.normal.won]), [[0, 0, 36], [0.35, 0, 34], [0.7, 1, 8]]);
+  const cf = rc.flags.filter((f) => f.kind === 'cup');
+  assert.equal(cf.length, 1); assert.match(cf[0].text, /ルーキーカップの 決勝で かべ/);
+  const cmd = toMarkdown(rc, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
+  assert.ok(cmd.includes('## トーナメント') && cmd.includes('| ルーキーカップ | 決勝 | 0.7 | ラケット |'));
 });
 
 test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {
@@ -629,4 +646,23 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   for (let i = 0; i < 5000 && !capsuleDone(done, C); i++) capsuleDraw(done, C, rng);
   assert.ok(capsuleDone(done, C));
   assert.equal(capsuleDone(done, C, ['racket.dragon']), false);
+});
+
+test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', () => {
+  const { cpuGear } = gearsMod;
+  const G = GAME_CONFIG.gear;
+  // にあう ギアは ある もの だけ。ジャストの 効き目（CPU には 効かない）だけの ギアは もたせない（効き目 なしの 見た目だけ：ゴールドは よい）
+  const justOnly = (d) => { const ks = Object.keys(d.fx || {}); return ks.length > 0 && ks.every((k) => ['justAdd', 'rhythm', 'rhythmMax', 'offJustT', 'miracleWin', 'hardWin'].includes(k)); };
+  for (const [k, [r, sh]] of Object.entries(G.cpuFav)) {
+    assert.ok(G.racket[r] && r !== 'std' && !justOnly(G.racket[r]), `${k} の ラケット ${r}`);
+    if (sh !== null) assert.ok(G.shoes[sh] && sh !== 'std', `${k} の くつ ${sh}`);
+  }
+  // 枠：0 なし・1 ラケット・2 ラケットと くつ。くつが ない キャラ（フワリ）は ラケットだけ
+  assert.equal(cpuGear('gaku', 0), null);
+  assert.deepEqual(cpuGear('gaku', 1), { racket: G.cpuFav.gaku[0], shoes: 'std' });
+  assert.deepEqual(cpuGear('gaku', 2), { racket: G.cpuFav.gaku[0], shoes: G.cpuFav.gaku[1] });
+  assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: 'std' });
+  assert.equal(cpuGear('nobody', 2), null);
+  // サバイバル：ラケットの 人目より くつの 人目が あと
+  assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);
 });
