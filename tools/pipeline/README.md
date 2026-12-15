@@ -31,6 +31,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |
 | 全画面の 自動巡回（画面の 大きさ 6つ × 全画面。ボタンの はみ出し・重なり・小ささ・文字の 切れ・4年生 より 上の 漢字・鳴りっぱなしの 音・試合 → やめる の くりかえしで メモリ） | `node tools/pipeline/cli.mjs shots --preset tour [--only ipad-land,phone-port] [--loops 8]` |
 | 自動バランス監査（「自動の 自分」が 本物の 試合を 早送りで 何千回も して、キャラの 強さ・タワーの かべ・サバイバル・トーナメント・ハプニング・なかよし Lv・コインの たまり方・へんしんチケットの 強さを 表に） | `node tools/pipeline/cli.mjs balance [--quick] [--suite chars,tower]` |
+| 重さの ベンチ（ゲームを `?bench=1` で ひらき、おなじ 試合を 自動で 回して 描く 回数・三角形・GPU の 絵の 量を 表に。fps は iPad で 見る） | `node tools/pipeline/cli.mjs perf [--quality light \| all] [--size ipad-mini] [--secs 10]` |
 | 手元で開く（iPad からも同じ Wi‑Fi で） | `node tools/pipeline/cli.mjs serve` |
 
 ## コマンドの中身
@@ -177,6 +178,13 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - 本物の 時間は 見つもり（ゲームの 時計 ＋ 1試合 12秒 ＋ ひっさつの リプレイ 3秒 ＋ イベント球の 帯 3秒。`REAL`）
 - 出力：`assets/_report/balance/<日時>/balance.md`（表）・`balance.json`（前と くらべる 用）。ページ 3つ（`--jobs`）で ぜんぶ 約 10分
 - 自動の 自分は 子どもでは ない。数を 変える 前に、タブレットで 遊んで 確かめる
+
+## 重さの ベンチ（perf）
+- ゲームの `js/perf.js`：`?perf=1` で 画面の 上に 小さな 板（fps・1コマの 時間の 分け方 p50/p95/p99・50ms より 長い コマ・JS の 時間・描く 回数・三角形・GPU の 絵の 量・画質の 名前と 細かさ）。場面ごと（試合・リプレイ・タイトル など）に 分けて 数え、「コピー」で 文字に して 送れる
+- `?bench=1`：ユウ × ガク・ハードコート・晴れ・1セットの 試合を すぐ 始め、自分も 自動で 打つ（いどうアシスト＋ボタン）。はじめの 3秒を すてて 30秒（`&secs=10` で かえる）はかり、おわると「コピー」の 板が 出る。子どもの きろく・ノート・自動の 画質下げは かえない
+- `perf` コマンドは この ベンチを ブラウザで 回す（`--quality` ごと・`all` で 5つ）。大きさは iPad mini（1133×744・細かさ 2）が きほん。`--size ipad|phone|pc`
+- 出力：`assets/_report/perf/<日時>/perf.md`（表＋画質ごとの きろく）と 画質ごとの 絵
+- この 作業環境は GPU が ないので fps・1コマの 時間は 参考に ならない。くらべるのは 描く 回数・三角形・GPU の 絵の 量。速さは 人が iPad で `?bench=1` を ひらいて「コピー」した 数字で 見る（`docs/quality-up.md`）
 
 ## テスト
 ```bash
