@@ -1,7 +1,7 @@
 // 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
-//   node tools/pipeline/cli.mjs balance [--suite chars,tower,surv,happen,lv,coins,ticket,gear] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
 // ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
-//   window.__balance.play / floor / climb / surv を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
+//   window.__balance.play / floor / climb / surv / cup を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
 // ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
 // ・カプセルは ブラウザ なしで js/capsule.js の くじを そのまま 回す。コインは js/coins.js の 計算を そのまま 使う
 // ・出す もの：assets/_report/balance/<日時>/balance.md・balance.json（コミットしない）
@@ -13,12 +13,12 @@ import { abs, rel, log, list, num, ensureDir, writeJSON, PIPE_DIR } from './util
 import { launch } from './shots.mjs';
 import { startServer, routeCDN } from './server.mjs';
 
-export const SUITES = ['chars', 'tower', 'surv', 'happen', 'lv', 'coins', 'ticket', 'gear'];
+export const SUITES = ['chars', 'tower', 'floor', 'surv', 'cup', 'happen', 'lv', 'coins', 'ticket', 'gear'];
 export const SKILLS = ['beginner', 'normal', 'good'];
 const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
 
 // 1回の 監査の 数（--scale で まとめて かける）
-const N = { chars: 16, floor: 30, climb: 8, surv: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40, gear: 80 };
+const N = { chars: 16, floor: 30, climb: 8, surv: 30, cup: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40, gear: 80 };
 // 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
 //   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
 export const REAL = { match: 12, special: 3, happen: 3 };
@@ -39,6 +39,8 @@ export const GEAR_HOME = {
 };
 const COND_NAME = { 'hard.sunny': 'ハード・晴れ', 'clay.sunny': 'クレー・晴れ', 'hard.rain': 'ハード・雨', 'space.space': 'うちゅう', 'hard.wind': 'ハード・風' };
 const condKey = (c) => `${c.court}.${c.weather}`;
+// トーナメント（--suite cup・G-2b）：カップ × 回 × うでまえ。自分は はじめの 4人・相手は くじ（自分 いがい）。CPU の ギアは ゲームと 同じ（CUPS の gear）
+const GEAR_SLOTS_NAME = ['—', 'ラケット', 'ラケット・くつ'];
 // なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
 const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
 // タワー・サバイバルの 1回の うちきり（試合の 数）
@@ -111,6 +113,10 @@ export function flagsOf(rep, T = TH) {
     const f1 = fl[0]?.skills.beginner;
     if (f1 && f1.n && f1.hi < 0.5) out.push({ kind: 'tower', text: `はじめての 子が タワー 1階で 勝てる 率 ${P(f1.p)}%：1階は 半分 以上 勝てる ように したい` });
   }
+  if (rep.cup) for (const c of rep.cup.cups) for (let i = 1; i < c.rounds.length; i++) {
+    const a = c.rounds[i - 1].skills.normal, b = c.rounds[i].skills.normal;
+    if (a && b && P(a.p - b.p) > T.wall && b.hi < a.p) out.push({ kind: 'cup', text: `${c.name}の ${c.rounds[i].name}で かべ：ふつうの 勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）` });
+  }
   if (rep.tower?.climbs) for (const c of rep.tower.climbs) if (c.skill === 'normal' && c.top < 0.5) out.push({ kind: 'tower', text: `ふつうの 子が タワーの てっぺんまで 行ける 率 ${P(c.top)}%（いちばん 負けた 階：${c.stuck}階）` });
   if (rep.surv) for (const s of rep.surv.skills) {
     if (s.skill === 'normal' && s.mean < T.survMin) out.push({ kind: 'surv', text: `サバイバル：ふつうの 子の 勝ちぬきが へいきん ${s.mean.toFixed(1)}人（${T.survMin}人 より 少ない：むずかしすぎ かも）` });
@@ -155,10 +161,17 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   if (suites.includes('surv')) {
     for (const skill of skills) for (let i = 0; i < n('surv'); i++) T.push({ suite: 'surv', fn: 'surv', o: { me: start[i % start.length], skill, cap: SURV_CAP } });
   }
+  if (suites.includes('cup') && meta.cups) {
+    for (const skill of skills) for (const c of meta.cups) for (let r = 0; r < meta.rounds.length; r++) for (let i = 0; i < n('cup'); i++) {
+      const me = start[i % start.length];
+      T.push({ suite: 'cup', fn: 'cup', o: { me, cpu: pick(others(me)), cup: c.id, round: r, skill } });
+    }
+  }
   if (suites.includes('chars')) {
     for (const me of keys) for (const cpu of others(me)) for (let i = 0; i < n('chars'); i++) T.push({ suite: 'chars', fn: 'play', o: { me, cpu, format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal' } });
   }
-  if (suites.includes('tower')) {
+  // floor：タワーの 階ごと だけ（1かいから のぼるのは なし。数を ふやして 階の 強さを 合わせる とき）
+  if (suites.includes('tower') || suites.includes('floor')) {
     for (const skill of skills) for (const f of meta.tower) for (let i = 0; i < n('floor'); i++) T.push({ suite: 'floor', fn: 'floor', o: { me: start[i % start.length], floor: f.floor, skill } });
   }
   if (suites.includes('happen')) {
@@ -247,6 +260,10 @@ export function analyze(tasks, meta, game, capsule) {
     });
     const hap = groupBy(allMatches.filter((l) => !l.boss), (l) => l.happen || 'none');
     rep.surv = { skills, happen: Object.entries(hap).map(([k, a]) => ({ key: k, name: k === 'none' ? 'なし' : meta.happenName[k] || k, n: a.length, p: a.filter((l) => l.won).length / a.length })) };
+  }
+  if (by.cup) {
+    rep.cup = { cups: meta.cups.map((c) => ({ ...c, rounds: meta.rounds.map((R, r) => ({ ...R, level: c.levels[r], gear: c.gear?.[r] || 0,
+      skills: Object.fromEntries(meta.skills.map((s) => [s, stat(by.cup.filter((t) => t.o.cup === c.id && t.o.round === r && t.o.skill === s).map((t) => t.r))])) })) })) };
   }
   if (by.happen) {
     const g = groupBy(by.happen, (t) => t.tag);
@@ -348,6 +365,12 @@ export function toMarkdown(rep, info) {
     for (const s of rep.surv.skills) L.push(`| ${sk(s.skill)} | ${s.mean.toFixed(1)} | ${s.median} | ${s.max} | ${P(s.bands['1〜4'].p)} | ${s.bands['6〜9'].n ? P(s.bands['6〜9'].p) : '—'} | ${s.bands['11〜'].n ? P(s.bands['11〜'].p) : '—'} | ${s.boss.n ? P(s.boss.p) : '—'} | ${s.minutes.toFixed(0)}分 |`);
     L.push('', `ハプニングごとの 勝率（サバイバルの ボス 以外）：${rep.surv.happen.map((h) => `${h.name} ${P(h.p)}（${h.n}）`).join('・')}`, '');
   }
+  if (rep.cup) {
+    L.push('## トーナメント（はじめの 4人・相手は くじ。CPU の ギアは カップの 回ごと）', '');
+    L.push(`| カップ | 回 | つよさ | CPU の ギア | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の 長さ（ふつう） |`, `|---|---|---|---|${info.skills.map(() => '---').join('|')}|---|`);
+    for (const c of rep.cup.cups) for (const r of c.rounds) L.push(`| ${c.name} | ${r.name} | ${r.level} | ${GEAR_SLOTS_NAME[r.gear] || r.gear} | ${info.skills.map((s) => PR(r.skills[s.key])).join(' | ')} | ${r.skills.normal?.n ? (r.skills.normal.real / 60).toFixed(1) + '分' : '—'} |`);
+    L.push('');
+  }
   if (rep.happen) {
     L.push('## ハプニング（ふつうの 子・ふつうの CPU・1ゲーム・ハード）', '');
     L.push('| ハプニング | 勝率 | ラリー | 自分の ひっさつ／試合 | CPU の ひっさつ／試合 | 試合の 長さ |', '|---|---|---|---|---|---|');
@@ -425,7 +448,8 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
       return {
         roster: S.ROSTER.slice(), start: ['yu', 'gaku', 'haru', 'rin'].filter((k) => S.ROSTER.includes(k)),
         chars: Object.fromEntries(S.ROSTER.map((k) => [k, { name: S.CHARACTERS[k].name, type: S.CHARACTERS[k].type }])),
-        tower: S.TOWER.map((f) => ({ floor: f.floor, cpu: f.cpu, level: f.level, variant: f.variant || null, boss: !!f.boss, hp: f.hp || 0, format: f.format, final: !!f.final })),
+        tower: S.TOWER.map((f) => ({ floor: f.floor, cpu: f.cpu, level: f.level, variant: f.variant || null, boss: !!f.boss, hp: f.hp || 0, format: f.format, final: !!f.final, gear: f.gear || null })),
+        cups: S.CUPS.map((c) => ({ id: c.id, name: c.name, levels: c.levels.slice(), gear: (c.gear || []).slice(), court: c.court, weather: c.weather })), rounds: S.ROUNDS.map((r) => ({ name: r.name, format: r.format })),
         happen: Object.keys(S.HAPPENINGS).filter((k) => S.happenList('hard').includes(k)), happenName: Object.fromEntries(Object.entries(S.HAPPENINGS).map(([k, h]) => [k, h.name])),
         variants: (S.CONFIG.capsule.tickets?.order || []).filter((v) => S.CONFIG.variants[v]?.me), variantName: Object.fromEntries(Object.entries(S.CONFIG.variants).map(([k, v]) => [k, v.name])),
         skillDefs: B.SKILLS,

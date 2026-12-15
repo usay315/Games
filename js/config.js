@@ -527,10 +527,12 @@ export const CONFIG = {
   //   boss：every 人目ごとに ボス（variants を じゅんに。らんにゅうの 演出・ボスの 曲）。level は ふつうより これだけ つよい。勝つと ハートが heal こ もどる（hearts まで）
   //   calm：さいしょの この 数の しあいは、ハプニング天気（風・雨・かみなり）を 出さない
   //   spin：つぎの あいて・コート・天気を きめる ルーレット（steps 回 かわる・first → last 秒で だんだん ゆっくり・ぜんぶで time 秒）
+  //   gear：相手の ギア（G-2b。CONFIG.gear.cpuFav）＝ racket 人目から ラケット・shoes 人目から くつも。ボスは いつも 両方
   survival: {
     hearts: 3, format: 'game1',
     level: [0.2, 0.17, 2.6],
     boss: { every: 5, variants: ['gold', 'dark'], level: 0.3, heal: 1 },
+    gear: { racket: 3, shoes: 6 },
     calm: 2,
     spin: { steps: 14, first: 0.05, last: 0.28, time: 1.6 },
   },
@@ -837,6 +839,15 @@ export const CONFIG = {
       robo:    { name: 'ロボジェット', reward: 'rally30', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, model: 'prop.shoe_robo', deco: 'jet', fx: { fever: 1.05, calm: 0.98 } },
       thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, model: 'prop.shoe_thunder', deco: 'bolt', fx: { start: 1.15, stop: 0.9 } },
       pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, model: 'prop.shoe_pegasus', deco: 'wing', fx: { back: 1.05, fwd: 0.96 } },
+    },
+    // CPU の ギア（G-2b・docs/gear.md）：タワーの 階は js/stages.js の TOWER の gear・トーナメントは CUPS の gear（回ごとに 0 なし・1 ラケット・2 ラケットと くつ）
+    //   cpuFav：キャラに にあう ギア［ラケット, くつ］。トーナメント・サバイバルの 相手が もつ（null：もたない。フワリは 足が ないので くつ なし）
+    //   CPU では ジャストの 効き目（justAdd・rhythm・miracleWin・hardWin）は 効かない ので、それだけの ギア（リズムスター・カウンターシールド）は もたせない
+    //   フリー対戦・練習・タイトルの デモの CPU は ギア なし
+    cpuFav: {
+      yu: ['big', 'feather'], gaku: ['magma', 'spring'], haru: ['banana', 'thunder'], rin: ['banana', 'pegasus'],
+      kage: ['big', 'thunder'], rex: ['magma', 'spike'], rui: ['banana', 'pegasus'], robo: ['big', 'robo'],
+      mio: ['big', 'feather'], king: ['gold', 'spike'], dragon: ['dragon', 'spring'], ghost: ['banana', null],
     },
     sparkN: 8,            // ラケットの spark：打った ときの つぶの 数
     spaceHint: 'うちゅうコートで 1回 勝つ', // reward：'space' の 手に 入れ方（ほかの ごほうびは トロフィーの hint を 出す）

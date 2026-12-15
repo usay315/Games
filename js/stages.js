@@ -72,26 +72,28 @@ export const WEATHERS = {
 //   format：しあいの長さ（js/match.js。ふつうの階は1ゲーム、ボスは3ゲーム先取）
 //   ボスのあとの階（6かい）は、ひとやすみで少しだけ よわい
 //   12/13：4かい 0.9→0.7・8かい 1.6→1.1・9かい 2.0→1.9・10かい 2.4→1.55（まけても やさしく ならなく なった かわり。docs/plan.md の バランス調整）
+//   gear：CPU の ギア { racket, shoes }（G-2b・CONFIG.gear）。書いて いない 階・枠は ふつう。じぶんと 同じ 強さの 効き目（地図と VS に 出る）
 export const TOWER = [
   { floor: 1, cpu: 'haru', alt: 'rin', court: 'hard', weather: 'sunny', level: 0, format: 'game1' },
   { floor: 2, cpu: 'rin', alt: 'haru', court: 'hard', weather: 'sunny', level: 0.3, format: 'game1' },
-  { floor: 3, cpu: 'robo', variant: 'giant', court: 'grass', weather: 'sunny', level: 0.5, format: 'game1', boss: true, mid: true, hp: 100 },
-  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.7, format: 'game1' },
-  { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true },
-  { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1' },
-  { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.6, format: 'game1' },
-  { floor: 8, cpu: 'rex', variant: 'rampage', court: 'hard', weather: 'night', level: 1.1, format: 'game1', boss: true, mid: true, hp: 125 },
-  { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 1.9, format: 'game1' },
-  { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 1.55, format: 'game3', boss: true, final: true },
+  { floor: 3, cpu: 'robo', variant: 'giant', court: 'grass', weather: 'sunny', level: 0.5, format: 'game1', boss: true, mid: true, hp: 100, gear: { racket: 'big' } },
+  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.6, format: 'game1', gear: { shoes: 'spike' } },
+  { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true, gear: { racket: 'magma', shoes: 'spike' } },
+  { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1', gear: { shoes: 'thunder' } },
+  { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.45, format: 'game1', gear: { racket: 'banana', shoes: 'pegasus' } },
+  { floor: 8, cpu: 'rex', variant: 'rampage', court: 'hard', weather: 'night', level: 1.1, format: 'game1', boss: true, mid: true, hp: 125, gear: { racket: 'magma', shoes: 'spring' } },
+  { floor: 9, cpu: 'king', alt: 'rex', court: 'clay', weather: 'night', level: 1.9, format: 'game1', gear: { racket: 'gold', shoes: 'spike' } },
+  { floor: 10, cpu: 'yu', variant: 'dark', court: 'grass', weather: 'night', level: 1.35, format: 'game3', boss: true, final: true, gear: { racket: 'dragon', shoes: 'thunder' } },
 ];
 // トーナメント（8人・3しあいで ゆうしょう）：カップ3つ。まえの カップで ゆうしょう すると つぎが あそべる（need）
 //   court・weather：その カップの コート・てんき（トーナメントの あいだ ずっと同じ）
 //   levels：1かいせん・じゅんけっしょう・けっしょう の CPU のつよさ（タワーと同じ 数。towerLevel）
+//   gear：回ごとの 相手の ギア（G-2b）＝ 0 なし・1 ラケット・2 ラケットと くつ（その キャラに にあう ギア：CONFIG.gear.cpuFav）
 //   icon・color：カップの しるし（やぐらの まん中・カップの カード）
 export const CUPS = [
-  { id: 'rookie', name: 'ルーキーカップ', icon: 'cupB', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7] },
-  { id: 'star', name: 'スターカップ', icon: 'cupS', color: '#cfd8e6', court: 'beach', weather: 'sunset', levels: [0.8, 1.1, 1.4], need: 'rookie' },
-  { id: 'legend', name: 'レジェンドカップ', icon: 'cupG', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], need: 'star' },
+  { id: 'rookie', name: 'ルーキーカップ', icon: 'cupB', color: '#e39a5c', court: 'hard', weather: 'sunny', levels: [0, 0.35, 0.7], gear: [0, 0, 1] },
+  { id: 'star', name: 'スターカップ', icon: 'cupS', color: '#cfd8e6', court: 'beach', weather: 'sunset', levels: [0.8, 1.1, 1.4], gear: [1, 1, 2], need: 'rookie' },
+  { id: 'legend', name: 'レジェンドカップ', icon: 'cupG', color: '#ffd23f', court: 'grass', weather: 'night', levels: [1.6, 2.0, 2.4], gear: [2, 2, 2], need: 'star' },
 ];
 // しあいの回：name（画面の なまえ）・format（しあいの長さ。けっしょうは 3ゲーム先取）
 export const ROUNDS = [

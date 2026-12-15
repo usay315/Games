@@ -51,7 +51,7 @@ import { createMachine } from './machine.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
-import { GEAR_SLOTS, gearIds, gearDef, gearInit, gearList, gearOn, gearHas, gearMods, gearFx, gearMove, gearKey, gearSplit, gearHow, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount } from './gears.js';
+import { GEAR_SLOTS, gearIds, gearDef, gearInit, gearList, gearOn, gearHas, gearMods, gearFx, gearMove, gearKey, gearSplit, gearHow, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, cpuGear } from './gears.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
@@ -231,8 +231,9 @@ function setChar(a, key, variant = null, lv = null, gear = null) {
     for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
   }
   a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
-  // ギア（js/gears.js）：自分は そうび（バランス監査は startMatch の opt.gear）。タイトルの デモ（gear＝false）と CPU は まだ なし（G-2 で CPU にも）
-  a.gear = a.role === 'me' && gear !== false ? (gear || meGear()) : null;
+  // ギア（js/gears.js）：自分は そうび（バランス監査は startMatch の opt.gear）。タイトルの デモ（gear＝false）は なし
+  //   CPU は タワー・トーナメント・サバイバルの 相手だけ（G-2b：startMatch の opt.cpuGear・タワーの 階の gear）。フリー対戦・練習は なし
+  a.gear = a.role === 'me' ? (gear !== false ? gear || meGear() : null) : gear ? { racket: gear.racket || 'std', shoes: gear.shoes || 'std' } : null;
   if (a.gear) gearMods(a.mod, a.gear);
   a.gR = gearFx(a.gear, 'racket'); a.gS = gearFx(a.gear, 'shoes'); a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null; // gRd：ラケットの 見た目（帯・つぶ）
   a.stepT = 0;
@@ -356,6 +357,7 @@ let towerTk = null;  // タワーの いまの しあいで つかって いる 
 // opt（タワー）：{ floor（TOWER の1行）, cpu（あいて）, variant（ダーク・ゴールド）, lv（CPU のつよさ）, me・meVariant（へんしんチケット） }
 //   （トーナメント）：{ cup（トーナメント）, me（じぶんの キャラ）, meVariant, cpu, lv, bgm: 'boss'（けっしょう） }
 //   （サバイバル）：{ surv（サバイバル）, me, meVariant, cpu, variant, lv, bgm: 'boss'・warn: true（ボス：らんにゅうの 演出） }
+//   cpuGear：CPU の ギア { racket, shoes }（G-2b。トーナメント・サバイバル。タワーは floor.gear）
 function startMatch(format, opt = null) {
   if (!SIM) initSound(); // バランス監査は 音なし（音の 関数は 何も しない）
   towerRun = opt?.floor || null;
@@ -385,7 +387,7 @@ function startMatch(format, opt = null) {
   const meKey = opt?.me || sel.me;
   setChar(me, meKey, opt?.meVariant || null, opt?.meVariant ? lvFor(meKey) : null, SIM ? opt?.gear || null : null); // へんしんチケット：なかよし Lv は そのまま・ギア：バランス監査で ためす もの
   for (const v of Object.keys(CONFIG.variants)) $('icMe').classList.toggle(`v-${v}`, me.variant === v);
-  setChar(cpu, cpuKey, opt?.variant);
+  setChar(cpu, cpuKey, opt?.variant, null, opt?.cpuGear || opt?.floor?.gear || null);
   // CPUのつよさ：走る速さ・ブレ・球の速さ・飛びこみ（反応・攻め・必殺を返す確率は使うところで）
   LV = opt?.lv || CONFIG.cpuLevels[sel.level];
   cpu.mod.speed *= LV.speed; cpu.mod.cpuErr *= LV.error; cpu.mod.shotT *= LV.shotTime; cpu.mod.dive += LV.dive;
@@ -586,6 +588,11 @@ meGear = () => gearTry || gearNow();
 const gearColor = (d) => (d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)');
 const gearIc = (s) => icon(s === 'racket' ? 'racket' : 'shoe');
 const gearNewTag = (fresh, s, id) => (fresh.includes(gearKey(s, id)) ? '<i class="gnw">NEW</i>' : '');
+// もって いる ギアの しるし（G-2b：VS・タワーの 地図・サバイバル・トーナメントの 次の 相手）：色の まる＋ラケット・くつ。names：名前も。ふつうの ものは 出さない
+const gearChips = (g, names = false) => (g ? GEAR_SLOTS.filter((s) => g[s] && g[s] !== 'std').map((s) => {
+  const d = gearDef(s, g[s]);
+  return `<span class="gch" style="--gc:${gearColor(d)}"><i class="gdot">${gearIc(s)}</i>${names ? `<em>${d.name}</em>` : ''}</span>`;
+}).join('') : '');
 // ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
 //   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-2：おみせ・ごほうび・カプセルで ふえる）。新しい ものが あれば NEW
 const gearUi = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
@@ -872,6 +879,7 @@ function paintTower({ climb = false } = {}) {
     const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
     const sub = f.final ? `フィーバーカップ 決勝 ${icon('cup')}` : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
     return `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
+      + `<span class="gr">${hide ? '' : gearChips(f.gear)}</span>` // CPU の ギア（G-2b）
       + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>`
       + `<span class="st">${f.floor < cur ? icon('check') : f.floor === cur ? '今' : ''}</span></div>`;
   }).join('');
@@ -880,7 +888,7 @@ function paintTower({ climb = false } = {}) {
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
-    + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : ''}</div>`;
+    + `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : f.gear ? `<small class="gchs">${gearChips(f.gear, true)}</small>` : ''}</div>`;
   // じぶんの キャラ（つかえる キャラだけ）＋ へんしんチケット
   $('towerMe').innerHTML = meBtns();
   $('towerGo').classList.toggle('wait', towerLoading > 0);
@@ -953,8 +961,8 @@ function paintCup() {
   }).join('');
   $('cupMe').innerHTML = meBtns();
   if (live) {
-    const k = opponentOf(run), R = roundOf(run);
-    $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small></div></div>`;
+    const k = opponentOf(run), R = roundOf(run), g = cupGear(run);
+    $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small>${g ? `<small class="gchs">${gearChips(g, true)}</small>` : ''}</div></div>`;
   }
   $('cupMsg').innerHTML = !run ? '' : run.champ === run.me ? `${icon(cup.icon)} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
   paintCupGo();
@@ -1026,10 +1034,12 @@ function drawCup() {
   };
   step();
 }
+// 次の 相手の ギア（G-2b）：カップの 回ごとの 枠（CUPS の gear）× その キャラに にあう ギア
+const cupGear = (run) => cpuGear(opponentOf(run), cupOf(run.cup).gear?.[run.round] || 0);
 function startCup() {
   const run = cupRun, cup = cupOf(run.cup), r = run.round, R = ROUNDS[r];
   const lv = { ...towerLevel(cup.levels[r]), label: R.name, vs: `${cup.name} ${R.name}` };
-  startMatch(R.format, { cup: run, me: run.me, meVariant: run.tk?.v, cpu: opponentOf(run), lv, bgm: r === ROUNDS.length - 1 ? 'boss' : null });
+  startMatch(R.format, { cup: run, me: run.me, meVariant: run.tk?.v, cpu: opponentOf(run), lv, cpuGear: cupGear(run), bgm: r === ROUNDS.length - 1 ? 'boss' : null });
 }
 // 試合のあと（showOver）：かち上がり・ほかの しあいを きめる。ゆうしょうしたら record.cups に 数える
 function cupResult(won) {
@@ -1068,7 +1078,8 @@ function survPickNext(run) {
   }
   const weathers = pickWeathers().filter((w) => n > SU.calm || !WEATHERS[w].happen), court = pickOne(Object.keys(COURTS));
   const happen = !boss && n > SU.calm && Math.random() < HC.surv ? happenFor(court) : null; // イベント球：ときどき 4つめの 枠（ボスの しあいは なし）
-  return { n, cpu: run.bag.pop(), boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court, weather: weatherFor(court, pickOne(weathers)), happen }; // うちゅうの 天気は うちゅう
+  const cpu = run.bag.pop(), gear = cpuGear(cpu, boss || n >= SU.gear.shoes ? 2 : n >= SU.gear.racket ? 1 : 0); // 相手の ギア（G-2b）
+  return { n, cpu, gear, boss, variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null, court, weather: weatherFor(court, pickOne(weathers)), happen }; // うちゅうの 天気は うちゅう
 }
 // CPU の つよさ：はじめ → 1人 勝つごとに ふえる（いちばん 上まで）。ボスは すこし つよい
 const survLV = (nx) => {
@@ -1086,7 +1097,8 @@ function paintSurvNext(fake = null) {
   el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
   el.innerHTML = `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">`
     + `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>`
-    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}${nx.happen ? `<span class="hap">${icon(HAPPENINGS[nx.happen].icon)} ${HAPPENINGS[nx.happen].name}</span>` : ''}</div>`;
+    + `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}${nx.happen ? `<span class="hap">${icon(HAPPENINGS[nx.happen].icon)} ${HAPPENINGS[nx.happen].name}</span>` : ''}`
+    + `${!fake && nx.gear ? `<span class="gr">${gearChips(nx.gear, true)}</span>` : ''}</div>`;
 }
 function paintSurvGo() {
   const run = survRun, live = !!run && !run.over;
@@ -1176,7 +1188,7 @@ $('survGo').addEventListener('click', async () => {
 });
 function startSurv() {
   const run = survRun, nx = run.next;
-  startMatch(SU.format, { surv: run, me: run.me, meVariant: run.tk?.v, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), bgm: nx.boss ? 'boss' : null, warn: nx.boss, happen: nx.happen });
+  startMatch(SU.format, { surv: run, me: run.me, meVariant: run.tk?.v, cpu: nx.cpu, variant: nx.variant, lv: survLV(nx), cpuGear: nx.gear, bgm: nx.boss ? 'boss' : null, warn: nx.boss, happen: nx.happen });
 }
 // 試合のあと（showOver）：勝ちぬいた 数・ハート・ベスト
 function survResult(won) {
@@ -2524,7 +2536,8 @@ function showVS(done) {
   const side = (a, img, nm, box) => {
     $(img).src = portraits[a.key]?.body || '';
     $(img).classList.toggle('flip', a.hand === 'L');
-    $(nm).innerHTML = `${a.name}${a.lv > 1 ? `<i class="lv${a.lv >= CAP.lv.gold ? ' gd' : ''}">Lv${a.lv}</i>` : ''}<small>${a.info.type}${a === cpu ? `・${LV.vs || `CPU ${LV.label}`}` : ''}</small>`;
+    $(nm).innerHTML = `${a.name}${a.lv > 1 ? `<i class="lv${a.lv >= CAP.lv.gold ? ' gd' : ''}">Lv${a.lv}</i>` : ''}<small>${a.info.type}${a === cpu ? `・${LV.vs || `CPU ${LV.label}`}` : ''}</small>`
+      + (a.gear && gearChips(a.gear) ? `<span class="gchs">${gearChips(a.gear, true)}</span>` : ''); // ギア（G-2b：じぶんも CPU も）
     for (const v of Object.keys(CONFIG.variants)) $(img).classList.toggle(`v-${v}`, a.variant === v);
     $(box).style.background = a.variant ? CONFIG.variants[a.variant].vs : '#' + new THREE.Color(a.info.shirt).getHexString(); // ボスは金・むらさき
   };
@@ -3586,7 +3599,7 @@ function tryCpuHit() {
     tx = rand(-heavy.side, heavy.side); tz = rand(...heavy.depth); T = heavy.time / cpu.mod.shotT; kind = 'spin';
   } else if (fire) {
     // 型ごとの速さは cpuTime（子どもが返せるよう 1 に近く）。返せるかは、どの型でも同じくらい
-    tx = open * rand(...CS.side); tz = rand(...CS.depth); T = CS.time * csk.cpuTime * LV.shotTime / cpu.mod.shotT; kind = csk.phys; attack = true;
+    tx = open * rand(...CS.side); tz = rand(...CS.depth); T = CS.time * csk.cpuTime * LV.shotTime * (cpu.gR.specialT || 1) / cpu.mod.shotT; kind = csk.phys; attack = true; // ギアの ラケット（ドラゴン）：ひっさつが 速い
   } else if (cSmash) {
     tx = open * rand(1.5, 3.4); tz = rand(8.5, 10.5); T = 0.72; kind = 'flat';                    // スマッシュ
   } else if (stretch > 0.6) {
@@ -3614,9 +3627,15 @@ function tryCpuHit() {
     T = rand((CP.minTime + CP.maxTime) / 2, CP.maxTime);
     if (Math.random() < CP.sliceRate) { kind = 'slice'; T += 0.15; }
   }
+  // ギアの ラケット（G-2b・自分と 同じ 効き目）：強打・スマッシュ・ボレー（hardT）・うちゅうで ふみこむ（コスモブーツ spaceT）の 速さ・ロブ・ドロップの ずれ（softErr）
+  //   CPU は ジャストが ないので、ジャストの 効き目（rhythm・justAdd・miracleWin・hardWin）は 効かない
+  const cR = cpu.gR, cHard = !coop && !fire && !heavy && (cSmash || volley || attack);
+  if (cR.hardT && cHard) T *= cR.hardT;
+  if (cpu.gS.spaceT && !coop && !fire && !heavy && kind !== 'lob' && kind !== 'drop' && stage.state.court === 'space') T *= cpu.gS.spaceT;
   T *= cpu.mod.shotT * timeK();
   windTo(me);
-  const err = coop ? CONFIG.practice.rally.err : CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1); // 必殺ショットはぶれにくい
+  const err = coop ? CONFIG.practice.rally.err : CP.error * cpu.mod.cpuErr * (0.5 + stretch * CP.stretchError) * (volley ? 0.8 : 1) * (fire ? 0.4 : 1) // 必殺ショットはぶれにくい
+    * (cR.softErr && (kind === 'lob' || kind === 'drop') ? cR.softErr : 1);
   let cx = tx + gauss() * err, cz = tz + gauss() * err;
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ・はやい球の ミス）
   // CPU の ミス（ネット・アウト）：くずされた・はやい球・さげられた・せめた・ラリーが ながい・とびこみ・ひっさつを かえした（js/miss.js）
@@ -3654,6 +3673,7 @@ function tryCpuHit() {
   else if (!cpu.swung || cpu.char.actName() === 'smash') cpu.char.act(isFore(cpu, ball.p.x) ? 'fore' : 'back', { volley });
   cpu.char.hit(ball.p);
   snapBall(cpu);
+  if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]); // CPU の ギアの ラケット：打った ときの つぶ
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, smash: cSmash, speed: inSpeed });
   G.squash = 0.12;
   if (cSmash) { sfx.voice(cpu.info.voice, cpu.key, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); }
@@ -4622,4 +4642,4 @@ Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, 
 window.__game.updateJust = updateJust; // 動作確認用：advance で すすめるときは 描画が ないので、ボットが よぶ
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）
 // 自動バランス監査（?sim=1 の ときだけ）：道具（tools/pipeline/lib/balance.mjs）の「自動の 自分」が 使う
-if (SIM) window.__game.sim = { startMatch, onShot, computeChance, updateJust, tossApex, currentServer, CONFIG, ROSTER, CHARACTERS, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, matchCoins, HAPPENINGS, happenList, record };
+if (SIM) window.__game.sim = { startMatch, onShot, computeChance, updateJust, tossApex, currentServer, CONFIG, ROSTER, CHARACTERS, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, matchCoins, HAPPENINGS, happenList, record, cpuGear };
