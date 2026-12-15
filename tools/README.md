@@ -33,7 +33,7 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
-| `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本） | `tools/pipeline/README.md` の「動きのシート」 |
+| `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本・`?rows=cheer,pose` で得点のあとの ガッツポーズ・決めポーズ・`?look=`・`?zoom=` で手元を大きく・`?nogrip` で前の にぎり方） | `tools/pipeline/README.md` の「動きのシート」 |
 
 ### `tools/pipeline/lib/` の中身
 | ファイル | 役目 |
@@ -102,3 +102,4 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | 2026-12-14 | バランス監査：`--suite gear`（ギア。ラケット・くつを 1つずつ つけて「いつもの」と くらべる。ハード・晴れと、効く 場所（クレー・雨・うちゅう・風）。気になる所：ふつうの 子の 勝率が「いつもの」より 10 より かわる）。ボットの `play` に `gear`。テストに ギアの 仕事・まとめ・気になる所 |
 | 2026-12-14 | `glb optimize` に `colorOnly`（マニフェストの `optimize.colorOnly: true`・コマンドは `--color-only`）。色の 絵だけ 残し、凹凸・粗さと金属・影の 絵を 外して つや なしに する（ゲームの 小物は 色の 絵しか 使わないので、ファイルが 軽く なる。ギアの くつ 7足で 1足 約 45KB → 28KB）。テストに 1つ |
 | 2026-12-14 | 巡回で「どうぐの おみせ」の 画面も 撮る（メニューの 7まいめの カード）。テストに ギアの 入手（`js/gears.js`：おみせで 買う・ごほうび・NEW・カプセルの とくべつな ギアの くじ） |
+| 2026-12-15 | 動きのシートに「ガッツポーズ」「決めポーズ」の行（`cheer`・`pose`。得点の あとの 動き）。`?look=`（カメラの 見る 高さ）・`?zoom=`（大きく）で 手元を 見る。`?nogrip` で 前の にぎり方（グリップの はしが 手首）と 見くらべる。ラケットの にぎり方を 直した（`CONFIG.models.grip`）ため |
