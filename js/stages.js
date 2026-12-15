@@ -72,12 +72,13 @@ export const WEATHERS = {
 //   format：しあいの長さ（js/match.js。ふつうの階は1ゲーム、ボスは3ゲーム先取）
 //   ボスのあとの階（6かい）は、ひとやすみで少しだけ よわい
 //   12/13：4かい 0.9→0.7・8かい 1.6→1.1・9かい 2.0→1.9・10かい 2.4→1.55（まけても やさしく ならなく なった かわり。docs/plan.md の バランス調整）
+//   12/15（G-2b）：CPU の ギアで 強く なった ぶん 4かい 0.7→0.65・7かい 1.6→1.45・10かい 1.55→1.35（監査で ギア なしの ときと 同じ 勝率に）
 //   gear：CPU の ギア { racket, shoes }（G-2b・CONFIG.gear）。書いて いない 階・枠は ふつう。じぶんと 同じ 強さの 効き目（地図と VS に 出る）
 export const TOWER = [
   { floor: 1, cpu: 'haru', alt: 'rin', court: 'hard', weather: 'sunny', level: 0, format: 'game1' },
   { floor: 2, cpu: 'rin', alt: 'haru', court: 'hard', weather: 'sunny', level: 0.3, format: 'game1' },
   { floor: 3, cpu: 'robo', variant: 'giant', court: 'grass', weather: 'sunny', level: 0.5, format: 'game1', boss: true, mid: true, hp: 100, gear: { racket: 'big' } },
-  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.6, format: 'game1', gear: { shoes: 'spike' } },
+  { floor: 4, cpu: 'mio', alt: 'rin', court: 'clay', weather: 'sunny', level: 0.65, format: 'game1', gear: { shoes: 'spike' } },
   { floor: 5, cpu: 'gaku', variant: 'gold', court: 'clay', weather: 'sunset', level: 1.5, format: 'game3', boss: true, gear: { racket: 'magma', shoes: 'spike' } },
   { floor: 6, cpu: 'kage', alt: 'haru', court: 'grass', weather: 'sunset', level: 1.4, format: 'game1', gear: { shoes: 'thunder' } },
   { floor: 7, cpu: 'rui', alt: 'mio', court: 'clay', weather: 'sunset', level: 1.45, format: 'game1', gear: { racket: 'banana', shoes: 'pegasus' } },
