@@ -385,6 +385,7 @@
   #shopInfo .big:disabled { filter: saturate(.25) brightness(.85); cursor: default; }
   #shopCount { margin: 6px 0 0; font-size: 12px; }
   @media (orientation: portrait) { #shop { justify-content: center; align-items: flex-end; background: radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8,12,24,0) 45%, rgba(8,12,24,.4)), linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #shop .card.shop { margin: 0 auto; } #shopList { max-height: 30vh; overflow-y: auto; } } /* たて：一覧は スクロール（台座の キャラが 見える ように） */
+  @media (orientation: portrait) and (max-width: 520px) { #shopList .gi b { font-size: 11px; letter-spacing: -.02em; } #shopList .gi { padding: 6px 5px; gap: 4px; } } /* スマホ たて：名前を 1行に */
   @media (max-height: 520px) { #shop .card.shop { max-width: 56vw; padding: 6px 10px; margin: 0; } #shop .card h1 { font-size: 16px; } #shopCoins { font-size: 15px; } #shopCoins .ico { width: 18px; height: 18px; }
     #shopTabs { margin: 1px 0 3px; } #shopTabs button { padding: 3px 12px; font-size: 12px; } #shopList .gi em { font-size: 10px; padding: 0 4px; top: -6px; } #shopList .gi em .ico { width: 12px; height: 12px; } #shopList .gi b { font-size: 11px; }
     #shopList { grid-template-columns: repeat(3, 1fr); row-gap: 8px; padding-top: 5px; } #shopList .gi { padding: 3px 5px; gap: 4px; } /* スマホ横：3れつで 買う ボタンまで 1画面に */
