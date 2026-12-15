@@ -807,6 +807,7 @@ export const CONFIG = {
   //   手に 入れ方（G-2・12/14）：shop（どうぐの おみせで 買う コイン）・reward（ごほうび：トロフィーの id〔js/trophies.js〕か 'space'〔うちゅうコートで 1回 勝つ〕）・capsule（なかまカプセルの おまけで ときどき 出る とくべつな ギア）
   //   ラケット：color（色）・trail（振った ときの 光の 帯）・spark（打った ときの つぶ）・size（大きさ）。std は キャラの ままの ラケット
   //   シューズ：model（Tripo の くつの 素材 id。読みこめた ときに はく）・color（上）・sole（底）・deco（読みこむ 前・読めない ときの かんたんな くつの かざり：spike・wing・spring・star・jet・bolt。js/shoes.js）。std は キャラの ままの くつ
+  //     step：走ると 足元に 出る つぶ（G-3。js/specials.js の foot）。kind：dirt 土けむり・wind 風の すじ・boing はねる つぶ・star 星くず・jet ふんしゃ・spark 火花・feather 羽。c・c2：色
   //   fx：効き目。1つの 効き目は ★1つ（球の 速さ・走る 速さ 6%）より 小さく。「いいところ ＋ がまん」か「とくいな 場面だけ」
   //     ラケット：shotT（球が とどく 時間に かける。小さいほど 速い）・justAdd（ジャストの はば 秒に 足す。テクニック ★1つ＝0.015）・reach（とどく はんいに かける）
   //       hardT（自分の 強打・スマッシュの 時間に かける）・softErr（ロブ・ドロップの ずれに かける）・curve（スライス・ドロップの 曲がりに 足す。0〜1）
@@ -832,22 +833,22 @@ export const CONFIG = {
     },
     shoes: {
       std:     { name: 'いつもの くつ', good: 'キャラの ままの くつ', bad: '', fx: {} },
-      spike:   { name: 'クレースパイク', shop: 250, good: '雨でも すべらない・クレーで 走りだしが 速い', bad: 'しばふで 少し おそい', color: 0xc8642d, sole: 0x3a2a20, model: 'prop.shoe_spike', deco: 'spike', fx: { noSlip: true, clayAcc: 1.15, grass: 0.96 } },
-      feather: { name: 'ウインドフェザー', shop: 300, good: '前へ 走るのが 速い・風の 日 来る 球が 曲がりにくい', bad: '後ろへ 走るのが 少し おそい', color: 0xe8fbff, sole: 0x3ec9bd, model: 'prop.shoe_feather', deco: 'wing', fx: { fwd: 1.05, back: 0.96, windIn: 0.6 } },
-      spring:  { name: 'スプリングホッパー', shop: 300, good: 'とびこめる きょりが のびる', bad: 'ふだん 走るのが 少し おそい', color: 0x7ee04a, sole: 0xffde3a, model: 'prop.shoe_spring', deco: 'spring', fx: { dive: 0.2, speed: 0.97 } },
-      cosmo:   { name: 'コスモブーツ', reward: 'space', good: 'うちゅうで 足が 軽い・ふみこんで 打つ 球が 速い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, model: 'prop.shoe_cosmo', deco: 'star', fx: { space: 1.3, spaceT: 0.95 } },
-      robo:    { name: 'ロボジェット', reward: 'rally30', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, model: 'prop.shoe_robo', deco: 'jet', fx: { fever: 1.05, calm: 0.98 } },
-      thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, model: 'prop.shoe_thunder', deco: 'bolt', fx: { start: 1.15, stop: 0.9 } },
-      pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, model: 'prop.shoe_pegasus', deco: 'wing', fx: { back: 1.05, fwd: 0.96 } },
+      spike:   { name: 'クレースパイク', shop: 250, good: '雨でも すべらない・クレーで 走りだしが 速い', bad: 'しばふで 少し おそい', color: 0xc8642d, sole: 0x3a2a20, model: 'prop.shoe_spike', deco: 'spike', step: { kind: 'dirt', c: 0xb0653a, c2: 0x7a4a2c }, fx: { noSlip: true, clayAcc: 1.15, grass: 0.96 } },
+      feather: { name: 'ウインドフェザー', shop: 300, good: '前へ 走るのが 速い・風の 日 来る 球が 曲がりにくい', bad: '後ろへ 走るのが 少し おそい', color: 0xe8fbff, sole: 0x3ec9bd, model: 'prop.shoe_feather', deco: 'wing', step: { kind: 'wind', c: 0xe8fbff, c2: 0x7ff0e0 }, fx: { fwd: 1.05, back: 0.96, windIn: 0.6 } },
+      spring:  { name: 'スプリングホッパー', shop: 300, good: 'とびこめる きょりが のびる', bad: 'ふだん 走るのが 少し おそい', color: 0x7ee04a, sole: 0xffde3a, model: 'prop.shoe_spring', deco: 'spring', step: { kind: 'boing', c: 0x9cf05a, c2: 0xffe24a }, fx: { dive: 0.2, speed: 0.97 } },
+      cosmo:   { name: 'コスモブーツ', reward: 'space', good: 'うちゅうで 足が 軽い・ふみこんで 打つ 球が 速い', bad: 'ほかの コートは いつもと 同じ', color: 0x6a4cff, sole: 0x1c1640, model: 'prop.shoe_cosmo', deco: 'star', step: { kind: 'star', c: 0xfff27a, c2: 0xb59cff }, fx: { space: 1.3, spaceT: 0.95 } },
+      robo:    { name: 'ロボジェット', reward: 'rally30', good: 'フィーバーの あいだ 走るのが 速い', bad: 'フィーバーで ない ときは 少し おそい', color: 0xb8c4d6, sole: 0x384252, model: 'prop.shoe_robo', deco: 'jet', step: { kind: 'jet', c: 0xff9a2a, c2: 0x6ad8ff }, fx: { fever: 1.05, calm: 0.98 } },
+      thunder: { name: 'サンダーダッシュ', capsule: true, good: '走りだしが 速い', bad: '止まる とき 少し すべる', color: 0x2a2a38, sole: 0xffd31a, model: 'prop.shoe_thunder', deco: 'bolt', step: { kind: 'spark', c: 0xffe14a, c2: 0xffffff }, fx: { start: 1.15, stop: 0.9 } },
+      pegasus: { name: 'ペガサスウイング', capsule: true, good: '後ろへ 走るのが 速い（ロブに 強い）', bad: '前へ 走るのが 少し おそい', color: 0xffffff, sole: 0x8cc8ff, model: 'prop.shoe_pegasus', deco: 'wing', step: { kind: 'feather', c: 0xffffff, c2: 0x9fd4ff }, fx: { back: 1.05, fwd: 0.96 } },
     },
     // CPU の ギア（G-2b・docs/gear.md）：タワーの 階は js/stages.js の TOWER の gear・トーナメントは CUPS の gear（回ごとに 0 なし・1 ラケット・2 ラケットと くつ）
-    //   cpuFav：キャラに にあう ギア［ラケット, くつ］。トーナメント・サバイバルの 相手が もつ（null：もたない。フワリは 足が ないので くつ なし）
+    //   cpuFav：キャラに にあう ギア［ラケット, くつ］。トーナメント・サバイバルの 相手が もつ（null：もたない。フワリの くつは すその 下に 浮く：G-3）
     //   CPU では ジャストの 効き目（justAdd・rhythm・miracleWin・hardWin）は 効かない ので、それだけの ギア（リズムスター・カウンターシールド）は もたせない
     //   フリー対戦・練習・タイトルの デモの CPU は ギア なし
     cpuFav: {
       yu: ['big', 'feather'], gaku: ['magma', 'spring'], haru: ['banana', 'thunder'], rin: ['banana', 'pegasus'],
       kage: ['big', 'thunder'], rex: ['magma', 'spike'], rui: ['banana', 'pegasus'], robo: ['big', 'robo'],
-      mio: ['big', 'feather'], king: ['gold', 'spike'], dragon: ['dragon', 'spring'], ghost: ['banana', null],
+      mio: ['big', 'feather'], king: ['gold', 'spike'], dragon: ['dragon', 'spring'], ghost: ['banana', 'pegasus'],
     },
     sparkN: 8,            // ラケットの spark：打った ときの つぶの 数
     spaceHint: 'うちゅうコートで 1回 勝つ', // reward：'space' の 手に 入れ方（ほかの ごほうびは トロフィーの hint を 出す）
@@ -855,6 +856,8 @@ export const CONFIG = {
     shoeCut: 0.5,         // もとの くつを 描かない 高さ：足の 点の いちばん上 ＋ 足の 高さ × これ（もとの 姿勢で。js/shoes.js）
     shoeTop: 0.25,        // Tripo の くつの 上の はし：きる 高さ ＋ 足の 高さ × これ まで とどく ように、たてに のばす（脚の 切り口を かくす）
     shoeTall: 1.5,        // たてに のばすのは 何ばいまで（形が くずれない ように）
+    // 足元の つぶ（G-3）：every m 走る ごとに n こ（自分）・nCpu こ（CPU）。min：これより ゆっくりは 出さない（m/秒）。dive：とびこむ ときの こ数。shop：おみせ・ギアの まどで はいた ときの こ数
+    stepFx: { every: 0.55, min: 1.6, n: 2, nCpu: 1, dive: 10, shop: 14 },
   },
 
   // 得点のあとのアップ（カットイン）：勝った人を、正面の低いところから見上げる。少しずつ回りこみながら近づく
@@ -893,7 +896,9 @@ export const CONFIG = {
     //   うでは見えない（ラケットは念力で振る）：肩のはば・うでの長さ（ふつうの何倍。ラケットが体の横に出る）
     //   psy：念力の色・ラケットの光の大きさ（m）・つぶの数（体 → ラケット）と速さ（1秒に何回とどく）・つぶの大きさ（m）・つぶの出る所（体の高さの何倍 外）
     //        待つときの強さ（振るときが 1）・体が光る強さ（振るとき）・ラケットのフレームが光る強さ（待つとき）
+    // shoe（G-3）：ギアの くつは すその 下に ふわふわ 浮く。len：くつの 長さ（m）・x：左右の はなれ・y：すそから 下へ（くつの 上の はし）・bob／hz：上下の ゆれ・step：走る ときに 交互に 上がる 高さ
     ghost: { height: 1.2, float: 0.36, dz: 0, bob: 0.05, bobHz: 0.8, shoulder: 2.4, arm: 1.15,
+      shoe: { len: 0.2, x: 0.12, y: 0.09, bob: 0.025, hz: 1.1, step: 0.05 },
       psy: { color: 0xa45cff, glow: 0.72, dots: 8, speed: 1.4, dot: 0.13, from: 0.3, idle: 0.35, body: 0.32, racket: 0.3 } },
     umpireSeat: { y: 1.79, z: 0.2 },  // 審判台（高さ 3.0m）の席の高さと、審判の前後の位置（台の正面の向きで）
     scoreScreen: { y: 4.55, z: 0.2, w: 5.0, h: 2.5 }, // スコアボード（高さ 7.0m）の画面のまん中の高さ・前に出す量・大きさ

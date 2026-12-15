@@ -153,6 +153,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   let replay = null;   // リプレイの いまのコマ（snapshot）
   const emitAcc = {};
   const tv = new THREE.Vector3(), tv2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dirV = new THREE.Vector3(), ax1 = new THREE.Vector3(), ax2 = new THREE.Vector3();
+  const fB = new THREE.Vector3(), fV = new THREE.Vector3(), fP = new THREE.Vector3(); // 足元の つぶ（foot）
 
   const solve = (from, x, z, T, throughNet = false) => solveShot(from, x, z, T, S.phys, S.spin, throughNet);
   // ほんとうの道すじ（だます飛び方のとき）：いまの場所から 最後の落ちる所へ、のこりの時間で
@@ -397,6 +398,26 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, r = rand(0.4, 1) * sp;
         parts.spawn(p, { v: tv.set(Math.cos(a) * r, rand(0.3, 1) * up, Math.sin(a) * r).clone(), c: Array.isArray(c) ? c[i % c.length] : c, s: o.s ?? 0.36, life: (o.life ?? 0.7) * rand(0.7, 1.2), d: 2.2, a: o.a ?? 0.7, grow: o.grow ?? 0.6 });
+      }
+    },
+
+    // 足元の つぶ（G-3・ギアの くつ）：p＝足元・st＝CONFIG.gear.shoes の step（kind・c・c2）・vel＝走る 向きと 速さ（null：その場）・n＝こ数
+    //   dirt 土けむり・wind 風の すじ・boing はねる つぶ・star 星くず・jet ふんしゃ・spark 火花・feather 羽
+    foot(p, st, vel = null, n = 2) {
+      const bk = fB.set(vel ? -vel.x : 0, 0, vel ? -vel.z : 0), sp = bk.length();
+      if (sp > 1e-3) bk.multiplyScalar(1 / sp); // 走る 向きの 反対（うしろ）
+      for (let i = 0; i < n; i++) {
+        const c = i % 2 && st.c2 != null ? st.c2 : st.c, a = Math.random() * Math.PI * 2, sx = Math.cos(a), sz = Math.sin(a);
+        const k = st.kind, o = { c, v: fV };
+        if (k === 'dirt') { fV.set(bk.x * 0.7 + sx * 0.35, rand(0.25, 0.7), bk.z * 0.7 + sz * 0.35); Object.assign(o, { s: rand(0.15, 0.24), life: 0.55, d: 2.6, a: 0.55, grow: 0.35 }); }
+        else if (k === 'wind') { fV.set(bk.x * rand(1.8, 2.8) + sx * 0.3, rand(0.05, 0.35), bk.z * rand(1.8, 2.8) + sz * 0.3); Object.assign(o, { s: 0.09, life: 0.38, d: 1.4, a: 0.85 }); }
+        else if (k === 'boing') { fV.set(sx * 0.5, rand(1.3, 2.2), sz * 0.5); Object.assign(o, { s: 0.12, life: 0.6, g: 6, a: 0.95 }); }
+        else if (k === 'star') { fV.set(sx * 0.45 + bk.x * 0.4, rand(0.4, 0.95), sz * 0.45 + bk.z * 0.4); Object.assign(o, { s: rand(0.1, 0.17), life: 0.85, d: 1.2, a: 1 }); }
+        else if (k === 'jet') { fV.set(bk.x * rand(1.2, 2) + sx * 0.2, rand(0.1, 0.4), bk.z * rand(1.2, 2) + sz * 0.2); Object.assign(o, { s: 0.13, life: 0.32, d: 2, a: 0.9, grow: 0.45 }); }
+        else if (k === 'spark') { const r = rand(1.2, 2.6); fV.set(sx * r, rand(0.7, 1.6), sz * r); Object.assign(o, { s: 0.08, life: 0.3, g: 5, a: 1 }); }
+        else if (k === 'feather') { fV.set(sx * 0.6 + bk.x * 0.3, rand(0.6, 1.1), sz * 0.6 + bk.z * 0.3); Object.assign(o, { s: 0.16, life: 1.1, g: 0.6, d: 2.2, a: 0.9 }); }
+        else continue;
+        parts.spawn(fP.set(p.x + sx * 0.04, p.y, p.z + sz * 0.04), o);
       }
     },
 

@@ -6,6 +6,7 @@ import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
+import { preloadShoes } from './shoes.js';
 import { CHARACTERS, TYPE_COLOR } from './characters.js';
 import { makePortraits } from './portraits.js';
 import { createStadium } from './stadium.js';
@@ -236,6 +237,7 @@ function setChar(a, key, variant = null, lv = null, gear = null) {
   a.gear = a.role === 'me' ? (gear !== false ? gear || meGear() : null) : gear ? { racket: gear.racket || 'std', shoes: gear.shoes || 'std' } : null;
   if (a.gear) gearMods(a.mod, a.gear);
   a.gR = gearFx(a.gear, 'racket'); a.gS = gearFx(a.gear, 'shoes'); a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null; // gRd：ラケットの 見た目（帯・つぶ）
+  a.gSd = a.gear && a.gear.shoes !== 'std' ? gearDef('shoes', a.gear.shoes) : null; // gSd：くつの 見た目（足元の つぶ。G-3）
   a.stepT = 0;
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : ''}`;
   a.char = avatars.get(ck);
@@ -247,7 +249,7 @@ function setChar(a, key, variant = null, lv = null, gear = null) {
     light?.patch(a.char.root);
     if (a.variant) a.char.vfx = applyVariant(a.char, a.variant, key);
   }
-  a.char.setGear?.(a.gear ? { racket: gearDef('racket', a.gear.racket), shoes: gearDef('shoes', a.gear.shoes) } : null); // ラケットの 色・大きさ・くつ
+  a.gearReady = a.char.setGear?.(a.gear ? { racket: gearDef('racket', a.gear.racket), shoes: gearDef('shoes', a.gear.shoes) } : null); // ラケットの 色・大きさ・くつ（gearReady：くつを はきおわる まで。VS の 絵）
   a.spinY = 0; a.lookAt = null;
   a.char.root.rotation.y = a.yaw;
   scene.add(a.char.root);
@@ -317,7 +319,7 @@ const G = {
 };
 const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
 try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
-window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
 bus.on('feverBonus', ({ pos }) => {
   addCharge(1);
@@ -593,6 +595,7 @@ const gearChips = (g, names = false) => (g ? GEAR_SLOTS.filter((s) => g[s] && g[
   const d = gearDef(s, g[s]);
   return `<span class="gch" style="--gc:${gearColor(d)}"><i class="gdot">${gearIc(s)}</i>${names ? `<em>${d.name}</em>` : ''}</span>`;
 }).join('') : '');
+const gearPre = (g) => { if (g?.shoes && g.shoes !== 'std') preloadShoes(gearDef('shoes', g.shoes)); }; // 次の 相手の くつを 先に 読む（VS の 絵に まにあう ように・G-3）
 // ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
 //   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-2：おみせ・ごほうび・カプセルで ふえる）。新しい ものが あれば NEW
 const gearUi = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
@@ -614,7 +617,7 @@ const gearPop = {
   pick(id) {
     record.gear[this.slot] = id; saveRecord();
     this.paint();
-    if (preview.on) preview.show(me.key, true); // キャラ選びの 3D：はきかえて 見せる
+    if (preview.on) { preview.show(me.key, true); if (this.slot === 'shoes') footBurst(me, CONFIG.gear.stepFx.shop); } // キャラ選びの 3D：はきかえて 見せる（くつは 足元に つぶ）
   },
 };
 $('gearTabs').onclick = (e) => { const b = e.target.closest('[data-gslot]'); if (b) { gearPop.slot = b.dataset.gslot; gearPop.paint(); } };
@@ -885,6 +888,7 @@ function paintTower({ climb = false } = {}) {
   }).join('');
   // つぎの あいて
   const f = towerFloor(), key = towerCpu(f, meNow()), hide = hidden(f), V = CONFIG.variants[f.variant];
+  gearPre(f.gear);
   $('towerNext').innerHTML = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">`
     + `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>`
     + `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : fmtName[f.format] || ''}</small>`
@@ -962,6 +966,7 @@ function paintCup() {
   $('cupMe').innerHTML = meBtns();
   if (live) {
     const k = opponentOf(run), R = roundOf(run), g = cupGear(run);
+    gearPre(g);
     $('cupNext').innerHTML = `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${fmtShort[R.format]}</small>${g ? `<small class="gchs">${gearChips(g, true)}</small>` : ''}</div></div>`;
   }
   $('cupMsg').innerHTML = !run ? '' : run.champ === run.me ? `${icon(cup.icon)} あなたの ゆうしょう！` : run.done ? `${CHARACTERS[run.champ].name}の ゆうしょう` : '';
@@ -1094,6 +1099,7 @@ function paintSurvNext(fake = null) {
     return;
   }
   const V = !fake && CONFIG.variants[nx.variant], c = CHARACTERS[nx.cpu], W = WEATHERS[nx.weather];
+  if (!fake) gearPre(nx.gear);
   el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
   el.innerHTML = `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">`
     + `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>`
@@ -1925,6 +1931,7 @@ function shopTry(id) {
   gearTry = { ...now, ...(gearTry || {}), [shop.slot]: id };
   if (gearTry.racket === now.racket && gearTry.shoes === now.shoes) gearTry = null;
   preview.show(me.key, true);
+  if (shop.slot === 'shoes') footBurst(me, CONFIG.gear.stepFx.shop); // くつ：はいた とき 足元に つぶ（G-3）
   paintShop();
 }
 function shopBuy() {
@@ -2530,7 +2537,78 @@ $('quitYes').addEventListener('click', () => {
 });
 $('title').classList.remove('loading'); // 読みこみが終わった：ボタンを押せるように
 titleReady = true; // タイトルの デモ試合を はじめて よい（js/demo.js）
+if (record.gear?.shoes && record.gear.shoes !== 'std') preloadShoes(gearDef('shoes', record.gear.shoes)); // はいて いる くつを 先に 読む（VS の 絵・G-3）
 post.recheck();
+
+// VS の 全身の 絵（G-3）：はじめに 撮った 絵（makePortraits）は ギア なし。ギアを もつ ときは、試合の キャラ
+//   （ギアの ラケット・くつを もう もって いる）を ゲームの 描き係で その場で 撮る。同じ キャラ・ギアは 1回だけ（vsArts）
+//   撮る あいだ（1つの 処理の 中）だけ キャラを 写真の 場（光は makePortraits と 同じ）に うつして、すぐ もどす
+const vsArts = new Map(), vsScene = new THREE.Scene(), vsCam = new THREE.PerspectiveCamera(30, 0.75, 0.1, 50), vsZero = new THREE.Vector3();
+vsScene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.3));
+{ const s = new THREE.DirectionalLight(0xffffff, 1.5); s.position.set(1.5, 3, -4); vsScene.add(s); }
+vsCam.position.set(0.7, 1.05, -4.4); vsCam.lookAt(0, 0.88, 0);
+let vsRT = null;
+function vsArt(a, put) {
+  const g = a.gear;
+  if (!g || (g.racket === 'std' && g.shoes === 'std') || !a.char) return;
+  const k = `${a.key}.${a.hand}.${a.variant || ''}.${g.racket}.${g.shoes}`;
+  if (vsArts.has(k)) { put(vsArts.get(k)); return; }
+  // くつを はきおわる まで 待つ（1.5秒 まで）。まだ なら いったん 撮って、はきおわったら 撮りなおす（ぜんぶ そろった 絵だけ 覚える）
+  const ready = a.gearReady || Promise.resolve();
+  let full = false;
+  ready.then(() => { full = true; }, () => { full = true; });
+  const shoot = () => {
+    if (G.phase !== 'vs') return; // 試合が はじまった あとは 撮らない（キャラを うごかさない）
+    try {
+      const url = vsShoot(a);
+      if (!url) return;
+      put(url);
+      if (full) { vsArts.set(k, url); if (vsArts.size > 8) vsArts.delete(vsArts.keys().next().value); } // 覚えるのは 8まい まで
+    } catch (e) { console.warn('VS の 絵：', e?.message || e); }
+  };
+  Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => { shoot(); if (!full) ready.then(shoot, () => {}); });
+}
+function vsShoot(a) {
+  const ch = a.char, R = ch.root, par = R.parent, pos = R.position.clone(), rot = R.rotation.y, sc = R.scale.clone(), k = Math.abs(sc.y) || 1;
+  par?.remove(R); vsScene.add(R);
+  R.position.set(0, 0, 0); R.rotation.y = 0; R.scale.set(Math.sign(sc.x) || 1, 1, 1); // 左ききは 鏡うつしの まま（絵は 反転しない）
+  let url = null;
+  try {
+    ch.setSize?.(1); ch.holdPose(SHOW_POSE); ch.setFace?.('happy', 0.9); // きょだいでも 絵は ふつうの 大きさ（わくに 入る ように）
+    for (let i = 0; i < 50; i++) ch.update(1 / 60, { vel: vsZero, ball: vsCam.position, rally: false, time: i / 60 }); // ポーズまで すすめる
+    url = shootRT(vsScene, vsCam, 270, 360, 2);
+  } finally {
+    vsScene.remove(R); par?.add(R);
+    ch.setSize?.(k); R.position.copy(pos); R.rotation.y = rot; R.scale.copy(sc);
+    ch.holdPose(null);
+  }
+  return url;
+}
+// 絵を 撮る：2ばいの 大きさで 描いて 2×2 を 1つに（ふちが なめらか）。うすい 色が つぶれない ように 小数の 絵で 描いて、sRGB に なおす
+function shootRT(sc, cam, W, H, k) {
+  const fl = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float'), w = W * k, h = H * k;
+  if (!vsRT) vsRT = new THREE.WebGLRenderTarget(w, h, { type: fl ? THREE.FloatType : THREE.UnsignedByteType });
+  const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
+  renderer.setRenderTarget(vsRT); renderer.setClearColor(0x000000, 0); renderer.clear();
+  renderer.render(sc, cam);
+  const buf = fl ? new Float32Array(w * h * 4) : new Uint8Array(w * h * 4), u = fl ? 1 : 1 / 255;
+  renderer.readRenderTargetPixels(vsRT, 0, 0, w, h, buf);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), img = cx.createImageData(W, H), D = img.data;
+  const enc = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let r = 0, g = 0, b = 0, al = 0;
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const o = ((h - 1 - (y * k + j)) * w + x * k + i) * 4; r += buf[o]; g += buf[o + 1]; b += buf[o + 2]; al += buf[o + 3]; } // 下から 上へ ならんで いる
+    const q = (y * W + x) * 4;
+    if (al <= 0) { D[q + 3] = 0; continue; }
+    D[q] = enc(r / al); D[q + 1] = enc(g / al); D[q + 2] = enc(b / al); D[q + 3] = Math.round(255 * Math.min(1, (al * u) / (k * k)));
+  }
+  cx.putImageData(img, 0, 0);
+  return cv.toDataURL();
+}
+
+window.__game.vsShoot = (who = 'me') => vsShoot(who === 'cpu' ? cpu : me); // 動作確認用（VS の 絵を 撮る）
 
 function showVS(done) {
   const side = (a, img, nm, box) => {
@@ -2540,6 +2618,11 @@ function showVS(done) {
       + (a.gear && gearChips(a.gear) ? `<span class="gchs">${gearChips(a.gear, true)}</span>` : ''); // ギア（G-2b：じぶんも CPU も）
     for (const v of Object.keys(CONFIG.variants)) $(img).classList.toggle(`v-${v}`, a.variant === v);
     $(box).style.background = a.variant ? CONFIG.variants[a.variant].vs : '#' + new THREE.Color(a.info.shirt).getHexString(); // ボスは金・むらさき
+    vsArt(a, (url) => { // ギアを もつ ときは、ギアつきの 絵に かえる（ボスの 色も 絵に 入って いる）
+      if (G.phase !== 'vs') return;
+      $(img).src = url; $(img).classList.remove('flip');
+      for (const v of Object.keys(CONFIG.variants)) $(img).classList.remove(`v-${v}`);
+    });
   };
   side(me, 'vsMeImg', 'vsMeName', 'vsMe');
   side(cpu, 'vsCpuImg', 'vsCpuName', 'vsCpu');
@@ -3402,6 +3485,7 @@ function startDive(a, tp) {
   a.recover = (a === me ? PL.diveRecover : CP.diveRecover) * a.mod.recover;
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
   a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1), dur: a.recover }); // キャラから見た左右。dur：起き上がって動けるようになるまで
+  footBurst(a, CONFIG.gear.stepFx.dive); // ギアの くつ：とびこむ ときに つぶ（G-3）
   sfx.dive(a.pos);
   sfx.gasp(0.5);
 }
@@ -4228,11 +4312,26 @@ function syncActor(a, dt) {
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
   if (spd > 1.8 && a.stepT <= 0) { a.stepT = 1; if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35, a.pos); } // おばけは 足音なし
+  // ギアの くつ：走ると 足元に つぶ（G-3。CONFIG.gear.stepFx・くつの step）。左右の 足を こうごに
+  const st = a.gSd?.step, SF = CONFIG.gear.stepFx;
+  if (st && spd > SF.min && G.phase !== 'replay') {
+    a.fxD = (a.fxD ?? 0) + spd * dt;
+    if (a.fxD >= SF.every) { a.fxD = 0; a.fxS = -(a.fxS || 1); spx.foot(footAt(a, a.fxS), st, a.vel, a === me ? SF.n : SF.nCpu); }
+  }
   const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
   a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
   a.squeakT = (a.squeakT ?? 0) - dt;
   if (a === me && acc > 22 && spd > 1.2 && a.squeakT <= 0 && a.info.body !== 'ghost') { a.squeakT = 0.6; sfx.squeak(a.pos); }
 }
+
+// 足元の つぶを 出す 場所（G-3）：side＝走る 向きの 右（1）・左（-1）・まん中（0）。少し うしろ。おばけは 浮いた くつの 高さ
+const footV = new THREE.Vector3();
+function footAt(a, side = 0) {
+  const r = a.char.root.position, v = a.vel, L = Math.hypot(v.x, v.z), nx = L > 0.1 ? v.x / L : 0, nz = L > 0.1 ? v.z / L : 0;
+  return footV.set(r.x - nz * side * 0.1 - nx * 0.08, r.y + (a.info.body === 'ghost' ? 0.16 : 0.05) * (a.size || 1), r.z + nx * side * 0.1 - nz * 0.08);
+}
+// その場で ぱっと（とびこみ・おみせ・ギアの まどで はいた とき）
+function footBurst(a, n) { const st = a.gSd?.step; if (st && a.char) spx.foot(footAt(a, 0), st, a.vel.lengthSq() > 0.01 ? a.vel : null, n); }
 
 // ---------- リプレイ（必殺ショットのあと） ----------
 function startReplay() {

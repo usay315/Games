@@ -657,11 +657,14 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
     assert.ok(G.racket[r] && r !== 'std' && !justOnly(G.racket[r]), `${k} の ラケット ${r}`);
     if (sh !== null) assert.ok(G.shoes[sh] && sh !== 'std', `${k} の くつ ${sh}`);
   }
-  // 枠：0 なし・1 ラケット・2 ラケットと くつ。くつが ない キャラ（フワリ）は ラケットだけ
+  // 枠：0 なし・1 ラケット・2 ラケットと くつ。くつが null の キャラは ラケットだけ
   assert.equal(cpuGear('gaku', 0), null);
   assert.deepEqual(cpuGear('gaku', 1), { racket: G.cpuFav.gaku[0], shoes: 'std' });
   assert.deepEqual(cpuGear('gaku', 2), { racket: G.cpuFav.gaku[0], shoes: G.cpuFav.gaku[1] });
-  assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: 'std' });
+  assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: G.cpuFav.ghost[1] || 'std' }); // フワリ：くつは すその 下に 浮く（G-3）
+  // 足元の つぶ（G-3）：かざりの ある くつは みな step（kind・色）を もつ
+  const KINDS = ['dirt', 'wind', 'boing', 'star', 'jet', 'spark', 'feather'];
+  for (const [id, d] of Object.entries(G.shoes)) if (id !== 'std') assert.ok(d.step && KINDS.includes(d.step.kind) && Number.isFinite(d.step.c), `${id} の 足元の つぶ`);
   assert.equal(cpuGear('nobody', 2), null);
   // サバイバル：ラケットの 人目より くつの 人目が あと
   assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);

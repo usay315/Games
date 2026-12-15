@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
-import { createShoes } from './shoes.js';
+import { createShoes, floatShoes } from './shoes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 
@@ -1108,7 +1108,30 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
   if (mix) mix.holdRacket(racket);
+  // ラケットの もとの 大きさ：手の 骨に つけると、骨の 大きさの ぶん かわる（ギアの size は ここに かける。G-3 で 直した）
+  const rkBase = racket.scale.x;
   let shoes; // くつの はきかえ（js/shoes.js）。はじめて ギアの くつを はく ときに 作る（null：はきかえ できない キャラ）
+  // おばけの くつ（G-3）：足が ないので、ギアの くつは すその 下に ふわふわ 浮く（胸の 骨に つける。体と いっしょに 動く）
+  //   gs：{ id, g（左右の 2つ）} ・走ると 交互に 少し 上がる（update）
+  let gs = null, gsWant = null, gsT = 0, gsPh = 0;
+  function ghostShoes(sd) {
+    const id = sd?.model ? sd.name : null;
+    if (id === gsWant) return gs?.wait || Promise.resolve();
+    gsWant = id;
+    if (gs?.g) gs.g.removeFromParent();
+    gs = null;
+    if (!id) return Promise.resolve();
+    const G = CONFIG.models.ghost, Sh = G.shoe;
+    const wait = floatShoes(sd, Sh.len, Sh.x).then((g) => {
+      if (gsWant !== id || !g) return;
+      g.rotation.y = Math.PI; // くつの つまさき ＋z → キャラの 正面 -z
+      g.position.set(0, ghostY - Sh.y - Sh.len * 0.75, G.dz || 0);
+      bones.chest.add(g);
+      gs = { id, g, y0: g.position.y };
+    });
+    gs = { id, g: null, wait };
+    return wait;
+  }
   // 腕をボールへのばす骨（肩・ひじ・手首）：骨入りのモデルはモデルの骨、手づくりは手づくりの骨
   const armChain = mix?.armChain || [bones.rUA, bones.rLA, bones.rH], ikSaved = armChain.map(() => new THREE.Quaternion());
   // ラケットを持たない手（待つ構えで、ラケットののどにそえる）
@@ -1335,12 +1358,14 @@ export function createAvatar(p, S = STYLES.sporty) {
     root, bones, skeleton, hand: H, // hand：1＝右きき、-1＝左きき
     // ギア（js/gears.js・docs/gear.md）：g＝{ racket, shoes }（CONFIG.gear の 1つずつ）か null（キャラの まま）
     //   ラケット：色（color）・大きさ（size）。くつ：はきかえ（骨入りの 体だけ。js/shoes.js）
+    //   Promise を 返す（くつを 読みおわって はいたら おわる。VS の 絵を 撮る 前に 待つ）
     setGear(g) {
       const rd = g?.racket, sd = g?.shoes;
       for (const m of rkTint) m.color.set(rd?.color ?? p.racket ?? 0xffffff);
-      racket.scale.setScalar(CONFIG.anim.racketScale * (rd?.size ?? 1));
+      racket.scale.setScalar(rkBase * (rd?.size ?? 1));
+      if (GH) return ghostShoes(sd?.deco ? sd : null); // おばけ：浮く くつ
       if (shoes === undefined && sd?.deco) shoes = mix ? createShoes(mix.holder) : null;
-      shoes?.set(sd?.deco ? sd : null);
+      return shoes?.set(sd?.deco ? sd : null) || Promise.resolve();
     },
     headBone: mix ? mix.headBone : null, // 顔写真で使う頭の骨（骨入りのモデルのとき）
     // name：'fore' | 'back' | 'serve' | 'smash' | 'dive' | 'cheer' | 'sad' | 'split' | 'pose'（決めポーズ） | 'dance'（くり返す）
@@ -1447,6 +1472,16 @@ export function createAvatar(p, S = STYLES.sporty) {
     update(dt, info) {
       srvW += ((info.serving ? 1 : 0) - srvW) * (dt > 0 ? Math.min(1, dt / 0.15) : 1);
       if (ghostBody) { ghostT += dt; ghostBody.position.y = ghostY + Math.sin(ghostT * Math.PI * 2 * CONFIG.models.ghost.bobHz) * CONFIG.models.ghost.bob; } // おばけ：ふわふわ
+      if (gs?.g) { // おばけの くつ：体と 少し ずれて ふわふわ。走ると 交互に 上がって、つまさきが 上を 向く
+        const Sh = CONFIG.models.ghost.shoe, sp = Math.hypot(info.vel.x, info.vel.z);
+        gsT += dt; gsPh += dt * Math.min(sp, 6) * 2.2;
+        const run = Math.min(1, sp / 2);
+        gs.g.children.forEach((o, i) => {
+          const lift = run * Math.max(0, Math.sin(gsPh + i * Math.PI)) * Sh.step;
+          o.position.y = Math.sin(gsT * Math.PI * 2 * Sh.hz + i * 1.4) * Sh.bob + lift;
+          o.rotation.x = -lift * 4;
+        });
+      }
       const base = locomotion(dt, info);
       const pose = actionPose(base, dt);
       // 遠いボールは体ごとふみこみ（前へかがむ）、低いボールはひざを曲げる。腕をのばす強さ（ikW）に合わせて
