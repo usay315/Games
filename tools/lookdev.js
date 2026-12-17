@@ -13,6 +13,7 @@ import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../js/config.js';
 import { createWorld } from '../js/scene.js';
 import { createStadium } from '../js/stadium.js';
+import { ktx2Loader } from '../js/assets.js'; // KTX2 の 絵（VS-1b）：ゲームと 同じ 1つの 読みこみ係
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -146,6 +147,7 @@ function fitShadow() {
 const gltf = new GLTFLoader()
   .setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'))
   .setMeshoptDecoder(MeshoptDecoder);
+if (ktx2Loader()) gltf.setKTX2Loader(ktx2Loader());
 const lineup = new THREE.Group(); scene.add(lineup);
 const crowdGroup = new THREE.Group(); crowdGroup.visible = false; scene.add(crowdGroup);
 const modelInfo = [];

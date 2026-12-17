@@ -43,6 +43,7 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | `tripo.mjs` | Tripo API（生成・骨入れ・動き・残高・使いすぎ防止・使った量） |
 | `audio.mjs` | ElevenLabs（効果音・音楽）と ffmpeg の後処理 |
 | `glb.mjs` | GLB を調べる・軽くする（glTF-Transform） |
+| `ktx2.mjs` | 絵を KTX2（GPU に 縮めたまま 載る 形：Basis ETC1S）に する・KTX2 の 大きさを 読む |
 | `validate.mjs` | 決まりに合っているか |
 | `budget.mjs` | 画面全体の重さの見積もり |
 | `build.mjs` | マニフェストどおりにまとめて進める・どこまでできたか |
@@ -107,3 +108,4 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | 2026-12-15 | バランス監査：`--suite cup`（トーナメント。カップ 3つ × 回 3つ × うでまえ の 勝率・回の かべ）を 足した。タワー・サバイバル・トーナメントの CPU が ギアを もつ（G-2b）ので、ボットが CPU の ギア（`cpuGear`）を ゲームと 同じに わたす。`--suite floor`（タワーの 階ごと だけ。のぼるのは なし）で 数を ふやして 階の 強さを 合わせられる |
 | 2026-12-15 | 重さの ベンチ（`perf`）を 足した。ゲームの `?perf=1`（fps・1コマの 時間の 分け方・長い コマ・描く 回数・三角形・GPU の 絵の 量・コピー）と `?bench=1`（ユウ × ガク・ハード・晴れの 試合を 自動で 30秒）を ブラウザで 画質ごとに 回して 表に する（`docs/quality-up.md` の VS-0）。テストに `js/perf.js` が importmap に ある こと |
 | 2026-12-15 | 重さの ベンチ（`perf`）：さいごの 写真が おそくて（GPU の ない 箱の 高い 画質）失敗しても、はかった 数字は 表に のこす（写真は 2分 まつ）。VS-1a で 高い 画質の 行が 消えた ため |
+| 2026-12-15 | KTX2（VS-1b）：モデルの 色と 凹凸の 絵、空の 絵を KTX2 に する（`lib/ktx2.mjs`・npm の `ktx2-encoder`）。マニフェストの いちばん上の `ktx2` が 全部の 決まり、素材ごとに `false` で やめる。空は JPG の となりに `.ktx2`（上下を 返して）。`inspect`・`budget` は KTX2 を 1画素 1バイトで 数える。`glb optimize --ktx2`。はれの 空（`sky.day`）を マニフェストに 書いた。model-sheet・lookdev も ゲームと 同じ KTX2 の 読みこみ係を 使う。`ktx2.contracts` で 決まりの 種類ごとに 上書き（キャラは 凹凸の 絵だけ KTX2・色の 絵は WebP の まま：顔の 大写しで ETC1S の ブロックが 見えるため） |

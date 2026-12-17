@@ -8,6 +8,7 @@ import path from 'node:path';
 import { inspect } from './glb.mjs';
 import { loadManifest, abs, exists, log, fmtBytes } from './util.mjs';
 import { outFiles } from './audio.mjs';
+import { ktx2Options, ktx2Info } from './ktx2.mjs';
 
 async function dirBytes(p) {
   const st = await fsp.stat(p);
@@ -54,7 +55,17 @@ export async function budget() {
       continue;
     }
     if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
-    const bytes = await dirBytes(out);
+    let bytes = await dirBytes(out);
+    // 空：KTX2 が あれば、ゲームは JPG の かわりに それを 読む（GPU には 1画素 1バイト・mipmap で 4/3 倍。JPG なら 4バイト）
+    if (a.kind === 'sky') {
+      const k = out.replace(/\.\w+$/, '.ktx2');
+      const r = { id: a.id, bytes, select: a.load === 'select' };
+      if (ktx2Options(m, a.ktx2) && exists(k)) {
+        const buf = await fsp.readFile(k), h = ktx2Info(buf);
+        Object.assign(r, { bytes: buf.length, ktx2: true, gpu: h ? h.w * h.h * 4 / 3 : 0 });
+      }
+      rows.push(r); continue;
+    }
     if (a.kind !== 'model') { rows.push({ id: a.id, bytes, select: a.load === 'select' }); continue; }
     const r = await inspect(a.out);
     const n = a.count || 1;
@@ -70,7 +81,7 @@ export async function cli() {
   log.info('素材                     個数     三角形     描画   GPUの絵   ファイル');
   for (const r of rows) {
     if (r.missing) { log.info(`${r.id.padEnd(24)} （まだない）`); continue; }
-    log.info(`${(r.id + (r.select ? '（えらぶと）' : '')).padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`);
+    log.info(`${(r.id + (r.select ? '（えらぶと）' : '') + (r.ktx2 ? '（KTX2）' : '')).padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : r.gpu ? `(${fmtBytes(r.gpu)})` : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`);
   }
   const line = (name, v, lim, f = (x) => x.toLocaleString()) => {
     const over = lim && v > lim;

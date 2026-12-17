@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, netHeight } from './ball.js';
-import { modelParts, instanced, place, manager } from './assets.js';
+import { modelParts, instanced, place, manager, loadSky } from './assets.js';
 
 const C = CONFIG.court;
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
@@ -73,10 +73,18 @@ export function createWorld(scene, models = {}) {
   // ---------- 空：本物の空の写真をドームに ----------
   scene.background = new THREE.Color(0xb4bcca);
   scene.fog = new THREE.Fog(0xb4bcca, 70, 170);
-  const skyTex = texture('sky.jpg', { color: true });
-  skyTex.wrapS = THREE.RepeatWrapping; skyTex.wrapT = THREE.ClampToEdgeWrapping;
+  // 空の絵（VS-1b）：となりに KTX2 が あれば それ（GPU に 縮めたまま 載る。js/assets.js の loadSky）。読みおわるまでは 霧の 色 1画素
+  const skyHold = new THREE.DataTexture(new Uint8Array([180, 188, 202, 255]), 1, 1);
+  skyHold.colorSpace = THREE.SRGBColorSpace; skyHold.needsUpdate = true;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ map: skyHold, side: THREE.BackSide, fog: false, depthWrite: false }));
+  // はれの 空：てんきを かえる 係（js/stages.js）も 同じ Promise を 待って 使う
+  const daySky = loadSky('sky.day', 'assets/tex/sky.jpg').then((t) => {
+    if (!t) return null;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8;
+    if (sky.material.map === skyHold) sky.material.map = t;
+    return t;
+  });
   sky.rotation.y = 2.2; // 雲の多い向きを奥に
   sky.renderOrder = -1;
   scene.add(sky);
@@ -294,7 +302,7 @@ export function createWorld(scene, models = {}) {
   }
   // ground：まわりの地面（ビーチでは砂に・うちゅうでは月の砂に）、ring：遠くの景色の筒（ビーチでは海と島に・うちゅうでは月の山に）
   // trees：木（ビーチではヤシだけに：setBeach・うちゅうでは ぜんぶ かくす：setSpace）
-  const world = { sun, hemi, sky, setCourt, ground, ring, trees: null, neon };
+  const world = { sun, hemi, sky, daySky, setCourt, ground, ring, trees: null, neon };
   // ---------- 木（観客席の外） ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { world.trees = tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });

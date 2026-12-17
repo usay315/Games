@@ -11,6 +11,7 @@ import * as audio from './audio.mjs';
 import { buildFont } from './fonts.mjs';
 import { buildIcon } from './icons.mjs';
 import { optimize } from './glb.mjs';
+import { encodeImage, ktx2Options } from './ktx2.mjs';
 import sharp from 'sharp';
 import { validateAsset, printResult } from './validate.mjs';
 
@@ -113,8 +114,10 @@ function optimizeOptions(m, a) {
     top: o.top,
     hollow: o.hollow, // ラケットの頭の内側（ガット）を抜く
     colorOnly: o.colorOnly, // 色の絵だけ残す（ゲームが Lambert の 軽い 材質で 描く 小物。凹凸・粗さ・影の 絵を 外して 軽く）
+    ktx2: ktx2Options(m, o.ktx2, a.contract || a.kind), // GPU に 縮めたまま 載る KTX2 に（マニフェストの いちばん上の ktx2 が 全部の モデルの 決まり。ktx2.contracts で 種類ごとに 上書き）
   };
 }
+
 
 export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
   const only = opts.only;
@@ -134,13 +137,24 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     }
     if (rawSky && want('optimize')) {
       const k = { width: 4096, top: 0.5, ...(a.sky || {}) };
-      if (opts.dryRun) log.info(`[dry-run] ${a.id}: 上 ${k.top * 100}% を はば ${k.width}px に・色の調整 ${JSON.stringify({ modulate: k.modulate, tint: k.tint, levels: k.levels })} → ${a.out}`);
+      if (opts.dryRun) log.info(`[dry-run] ${a.id}: 上 ${k.top * 100}% を はば ${k.width}px に・色の調整 ${JSON.stringify({ modulate: k.modulate, tint: k.tint, levels: k.levels })} → ${a.out}${ktx2Options(m, a.ktx2) ? `（と ${a.out.replace(/\.\w+$/, '.ktx2')}）` : ''}`);
       else if (exists(abs(rawSky))) {
         const size = await ph.makeSky(abs(rawSky), abs(a.out), k);
         const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rawSky);
         if (credit) await addCredit({ ...credit, file: a.out, note: `色調整ずみの JPG の上 ${k.top * 100}%・${k.width}px・色を調整` });
         log.ok(`${a.out}  ${fmtBytes(size)}`);
         res.steps.push('sky');
+        // KTX2 の 空（JPG の となりに .ktx2）。ゲームは KTX2 を 先に 読み、読めなければ JPG。
+        // 空の ドームは 絵の 上下を 返して 読む（flipY）が、KTX2 は 読むときに 返せないので、作るときに 返しておく
+        const kx = ktx2Options(m, a.ktx2);
+        if (kx) {
+          const dst = a.out.replace(/\.\w+$/, '.ktx2');
+          const buf = await encodeImage(await fsp.readFile(abs(a.out)), { color: true, quality: kx.quality ?? 128, flipY: true });
+          await fsp.writeFile(abs(dst), buf);
+          if (credit) await addCredit({ ...credit, file: dst, note: `${a.out} を KTX2（Basis ETC1S）に` });
+          log.ok(`${dst}  ${fmtBytes(buf.length)}`);
+          res.steps.push('ktx2');
+        }
       }
     }
     if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {

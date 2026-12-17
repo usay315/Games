@@ -234,5 +234,10 @@
 | assets/tex/pbr/sand/sand_nor_gl.jpg | [Poly Haven: Dense Sand](https://polyhaven.com/a/dense_sand) | Dimitrios Savva | CC0 | 1k→512px |
 | assets/tex/pbr/sand/sand_rough.jpg | [Poly Haven: Dense Sand](https://polyhaven.com/a/dense_sand) | Dimitrios Savva | CC0 | 1k→512px |
 | assets/tex/sky_night.jpg | [Poly Haven: Kloppenheim 02 (Pure Sky)](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
+| assets/tex/sky_night.ktx2 | [Poly Haven: Kloppenheim 02 (Pure Sky)](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest | CC0 | assets/tex/sky_night.jpg を KTX2（Basis ETC1S）に |
 | assets/tex/sky_rain.jpg | [Poly Haven: Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) | Greg Zaal | CC0 | 色調整ずみの JPG の上 50%・2048px・色を調整 |
+| assets/tex/sky_rain.ktx2 | [Poly Haven: Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) | Greg Zaal | CC0 | assets/tex/sky_rain.jpg を KTX2（Basis ETC1S）に |
 | assets/tex/sky_sunset.jpg | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
+| assets/tex/sky_sunset.ktx2 | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | assets/tex/sky_sunset.jpg を KTX2（Basis ETC1S）に |
+| assets/tex/sky.jpg | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
+| assets/tex/sky.ktx2 | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | assets/tex/sky.jpg を KTX2（Basis ETC1S）に |

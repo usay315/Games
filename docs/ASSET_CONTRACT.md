@@ -10,7 +10,7 @@
 | まん中 | 左右・前後のまん中が原点 | ✔ center（警告） |
 | 正面 | +Z を向く（glTF の決まり）。骨入りのキャラは「左腕が +X 側」で判定（横向き・うしろ向きなら、直す `optimize.yaw` の値も出す）。小物は `tools/model-sheet.html?view=front` で目で確かめる（Tripo の小物は +X 向きで出てくることがある → マニフェストの `optimize.yaw: -90`） | ✔ facing（キャラ） |
 | 形式 | GLB 1ファイル。形は Draco 圧縮（`DRACOLoader` で読む） | ✔ compressed |
-| 絵 | WebP。一辺の上限：キャラ 2048 / 小物 1024 / 観客・木・小さい物 512 | ✔ texSize |
+| 絵 | WebP。色と凹凸の絵は KTX2（Basis ETC1S。GPU に縮めたまま載る）。キャラの色の絵だけは WebP のまま（顔の大写しのため）。決め方はマニフェストの `ktx2`。一辺の上限：キャラ 2048 / 小物 1024 / 観客・木・小さい物 512 | ✔ texSize |
 | 色 | 絵（テクスチャ）があること（色なしは不可） | ✔ textured |
 | テカリ | 粗さ（roughness）の下限・金属（metalness）の上限を守る | ✔ shine / metal（警告） |
 | 描画の回数 | 材質の数＝描画の回数。観客 1、小物 3 以下 | ✔ draws（警告） |
@@ -35,7 +35,7 @@
 
 ## 空・テクスチャ
 - HDRI：Poly Haven の `.hdr`。光と映りこみ用は 1k で十分（背景は今の空の JPG を使える）
-- 背景の空（`kind: sky`）：Poly Haven の色調整ずみの JPG の上半分を、横 4096px（4:1）の JPG に。てんき（ゆうがた・よる）のように、えらんだときだけ読む物は `"load": "select"`
+- 背景の空（`kind: sky`）：Poly Haven の色調整ずみの JPG の上半分を、横 4096px（4:1）の JPG に。てんき（ゆうがた・よる）のように、えらんだときだけ読む物は `"load": "select"`。JPG のとなりに同じ名前の `.ktx2` も作る（ゲームは KTX2 を先に読み、読めなければ JPG）
 - PBR テクスチャ：`_diff`（色）・`_nor_gl`（法線：OpenGL 形式）・`_rough`（粗さ）。ゲーム用は 1024px 以下（芝生など細かく繰り返す物は 512px）
 
 ## 音

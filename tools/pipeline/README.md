@@ -49,6 +49,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | `glb optimize <in> <out> --height 2.2 --faces 8000 --tex 1024` | gltf.report と同じ処理をコマンドで：大きさ・足元・まん中をそろえ、減らし、絵を縮め（WebP）、テカリを抑え、Draco で圧縮 | なし |
 | `glb optimize <in> <out> --height 0.61 --align long --top 0.01` | 長い物（ラケット）：向きをそろえる（原点＝細い端・太い端が -Y・面が Z）。下の「長い物」 | なし |
 | `glb optimize <in> <out> --height 0.15 --tex 256 --color-only` | 色の絵だけ残す（凹凸・粗さと金属・影の絵を外し、つやなしに）。下の `optimize.colorOnly` | なし |
+| `glb optimize <in> <out> --tex 1024 --ktx2 [128]` | 色と凹凸の絵を KTX2（GPU に縮めたまま載る形）に。数は画質（1〜255）。下の「KTX2」 | なし |
 | `browser login/record/run <レシピ>` | API がないサービスをブラウザで自動操作（下の「ブラウザの自動操作」） | 各サービス |
 
 ## 素材の流れ
@@ -104,6 +105,17 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `budget` の `onScreen`（マニフェストの `budget.onScreen`：id の頭 → 同時に画面に出る数）：同時に出ない素材は、重い順にその数だけ数える。例：`"char.": 2`（キャラは10人いても、画面に出るのは2人。出ていないキャラの絵はゲームが GPU からおろす）。ダウンロードは ぜんぶ数える
 - 減らしたら `shots --preset models` で形を見る
 
+## KTX2（GPU に縮めたまま載る絵：VS-1b）
+- JPG・WebP の絵は、GPU に載るときに 1画素 4バイトに広がる。KTX2（Basis Universal の ETC1S）は、ブラウザが端末の形式（iPad は ASTC か ETC2、パソコンは BC7 など）に変えて、1画素 0.5〜1バイトのまま載せる。GPU の絵が約 1/4〜1/8 になる
+- マニフェストのいちばん上の `ktx2`（`quality`・`slots`）が全部のモデルと空の決まり。素材ごとに `optimize.ktx2`（空は `ktx2`）を `false` にすると、その素材だけやめる。`{ "quality": 200 }` のように書くと、その素材だけ変える
+  - `slots`：KTX2 にする絵の使われ方（いまは `baseColorTexture|normalTexture`）。キャラの材質（Lambert）は色と凹凸の絵しか使わないので、粗さと金属の絵は WebP のまま（GPU には載らない）
+  - 絵は先に大きさだけそろえて PNG（画質が落ちない形）にしてから KTX2 にする（WebP と KTX2 で 2回 画質を落とさない）
+  - `contracts`：決まりの種類（`contract`）ごとの上書き。いまは `character` だけ `slots: normalTexture`（キャラの色の絵は WebP のまま）。ETC1S は顔の大写し（キャラ選び・カットイン）で目のふちがブロック状になり、肌がまだらになるため。おばけ（`prop`）も素材ごとに同じ設定。重ねる順は いちばん上 → `contracts` → 素材ごと
+- 空（`kind: sky`）は JPG のとなりに同じ名前の `.ktx2` を書く。KTX2 は読むときに上下を返せないので、作るときに返しておく
+- ゲームは three.js の `KTX2Loader`（`js/assets.js`。モデルも空も同じ 1つ）で読む。KTX2 が読めないときは、モデルはいままでの形、空は JPG
+- エンコーダは npm の `ktx2-encoder`（Basis Universal の wasm）。`lib/ktx2.mjs`
+- `inspect`・`budget` は KTX2 の絵を 1画素 1バイト（mipmap で 4/3 倍）で数える（PC の BC7 と同じ。iPad の ETC2 では半分）
+
 ## 長い物（ラケット）
 - Tripo の出力は置き方がばらばら。マニフェストに `optimize.align: "long"` と `top`（細い端の y）を書くと、`build` が向きをそろえる
   - いちばん長い向き → Y（太い端＝頭が -Y）、いちばん薄い向き → Z（面）、はば → X。長さは `height`。点のちらばり（主成分）で決めるので、ななめに置かれていてもよい
@@ -113,7 +125,8 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - 確かめる：`shots --preset motion`（手に持ったところ）
 
 ## 背景の空（kind: sky）
-- てんき（ゆうがた・よる）の背景の空の絵。空のドームにはる JPG（いまの昼の空 `assets/tex/sky.jpg` と同じ形：横長 4:1）
+- 背景の空の絵（はれ `sky.day`・ゆうがた・よる・あめ）。空のドームにはる JPG（横長 4:1）と、そのとなりの KTX2（上の「KTX2」）
+  - はれの空 `assets/tex/sky.jpg` は、はじめ手で置いていた。VS-1b でマニフェストに書いた（作りなおした絵は前のものと平均 1/255 未満のちがい）
 - Poly Haven の色調整ずみの JPG（8k）を `assets/_raw/sky/<name>.jpg` に取って、上半分（地平線より上）を切り出し、はば `sky.width`（4096）に縮める
 - 色の調整（マニフェストの `sky`）：`modulate`（`brightness`・`saturation`・`hue`）、`tint`（[r, g, b] をかける）、`levels`（`black`・`white`・`gamma`。色ごとに [r, g, b] でも書ける）
   - 例：ゆうがた `{ "modulate": { "saturation": 1.35 }, "tint": [1.08, 0.98, 0.9] }`（ピンクの雲・オレンジの地平線を少し強く）
