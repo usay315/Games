@@ -3302,70 +3302,6 @@
       "out": "assets/icons/icon-512.png"
     },
     {
-      "id": "char.my_cat",
-      "kind": "model",
-      "contract": "character",
-      "height": 1.45,
-      "count": 1,
-      "load": "select",
-      "note": "マイせんしゅの 体「ねこの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
-      "source": {
-        "tripo": {
-          "mode": "image",
-          "image": "assets/_design/my_cat_tpose.png",
-          "tpose": {
-            "inputs": [
-              "models/tripo_yu_design.png"
-            ],
-            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a cheerful kid tennis player with fluffy orange tabby cat ears on top of the head and a striped orange cat tail, short messy orange hair, big friendly eyes, a white and orange sporty tennis shirt with a small paw print, dark navy shorts, orange wristbands, white sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
-          },
-          "face_limit": 15000,
-          "rig": true,
-          "animate": true
-        }
-      },
-      "raw": "assets/_raw/models/my_cat.glb",
-      "out": "assets/models/my/body_cat.glb",
-      "optimize": {
-        "yaw": -90,
-        "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
-      }
-    },
-    {
-      "id": "char.my_bunny",
-      "kind": "model",
-      "contract": "character",
-      "height": 1.45,
-      "count": 1,
-      "load": "select",
-      "note": "マイせんしゅの 体「うさぎの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
-      "source": {
-        "tripo": {
-          "mode": "image",
-          "image": "assets/_design/my_bunny_tpose.png",
-          "tpose": {
-            "inputs": [
-              "models/tripo_yu_design.png"
-            ],
-            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a sweet kid tennis player with long floppy white bunny ears on top of the head, light pink bob hair, a pastel pink and white sporty tennis dress with a little carrot pattern on the hem, pink wristbands, white sneakers with pink laces. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
-          },
-          "face_limit": 15000,
-          "rig": true,
-          "animate": true
-        }
-      },
-      "raw": "assets/_raw/models/my_bunny.glb",
-      "out": "assets/models/my/body_bunny.glb",
-      "optimize": {
-        "yaw": -90,
-        "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
-      }
-    },
-    {
       "id": "char.my_bear",
       "kind": "model",
       "contract": "character",
@@ -3568,13 +3504,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a single kids sports cap, bright red with a white front panel and a yellow star badge, curved brim facing forward",
+          "prompt": "a single kids sports cap, bright red with a white front panel and a yellow star badge, short curved brim facing forward, round open bottom sized for a child head, front view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_cap.glb",
       "out": "assets/models/my/part_cap.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3591,7 +3528,7 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a single small shiny gold king crown with five rounded points, red and blue round gems, chunky toy-like shape",
+          "prompt": "a single small shiny gold king crown with five rounded points, red and blue round gems, chunky toy-like shape, open round bottom, front view",
           "face_limit": 3000
         }
       },
@@ -3614,7 +3551,7 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a single magical unicorn horn standing on a small round base, spiral pearl white horn with soft pastel rainbow stripes",
+          "prompt": "a single magical unicorn horn standing upright on a small flat oval base, spiral pearl white horn with soft pastel rainbow stripes, front view",
           "face_limit": 3000
         }
       },
@@ -3637,13 +3574,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a pair of chunky kids over-ear headphones, mint green ear cups with white cushions, a thick white headband arching over the top",
+          "prompt": "a pair of chunky kids over-ear headphones, mint green ear cups with white cushions facing inward, a thick white headband arching over the top, front view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_phones.glb",
       "out": "assets/models/my/part_phones.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3660,13 +3598,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a pair of fun kids sunglasses with two star shaped lenses, thick bright yellow frame, dark blue lenses, front view, no arms",
+          "prompt": "a pair of fun kids sunglasses with two star shaped lenses, thick bright yellow frame, dark blue lenses, very thin and flat like a mask, no arms, front view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_glasses.glb",
       "out": "assets/models/my/part_glasses.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3683,13 +3622,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a pair of small fluffy white angel wings joined at the center, soft feathers with gold tips, symmetrical",
+          "prompt": "a pair of small fluffy white angel wings joined at a flat center plate, soft feathers with gold tips, symmetrical, spread out to the sides, back view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_wings.glb",
       "out": "assets/models/my/part_wings.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3706,7 +3646,7 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a chunky toy-like kids jetpack with two silver rockets side by side, red body, two short orange flame nozzles at the bottom",
+          "prompt": "a chunky toy-like kids jetpack with a flat back plate, two silver rockets side by side on a red body, two short orange flame nozzles at the bottom, back view",
           "face_limit": 3000
         }
       },
@@ -3729,13 +3669,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a short hero cape hanging straight down, bright blue fabric with a yellow star in the middle, a gold clasp collar at the top",
+          "prompt": "a short hero cape hanging straight down, thin bright blue fabric slightly curved like a half tube, a big yellow star on the outside, a gold clasp collar at the top, back view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_cape.glb",
       "out": "assets/models/my/part_cape.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3752,13 +3693,14 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a small round kids backpack shaped like a yellow-green tennis ball with a white curved seam line, two short shoulder straps",
+          "prompt": "a small round kids backpack shaped like a yellow-green tennis ball with a white curved seam line, a flat back side with two short shoulder straps, back view",
           "face_limit": 3000
         }
       },
       "raw": "assets/_raw/models/my_ballpack.glb",
       "out": "assets/models/my/part_ballpack.glb",
       "optimize": {
+        "yaw": -90,
         "tex": 256,
         "faces": 2500,
         "colorOnly": true
@@ -3775,7 +3717,7 @@
       "source": {
         "tripo": {
           "mode": "text",
-          "prompt": "a single cute cartoon dinosaur tail, green with orange triangle spikes along the top, curving slightly upward at the tip",
+          "prompt": "a single cute cartoon dinosaur tail, green with orange triangle spikes along the top, thick round base, curving slightly upward toward the pointed tip, side view",
           "face_limit": 3000
         }
       },

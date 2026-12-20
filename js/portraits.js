@@ -32,10 +32,10 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     a.root.updateMatrixWorld(true);
     (a.headBone || a.bones.head).getWorldPosition(head);
     // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
-    const rig = (c.model && c.model.rig) || ((c.mixamo || c.ghostModel) && { faceDY: CONFIG.models.faceDY[key] ?? 0.17 });
+    const rig = (c.model && c.model.rig) || ((c.mixamo || c.ghostModel) && { faceDY: c.faceDY ?? CONFIG.models.faceDY[key] ?? 0.17 });
     const hy = rig ? head.y + (rig.faceDY ?? 0.17) : head.y + 0.15 * style.head; // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
-    const far = CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
+    const far = c.faceFar ?? CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
     // マイせんしゅ（c.custom）は 手づくりの 体でも 近くから（ほかの キャラの 顔の 写真と 大きさを そろえる）
     cam.position.set(rig ? 0.1 * far : 0.18, hy + 0.04, rig ? -1.05 * far : c.custom ? -0.75 * style.head - 0.15 : -1.05 * style.head - 0.35);
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 0 });

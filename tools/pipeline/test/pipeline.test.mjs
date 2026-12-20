@@ -28,6 +28,7 @@ import * as capsuleMod from '../../../js/capsule.js';
 import * as gearsMod from '../../../js/gears.js';
 import * as myMod from '../../../js/mychar.js';
 import { CHARACTERS, START } from '../../../js/characters.js';
+const MANIFEST = JSON.parse(fs.readFileSync(new URL('../../../assets/pipeline.json', import.meta.url), 'utf8'));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -775,7 +776,7 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
 });
 
 test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわれた 保存・キャラの 形・監査の 組み合わせ', () => {
-  const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES } = myMod;
+  const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES, MY_LOOK, MY_SLOTS } = myMod;
   const T = GAME_CONFIG.my.total, d = myDefault();
   assert.equal(mySum(d.stats), T);
   assert.deepEqual(myClean(d, T), d);
@@ -787,6 +788,13 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   // こわれた 保存：ない キャラ・自分・ない 部品・ない ことば は はじめの もの
   const bad = myClean({ from: MY, cv: 'nobody', look: { hair: '#123456', hairStyle: 'xx', height: 2 }, name: [99, -1] }, T);
   assert.equal(bad.from, 'yu'); assert.equal(bad.cv, 'yu'); assert.deepEqual(bad.look, d.look); assert.deepEqual(bad.name, [0, 0]);
+  // K-3b：体と パーツ。ない パーツは なし・前の 見た目（K-3）は 近い 体に（スカート・長い かみ → ツインテール。ぼうし・ヘッドホンは パーツ）
+  assert.deepEqual(myClean({ look: { body: 'fox', head: 'crown', face: 'xx', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 } }, T).look,
+    { body: 'fox', head: 'crown', face: 'none', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 });
+  assert.deepEqual(myClean({ look: { hairStyle: 'ponytail', bottom: 'pants', hat: 'headphones', accent: '#7b5cff', height: 0.94, build: 1.15 } }, T).look,
+    { body: 'girl', head: 'phones', face: 'none', back: 'none', hip: 'none', accent: '#7b5cff', height: 0.94 });
+  assert.equal(myClean({ look: { hairStyle: 'spiky', bottom: 'skirt', hat: 'cap' } }, T).look.body, 'girl');
+  assert.equal(myClean({ look: { hairStyle: 'spiky', hat: 'cap' } }, T).look.head, 'cap');
   // ＋：のこりが ない・上が ない ときは おせない
   assert.equal(myCanUp(d.stats, 'power', T), false);
   const s14 = { power: 5, speed: 2, tech: 2, curve: 3, reach: 2 };
@@ -797,11 +805,19 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   assert.equal(myType({ power: 2, speed: 2, tech: 3, curve: 5, reach: 3 }), 'トリッキー');
   assert.equal(myType({ power: 2, speed: 4, tech: 4, curve: 3, reach: 2 }), 'スピード');
   // キャラの 形：ひっさつは from（合体ワザも）・声と 登場は cv・名前は ことばの 組み合わせ
-  const c = myChar({ ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, hat: 'cap' } }, T);
+  const c = myChar({ ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, body: 'bear', head: 'cap', back: 'wings' } }, T);
   assert.equal(c.special.name, CHARACTERS.gaku.special.name); assert.notEqual(c.special, CHARACTERS.gaku.special);
   assert.equal(c.from, 'gaku'); assert.equal(c.cv, 'rin'); assert.equal(c.entrance, CHARACTERS.rin.entrance);
   assert.equal(c.name, MY_NAMES.a[1] + MY_NAMES.b[2]); assert.deepEqual(c.nameParts, [MY_NAMES.a[1], MY_NAMES.b[2]]);
-  assert.ok(c.custom && c.rarity === 0 && typeof c.cap.color === 'number' && typeof c.skin === 'number');
+  assert.ok(c.custom && c.rarity === 0 && typeof c.skin === 'number' && typeof c.racket === 'number'); // skin など：体が 読めない ときの 手づくりの 体
+  assert.equal(c.modelId, 'char.my_bear'); assert.equal(c.myBody, 'bear');
+  assert.deepEqual(c.myParts, { head: 'cap', face: 'none', back: 'wings', hip: 'none' });
+  // 体と パーツは マニフェストに あって、えらんだ ときだけ 読む（"load": "select"）・パーツの 置き方（CONFIG.my.parts）が ある
+  for (const [b] of MY_LOOK.body) { const a = MANIFEST.assets.find((x) => x.id === `char.my_${b}`); assert.ok(a && a.load === 'select', b); assert.ok(GAME_CONFIG.my.bodies[b], b); }
+  for (const k of MY_SLOTS) for (const [p] of MY_LOOK[k].slice(1)) {
+    const a = MANIFEST.assets.find((x) => x.id === `prop.my_${p}`); assert.ok(a && a.load === 'select', p);
+    assert.equal(GAME_CONFIG.my.parts[p]?.slot, k, p);
+  }
   // えらべる なかま：はじめの 4人 ＋ いる なかま。マイせんしゅ 自身・つくりかけは 入らない
   assert.deepEqual(myChoices([], false), START);
   assert.ok(myChoices(['king'], false).includes('king'));

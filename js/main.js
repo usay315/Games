@@ -21,7 +21,8 @@ import { createSpecials } from './specials.js';
 import { loadRiggedModel } from './model-loader.js';
 import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
-import { onProgress, loadModels } from './assets.js';
+import { onProgress, loadModels, loadModel } from './assets.js';
+import { loadMyPart } from './myparts.js';
 import { createScreens } from './screens.js';
 import { shatter, vsLayout } from './transitions.js';
 import { createDirector } from './director.js';
@@ -50,7 +51,7 @@ import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
 import { capsuleInit, capsuleDraw, capsuleMulti, capsuleSpecial, capsuleDone, capsuleAll, specialDone, skinLeft, skinOf, skinSet, lvOf as lvIn, lvStats, tkSplit, tkList, tkCount, tkGive, tkUse } from './capsule.js';
 import { createMachine } from './machine.js';
-import { MY, MY_STATS, MY_STAT_NAME, MY_STAT_HINT, MY_PARTS, MY_NAMES, myRange, mySum, myCanUp, myClean, myChar, myDefault, myChoices } from './mychar.js';
+import { MY, MY_STATS, MY_STAT_NAME, MY_STAT_HINT, MY_LOOK, MY_SLOTS, MY_NAMES, myRange, mySum, myCanUp, myClean, myChar, myDefault, myChoices } from './mychar.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
@@ -588,12 +589,25 @@ try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保
 const owned = (k) => record.owned.includes(k);
 // マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）：record.my が あれば CHARACTERS.my を 作る
 //   ROSTER（12人）を 決めた あとで 足すので、CPU（相手）・なかまカプセル・ずかんの 12人 には 出ない。自分 だけ 使える
+//   K-3b：体（char.my_*）と パーツ（prop.my_*）は えらんだ ものだけ 読む（"load": "select"）。読めない 体は 手づくりの 体（MY_BODY_LOOK）
 const MYC = CONFIG.my;
 const myOn = () => !!record.my;
-function applyMy(def = record.my) {
-  if (def) CHARACTERS[MY] = myChar(def, MYC.total); else delete CHARACTERS[MY];
+const myModels = {}; // char.my_* → { gltf, info } | null（読んだ 体）
+const myNoModel = Q.has('nomodels') || YU === 'classic';
+// 体と パーツを 読む（読みおわったら、applyMy で つける）
+function myLoad(def) {
+  const L = myClean(def, MYC.total).look, id = `char.my_${L.body}`, jobs = [];
+  if (!myNoModel && !(id in myModels)) jobs.push(loadModel(id).then((m) => { myModels[id] = m || null; }, () => { myModels[id] = null; }));
+  for (const k of MY_SLOTS) if (L[k] !== 'none') jobs.push(loadMyPart(L[k]));
+  return Promise.all(jobs);
 }
-if (record.my) { record.my = myClean(record.my, MYC.total); applyMy(); }
+function applyMy(def = record.my) {
+  if (!def) { delete CHARACTERS[MY]; return; }
+  const c = myChar(def, MYC.total), m = myModels[c.modelId], B = MYC.bodies[c.myBody] || {};
+  if (m) Object.assign(c, { mixamo: m, faceDY: B.faceDY, faceFar: B.faceFar });
+  CHARACTERS[MY] = c;
+}
+if (record.my) { record.my = myClean(record.my, MYC.total); await myLoad(record.my); applyMy(); }
 if (record.my) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
 const meRoster = () => (myOn() ? [MY, ...ROSTER] : ROSTER); // 自分が えらぶ ならび（マイせんしゅ は いちばん 前）
 const canUse = (k) => (k === MY ? myOn() : ROSTER.includes(k) && (unlockAll || owned(k)));
@@ -2034,8 +2048,12 @@ function myRefresh(kind) {
 function myChange(kind) {
   myEd.def = myClean(myEd.def, MYC.total);
   record.my = myEd.def; saveRecord(); myEd.dirty = true;
-  myRefresh(kind);
   paintMy();
+  if (kind !== 'look') return myRefresh(kind);
+  // 見た目：えらんだ 体・パーツを 読んでから 着がえる（さいごに えらんだ ものだけ）
+  const want = JSON.stringify(myEd.def.look);
+  myEd.want = want;
+  myLoad(myEd.def).then(() => { if (myEd.want === want && screens.current === 'my') myRefresh('look'); });
 }
 function paintMy() {
   const d = myEd.def, c = CHARACTERS[MY];
@@ -2063,14 +2081,13 @@ function paintMy() {
       + '<div class="myH">こえ と 登場</div><div class="myGrid cv">' + ks.map((k) => `<button class="mch${d.cv === k ? ' on' : ''}" type="button" data-cv="${k}">${face(k)}<b>${CHARACTERS[k].name}</b></button>`).join('') + '</div>'
       + (ks.length < ROSTER.length ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと こえも ふえるよ</p>` : '');
   } else if (myEd.tab === 'look') {
-    const row = (k, label) => `<div class="myRow"><span class="ml">${label}</span><div class="mopts">` + MY_PARTS[k].map((x) => {
+    const row = (k, label) => `<div class="myRow"><span class="ml">${label}</span><div class="mopts">` + MY_LOOK[k].map((x) => {
       const v = Array.isArray(x) ? x[0] : x, on = d.look[k] === v ? ' on' : '';
       return Array.isArray(x) ? `<button class="mo${on}" type="button" data-lk="${k}" data-v="${v}">${x[1]}</button>` : `<button class="msw${on}" type="button" data-lk="${k}" data-v="${v}" style="--c:${v}" aria-label="${label}"></button>`;
     }).join('') + '</div></div>';
     h = `<button class="pill myDice" type="button" data-mydice="look">${icon('dice')} おまかせ</button>`
-      + row('hairStyle', 'かみがた') + row('hair', 'かみの 色') + row('skin', 'はだの 色') + row('eye', '目の 色') + row('shirt', 'シャツ')
-      + row('bottom', '下の ふく') + row('bottoms', 'その 色') + row('shoes', 'くつ') + row('hat', 'ぼうし') + row('accent', 'ポイントの 色')
-      + row('height', 'せの 高さ') + row('build', '体つき');
+      + row('body', 'からだ') + row('head', 'あたま') + row('face', 'かお') + row('back', 'せなか') + row('hip', 'こし')
+      + row('accent', 'ポイントの 色') + row('height', 'せの 高さ');
   } else {
     const opts = (i, list) => '<div class="mopts nm">' + list.map((w, j) => `<button class="mo${d.name[i] === j ? ' on' : ''}" type="button" data-nm="${i}" data-i="${j}">${w}</button>`).join('') + '</div>';
     h = `<div class="myNm">${c.name}</div><button class="pill myDice" type="button" data-mydice="name">${icon('dice')} おまかせ</button>`
@@ -2098,7 +2115,7 @@ $('my').addEventListener('click', (e) => {
   if (v) { d.cv = v.dataset.cv; return myChange('cv'); }
   const l = e.target.closest('[data-lk]');
   if (l) {
-    const k = l.dataset.lk, x = MY_PARTS[k].find((y) => String(Array.isArray(y) ? y[0] : y) === l.dataset.v);
+    const k = l.dataset.lk, x = MY_LOOK[k]?.find((y) => String(Array.isArray(y) ? y[0] : y) === l.dataset.v);
     if (x === undefined) return;
     d.look[k] = Array.isArray(x) ? x[0] : x;
     return myChange('look');
@@ -2108,7 +2125,8 @@ $('my').addEventListener('click', (e) => {
   const dice = e.target.closest('[data-mydice]');
   if (dice) {
     if (dice.dataset.mydice === 'name') { d.name = [Math.floor(Math.random() * MY_NAMES.a.length), Math.floor(Math.random() * MY_NAMES.b.length)]; return myChange('name'); }
-    for (const k of Object.keys(d.look)) { const x = pickOne(MY_PARTS[k]); d.look[k] = Array.isArray(x) ? x[0] : x; }
+    // おまかせ：体・色・せは どれか、パーツは 半分くらい「なし」
+    for (const k of Object.keys(d.look)) { const L = MY_LOOK[k], x = MY_SLOTS.includes(k) && Math.random() < 0.5 ? L[0] : pickOne(L); d.look[k] = Array.isArray(x) ? x[0] : x; }
     return myChange('look');
   }
   if (e.target.closest('#myDone')) {
@@ -2127,6 +2145,8 @@ function enterMy() {
   if (!portraits[MY]) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
   preview.start(MY);
   paintMy();
+  // 下書きの 体（いつもの いなずま）が まだ 読めて いない とき：読んでから 着がえる
+  if (!CHARACTERS[MY].mixamo && !myNoModel) { const want = JSON.stringify(myEd.def.look); myEd.want = want; myLoad(myEd.def).then(() => { if (myEd.want === want && screens.current === 'my') myRefresh('look'); }); }
 }
 function exitMy() {
   preview.stop();

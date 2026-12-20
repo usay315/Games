@@ -650,8 +650,37 @@ export const CONFIG = {
 
   // マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）：子どもが じぶんで つくる 選手（1人）
   //   total：強さ 5つに わける ポイント（12人と 同じ 15。1つ 2〜5、カーブは 3〜5。いちばん 下は js/mychar.js の myRange）
+  //   K-3b（js/myparts.js）：Tripo の 体に パーツを つける
+  //   eyeAt：目の 高さ（頭の 点（下に たれる かみは のぞく）の あごから てっぺんまでの 何わり。体ごとに bodies で かえる）
+  //   bodies：体ごと。faceDY・faceFar：顔写真（頭の 骨から 顔の まん中までの 高さ m・カメラの 遠さ）
+  //     hat・hatUp：あたまの パーツを 何倍に・頭の 高さの 何わり 上に（かみが 多くて うもれる 体。ツインテール）
+  //   parts：パーツごと。slot（あたま head・かお face・せなか back・こし hip）・fit：はかった はば（あたま・かおは 頭の はば、せなか・こしは 体の はば（むねの 高さ・腕を のぞく））の 何倍の 大きさに するか
+  //     by：パーツの どの 長さを fit に 合わせるか（x はば・y 高さ・z おくゆき）・sink：あたまの パーツが 頭の てっぺんから しずむ わり（パーツの 高さの）
+  //     yaw・rx：パーツを まわす 角度（度）。せなかは yaw 180（かざりの 面が うしろを 向く）。at：top＝パーツの 上の はしを むねの 上に（マント）・bottom＝下の はしを こしに（しっぽ）
+  //     x・y・z：ずらす（はかった はば・高さの 何倍。z は はばの）
   my: {
     total: 15,
+    eyeAt: 0.42,
+    bodies: {
+      bear: { eyeAt: 0.45, faceDY: 0.2, faceFar: 1.3 },
+      fox: { eyeAt: 0.42, faceDY: 0.19, faceFar: 1.25 },
+      space: { eyeAt: 0.42, faceDY: 0.17, faceFar: 1 },
+      hero: { eyeAt: 0.42, faceDY: 0.17, faceFar: 1 },
+      boy: { eyeAt: 0.4, faceDY: 0.17, faceFar: 1.1 },
+      girl: { eyeAt: 0.42, faceDY: 0.17, faceFar: 1.1, hat: 1.3, hatUp: 0.12 },
+    },
+    parts: {
+      cap: { slot: 'head', fit: 1.12, sink: 0.55 },
+      crown: { slot: 'head', fit: 0.7, sink: 0.3 },
+      horn: { slot: 'head', fit: 0.75, by: 'y', sink: 0.2, z: 0.18, rx: 12 },
+      phones: { slot: 'head', fit: 1.3, sink: 0.85 },
+      glasses: { slot: 'face', fit: 1.0, z: -0.36 }, // つるの 先が 顔の 前に くるので、うしろへ ずらす
+      wings: { slot: 'back', fit: 2.8, yaw: 180, y: 0.1 },
+      jet: { slot: 'back', fit: 1.4, yaw: 180 },
+      cape: { slot: 'back', fit: 1.7, yaw: 180, at: 'top', y: 0.05, z: 0.45 }, // 体を つつむ ように 前へ
+      ballpack: { slot: 'back', fit: 1.1, yaw: 180 },
+      tail: { slot: 'hip', fit: 1.4, by: 'y', at: 'bottom', y: -0.2 }, // ねもとが 体がわ（+z）。上へ まがる
+    },
   },
 
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
