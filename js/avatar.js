@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
 import { createShoes, floatShoes } from './shoes.js';
+import { createMyParts } from './myparts.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 
@@ -1108,6 +1109,8 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
   if (mix) mix.holdRacket(racket);
+  // マイせんしゅ（K-3b）：Tripo の 体に パーツ（js/myparts.js）。読みおわって いる パーツだけ（main.js が 先に 読む）
+  if (mix && p.myParts) createMyParts(mix.holder, CONFIG.my.bodies[p.myBody])?.set(p.myParts);
   // ラケットの もとの 大きさ：手の 骨に つけると、骨の 大きさの ぶん かわる（ギアの size は ここに かける。G-3 で 直した）
   const rkBase = racket.scale.x;
   let shoes; // くつの はきかえ（js/shoes.js）。はじめて ギアの くつを はく ときに 作る（null：はきかえ できない キャラ）

@@ -26,7 +26,7 @@ const HELP = `
     glb inspect <file.glb>
     glb optimize <in> <out> [--height 2.2] [--faces 8000] [--tex 512] [--compress draco|meshopt|none] [--roughness-min 0.5] [--metal-max 0.2] [--yaw 度] [--align long --top 0.01] [--color-only] [--ktx2 [画質]]
     validate [素材id… | file.glb…]          決まり（ASSET_CONTRACT）に合っているか
-    budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ。"load": "select" の素材は、えらんだときだけ読む量も出す）
+    budget                                   画面全体の三角形・テクスチャの量の見積もり（budget.onScreen の組は同時に出る数だけ。ダウンロードは、はじめに読む ぶん と "load": "select" の えらぶと読む ぶん を べつの 上限で）
   まとめて
     build [素材id…] [--batch 1] [--only fetch,optimize,validate] [--dry-run] [--max-spend N]   マニフェストどおりに全部
                                              （--batch：manifest の batches の順番。--max-spend：1回で使ってよい Tripo の量。残高の単位（USD など）で）

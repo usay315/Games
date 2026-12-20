@@ -105,11 +105,15 @@
     "maxDraws": 180,
     "maxTexGPU": 268435456,
     "maxDownload": 26214400,
+    "maxSelect": 10485760,
     "onScreen": {
-      "char.": 2
+      "char.": 2,
+      "prop.shoe_": 2,
+      "prop.my_": 4
     },
-    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。重い順に その数だけ数える",
-    "_noteDownload": "ダウンロードの上限。25MB（12/8 に 23.84MB から上げた：表彰台の トロフィーを Tripo に したため・E 育つスタジアムの ぶん）"
+    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。くつは 2人ぶん。マイせんしゅの パーツは あたま・かお・せなか・こしの 4つ。重い順に その数だけ数える",
+    "_noteDownload": "はじめに読む ぶんの 上限。25MB（12/8 に 23.84MB から上げた：表彰台の トロフィーを Tripo に したため・E 育つスタジアムの ぶん。12/20 から \"load\": \"select\" の 素材は 入れない）",
+    "_noteSelect": "えらんだときだけ読む（\"load\": \"select\"）素材の 合計の 上限。10MB（12/20 K-3b：マイせんしゅの 体と パーツを えらんだときだけ 読むため）"
   },
   "ktx2": {
     "_note": "VS-1b（12/15）：モデルの 絵（色・凹凸）と 空の 絵を、GPU に 縮めたまま 載る KTX2（Basis ETC1S）に する。JPG・WebP は GPU で 1画素 4バイトに 広がるが、KTX2 は iPad で 0.5〜1バイト。ゲームは three.js の KTX2Loader で 読む（js/assets.js）。素材ごとに optimize.ktx2（空は ktx2）を false に すると その素材だけ やめる",
@@ -3296,6 +3300,434 @@
         512
       ],
       "out": "assets/icons/icon-512.png"
+    },
+    {
+      "id": "char.my_bear",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「くまの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_bear_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a sturdy friendly bear cub kid standing upright like a person, round fluffy brown fur face with small round ears, a light tan muzzle, wearing a green sporty tennis shirt with white trim and white shorts, green wristbands, white sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_bear.glb",
+      "out": "assets/models/my/body_bear.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "char.my_fox",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「きつねの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_fox_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a clever kid tennis player with pointed orange fox ears and a big fluffy fox tail with a white tip, orange-red hair in a short ponytail, a purple and white sporty tennis outfit with a zigzag trim, purple wristbands, white sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_fox.glb",
+      "out": "assets/models/my/body_fox.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "char.my_space",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「うちゅうの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_space_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a brave kid tennis player in a sleek white and sky blue space explorer sports suit with orange stripes and a round collar ring (no helmet), short dark curly hair, a small star badge on the chest, chunky white boots. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_space.glb",
+      "out": "assets/models/my/body_space.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "char.my_hero",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「ヒーローの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_hero_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a confident kid tennis player in a bright red and gold superhero-style sports suit with a simple white star on the chest (original design, no existing hero logo), a short blue eye mask, spiky black hair, red boots. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_hero.glb",
+      "out": "assets/models/my/body_hero.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "char.my_boy",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「スポーツの 男の子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_boy_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: an energetic boy tennis player with spiky bright blue hair, a yellow and navy tennis shirt with a lightning bolt pattern, navy shorts, a white sweatband on the forehead, blue sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_boy.glb",
+      "out": "assets/models/my/body_boy.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "char.my_girl",
+      "kind": "model",
+      "contract": "character",
+      "height": 1.45,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの 体「スポーツの 女の子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "source": {
+        "tripo": {
+          "mode": "image",
+          "image": "assets/_design/my_girl_tpose.png",
+          "tpose": {
+            "inputs": [
+              "models/tripo_yu_design.png"
+            ],
+            "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: an energetic girl tennis player with long purple twin tails tied with star hair clips, a mint green and white tennis dress with a small star pattern, mint wristbands, white sneakers with mint laces. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
+            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+          },
+          "face_limit": 15000,
+          "rig": true,
+          "animate": true
+        }
+      },
+      "raw": "assets/_raw/models/my_girl.glb",
+      "out": "assets/models/my/body_girl.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 1024,
+        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+      }
+    },
+    {
+      "id": "prop.my_cap",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.14,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ぼうし」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single kids sports cap, bright red with a white front panel and a yellow star badge, short curved brim facing forward, round open bottom sized for a child head, front view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_cap.glb",
+      "out": "assets/models/my/part_cap.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_crown",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.14,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「おうかん」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single small shiny gold king crown with five rounded points, red and blue round gems, chunky toy-like shape, open round bottom, front view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_crown.glb",
+      "out": "assets/models/my/part_crown.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_horn",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.2,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ユニコーンの つの」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single magical unicorn horn standing upright on a small flat oval base, spiral pearl white horn with soft pastel rainbow stripes, front view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_horn.glb",
+      "out": "assets/models/my/part_horn.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_phones",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.22,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ヘッドホン」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a pair of chunky kids over-ear headphones, mint green ear cups with white cushions facing inward, a thick white headband arching over the top, front view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_phones.glb",
+      "out": "assets/models/my/part_phones.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_glasses",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.07,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ほしの サングラス」（かお。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a pair of fun kids sunglasses with two star shaped lenses, thick bright yellow frame, dark blue lenses, very thin and flat like a mask, no arms, front view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_glasses.glb",
+      "out": "assets/models/my/part_glasses.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_wings",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.5,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「てんしの はね」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a pair of small fluffy white angel wings joined at a flat center plate, soft feathers with gold tips, symmetrical, spread out to the sides, back view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_wings.glb",
+      "out": "assets/models/my/part_wings.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_jet",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.42,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ジェットパック」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a chunky toy-like kids jetpack with a flat back plate, two silver rockets side by side on a red body, two short orange flame nozzles at the bottom, back view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_jet.glb",
+      "out": "assets/models/my/part_jet.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_cape",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.6,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「ヒーローの マント」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a short hero cape hanging straight down, thin bright blue fabric slightly curved like a half tube, a big yellow star on the outside, a gold clasp collar at the top, back view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_cape.glb",
+      "out": "assets/models/my/part_cape.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_ballpack",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.32,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「テニスボールの リュック」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a small round kids backpack shaped like a yellow-green tennis ball with a white curved seam line, a flat back side with two short shoulder straps, back view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_ballpack.glb",
+      "out": "assets/models/my/part_ballpack.glb",
+      "optimize": {
+        "yaw": -90,
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
+    },
+    {
+      "id": "prop.my_tail",
+      "kind": "model",
+      "contract": "smallprop",
+      "height": 0.5,
+      "count": 1,
+      "load": "select",
+      "note": "マイせんしゅの パーツ「きょうりゅうの しっぽ」（こし。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "source": {
+        "tripo": {
+          "mode": "text",
+          "prompt": "a single cute cartoon dinosaur tail, green with orange triangle spikes along the top, thick round base, curving slightly upward toward the pointed tip, side view",
+          "face_limit": 3000
+        }
+      },
+      "raw": "assets/_raw/models/my_tail.glb",
+      "out": "assets/models/my/part_tail.glb",
+      "optimize": {
+        "tex": 256,
+        "faces": 2500,
+        "colorOnly": true
+      }
     }
   ],
   "repo": "usay315/Games"

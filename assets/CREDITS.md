@@ -169,10 +169,10 @@
 | assets/audio/sfx/ui_wipe.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「quick playful whoosh of a tennis ball rolling fast across, short bright swish with a soft bounce, kids cartoon game menu transition」 |
 | assets/audio/sfx/vs_shatter.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「bright playful glass shatter bursting into sparkles, cheerful not scary, cartoon kids game, quick」 |
 | assets/audio/sfx/vs_slash.mp3 | [ElevenLabs で生成](https://elevenlabs.io/) |  | ElevenLabs の利用規約（無料プランは elevenlabs.io の表記が必要） | eleven_text_to_sound_v2「fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen」 |
-| assets/fonts/body-x.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（471文字・woff2） |
-| assets/fonts/body.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（471文字・woff2） |
-| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（471文字・woff2） |
-| assets/fonts/head.woff2 | [Google Fonts：Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) | FONTDASU | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（471文字・woff2） |
+| assets/fonts/body-x.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（470文字・woff2） |
+| assets/fonts/body.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（470文字・woff2） |
+| assets/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（470文字・woff2） |
+| assets/fonts/head.woff2 | [Google Fonts：Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) | FONTDASU | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（470文字・woff2） |
 | assets/fonts/num.woff2 | [Google Fonts：Titan One](https://fonts.google.com/specimen/Titan+One) | Rodrigo Fuenzalida | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（96文字・woff2） |
 | assets/hdri/sky_day_1k.hdr | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 1k |
 | assets/hdri/sky_noon_alt_1k.hdr | [Poly Haven: Sunflowers (Pure Sky)](https://polyhaven.com/a/sunflowers_puresky) | Jarod Guest, Sergej Majboroda | CC0 | 1k |
@@ -197,6 +197,22 @@
 | assets/models/crowd/crowd_kid.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.146.glb |
 | assets/models/crowd/crowd_man.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.148.glb |
 | assets/models/crowd/crowd_woman.glb | [Tripo（GitHub のリリースに置いた生成物）](https://github.com/usay315/Games/releases/tag/tripo-props-1) |  | Tripo の利用規約 | x.147.glb |
+| assets/models/my/body_bear.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 026ad4d7-7ea1-4830-ac7f-1ebbfb19c9fb（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_bear_tpose.png（task 7de969ce-3010-4edf-b8be-e700c266e41b） |
+| assets/models/my/body_boy.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 7b99b251-5188-434c-8411-df0339ed4d1c（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_boy_tpose.png（task 5aeaeb9c-64fb-4eab-986b-e661a7698d10） |
+| assets/models/my/body_fox.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 46e07f82-22d4-47f3-bf81-c698d28844ac（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_fox_tpose.png（task 352d3f5b-833a-4f59-80bb-c308dda9979b） |
+| assets/models/my/body_girl.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task ae074777-1d99-4009-9cf6-6752fc3f607c（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_girl_tpose.png（task c22bcb23-76a3-495d-a9b4-2cab6ad5da9b） |
+| assets/models/my/body_hero.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task b8d17a0d-3940-4761-86e1-54a3590a1b5d（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_hero_tpose.png（task d6797483-fc6e-411e-bdfc-61636faac687） |
+| assets/models/my/body_space.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task ea45eac2-ca06-45d4-a824-0fc2976e05bd（2026-12-20）。元の絵：models/tripo_yu_design.png を Tripo で T ポーズにした assets/_design/my_space_tpose.png（task 76b966cf-0d15-4bef-9e32-2237e46ddc22） |
+| assets/models/my/part_ballpack.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 077999e1-faf7-4254-b071-fd27a74bdd49（2026-12-20） |
+| assets/models/my/part_cap.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 1288377a-216c-4e88-a0c9-8536f0b4a2b8（2026-12-20） |
+| assets/models/my/part_cape.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task d4df24e3-8780-490f-83a3-8d483cb84e41（2026-12-20） |
+| assets/models/my/part_crown.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 6335b955-954c-4245-971d-60cbdd40b81d（2026-12-20） |
+| assets/models/my/part_glasses.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task b182e3fe-c7af-49f9-bdb8-6cec1e86d1d4（2026-12-20） |
+| assets/models/my/part_horn.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 391b517c-447d-4a1b-ad9e-95b86ff4af93（2026-12-20） |
+| assets/models/my/part_jet.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 5b103352-9fc2-47f8-8034-e1903bd615b5（2026-12-20） |
+| assets/models/my/part_phones.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task a3e2c111-6bc9-4a43-a96c-5a13e8878d73（2026-12-20） |
+| assets/models/my/part_tail.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 0425ea00-10aa-429b-9a60-d3e94f45f4a9（2026-12-20） |
+| assets/models/my/part_wings.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task d7881c6a-9a2f-46e1-ae28-8919a844917a（2026-12-20） |
 | assets/models/props/ball_basket.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task f7b29f44-aeb4-4feb-a6b6-5d68ef103c0d（2026-12-05） |
 | assets/models/props/bench.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 06f5681d-0f0c-49a8-9dc3-59ba931f610e（2026-12-05） |
 | assets/models/props/capsule_machine.glb | [Tripo API で生成](https://www.tripo3d.ai/) |  | Tripo の利用規約（有料・API） | v3.1-20260211 task 4d38801d-5582-466d-ae71-983f2d61a7a4（2026-12-10） |
