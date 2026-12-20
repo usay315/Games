@@ -17,7 +17,10 @@ const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v')
 
 // ---------- WebGL の 呼び出しを 数える（描く 回数・三角形・GPU の 絵の 量）----------
 const gl = { draws: 0, tris: 0, texBytes: 0, rbBytes: 0, peak: 0 };
-const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8D62: 2, 0x8051: 3, 0x8C41: 3, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x8CAD: 8, 0x8D48: 1, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x822E: 4, 0x881B: 6, 0x8815: 12, 0x8C3A: 4, 0x8C3D: 4, 0x8D7C: 16, 0x8D70: 16, 0x1908: 4, 0x1907: 3, 0x1906: 1, 0x1909: 1, 0x190A: 2, 0x1902: 4 };
+// 縮めた 絵（KTX2 から：VS-1b）の 1画素の バイト数。BC7・DXT5・ETC2 の すける 絵・ASTC 4x4 は 1、DXT1・ETC2・ETC1 は 0.5、PVRTC 2bpp は 0.25
+const BPP_C = { 0x8E8C: 1, 0x8E8D: 1, 0x83F0: 0.5, 0x83F1: 0.5, 0x83F2: 1, 0x83F3: 1, 0x8C4C: 0.5, 0x8C4D: 0.5, 0x8C4E: 1, 0x8C4F: 1,
+  0x9274: 0.5, 0x9275: 0.5, 0x9276: 0.5, 0x9277: 0.5, 0x9278: 1, 0x9279: 1, 0x8D64: 0.5, 0x93B0: 1, 0x93D0: 1, 0x8C00: 0.5, 0x8C02: 0.5, 0x8C01: 0.25, 0x8C03: 0.25 };
+const BPP = { ...BPP_C, 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8D62: 2, 0x8051: 3, 0x8C41: 3, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x8CAD: 8, 0x8D48: 1, 0x822F: 4, 0x8230: 8, 0x822D: 2, 0x822E: 4, 0x881B: 6, 0x8815: 12, 0x8C3A: 4, 0x8C3D: 4, 0x8D7C: 16, 0x8D70: 16, 0x1908: 4, 0x1907: 3, 0x1906: 1, 0x1909: 1, 0x190A: 2, 0x1902: 4 };
 function hookGL() {
   const tex = new Map(), base = new Map(), rbs = new Map(), bound = new Map(); // base：細かい 絵（mipmap）を 入れない 大きさ。0 より 小さい ＝ もう mipmap の ぶんが 入って いる
   let rb = null;
@@ -43,6 +46,15 @@ function hookGL() {
     };
     // 絵を 書きかえる たびに よばれる：mipmap の ぶん（1/3）は 1回だけ 足す
     P.generateMipmap = function (t) { const x = bound.get(t), b = x && base.get(x); if (b > 0) { base.set(x, -b); setTex(x, b * 4 / 3); } return o.gm.call(this, t); };
+    // WebGL1 の 縮めた 絵は 段ごとに 1回ずつ よばれる（WebGL2 は 上の texStorage2D）
+    if (P.compressedTexImage2D) {
+      const oc = P.compressedTexImage2D;
+      P.compressedTexImage2D = function (t, lv, f, w, h) {
+        const k = faceOf(t), x = bound.get(k);
+        if (x && w && h) { const b = w * h * (BPP[f] || 1) * (k === CUBE ? 6 : 1); setTex(x, (lv === 0 ? 0 : tex.get(x) || 0) + b); base.set(x, -1); }
+        return oc.apply(this, arguments);
+      };
+    }
     P.deleteTexture = function (x) { if (tex.has(x)) { gl.texBytes -= tex.get(x); tex.delete(x); base.delete(x); } return o.dt.call(this, x); };
     P.bindRenderbuffer = function (t, x) { rb = x; return o.br.call(this, t, x); };
     const setRb = (b) => { if (!rb) return; gl.rbBytes += b - (rbs.get(rb) || 0); rbs.set(rb, b); gl.peak = Math.max(gl.peak, gl.texBytes + gl.rbBytes); };
@@ -129,14 +141,43 @@ export function summary() {
 let box = null, small = false;
 function el(tag, css, text) { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; }
 const BTN = 'font:700 12px ui-monospace,Menlo,monospace;padding:6px 10px;margin:4px 4px 0 0;border-radius:8px;border:1px solid #fff8;background:#234;color:#fff;';
+// コピー：iPad の Safari では navigator.clipboard が ことわる ことが ある。ことわられた あとの やり直しは「指の 操作の 中」で なくなるので、
+// 先に 指の 操作の 中で 古い やり方（えらんで execCommand('copy')）を ためし、だめなら clipboard。どちらも だめなら 文を えらべる 形で 見せる
+// （ゲームの ページは 文字を えらべない ように して いる ので、えらばせる ところは user-select: text を つける）
+const SELECTABLE = '-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;';
+function copyNow(text) {
+  const ta = el('textarea', `position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;font-size:16px;${SELECTABLE}`);
+  ta.value = text; ta.setAttribute('readonly', '');
+  document.body.appendChild(ta);
+  let done = false;
+  try {
+    ta.focus({ preventScroll: true }); ta.select(); ta.setSelectionRange(0, text.length);
+    done = document.execCommand('copy');
+  } catch (e) { done = false; }
+  ta.remove();
+  getSelection?.()?.removeAllRanges?.();
+  return done;
+}
+function showText(text) { // コピーできない ブラウザ：文を ぜんぶ えらんだ 状態で 見せる（長おしで「コピー」）
+  const wrap = el('div', 'position:fixed;inset:8% 5%;z-index:100001;display:flex;flex-direction:column;gap:6px;');
+  const ta = el('textarea', `flex:1;font:12px ui-monospace,Menlo,monospace;background:#fff;color:#000;border-radius:8px;${SELECTABLE}`);
+  ta.value = text; ta.setAttribute('readonly', '');
+  const close = el('button', BTN, 'とじる');
+  close.addEventListener('click', () => wrap.remove());
+  for (const ev of ['pointerdown', 'touchstart', 'mousedown']) wrap.addEventListener(ev, (e) => e.stopPropagation());
+  wrap.append(close, ta);
+  document.body.appendChild(wrap);
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(0, text.length);
+}
 function copy(text, btn) {
   const ok = () => { btn.textContent = 'コピーした'; setTimeout(() => { btn.textContent = 'コピー'; }, 1500); };
-  const fallback = () => { // コピーできない ブラウザ：文を えらんだ 状態で 見せる（長おしで コピー）
-    const ta = el('textarea', 'position:fixed;inset:10% 5%;z-index:100000;font:12px ui-monospace,Menlo,monospace;background:#fff;color:#000;');
-    ta.value = text; ta.readOnly = true; document.body.appendChild(ta); ta.focus(); ta.select();
-    ta.addEventListener('blur', () => ta.remove());
-  };
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+  if (copyNow(text)) return ok();
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, () => showText(text)); else showText(text);
+}
+// 送る：iPad・スマホの 共有シート（メッセージ・メモ・Claude の アプリ など へ そのまま。「コピー」も ある）
+const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+function share(text, btn) {
+  navigator.share({ text }).catch((e) => { if (e?.name !== 'AbortError') copy(text, btn); });
 }
 function makeBox() {
   box = el('div', 'position:fixed;left:50%;top:max(4px, env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#000b;color:#cff;font:600 11px/1.35 ui-monospace,Menlo,monospace;padding:5px 8px;border-radius:8px;white-space:pre;pointer-events:auto;max-width:96vw;overflow:hidden;');
@@ -169,12 +210,14 @@ function finishBench() {
   bench.result = report();
   const panel = el('div', 'position:fixed;inset:6% 4%;z-index:100000;background:#0d1b2acc;color:#fff;border-radius:14px;padding:14px;font:600 12px/1.5 ui-monospace,Menlo,monospace;overflow:auto;white-space:pre-wrap;');
   panel.id = 'benchDone';
-  const h = el('div', 'font-size:16px;margin-bottom:8px;', 'ベンチ おわり：「コピー」を おして、数字を 送ってください');
-  const t = el('div', '', bench.result);
+  const h = el('div', 'font-size:16px;margin-bottom:8px;', 'ベンチ おわり：「コピー」か「送る」で、数字を 送ってください');
+  const t = el('div', SELECTABLE, bench.result); // 長おしで えらべる（コピーが きかない とき）
   const b1 = el('button', BTN, 'コピー'), b2 = el('button', BTN, 'もどる（ふつうの ゲーム）');
   b1.addEventListener('click', () => copy(bench.result, b1));
   b2.addEventListener('click', () => { location.href = location.pathname; });
-  panel.append(h, b1, b2, t);
+  panel.append(h, b1);
+  if (canShare()) { const b3 = el('button', BTN, '送る'); b3.addEventListener('click', () => share(bench.result, b1)); panel.append(b3); }
+  panel.append(b2, t);
   for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'keydown']) panel.addEventListener(ev, (e) => e.stopPropagation());
   document.body.appendChild(panel);
   bench.onDone?.();

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
 // このファイルと同じ ?v= を素材にもつける（古いファイルが使い回されないように）
 const V = new URL(import.meta.url).search;
@@ -14,6 +15,25 @@ export const manager = new THREE.LoadingManager();
 const draco = new DRACOLoader(manager).setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const gltfLoader = new GLTFLoader(manager).setDRACOLoader(draco);
 const texLoader = new THREE.TextureLoader(manager);
+
+// KTX2（VS-1b）：GPU に 縮めたまま 載る 絵（tools/pipeline/lib/ktx2.mjs で 作る）。JPG・WebP は GPU で 1画素 4バイトに 広がるが、
+//   KTX2 は 端末の 形式（iPad は ASTC か ETC2、パソコンは BC7 など）に 変えて 1画素 0.5〜1バイトの まま 載る
+// ・モデルは 描く係（renderer）を 作る 前に 読むので、小さな WebGL を 1つ 作って 使える 形式を 調べ、すぐ 返す
+// ・どの 形式も ない 端末では、ふつうの 絵（RGBA）に 広げて 渡す（重さは 今と 同じ）
+const ktx2 = new KTX2Loader(manager).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').setWorkerLimit(2);
+const KTX2_OK = (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    if (!gl) return false;
+    const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    ktx2.detectSupport({ extensions: { has: (n) => !!gl.getExtension(n) }, capabilities: { isWebGL2 } });
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch (e) { return false; }
+})();
+if (KTX2_OK) gltfLoader.setKTX2Loader(ktx2);
+// 道具の ページ（tools/model-sheet.html・lookdev.js）も 同じ 1つを 使う（KTX2Loader は 1つだけに する きまり）
+export const ktx2Loader = () => (KTX2_OK ? ktx2 : null);
 
 // 進み具合：fn(0〜1)
 const listeners = [];
@@ -68,6 +88,20 @@ export function loadTexture(path, { color = true } = {}) {
     if (color) t.colorSpace = THREE.SRGBColorSpace;
     resolve(t);
   }, undefined, () => resolve(null)));
+}
+
+// 空の 絵：となりに KTX2 が あれば それを（GPU に 縮めたまま）。ない・読めない ときは JPG
+// ・KTX2 が あるかは マニフェスト（いちばん上の ktx2 と、素材の ktx2: false）で わかる。ない ファイルを 読みに いかない
+// ・KTX2 の 空は 作るときに 上下を 返してある（KTX2 は 読むときに 返せない。tools/pipeline/lib/build.mjs）
+export async function loadSky(id, fallback) {
+  const [m, a] = await Promise.all([manifest(), assetInfo(id)]);
+  const path = a?.out || fallback;
+  if (!path) return null;
+  if (KTX2_OK && m?.ktx2 && a && a.ktx2 !== false) {
+    const t = await ktx2.loadAsync(url(path.replace(/\.\w+$/, '.ktx2'))).catch((e) => { console.warn('KTX2 の 空を 読めなかった：', path, e?.message || e); return null; });
+    if (t) return t;
+  }
+  return loadTexture(path);
 }
 
 // 音（fetch → decodeAudioData）。ないときは null

@@ -9,6 +9,7 @@ import draco3d from 'draco3dgltf';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { abs, rel, log, num, ensureDir, fmtBytes } from './util.mjs';
+import { ktx2Doc, ktx2Info } from './ktx2.mjs';
 
 const QUIET = new Logger(Logger.Verbosity.ERROR);
 let ioP = null;
@@ -38,6 +39,7 @@ function triCount(prim) {
 async function imageSize(tex) {
   const img = tex.getImage();
   if (!img) return null;
+  if (tex.getMimeType() === 'image/ktx2') { const k = ktx2Info(img); return k ? { w: k.w, h: k.h } : null; }
   try { const m = await sharp(Buffer.from(img)).metadata(); return { w: m.width, h: m.height }; } catch { return null; }
 }
 
@@ -70,8 +72,10 @@ export async function inspectDoc(doc, fileBytes) {
     return { name: a.getName(), duration: +dur.toFixed(3), channels: a.listChannels().length };
   });
   const ext = root.listExtensionsUsed().map((e) => e.extensionName);
-  // GPU に載る絵の量（RGBA8＋ミップマップで約 4/3 倍）
-  const texGPU = textures.reduce((s, t) => s + (t.w ? t.w * t.h * 4 * 4 / 3 : 0), 0);
+  // GPU に載る絵の量（ミップマップで約 4/3 倍）
+  // ・JPG・PNG・WebP は広げて RGBA8（1画素 4バイト）
+  // ・KTX2（Basis ETC1S）は縮めたまま。PC の BC7・iPad の ETC2（すける絵）で 1バイト、iPad の ETC2（すけない絵）は 0.5バイト。多いほうで数える
+  const texGPU = textures.reduce((s, t) => s + (t.w ? t.w * t.h * (t.mime === 'image/ktx2' ? 1 : 4) * 4 / 3 : 0), 0);
   return {
     bytes: fileBytes, tris: Math.round(tris), verts, prims, meshes: root.listMeshes().length, nodes: root.listNodes().length,
     materials, textures, texGPU, skins, animations, extensions: ext,
@@ -86,11 +90,12 @@ export async function inspect(file) {
   return inspectDoc(doc, st.size);
 }
 
+const MIME_LABEL = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/ktx2': 'ktx2' };
 export function printInspect(file, r) {
   log.info(`${rel(abs(file))}  ${fmtBytes(r.bytes)}`);
   log.info(`  三角形 ${r.tris.toLocaleString()}  頂点 ${r.verts.toLocaleString()}  描画 ${r.prims}回  メッシュ ${r.meshes}  ノード ${r.nodes}`);
   log.info(`  大きさ（m）幅 ${r.bounds.size[0]} × 高さ ${r.bounds.size[1]} × 奥 ${r.bounds.size[2]}   いちばん下 y=${r.bounds.min[1]}`);
-  log.info(`  絵 ${r.textures.map((t) => `${t.w}x${t.h}${t.mime === 'image/webp' ? 'webp' : t.mime === 'image/png' ? 'png' : 'jpg'}`).join(', ') || 'なし'}  GPU約 ${fmtBytes(r.texGPU)}`);
+  log.info(`  絵 ${r.textures.map((t) => `${t.w}x${t.h}${MIME_LABEL[t.mime] || 'jpg'}`).join(', ') || 'なし'}  GPU約 ${fmtBytes(r.texGPU)}`);
   log.info(`  材質 ${r.materials.map((m) => `${m.name || '?'}(粗さ${+m.rough.toFixed(2)} 金属${+m.metal.toFixed(2)}${m.hasMap ? ' 絵' : ' 色のみ'})`).join(', ')}`);
   if (r.skins.length) log.info(`  骨 ${r.skins.map((s) => `${s.joints.length}本（${s.joints.slice(0, 4).join(', ')}…）`).join(' / ')}`);
   if (r.animations.length) log.info(`  動き ${r.animations.map((a) => `${a.name}(${a.duration}s)`).join(', ')}`);
@@ -270,11 +275,13 @@ async function tameShine(doc, { roughMin, metalMax }) {
 }
 
 // ---------- 軽くする（ひとまとめ） ----------
+export const KTX2_DEFAULTS = { quality: 128, slots: 'baseColorTexture|normalTexture' };
 // opts: height, faces（三角形の上限）, tex（絵の一辺の上限 px）, compress（draco|meshopt|none）, format（webp|jpeg|png|keep）,
 //       roughMin, metalMax, yaw, keepAnimations, join（同じ材質のメッシュをまとめる）,
 //       align（'long'＝長い物の向きそろえ：ラケット。height を長さに使う）, top（align のとき、細い端の y）,
 //       hollow（align のあと、ラケットの頭の内側＝ガットを抜く。true か、だ円の何倍の内側か）,
 //       colorOnly（色の絵だけ残す。凹凸・粗さと金属・影の絵を外す：ゲームの軽い材質は色の絵しか使わないので、ファイルが軽くなる）
+//       ktx2（GPU に縮めたまま載る KTX2 にする。true か { quality（1〜255）, slots（どの使われ方の絵か） }。lib/ktx2.mjs）
 export async function optimize(inFile, outFile, opts = {}) {
   const io = await getIO();
   const doc = await io.read(abs(inFile));
@@ -334,8 +341,17 @@ export async function optimize(inFile, outFile, opts = {}) {
 
   // 絵：一辺の上限＋形式（webp が軽い。iPad の Safari 14 以降は対応）
   const fmt = opts.format || 'webp';
+  const resize = opts.tex ? [opts.tex, opts.tex] : undefined;
+  // KTX2 にする絵は、先に大きさだけ合わせて PNG（画質の落ちない形）にしてから KTX2 に。WebP と KTX2 の 2回 画質を落とさないように
+  // （KTX2 になった絵は、このあとの textureCompress が 自分で とばす）
+  if (opts.ktx2) {
+    const k = { ...KTX2_DEFAULTS, ...(opts.ktx2 === true ? {} : opts.ktx2) };
+    await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'png', resize, slots: new RegExp(`^(${k.slots})$`) }));
+    const r = await ktx2Doc(doc, k);
+    if (r.n) steps.push(`KTX2 ${r.n}まい（q${k.quality}）`);
+  }
   if (opts.tex || fmt !== 'keep') {
-    await doc.transform(textureCompress({ encoder: sharp, targetFormat: fmt === 'keep' ? undefined : fmt, resize: opts.tex ? [opts.tex, opts.tex] : undefined, quality: opts.quality ?? 85 }));
+    await doc.transform(textureCompress({ encoder: sharp, targetFormat: fmt === 'keep' ? undefined : fmt, resize, quality: opts.quality ?? 85 }));
     steps.push(`絵 ${opts.tex ? `≤${opts.tex}px ` : ''}${fmt}`);
   }
   await doc.transform(prune(), dedup());
@@ -360,11 +376,12 @@ export async function cli(args) {
     return r;
   }
   if (sub === 'optimize') {
-    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--color-only]');
+    if (!a || !b) throw new Error('使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--color-only] [--ktx2 [画質]]');
     const r = await optimize(a, b, {
       height: num(args.height), faces: num(args.faces), tex: num(args.tex), compress: args.compress, format: args.format,
       roughMin: num(args['roughness-min']), metalMax: num(args['metal-max']), yaw: num(args.yaw, 0), align: args.align, top: num(args.top),
       ground: args['no-ground'] ? false : true, center: args['no-center'] ? false : true, colorOnly: !!args['color-only'],
+      ktx2: args.ktx2 ? (args.ktx2 === true ? true : { quality: num(args.ktx2) }) : undefined,
     });
     log.ok(`${rel(abs(a))} → ${rel(abs(b))}`);
     log.info(`  手順：${r.steps.join(' → ')}`);
