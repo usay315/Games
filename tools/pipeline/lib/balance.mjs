@@ -89,20 +89,25 @@ export function stat(rows, R = REAL) {
 export const coinsOf = (matchCoins, CC, r, ctx) => matchCoins(CC, { ...ctx, won: r.won, happen: !!r.happen }).reduce((s, x) => s + x.n, 0);
 
 // なかまカプセル：はじめの 4人から、全員 そろう・全員 Lv5 までの 回数と コイン（Lv5 の かぶりは コインが もどる）
-export function capsuleRuns(mod, C, n, rng = Math.random) {
+// how：まわし方（K-1）。one：1回ずつ・multi：10回 まとめて・special：まだ いない ★★★ を スペシャルで → あとは 10回 まとめて
+//   10回 まとめては とちゅうで ぜんいん そろっても 10回 まわしきる（その ぶんも 数える）
+export function capsuleRuns(mod, C, n, rng = Math.random, how = 'one') {
   const out = [];
+  const top = how === 'special' ? mod.byTier(C.special.tier) : [];
   for (let i = 0; i < n; i++) {
     const rec = {};
     let all = 0, allCoins = 0, pulls = 0, coins = 0, tk = 0;
     while (!mod.capsuleDone(rec, C) && pulls < 5000) {
-      const d = mod.capsuleDraw(rec, C, rng);
-      pulls++; coins += C.cost - (d.refund || 0); tk += (d.tickets || []).length;
+      const sp = top.some((k) => !(rec.owned || []).includes(k));
+      const ds = sp ? [mod.capsuleSpecial(rec, C, rng)] : how === 'one' ? [mod.capsuleDraw(rec, C, rng)] : mod.capsuleMulti(rec, C, rng);
+      coins += sp ? C.special.cost : how === 'one' ? C.cost : C.multi.cost;
+      for (const d of ds) { pulls++; coins -= d.refund || 0; tk += (d.tickets || []).length; }
       if (!all && mod.capsuleAll(rec)) { all = pulls; allCoins = coins; }
     }
     out.push({ all, allCoins, done: pulls, doneCoins: coins, tk });
   }
   const k = (f) => out.map(f);
-  return { n, all: { mean: mean(k((r) => r.all)), p90: quant(k((r) => r.all), 0.9), coins: mean(k((r) => r.allCoins)) }, done: { mean: mean(k((r) => r.done)), p90: quant(k((r) => r.done), 0.9), coins: mean(k((r) => r.doneCoins)) },
+  return { n, how, all: { mean: mean(k((r) => r.all)), p90: quant(k((r) => r.all), 0.9), coins: mean(k((r) => r.allCoins)) }, done: { mean: mean(k((r) => r.done)), p90: quant(k((r) => r.done), 0.9), coins: mean(k((r) => r.doneCoins)) },
     tickets: { perPull: mean(k((r) => r.tk)) / Math.max(1, mean(k((r) => r.done))) } };
 }
 
@@ -440,6 +445,13 @@ export function toMarkdown(rep, info) {
     const c = rep.coins;
     L.push('## コインと なかまカプセル', '');
     if (c.capsule) L.push(`- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`, `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`, `- へんしんチケット：1回 まわすと へいきん ${(c.capsule.tickets?.perPull || 0).toFixed(2)} まい`, `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`, '');
+    // K-1：まわし方ごと（10回 まとめて・スペシャル）
+    const hows = [['1回ずつ', c.capsule], ['10回 まとめて だけ', c.capsule?.multi], ['★★★ を スペシャルで → 10回 まとめて', c.capsule?.special]].filter(([, r]) => r);
+    if (hows.length > 1) {
+      L.push('| まわし方 | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|');
+      for (const [label, r] of hows) L.push(`| ${label} | ${Math.round(r.all.coins)} コイン（${r.all.mean.toFixed(1)} 回） | ${Math.round(r.done.coins)} コイン（${r.done.mean.toFixed(1)} 回） |`);
+      L.push('');
+    }
     if (c.modes.length) {
       L.push('| 遊び | うでまえ | 1試合の 時間 | 1試合の コイン | 1時間の コイン | 1時間の カプセル | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|---|---|---|---|---|');
       for (const m of c.modes) L.push(`| ${m.label} | ${sk(m.skill)} | ${m.minPerMatch.toFixed(1)}分 | ${m.coinsPerMatch ? Math.round(m.coinsPerMatch) : '—'} | ${Math.round(m.coinsPerHour)} | ${m.pullsPerHour.toFixed(1)} | ${m.hoursAll != null ? `${m.hoursAll.toFixed(1)}時間` : '—'} | ${m.hoursDone != null ? `${m.hoursDone.toFixed(1)}時間` : '—'} |`);
@@ -474,7 +486,9 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
     matchCoins: (await import(pathToFileURL(abs('js/coins.js')).href)).matchCoins,
   };
   const capMod = await import(pathToFileURL(abs('js/capsule.js')).href);
-  const capsule = suites.includes('coins') ? capsuleRuns(capMod, game.CONFIG.capsule, Math.max(200, Math.round(N.capsule * scale))) : null;
+  const capN = Math.max(200, Math.round(N.capsule * scale));
+  const capsule = suites.includes('coins') ? capsuleRuns(capMod, game.CONFIG.capsule, capN) : null;
+  if (capsule && capMod.capsuleMulti) for (const how of ['multi', 'special']) capsule[how] = capsuleRuns(capMod, game.CONFIG.capsule, capN, Math.random, how); // K-1：10回 まとめて・スペシャル
   let tasks = [], meta = null, pages = [], info;
   const { server, url } = await startServer();
   const browser = await launch();

@@ -694,6 +694,63 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   assert.equal(capsuleDone(done, C, ['racket.dragon']), false);
 });
 
+test('10回 まとめて・スペシャルカプセル・いろちがい（K-1・js/capsule.js）', () => {
+  const { capsuleInit, capsuleDraw, capsuleMulti, capsuleSpecial, specialDone, skinLeft, skinOf, skinSet, byTier, lvOf } = capsuleMod;
+  const C = GAME_CONFIG.capsule, M = C.multi, S = C.special, KEYS = Object.keys(CHARACTERS).filter((k) => k !== 'my');
+  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  // 10回：n こ。さいごは かならず ★ minLast いじょう。1回ずつ ふつうの くじ（まわした 回数・スタンプ）。同じ ギアは 2回 出ない
+  const rng = seeded(31);
+  let last = { 1: 0, 2: 0, 3: 0 }, gearN = 0;
+  for (let i = 0; i < 400; i++) {
+    const rec = capsuleInit({ coins: 0 }), out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
+    assert.equal(out.length, M.n);
+    assert.equal(rec.pulls, M.n);
+    assert.ok(out[M.n - 1].tier >= M.minLast, `さいごが ★${out[M.n - 1].tier}`);
+    last[out[M.n - 1].tier]++;
+    const g = out.map((d) => d.gear).filter(Boolean);
+    assert.equal(new Set(g).size, g.length); gearN += g.length;
+    for (const d of out) assert.ok(['new', 'up', 'max'].includes(d.kind));
+  }
+  assert.equal(last[1], 0);
+  assert.ok(last[3] > 0 && last[2] > last[3], 'さいごの ★★★ は ★★ より 少ない（rates の わりあい）');
+  assert.ok(gearN > 0);
+  // さいごの 1回：スタンプが たまって いても、★★ いじょうに 新しい なかまが いない ときは スタンプを つぎに のこす
+  const p = capsuleInit({ coins: 0, owned: KEYS.filter((k) => CHARACTERS[k].rarity >= 2 || ['yu', 'gaku', 'haru', 'rin'].includes(k)), stamps: C.stamp.need });
+  const pd = capsuleDraw(p, C, seeded(3), [], 2);
+  assert.ok(pd.tier >= 2 && pd.pity === false && p.stamps === C.stamp.need);
+  const pd2 = capsuleDraw(p, C, seeded(3));
+  assert.ok(pd2.pity && pd2.kind === 'new' && p.stamps === 0);
+  // スペシャル：★★★ かくてい。まだ いない ★★★ から → みんな いれば Lv が 上がる キャラ。スタンプは かわらない
+  const sp = capsuleInit({ coins: 0, stamps: 3 }), top = byTier(S.tier), got = new Set(), r2 = seeded(9);
+  for (let i = 0; i < top.length; i++) { const d = capsuleSpecial(sp, C, r2); assert.equal(d.kind, 'new'); assert.ok(d.special && d.tier === S.tier); got.add(d.key); }
+  assert.deepEqual([...got].sort(), top.slice().sort());
+  assert.equal(sp.stamps, 3);
+  const d4 = capsuleSpecial(sp, C, r2);
+  assert.ok(d4.kind === 'up' && d4.lv === 2);
+  // いろちがい：まいかい 1つ。まだ もって いない もの。色 × 12人 ＝ ぜんぶで 24。ぜんぶ もつと null（★★★ と おまけ だけ）
+  assert.equal(skinLeft(capsuleInit({}), C).length, S.skins.length * KEYS.length);
+  assert.equal(sp.skins.length, top.length + 1);
+  for (let i = 0; i < 40; i++) capsuleSpecial(sp, C, r2);
+  assert.equal(new Set(sp.skins).size, sp.skins.length);
+  assert.equal(sp.skins.length, S.skins.length * KEYS.length);
+  assert.deepEqual(skinLeft(sp, C), []);
+  const d5 = capsuleSpecial(sp, C, r2);
+  assert.equal(d5.skin, null); assert.ok(d5.tickets.length >= 1, '★★★ の おまけ（チケット 1まい いじょう）');
+  // ★★★ が みんな Lv max で、いろちがいも ぜんぶ もったら おしまい
+  for (const k of top) sp.lv[k] = C.lv.max;
+  assert.ok(specialDone(sp, C));
+  assert.equal(specialDone(capsuleInit({}), C), false);
+  // つかう 色：もって いる 色だけ。保存が こわれて いたら はずす
+  const sk = capsuleInit({ skins: ['gold.rin', 'gold.zzz', 'dark.rin', 'gold.rin', 7], skinOn: { rin: 'dark', yu: 'gold' } });
+  assert.deepEqual(sk.skins, ['gold.rin', 'dark.rin']);
+  assert.deepEqual(sk.skinOn, { rin: 'dark' });
+  assert.equal(skinOf(sk, 'rin'), 'dark'); assert.equal(skinOf(sk, 'yu'), null);
+  skinSet(sk, 'yu', 'gold'); assert.equal(skinOf(sk, 'yu'), null);
+  skinSet(sk, 'rin', 'gold'); assert.equal(skinOf(sk, 'rin'), 'gold');
+  skinSet(sk, 'rin', null); assert.equal(skinOf(sk, 'rin'), null);
+  assert.ok(lvOf(sk, 'yu') === 1);
+});
+
 test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', () => {
   const { cpuGear } = gearsMod;
   const G = GAME_CONFIG.gear;

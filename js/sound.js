@@ -560,14 +560,17 @@ export const sfx = {
     tone(320, 0.16, 'sine', 0.35, 420, sfxBus); noise(0.08, 0.3, 1800, 600, 1.2);
   },
   roll: () => { if (!ctx || B.capsule_drop?.length) return; for (let i = 0; i < 5; i++) noise(0.05, 0.22 - i * 0.03, 900 - i * 60, 500, 2, 'bandpass', i * 0.11); },
-  open(tier = 1) {
+  // big：スペシャルカプセル（K-1）。同じ 音を 高く・長く（かけあがりを 2オクターブ・キラキラ 2回）
+  open(tier = 1, big = false) {
     if (!ctx) return;
-    const rec = play('capsule_open', { vol: SND.capsule.open });
+    const rec = play('capsule_open', { vol: SND.capsule.open, rate: big ? 1.25 : 1 });
     if (!rec) { tone(520, 0.12, 'square', 0.12, 700, sfxBus); noise(0.12, 0.4, 3000, 900, 1); } // パカッ
     if (rec && tier < 2) return; // ★ は 録音の キラッ だけ
-    const notes = tier >= 3 ? [0, 4, 7, 12, 16, 19, 24] : tier === 2 ? [0, 4, 7, 12, 16] : [0, 4, 7, 12];
-    notes.forEach((st, i) => { const f = 784 * 2 ** (st / 12); tone(f, 0.5, 'triangle', 0.12, 0, uiBus, 0.12 + i * 0.075); tone(f * 2, 0.25, 'sine', 0.05, 0, uiBus, 0.12 + i * 0.075); });
+    const notes = big ? [0, 4, 7, 12, 16, 19, 24, 28, 31, 36] : tier >= 3 ? [0, 4, 7, 12, 16, 19, 24] : tier === 2 ? [0, 4, 7, 12, 16] : [0, 4, 7, 12];
+    const base = big ? 880 : 784, len = big ? 0.8 : 0.5;
+    notes.forEach((st, i) => { const f = base * 2 ** (st / 12); tone(f, len, 'triangle', 0.12, 0, uiBus, 0.12 + i * 0.075); tone(f * 2, len / 2, 'sine', 0.05, 0, uiBus, 0.12 + i * 0.075); });
     if (tier >= 2) sfx.spx('sparkle', tier >= 3 ? 0.9 : 0.6);
+    if (big) setTimeout(() => sfx.spx('sparkle', 1), 650);
   },
   // 音階の ロゴ（UI-3）：k ばんめの 音（ド・レ・ミ…）。木琴のような 音を その場で 作る（もとの 音＋2ばいの 音を すぐ 小さく）
   note(k) {

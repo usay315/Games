@@ -65,7 +65,7 @@ const AUDIO_TRACK = `(() => {
 })();`;
 
 // 画面の 中を 見る（ページの 中で 動く。外の 変数は 使えない）
-function audit({ okStr, tap }) {
+export function audit({ okStr, tap }) {
   const ok = new Set(okStr);
   const W = innerWidth, H = innerHeight;
   const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
