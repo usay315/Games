@@ -210,7 +210,11 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
       };
       const click = async (sel, wait = 1600) => {
         const el = await page.$(sel);
-        if (!el || !(await el.isVisible().catch(() => false))) return false;
+        if (!el) return false;
+        // メニューの タブ：かくれた タブ（[data-mpane]）の 中の ボタンなら、先に その タブを おす
+        const pane = await el.evaluate((e) => { const p = e.closest('[data-mpane]'); return p && p.hidden ? p.dataset.mpane : null; }).catch(() => null);
+        if (pane) { const t = await page.$(`[data-mtab="${pane}"]`); if (t) { await t.click({ force: true }).catch(() => {}); await sleep(500); } }
+        if (!(await el.isVisible().catch(() => false))) return false;
         await el.click({ force: true }).catch(() => {});
         await sleep(wait);
         return true;
@@ -241,7 +245,12 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await page.goto(`${url}/${pagePath}${query ? `?${query}` : ''}`, { waitUntil: 'load', timeout: 120000 });
         await page.waitForSelector('#title:not(.loading)', { timeout: 120000 }).catch(() => {});
         await sleep(2500); await snap('title');
-        if (await click('#startBtn', 2200)) await snap('menu');
+        if (await click('#startBtn', 2200)) {
+          await snap('menu');
+          // メニューの ほかの タブ（なかま・おみせ・きろく）も 1まいずつ。さいごに「あそぶ」へ もどす
+          for (const t of ['team', 'shop', 'rec']) { if (await click(`[data-mtab="${t}"]`, 700)) await snap(`menu-${t}`); }
+          await click('[data-mtab="play"]', 500);
+        }
         for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'my']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         for (const m of ['help', 'settings']) { if (await open(`[data-go="${m}"]`, 1800, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         if (await open('[data-mode="free"]', 2400, 'free')) {

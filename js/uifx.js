@@ -29,12 +29,12 @@ export function kinetic(text, kind) {
 
 // ボタンの 音の 種類（main.js の ボタンの 音で 使う）
 const SND_BACK = '#backBtn, .big.sub, #quitYes, #survQuit, #cupQuit';
-const SND_TOGGLE = '.levels button, [data-c], [data-ztab], .chr, .tile, .dice, .cf, summary';
-const SND_OK = '.big, .mode, .pMode, .cupT, [data-go], [data-mode], [data-format]';
+const SND_TOGGLE = '.levels button, .mTab, [data-c], [data-ztab], .chr, .tile, .dice, .cf, summary';
+const SND_OK = '.big, .mode, .bCard, .pMode, .cupT, [data-go], [data-mode], [data-format]';
 export const soundOf = (el) => (el.matches(SND_BACK) ? 'back' : el.matches(SND_TOGGLE) ? 'toggle' : el.matches(SND_OK) ? 'ok' : 'tap');
 
 // ガットが 出る ボタン（押せない ボタンは のぞく）
-const NET = '.big, .mode, .pMode, .cupT';
+const NET = '.big, .mode, .bCard, .pMode, .cupT';
 
 export function createUiFx({ sfx, initSound }) {
   // 画面の いちばん 上の 層（ワイプより 上）：とぶ ボール・スマッシュの 写し・紙ふぶき
