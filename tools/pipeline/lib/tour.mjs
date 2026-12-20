@@ -248,6 +248,8 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         if (await click('#startBtn', 2200)) {
           await snap('menu');
           // メニューの ほかの タブ（なかま・おみせ・きろく）も 1まいずつ。さいごに「あそぶ」へ もどす
+          // はじめての「はじめて？ れんしゅう してみる？」が 出て いると タブが おせない（窓の 中だけ しらべる）ので、先に「あとで」
+          if (await click('#tutNo', 1200)) await idle();
           for (const t of ['team', 'shop', 'rec']) { if (await click(`[data-mtab="${t}"]`, 700)) await snap(`menu-${t}`); }
           await click('[data-mtab="play"]', 500);
         }
