@@ -417,20 +417,20 @@
   .myRow { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
   .myRow .ml { font-weight: 900; font-size: 13px; }
   .mopts { display: flex; flex-wrap: wrap; gap: 5px; }
-  .mo { padding: 4px 10px; border-radius: 999px; border: 2px solid rgba(255,255,255,.22); background: rgba(15,23,42,.45); color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap; }
-  .msw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .mo { min-height: 34px; padding: 5px 12px; border-radius: 999px; border: 2px solid rgba(255,255,255,.22); background: rgba(15,23,42,.45); color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap; }
+  .msw { width: 42px; height: 34px; border-radius: 999px; border: 2px solid rgba(255,255,255,.5); background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
   .msw.on { border: 3px solid #ffd23f; box-shadow: 0 0 0 3px rgba(255,210,63,.45); }
-  .myDice { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 5px 14px; font-weight: 900; font-size: 13px; } .myDice .ico { width: 18px; height: 18px; }
+  .myDice { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; margin: 2px 0 4px; padding: 5px 14px; font-weight: 900; font-size: 13px; } .myDice .ico { width: 18px; height: 18px; }
   .myNm { text-align: center; font-family: var(--display); font-size: 26px; color: #ffe27a; margin: 2px 0; }
-  .mopts.nm .mo { font-size: 12.5px; padding: 4px 9px; }
+  .mopts.nm .mo { font-size: 12.5px; padding: 5px 10px; }
   .chr .nm .myn { display: inline-block; white-space: normal; word-break: keep-all; font-size: .74em; line-height: 1.05; } /* マイせんしゅの 名前（まえ・うしろ で 2行に なれる） */
   .chars .chr.myNew .tkI { font-size: 26px; } .chars .chr.myNew .myt { background: #2a6fd8; }
   #pickInfo .myEdit { border-color: #ffd23f; background: rgba(255,210,63,.25); color: #fff3c4; }
   @media (orientation: portrait) { #my { justify-content: center; align-items: flex-end; background: radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8,12,24,0) 45%, rgba(8,12,24,.4)), linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #my .card.myc { margin: 0 auto; } #myBody { max-height: 34vh; } }
-  @media (orientation: portrait) and (max-width: 520px) { .myRow { grid-template-columns: 74px 1fr; } .msw { width: 26px; height: 26px; } .msr .ms { font-size: 16px; } .msr { grid-template-columns: 1fr 38px auto 38px; gap: 5px; } .msr .pm { width: 38px; height: 36px; } }
-  @media (max-height: 520px) { #my .card.myc { max-width: 58vw; padding: 6px 10px; margin: 0; } #my .card h1 { font-size: 16px; } #myName { font-size: 12px; } #myTabs { margin: 1px 0 3px; } #myTabs button { padding: 3px 12px; font-size: 12px; }
-    #myBody { max-height: calc(100vh - 140px); } .msr { padding: 2px 6px; margin: 2px 0; } .msr .mn b { font-size: 14px; } .msr .mn small { font-size: 10px; } .msr .pm { height: 30px; } .msr .ms { font-size: 16px; }
-    .myRow { grid-template-columns: 70px 1fr; padding: 2px 0; } .msw { width: 24px; height: 24px; } .mo { font-size: 11.5px; padding: 2px 8px; } #my .big { min-width: 0; font-size: 15px; padding: 5px 18px; } #my .formats { margin-top: 4px; } }
+  @media (orientation: portrait) and (max-width: 520px) { .myRow { grid-template-columns: 74px 1fr; } .msw { width: 40px; height: 32px; } .msr .ms { font-size: 16px; } .msr { grid-template-columns: 1fr 38px auto 38px; gap: 5px; } .msr .pm { width: 38px; height: 36px; } }
+  @media (max-height: 520px) { #my .card.myc { max-width: 58vw; padding: 6px 10px; margin: 0; } #my .card h1 { font-size: 16px; } #myName { font-size: 12px; } #myTabs { margin: 1px 0 3px; } #myTabs button { min-height: 32px; padding: 3px 12px; font-size: 12px; }
+    #myBody { max-height: calc(100vh - 140px); } .msr { padding: 2px 6px; margin: 2px 0; } .msr .mn b { font-size: 14px; } .msr .mn small { font-size: 10px; } .msr .pm { height: 32px; } .msr .ms { font-size: 16px; }
+    .myRow { grid-template-columns: 70px 1fr; padding: 2px 0; } .msw { width: 40px; height: 32px; } .mo { min-height: 32px; font-size: 11.5px; padding: 3px 9px; } .myDice { min-height: 32px; } #my .big { min-width: 0; font-size: 15px; padding: 5px 18px; } #my .formats { margin-top: 4px; } }
   @media (max-height: 520px) { #gearPop .card { padding: 8px 12px; } #gearPop h1 { font-size: 20px; margin-bottom: 2px; } .gList { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
     .gList .gi { padding: 3px 6px; } .gList .gi .sw { width: 26px; height: 26px; } .gList .gi .sw .ico { width: 18px; height: 18px; } .gList .gi b { font-size: 11px; }
     #gearDesc { margin: 4px 0 6px; font-size: 11px; padding: 4px 8px; } #gearDesc b { font-size: 13px; } }
