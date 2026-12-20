@@ -2,7 +2,8 @@
 // ・instanced: true の素材は、何個ならべても描画1回分（InstancedMesh）として数える
 // ・budget.onScreen：{ "id の頭": 同時に画面に出る数 }。例 { "char.": 2 }＝キャラは10人いても、画面に出るのは2人
 //   その素材は、重い順に その数だけ数える（三角形・描画・GPU の絵）。ダウンロードは ぜんぶ数える
-// ・"load": "select" の素材（夕方・夜の空など）は、えらんだときだけ読む。ダウンロードの合計には入れたまま、そのうちの量（select）を別に出す
+// ・"load": "select" の素材（夕方・夜の空・くつ・マイせんしゅの体など）は、えらんだときだけ読む
+//   ダウンロード（download＝はじめに読む ぶん。上限 maxDownload）には入れず、select（上限 maxSelect）に べつに 数える
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { inspect } from './glb.mjs';
@@ -29,8 +30,8 @@ export function totals(rows, onScreen = {}) {
   const groups = {};
   for (const r of rows) {
     if (r.missing) continue;
-    t.download += r.bytes || 0;
     if (r.select) t.select += r.bytes || 0;
+    else t.download += r.bytes || 0;
     if (r.tris === undefined) continue;
     const g = groupOf(r.id, onScreen);
     if (g) { (groups[g] ||= []).push(r); continue; }
@@ -70,7 +71,7 @@ export async function budget() {
     const r = await inspect(a.out);
     const n = a.count || 1;
     const d = a.instanced ? r.prims : r.prims * n;
-    rows.push({ id: a.id, count: n, tris: r.tris * n, draws: d, texGPU: r.texGPU, bytes });
+    rows.push({ id: a.id, count: n, tris: r.tris * n, draws: d, texGPU: r.texGPU, bytes, select: a.load === 'select' });
   }
   const b = m.budget || {};
   return { rows, total: totals(rows, b.onScreen), limit: b };
@@ -89,9 +90,10 @@ export async function cli() {
   };
   log.info('\n合計（マニフェストの素材だけ。いまのゲームのコート・キャラなどは別）');
   for (const [p, n] of Object.entries(limit.onScreen || {})) if (typeof n === 'number') log.info(`・${p}〜 は、同時に画面に出る ${n}個ぶん（重い順）だけ数える。ダウンロードは ぜんぶ`);
+  log.info('・ダウンロードは、はじめに読む ぶん と、えらんだときだけ読む ぶん（"load": "select"）を べつに 数える');
   line('三角形', total.tris, limit.maxTris);
   line('描画回数', total.draws, limit.maxDraws);
   line('GPUの絵', total.texGPU, limit.maxTexGPU, fmtBytes);
-  line('ダウンロード', total.download, limit.maxDownload, fmtBytes);
-  if (total.select) log.info(`・そのうち、えらんだときだけ読む（"load": "select"）：${fmtBytes(total.select)}。はじめに読むのは ${fmtBytes(total.download - total.select)}`);
+  line('ダウンロード（はじめに読む）', total.download, limit.maxDownload, fmtBytes);
+  line('ダウンロード（えらぶと読む）', total.select, limit.maxSelect, fmtBytes);
 }

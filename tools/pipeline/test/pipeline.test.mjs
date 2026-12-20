@@ -216,7 +216,7 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   assert.equal(MIXAMO_CORE.length, 20);
 });
 
-test('budget：同時に画面に出る数（onScreen）の組は、重い順にその数だけ数える。ダウンロードはぜんぶ', () => {
+test('budget：同時に画面に出る数（onScreen）の組は、重い順にその数だけ数える。ダウンロードは はじめに読む ぶんと えらぶと読む ぶんを べつに', () => {
   const rows = [
     { id: 'tree.round', tris: 1000, draws: 1, texGPU: 10, bytes: 100 },
     { id: 'char.yu', tris: 14000, draws: 1, texGPU: 64, bytes: 1000 },
@@ -224,12 +224,13 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
     { id: 'char.rex', tris: 15000, draws: 1, texGPU: 16, bytes: 900 },
     { id: 'char.kage', missing: true },
     { id: 'bgm.menu', bytes: 50 },
-    { id: 'sky.night', bytes: 300, select: true }, // えらんだときだけ読む：ダウンロードの合計に入れ、select にも出す
+    { id: 'sky.night', bytes: 300, select: true }, // えらんだときだけ読む：download（はじめに読む）に入れず、select に 数える
+    { id: 'char.my_cat', tris: 15000, draws: 1, texGPU: 8, bytes: 700, select: true }, // えらぶと読む 体：絵・三角形は onScreen の組で 数える
   ];
   const all = totals(rows);
-  assert.deepEqual(all, { tris: 43000, draws: 5, texGPU: 106, download: 3150, select: 300 });
+  assert.deepEqual(all, { tris: 58000, draws: 6, texGPU: 114, download: 2850, select: 1000 });
   const two = totals(rows, { 'char.': 2 });
-  assert.deepEqual(two, { tris: 1000 + 15000 + 14000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 3150, select: 300 });
+  assert.deepEqual(two, { tris: 1000 + 15000 + 15000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 2850, select: 1000 });
   assert.equal(groupOf('char.rex', { 'char.': 2, _note: 'x' }), 'char.');
   assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
 });
