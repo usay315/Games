@@ -5,8 +5,11 @@
 // ・形：赤い 台（金の ふち）・すきとおった まるい 玉（中に 小さな カプセルが 18こ）・前に ハンドル と 出口・てっぺんに 星
 // ・出る カプセル：上が レア度の 色（青・銀・金）、下が 白。出口から ころんと 出て、台座へ ぴょんと のる → ゆれて 待つ → タップで パカッ
 //   ★★ は 銀に 光る、★★★ は 金で にじ色に 光る（うしろの まるい 光の 色が かわる）
+// ・10回 まとめて（K-1）：小さい カプセル 10こが 出口から つぎつぎ 出て、台座の 上に わの ように ならぶ（レア度の 色）
+//   openSmall で 1こずつ ゆれて パカッ（★★ いじょうは ゆっくり）。さいごの 1こ（★★ いじょう かくてい）は 前の まん中
+// ・スペシャル（K-1）：にじいろの カプセル（rainbow）・マシンの うしろが 金色に 光る（setSpecial）
 // ・光（ライト）は 足さない。光るのは 色の 数字だけ
-// ・数字は js/config.js の CONFIG.capsule（machine・time・tier）
+// ・数字は js/config.js の CONFIG.capsule（machine・time・tier・multi・special）
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
@@ -153,17 +156,23 @@ export function createMachine({ scene, ped }) {
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), capMat.top, capTop);
   mk(new THREE.TorusGeometry(R * 1.005, 0.018, 8, 40).rotateX(Math.PI / 2), capMat.band, capTop);
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), capMat.bot, capBot);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  const glowTex = glowTexture();
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
   glow.scale.setScalar(1.1); glow.renderOrder = 3;
   cap.add(glow);
 
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), axis = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
   // st：いまの ようす。phase：idle → drop（出口から 出る）→ roll（台座へ）→ wait（まつ）→ shake（ゆれる）→ open（パカッ）→ idle
-  const st = { phase: 'idle', t: 0, tier: 1, angle: 0, roll: 0, cb: null, burst: null, spinT: 0, rattle: 0 };
+  const st = { phase: 'idle', t: 0, tier: 1, angle: 0, roll: 0, cb: null, burst: null, spinT: 0, rattle: 0, rainbow: false, special: 0, sp: false };
   const T = C.time;
   const restY = () => ped.y + R; // 台座の 上に のった ときの 高さ
 
+  // にじいろ（スペシャル）：上の 半分・光の 色が ぐるぐる かわる
+  function rainbow(clock) {
+    tint.setHSL((clock * (C.special?.rainbow || 0.6)) % 1, 0.9, 0.62);
+    capMat.top.color.copy(tint); capMat.top.emissive.copy(tint).multiplyScalar(0.3); glow.material.color.copy(tint);
+  }
   function setTier(tier) {
     st.tier = tier;
     const L = C.tier[tier] || C.tier[1];
@@ -182,6 +191,84 @@ export function createMachine({ scene, ped }) {
     glow.material.opacity = 0; glow.scale.setScalar(1.1);
   }
 
+  // ---------- スペシャル：マシンの うしろの 金色の 光（K-1）----------
+  //   マシンの まん中に まるい 光（カメラを むく 板）。マシンの 前の 半分が 光を かくすので、まわりと うしろが 光って 見える
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(C.special?.glow || '#ffd23f'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  aura.position.set(0, 1.1, 0); aura.scale.setScalar(3.2); aura.renderOrder = 1; aura.visible = false;
+  root.add(aura);
+
+  // ---------- 10回 まとめて：小さい カプセル（K-1）----------
+  //   レア度ごとに 上の 半分の 色（材質は レア度ごとに 1つ。★★★ は みんなで にじいろに 光る）。うしろの 光は 1こずつ
+  const MU = C.multi || { n: 10, ring: 0.78, size: 0.6, open: 0.32, slow: 2.2 };
+  const rs = R * MU.size;
+  const sGeo = {
+    top: new THREE.SphereGeometry(rs, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    bot: new THREE.SphereGeometry(rs, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    band: new THREE.TorusGeometry(rs * 1.005, 0.012, 6, 28).rotateX(Math.PI / 2),
+  };
+  const tierMat = {};
+  const topMat = (t) => {
+    if (tierMat[t]) return tierMat[t];
+    const m = std(C.tier[t]?.top || 0xffffff, t >= 2 ? 0.18 : 0.25, t >= 2 ? 0.75 : 0.35);
+    m.emissive.set(t >= 3 ? 0x5a3c00 : t === 2 ? 0x223040 : 0x000000);
+    return (tierMat[t] = m);
+  };
+  const sBot = std(0xffffff, 0.3, 0.0), sBand = std(0x1c2540, 0.5, 0.2);
+  let smalls = []; // { g, top, bot, light, tier, phase, t, delay, from, to, slow, onPop }
+  const sTint = new THREE.Color();
+  // i ばんめの 場所（台座の 上の わ）。さいごの 1こが 前（カメラの 方 ＝ -z）の まん中。そこから 右 → おく → 左 と まわる
+  const slot = (i, n, out) => { const a = ((n - 1 - i) / n) * Math.PI * 2; return out.set(ped.x + Math.sin(a) * MU.ring, ped.y + rs, ped.z - Math.cos(a) * MU.ring); };
+  function clearSmalls() {
+    for (const s of smalls) { scene.remove(s.g); s.light.material.dispose(); }
+    smalls = [];
+  }
+  function updateSmalls(dt, clock) {
+    if (tierMat[3]) { sTint.setHSL((clock * 0.35) % 1, 0.9, 0.62); tierMat[3].emissive.copy(sTint).multiplyScalar(0.25); }
+    const pulse = 0.5 + 0.5 * Math.sin(clock * 4);
+    for (const s of smalls) {
+      if (s.phase === 'gone') continue;
+      s.t += dt;
+      const g = s.g, base = s.tier >= 3 ? 0.7 : s.tier === 2 ? 0.45 : 0.18;
+      if (s.phase === 'wait0') { if (s.t >= s.delay) { s.phase = 'drop'; s.t = 0; g.visible = true; g.position.copy(s.from); } continue; }
+      if (s.phase === 'drop') {
+        // 出口から 前へ ころん → 台座の 上の 場所へ ぴょん
+        const u = clamp01(s.t / (T.drop * 0.6));
+        g.position.lerpVectors(s.from, s.mid, u);
+        g.position.y = THREE.MathUtils.lerp(s.from.y, s.mid.y, u * u) + 0.08 * Math.sin(Math.PI * u);
+        g.scale.setScalar(0.55 + 0.45 * outCubic(u));
+        g.rotation.x -= dt * 8;
+        if (u >= 1) { s.phase = 'hop'; s.t = 0; s.from.copy(g.position); }
+      } else if (s.phase === 'hop') {
+        const u = clamp01(s.t / (T.roll * 0.8)), e = 1 - (1 - u) ** 2;
+        g.position.lerpVectors(s.from, s.to, e);
+        g.position.y = THREE.MathUtils.lerp(s.from.y, s.to.y, e) + 0.6 * 4 * u * (1 - u);
+        g.rotation.x -= dt * 9;
+        if (u >= 1) { s.phase = 'rest'; s.t = 0; g.rotation.set(0, 0, 0); s.onLand?.(); }
+      } else if (s.phase === 'rest') {
+        const land = Math.max(0, 1 - s.t / 0.3);
+        g.position.y = s.to.y + Math.abs(Math.sin(s.t * 14)) * 0.05 * land;
+        g.rotation.z = Math.sin(clock * 3 + s.i) * 0.08;
+        s.light.material.opacity = base * (0.8 + 0.2 * pulse);
+      } else if (s.phase === 'shake') {
+        // ゆれて……（★★ いじょうは ゆっくり・光が 大きく なる）
+        const u = clamp01(s.t / s.dur);
+        g.rotation.z = Math.sin(s.t * 38) * 0.35 * (0.3 + u);
+        g.position.y = s.to.y + 0.02 * u * Math.abs(Math.sin(s.t * 19));
+        s.light.material.opacity = Math.min(1, base + u * 0.6);
+        s.light.scale.setScalar(rs * (s.tier >= 3 ? 9 : 7) * (1 + u * 0.6));
+        if (u >= 1) { s.phase = 'pop'; s.t = 0; g.rotation.z = 0; const cb = s.onPop; s.onPop = null; cb?.(g.position.clone()); }
+      } else if (s.phase === 'pop') {
+        // パカッ：上は 回って 上へ・ぜんぶ 小さく なって きえる・光が ぱっと 広がる
+        const u = clamp01(s.t / 0.35);
+        s.top.position.y = 1.6 * s.t - 2 * s.t * s.t; s.top.rotation.x = s.t * 9;
+        s.top.scale.setScalar(1 - u); s.bot.scale.setScalar(1 - u);
+        s.light.material.opacity = Math.max(0, 1 - u);
+        s.light.scale.setScalar(rs * 10 * (1 + 2 * outCubic(u)));
+        if (u >= 1) { s.phase = 'gone'; g.visible = false; }
+      }
+    }
+  }
+
   return {
     root,
     get phase() { return st.phase; },
@@ -191,13 +278,42 @@ export function createMachine({ scene, ped }) {
     // カメラで 見る 所（マシンの まん中 と カプセル）
     center(out) { return root.localToWorld(out.set(0, 0.95, 0)); },
     capPos(out) { return out.copy(cap.position); },
-    setVisible(v) { root.visible = v; if (!v) { cap.visible = false; } },
+    setVisible(v) { root.visible = v; if (!v) { cap.visible = false; for (const s of smalls) s.g.visible = false; } },
+    // スペシャル：マシンが 金色に 光る（on：光る・false：ゆっくり きえる）
+    setSpecial(on) { st.sp = !!on; if (on) aura.visible = true; },
+    // 10回 まとめて：小さい カプセルを tiers（[★, …]）の じゅんに 出す。onLand：さいごの 1こが 台座に のった とき
+    dispenseMulti(tiers, { onLand } = {}) {
+      clearSmalls(); resetCap();
+      st.phase = 'multi'; st.t = 0;
+      const n = tiers.length, out = new THREE.Vector3();
+      root.localToWorld(from.copy(P.chute));
+      tiers.forEach((t, i) => {
+        const g = new THREE.Group(), top = new THREE.Group(), bot = new THREE.Group();
+        const mk2 = (geo, mat, par) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; par.add(m); return m; };
+        mk2(sGeo.top, topMat(t), top); mk2(sGeo.band, sBand, top); mk2(sGeo.bot, sBot, bot);
+        const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.tier[t]?.glow || 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+        light.scale.setScalar(rs * (t >= 3 ? 9 : 7)); light.renderOrder = 3;
+        g.add(top, bot, light); g.visible = false;
+        scene.add(g);
+        const mid = from.clone().addScaledVector(P.out, 0.3).setY(rs);
+        smalls.push({ i, g, top, bot, light, tier: t, phase: 'wait0', t: 0, delay: i * 0.13, from: from.clone(), mid, to: slot(i, n, out).clone(), onLand: i === n - 1 ? onLand : null });
+      });
+    },
+    // i ばんめの 小さい カプセルを あける。slow：ゆれる 長さを 何ばいに するか。onPop(位置)：パカッと ひらいた とき
+    openSmall(i, { slow = 1, onPop } = {}) {
+      const s = smalls[i];
+      if (!s || s.phase !== 'rest') return false;
+      s.phase = 'shake'; s.t = 0; s.dur = MU.open * slow; s.onPop = onPop || null;
+      return true;
+    },
+    smallPos(i, out) { const s = smalls[i]; return s ? out.copy(s.to) : out.set(ped.x, ped.y, ped.z); },
     // ハンドルの 角度（ラジアン。スワイプ・ボタンで 回す）
     setAngle(a) { st.rattle = Math.min(1, st.rattle + Math.abs(a - st.angle) * 1.5); st.angle = a; crank.rotation.z = -a; pile.rotation.y = a * 0.35; },
     // カプセルを 出す（tier：レア度）。onLand：台座に のった とき
-    dispense(tier, { onLand } = {}) {
-      resetCap(); setTier(tier);
-      st.phase = 'drop'; st.t = 0; st.cb = onLand || null;
+    dispense(tier, { onLand, rainbow: rb = false } = {}) {
+      clearSmalls(); resetCap(); setTier(tier);
+      st.phase = 'drop'; st.t = 0; st.cb = onLand || null; st.rainbow = rb;
+      glow.material.opacity = rb ? 0.5 : 0;
       root.localToWorld(from.copy(P.chute));
       root.localToWorld(to.copy(P.chute).addScaledVector(P.out, 0.33)); to.y = R;
       cap.position.copy(from); cap.visible = true;
@@ -209,7 +325,7 @@ export function createMachine({ scene, ped }) {
       return true;
     },
     // おしまい（画面を はなれた）
-    reset() { st.phase = 'idle'; st.t = 0; st.cb = st.burst = null; resetCap(); },
+    reset() { st.phase = 'idle'; st.t = 0; st.cb = st.burst = null; st.rainbow = false; st.sp = false; st.special = 0; aura.visible = false; aura.material.opacity = 0; resetCap(); clearSmalls(); },
     // 画面の (x, y) が カプセルの 近くか（タップで あける。小さい子の 指でも 当たるよう 広め）
     near(camera, x, y, W, H) {
       if (!cap.visible) return false;
@@ -220,13 +336,19 @@ export function createMachine({ scene, ped }) {
     },
     update(dt, clock) {
       if (!root.visible) return;
-      star.rotation.y += dt * 1.2;
+      star.rotation.y += dt * (1.2 + 5 * st.special);
+      // スペシャル：金色の 光が ふわっと ついて、どくどく 光る（はなすと ゆっくり きえる）
+      st.special = Math.max(0, Math.min(1, st.special + (st.sp ? dt * 2 : -dt * 1.2)));
+      if (st.special > 0) { const p = 0.5 + 0.5 * Math.sin(clock * 5); aura.material.opacity = st.special * (0.45 + 0.35 * p); aura.scale.setScalar(3.2 * (0.95 + 0.1 * p)); }
+      else aura.visible = false;
+      if (smalls.length) updateSmalls(dt, clock);
       // ハンドルを 回すと、マシンが 少し がたがた ゆれる（足もとを 中心に）
       st.rattle = Math.max(0, st.rattle - dt * 3);
       shell.rotation.z = Math.sin(clock * 47) * M.rattle * st.rattle;
       shell.rotation.x = Math.sin(clock * 31 + 1) * M.rattle * 0.6 * st.rattle;
-      if (st.phase === 'idle') return;
+      if (st.phase === 'idle' || st.phase === 'multi') return;
       st.t += dt;
+      if (st.rainbow && st.phase !== 'open') rainbow(clock); // スペシャル：ずっと にじいろ
       if (st.phase === 'drop') {
         // 出口から ころん：前へ 出て 地面へ（小さく ぴょん）・大きく なる
         const u = clamp01(st.t / T.drop);
@@ -258,7 +380,8 @@ export function createMachine({ scene, ped }) {
         const pulse = 0.5 + 0.5 * Math.sin(clock * 4);
         glow.material.opacity = st.tier >= 3 ? 0.75 + 0.25 * pulse : st.tier === 2 ? 0.5 + 0.3 * pulse : 0.28 + 0.12 * pulse;
         glow.scale.setScalar((st.tier >= 3 ? 1.5 : st.tier === 2 ? 1.25 : 1.05) * (0.92 + 0.08 * pulse));
-        if (st.tier >= 3) { tint.setHSL((clock * 0.35) % 1, 0.9, 0.62); glow.material.color.copy(tint); capMat.top.emissive.copy(tint).multiplyScalar(0.25); }
+        if (st.tier >= 3 && !st.rainbow) { tint.setHSL((clock * 0.35) % 1, 0.9, 0.62); glow.material.color.copy(tint); capMat.top.emissive.copy(tint).multiplyScalar(0.25); }
+        if (st.rainbow) { glow.material.opacity = 0.9 + 0.1 * pulse; glow.scale.setScalar(1.8 * (0.92 + 0.08 * pulse)); }
       } else if (st.phase === 'shake') {
         // ゆれて ゆれて……
         const u = clamp01(st.t / T.shake);
