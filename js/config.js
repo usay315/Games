@@ -639,6 +639,12 @@ export const CONFIG = {
     gear: { 1: 3, 2: 8, 3: 30 },
   },
 
+  // マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）：子どもが じぶんで つくる 選手（1人）
+  //   total：強さ 5つに わける ポイント（12人と 同じ 15。1つ 2〜5、カーブは 3〜5。いちばん 下は js/mychar.js の myRange）
+  my: {
+    total: 15,
+  },
+
   // ビーチコート（js/beach.js。コートの色・物理は js/stages.js の COURTS.beach）。はじめて ビーチを えらんだときに 作る
   //   sandDetail：砂の写真の むらだけ もらう（暗い所 → 明るい所の 色・こさ）。色は コート・まわり・地面ごとに かける
   //   ground：まわりの 地面（砂はま）の 色。shore：島（砂はま）の はんけい m。木・観客席・照明塔は この中。外は 海（seaOuter まで）

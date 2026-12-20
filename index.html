@@ -17,11 +17,11 @@
   /* 見た目の決まり（6-A → UI-1・12/9。docs/ui-look.md）：紺の 太い ふち・かたい 影・袋文字。フォントは 3層＋叫び（どれも 使う 文字だけに しぼってある：tools/pipeline の font.*）
      見出し・ボタン＝Mochiy Pop One（英数字は Titan One：同じ 名前で 文字の はんいを 分ける）、説明・セリフ＝M PLUS Rounded 1c（700・800）、
      叫び（ひっさつの 名前・けいこく・VS・フィーバー）とロゴ＝Dela Gothic One */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261259a') format('woff2'); font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261259a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261259a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261259a') format('woff2'); font-weight: 100 750; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261259a') format('woff2'); font-weight: 751 1000; font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261260a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261260a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261260a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261260a') format('woff2'); font-weight: 100 750; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261260a') format('woff2'); font-weight: 751 1000; font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #c3cfe4;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -391,6 +391,46 @@
     #shopList { grid-template-columns: repeat(3, 1fr); row-gap: 8px; padding-top: 5px; } #shopList .gi { padding: 3px 5px; gap: 4px; } /* スマホ横：3れつで 買う ボタンまで 1画面に */
     #shopInfo .sd { margin: 4px 0 4px; font-size: 11px; padding: 3px 8px; line-height: 1.35; } #shopInfo .sd b { font-size: 13px; } #shopInfo .big { min-width: 0; font-size: 15px; padding: 5px 18px; } #shopCount { display: none; } }
   .mode.shop { background: linear-gradient(135deg, #36d1a0, #1a8f8a); }
+  .mode.my { background: linear-gradient(135deg, #4dd6ff, #2a6fd8); }
+  /* マイせんしゅ（K-3）：右に 板（左に 3D の 台座）。どうぐの おみせと 同じ ならび。中の 一覧は スクロール */
+  #my { --band: linear-gradient(100deg, #4dd6ff, #2a6fd8); justify-content: flex-end; background: radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8,12,24,0) 45%, rgba(8,12,24,.42)), linear-gradient(90deg, rgba(8,12,24,0) 25%, rgba(8,12,24,.5)); }
+  #my .card.myc { width: min(560px, 100%); max-width: 560px; margin: auto 0; padding: 12px 16px 12px; }
+  #my .card h1 { font-size: 26px; margin-bottom: 2px; }
+  #myName { margin-left: 10px; font-family: var(--body); font-size: 15px; font-weight: 900; color: #ffe27a; vertical-align: middle; }
+  #myTabs { margin: 2px 0 6px; }
+  #myBody { max-height: min(52vh, 430px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px; text-align: left; }
+  #my .formats { margin: 8px 0 0; } #my .big { min-width: 200px; }
+  .myLeft { text-align: center; font-weight: 900; font-size: 15px; margin: 2px 0 6px; } .myLeft b { font-family: var(--num); font-size: 26px; color: #ffe27a; margin: 0 2px; } .myLeft small { display: block; font-size: 12px; opacity: .85; }
+  .msr { display: grid; grid-template-columns: 1fr 44px auto 44px; align-items: center; gap: 8px; padding: 5px 8px; margin: 4px 0; border-radius: 12px; background: rgba(15,23,42,.45); border: 1px solid var(--edge); }
+  .msr .mn b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; } .msr .mn small { font-size: 11.5px; font-weight: 800; opacity: .85; }
+  .msr .ms { font-style: normal; font-size: 20px; letter-spacing: 1px; color: #ffd23f; white-space: nowrap; }
+  .msr .pm { width: 44px; height: 40px; border-radius: 12px; border: 2px solid var(--line); background: linear-gradient(#5ac8ff, #2a6fd8); color: #fff; font-size: 24px; font-weight: 900; line-height: 1; box-shadow: 0 3px 0 var(--line); }
+  .msr .pm:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); } .msr .pm:disabled { filter: saturate(.2) brightness(.7); box-shadow: none; transform: none; }
+  .myType { margin: 8px 0 2px; text-align: center; font-weight: 800; font-size: 14px; } .myType .ty { display: inline-block; padding: 1px 10px; border-radius: 999px; color: #fff; font-weight: 900; margin-right: 8px; }
+  .myH { margin: 8px 0 4px; font-family: var(--display); font-size: 15px; }
+  .myGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+  .mch { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 12px; border: 2px solid rgba(255,255,255,.2); background: rgba(15,23,42,.45); color: #fff; text-align: left; }
+  .mch img { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.15); flex: none; } .mch b { min-width: 0; font-size: 12px; line-height: 1.15; word-break: keep-all; }
+  .mch.on, .mo.on { border-color: #ffd23f; background: linear-gradient(rgba(255,210,63,.32), rgba(255,154,31,.16)); box-shadow: 0 0 0 2px rgba(255,210,63,.35); }
+  #myBody .sd { margin: 6px 0; padding: 5px 10px; border-radius: 12px; background: rgba(15,23,42,.45); border: 1px solid var(--edge); font-size: 13px; font-weight: 800; }
+  #myBody .note { margin: 6px 0 0; font-size: 12px; } #myBody .note .ico { width: 16px; height: 16px; vertical-align: -3px; }
+  .myRow { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .myRow .ml { font-weight: 900; font-size: 13px; }
+  .mopts { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mo { padding: 4px 10px; border-radius: 999px; border: 2px solid rgba(255,255,255,.22); background: rgba(15,23,42,.45); color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap; }
+  .msw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .msw.on { border: 3px solid #ffd23f; box-shadow: 0 0 0 3px rgba(255,210,63,.45); }
+  .myDice { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 5px 14px; font-weight: 900; font-size: 13px; } .myDice .ico { width: 18px; height: 18px; }
+  .myNm { text-align: center; font-family: var(--display); font-size: 26px; color: #ffe27a; margin: 2px 0; }
+  .mopts.nm .mo { font-size: 12.5px; padding: 4px 9px; }
+  .chr .nm .myn { display: inline-block; white-space: normal; word-break: keep-all; font-size: .74em; line-height: 1.05; } /* マイせんしゅの 名前（まえ・うしろ で 2行に なれる） */
+  .chars .chr.myNew .tkI { font-size: 26px; } .chars .chr.myNew .myt { background: #2a6fd8; }
+  #pickInfo .myEdit { border-color: #ffd23f; background: rgba(255,210,63,.25); color: #fff3c4; }
+  @media (orientation: portrait) { #my { justify-content: center; align-items: flex-end; background: radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8,12,24,0) 45%, rgba(8,12,24,.4)), linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #my .card.myc { margin: 0 auto; } #myBody { max-height: 34vh; } }
+  @media (orientation: portrait) and (max-width: 520px) { .myRow { grid-template-columns: 74px 1fr; } .msw { width: 26px; height: 26px; } .msr .ms { font-size: 16px; } .msr { grid-template-columns: 1fr 38px auto 38px; gap: 5px; } .msr .pm { width: 38px; height: 36px; } }
+  @media (max-height: 520px) { #my .card.myc { max-width: 58vw; padding: 6px 10px; margin: 0; } #my .card h1 { font-size: 16px; } #myName { font-size: 12px; } #myTabs { margin: 1px 0 3px; } #myTabs button { padding: 3px 12px; font-size: 12px; }
+    #myBody { max-height: calc(100vh - 140px); } .msr { padding: 2px 6px; margin: 2px 0; } .msr .mn b { font-size: 14px; } .msr .mn small { font-size: 10px; } .msr .pm { height: 30px; } .msr .ms { font-size: 16px; }
+    .myRow { grid-template-columns: 70px 1fr; padding: 2px 0; } .msw { width: 24px; height: 24px; } .mo { font-size: 11.5px; padding: 2px 8px; } #my .big { min-width: 0; font-size: 15px; padding: 5px 18px; } #my .formats { margin-top: 4px; } }
   @media (max-height: 520px) { #gearPop .card { padding: 8px 12px; } #gearPop h1 { font-size: 20px; margin-bottom: 2px; } .gList { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
     .gList .gi { padding: 3px 6px; } .gList .gi .sw { width: 26px; height: 26px; } .gList .gi .sw .ico { width: 18px; height: 18px; } .gList .gi b { font-size: 11px; }
     #gearDesc { margin: 4px 0 6px; font-size: 11px; padding: 4px 8px; } #gearDesc b { font-size: 13px; } }
@@ -459,11 +499,11 @@
   .menuHead #record { display: inline-block; margin-left: 12px; font-size: .55em; background: var(--glassS); border: 1px solid var(--edge); color: var(--good); border-radius: 999px; padding: 2px 12px; text-shadow: none; vertical-align: middle; font-style: normal; }
   .menuHead #record:empty { display: none; }
   .modes { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; } /* 上に 4つ（あそぶ）・下に 3つ（練習・なかまカプセル・どうぐの おみせ。G-2 で 7つ） */
-  .modes .mode { grid-column: span 3; } .modes .mode.practice, .modes .mode.capsule, .modes .mode.shop { grid-column: span 4; }
+  .modes .mode { grid-column: span 3; } /* K-3：下の だんも 4つ（練習・なかまカプセル・どうぐの おみせ・マイせんしゅ） */
   /* よこ画面：上の 4つが ほそく なる ので、はばを ひろげて 名前を 少し 小さく（G-2：「フリーたい／せん」の ように 切れない） */
   @media (orientation: landscape) { .menuWrap { width: min(900px, 100%); } .modes .mode:is(.free, .tower, .cup, .surv) b { font-size: clamp(17px, 2.05vw, 24px); } }
   /* たて画面：2れつ（フリーは 1だん ぜんぶ）。サバイバル・練習の span 3 も もどす（12/9：のこって いて、トーナメントが ほそく つぶれて いた） */
-  @media (orientation: portrait) { .modes { grid-template-columns: 1fr 1fr; } .modes .mode, .modes .mode.practice, .modes .mode.capsule, .modes .mode.shop { grid-column: auto; } .modes .mode.free { grid-column: 1 / -1; }
+  @media (orientation: portrait) { .modes { grid-template-columns: 1fr 1fr; } .modes .mode { grid-column: auto; } .modes .mode.free, .modes .mode.my { grid-column: 1 / -1; }
     .screen:not(#title) { padding-top: calc(max(10px, env(safe-area-inset-top)) + 48px); } /* 左上の「もどる」と 見出しが 重ならない ように */ }
   .mode { position: relative; border: 3px solid var(--line); border-radius: 16px; padding: 22px 18px; min-height: 120px; color: #fff; text-align: left; overflow: hidden;
     box-shadow: 0 7px 0 var(--line), inset 0 3px 0 rgba(255,255,255,.4), inset 0 0 0 2px rgba(255,255,255,.12); display: flex; flex-direction: column; justify-content: flex-end; transform: skewX(-6deg);
@@ -1225,61 +1265,62 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261259a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261259a",
-    "./js/main.js": "./js/main.js?v=20261259a",
-    "./js/config.js": "./js/config.js?v=20261259a",
-    "./js/ball.js": "./js/ball.js?v=20261259a",
-    "./js/scene.js": "./js/scene.js?v=20261259a",
-    "./js/input.js": "./js/input.js?v=20261259a",
-    "./js/sound.js": "./js/sound.js?v=20261259a",
-    "./js/match.js": "./js/match.js?v=20261259a",
-    "./js/signs.js": "./js/signs.js?v=20261259a",
-    "./js/effects.js": "./js/effects.js?v=20261259a",
-    "./js/specials.js": "./js/specials.js?v=20261259a",
-    "./js/entrance.js": "./js/entrance.js?v=20261259a",
-    "./js/navi.js": "./js/navi.js?v=20261259a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261259a",
-    "./js/demo.js": "./js/demo.js?v=20261259a",
-    "./js/avatar.js": "./js/avatar.js?v=20261259a",
-    "./js/portraits.js": "./js/portraits.js?v=20261259a",
-    "./js/stadium.js": "./js/stadium.js?v=20261259a",
-    "./js/replay.js": "./js/replay.js?v=20261259a",
-    "./js/assets.js": "./js/assets.js?v=20261259a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261259a",
-    "./js/post.js": "./js/post.js?v=20261259a",
-    "./js/perf.js": "./js/perf.js?v=20261259a",
-    "./js/light.js": "./js/light.js?v=20261259a",
-    "./js/screens.js": "./js/screens.js?v=20261259a",
-    "./js/transitions.js": "./js/transitions.js?v=20261259a",
-    "./js/director.js": "./js/director.js?v=20261259a",
-    "./js/events.js": "./js/events.js?v=20261259a",
-    "./js/fever.js": "./js/fever.js?v=20261259a",
-    "./js/showcase.js": "./js/showcase.js?v=20261259a",
-    "./js/flags.js": "./js/flags.js?v=20261259a",
-    "./js/icons.js": "./js/icons.js?v=20261259a",
-    "./js/logo.js": "./js/logo.js?v=20261259a",
-    "./js/uifx.js": "./js/uifx.js?v=20261259a",
-    "./js/space.js": "./js/space.js?v=20261259a",
-    "./js/characters.js": "./js/characters.js?v=20261259a",
-    "./js/stages.js": "./js/stages.js?v=20261259a",
-    "./js/variants.js": "./js/variants.js?v=20261259a",
-    "./js/gears.js": "./js/gears.js?v=20261259a",
-    "./js/shoes.js": "./js/shoes.js?v=20261259a",
-    "./js/tournament.js": "./js/tournament.js?v=20261259a",
-    "./js/beach.js": "./js/beach.js?v=20261259a",
-    "./js/practice.js": "./js/practice.js?v=20261259a",
-    "./js/trophies.js": "./js/trophies.js?v=20261259a",
-    "./js/combos.js": "./js/combos.js?v=20261259a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261259a",
-    "./js/weather.js": "./js/weather.js?v=20261259a",
-    "./js/miss.js": "./js/miss.js?v=20261259a",
-    "./js/coins.js": "./js/coins.js?v=20261259a",
-    "./js/capsule.js": "./js/capsule.js?v=20261259a",
-    "./js/machine.js": "./js/machine.js?v=20261259a",
-    "./js/happenings.js": "./js/happenings.js?v=20261259a",
-    "./js/newspaper.js": "./js/newspaper.js?v=20261259a",
-    "./js/notes.js": "./js/notes.js?v=20261259a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261260a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261260a",
+    "./js/main.js": "./js/main.js?v=20261260a",
+    "./js/config.js": "./js/config.js?v=20261260a",
+    "./js/ball.js": "./js/ball.js?v=20261260a",
+    "./js/scene.js": "./js/scene.js?v=20261260a",
+    "./js/input.js": "./js/input.js?v=20261260a",
+    "./js/sound.js": "./js/sound.js?v=20261260a",
+    "./js/match.js": "./js/match.js?v=20261260a",
+    "./js/signs.js": "./js/signs.js?v=20261260a",
+    "./js/effects.js": "./js/effects.js?v=20261260a",
+    "./js/specials.js": "./js/specials.js?v=20261260a",
+    "./js/entrance.js": "./js/entrance.js?v=20261260a",
+    "./js/navi.js": "./js/navi.js?v=20261260a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261260a",
+    "./js/demo.js": "./js/demo.js?v=20261260a",
+    "./js/avatar.js": "./js/avatar.js?v=20261260a",
+    "./js/portraits.js": "./js/portraits.js?v=20261260a",
+    "./js/stadium.js": "./js/stadium.js?v=20261260a",
+    "./js/replay.js": "./js/replay.js?v=20261260a",
+    "./js/assets.js": "./js/assets.js?v=20261260a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261260a",
+    "./js/post.js": "./js/post.js?v=20261260a",
+    "./js/perf.js": "./js/perf.js?v=20261260a",
+    "./js/light.js": "./js/light.js?v=20261260a",
+    "./js/screens.js": "./js/screens.js?v=20261260a",
+    "./js/transitions.js": "./js/transitions.js?v=20261260a",
+    "./js/director.js": "./js/director.js?v=20261260a",
+    "./js/events.js": "./js/events.js?v=20261260a",
+    "./js/fever.js": "./js/fever.js?v=20261260a",
+    "./js/showcase.js": "./js/showcase.js?v=20261260a",
+    "./js/flags.js": "./js/flags.js?v=20261260a",
+    "./js/icons.js": "./js/icons.js?v=20261260a",
+    "./js/logo.js": "./js/logo.js?v=20261260a",
+    "./js/uifx.js": "./js/uifx.js?v=20261260a",
+    "./js/space.js": "./js/space.js?v=20261260a",
+    "./js/characters.js": "./js/characters.js?v=20261260a",
+    "./js/stages.js": "./js/stages.js?v=20261260a",
+    "./js/variants.js": "./js/variants.js?v=20261260a",
+    "./js/gears.js": "./js/gears.js?v=20261260a",
+    "./js/shoes.js": "./js/shoes.js?v=20261260a",
+    "./js/tournament.js": "./js/tournament.js?v=20261260a",
+    "./js/beach.js": "./js/beach.js?v=20261260a",
+    "./js/practice.js": "./js/practice.js?v=20261260a",
+    "./js/trophies.js": "./js/trophies.js?v=20261260a",
+    "./js/combos.js": "./js/combos.js?v=20261260a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261260a",
+    "./js/weather.js": "./js/weather.js?v=20261260a",
+    "./js/miss.js": "./js/miss.js?v=20261260a",
+    "./js/coins.js": "./js/coins.js?v=20261260a",
+    "./js/capsule.js": "./js/capsule.js?v=20261260a",
+    "./js/machine.js": "./js/machine.js?v=20261260a",
+    "./js/mychar.js": "./js/mychar.js?v=20261260a",
+    "./js/happenings.js": "./js/happenings.js?v=20261260a",
+    "./js/newspaper.js": "./js/newspaper.js?v=20261260a",
+    "./js/notes.js": "./js/notes.js?v=20261260a"
 } }
 </script>
 </head>
@@ -1352,6 +1393,7 @@
       <button class="mode practice" data-mode="practice"><b>練習</b><small>はじめて・マト当て・ラリー</small><i class="prog" id="practiceProg">NEW</i></button>
       <button class="mode capsule" data-mode="capsule"><b>なかまカプセル</b><small>コインで なかまが ふえる</small><i class="prog" id="capProg"></i></button>
       <button class="mode shop" data-mode="shop"><b>どうぐの おみせ</b><small>ラケットと くつ</small><i class="prog" id="shopProg"></i></button>
+      <button class="mode my" data-mode="my"><b>マイせんしゅ</b><small>じぶんで つくる</small><i class="prog" id="myProg">NEW</i></button>
     </div>
     <!-- ずかんは あそぶ ものではないので、下の ボタンに -->
     <div class="menuFoot"><button class="pill zk" data-mode="zukan"><span data-ic="book"></span> ずかん <i id="zukanProg"></i></button><button class="pill" data-go="help">遊び方</button><button class="pill" data-go="settings">せってい</button></div>
@@ -1496,6 +1538,16 @@
     <div id="shopList" class="gList"></div>
     <div id="shopInfo"></div>
     <p class="note" id="shopCount"></p>
+  </div>
+</div>
+
+<!-- マイせんしゅ（K-3・js/mychar.js）：右に 板（つよさ・ひっさつ・見た目・名前）。左の 台座に 3D。中身は js/main.js の paintMy -->
+<div id="my" class="overlay screen">
+  <div class="card myc">
+    <h1>マイせんしゅ<span id="myName"></span></h1>
+    <div id="myTabs" class="levels"><button data-mytab="stats" type="button">つよさ</button><button data-mytab="sp" type="button">ひっさつ</button><button data-mytab="look" type="button">見た目</button><button data-mytab="name" type="button">名前</button></div>
+    <div id="myBody"></div>
+    <div class="formats"><button class="big" id="myDone" type="button">できた！</button></div>
   </div>
 </div>
 
@@ -1655,6 +1707,6 @@
     <div class="formats"><button class="big" id="newsSave"><i data-ic="save"></i> しゃしんに ほぞん</button><button class="big sub" id="newsClose">とじる</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261259a"></script>
+<script type="module" src="js/main.js?v=20261260a"></script>
 </body>
 </html>

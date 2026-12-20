@@ -21,11 +21,13 @@ import { ktx2Info, encodeImage, ktx2Options } from '../lib/ktx2.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
-import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, analyze, toMarkdown, REAL } from '../lib/balance.mjs';
+import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, analyze, toMarkdown, REAL, MY_BUILDS, myDef } from '../lib/balance.mjs';
 import { CONFIG as GAME_CONFIG } from '../../../js/config.js';
 import { matchCoins } from '../../../js/coins.js';
 import * as capsuleMod from '../../../js/capsule.js';
 import * as gearsMod from '../../../js/gears.js';
+import * as myMod from '../../../js/mychar.js';
+import { CHARACTERS, START } from '../../../js/characters.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
@@ -712,6 +714,56 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
   assert.equal(cpuGear('nobody', 2), null);
   // サバイバル：ラケットの 人目より くつの 人目が あと
   assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);
+});
+
+test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわれた 保存・キャラの 形・監査の 組み合わせ', () => {
+  const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES } = myMod;
+  const T = GAME_CONFIG.my.total, d = myDefault();
+  assert.equal(mySum(d.stats), T);
+  assert.deepEqual(myClean(d, T), d);
+  assert.deepEqual(myClean(null, T), d);
+  // 1つ 2〜5（カーブ 3〜5）。はみ出しは 中へ・合計を こえたら はじめに もどす
+  assert.deepEqual(myRange('power'), [2, 5]); assert.deepEqual(myRange('curve'), [3, 5]);
+  assert.deepEqual(myClean({ stats: { power: 0, speed: 9, tech: 2, curve: 1, reach: 2 } }, T).stats, { power: 2, speed: 5, tech: 2, curve: 3, reach: 2 });
+  assert.deepEqual(myClean({ stats: { power: 5, speed: 5, tech: 5, curve: 5, reach: 5 } }, T).stats, d.stats);
+  // こわれた 保存：ない キャラ・自分・ない 部品・ない ことば は はじめの もの
+  const bad = myClean({ from: MY, cv: 'nobody', look: { hair: '#123456', hairStyle: 'xx', height: 2 }, name: [99, -1] }, T);
+  assert.equal(bad.from, 'yu'); assert.equal(bad.cv, 'yu'); assert.deepEqual(bad.look, d.look); assert.deepEqual(bad.name, [0, 0]);
+  // ＋：のこりが ない・上が ない ときは おせない
+  assert.equal(myCanUp(d.stats, 'power', T), false);
+  const s14 = { power: 5, speed: 2, tech: 2, curve: 3, reach: 2 };
+  assert.equal(myCanUp(s14, 'power', T), false); assert.equal(myCanUp(s14, 'speed', T), true);
+  // タイプ：いちばん 大きい 強さ（カーブは 1 引いて くらべる）。どれも 3 まで・3つ いじょう 同じ ならば バランス
+  assert.equal(myType(d.stats), 'バランス');
+  assert.equal(myType({ power: 5, speed: 2, tech: 3, curve: 3, reach: 2 }), 'パワー');
+  assert.equal(myType({ power: 2, speed: 2, tech: 3, curve: 5, reach: 3 }), 'トリッキー');
+  assert.equal(myType({ power: 2, speed: 4, tech: 4, curve: 3, reach: 2 }), 'スピード');
+  // キャラの 形：ひっさつは from（合体ワザも）・声と 登場は cv・名前は ことばの 組み合わせ
+  const c = myChar({ ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, hat: 'cap' } }, T);
+  assert.equal(c.special.name, CHARACTERS.gaku.special.name); assert.notEqual(c.special, CHARACTERS.gaku.special);
+  assert.equal(c.from, 'gaku'); assert.equal(c.cv, 'rin'); assert.equal(c.entrance, CHARACTERS.rin.entrance);
+  assert.equal(c.name, MY_NAMES.a[1] + MY_NAMES.b[2]); assert.deepEqual(c.nameParts, [MY_NAMES.a[1], MY_NAMES.b[2]]);
+  assert.ok(c.custom && c.rarity === 0 && typeof c.cap.color === 'number' && typeof c.skin === 'number');
+  // えらべる なかま：はじめの 4人 ＋ いる なかま。マイせんしゅ 自身・つくりかけは 入らない
+  assert.deepEqual(myChoices([], false), START);
+  assert.ok(myChoices(['king'], false).includes('king'));
+  assert.ok(!myChoices([], true).includes(MY));
+  // 監査（--suite my）の 組み合わせは みな 決まりの 中
+  for (const b of MY_BUILDS) { assert.equal(mySum(b.stats), T, b.key); assert.deepEqual(myClean(myDef(b), T).stats, b.stats, b.key); }
+  // 監査：仕事の 数・まとめ・気になる所
+  const meta = { roster: ['yu', 'gaku', 'haru'], start: ['yu', 'gaku'], skills: ['normal'] };
+  const TM = buildTasks(['my'], meta, 0.5, ['normal']);
+  assert.equal(TM.filter((t) => t.tag !== 'base').length, MY_BUILDS.length * 3 * 3);
+  assert.equal(TM.filter((t) => t.tag === 'base').length, 2 * 2 * 3);
+  assert.ok(TM.filter((t) => t.tag !== 'base').every((t) => t.o.me === MY && t.o.my.stats));
+  assert.ok(TM.filter((t) => t.tag === 'base').every((t) => t.o.me !== t.o.cpu && !t.o.my));
+  const g = (won) => ({ won, done: true, secs: 60, rally: 6, maxRally: 10, just: 4, mySpecials: 1, cpuSpecials: 0, miracles: 0, happen: null });
+  const run = (tag, n, w) => [...Array(n)].map((_, i) => ({ suite: 'my', tag, o: {}, r: g(i < w) }));
+  const rm = analyze([...run('base', 80, 56), ...run('bal', 80, 58), ...run('t5s3', 80, 76)], { roster: [], chars: {}, tower: [], happen: [], skills: ['normal'] }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  assert.equal(rm.my.rows.length, 2);
+  const mf = rm.flags.filter((f) => f.kind === 'my');
+  assert.equal(mf.length, 1); assert.match(mf[0].text, /テクニック5・スピード3.*強すぎ/);
+  assert.ok(toMarkdown(rm, { when: 'x', matches: 240, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## マイせんしゅ'));
 });
 
 test('index.html：js の import は みな importmap に あり、?v= が ぜんぶ 同じ（VS-0 の js/perf.js も）', () => {
