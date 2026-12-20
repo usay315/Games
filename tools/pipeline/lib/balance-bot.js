@@ -69,13 +69,14 @@
     if (me.pending || G.hitter === 'me') st.done = true; // 飛びこんだ あとの 起き上がり中は 打てない：つぎの コマで もう一度
   }
 
-  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの）, cpuGear（CPU の ギア。タワーは floor の gear） }
+  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの）, cpuGear（CPU の ギア。タワーは floor の gear）, my（マイせんしゅの 形。me：'my'） }
   async function play(o) {
     if (o.court || o.weather) await g.stage.set({ court: o.court || g.stage.state.court, weather: o.weather || g.stage.state.weather });
     const rec = S.record;
     rec.lv = rec.lv || {};
     if (o.lvMe) { rec.owned = [...new Set([...(rec.owned || []), o.me])]; rec.lv[o.me] = o.lvMe; } // なかよし Lv（自分の キャラだけ）
     else rec.lv[o.me] = 1; // 前の 試合の Lv を のこさない
+    if (o.my) S.setMy(o.my); // マイせんしゅ（--suite my）：つよさの 組み合わせを 入れてから
     const lv = typeof o.lv === 'number' ? S.towerLevel(o.lv) : o.lv || C.cpuLevels.normal;
     S.startMatch(o.format || 'game1', { me: o.me, meVariant: o.meVariant || null, cpu: o.cpu, variant: o.variant || null, lv, floor: o.floor || null, happen: o.happen || null, gear: o.gear || null, cpuGear: o.cpuGear || null });
     G.assist = true;

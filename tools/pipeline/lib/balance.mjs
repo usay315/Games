@@ -1,5 +1,5 @@
 // 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
-//   node tools/pipeline/cli.mjs balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear,my] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
 // ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
 //   window.__balance.play / floor / climb / surv / cup を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
 // ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
@@ -13,17 +13,17 @@ import { abs, rel, log, list, num, ensureDir, writeJSON, PIPE_DIR } from './util
 import { launch } from './shots.mjs';
 import { startServer, routeCDN } from './server.mjs';
 
-export const SUITES = ['chars', 'tower', 'floor', 'surv', 'cup', 'happen', 'lv', 'coins', 'ticket', 'gear'];
+export const SUITES = ['chars', 'tower', 'floor', 'surv', 'cup', 'happen', 'lv', 'coins', 'ticket', 'gear', 'my'];
 export const SKILLS = ['beginner', 'normal', 'good'];
 const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
 
 // 1回の 監査の 数（--scale で まとめて かける）
-const N = { chars: 16, floor: 30, climb: 8, surv: 30, cup: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40, gear: 80 };
+const N = { chars: 16, floor: 30, climb: 8, surv: 30, cup: 30, happen: 60, lv: 60, free: 40, capsule: 4000, ticket: 40, gear: 80, my: 6 };
 // 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
 //   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
 export const REAL = { match: 12, special: 3, happen: 3 };
 // 気になる所の しきい（パーセントの 差）
-export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4, tkMin: 8, tkMax: 45, gear: 10 };
+export const TH = { char: 12, wall: 25, lv: 20, happen: 15, survMin: 3, survMax: 15, hoursMin: 1, hoursMax: 12, matchMin: 5, coinGap: 1.4, tkMin: 8, tkMax: 45, gear: 10, my: 12 };
 // へんしんチケット（--suite ticket）：むずかしい 階で、自分が へんしん した ときと しない ときを くらべる
 //   tkMin・tkMax：ふつうの 子の 勝率が へんしんで 何 ポイント 上がるか（4つの 階の へいきん）。少なすぎ：つかう 意味が ない・多すぎ：かんたんに なりすぎ
 //   階は「へんしん なし」で 勝ちきれない 所（ほぼ 100% の 階を まぜると 上がる 分が うすまる）。じょうずは どの 階も ほぼ 100% なので はかない
@@ -41,6 +41,22 @@ const COND_NAME = { 'hard.sunny': 'ハード・晴れ', 'clay.sunny': 'クレー
 const condKey = (c) => `${c.court}.${c.weather}`;
 // トーナメント（--suite cup・G-2b）：カップ × 回 × うでまえ。自分は はじめの 4人・相手は くじ（自分 いがい）。CPU の ギアは ゲームと 同じ（CUPS の gear）
 const GEAR_SLOTS_NAME = ['—', 'ラケット', 'ラケット・くつ'];
+// マイせんしゅ（--suite my・K-3・docs/kids-wishes.md）：15ポイントの かたよった 組み合わせ（1つ 2〜5・カーブ 3〜5：js/mychar.js の myRange）。ひっさつは ユウの（ひっさつの 差は chars で 見る）
+//   12/20：下を 1 に した とき「テクニック5・スピード4・パワー1」が 94%（はじめの 4人 77%・+17）だった → 下を 2 に した
+//   ふつうの 子・ふつうの CPU・1ゲーム・ハード・晴れ。相手は 12人 みんな。くらべる 物さしは「はじめの 4人」で 同じ 相手と やった 勝率
+//   TH.my：物さしとの 差（ポイント）が これより 大きく 強いと 気になる所（えらぶ だけで 勝てる 組み合わせを 見つける）
+export const MY_BUILDS = [
+  { key: 'bal', name: 'みんな 3', stats: { power: 3, speed: 3, tech: 3, curve: 3, reach: 3 } },
+  { key: 'p5s3', name: 'パワー5・スピード3', stats: { power: 5, speed: 3, tech: 2, curve: 3, reach: 2 } },
+  { key: 'p5t3', name: 'パワー5・テクニック3', stats: { power: 5, speed: 2, tech: 3, curve: 3, reach: 2 } },
+  { key: 's5t3', name: 'スピード5・テクニック3', stats: { power: 2, speed: 5, tech: 3, curve: 3, reach: 2 } },
+  { key: 't5s3', name: 'テクニック5・スピード3', stats: { power: 2, speed: 3, tech: 5, curve: 3, reach: 2 } },
+  { key: 't5r3', name: 'テクニック5・リーチ3', stats: { power: 2, speed: 2, tech: 5, curve: 3, reach: 3 } },
+  { key: 'r5t3', name: 'リーチ5・テクニック3', stats: { power: 2, speed: 2, tech: 3, curve: 3, reach: 5 } },
+  { key: 's4t4', name: 'スピード4・テクニック4', stats: { power: 2, speed: 4, tech: 4, curve: 3, reach: 2 } },
+  { key: 'c5t3', name: 'カーブ5・テクニック3', stats: { power: 2, speed: 2, tech: 3, curve: 5, reach: 3 } },
+];
+export const myDef = (b) => ({ stats: { ...b.stats }, from: 'yu', cv: 'yu', look: {}, name: [0, 0] });
 // なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
 const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
 // タワー・サバイバルの 1回の うちきり（試合の 数）
@@ -131,6 +147,10 @@ export function flagsOf(rep, T = TH) {
     const d = P(r.lift), where = COND_NAME[r.cond] || r.cond;
     if (Math.abs(d) > T.gear && sure(r, r.base.p)) out.push({ kind: 'gear', text: `ギア「${r.name}」（${where}）：勝率 ${P(r.p)}%（いつもの ${P(r.base.p)}%・${d > 0 ? '+' : ''}${d}）${d > 0 ? '：強すぎ かも' : '：弱すぎ かも'}` });
   }
+  if (rep.my) for (const r of rep.my.rows) if (r.lift != null) {
+    const d = P(r.lift);
+    if (d > T.my && sure(r, r.base.p)) out.push({ kind: 'my', text: `マイせんしゅ「${r.name}」：勝率 ${P(r.p)}%（はじめの 4人 ${P(r.base.p)}%・+${d}）：強すぎ かも` });
+  }
   if (rep.ticket) for (const r of rep.ticket.rows) if (r.key !== 'none' && r.lift.normal != null) {
     const d = P(r.lift.normal);
     if (d > T.tkMax) out.push({ kind: 'ticket', text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が +${d}（むずかしい 階 ${rep.ticket.floors.join('・')}の へいきん）：強すぎ かも` });
@@ -201,6 +221,12 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
       const me = start[i % start.length], [slot, id] = k === 'std' ? [null, null] : k.split('.');
       T.push({ suite: 'gear', fn: 'play', tag: k, cond: condKey(c), o: { me, cpu: pick(others(me)), format: 'game1', lv: 1, court: c.court, weather: c.weather, skill: 'normal', gear: { racket: slot === 'racket' ? id : 'std', shoes: slot === 'shoes' ? id : 'std' } } });
     }
+  }
+  if (suites.includes('my')) {
+    // 組み合わせ × 相手（12人）× n ・物さし（はじめの 4人 × 相手 × n）
+    const play = (tag, me, cpu, my = null) => ({ suite: 'my', fn: 'play', tag, o: { me, cpu, format: 'game1', lv: 1, court: 'hard', weather: 'sunny', skill: 'normal', ...(my ? { my } : {}) } });
+    for (const b of MY_BUILDS) for (const cpu of keys) for (let i = 0; i < n('my'); i++) T.push(play(b.key, 'my', cpu, myDef(b)));
+    for (const me of start) for (const cpu of others(me)) for (let i = 0; i < n('my'); i++) T.push(play('base', me, cpu));
   }
   if (suites.includes('coins')) {
     for (const skill of skills) for (let i = 0; i < n('free'); i++) {
@@ -297,6 +323,11 @@ export function analyze(tasks, meta, game, capsule) {
       }
     }
     rep.gear = { conds, rows };
+  }
+  if (by.my) {
+    const g = groupBy(by.my, (t) => t.tag), base = g.base ? stat(g.base.map((t) => t.r)) : null;
+    const rows = MY_BUILDS.filter((b) => g[b.key]).map((b) => { const st = stat(g[b.key].map((t) => t.r)); return { key: b.key, name: b.name, stats: b.stats, ...st, base, lift: base ? st.p - base.p : null }; });
+    rep.my = { base, rows };
   }
   if (by.free || rep.tower?.climbs || rep.surv) {
     const CC = game.CONFIG.coins, cost = game.CONFIG.capsule.cost, modes = [];
@@ -395,6 +426,14 @@ export function toMarkdown(rep, info) {
     L.push('## ギア（ふつうの 子・ふつうの CPU・1ゲーム・はじめの 4人。1つずつ つけて「いつもの」と くらべる）', '');
     L.push('| ギア | コート・天気 | 勝率 | いつもの との 差 | ラリー | ジャスト／試合 | 自分の ひっさつ／試合 |', '|---|---|---|---|---|---|---|');
     for (const r of rep.gear.rows) L.push(`| ${r.name} | ${COND_NAME[r.cond] || r.cond} | ${PR(r)} | ${r.lift == null ? '—' : `${r.lift >= 0 ? '+' : ''}${Math.round(r.lift * 100)}`} | ${r.rally.toFixed(1)} | ${r.just.toFixed(1)} | ${r.sp.toFixed(2)} |`);
+    L.push('');
+  }
+  if (rep.my) {
+    const st = (x) => ['power', 'speed', 'tech', 'curve', 'reach'].map((k) => x[k]).join('・');
+    L.push('## マイせんしゅ（15ポイントの 組み合わせ。ふつうの 子・ふつうの CPU・1ゲーム・ひっさつは ユウの）', '');
+    L.push(`- 物さし：はじめの 4人（同じ 相手と）${PR(rep.my.base)}`, '');
+    L.push('| 組み合わせ | パワー・スピード・テクニック・カーブ・リーチ | 勝率 | はじめの 4人 との 差 | ラリー | ジャスト／試合 |', '|---|---|---|---|---|---|');
+    for (const r of rep.my.rows) L.push(`| ${r.name} | ${st(r.stats)} | ${PR(r)} | ${r.lift == null ? '—' : `${r.lift >= 0 ? '+' : ''}${Math.round(r.lift * 100)}`} | ${r.rally.toFixed(1)} | ${r.just.toFixed(1)} |`);
     L.push('');
   }
   if (rep.coins) {

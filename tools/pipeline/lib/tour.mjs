@@ -100,13 +100,26 @@ function audit({ okStr, tap }) {
     }
     return false;
   };
+  // 見えて いる 四角：スクロールする 箱の 中は、箱の 見える はんいで 切る（スクロール すれば 見える 所は「上に 物」「重なり」に しない）
+  const seen = (el) => {
+    const r = el.getBoundingClientRect();
+    let l = r.left, t = r.top, rt = r.right, bt = r.bottom;
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (!/auto|scroll/.test(cs.overflowY + cs.overflowX)) continue;
+      const c = e.getBoundingClientRect();
+      l = Math.max(l, c.left); t = Math.max(t, c.top); rt = Math.min(rt, c.right); bt = Math.min(bt, c.bottom);
+    }
+    return rt - l < 1 || bt - t < 1 ? null : { left: l, top: t, right: rt, bottom: bt, width: rt - l, height: bt - t };
+  };
   const btns = [...new Set(document.querySelectorAll('button, .tile, [data-mode], [data-go], a[href]'))].filter((b) => inScope(b) && vis(b));
   const outside = [], small = [], overlap = [], covered = [];
   for (const b of btns) {
     const r = b.getBoundingClientRect();
     if ((r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) && !scrolls(b)) outside.push({ el: label(b), box: box(r) });
     if (touch && (r.width < tap.w || r.height < tap.h)) small.push({ el: label(b), box: box(r) });
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const v = seen(b);
+    const x = v ? v.left + v.width / 2 : -1, y = v ? v.top + v.height / 2 : -1;
     if (x > 0 && y > 0 && x < W && y < H) {
       const top = document.elementFromPoint(x, y);
       if (top && !b.contains(top) && !top.contains(b)) covered.push({ el: label(b), by: label(top) });
@@ -115,7 +128,8 @@ function audit({ okStr, tap }) {
   for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
     const a = btns[i], b = btns[j];
     if (a.contains(b) || b.contains(a)) continue;
-    const f = frac(a.getBoundingClientRect(), b.getBoundingClientRect());
+    const ra = seen(a), rb = seen(b);
+    const f = ra && rb ? frac(ra, rb) : 0;
     if (f > 0.12) overlap.push({ a: label(a), b: label(b), frac: +f.toFixed(2) });
   }
   // 文字の 切れ：文字を じかに もつ 箱が 中身を 切って いる（overflow: hidden・clip・…）・画面の 外に 出た 文字（スクロールする 箱の 中は のぞく）
@@ -228,7 +242,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await page.waitForSelector('#title:not(.loading)', { timeout: 120000 }).catch(() => {});
         await sleep(2500); await snap('title');
         if (await click('#startBtn', 2200)) await snap('menu');
-        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
+        for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'my']) { if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         for (const m of ['help', 'settings']) { if (await open(`[data-go="${m}"]`, 1800, m)) await snap(m); else errors.push(`tour: ${m} の 画面に 行けなかった`); await back(); }
         if (await open('[data-mode="free"]', 2400, 'free')) {
           await snap('free');

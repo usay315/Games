@@ -50,6 +50,7 @@ import { createUiFx, kinetic, KT, soundOf } from './uifx.js';
 import { matchCoins, practiceCoins, extraCoins, bonusCoins, sumCoins } from './coins.js';
 import { capsuleInit, capsuleDraw, capsuleDone, capsuleAll, lvOf as lvIn, lvStats, tkSplit, tkList, tkCount, tkGive, tkUse } from './capsule.js';
 import { createMachine } from './machine.js';
+import { MY, MY_STATS, MY_STAT_NAME, MY_STAT_HINT, MY_PARTS, MY_NAMES, myRange, mySum, myCanUp, myClean, myChar, myDefault, myChoices } from './mychar.js';
 import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
@@ -218,7 +219,8 @@ function setChar(a, key, variant = null, lv = null, gear = null) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
-  sfx.prepare(`cv_${key}`); // キャラの 掛け声（えらんだ キャラだけ 読む）
+  a.cv = a.info.cv || key; // 掛け声の キャラ（マイせんしゅは えらんだ なかまの 声）
+  sfx.prepare(`cv_${a.cv}`); // キャラの 掛け声（えらんだ キャラだけ 読む）
   a.variant = CONFIG.variants[variant] ? variant : null;
   a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
   a.hand = handOf(a.role, key);
@@ -341,7 +343,7 @@ for (const b of document.querySelectorAll('[data-format]')) {
   b.addEventListener('click', () => { pendingFormat = b.dataset.format; screens.go('stage'); });
 }
 // ボタンの音（タイトル・メニュー・試合のあと…）。さわったときに音の準備もする（iPad はタップの中で音を始める決まり）
-for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
+for (const id of ['title', 'menu', 'free', 'stage', 'tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'my', 'help', 'settings', 'over', 'quitAsk', 'gearPop', 'backBtn']) {
   $(id).addEventListener('click', (e) => {
     const btn = e.target.closest('button, summary');
     if (!btn) return;
@@ -579,7 +581,17 @@ const CAP = CONFIG.capsule;
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
 const owned = (k) => record.owned.includes(k);
-const canUse = (k) => ROSTER.includes(k) && (unlockAll || owned(k));
+// マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）：record.my が あれば CHARACTERS.my を 作る
+//   ROSTER（12人）を 決めた あとで 足すので、CPU（相手）・なかまカプセル・ずかんの 12人 には 出ない。自分 だけ 使える
+const MYC = CONFIG.my;
+const myOn = () => !!record.my;
+function applyMy(def = record.my) {
+  if (def) CHARACTERS[MY] = myChar(def, MYC.total); else delete CHARACTERS[MY];
+}
+if (record.my) { record.my = myClean(record.my, MYC.total); applyMy(); }
+if (record.my) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
+const meRoster = () => (myOn() ? [MY, ...ROSTER] : ROSTER); // 自分が えらぶ ならび（マイせんしゅ は いちばん 前）
+const canUse = (k) => (k === MY ? myOn() : ROSTER.includes(k) && (unlockAll || owned(k)));
 const lvOf = (k) => lvIn(record, k) || 1; // いない キャラ（ぜんぶ かいほう）は Lv1
 lvFor = lvOf;
 // ギア（js/gears.js・docs/gear.md）：record.gear（そうび）・record.gearOwn（もって いる もの）。ぜんぶ かいほう なら ぜんぶ つかえる
@@ -645,7 +657,8 @@ function buildPicker() {
   const face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
   const card = (k, small) => {
     const c = CHARACTERS[k], role = small ? 'cpu' : 'me', L = handOf(role, k) === 'L', ok = small || canUse(k);
-    return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L)}<div class="nm">${ok ? c.name : '？？？'}</div>`
+    const nm = !ok ? '？？？' : c.custom ? `<span class="myn">${c.nameParts.join('<wbr>')}</span>` : c.name; // マイせんしゅの 長い 名前は 2行（まえ／うしろ）
+    return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L)}<div class="nm">${nm}</div>`
       + (small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`)
       + (ok ? (small ? '' : lvTag(k)) : `<i class="lk">${icon('capsule')}</i>`)
       + '</button>';
@@ -653,8 +666,8 @@ function buildPicker() {
   const handBtn = (role, k) => { const L = handOf(role, k) === 'L'; return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ${icon('swap')}</span>`; };
   const info = () => {
     const c = CHARACTERS[sel.me], sp = c.special;
-    const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(c.stats[s])}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
-    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</span>` : ''}</div>`
+    const up = lvOf(sel.me) > 1 ? new Set(CAP.boost[c.type] || []) : new Set(), st = (s, n) => `<span>${n} <i>${stars(Math.round(c.stats[s]))}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
+    $('pickInfo').innerHTML = `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${sel.me === MY ? '<span class="gearChip myEdit" data-myedit="1">なおす</span>' : ''}${lvOf(sel.me) > 1 ? `<span class="lvb">なかよし Lv${lvOf(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${gearUi() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</span>` : ''}</div>`
       + `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>`
       + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>`
       + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`; // ひっさつの とびかた（12種で ちがう）
@@ -662,8 +675,10 @@ function buildPicker() {
   };
   const cards = () => {
     for (const k of ROSTER) sfx.prepare(`cv_${k}`); // 12人の 掛け声を 先に 読む（登場の 声に 間に合うように。ぜんぶで 約0.3MB）
-    $('pickMe').innerHTML = ROSTER.map((k) => card(k)).join('');
-    $('pickMe').style.setProperty('--cols', ROSTER.length > 10 ? 6 : Math.min(5, ROSTER.length)); // 4人なら4列・12人なら 6×2
+    // マイせんしゅ（K-3）：つくって いれば いちばん 前。まだ なら おわりに「つくる」
+    const keys = meRoster(), n = keys.length + (myOn() ? 0 : 1);
+    $('pickMe').innerHTML = keys.map((k) => card(k)).join('') + (myOn() ? '' : `<button class="chr myNew" data-mynew="1"><i class="tkI">＋</i><div class="nm">マイせんしゅ</div><div class="ty myt">つくる</div></button>`);
+    $('pickMe').style.setProperty('--cols', n > 10 ? Math.ceil(n / 2) : Math.min(5, n)); // 4人なら4列・12人なら 6×2・13まいなら 7×2
     $('pickCpu').innerHTML = '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' + ROSTER.map((k) => card(k, true)).join('');
     info();
     mark();
@@ -701,11 +716,12 @@ function buildPicker() {
   };
   const locked = () => toast('なかまカプセルで 出るよ！', 'capsule');
   $('cpuInfo').onclick = toggleHand;
-  $('pickInfo').onclick = (e) => { if (e.target.closest('[data-gearopen]')) gearPop.open(); else toggleHand(e); };
+  $('pickInfo').onclick = (e) => { if (e.target.closest('[data-gearopen]')) gearPop.open(); else if (e.target.closest('[data-myedit]')) screens.go('my'); else toggleHand(e); };
   $('pickMe').onclick = (e) => {
     if (e.isTrusted) stopRoulette($('rollMe')); // 🎲 おまかせの とちゅうで 手で えらんだ
     const b = e.target.closest('.chr');
     if (!b) return;
+    if (b.dataset.mynew) return screens.go('my'); // マイせんしゅを つくる
     if (!canUse(b.dataset.k)) return locked();
     sel.me = b.dataset.k; saveSel();
     preview.show(sel.me);
@@ -1225,7 +1241,7 @@ window.__game.surv = { get run() { return survRun; }, set run(v) { survRun = v; 
 let practiceRun = null; // 'target' | 'rally'（けっかの「もういちど」・やめたあと 用）
 const partnerKey = () => (sel.me === CONFIG.practice.partner ? CONFIG.practice.alt : CONFIG.practice.partner);
 let practiceLoading = 0;
-const charBtns = (cur) => ROSTER.filter(canUse).map((k) => `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
+const charBtns = (cur) => meRoster().filter(canUse).map((k) => `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`).join('');
 
 // ---------- へんしんチケット（12/14・js/capsule.js の tk…・CONFIG.capsule.tickets）----------
 // カプセルの おまけ。1まい ＝ へんしん（ゴールド・ダーク・きょだい・ぼうそう）× キャラ 1人。タワー・トーナメント・サバイバルで 1回 つかえる
@@ -1977,6 +1993,132 @@ $('shop').addEventListener('click', (e) => {
 });
 $('shop').addEventListener('pointerdown', (e) => { if (e.target === $('shop')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
 
+// ---------- マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）----------
+// つくる 画面：右の 板で つよさ・ひっさつ（＋こえ）・見た目・名前を えらぶ。左の 台座に 3D（見た目を 変える たびに 着がえる）
+//   1つ 変える ごとに すぐ 保存（record.my）。まだ つくって いない ときは 下書き（なにか 変えるか「できた！」で はじめて 保存）
+//   はなれる とき：顔の 写真を 作りなおす（変えた ときだけ）。「できた！」→ フリーたいせんの キャラ選び（マイせんしゅを えらんだ まま）
+const myEd = { tab: 'look', def: null, dirty: false };
+// ひっさつの 名前は、ことばの さかい目でだけ 行を かえる（「サンダーシ／ョット」に しない）
+const spBreak = (n) => n.replace(/ /g, '<wbr>').replace(/(ショット|ドライブ|ドロップ|ファイア|ビーム|スマッシュ|トルネード|ボール)$/, '<wbr>$1');
+// 古い 3D を すてる（見た目を 変えた とき。いまの 台座の キャラは のこす）。形と 色の 材質だけ（ラケットの 形などは 使いまわし なので、また のせなおされる）
+//   顔の 絵（map）と 骨の 絵（skeleton.boneTexture）は 1人ずつ 作る ので いっしょに すてる（gradientMap は みんなで 使う ので のこす）
+function dropTree(root) { root.traverse((o) => { o.geometry?.dispose?.(); if (o.isSkinnedMesh) o.skeleton?.dispose(); for (const m of [].concat(o.material || [])) if (m?.isMeshToonMaterial) { m.map?.dispose(); m.dispose(); } }); }
+function myRefresh(kind) {
+  const old = kind === 'look' ? [...avatars].filter(([k]) => k.split('.')[1] === MY) : [];
+  for (const [k] of old) avatars.delete(k);
+  applyMy(myEd.def);
+  if (kind === 'look') preview.show(MY, true);
+  else if (kind === 'cv') preview.show(MY, false); // 登場と 声を 見せる
+  else if (me.key === MY) { me.info = CHARACTERS[MY]; me.name = me.info.name; }
+  if (kind === 'from') { const sp = CHARACTERS[MY].special, p = me.char.root.position; spx.sparkle(new THREE.Vector3(p.x, p.y + 1, p.z), sp.color ?? CONFIG.specialKinds[sp.kind].color, 22, 2.4); sfx.spx('sparkle', 0.5); }
+  for (const [, c] of old) if (c !== me.char) dropTree(c.root);
+}
+function myChange(kind) {
+  myEd.def = myClean(myEd.def, MYC.total);
+  record.my = myEd.def; saveRecord(); myEd.dirty = true;
+  myRefresh(kind);
+  paintMy();
+}
+function paintMy() {
+  const d = myEd.def, c = CHARACTERS[MY];
+  $('myName').innerHTML = c.nameParts.join('<wbr>'); // ことばの 切れ目で おりかえす（ことばは 決まった 表から。字は 打たない）
+  for (const b of $('myTabs').children) b.classList.toggle('on', b.dataset.mytab === myEd.tab);
+  const face = (k) => `<img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}>`;
+  let h = '';
+  if (myEd.tab === 'stats') {
+    const left = MYC.total - mySum(d.stats);
+    h = `<div class="myLeft">のこり <b>${left}</b> ポイント<small>${MYC.total}ポイントを 5つに わけよう</small></div>`
+      + MY_STATS.map((k) => {
+        const [lo] = myRange(k), n = d.stats[k];
+        return `<div class="msr"><span class="mn"><b>${MY_STAT_NAME[k]}</b><small>${MY_STAT_HINT[k]}${k === 'curve' ? '（3から）' : ''}</small></span>`
+          + `<button class="pm" type="button" data-st="${k}" data-d="-1"${n <= lo ? ' disabled' : ''}>−</button><i class="ms">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</i>`
+          + `<button class="pm" type="button" data-st="${k}" data-d="1"${myCanUp(d.stats, k, MYC.total) ? '' : ' disabled'}>＋</button></div>`;
+      }).join('')
+      + `<div class="myType">タイプ<span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>とくい：<b>${c.good}</b></div>`;
+  } else if (myEd.tab === 'sp') {
+    const ks = myChoices(record.owned, unlockAll);
+    h = '<div class="myH">ひっさつ</div><div class="myGrid sp">' + ks.map((k) => {
+      const s = CHARACTERS[k].special, col = '#' + new THREE.Color(s.color ?? CONFIG.specialKinds[s.kind].color).getHexString();
+      return `<button class="mch${d.from === k ? ' on' : ''}" type="button" data-from="${k}">${face(k)}<b style="color:${col}">${spBreak(s.name)}</b></button>`;
+    }).join('') + '</div>'
+      + `<div class="sd">${CONFIG.specialKinds[CHARACTERS[d.from].special.kind].desc}</div>`
+      + '<div class="myH">こえ と 登場</div><div class="myGrid cv">' + ks.map((k) => `<button class="mch${d.cv === k ? ' on' : ''}" type="button" data-cv="${k}">${face(k)}<b>${CHARACTERS[k].name}</b></button>`).join('') + '</div>'
+      + (ks.length < ROSTER.length ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと こえも ふえるよ</p>` : '');
+  } else if (myEd.tab === 'look') {
+    const row = (k, label) => `<div class="myRow"><span class="ml">${label}</span><div class="mopts">` + MY_PARTS[k].map((x) => {
+      const v = Array.isArray(x) ? x[0] : x, on = d.look[k] === v ? ' on' : '';
+      return Array.isArray(x) ? `<button class="mo${on}" type="button" data-lk="${k}" data-v="${v}">${x[1]}</button>` : `<button class="msw${on}" type="button" data-lk="${k}" data-v="${v}" style="--c:${v}" aria-label="${label}"></button>`;
+    }).join('') + '</div></div>';
+    h = `<button class="pill myDice" type="button" data-mydice="look">${icon('dice')} おまかせ</button>`
+      + row('hairStyle', 'かみがた') + row('hair', 'かみの 色') + row('skin', 'はだの 色') + row('eye', '目の 色') + row('shirt', 'シャツ')
+      + row('bottom', '下の ふく') + row('bottoms', 'その 色') + row('shoes', 'くつ') + row('hat', 'ぼうし') + row('accent', 'ポイントの 色')
+      + row('height', 'せの 高さ') + row('build', '体つき');
+  } else {
+    const opts = (i, list) => '<div class="mopts nm">' + list.map((w, j) => `<button class="mo${d.name[i] === j ? ' on' : ''}" type="button" data-nm="${i}" data-i="${j}">${w}</button>`).join('') + '</div>';
+    h = `<div class="myNm">${c.name}</div><button class="pill myDice" type="button" data-mydice="name">${icon('dice')} おまかせ</button>`
+      + `<div class="myH">まえ</div>${opts(0, MY_NAMES.a)}<div class="myH">うしろ</div>${opts(1, MY_NAMES.b)}`;
+  }
+  const keep = myEd.tab === myEd.painted ? $('myBody').scrollTop : 0; // 同じ タブの なかで おした：スクロールの 場所を そのまま
+  $('myBody').innerHTML = h;
+  $('myBody').scrollTop = keep;
+  myEd.painted = myEd.tab;
+}
+$('my').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-mytab]');
+  if (t) { myEd.tab = t.dataset.mytab; paintMy(); return; }
+  const d = myEd.def;
+  const st = e.target.closest('[data-st]');
+  if (st) {
+    const k = st.dataset.st, dd = Number(st.dataset.d), n = d.stats[k] + dd;
+    if (dd > 0 ? !myCanUp(d.stats, k, MYC.total) : n < myRange(k)[0]) return;
+    d.stats[k] = n;
+    return myChange('stats');
+  }
+  const f = e.target.closest('[data-from]');
+  if (f) { d.from = f.dataset.from; return myChange('from'); }
+  const v = e.target.closest('[data-cv]');
+  if (v) { d.cv = v.dataset.cv; return myChange('cv'); }
+  const l = e.target.closest('[data-lk]');
+  if (l) {
+    const k = l.dataset.lk, x = MY_PARTS[k].find((y) => String(Array.isArray(y) ? y[0] : y) === l.dataset.v);
+    if (x === undefined) return;
+    d.look[k] = Array.isArray(x) ? x[0] : x;
+    return myChange('look');
+  }
+  const nm = e.target.closest('[data-nm]');
+  if (nm) { d.name[Number(nm.dataset.nm)] = Number(nm.dataset.i); return myChange('name'); }
+  const dice = e.target.closest('[data-mydice]');
+  if (dice) {
+    if (dice.dataset.mydice === 'name') { d.name = [Math.floor(Math.random() * MY_NAMES.a.length), Math.floor(Math.random() * MY_NAMES.b.length)]; return myChange('name'); }
+    for (const k of Object.keys(d.look)) { const x = pickOne(MY_PARTS[k]); d.look[k] = Array.isArray(x) ? x[0] : x; }
+    return myChange('look');
+  }
+  if (e.target.closest('#myDone')) {
+    myEd.def = myClean(myEd.def, MYC.total);
+    record.my = myEd.def; saveRecord(); myEd.dirty = true;
+    sel.me = MY; saveSel();
+    screens.go('free');
+  }
+});
+$('my').addEventListener('pointerdown', (e) => { if (e.target === $('my')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() }; });
+function enterMy() {
+  myEd.def = myClean(record.my || myDefault(), MYC.total);
+  myEd.dirty = false; myEd.painted = null;
+  if (!record.my) { myEd.tab = 'look'; myEd.def.name = [Math.floor(Math.random() * MY_NAMES.a.length), Math.floor(Math.random() * MY_NAMES.b.length)]; }
+  applyMy(myEd.def); // まだ つくって いない ときは 下書き（保存は まだ）
+  if (!portraits[MY]) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
+  preview.start(MY);
+  paintMy();
+}
+function exitMy() {
+  preview.stop();
+  if (!record.my) applyMy(null); // なにも 変えずに もどった：つくらない
+  else if (myEd.dirty) Object.assign(portraits, makePortraits(STYLE, { only: [MY] })); // 顔の 写真を 新しく
+  if (!myOn()) { delete portraits[MY]; if (me.key === MY) setChar(me, canUse(sel.me) ? sel.me : 'yu'); }
+  else if (me.key === MY && sel.me !== MY) setChar(me, sel.me);
+  refreshPicker();
+}
+
 // ---------- なかまカプセル（js/capsule.js・js/machine.js・docs/gacha-events.md の 3）----------
 // まわす（ボタン・ハンドルを ゆびで ぐるっと なぞる）→ コインを はらって くじ（その とき 保存）→ カプセルが 台座へ → タップで パカッ → 出た キャラが 登場 → 結果の カード
 //   台座は はじめ 空っぽ（キャラは かくす）。画面を はなれたら えらんで いた キャラに もどす
@@ -2420,6 +2562,7 @@ screens
       $('capProg').textContent = capsuleDone(record, CAP, gearLeft(record)) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
       $('menu').querySelector('.mode.capsule').classList.toggle('ready', capCanPull()); // 1回 まわせる だけ コインが ある：光る
       { const c = gearCount(record, gearAll()); $('shopProg').textContent = record.gearNew.length ? 'NEW' : `ギア ${c.own}/${c.total}`; }
+      $('myProg').textContent = myOn() ? CHARACTERS[MY].name : 'NEW';
       $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length || noteFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
       paintCoins();
       setTimeout(coinGift, 300);
@@ -2441,6 +2584,7 @@ screens
   .add('zukan', { el: $('zukan'), back: 'menu', enter: enterZukan, exit() { preview.stop(); zk.fresh = []; showcase.setShelf(trophiesNow()); } })
   .add('capsule', { el: $('capsule'), back: 'menu', enter: enterCapsule, exit: exitCapsule })
   .add('shop', { el: $('shop'), back: 'menu', enter: enterShop, exit: exitShop })
+  .add('my', { el: $('my'), back: 'menu', enter: enterMy, exit: exitMy })
   .add('help', { el: $('help'), back: 'menu', group: 'menu', enter: () => helpTab(helpAt) })
   .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
   .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
@@ -3451,7 +3595,7 @@ function finishShot(o, r) {
   me.twist = -(r.aim ?? o.lane) * 0.45;
   judgeFeedback(o.res);
   G.squash = 0.12;
-  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.key, me.pos);
+  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.cv, me.pos);
   if (!r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) slowmo(FX.hitstopScale, FX.hitstop); // ヒットストップ：一瞬止まる
   if (r.special) {
     const sk = specOf(me);
@@ -3510,7 +3654,7 @@ function startDive(a, tp) {
 //   れんしゅう（はじめての れんしゅうの 7 も）は ふつうの ミラクルカウンター
 function miracleCounter(sk) {
   const M = CONFIG.miracle, col = new THREE.Color(M.color);
-  const cb = G.practice ? null : comboOf(me.key, cpu.key), mine = specOf(me), theirs = sk || specOf(cpu);
+  const cb = G.practice ? null : comboOf(me.info.from || me.key, cpu.key), mine = specOf(me), theirs = sk || specOf(cpu);
   G.counter = true; // スワイプの 向きが まだでも（あとで 打ち直す）、すぐ 光の つぶを 出す
   // 帯と 玉の 軌跡：ミラクルは 水色・合体ワザは 2人の 色（CPU が 返すか、ポイントが おわると もどる）
   fx.setSpecial(onCourt(cb ? { kind: 'combo', trail: 'combo', color: mine.color, color2: theirs.color, stripe: CONFIG.combo.stripe } : { kind: 'miracle', trail: 'plain', color: col.getHex() }));
@@ -3529,7 +3673,7 @@ function miracleCounter(sk) {
   }
   sfx.miracle();
   if (cb) comboSfx(theirs.kind, mine.kind);
-  sfx.voice(me.info.voice, me.key, me.pos);
+  sfx.voice(me.info.voice, me.cv, me.pos);
   sfx.crowd(1.4);
   fx.flash(cb ? cssOf(mine.color) : M.color);
   fx.ring(ball.p, cb ? mine.color : col.getHex(), 1.6);
@@ -3774,7 +3918,7 @@ function tryCpuHit() {
   if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]); // CPU の ギアの ラケット：打った ときの つぶ
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, smash: cSmash, speed: inSpeed });
   G.squash = 0.12;
-  if (cSmash) { sfx.voice(cpu.info.voice, cpu.key, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); }
+  if (cSmash) { sfx.voice(cpu.info.voice, cpu.cv, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
   if (coop) cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ); // ラリーは うしろで まつ
@@ -3790,7 +3934,7 @@ function cpuSpecialFx(csk) {
   G.cpuCharge = 0; G.cpuWarned = false;
   G.special = true; G.specialBy = 'cpu';
   sfx.special();
-  sfx.voice(cpu.info.voice, cpu.key, cpu.pos);
+  sfx.voice(cpu.info.voice, cpu.cv, cpu.pos);
   G.sk = csk;
   fx.setSpecial(onCourt(csk));
   fx.specialHit(ball.p);
@@ -4732,7 +4876,7 @@ const demo = createDemo({
   setChar, isFore, moveActor, toward, startDive, snapBall, specOf,
   shoot: (a, tx, tz, T, kind) => solveShot(ball.p, tx, tz, T, kind, curveSide(ball.p, tx, tz, curveOf(a, kind))),
   specialFx(a, sk) { // ひっさつ：試合と 同じ 光・ゆれ・声（スローは なし）
-    sfx.special(); sfx.voice(a.info.voice, a.key, a.pos);
+    sfx.special(); sfx.voice(a.info.voice, a.cv || a.key, a.pos);
     fx.setSpecial(onCourt(sk)); fx.specialHit(ball.p);
     post.pulse(FX.bloomSpecial, 0.9); fx.flash(cssOf(sk.color)); fx.shake(Math.min(0.2, sk.shake)); fx.kick();
   },
@@ -4772,4 +4916,5 @@ Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, 
 window.__game.updateJust = updateJust; // 動作確認用：advance で すすめるときは 描画が ないので、ボットが よぶ
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）
 // 自動バランス監査（?sim=1 の ときだけ）：道具（tools/pipeline/lib/balance.mjs）の「自動の 自分」が 使う
-if (SIM) window.__game.sim = { startMatch, onShot, computeChance, updateJust, tossApex, currentServer, CONFIG, ROSTER, CHARACTERS, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, matchCoins, HAPPENINGS, happenList, record, cpuGear };
+if (SIM) window.__game.sim = { startMatch, onShot, computeChance, updateJust, tossApex, currentServer, CONFIG, ROSTER, CHARACTERS, TOWER, towerCpu, towerLevel, CUPS, ROUNDS, matchCoins, HAPPENINGS, happenList, record, cpuGear,
+  setMy: (d) => { record.my = d ? myClean(d, MYC.total) : null; applyMy(); } }; // マイせんしゅ（監査 --suite my）

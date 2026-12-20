@@ -45,7 +45,7 @@ const HELP = `
                                              描く 回数・三角形・GPU の 絵の 量を 表に（assets/_report/perf/<日時>/perf.md）。
                                              fps は ここでは 参考に ならない：iPad で index.html?bench=1（または ?perf=1）を 開いて「コピー」
   調べる（遊びの バランス）
-    balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
+    balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear,my] [--quick | --scale 0.5] [--jobs 3] [--skills beginner,normal,good]
                                              自動バランス監査：ゲームを ?sim=1 で 早送りして「自動の 自分」が 本物の 試合を する
                                              （キャラの 強さ・タワーの かべ・サバイバル・トーナメント・ハプニング・なかよし Lv・コインと カプセル・へんしんチケット・ギア）。
                                              assets/_report/balance/<日時>/balance.md に 表と「気になる所」
