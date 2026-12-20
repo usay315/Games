@@ -396,8 +396,8 @@
   #my { --band: linear-gradient(100deg, #4dd6ff, #2a6fd8); justify-content: flex-end; background: radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8,12,24,0) 45%, rgba(8,12,24,.42)), linear-gradient(90deg, rgba(8,12,24,0) 25%, rgba(8,12,24,.5)); }
   #my .card.myc { width: min(560px, 100%); max-width: 560px; margin: auto 0; padding: 12px 16px 12px; }
   #my .card h1 { font-size: 26px; margin-bottom: 2px; }
-  #myName { margin-left: 10px; font-family: var(--body); font-size: 15px; font-weight: 900; color: #ffe27a; vertical-align: middle; }
-  #myTabs { margin: 2px 0 6px; }
+  #myName { margin-left: 10px; font-family: var(--body); font-size: 15px; font-weight: 900; color: #ffe27a; vertical-align: middle; word-break: keep-all; } /* 名前は ことばの 切れ目（<wbr>）だけで おりかえす */
+  #myTabs { margin: 2px 0 6px; } #myTabs button { white-space: nowrap; }
   #myBody { max-height: min(52vh, 430px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px; text-align: left; }
   #my .formats { margin: 8px 0 0; } #my .big { min-width: 200px; }
   .myLeft { text-align: center; font-weight: 900; font-size: 15px; margin: 2px 0 6px; } .myLeft b { font-family: var(--num); font-size: 26px; color: #ffe27a; margin: 0 2px; } .myLeft small { display: block; font-size: 12px; opacity: .85; }
@@ -427,7 +427,7 @@
   .chars .chr.myNew .tkI { font-size: 26px; } .chars .chr.myNew .myt { background: #2a6fd8; }
   #pickInfo .myEdit { border-color: #ffd23f; background: rgba(255,210,63,.25); color: #fff3c4; }
   @media (orientation: portrait) { #my { justify-content: center; align-items: flex-end; background: radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8,12,24,0) 45%, rgba(8,12,24,.4)), linear-gradient(180deg, rgba(8,12,24,0) 30%, rgba(8,12,24,.5)); } #my .card.myc { margin: 0 auto; } #myBody { max-height: 34vh; } }
-  @media (orientation: portrait) and (max-width: 520px) { .myRow { grid-template-columns: 74px 1fr; } .msw { width: 40px; height: 32px; } .msr .ms { font-size: 16px; } .msr { grid-template-columns: 1fr 38px auto 38px; gap: 5px; } .msr .pm { width: 38px; height: 36px; } }
+  @media (orientation: portrait) and (max-width: 520px) { #myTabs { gap: 5px; } #myTabs button { padding: 6px 10px; font-size: 14px; } .myRow { grid-template-columns: 74px 1fr; } .msw { width: 40px; height: 32px; } .msr .ms { font-size: 16px; } .msr { grid-template-columns: 1fr 38px auto 38px; gap: 5px; } .msr .pm { width: 38px; height: 36px; } }
   @media (max-height: 520px) { #my .card.myc { max-width: 58vw; padding: 6px 10px; margin: 0; } #my .card h1 { font-size: 16px; } #myName { font-size: 12px; } #myTabs { margin: 1px 0 3px; } #myTabs button { min-height: 32px; padding: 3px 12px; font-size: 12px; }
     #myBody { max-height: calc(100vh - 140px); } .msr { padding: 2px 6px; margin: 2px 0; } .msr .mn b { font-size: 14px; } .msr .mn small { font-size: 10px; } .msr .pm { height: 32px; } .msr .ms { font-size: 16px; }
     .myRow { grid-template-columns: 70px 1fr; padding: 2px 0; } .msw { width: 40px; height: 32px; } .mo { min-height: 32px; font-size: 11.5px; padding: 3px 9px; } .myDice { min-height: 32px; } #my .big { min-width: 0; font-size: 15px; padding: 5px 18px; } #my .formats { margin-top: 4px; } }

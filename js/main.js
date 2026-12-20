@@ -2021,7 +2021,7 @@ function myChange(kind) {
 }
 function paintMy() {
   const d = myEd.def, c = CHARACTERS[MY];
-  $('myName').textContent = c.name;
+  $('myName').innerHTML = c.nameParts.join('<wbr>'); // ことばの 切れ目で おりかえす（ことばは 決まった 表から。字は 打たない）
   for (const b of $('myTabs').children) b.classList.toggle('on', b.dataset.mytab === myEd.tab);
   const face = (k) => `<img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}>`;
   let h = '';
