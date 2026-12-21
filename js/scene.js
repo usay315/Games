@@ -24,9 +24,13 @@ function uvMeters(geo, w, h, tile) {
   return geo;
 }
 // キャンバスに描いた画像
-function canvasTex(w, h, draw, { repeat = false, color = true } = {}) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+// scale：[よこ, たて] の 倍率。描く 形は w×h の まま（座標は そのまま）、絵の 点の 数だけ へらす（CONFIG.texSize・VS-1c）
+function canvasTex(w, h, draw, { repeat = false, color = true, scale = [1, 1] } = {}) {
+  const [sx, sy] = typeof scale === 'number' ? [scale, scale] : scale;
+  const cv = document.createElement('canvas'); cv.width = Math.round(w * sx); cv.height = Math.round(h * sy);
+  const g = cv.getContext('2d');
+  g.scale(cv.width / w, cv.height / h);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(cv);
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -235,7 +239,7 @@ export function createWorld(scene, models = {}) {
       g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, i * pw + pw / 2, h / 2 + 4);
       g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(i * pw, 0, 4, h);
     });
-  }, { repeat: true });
+  }, { repeat: true, scale: CONFIG.texSize.boards });
   const wallH = 1.0;
   // ラリー・フィーバー（js/fever.js）：看板の文字と、壁の上のふちが ネオンのように光る。ふだんは 光の色が黒（光らない）
   //   光らせる絵（emissiveMap）は はじめから つけておく（あとから つけると、シェーダーの作り直しで止まる）。フィーバーでは 色の数字だけ変える
@@ -356,7 +360,7 @@ function scenery() {
       g.beginPath(); g.arc(x, base - y * PX, (1.2 + ((x * 104729) % 7) / 7 * 0.8) * PX, 0, TAU); g.fill();
     }
     g.fillRect(0, base - 2.8 * PX, w, h);
-  }, { color: true });
+  }, { color: true, scale: CONFIG.texSize.scenery });
   tex.wrapS = THREE.RepeatWrapping;
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 96, 1, true),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, alphaTest: 0.5 }));

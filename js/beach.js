@@ -46,8 +46,10 @@ function foamTex(N = 128) {
 //   山と 街の かわりに、海の 上の 小さな 島（ヤシ）・灯台・ヨット。あとは すきとおる（うしろの 海と 空が 見える）
 function islandsTex() {
   const w = 4096, h = 512, H = 26, Y0 = -1, PX = h / H, base = h + Y0 * PX;
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const [sx, sy] = CONFIG.texSize.scenery; // 描く 形は 4096×512 の まま、絵の 点の 数だけ へらす（VS-1c）
+  const cv = document.createElement('canvas'); cv.width = Math.round(w * sx); cv.height = Math.round(h * sy);
   const g = cv.getContext('2d');
+  g.scale(cv.width / w, cv.height / h);
   g.clearRect(0, 0, w, h);
   const X = (u) => u * w, Y = (m) => base - m * PX;
   // 島：はば（u）・高さ（m）。砂の ふち → 緑の 丘 → ヤシの かげ
