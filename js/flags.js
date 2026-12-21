@@ -13,7 +13,7 @@ import { CONFIG } from './config.js';
 import { iconURL } from './icons.js';
 
 const F = CONFIG.flags;
-const TC = 6, TR = 4, PX = 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）
+const TC = 6, TR = 4, PX = CONFIG.texSize?.flagPx || 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）。1こまの 点の 数は CONFIG.texSize（VS-1c：128 → 64）
 const COLS = TC * 2, ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
 export const TROPHY_MAX = TC * TR;
 

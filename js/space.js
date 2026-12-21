@@ -23,9 +23,12 @@ function noise2(w, h, seed) {
     return a + (b - a) * fy;
   };
 }
-function canvas(w, h, draw) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+// scale：[よこ, たて] の 倍率。描く 形は w×h の まま、絵の 点の 数だけ へらす（CONFIG.texSize・VS-1c）
+function canvas(w, h, draw, [sx, sy] = [1, 1]) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(w * sx); cv.height = Math.round(h * sy);
+  const g = cv.getContext('2d');
+  g.scale(cv.width / w, cv.height / h);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -194,7 +197,7 @@ function moonRingTex() {
     g.fillStyle = '#ff5a5f'; g.beginPath(); g.arc(ax - 0.6 * PX, Y(7.4), 0.35 * PX, 0, TAU); g.fill();
     // 地面と つなぐ 帯
     g.fillStyle = '#7d808f'; g.fillRect(0, Y(0.7), w, h - Y(0.7));
-  });
+  }, CONFIG.texSize.scenery);
 }
 
 // world：createWorld の返り値（ground・ring・trees）

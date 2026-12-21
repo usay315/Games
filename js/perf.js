@@ -122,7 +122,7 @@ export function report() {
     `フィーバー！ラリーカップ 重さの きろく ${new Date().toLocaleString('ja-JP')}${bench.on ? `（ベンチ ${BENCH_OPT.me}×${BENCH_OPT.cpu}・${BENCH_OPT.court}・${BENCH_OPT.weather}・${BENCH_OPT.seconds}秒）` : ''}`,
     `v=${VER}  画面 ${innerWidth}×${innerHeight}  dpr ${window.devicePixelRatio || 1}  タッチ ${navigator.maxTouchPoints || 0}  コア ${navigator.hardwareConcurrency || '?'}`,
     `ブラウザ ${navigator.userAgent}`,
-    `がしつ ${i.label || '?'}（えらんだ：${i.choice || '?'}）  細かさ ${i.ratio ?? '?'}  描く 画素 ${i.size || '?'}${i.gpu ? `  GPU ${i.gpu}` : ''}`,
+    `がしつ ${i.label || '?'}（えらんだ：${i.choice || '?'}）  細かさ ${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''}  描く 画素 ${i.size || '?'}${i.gpu ? `  GPU ${i.gpu}` : ''}`,
     `GPU の 絵 いま ${MB(gl.texBytes)}（ほかの 描き先 ${MB(gl.rbBytes)}）  いちばん 多い とき ${MB(gl.peak)}`,
     ...[...scenes].sort((a, b) => b[1].time - a[1].time).map(([n, s]) => sceneLine(n, s)),
     `はかった 時間 ${f1((Date.now() - startedAt) / 1000)}秒`,
@@ -132,7 +132,7 @@ export function report() {
 
 // 道具（tools/pipeline の perf）が 読む 数
 export function summary() {
-  const i = infoFn() || {}, out = { v: VER, tier: i.label, choice: i.choice, ratio: i.ratio, size: i.size, texMB: +(gl.texBytes / 1048576).toFixed(1), rbMB: +(gl.rbBytes / 1048576).toFixed(1), peakMB: +(gl.peak / 1048576).toFixed(1), scenes: {} };
+  const i = infoFn() || {}, out = { v: VER, tier: i.label, choice: i.choice, ratio: i.ratio, scale: i.scale, size: i.size, texMB: +(gl.texBytes / 1048576).toFixed(1), rbMB: +(gl.rbBytes / 1048576).toFixed(1), peakMB: +(gl.peak / 1048576).toFixed(1), scenes: {} };
   for (const [n, sc] of scenes) out.scenes[n] = { sec: +(sc.time / 1000).toFixed(1), frames: sc.n, fps: sc.time ? +((sc.n * 1000) / sc.time).toFixed(1) : 0, p50: +med(sc.iv).toFixed(1), p95: +pct(sc.iv, 0.95).toFixed(1), p99: +pct(sc.iv, 0.99).toFixed(1), long: sc.long, js50: +med(sc.js).toFixed(1), draws: Math.round(med(sc.draws)), tris: Math.round(med(sc.tris)) };
   return out;
 }
@@ -202,7 +202,7 @@ function paint() {
   const long = r.filter((x) => x.iv > LONG).length;
   const a = `${f1(fps)}fps  5%:${f1(pct(iv, 0.95))}ms  1%:${f1(pct(iv, 0.99))}ms  長いコマ ${long}`;
   const b = `JS ${f1(med(r.map((x) => x.js)))}ms  ${Math.round(med(r.map((x) => x.draws)))}回  ${man(med(r.map((x) => x.tris)))}△  GPU ${MB(gl.texBytes + gl.rbBytes)}`;
-  const c = `${i.label || '?'} ×${i.ratio ?? '?'} ${i.size || ''}  ${r.at(-1)?.name || ''}${bench.on ? `  ベンチ ${bench.done ? 'おわり' : bench.t < BENCH_OPT.warmup ? 'じゅんび' : `${Math.max(0, Math.ceil(BENCH_OPT.warmup + BENCH_OPT.seconds - bench.t))}秒`}` : ''}`;
+  const c = `${i.label || '?'} ×${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''} ${i.size || ''}  ${r.at(-1)?.name || ''}${bench.on ? `  ベンチ ${bench.done ? 'おわり' : bench.t < BENCH_OPT.warmup ? 'じゅんび' : `${Math.max(0, Math.ceil(BENCH_OPT.warmup + BENCH_OPT.seconds - bench.t))}秒`}` : ''}`;
   box.querySelector('.pt').textContent = small ? a : `${a}\n${b}\n${c}`;
 }
 function finishBench() {

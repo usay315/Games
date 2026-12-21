@@ -2966,7 +2966,7 @@ if (PERF) {
   const gpu = dbg ? renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
   startPerf({
     scene: () => (G.match && PLAYING.includes(G.phase) ? '試合' : G.phase === 'replay' ? 'リプレイ' : screens.current || (G.match ? '試合の あいだ' : 'その他')),
-    info: () => { const q = post.state(); return { label: q.label, choice: q.choice, ratio: renderer.getPixelRatio(), size: `${renderer.domElement.width}×${renderer.domElement.height}`, gpu }; },
+    info: () => { const q = post.state(); return { label: q.label, choice: q.choice, ratio: renderer.getPixelRatio(), scale: q.scale, size: `${renderer.domElement.width}×${renderer.domElement.height}`, gpu }; },
     onBenchDone: () => { G.paused = true; },
   });
 }

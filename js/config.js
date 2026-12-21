@@ -958,6 +958,12 @@ export const CONFIG = {
   },
 
   // 画面の仕上げ（ポストプロセス：js/post.js）。assets/lookdev/default.json があれば、その post・renderer の値が上書きする
+  // GPU の 絵の 大きさ（VS-1c・docs/quality-up.md）：canvas で 描く 大きな 絵を、見た目が ほぼ かわらない ところまで 小さく する（描く 形は そのまま、絵の 点の 数だけ へらす）
+  //   scenery：遠くの 景色の 筒（よこ・たての 倍率。4096×512 → 4096×256。たては よこの 3ばい 細かかった：1m あたり よこ 6点・たて 20点）。ビーチの 島・うちゅうの 山も 同じ
+  //   boards：看板（4096×256 → 2048×128。1m あたり 256点 → 128点。試合の カメラでは 1m が 画面の 65点くらい）
+  //   flagPx：トロフィーの 絵（旗・ずかんの 棚の 名札）の 1こまの 点の 数（128 → 64。1536×640 → 768×320）
+  //   envWidth：空の 光（HDRI）を 映りこみ用の 絵（PMREM）に する 前に、この はばまで 小さく する（1024 → 512。PMREM 6MB → 1.5MB）。0 で そのまま
+  texSize: { scenery: [1, 0.5], boards: 0.5, flagPx: 64, envWidth: 512 },
   post: {
     toneMapping: 'None',  // トーンマップ（None・Linear・Reinhard・ACESFilmic・AgX）。Phase 1 からは assets/lookdev/default.json の値（ACESFilmic）が上書きする
     exposure: 1.0,
@@ -987,6 +993,10 @@ export const CONFIG = {
     jumpBelow: 0.6,         //   平均が minFps のこの倍より遅いときは、2段いっぺんに下げる
     fpsWindow: 3,           // 何秒ごとに見るか
     warmup: 4,              // 画質を変えてから、測りはじめるまでの秒数（はじめの読みこみ・準備のぶん）
+    // 動的な 細かさ（VS-1c）：「じどう」の 試合中だけ。window 秒の 平均が down fps より 遅いか、コマ落ちが maxSlow より 多いと、細かさを step 下げる（min まで）
+    //   up fps 以上が upAfter 回 つづいたら step 上げる。上げて すぐ 遅く なったら、つぎに 上げるまで hold 秒 → 倍（holdMax まで）まつ
+    //   floor：画面の 細かさ（1 CSS 画素に 何画素）を これより あらく しない。細かさを min まで 下げても minFps より 遅いとき、画質の 段を 下げる
+    dynRes: { on: true, min: 0.7, step: 0.1, floor: 0.8, window: 1.5, down: 55, up: 59, maxSlow: 0.06, upAfter: 3, hold: 8, holdMax: 60 },
   },
 
   // 打った感じの演出（js/effects.js）

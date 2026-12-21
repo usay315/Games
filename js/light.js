@@ -47,6 +47,26 @@ export function sunDir(S) {
 }
 
 // world：createWorld の返り値 { sun, hemi, sky }。onTone：トーンマップ・露出・色が変わったとき（js/post.js に知らせる）
+// 空の 光（HDRI・半分の 浮動小数）を、よこ width まで 小さく する（となりの 点を 平均。明るさの 合計は かわらない）
+//   映りこみ用の 絵（PMREM）の 大きさは HDRI の はばの 1/4 なので、1024 → 512 で GPU の 絵が 6MB → 1.5MB（VS-1c・CONFIG.texSize.envWidth）
+//   空の 絵（背景）には もとの 大きさの HDRI を 使う
+function shrinkHDR(tex, width) {
+  const im = tex.image, f = width ? Math.round((im?.width || 0) / width) : 0;
+  if (f < 2 || !(im.data instanceof Uint16Array) || im.width % f || im.height % f) return tex;
+  const W = im.width, w = W / f, h = im.height / f, src = im.data, ch = src.length / (W * im.height), n = f * f;
+  const { fromHalfFloat: from, toHalfFloat: to } = THREE.DataUtils;
+  const out = new Uint16Array(w * h * ch);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < ch; c++) {
+    let sum = 0;
+    for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) sum += from(src[((y * f + dy) * W + x * f + dx) * ch + c]);
+    out[(y * w + x) * ch + c] = to(sum / n);
+  }
+  const t = new THREE.DataTexture(out, w, h, tex.format, tex.type);
+  Object.assign(t, { mapping: tex.mapping, colorSpace: tex.colorSpace, flipY: tex.flipY, minFilter: tex.minFilter, magFilter: tex.magFilter, generateMipmaps: false });
+  t.needsUpdate = true;
+  return t;
+}
+
 export async function createLight(scene, renderer, world, { onTone } = {}) {
   const S = await loadLook();
   const { sun, hemi, sky } = world;
@@ -85,9 +105,10 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
         tex.mapping = THREE.EquirectangularReflectionMapping;
         envRT?.dispose(); hdriTex?.dispose();
         // 映りこみ用の 絵を 作る 係は、使ったら すてる（とちゅうの 絵 約6MB を GPU に のこさない）
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        envRT = pmrem.fromEquirectangular(tex); hdriTex = tex; hdriPath = E.hdri;
+        const pmrem = new THREE.PMREMGenerator(renderer), small = shrinkHDR(tex, CONFIG.texSize?.envWidth);
+        envRT = pmrem.fromEquirectangular(small); hdriTex = tex; hdriPath = E.hdri;
         pmrem.dispose();
+        if (small !== tex) small.dispose();
       } catch (e) { console.warn('HDRI を読みこめなかった（空の光なしで描く）', e?.message || e); E.on = false; }
     }
     scene.environment = E.on && envRT ? envRT.texture : null;
