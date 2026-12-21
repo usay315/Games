@@ -437,16 +437,17 @@ export const CONFIG = {
     podium: { pos: [-6.6, 0, -16.6], ry: 0.38, spin: 0.5, dull: '#6b7591' },
     // ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：every 秒ごと。とぶ先・速さは practice.feed と同じ
     feed: { every: 1.2 },
-    // メニュー：every 秒ごとに 4つの場所を 順に見せる。そのボタンが 光る
-    menu: { every: 4.2, order: ['free', 'tower', 'cup', 'practice'], swoop: 1.1 },
+    // メニュー（K-2）：おすすめの 帯の カードを every 秒ごとに 切りかえる（いちばん 多くて cards まい）。うしろの カメラも その 場所へ swoop 秒で。その 遊びの タイルが 光る
+    menu: { every: 6, swoop: 1.1, cards: 4 },
     view: {
       tower: { land: { pos: [3, 1.5, 7], look: [-12, 13, -44], fx: -0.42, fy: 0.05 }, port: { pos: [3, 1.5, 9], look: [-12, 14, -44], fx: 0, fy: 0.45 }, sway: 0.5 },
       cup: { land: { pos: [-4.4, 0.75, -12.2], look: [-6.6, 1.55, -16.6], fx: 0, fy: 0.7 }, port: { pos: [-4.6, 0.75, -11.6], look: [-6.6, 1.55, -16.6], fx: 0, fy: 0.7 }, sway: 0.15 },
-      // メニューで 見せるとき（ボタンの 外がわに 出す）
+      // メニューで 見せるとき（おすすめの 帯の カードの 場所）。fx（横長）・fy（たて長）は 板の ない 所に 合わせて main.js の menuShift で かわる
       menuFree: { land: { pos: [3.2, 2.1, 6.6], look: [0, 1.25, 12.5], fx: 0.84, fy: -0.05 }, port: { pos: [2.5, 2.3, 5.4], look: [0, 1.1, 12.5], fx: 0, fy: -0.5 }, sway: 0.3 },
       menuTower: { land: { pos: [6, 1.8, 6], look: [-12, 14, -44], fx: 0.74, fy: 0.2 }, port: { pos: [5, 1.8, 9], look: [-12, 15, -44], fx: -0.1, fy: 0.62 }, sway: 0.5 },
       menuCup: { land: { pos: [-1.5, 2.2, -8.5], look: [-6.6, 1.0, -16.6], fx: 0.5, fy: -0.66 }, port: { pos: [-2.6, 1.8, -9.6], look: [-6.6, 1.3, -16.6], fx: 0, fy: -0.5 }, sway: 0.25 },
       menuPractice: { land: { pos: [6.5, 5, 13], look: [0, 0.6, -4], fx: 0.5, fy: 0 }, port: { pos: [4, 6, 15], look: [0, 0.4, -2], fx: 0, fy: -0.4 }, sway: 0.4 },
+      menuShelf: { land: { pos: [2.4, 2.1, -8.4], look: [6.6, 1.4, -16.6], fx: -0.5, fy: 0 }, port: { pos: [2.4, 1.9, -10.4], look: [6.6, 1.5, -16.6], fx: 0, fy: 0.3 }, sway: 0.2 }, // トロフィー棚（ずかんの 棚と 同じ 物）
     },
     // ずかんの トロフィー棚（docs/screens-3d.md の E）：コートの 右おく（表彰台の 反対）。6×4 の くぼみに トロフィー（js/trophies.js の じゅん。いまは 21こ）
     //   cw・ch：くぼみの はば・高さ。board：くぼみの 下の 板（前に 名札）。post：たての 柱。depth：おくゆき。base：台。plate：名札の 大きさ。cupH：トロフィーの 高さ

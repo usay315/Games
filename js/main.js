@@ -1771,7 +1771,7 @@ function trophyNews(before) {
 }
 // コインが カプセル 1回ぶん（cost の かず）を こえた → けっかの 画面で「なかまカプセルを 回せるよ！」（coins0：しあいの 前）
 const capsuleNews = (coins0) => (!capsuleDone(record, CAP, gearLeft(record)) && Math.floor(coins0 / CAP.cost) < Math.floor((record.coins || 0) / CAP.cost)
-  ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかまカプセル」（1回 コイン ${CAP.cost}）</small>` : '');
+  ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかま」の「なかまカプセル」（1回 コイン ${CAP.cost}）</small>` : '');
 // この しあいで はっけんした 合体ワザ → けっかの 画面の 文
 const comboNews = (found = []) => (found.length ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
 // 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
@@ -1866,9 +1866,10 @@ function paintCombos() {
     return `<div class="cb${on ? ' got' : ''}${zk.cfresh.includes(x.key) ? ' new' : ''}" data-key="${x.key}" data-p="${x.partner}"${on ? ` style="--ca:${sc(k)};--cb:${sc(x.partner)}"` : ''}><img src="${portraits[x.partner]?.face || ''}" alt=""><b${on && x.name.length >= 10 ? ' class="lg"' : ''}>${on ? x.name : '？？？'}</b></div>`;
   }).join('');
 }
-function enterZukan() {
+function enterZukan(o = {}) {
   if (!canUse(zk.k)) { zk.k = 'yu'; zk.v = null; }
-  if (trophyFresh().length) zk.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
+  if (o.tab) zk.tab = o.tab; // メニューの タイル（キャラ・トロフィー・合体ワザ・ひみつノート）から
+  else if (trophyFresh().length) zk.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
   else if (comboFresh().length) zk.tab = 'combo'; // 新しい 合体ワザ
   else if (noteFresh().length) zk.tab = 'note'; // 新しい ひみつノートの ページ
   if (zk.tab === 'note') { const f = noteFresh(); if (f.length) zk.nk = f[0]; }
@@ -2003,7 +2004,8 @@ function shopEquip() {
   paintShop();
   sfx.spx('sparkle', 0.4);
 }
-function enterShop() {
+function enterShop(o = {}) {
+  if (o.slot) shop.slot = o.slot; // メニューの タイル（ラケット・くつ）から
   shop.fresh = [...record.gearNew];
   if (gearSeen(record)) saveRecord();
   shop.id = null; gearTry = null;
@@ -2593,33 +2595,96 @@ function paintShowcase() {
   showcase.setShelf(trophiesNow(), zk.fresh);
   growStadium(true);
 }
-// メニュー：数秒ごとに 4つの場所を 順に見せて、その ボタンを 光らせる
-const tour = { i: 0, t: 0, place: null };
-function tourPaint() {
-  for (const b of $('menu').querySelectorAll('[data-mode]')) b.classList.toggle('tease', b.dataset.mode === tour.place);
+// ---------- メニュー（K-2・docs/kids-wishes.md）：上の タブ・おすすめの 帯・うしろの 3D の 順ぐり ----------
+// おすすめの 帯：その 子の いまに 合わせた カードを 上から CONFIG.showcase.menu.cards まい（bandCards）。every 秒ごとに 次へ。
+//   カードには 見せる 場所（view：CONFIG.showcase.view の menu…）が あり、うしろの カメラも その 場所へ「シュッ」と 動く。その 遊びの タイルが 光る（.tease）
+//   タップで その 遊びへ（go・opt）。タブ（menu.tab）は この ゲームを ひらいて いる 間 おぼえる（カプセルから もどると「なかま」の まま）
+const menu = { tab: 'play' };
+const tour = { i: 0, t: 0, place: null, cards: [] };
+function menuTab(tab) {
+  menu.tab = tab;
+  for (const b of $('menu').querySelectorAll('[data-mtab]')) { const on = b.dataset.mtab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  for (const p of $('menu').querySelectorAll('[data-mpane]')) p.hidden = p.dataset.mpane !== tab;
 }
-function tourStart() { tour.i = 0; tour.t = 0; tour.place = CONFIG.showcase.menu.order[0]; tourPaint(); }
+// カード：id・go（画面）・opt（画面に わたす）・tile（光らせる タイル）・view（3D の 場所）・k（色）・t（見出し）・s（ひとこと）・img か ic（絵）・nw（NEW）
+function bandCards() {
+  const M = CONFIG.showcase.menu, out = [], body = (k) => portraits[k]?.body || '';
+  const add = (c) => { if (out.length < M.cards && !out.some((x) => x.id === c.id)) out.push(c); };
+  const notOwned = ROSTER.filter((k) => !owned(k)), name = (k) => CHARACTERS[k].name;
+  // はじめての 子：まず 練習
+  if (!record.tutDone && !record.wins && !record.losses) add({ id: 'tut', go: 'practice', tile: '[data-mode="practice"]', view: 'menuPractice', k: 'practice', t: 'はじめての 練習', s: 'ロボマルと 打ち方を おぼえよう', img: body('robo'), nw: true });
+  // カプセル：スペシャルが 回せる → スペシャル。1回 回せる → ふつう（まだ いない 子の かげ）
+  if (capCanPull('special')) {
+    const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAP.special.tier), k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
+    add({ id: 'cap', go: 'capsule', tile: '[data-mode="capsule"]', view: 'menuFree', k: 'special', t: 'スペシャルカプセル', s: owned(k) ? `★★★ かくてい ＋ いろちがい！` : `★★★ かくてい！ ${name(k)}が 出るかも`, img: body(k), imgCls: owned(k) ? 'v-gold' : '' });
+  } else if (capCanPull()) {
+    const k = pickOne(notOwned);
+    add({ id: 'cap', go: 'capsule', tile: '[data-mode="capsule"]', view: 'menuFree', k: 'capsule', t: 'なかまカプセル', s: `コイン ${CAP.cost}で 1回！ だれが 出るかな？`, ...(k ? { img: body(k), imgCls: 'hide' } : { ic: 'capsule' }) });
+  }
+  // 新しく 手に 入れた ギア・新しい トロフィー
+  if (record.gearNew.length) { const { slot } = gearSplit(record.gearNew[0]); add({ id: 'gear', go: 'shop', opt: { slot }, tile: `[data-mode="shop"][data-ss="${slot}"]`, view: 'menuFree', k: 'shop', t: '新しい ギア！', s: 'おみせで そうび してみよう', ic: slot === 'shoes' ? 'shoe' : 'racket', nw: true }); }
+  if (trophyFresh().length) add({ id: 'trophy', go: 'zukan', opt: { tab: 'rec' }, tile: '[data-mode="zukan"][data-zt="rec"]', view: 'menuShelf', k: 'rec', t: '新しい トロフィー！', s: 'たなに かざったよ。見に いこう', ic: 'cupG', nw: true });
+  // マイせんしゅ：まだ つくって いない
+  if (!myOn()) add({ id: 'my', go: 'my', tile: '[data-mode="my"]', view: 'menuFree', k: 'my', t: 'マイせんしゅを つくろう', s: '見た目・つよさ・ひっさつを じぶんで', ic: 'dice', nw: true });
+  // タワー：つぎの あいて（まだ 勝って いない ボスは かげ）
+  { const f = towerFloor(), key = towerCpu(f, meNow()), hide = hidden(f), V = CONFIG.variants[f.variant];
+    add({ id: 'tower', go: 'tower', tile: '[data-mode="tower"]', view: 'menuTower', k: 'tower', t: `タワー ${f.floor}階`, s: hide ? `${bossWord(f)}の 階！ だれが 来るかな？` : `つぎの あいて：${V ? V.name : ''}${name(key)}`, img: body(key), imgCls: hide ? 'hide' : f.variant ? `v-${f.variant}` : '' }); }
+  // トーナメント：とちゅう → つづき。まだ ゆうしょう して いない カップ
+  { const c = cupRun && !cupRun.done ? cupOf(cupRun.cup) : CUPS.filter(cupOpen).find((x) => !cupWins(x.id));
+    if (c) add({ id: 'cup', go: 'cup', tile: '[data-mode="cup"]', view: 'menuCup', k: 'cup', t: c.name, s: cupRun && !cupRun.done ? `${roundOf(cupRun).name}から つづき` : '8人で ゆうしょうを 目指せ', ic: c.icon }); }
+  add({ id: 'free', go: 'free', tile: '[data-mode="free"]', view: 'menuFree', k: 'free', t: 'フリーたいせん', s: `${name(canUse(sel.me) ? sel.me : 'yu')}で しあい！`, img: body(canUse(sel.me) ? sel.me : 'yu'), imgCls: handOf('me', canUse(sel.me) ? sel.me : 'yu') === 'L' ? 'flip' : '' });
+  add({ id: 'surv', go: 'surv', tile: '[data-mode="surv"]', view: 'menuPractice', k: 'surv', t: 'サバイバル', s: survBest() ? `ベストは ${survBest()}人。こえられる？` : 'ハート3つで 何人 勝ちぬける？', ic: 'burst' });
+  return out;
+}
+function paintBand() {
+  const el = $('mBand'), c = tour.cards[tour.i];
+  if (!c) { el.innerHTML = ''; return; }
+  const art = c.img ? `<span class="bArt"><img src="${c.img}" alt=""${c.imgCls ? ` class="${c.imgCls}"` : ''}></span>` : c.ic ? `<span class="bArt ic">${icon(c.ic)}</span>` : '';
+  el.innerHTML = `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escH(c.t)}</b><small>${escH(c.s)}</small></span><span class="bGo">いく！</span></button>`
+    + (tour.cards.length > 1 ? `<span class="bDots">${tour.cards.map((_, i) => `<i${i === tour.i ? ' class="on"' : ''}></i>`).join('')}</span>` : '');
+}
+// いま 帯に 出して いる 遊びの タイルを 光らせる
+function tourPaint() {
+  const c = tour.place && tour.cards[tour.i];
+  for (const b of $('menu').querySelectorAll('.modes [data-mode]')) b.classList.toggle('tease', !!c && b.matches(c.tile));
+}
+function tourGo(i) {
+  const c = tour.cards[i];
+  tour.i = i; tour.t = 0;
+  paintBand(); tourPaint();
+  if (c && c.view !== tour.place) { tour.place = c.view; swoopWant = { dur: CONFIG.showcase.menu.swoop, ease: 'inout' }; }
+}
+function tourStart() { tour.cards = bandCards(); tour.i = 0; tour.t = 0; tour.place = tour.cards[0]?.view || 'menuFree'; paintBand(); tourPaint(); }
 function tourStop() { tour.place = null; tourPaint(); }
 function tourStep(dt) {
-  if (screens.current !== 'menu' || !tour.place) return;
-  const M = CONFIG.showcase.menu;
-  if ((tour.t += dt) < M.every) return;
-  tour.t = 0; tour.i = (tour.i + 1) % M.order.length; tour.place = M.order[tour.i];
-  tourPaint();
-  swoopWant = { dur: M.swoop, ease: 'inout' };
+  if (screens.current !== 'menu' || !tour.place || tour.cards.length < 2) return;
+  if ((tour.t += dt) >= CONFIG.showcase.menu.every) tourGo((tour.i + 1) % tour.cards.length);
 }
 // いまの画面で 決まった カメラを 使うか（ない ときは 回るカメラ）
 function placeView() {
   const s = screens.current;
   if (s === 'tower' || s === 'cup') return s;
   if (s === 'zukan' && zk.tab === 'rec') return 'shelf';
-  if (s === 'menu' && tour.place) return 'menu' + tour.place[0].toUpperCase() + tour.place.slice(1);
+  if (s === 'menu' && tour.place) return tour.place;
   return null;
+}
+// メニューの カメラ：板（.mBody）の ない 所に 見せる（横長は 板の 左の まん中・たて長は タブと 帯の あいだ）。-1〜1。0.25秒ごとに はかる
+const mshift = { fx: null, fy: null };
+let mshiftT = 0;
+function menuShift(dt) {
+  if ((mshiftT -= dt) > 0) return mshift;
+  mshiftT = 0.25;
+  const W = innerWidth, H = innerHeight, b = $('menu').querySelector('.mBody')?.getBoundingClientRect(), t = $('menu').querySelector('.mTabs')?.getBoundingClientRect();
+  mshift.fx = mshift.fy = null;
+  if (!b || !b.width) return mshift;
+  if (!view.portrait) mshift.fx = Math.max(-0.8, (2 * b.left / W - 2) / 2); // 左はし（-1）と 板の 左（2*left/W-1）の まん中
+  else mshift.fy = Math.min(0.8, 1 - ((t ? t.bottom : 60) + b.top - 30) / H); // タブの 下と 帯の 上（はみ出す 絵の ぶん 少し 上）の まん中
+  return mshift;
 }
 // ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：ほんとうの ボールの 動き（stepBall）で
 const feed = { t: 0.6, live: false, bounces: 0, after: 0 }, feedEvents = [];
 function updateFeed(dt) {
-  const want = G.phase === 'title' && (screens.current === 'practice' || (screens.current === 'menu' && tour.place === 'practice'));
+  const want = G.phase === 'title' && (screens.current === 'practice' || (screens.current === 'menu' && tour.place === 'menuPractice'));
   if (!want) {
     if (feed.live) { ball.p.set(0, -10, 0); ball.v.set(0, 0, 0); ball.w.set(0, 0, 0); }
     feed.live = false; feed.t = 0.6;
@@ -2753,11 +2818,23 @@ screens
       $('practiceProg').innerHTML = record.target || record.rally ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}` : record.tutDone ? 'NEW' : 'はじめて'; // はじめての れんしゅうが まだ
       $('survProg').textContent = survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
       $('cupProg').innerHTML = cupRun && !cupRun.done ? `${roundOf(cupRun).name}から` : CUPS.some((c) => cupWins(c.id)) ? CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
-      $('capProg').textContent = capsuleDone(record, CAP, gearLeft(record)) ? 'コンプリート' : `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
-      $('menu').querySelector('.mode.capsule').classList.toggle('ready', capCanPull()); // 1回 まわせる だけ コインが ある：光る
-      { const c = gearCount(record, gearAll()); $('shopProg').textContent = record.gearNew.length ? 'NEW' : `ギア ${c.own}/${c.total}`; }
+      { const done = capsuleDone(record, CAP, gearLeft(record)), ready = capCanPull();
+        $('capProg').innerHTML = done ? 'コンプリート' : ready ? 'まわせる！' : `${icon('coin')} ${CAP.cost}`;
+        $('menu').querySelector('.mode.capsule').classList.toggle('ready', ready); } // 1回 まわせる だけ コインが ある：光る
+      const NW = ' <em class="nw">NEW</em>';
+      for (const s of GEAR_SLOTS) { // おみせ：ラケット・くつ ごとに もって いる 数（「いつもの」を のぞく）と NEW
+        const ids = gearIds(s).filter((id) => id !== 'std'), own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
+        $(s === 'shoes' ? 'shoeProg' : 'shopProg').innerHTML = `${own}/${ids.length}${record.gearNew.some((k) => gearSplit(k).slot === s) ? NW : ''}`;
+      }
       $('myProg').textContent = myOn() ? CHARACTERS[MY].name : 'NEW';
-      $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length || comboFresh().length || noteFresh().length ? ' <b class="nw">NEW</b>' : ''}`;
+      $('charProg').textContent = `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
+      $('zukanProg').innerHTML = `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length ? NW : ''}`;
+      $('comboProg').innerHTML = `${comboCount(record.combos)}/${COMBO_TOTAL}${comboFresh().length ? NW : ''}`;
+      $('noteProg').innerHTML = `${NOTES.filter((n) => notes[n.key]).length}/${NOTES.length}${noteFresh().length ? NW : ''}`;
+      // タブの 点：中に 新しい もの・できる ことが ある
+      const dot = { team: capCanPull() || !myOn(), shop: record.gearNew.length > 0, rec: trophyFresh().length + comboFresh().length + noteFresh().length > 0 };
+      for (const b of $('menu').querySelectorAll('[data-mtab]')) b.classList.toggle('nw', !!dot[b.dataset.mtab]);
+      menuTab(menu.tab);
       paintCoins();
       setTimeout(coinGift, 300);
       paintShowcase();
@@ -2839,8 +2916,12 @@ window.addEventListener('keydown', (e) => {
   else $('quitBtn').click();
 });
 $('menu').addEventListener('click', (e) => {
-  const m = e.target.closest('[data-mode]');
-  if (m) { screens.go(m.dataset.mode); return; }
+  const t = e.target.closest('[data-mtab]');
+  if (t) { if (t.dataset.mtab !== menu.tab) menuTab(t.dataset.mtab); return; }
+  const bc = e.target.closest('[data-band]'); // おすすめの 帯
+  if (bc) { const c = tour.cards[+bc.dataset.band]; if (c) screens.go(c.go, c.opt || {}); return; }
+  const m = e.target.closest('[data-mode]'); // タイル：ずかんは タブ（data-zt）・おみせは ラケット／くつ（data-ss）から
+  if (m) { screens.go(m.dataset.mode, m.dataset.zt ? { tab: m.dataset.zt } : m.dataset.ss ? { slot: m.dataset.ss } : {}); return; }
   const g = e.target.closest('[data-go]');
   if (g) screens.go(g.dataset.go);
 });
@@ -4756,7 +4837,7 @@ function previewSide(z, dt) {
 // 決まった 場所の カメラ（js/showcase.js）。shelf（ずかんの トロフィー棚）は 板の ない あきに 入る きょりから
 function placeCam(name, dt) {
   const t = performance.now() / 1000;
-  return name === 'shelf' ? showcase.shelfView(camera, freeRegion(dt), t, camN, lookN) : showcase.view(name, view.portrait, camera, t, camN, lookN);
+  return name === 'shelf' ? showcase.shelfView(camera, freeRegion(dt), t, camN, lookN) : showcase.view(name, view.portrait, camera, t, camN, lookN, name.startsWith('menu') ? menuShift(dt) : null);
 }
 // 板（.card）の ない あき：画面の -1〜1 の 四角。板の 左と 上の 広い方（横長は 左・縦長は 上）。上の もどるボタンの ぶんは あける
 const region = { x0: -1, x1: 1, y0: -1, y1: 1 };
@@ -5107,7 +5188,7 @@ window.__game.newVer = newVer; // 動作確認用
 
 updateHud();
 requestAnimationFrame(frame);
-Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, feed, stadium, entrance, bubble, bossMarks }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
+Object.assign(window.__game, { showOver, finishShot, onBallStruck, specOf, spx, screens, preview, setChar, showcase, tour, tourPaint, tourGo, menuTab, feed, stadium, entrance, bubble, bossMarks }); // 動作確認用（けっかの画面・ひっさつの型・画面ごとの場所を撮る。ぜんぶ決まってから入れる）
 window.__game.updateJust = updateJust; // 動作確認用：advance で すすめるときは 描画が ないので、ボットが よぶ
 window.__game.advance = (sec, each) => { for (let i = 0, n = Math.round(sec / STEP); i < n; i++) { tick(STEP); if (each && each(i) === false) break; } }; // 動作確認用：描画を待たずに ゲームの時計だけ進める（遅い端末・テストで飛び方を調べる）
 // 自動バランス監査（?sim=1 の ときだけ）：道具（tools/pipeline/lib/balance.mjs）の「自動の 自分」が 使う

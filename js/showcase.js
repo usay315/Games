@@ -412,14 +412,14 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
       }
       return outLook;
     },
-    // 画面の カメラ（CONFIG.showcase.view）。t：ゆらす 時計
-    view(name, portrait, camera, t, outPos, outLook) {
+    // 画面の カメラ（CONFIG.showcase.view）。t：ゆらす 時計。shift：見る所を 出す 場所（fx・fy）を その時の 板に 合わせて かえる（メニュー。null の 方は view の まま）
+    view(name, portrait, camera, t, outPos, outLook, shift = null) {
       const V = S.view[name];
       if (!V) return false;
       const W = portrait ? V.port : V.land;
       outPos.fromArray(W.pos);
       outPos.x += Math.sin(t * 0.23) * V.sway; outPos.y += Math.sin(t * 0.31) * V.sway * 0.3;
-      this.frame(camera, outPos, v2.fromArray(W.look), W.fx, W.fy, outLook);
+      this.frame(camera, outPos, v2.fromArray(W.look), shift?.fx ?? W.fx, shift?.fy ?? W.fy, outLook);
       return true;
     },
   };
