@@ -2163,5 +2163,37 @@
     "author": "Greg Zaal, Jarod Guest",
     "license": "CC0",
     "note": "assets/tex/sky.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
+    "file": "machitore/fonts/body.woff2",
+    "source": "Google Fonts：M PLUS Rounded 1c",
+    "url": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
+    "author": "Coji Morishita, M+ Fonts Project",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（1578文字・woff2）"
+  },
+  {
+    "file": "machitore/fonts/display.woff2",
+    "source": "Google Fonts：Dela Gothic One",
+    "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
+    "author": "artakana（The Dela Gothic Project Authors）",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（1549文字・woff2）"
+  },
+  {
+    "file": "machitore/fonts/head.woff2",
+    "source": "Google Fonts：Mochiy Pop One",
+    "url": "https://fonts.google.com/specimen/Mochiy+Pop+One",
+    "author": "FONTDASU",
+    "license": "SIL Open Font License 1.1",
+    "note": "ゲームで使う文字だけにしぼった（1578文字・woff2）"
+  },
+  {
+    "file": "machitore/img/flags/",
+    "source": "flag-icons 7.9.0",
+    "url": "https://github.com/lipis/flag-icons",
+    "author": "Panayiotis Lipiridis",
+    "license": "MIT",
+    "note": "国旗 60まい（SVG・そのまま）"
   }
 ]
