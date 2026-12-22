@@ -14,7 +14,7 @@ export function createHappenings(K) {
   const mult = (a, b) => r10(a + b * yr());
 
   // 新しい 遊びは 少しずつ（feat：もう 知っている 数。'all' なら ぜんぶ）
-  const has = (f) => S.opts.feat === 'all' || C.features.indexOf(f) < (S.opts.feat | 0) + C.perYearNew * S.year;
+  const has = (f) => S.opts.feat === 'all' || C.features.indexOf(f) < (S.opts.feat | 0) + C.newByYear[Math.min(S.year, C.newByYear.length) - 1];
 
   // ---------- まちの なかま ----------
   const friendOf = (town) => (D.friends || []).find((f) => f.town === town) || null;

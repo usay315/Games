@@ -10,6 +10,7 @@ const OK = new Set([...KANJI_G1, ...KANJI_G2]);
 const CATS = new Set(['farm', 'fish', 'food', 'make', 'sight', 'tech']);
 const TYPES = new Set(['rail', 'ship', 'air']);
 const DO = new Set(['money', 'capsule', 'dice', 'sale', 'guard']), POWER = new Set(['dice', 'guard', 'gift', 'quiz', 'goal', 'weather']);
+const WHY = new Set(['weather', 'water', 'sea', 'land', 'people', 'history']);
 const strip = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
 const kana = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2');
 const bare = (s) => String(s).replace(/\{[^{}]*\}/g, '');
@@ -105,10 +106,18 @@ export function checkMap(D) {
     const w = `trios.${t.id}`; if (t.towns?.length !== 3 || t.spots?.length !== 3 || new Set(t.towns).size !== 3) E(`${w}：まちと 場所は 3つずつ`);
     for (const k of t.towns || []) if (!towns.has(k)) E(`${w}：まち「${k}」が ない`); text(`${w}.name`, t.name, 14); text(`${w}.text`, t.text, 70); for (const x of t.spots || []) text(`${w}.spots`, x, 12);
   }
+  // お店の「なぜ ここ？」（data/why-*.js）：[まち, お店の 名前, わけの 種類, 文, 正しい わけ, ちがう わけ, ちがう わけ]
+  const why = new Set();
+  for (const y of D.whys || []) {
+    const [tid, shop, kind, txt, right, ...wrong] = y, w = `whys.${tid} ${shop}`, t = towns.get(tid);
+    if (!t) { E(`${w}：まちが ない`); continue; } if (!t.shops.some((s) => s[1] === shop)) E(`${w}：お店が ない`);
+    if (why.has(tid + shop)) E(`${w}：2つ ある`); why.add(tid + shop); if (!WHY.has(kind)) E(`${w}：種類「${kind}」`);
+    text(`${w}.文`, txt, 70); for (const x of [right, ...wrong]) text(`${w}.わけ`, x, 16); if (wrong.length !== 2 || new Set([right, ...wrong]).size !== 3) E(`${w}：ちがう わけは 2つ（正しい わけと べつの もの）`);
+  }
   if (D.dream) { if (!towns.has(D.dream.town)) E(`dream：まち「${D.dream.town}」が ない`); text('dream.name', D.dream.name, 10); }
   const dead = [...adj].filter(([, s]) => s.size === 1).map(([k]) => k);
   if (dead.length > towns.size * 0.15) W(`行き止まりが 多い（${dead.length}）：${dead.join('・')}`);
-  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, landmarks: lm.size, events: ev.size, friends: D.friends?.length || 0, trios: D.trios?.length || 0, tiers, dead: dead.length } };
+  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, landmarks: lm.size, events: ev.size, friends: D.friends?.length || 0, trios: D.trios?.length || 0, whys: why.size, tiers, dead: dead.length } };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

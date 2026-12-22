@@ -3,7 +3,8 @@
 // ・まえに まちがえた 問題（weak）は 出やすい（思い出す ほど おぼえる）。同じ 遊びの 中では、なるべく くり返さない
 // ・返す もの：{ key, kind, text, choices: [文], answer: 番号, why: せつめい, shape?/flag?/pins?/photo? }
 import { next, pick, shuffle, int } from './rng.js';
-import { yen } from './config.js';
+import { CONFIG, yen } from './config.js';
+import { whyKey } from './why.js';
 
 export const rb = (name, kana) => (/^[ァ-ヶー・ぁ-んA-Za-z. ]+$/.test(name) ? name : `{${name}|${kana}}`);
 const plain = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
@@ -66,7 +67,12 @@ const G = {
   landmark(B, S, lv, areas) {
     const all = (B.D.landmarks || []).filter((l) => B.towns[l.town]), here = all.filter((l) => areas.some((a) => a.id === B.towns[l.town].area)); if (!all.length) return null;
     const m = pick(S, here.length ? here : all), t = B.towns[m.town], a = B.areas[t.area], w = B.id === 'world', o = B.D.areas.filter((x) => x !== a), near = o.filter((x) => x.region === a.region), nm = (x) => rb(x.name, x.kana);
-    return make(S, lv, 'landmark', `landmark:${a.id}`, w ? 'この ランドマークが ある 国は どこ？' : 'この ランドマークが ある {都道府県|とどうふけん}は どこ？', nm(a), (lv >= 2 && near.length > 3 ? near : o).map(nm), `${m.name}。${nm(a)}の ${rb(t.name, t.kana)}の 近くに あるよ`, { photo: m.town });
+    return make(S, lv, 'landmark', `landmark:${a.id}`, w ? 'この ランドマークが ある 国は どこ？' : 'この ランドマークが ある {都道府県|とどうふけん}は どこ？', nm(a), (lv >= 2 && near.length > 3 ? near : o).map(nm), `${m.name}。${nm(a)}の ${rb(t.name, t.kana)}の となりに 立って いるよ（この ゲームの 地図では）`, { photo: m.town });
+  },
+  // お店の「なぜ ここ？」：この 遊びで 話を 聞いた お店から だけ 出る（まえに まちがえた 話は、聞いて いなくても もう一度）
+  why(B, S, lv, areas, pl, key) {
+    const c = key ? [key] : (pl?.why || []).filter((k) => !S.asked.includes(`why:${k}`)), w = c.length ? whyKey(B, pick(S, c)) : null; if (!w) return null;
+    const b = B.shops[w.i], t = B.towns[w.town]; return make(S, 1, 'why', `why:${w.key}`, `${b.icon} ${rb(t.name, t.kana)}の「${b.name}」。なぜ ここに ある？`, w.right, w.wrong, w.text);
   },
   // 国旗・あいさつ・ちかさ（世界）
   flag(B, S, lv, areas) {
@@ -108,10 +114,11 @@ export function makeQuiz(B, S, pl, only = null) {
   // まえに まちがえた 問題：3回に 1回は、そこから
   const weak = (pl.weak || []).filter((k) => !S.asked.includes(k));
   const wk = !only && weak.length && next(S) < 0.34 ? pick(S, weak) : null;
+  if (!only && !wk && pl.why?.length && next(S) < CONFIG.why.quiz) { const q = G.why(B, S, lv, inBoard, pl); if (q) return q; }
   for (let t = 0; t < 40; t++) {
     let kind = only || Object.keys(mix)[0], areas = inBoard;
-    if (wk && t < 6) { const [k, id] = wk.split(':'); if (G[k]) { kind = k; const a = inBoard.find((x) => x.id === id); if (a) areas = [a]; } } else if (!only) { let r = next(S) * Object.values(mix).reduce((s, v) => s + v, 0); for (const [k, w] of Object.entries(mix)) { r -= w; if (r < 0) { kind = k; break; } } }
-    const q = G[kind]?.(B, S, lv, areas);
+    if (wk && t < 6) { const [k, id] = wk.split(':'); if (k === 'why') { const q = G.why(B, S, lv, areas, pl, wk.slice(4)); if (q) return q; continue; } if (G[k]) { kind = k; const a = inBoard.find((x) => x.id === id); if (a) areas = [a]; } } else if (!only) { let r = next(S) * Object.values(mix).reduce((s, v) => s + v, 0); for (const [k, w] of Object.entries(mix)) { r -= w; if (r < 0) { kind = k; break; } } }
+    const q = G[kind]?.(B, S, lv, areas, pl);
     if (q && q.answer >= 0 && (t > 25 || !S.asked.includes(q.key))) return q;
   }
   return G.big(B, S, 1) || G.rest(B, S, 1);

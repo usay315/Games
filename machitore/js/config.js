@@ -25,7 +25,7 @@ export const CONFIG = {
     dreamRate: 0.12,                                // ゆめの タワー：1年の もうけ（ねだんの 何倍か）
     harvest: 0.5,                                   // 旬の 月の「しゅうかく」：1年の もうけの 何倍を その場で もらうか（旬の 月の 数で 分ける）
   },
-  leader: { perTown: 260, perYear: 140 },           // ちほうの リーダー賞（けっさん）：まちの 数 × これ
+  leader: { perTown: 180, perYear: 70 },           // ちほうの リーダー賞（けっさん）：まちの 数 × これ
   // もくてきち：着いた 人が もらう お金
   // from〜to：着いた 人から 目的地までの マスの 数・any：だれからも これより 遠く。遠い ほど 着く 回数が へるので、1回の ごほうびを 大きく する
   goal: {
@@ -51,11 +51,13 @@ export const CONFIG = {
     perYear: 1,
     guard: 1,                                       // うつした すぐ あとは、同じ 人に もどらない 月
   },
-  cheer: { months: [7, 10, 1], base: 450, perYear: 1600 }, // おうえん：この 月に、びりの 人へ この お金（中くらいの 人は 少なめ・1位は なし）
+  cheer: { months: [7, 10, 1], base: 450, perYear: 2000 }, // おうえん：この 月に、びりの 人へ この お金（中くらいの 人は 少なめ・1位は なし）
   catchup: { capsule: 0.35 },                       // びりの 人の カプセルは いい物が 出やすい（いい物の 重みに ＋）
   // ---- 版2〜5で 足した 遊び ----
-  // 新しい 遊びは 少しずつ：1年に 2つずつ、この 順で 出る（まえに 遊んだ 分は はじめから 出る）
-  features: ['store', 'rainbow', 'cat', 'news', 'weather', 'line'], perYearNew: 2,
+  // 新しい 遊びは 少しずつ：この 順で、はじめの 1年は 2つ・2年目に 5つめまで・3年目に ぜんぶ（まえに 遊んだ 分は はじめから 出る）
+  // store カプセル屋・mission よりみち・janken じゃんけん・rainbow にじいろ列車・nori ノリノリ・rock ふしぎな 石・cat 店の 種類の 出来事・news ニュース・weather 天気・line 新しい 線路
+  features: ['store', 'mission', 'janken', 'rainbow', 'nori', 'rock', 'cat', 'news', 'weather', 'line'], newByYear: [2, 5, 10],
+  calm: 3, // はじめて 遊ぶ 人の さいしょの 何か月か：さいころ・行き先・お店だけ（ミッションも 出さない）
   store: { from: 7, stock: 4, max: 2, perYear: 0.3, sell: 0.5 },            // カプセル屋：1年目は 7月から・ならぶ 数・1回に 買える 数・年ごとの ねあがり・売る ねだん
   cat: { months: { 5: ['fish', 'sight'], 11: ['farm', 'food'], 3: ['make', 'tech'] }, rate: 0.25, min: 150 }, // お店の 種類ごとの 出来事
   storm: { warn: [8, 1], odds: [5, 7, 9], cost: 0.1, loss: 0.3, prize: 100 },  // 天気の よほう → つぎの 月に 来る（10回に 何回）・そなえ・こわれた ぶん
@@ -79,6 +81,7 @@ export const CONFIG = {
     rock: { from: 7, to: 16, dice: 1, prize: 1500, perYear: 1100 }, duel: { shops: 5, value: 3200, money: 3000, items: 3 },
   },
   spots: { sleep: 2, fly: 100, perKm: { japan: 0.3, world: 0.035 } },         // 温泉：カラッポンが ねむる 月・空港：きほんの ねだん ＋ 1km ごと（万円）
+  why: { quiz: 0.3 },                                                        // お店の「なぜ ここ？」：話を 聞いて いれば、クイズの 何わりを そこから 出すか
   named: 2,                                                                    // 名所・なかま・三大めぐりの まちは、もくてきちに なりやすい（何ばい）
   carry: { rate: 0.05, max: 3000 },                                          // 日本 → 世界へ：もっていける お金
   // CPU の 強さ（3だんかい）：plan 目的地への 進み方の うまさ・buy 買いものの うまさ・quiz クイズの 正かい率・item カプセルを 使う わり

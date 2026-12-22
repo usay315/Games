@@ -4,6 +4,7 @@
 const FAO = 'FAO（FAOSTAT）';
 
 import local from './local-world.js'; // その 土地だけの 出来事・なかま・三大めぐり
+import whys from './why-world.js'; // お店の「なぜ ここ？」
 import more from './more-world.js'; // 2回目に 足した まち（add: 2）
 
 const base = {
@@ -646,6 +647,12 @@ const base = {
     { town: 'amsterdam', name: 'オランダの {風車|ふうしゃ}', off: [3.16, -2.29], on: 'land', shop: 2, fact: '海より ひくい {土地|とち}に たまる 水を、風の 力で くみ上げた。いまも {風車|ふうしゃ}の 中に 人が すんで いる。' },
     { town: 'livingstone', name: 'ビクトリアの たき', off: [0, 3.9], on: 'land', shop: 1, fact: 'はばは 1700メートル、高さは 108メートル。{満月|まんげつ}の 夜には、月の 光で にじが 出る ことが ある。' },
     { town: 'mexicocity', name: '{太陽|たいよう}の ピラミッド', off: [1.59, -3.56], on: 'land', shop: 2, fact: '高さは 65メートルくらい。むかしの 大きな まち「テオティワカン」の あとに ある。石だんは 248だん。' },
+    { town: 'newdelhi', name: 'タージマハル', off: [4, -4.3], size: 0.85, on: 'land', shop: 2, fact: 'ニューデリーから 200キロほど 南東の アーグラに ある。4つの {塔|とう}は、たおれても お{墓|はか}に 当たらない よう、少し 外へ かたむく。' },
+    { town: 'cappadocia', name: 'きのこ岩と {気球|ききゅう}', off: [5.6, -0.6], size: 0.95, on: 'land', shop: 2, fact: '上の かたい 岩が かさに なって、下の やわらかい 岩を 雨から まもった。まわりが けずれて、きのこの 形に なった。' },
+    { town: 'antananarivo', name: 'バオバブの {並木|なみき}', off: [-2.6, -5.25], size: 0.8, on: 'land', shop: 1, fact: '{島|しま}の 西がわに ある。高い 木は 30メートルくらいで、10かいだての ビルほど。太い みきに 水を ためて いる。' },
+    { town: 'xian', name: '{兵馬俑|へいばよう}', off: [4.4, -1.3], on: 'land', shop: 3, fact: '今は 土の 色でも、作った ときは 赤や みどり、むらさきに ぬって あった。ほり出すと、色は すぐに はがれて しまった。' },
+    { town: 'capetown', name: 'テーブルマウンテン', off: [1.4, 5.9], on: 'land', shop: 3, fact: '高さは 1086メートル。夏に 強い 風が ふくと、上に 白い 雲が かかる。「テーブルクロス」と よばれて いる。' },
+    { town: 'reykjavik', name: 'ふき上がる {間欠泉|かんけつせん}', off: [3.2, 2.15], size: 0.86, on: 'land', shop: 3, fact: '6〜10分ごとに、あつい お{湯|ゆ}が 20メートルほど ふき上がる。{英語|えいご}の よび名「ガイザー」は、ここの 名前から できた。' },
   ],
 
   links: [
@@ -704,6 +711,7 @@ export default {
   areas: [...base.areas, ...more.areas],
   towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
   spots: { onsen: ['reykjavik', 'xian', 'bali', 'calgary', 'auckland'], airport: ['tokyo', 'seoul', 'singapore', 'newdelhi', 'dubai', 'istanbul', 'london', 'paris', 'cairo', 'nairobi', 'johannesburg', 'newyork', 'losangeles', 'honolulu', 'mexicocity', 'riodejaneiro', 'buenosaires', 'sydney', 'auckland'] }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  whys,
   links1: base.links,
   links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
 };

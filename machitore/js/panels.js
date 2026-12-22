@@ -5,8 +5,9 @@ import { COLORS, CHARS } from './chars.js';
 import { $, $$, R, nm, fimg, el, money, sheet, chart, shapeSVG, photo } from './ui.js';
 import { rb } from './quiz.js';
 import { S as SE, volume, setVolume } from './sound.js';
-import { settings, setSetting } from './profile.js';
+import { settings, setSetting, addZ } from './profile.js';
 import { powerText, townN, msLine } from './cards.js';
+import { whyShop, whyBody } from './why.js';
 import { VOICE, canSpeak, speak, hush } from './voice.js';
 
 export const PEST = { name: 'カラッポン', form: { chibi: 'チビ カラッポン', normal: 'カラッポン', giga: 'ギガ カラッポン' } };
@@ -21,8 +22,8 @@ export function markPanel(root, game, D, m, { auto = false, first = false } = {}
 
 // ---------- まちと お店 ----------
 // play：お店を 買える（手番の 人）／なければ 見るだけ。next() は 次の 手を 待つ
-export function townPanel(root, game, D, townId, { play = false, first = false, quizLv = 2, onClose } = {}) {
-  const { S, B } = game, t = B.towns[townId], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region), p = S.turn, lm = (D.landmarks || []).find((l) => l.town === townId), fr = game.H.friendOf(townId), tn = B.nodes[t.node], tw = B.dream, dreamHere = tn.dream != null; let done = null;
+export function townPanel(root, game, D, townId, { play = false, first = false, quizLv = 2, onClose, onWhy } = {}) {
+  const { S, B } = game, t = B.towns[townId], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region), p = S.turn, lm = (D.landmarks || []).find((l) => l.town === townId), fr = game.H.friendOf(townId), tn = B.nodes[t.node], tw = B.dream, dreamHere = tn.dream != null, heard = new Set(); let done = null; // heard：いま ひらいて いる「なぜ ここ？」
   const s = sheet(root, '', { side: true, veil: false, cls: 'town' });
   function render() {
     const O = play ? game.options() : null, opt = play ? O.shops : [...tn.shops, ...(dreamHere ? [tw] : [])].map((i) => ({ i, owner: S.shops[i]?.o ?? -1, level: S.shops[i]?.l ?? 0, price: B.shops[i].price, income: game.income(i), can: null }));
@@ -44,21 +45,22 @@ export function townPanel(root, game, D, townId, { play = false, first = false, 
     const b = B.shops[o.i], own = o.owner >= 0, me = play && o.owner === p, sale = play && !own && o.price < b.price, max = o.level >= CONFIG.shop.maxLevel;
     const back = Math.max(1, Math.round(b.price / Math.max(1, b.income)));
     const info = `1年の もうけ <b>${money(o.income)}</b>${!own && play && quizLv > 1 ? `（${back}年で {元|もと}が とれる）` : ''}${b.season?.length ? ` <em>しゅうかく ${months(b.season)}</em>` : ''}${S.news?.id === 'boom' && S.news.cat === b.cat ? ' <em>🔥ブーム</em>' : ''}${o.level && S.shops[o.i].z ? ' <em class="ngT">なおして いる ところ</em>' : ''}`;
-    const sell = me && o.sell != null ? `<button class="sellB" data-sellshop="${o.i}" data-v="${o.sell}">売る</button>` : '';
+    const sell = me && o.sell != null ? `<button class="sellB" data-sellshop="${o.i}" data-v="${o.sell}">売る</button>` : '', w = whyShop(B, o.i), wOn = w && heard.has(o.i), ask = w ? `<button class="whyB ${wOn ? 'on' : ''}" data-why="${o.i}" aria-expanded="${!!wOn}">なぜ ここ？</button>` : '';
     const btn = !own ? (play ? `<button class="btn ${o.can ? 'sun' : ''}" data-buy="${o.i}" ${o.can ? '' : 'disabled'}>${sale ? '🏷️' : ''}${money(o.price)}<small>${o.can ? '買う' : 'お金が たりない'}</small></button>` : `<div class="ow">${money(b.price)}</div>`)
       : me && !max ? `<button class="btn green" data-grow="${o.i}" ${o.can ? '' : 'disabled'}>${money(o.price)}<small>${o.can ? `{育|そだ}てる ⭐${o.level + 1}` : S.pend?.grown?.includes(o.i) ? '{育|そだ}てた！' : 'お金が たりない'}</small></button>` : `<div class="ow">${fimg(S.players[o.owner].char, `style="box-shadow:0 0 0 .16em ${COLORS[o.owner]}"`)} ${me ? 'さいこう！' : ''}</div>`;
-    return `<div class="shop ${me ? 'mine' : own ? 'other' : ''}" style="--c:${own ? COLORS[o.owner] : 'transparent'}"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${own ? '⭐'.repeat(o.level) : ''}</div><div class="nf">${R(info)}${sell}</div></div>${btn}</div>`;
+    return `<div class="shop ${me ? 'mine' : own ? 'other' : ''}" style="--c:${own ? COLORS[o.owner] : 'transparent'}"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${own ? '⭐'.repeat(o.level) : ''}</div><div class="nf">${R(info)}${sell}${ask}</div></div>${btn}${wOn ? R(whyBody(w)) : ''}</div>`;
   }
   s.el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const go = (v) => { const d = done; done = null; d?.(v); };
-    if (b.dataset.buy) go({ type: 'buy', shop: +b.dataset.buy }); else if (b.dataset.cap) go({ type: 'capsule', id: b.dataset.cap }); else if ('sellp' in b.dataset) sellPick(game.options().store).then((i) => { if (i != null) go({ type: 'sell', index: i }); }); else if (b.dataset.grow) go({ type: 'grow', shop: +b.dataset.grow }); else if (b.dataset.sellshop) { if (b.dataset.sure) go({ type: 'sellshop', shop: +b.dataset.sellshop }); else { b.dataset.sure = 1; b.classList.add('sure'); b.innerHTML = `${money(+b.dataset.v)}で 本当に 売る？`; } } else if ('bag' in b.dataset) go({ type: 'bag' }); else if ('lm' in b.dataset) markPanel(root, game, D, lm); else if (b.dataset.a === 'leave') go({ type: 'leave' }); else if (b.dataset.a === 'close') { s.close(); onClose?.(); }
+    if (b.dataset.why) { const i = +b.dataset.why; if (heard.has(i)) heard.delete(i); else tellWhy(i); render(); } else if (b.dataset.buy) { const i = +b.dataset.buy; heard.clear(); if (i !== tw) tellWhy(i); go({ type: 'buy', shop: i }); } else if (b.dataset.cap) go({ type: 'capsule', id: b.dataset.cap }); else if ('sellp' in b.dataset) sellPick(game.options().store).then((i) => { if (i != null) go({ type: 'sell', index: i }); }); else if (b.dataset.grow) go({ type: 'grow', shop: +b.dataset.grow }); else if (b.dataset.sellshop) { if (b.dataset.sure) go({ type: 'sellshop', shop: +b.dataset.sellshop }); else { b.dataset.sure = 1; b.classList.add('sure'); b.innerHTML = `${money(+b.dataset.v)}で 本当に 売る？`; } } else if ('bag' in b.dataset) go({ type: 'bag' }); else if ('lm' in b.dataset) markPanel(root, game, D, lm); else if (b.dataset.a === 'leave') go({ type: 'leave' }); else if (b.dataset.a === 'close') { s.close(); onClose?.(); }
   });
+  function tellWhy(i) { const w = whyShop(B, i); if (!w) return; heard.clear(); heard.add(i); if (S.players[p]?.human) game.hear(p, i); addZ('whys', `${D.id}:${w.key}`); onWhy?.(w); } // 話を ひらく：ずかんに のこり、クイズに 出る ように なる
   render();
   return { render, next: () => { render(); return new Promise((r) => { done = r; }); }, close: s.close, el: s.el };
 }
 
 // ---------- クイズ ----------
-const KIND = { landmark: 'ランドマークの クイズ', shape: '形の クイズ', famous: '{名物|めいぶつ}の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', math: 'お金の 計算' };
+const KIND = { landmark: 'ランドマークの クイズ', shape: '形の クイズ', famous: '{名物|めいぶつ}の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', why: 'なぜ ここ？ クイズ', math: 'お金の 計算' };
 export function quizPanel(root, game, D, q, { why = 'tile', geo, char, name = '', count = '' } = {}) {
   const { B } = game; let done = null;
   const art = q.shape && geo ? shapeSVG(geo.areas[B.areas[q.shape].geo] || [], B.id === 'world') : q.flag ? `<img class="flagImg" src="${new URL(`../img/flags/${q.flag}.svg`, import.meta.url).href}" alt="もんだいの {国旗|こっき}">`.replace(/\{([^|]+)\|[^}]+\}/, '$1') : q.photo ? `<img class="lmPh" src="${photo(q.photo)}" alt="もんだいの ランドマーク">` : q.pins && geo ? mapSVG(geo, q.pins.map((id) => B.towns[id]), B.id === 'world') : '';
