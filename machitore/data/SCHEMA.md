@@ -1,5 +1,9 @@
 # まちトレ！の データの 型（japan.js・world.js）
 
+- **まちを 足す ときは** `more-japan.js`・`more-world.js` に 書く（中身の 型は 下と 同じ）。`japan.js`・`world.js` が さいごに 合わせて 1つの マップに する
+- 足した まちには `add: 2` が つく。前の 版の セーブ（`map` が ない もの）は、`add` の ない まちと `links1` だけの 盤で つづきが できる。まちを 消したり 並べかえたり しない
+- `spots`：`{ onsen: ['まちの id', …], airport: [ … ] }`。その まちの となりに 温泉・空港の マスが できる（`js/spots.js`）。本当に 温泉・空港が ある まちだけ。出典は `docs/machitore/data-check.md`
+
 ゲームの マップは、この 型の データ 1つで できる。駅・線路・お店・豆知識・クイズは、ぜんぶ ここから 作られる。
 直したら `node tools/machitore/check-data.mjs` で 確かめる（つながり・漢字・はんい・なまえの もれ）。
 
@@ -33,6 +37,8 @@ export default {
 ## 決まり
 - `landmarks`：1つの まちに 1つまで。形は `js/landmarks3d.js` の `LANDMARK_GEO[まちの id]`、写真は `img/lm_<まちの id>.webp`（`node tools/machitore/assets.mjs landmarks` で 作る）
   - `off` は まちの マスから どれだけ ずらすか `[東, 北]`。長さは 3.8〜7。近くの マス・線路・名札に 重ならない ところを えらび、画面で 確かめる
+  - `size`（なくても よい）：大きさの 倍率。まちが こみあって いる ところは `.78` くらいに する
+  - 線路・マスと 重ならない ことは テスト（`test/wide.test.mjs`）で 確かめる。まちや 線路を 足したら、もう一度 見る
   - `on`：`land`（陸の 高さ）か `sea`（海の 高さ）。海に はみ出す ときは、形の ほうに 台を つける
   - `shop`：この ランドマークと つながる お店の 番号（0から）。買うと、足もとの 輪が 持ち主の 色に なる
   - `fact` は まちの `fact` と ちがう 話に する。出典を `docs/machitore/data-check.md` に 書く

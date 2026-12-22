@@ -7,7 +7,7 @@ export function createEmotes({ S, hud, bubble, alive }) {
   let tray = null, who = null, last = 0; const hum = () => S.players.filter((p) => p.human);
   function show(p, k, quiet = false) { // 駒の 上と、名前の カードの よこに 出る
     const [i, t] = EMOTES[k]; if (!quiet) SE.pop(); bubble(p, `<span class="emoB" style="--c:${COLORS[p]}"><i>${i}</i>${t}</span>`);
-    const c = $(`.pl[data-p="${p}"]`, hud.root); if (c) { const b = el(`<i class="emoP">${i}</i>`); const r = c.getBoundingClientRect(), h = hud.root.getBoundingClientRect(); b.style.left = `${Math.min(h.width - 40, r.right - h.left - 14)}px`; b.style.top = `${r.top - h.top + 2}px`; hud.root.append(b); setTimeout(() => b.remove(), 2200); }
+    const c = $(`.pl[data-p="${p}"]`, hud.root); if (c) { const b = el(`<i class="emoP">${i}</i>`); const r = c.getBoundingClientRect(), h = hud.root.getBoundingClientRect(); b.style.left = `${Math.min(h.width - 64, r.right - h.left - 14)}px`; b.style.top = `${r.top - h.top + 2}px`; hud.root.append(b); setTimeout(() => b.remove(), 2200); }
   }
   function close() { tray?.remove(); tray = null; $('[data-t="emo"]', hud.tools)?.classList.remove('on'); }
   function open() {

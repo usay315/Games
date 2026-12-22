@@ -20,7 +20,7 @@ try {
       while (out.length < 12 && performance.now() - T0 < 75000) {
         await new Promise((ok) => setTimeout(ok, 40));
         const mv = document.querySelector('.act.mv');
-        tap('[data-n]') || tap('[data-h]') || tap('.qz .ch') || tap('.sheet .items [data-k]') || tap('.sheet.town [data-a="leave"]') || tap('[data-a="go"]') || (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) || tap('.act [data-a="roll"]');
+        tap('[data-n]') || tap('[data-h]') || tap('[data-fly]') || tap('.qz .ch') || tap('.sheet .items [data-k]') || tap('.sheet.town [data-a="leave"]') || tap('[data-a="go"]') || (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) || tap('.act [data-a="roll"]');
         if (S.turn !== turn) { const now = performance.now(); out.push([turn, (now - last) / 1000]); last = now; turn = S.turn; }
       }
       const av = (h) => { const l = out.filter((x) => (x[0] === 0) === h).map((x) => x[1]); return (l.reduce((a, c) => a + c, 0) / l.length).toFixed(1); };
