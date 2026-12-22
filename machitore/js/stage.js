@@ -1,0 +1,238 @@
+// 舞台：カメラ・光・駒・お店・旗・さいころ・紙ふぶき。頭脳の 出来事（events）を 3D で 見せる 道具箱
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { createMap } from './map3d.js';
+import { lookMat } from './geo3d.js';
+import { between, distFrom } from './board.js';
+import { SHOP_GEO, PLOT_GEO, BAG_GEO, buildVehicle, buildPest, buildDie, buildFlag, DIE_ROT, starGeo } from './models3d.js';
+import { CHARS, COLORS } from './chars.js';
+
+const col = (c) => new THREE.Color(c), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2), back = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+const Q = new URLSearchParams(location.search);
+
+let shared = null; // 描く係と 読みこんだ モデルは、遊びなおしても 使い回す
+function getShared(canvas) {
+  if (shared) return shared;
+  const low = Q.get('q') === 'low';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
+  renderer.autoClear = false; renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/';
+  const ktx2 = new KTX2Loader().setTranscoderPath(`${CDN}basis/`).setWorkerLimit(1).detectSupport(renderer);
+  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`)).setKTX2Loader(ktx2);
+  const models = {};
+  const model = (id) => (models[id] ||= new Promise((ok) => loader.load(new URL(`../../assets/models/chars/${CHARS[id].file}.glb`, import.meta.url).href, (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; o.material = new THREE.MeshLambertMaterial({ map: m.map, color: m.color }); m.normalMap?.dispose(); o.castShadow = true; o.frustumCulled = false; } });
+    ok(g);
+  }, undefined, (e) => { console.warn('モデルが 読めない', id, e); ok(null); })));
+  shared = { renderer, model, low };
+  return shared;
+}
+export const preload = (canvas, ids) => ids.map((i) => getShared(canvas).model(i));
+
+export async function createStage(canvas, game, D, { url = '', font } = {}) {
+  const { renderer, model, low } = getShared(canvas), { S, B } = game;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 1600);
+  const map = await createMap(B, D, scene, { url, font }), geo = map.geo, U = geo.scale, sphere = geo.sphere;
+  scene.background = col(sphere ? '#0b1a3f' : '#bfe9fb'); if (!sphere) scene.fog = new THREE.Fog('#bfe9fb', 150, 420);
+  const hemi = new THREE.HemisphereLight(0xffffff, sphere ? 0x9fb4d8 : 0xbfd9c4, 2.0), sun = new THREE.DirectionalLight(0xfff2d9, 2.1);
+  scene.add(hemi, sun, sun.target);
+  if (!low) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 190 }); }
+
+  // ---------- 時間（はやさ） ----------
+  let speed = 1, T = 0; const anims = new Set(), ticks = new Set();
+  const tween = (ms, f, e = ease) => new Promise((ok) => { if (ms / speed < 16) { f(1); ok(); return; } anims.add({ t: 0, d: ms / 1000, f, e, ok }); });
+  const wait = (ms) => tween(ms, () => {});
+
+  // ---------- カメラ ----------
+  const V = geo.view, cam = { p: new THREE.Vector3(), tp: new THREE.Vector3(), dist: V.start, td: V.start, pitch: V.pitch, tpitch: V.pitch, k: 4.2, off: 0, toff: 0, sx: 0, sy: 0, tx: 0, ty: 0 };
+  const fromLL = (lon, lat) => geo.pos(lon, lat, 0);
+  function look(o, { dist, pitch, now, k } = {}) {
+    cam.tp.copy(o.isVector3 ? o : fromLL(o.lon, o.lat)); if (dist) cam.td = clamp(dist, V.near * 0.6, V.far * 1.6); if (pitch) cam.tpitch = pitch; cam.k = k || 4.2;
+    if (now) { cam.p.copy(cam.tp); cam.dist = cam.td; cam.pitch = cam.tpitch; }
+  }
+  const nodeP = (n) => map.nodeFrame[n].p;
+  function fit(nodes, { pad = 1.25, max = V.far, min = V.start * 0.8, k } = {}) { // ぜんぶ 入るように
+    const c = new THREE.Vector3(); nodes.forEach((n) => c.add(nodeP(n))); c.divideScalar(nodes.length); if (sphere) c.normalize().multiplyScalar(geo.RAD);
+    const asp = Math.min(1.35, camera.aspect); let r = 0; nodes.forEach((n) => { r = Math.max(r, nodeP(n).distanceTo(c)); });
+    look(c, { dist: clamp((r * 2.3 * pad) / Math.min(1, asp), min, max), pitch: Math.min(68, V.pitch + 10), k });
+  }
+  const f0 = { up: new THREE.Vector3(), north: new THREE.Vector3() };
+  function placeCam(dt) {
+    const a = 1 - Math.exp(-dt * cam.k * Math.max(1, speed * 0.7)); cam.p.lerp(cam.tp, a); cam.dist += (cam.td - cam.dist) * a; cam.pitch += (cam.tpitch - cam.pitch) * a; cam.off += (cam.toff - cam.off) * a;
+    if (sphere) { if (cam.p.lengthSq() < 1) cam.p.copy(cam.tp); cam.p.normalize().multiplyScalar(geo.RAD); }
+    const ll = geo.toLL(cam.p), f = geo.frame(ll.lon, ll.lat); f0.up.copy(f.up); f0.north.copy(f.north); f0.east = f.east;
+    const pt = (cam.pitch * Math.PI) / 180, port = camera.aspect < 0.8 ? 1.25 : 1, d = cam.dist * port;
+    camera.position.copy(cam.p).addScaledVector(f.up, Math.sin(pt) * d).addScaledVector(f.north, -Math.cos(pt) * d);
+    camera.up.copy(f.north).multiplyScalar(0.6).add(f.up); const at = cam.p.clone().addScaledVector(f.north, -d * 0.03 + cam.off * d); camera.lookAt(at); camera.near = Math.max(0.5, d * 0.05); camera.far = sphere ? 900 : d * 6 + 300; cam.sx += (cam.tx - cam.sx) * a; cam.sy += (cam.ty - cam.sy) * a; { const w = canvas.clientWidth, h = canvas.clientHeight; if (Math.abs(cam.sx) + Math.abs(cam.sy) > 0.002) camera.setViewOffset(w, h, cam.sx * w, cam.sy * h, w, h); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); } }
+    if (scene.fog) { scene.fog.near = d * 1.7 + 40; scene.fog.far = d * 4.2 + 160; }
+    if (!low) { sun.position.copy(cam.p).addScaledVector(f.up, 70).addScaledVector(f.east, -38).addScaledVector(f.north, 26); const w = clamp(d * 0.95, 22, 120); const c = sun.shadow.camera; if (Math.abs(c.right - w) > w * 0.12) { c.left = -w; c.right = w; c.top = w; c.bottom = -w; c.updateProjectionMatrix(); } sun.target.position.copy(cam.p); } else { sun.position.copy(cam.p).addScaledVector(f.up, 70).addScaledVector(f.east, -38).addScaledVector(f.north, 26); sun.target.position.copy(cam.p); }
+  }
+  const _v = new THREE.Vector3();
+  function project(n, h = 0) { const f = typeof n === 'number' ? map.nodeFrame[n] : n; _v.copy(f.p).addScaledVector(f.up, h * U); const vis = !sphere || camera.position.clone().sub(f.p).normalize().dot(f.up) > 0.08; _v.project(camera); return { x: (_v.x * 0.5 + 0.5) * canvas.clientWidth, y: (-_v.y * 0.5 + 0.5) * canvas.clientHeight, back: _v.z >= 1, on: vis && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 }; }
+
+  // ---------- さわる：ひっぱって 見わたす・つまんで 大きさ・タップ ----------
+  const ptr = new Map(); let moved = 0, downAt = 0, pinch = 0; const ui = { onTap: null, onDrag: null, lock: false };
+  function pan(dx, dy) {
+    const k = (cam.dist * 1.35) / canvas.clientHeight, e = -dx * k, n = dy * k * 1.15;
+    if (sphere) { const ll = geo.toLL(cam.tp); const r = 57.3 / geo.RAD; ll.lat = clamp(ll.lat + n * r, -70, 74); ll.lon += (e * r) / Math.max(0.3, Math.cos(ll.lat * 0.01745)); cam.tp.copy(fromLL(ll.lon, ll.lat)); } else { cam.tp.x = clamp(cam.tp.x + e, -150, 90); cam.tp.z = clamp(cam.tp.z - n, -110, 160); }
+    cam.k = 14;
+  }
+  const on = (el, t, f, o) => { el.addEventListener(t, f, o); return () => el.removeEventListener(t, f, o); };
+  const offs = [
+    on(canvas, 'pointerdown', (e) => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch {} if (ptr.size === 1) { moved = 0; downAt = performance.now(); } if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; } }),
+    on(canvas, 'pointermove', (e) => {
+      const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y; o.x = e.clientX; o.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) cam.td = clamp((cam.td * pinch) / d, V.near * 0.7, V.far * 1.35); pinch = d; } else if (moved > 9) { pan(dx, dy); ui.onDrag?.(); }
+    }),
+    ...['pointerup', 'pointercancel'].map((t) => on(canvas, t, (e) => { const had = ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (had && t === 'pointerup' && !ptr.size && moved <= 9 && performance.now() - downAt < 500) { const r = canvas.getBoundingClientRect(); ui.onTap?.(e.clientX - r.left, e.clientY - r.top); } })),
+    on(canvas, 'wheel', (e) => { e.preventDefault(); cam.td = clamp(cam.td * Math.exp(e.deltaY * 0.0012), V.near * 0.7, V.far * 1.35); ui.onDrag?.(); }, { passive: false }),
+  ];
+  const nearest = (x, y, list, max = 46) => { let b = null; for (const n of list) { const q = project(n); if (!q.on) continue; const d = Math.hypot(q.x - x, q.y - y); if (d < max && (!b || d < b.d)) b = { n, d }; } return b?.n ?? null; };
+
+  // ---------- お店 ----------
+  const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const slot = []; // お店の 場所：線路の 向きを さけて、まちの まわりに
+  for (const n of B.nodes) {
+    if (n.kind !== 'town') continue; const f = map.nodeFrame[n.i];
+    const used = n.to.map(({ n: k }) => { const d = nodeP(k).clone().sub(f.p); return Math.atan2(d.dot(f.east), d.dot(f.north)); }), c = [];
+    for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; c.push({ a, d: Math.min(3, ...used.map((u) => Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))))) }); }
+    const pos = []; for (const _ of n.shops) { let b = null; for (const q of c) { const g = Math.min(3, ...pos.map((o) => Math.abs(Math.atan2(Math.sin(q.a - o), Math.cos(q.a - o))))), v = Math.min(q.d * 1.5, 0.75) + Math.min(g, 1.05) * 1.4 - (Math.abs(q.a - Math.PI) < 0.5 ? 0.25 : 0); if (!b || v > b.v) b = { v, a: q.a }; } pos.push(b.a); }
+    n.shops.forEach((s, k) => { const a = pos[k], p = f.p.clone().addScaledVector(f.east, Math.sin(a) * 2.35 * U).addScaledVector(f.north, Math.cos(a) * 2.35 * U); if (sphere) p.normalize().multiplyScalar(geo.RAD + map.TOP); slot[s] = { p, up: f.up, dir: f.north.clone().negate() }; });
+  }
+  const cats = {}; for (const [c, mk] of Object.entries(SHOP_GEO)) { const l = B.shops.filter((s) => s.cat === c); if (!l.length) continue; const g = mk(), a = new THREE.InstancedMesh(g.body, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), l.length), b = new THREE.InstancedMesh(g.tint, new THREE.MeshLambertMaterial({ flatShading: true }), l.length); l.forEach((s, i) => { s.ii = i; a.setMatrixAt(i, zero); b.setMatrixAt(i, zero); b.setColorAt(i, col('#ffffff')); }); a.castShadow = b.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; scene.add(a, b); cats[c] = { a, b }; }
+  const plots = new THREE.InstancedMesh(PLOT_GEO(), new THREE.MeshLambertMaterial({ vertexColors: true }), B.shops.length); plots.frustumCulled = false; plots.receiveShadow = true; scene.add(plots);
+  const stars = new THREE.InstancedMesh(starGeo(0.6, 0.27, 0.16), new THREE.MeshLambertMaterial({ emissive: 0x443300 }), B.townIds.length); stars.frustumCulled = false; stars.count = 0; scene.add(stars); let starList = [];
+  function setShop(i, k = 1) {
+    const b = B.shops[i], s = S.shops[i] || { o: -1, l: 0 }, f = slot[i], c = cats[b.cat], own = s.o >= 0;
+    plots.setMatrixAt(i, own ? zero : lookMat(f.p, f.up, f.dir, U * 0.95, m4)); plots.instanceMatrix.needsUpdate = true;
+    const z = own ? U * (1.15 + (s.l - 1) * 0.34) * k : 0, y = z * (1 + (s.l - 1) * 0.22);
+    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], m4); c.a.setMatrixAt(b.ii, own ? m4 : zero); c.b.setMatrixAt(b.ii, own ? m4 : zero); if (own) c.b.setColorAt(b.ii, col(COLORS[s.o])); c.a.instanceMatrix.needsUpdate = c.b.instanceMatrix.needsUpdate = true; if (c.b.instanceColor) c.b.instanceColor.needsUpdate = true;
+  }
+  function syncStars() { starList = B.townIds.map((t) => ({ n: B.towns[t].node, o: S.players.findIndex((p) => game.fullTown(t, p.i)) })).filter((x) => x.o >= 0); stars.count = starList.length; starList.forEach((s, i) => stars.setColorAt(i, col(COLORS[s.o]).lerp(col('#ffffff'), 0.15))); if (stars.instanceColor) stars.instanceColor.needsUpdate = true; }
+  function repaint(areaId, now) { const o = game.areaOwner(areaId); map.paint(areaId, o >= 0 ? COLORS[o] : null, 0.6, now); }
+
+  // ---------- 駒 ----------
+  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(10,25,50,.5)'); g.addColorStop(1, 'rgba(10,25,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const tokens = await Promise.all(S.players.map(async (p) => {
+    const v = buildVehicle(COLORS[p.i]), g = v.group, holder = new THREE.Group(); scene.add(g); g.add(holder);
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); blob.renderOrder = 3; scene.add(blob);
+    const t = { p: p.i, v, g, holder, blob, pos: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), dir: new THREE.Vector3(0, 0, 1), kind: 'rail', hop: 0, h: 0, mix: null, act: {}, cur: null };
+    const gl = await model(p.char);
+    if (gl) { const o = cloneSkinned(gl.scene); const bb = new THREE.Box3().setFromObject(o), k = ((CHARS[p.char].h || 1.75) * 0.88) / Math.max(0.1, bb.max.y - bb.min.y); o.scale.multiplyScalar(k); holder.add(o); t.model = o; if (gl.animations.length) { t.mix = new THREE.AnimationMixer(o); for (const c of gl.animations) t.act[c.name] = t.mix.clipAction(c); } }
+    t.anim = (n, once) => { const a = t.act[n]; if (!a || t.cur === a) return; a.reset(); if (once) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } a.fadeIn(0.18).play(); t.cur?.fadeOut(0.18); t.cur = a; };
+    t.anim('idle');
+    t.set = (k) => { t.kind = k; v.set(k); holder.position.set(...v.seats[k]); }; t.set('rail');
+    return t;
+  }));
+  const nodeType = (n) => (B.nodes[n].kind === 'town' ? 'rail' : B.nodes[n].type), nodeAlt = (n) => (nodeType(n) === 'air' ? 1.7 * U : nodeType(n) === 'ship' ? 0.12 * U : 0.34 * U);
+  function spot(p, n) { // 同じ マスに いる とき、横に ならぶ
+    const here = S.players.filter((q) => q.at === n).map((q) => q.i), k = here.indexOf(p), c = here.length, f = map.nodeFrame[n], town = B.nodes[n].kind === 'town', r = (town ? 1.55 : 1.15) * U;
+    const pt = f.p.clone(); if (c > 1 && k >= 0) { const a = (k / c) * Math.PI * 2 + Math.PI / 4; pt.addScaledVector(f.east, Math.cos(a) * r).addScaledVector(f.north, Math.sin(a) * r * 0.8); } return pt;
+  }
+  function faceCam(t, n) { const f = map.nodeFrame[n]; t.dir.copy(f.north).negate().addScaledVector(f.east, 0.75).normalize(); }
+  function rest(p, now) { const n = S.players[p].at, t = tokens[p], to = spot(p, n), from = t.pos.clone(), d0 = t.dir.clone(); t.up.copy(map.nodeFrame[n].up); t.set(nodeType(n)); if (now) { t.pos.copy(to); t.h = nodeAlt(n); faceCam(t, n); return null; } const f = map.nodeFrame[n], d1 = f.north.clone().negate().addScaledVector(f.east, 0.75).normalize(), h0 = t.h, h1 = nodeAlt(n); return tween(260, (k) => { t.pos.lerpVectors(from, to, k); t.dir.lerpVectors(d0, d1, k).normalize(); t.h = h0 + (h1 - h0) * k; }); }
+  function settleAll(except = -1) { S.players.forEach((q) => { if (q.i !== except) rest(q.i); }); }
+
+  // ---------- カラッポン ----------
+  const pest = buildPest(); scene.add(pest.group); pest.group.visible = false; const pestAt = { off: null, pos: new THREE.Vector3(), k: 1, on: -1 };
+  // ---------- 旗・お金の ふくろ・行き先の しるし ----------
+  const flag = buildFlag(); scene.add(flag.group); flag.group.visible = false; flag.group.scale.setScalar(U);
+  const bags = new THREE.InstancedMesh(BAG_GEO(), new THREE.MeshLambertMaterial({ vertexColors: true }), 80); bags.count = 0; bags.frustumCulled = false; bags.castShadow = true; scene.add(bags); let bagList = [];
+  const syncBags = () => { bagList = Object.keys(S.drops).map(Number).slice(0, 80); bags.count = bagList.length; };
+  const ringG = new THREE.RingGeometry(1.15, 1.6, 28).rotateX(-Math.PI / 2), marks = new THREE.InstancedMesh(ringG, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }), 90); marks.count = 0; marks.frustumCulled = false; marks.renderOrder = 6; scene.add(marks);
+  const arrows = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 0.8, 4).rotateX(Math.PI), new THREE.MeshLambertMaterial({ emissive: 0x333333 }), 90); arrows.count = 0; arrows.frustumCulled = false; scene.add(arrows); let markList = [], sel = null; const bestStar = new THREE.Mesh(starGeo(1.05, 0.48, 0.3), new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0x6b4a00 })); bestStar.visible = false; bestStar.matrixAutoUpdate = false; scene.add(bestStar); let bestN = -1;
+  const pathGeo = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe14d }), 200); pathGeo.count = 0; pathGeo.frustumCulled = false; pathGeo.renderOrder = 7; scene.add(pathGeo);
+  function setMarks(list, best) { // list：[{ n, star }]
+    markList = list; bestN = best ?? -1; bestStar.visible = bestN >= 0 && list.length > 0; marks.count = arrows.count = list.length; list.forEach((m, i) => { const c = col(m.n === S.goal && game.goalKnown() ? '#ff3d6e' : m.town ? '#ff8a1f' : '#ffffff'); marks.setColorAt(i, c); arrows.setColorAt(i, m.n === best ? col('#ffd23f') : c); }); if (marks.instanceColor) marks.instanceColor.needsUpdate = arrows.instanceColor.needsUpdate = true; if (!list.length) { sel = null; pathGeo.count = 0; }
+  }
+  function setPath(from, path) { sel = path ? path.at(-1) : null; let k = 0; if (path) { let a = from; for (const n of path) { for (let i = 1; i <= 4 && k < 200; i++) { const q = between(B.nodes[a], B.nodes[n], i / 4, sphere), h = nodeAlt(a) + ((nodeAlt(n) - nodeAlt(a)) * i) / 4, f = geo.frame(q.lon, q.lat, map.TOP + 0.35 * U + h * 0.3); m4.makeScale(U, U, U).setPosition(f.p); pathGeo.setMatrixAt(k++, m4); } a = n; } } pathGeo.count = k; pathGeo.instanceMatrix.needsUpdate = true; }
+
+  // ---------- つぶ（コイン・紙ふぶき・けむり） ----------
+  const PN = low ? 90 : 240, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.34, 0.05), new THREE.MeshLambertMaterial({ emissive: 0x222222 }), PN), bl = Array.from({ length: PN }, () => ({ t: 9, life: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), up: new THREE.Vector3(), r: 0, s: 1 })); bits.frustumCulled = false; scene.add(bits); let bi = 0;
+  function spray(f, n, { colors = ['#ffd23f', '#ffb52e'], speed: sp = 9, life = 1.1, size = 1, h = 1.2 } = {}) { for (let i = 0; i < n; i++) { const b = bl[bi++ % PN]; b.t = 0; b.life = life * (0.7 + Math.random() * 0.6); b.up.copy(f.up); b.p.copy(f.p).addScaledVector(f.up, h * U); const a = Math.random() * 6.3, r = Math.random() * sp * 0.55; b.v.copy(f.up).multiplyScalar(sp * (0.6 + Math.random() * 0.6)).addScaledVector(f.east, Math.cos(a) * r).addScaledVector(f.north, Math.sin(a) * r).multiplyScalar(U); b.r = Math.random() * 6; b.s = size * U * (0.7 + Math.random() * 0.6); bits.setColorAt((bi - 1) % PN, col(colors[i % colors.length])); } if (bits.instanceColor) bits.instanceColor.needsUpdate = true; }
+  const CONF = ['#ff4f9a', '#ffd23f', '#6ff7ff', '#8fe04a', '#ff7a3d', '#b89cff'];
+
+  // 雪・花びら・落ち葉（季節）
+  const FN = low ? 40 : 130, fall = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.9 }), FN), fl = Array.from({ length: FN }, () => [Math.random(), Math.random(), Math.random(), Math.random() * 6]); fall.frustumCulled = false; fall.count = 0; scene.add(fall); let fallK = null;
+  function weather(month) { fallK = sphere ? null : month === 12 || month <= 2 ? { c: '#ffffff', v: 3.4, s: 1 } : month === 3 || month === 4 ? { c: '#ffb3cf', v: 2.2, s: 1.1 } : month >= 10 && month <= 11 ? { c: '#ff9a3d', v: 2.4, s: 1.2 } : null; fall.count = fallK ? FN : 0; if (fallK) fall.material.color.set(fallK.c); }
+
+  // ---------- さいころ（手前の 別の 舞台） ----------
+  const ds = new THREE.Scene(), dc = new THREE.PerspectiveCamera(30, 1, 0.1, 60); dc.position.z = 13; ds.add(new THREE.HemisphereLight(0xffffff, 0xd8e4ff, 2.5)); { const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(-3, 6, 8); ds.add(l); } const dice = []; let diceOn = false;
+  async function roll(vals, sfx) {
+    diceOn = true; while (dice.length < vals.length) { const d = buildDie(); ds.add(d); dice.push(d); }
+    const n = vals.length, sz = n > 3 ? 1.15 : n > 1 ? 1.45 : 1.8, gap = sz * 1.35; dice.forEach((d, i) => { d.visible = i < n; });
+    const seeds = vals.map(() => [5 + Math.random() * 6, 4 + Math.random() * 7]);
+    await tween(820, (k) => { vals.forEach((v, i) => { const d = dice[i], r = DIE_ROT[v], kk = clamp(k * 1.12 - i * 0.03, 0, 1), y = Math.abs(Math.cos(kk * Math.PI * 2.5)) * (1 - kk) * 3.4; d.position.set((i - (n - 1) / 2) * gap * (0.6 + kk * 0.4), 0.7 + y, 0); d.scale.setScalar(sz * (0.5 + 0.5 * kk)); d.rotation.set(r[0] + (1 - kk) * seeds[i][0] * 2, r[1] + (1 - kk) * seeds[i][1] * 2, (1 - kk) * 5); }); }, (t) => 1 - (1 - t) ** 2.2);
+    sfx?.(); await tween(180, (k) => { vals.forEach((_, i) => dice[i].scale.setScalar(sz * (1 + Math.sin(k * Math.PI) * 0.18))); });
+  }
+  const hideDice = () => tween(160, (k) => { dice.forEach((d) => d.scale.setScalar(Math.max(0.001, 1.6 * (1 - k)))); }).then(() => { diceOn = false; });
+
+  // ---------- 動き ----------
+  async function travel(p, from, path, { step = 210, onStep } = {}) {
+    const t = tokens[p]; let a = from; t.anim('idle');
+    for (let i = 0; i < path.length; i++) {
+      const b = path[i], A = B.nodes[a], N = B.nodes[b], ei = A.to.find((x) => x.n === b), type = ei ? B.edges[ei.e].type : 'air', h0 = nodeAlt(a), h1 = nodeAlt(b); t.set(type);
+      const fA = map.nodeFrame[a], start = i === 0 ? t.pos.clone().sub(fA.p) : null, last = i === path.length - 1; const d0 = t.dir.clone();
+      await tween(step, (k) => { const q = between(A, N, k, sphere), q2 = between(A, N, Math.min(1, k + 0.04), sphere), f = geo.frame(q.lon, q.lat, map.nodeH(A) + (map.nodeH(N) - map.nodeH(A)) * k); t.pos.copy(f.p); if (start) t.pos.addScaledVector(start, 1 - k); t.up.copy(f.up); const dir = (k < 0.96 ? geo.pos(q2.lon, q2.lat, 0) : geo.pos(N.lon, N.lat, 0)).sub(k < 0.96 ? geo.pos(q.lon, q.lat, 0) : geo.pos(A.lon, A.lat, 0)); if (dir.lengthSq() > 1e-9) t.dir.copy(d0).lerp(dir.normalize(), Math.min(1, k * 3)).normalize(); t.h = h0 + (h1 - h0) * k + (type === 'air' ? Math.sin(Math.PI * k) * 0.3 * U : Math.abs(Math.sin(k * Math.PI)) * 0.12 * U); cam.tp.copy(f.p); cam.k = 5.5; }, last ? (x) => 1 - (1 - x) ** 1.6 : (x) => x);
+      if (S.drops[b] === undefined && bagList.includes(b)) syncBags();
+      onStep?.(b, i); a = b;
+    }
+  }
+  async function fly(p, from, to) { const t = tokens[p], A = B.nodes[from], N = B.nodes[to]; t.set('air'); const h0 = t.h, big = clamp(nodeP(from).distanceTo(nodeP(to)) * 0.22, 3, 16) * U; await tween(1300, (k) => { const q = between(A, N, k, sphere), q2 = between(A, N, Math.min(1, k + 0.03), sphere), f = geo.frame(q.lon, q.lat, map.TOP); t.pos.copy(f.p); t.up.copy(f.up); if (k < 0.96) t.dir.copy(geo.pos(q2.lon, q2.lat, 0)).sub(geo.pos(q.lon, q.lat, 0)).normalize(); t.h = h0 * (1 - k) + Math.sin(Math.PI * k) * big; cam.tp.copy(f.p); cam.k = 6; }); }
+  async function popShop(i, from = 0) { const f = slot[i]; await tween(420, (k) => setShop(i, from + (1 - from) * back(k)), (x) => x); setShop(i, 1); spray({ p: f.p, up: f.up, east: f0.east, north: f0.north }, 14, { colors: CONF, sp: 6 }); }
+  async function hop(p, n = 2) { const t = tokens[p]; t.anim('jump', true); for (let i = 0; i < n; i++) await tween(260, (k) => { t.hop = Math.sin(k * Math.PI) * 0.9; }); t.hop = 0; t.anim('idle'); }
+  function setPest(p = S.pest.on) { const P = S.pest, onP = pestAt.on = p; pest.group.visible = onP >= 0; if (onP >= 0) { pest.form(game.pestForm(), !pest.group.userData.on); pest.group.userData.on = true; pest.st.sleep = P.sleep > 0; } }
+  async function pestTo(p) { // うつる（とびうつり）
+    const from = pestAt.pos.clone(), first = !pest.group.visible; setPest(p); if (first) { pestAt.k = 1; const t = tokens[p]; from.copy(t.pos).addScaledVector(t.up, 22 * U); }
+    await tween(520, (k) => { const to = pestSpot(p); pestAt.off = from.clone().lerp(to, k).addScaledVector(tokens[p].up, Math.sin(k * Math.PI) * 3 * U * (first ? 0 : 1)); }); pestAt.off = null; pest.bite();
+  }
+  const pestSpot = (p) => { const t = tokens[p]; return t.pos.clone().addScaledVector(t.up, t.h + (t.kind === 'air' ? 1.2 : 0.25) * U + (pest.st.form === 'giga' ? 0.9 * U : 0)).addScaledVector(t.dir, -1.5 * U).addScaledVector(new THREE.Vector3().crossVectors(t.up, t.dir), (pest.st.form === 'giga' ? -3 : pest.st.form === 'normal' ? -2.3 : -1.7) * U); }; // 駒の 横に うかぶ（かくれない ように）
+  function setGoal() { const k = game.goalKnown(); flag.group.visible = k; if (k) { const f = map.nodeFrame[S.goal]; lookMat(f.p.clone().addScaledVector(f.north, 0.7 * U), f.up, f.north.clone().negate(), U, m4); flag.group.matrixAutoUpdate = false; flag.group.matrix.copy(m4); } }
+
+  function sync() { // ようすに そろえる（はじめ・つづきから）
+    B.shops.forEach((_, i) => setShop(i)); Object.keys(map.ranges).forEach((a) => repaint(a, true)); syncStars(); syncBags(); S.players.forEach((p) => rest(p.i, true)); setPest(); setGoal(); map.season(S.month, true); weather(S.month);
+  }
+
+  // ---------- 毎コマ ----------
+  let lastT = 0, raf = 0, dead = false, dpr = Math.min(devicePixelRatio || 1, 2), slowN = 0, fast = 0; const stat = { fps: 60 };
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(low ? 1 : dpr); renderer.setSize(w, h, false); camera.aspect = dc.aspect = w / h; camera.fov = w / h < 0.8 ? 46 : 38; dc.position.z = w / h < 0.8 ? 19 : 13; camera.updateProjectionMatrix(); dc.updateProjectionMatrix(); }
+  offs.push(on(window, 'resize', resize)); resize();
+  const q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), s1 = new THREE.Vector3();
+  function frame(now) {
+    if (dead) return; raf = requestAnimationFrame(frame);
+    const real = Math.min(0.1, (now - lastT) / 1000 || 0.016), dt = Math.min(0.05, real); lastT = now; T += dt;
+    stat.fps += ((1 / Math.max(0.001, real)) - stat.fps) * 0.05;
+    if (!low && document.visibilityState === 'visible') { if (real > 0.027) slowN++; else slowN = Math.max(0, slowN - 0.6); if (slowN > 70) { slowN = 0; fast++; if (dpr > 1.05) { dpr = Math.max(1, dpr - 0.35); resize(); } else if (renderer.shadowMap.enabled && sun.castShadow) { sun.castShadow = false; } } } // 重い 端末では 自動で 軽く
+    for (const a of anims) { a.t += dt * speed; const k = Math.min(1, a.t / a.d); a.f(a.e(k)); if (k >= 1) { anims.delete(a); a.ok(); } }
+    for (const f of ticks) f(dt);
+    for (const t of tokens) {
+      t.mix?.update(dt); const p = _v.copy(t.pos).addScaledVector(t.up, t.h); lookMat(p, t.up, t.dir, U * 1.0, m4); t.g.matrixAutoUpdate = false; t.g.matrix.copy(m4); t.g.matrixWorldNeedsUpdate = true; t.holder.position.y = t.v.seats[t.kind][1] + t.hop; if (t.kind === 'air') t.v.prop.rotation.z += dt * 26;
+      const b = lookMat(t.pos.clone().addScaledVector(t.up, 0.36 * U + 0.02), t.up, t.dir, U, new THREE.Matrix4()); t.blob.matrixAutoUpdate = false; t.blob.matrix.copy(b); t.blob.material.opacity = 0.8 / (1 + t.h * 0.3);
+    }
+    if (pest.group.visible) { const on = pestAt.on, t = tokens[on]; if (t) { const want = pestAt.off || pestSpot(on); pestAt.pos.lerp(want, pestAt.off ? 1 : Math.min(1, dt * 9)); pest.update(dt, U * 0.92); const d = camera.position.clone().sub(pestAt.pos); lookMat(pestAt.pos, t.up, d, 1, m4); q1.setFromRotationMatrix(m4); pest.group.position.copy(pestAt.pos); pest.group.quaternion.copy(q1); } }
+    if (flag.group.visible) flag.update(T);
+    if (starList.length) { starList.forEach((s, i) => { const f = map.nodeFrame[s.n], a = T * 1.4 + i; lookMat(_v.copy(f.p).addScaledVector(f.up, (3.4 + Math.sin(T * 2 + i) * 0.2) * U).clone(), f.up, f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)), U, m4); stars.setMatrixAt(i, m4); }); stars.instanceMatrix.needsUpdate = true; }
+    if (bagList.length) { bagList.forEach((n, i) => { const f = map.nodeFrame[n], a = T * 1.8 + i; lookMat(f.p.clone().addScaledVector(f.up, (0.5 + Math.abs(Math.sin(T * 2.4 + i)) * 0.35) * U), f.up, f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)), U * 1.25, m4); bags.setMatrixAt(i, m4); }); bags.instanceMatrix.needsUpdate = true; }
+    if (markList.length) { const k = 1 + Math.sin(T * 5) * 0.09, big = clamp(cam.dist / 52, 0.95, 1.75); markList.forEach((m, i) => { const f = map.nodeFrame[m.n], h = nodeAlt(m.n) > 1 ? 0.4 : 0.36, on = m.n === sel; lookMat(f.p.clone().addScaledVector(f.up, h * U), f.up, f.north, U * k * big * (m.town ? 1.18 : 0.8) * (on ? 1.3 : 1), m4); marks.setMatrixAt(i, m4); lookMat(f.p.clone().addScaledVector(f.up, (2.3 + Math.abs(Math.sin(T * 3.6 + i * 0.4)) * 0.7) * U * big), f.up, f.north, U * big * (on ? 1.9 : 1.15), m4); if (m.n === bestN) { arrows.setMatrixAt(i, zero); lookMat(f.p.clone().addScaledVector(f.up, (3.1 + Math.abs(Math.sin(T * 3.6)) * 0.8) * U * big), f.up, f.north.clone().negate().multiplyScalar(Math.cos(Math.sin(T * 2) * 0.6)).addScaledVector(f.east, Math.sin(Math.sin(T * 2) * 0.6)), U * big * 1.5, m4); bestStar.matrix.copy(m4); bestStar.matrixWorldNeedsUpdate = true; } else arrows.setMatrixAt(i, m4); }); marks.instanceMatrix.needsUpdate = arrows.instanceMatrix.needsUpdate = true; }
+    bl.forEach((b, i) => { if (b.t < b.life) { b.t += dt; b.v.addScaledVector(b.up, -20 * U * dt); b.p.addScaledVector(b.v, dt); e1.set(b.t * 9 + b.r, b.t * 7, b.r); q1.setFromEuler(e1); m4.compose(b.p, q1, s1.setScalar(b.s * clamp((b.life - b.t) * 4, 0, 1))); bits.setMatrixAt(i, m4); } else if (b.t < 8) { b.t = 9; bits.setMatrixAt(i, zero); } }); bits.instanceMatrix.needsUpdate = true;
+    placeCam(dt);
+    if (fallK) { const d = cam.dist, w = d * 1.5; fl.forEach((f, i) => { const y = ((f[1] * 30 - T * fallK.v * (0.7 + f[3] * 0.08)) % 30 + 30) % 30, x = cam.p.x + (((f[0] + Math.sin(T * 0.5 + f[3]) * 0.03) % 1) - 0.5) * w, z = cam.p.z + (f[2] - 0.5) * w; e1.set(T * 1.3 + f[3], T + f[3], 0); q1.setFromEuler(e1); m4.compose(_v.set(x, y * d * 0.028, z), q1, s1.setScalar(fallK.s * d * 0.016)); fall.setMatrixAt(i, m4); }); fall.instanceMatrix.needsUpdate = true; }
+    map.update(dt, cam.p, cam.dist); map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
+    renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
+    ui.onFrame?.(T);
+  }
+  bits.count = PN; for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);
+  look({ lon: B.nodes[S.players[0].at].lon, lat: B.nodes[S.players[0].at].lat }, { now: true }); sync(); raf = requestAnimationFrame(frame);
+
+  function dispose() { dead = true; cancelAnimationFrame(raf); offs.forEach((f) => f()); for (const a of anims) { a.f(1); a.ok(); } anims.clear(); scene.traverse((o) => { if (o.isMesh || o.isPoints) { if (!o.isSkinnedMesh) { o.geometry?.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose?.(); } } } }); renderer.renderLists.dispose(); }
+  return {
+    map, geo, camera, renderer, ui, look, fit, project, nearest, wait, tween, roll, hideDice, travel, fly, popShop, setShop, syncStars, repaint, rest, settleAll, hop, pestTo, setPest, pest, setGoal, setMarks, setPath, syncBags, spray, sync, weather, dispose, tokens, stat, CONF,
+    at: (p) => ({ p: tokens[p].pos.clone(), up: tokens[p].up, east: f0.east, north: f0.north }), lookP: (p, o) => look(tokens[p].pos.clone(), { dist: V.start, pitch: V.pitch, ...o }), V,
+    get speed() { return speed; }, set speed(v) { speed = v; }, setOff(v) { cam.toff = v; }, shift(x = 0, y = 0) { cam.tx = x; cam.ty = y; }, // shift：紙の 画面に かくれない ように、まん中を ずらす
+    season: (m) => { map.season(m); weather(m); }, slotOf: (i) => slot[i], distFrom: (n) => distFrom(B, n),
+  };
+}

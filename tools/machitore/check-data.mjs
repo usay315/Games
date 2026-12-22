@@ -1,0 +1,92 @@
+// まちトレ！の データの 検査（machitore/data/*.js）。型は machitore/data/SCHEMA.md
+//   node tools/machitore/check-data.mjs [japan|world]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { KANJI_G1, KANJI_G2 } from '../pipeline/lib/kanji.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const OK = new Set([...KANJI_G1, ...KANJI_G2]);
+const CATS = new Set(['farm', 'fish', 'food', 'make', 'sight', 'tech']);
+const TYPES = new Set(['rail', 'ship', 'air']);
+const strip = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
+const kana = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2');
+const bare = (s) => String(s).replace(/\{[^{}]*\}/g, '');
+
+export function checkMap(D) {
+  const err = [], warn = [];
+  const E = (m) => err.push(m), W = (m) => warn.push(m);
+  const text = (where, s, max) => {
+    if (typeof s !== 'string' || !s) return E(`${where}：文が ない`);
+    if (/[{}|]/.test(bare(s))) E(`${where}：ふりがなの 印が くずれている「${s}」`);
+    const ng = [...new Set([...bare(s)].filter((c) => /[\u4e00-\u9fff]/.test(c) && !OK.has(c)))];
+    if (ng.length) E(`${where}：3年生 以上の 漢字に ふりがなが ない「${ng.join('')}」← ${s}`);
+    if (max && [...strip(s).replace(/ /g, '')].length > max) W(`${where}：長い（${[...strip(s).replace(/ /g, '')].length} > ${max}字）${s}`);
+  };
+  const regions = new Set(D.regions.map((r) => r.id));
+  for (const r of D.regions) text(`regions.${r.id}`, r.name);
+  const areas = new Map();
+  for (const a of D.areas) {
+    if (areas.has(a.id)) E(`areas.${a.id}：id が 重なっている`);
+    areas.set(a.id, a);
+    if (!regions.has(a.region)) E(`areas.${a.id}：region「${a.region}」が ない`);
+    for (const k of ['name', 'kana', 'capital', 'capitalKana', 'geo']) if (!a[k]) E(`areas.${a.id}.${k} が ない`);
+    if (!a.famous?.length) E(`areas.${a.id}.famous が ない`);
+    for (const f of a.famous || []) { text(`areas.${a.id}.famous`, f.name, 14); if (!f.icon) E(`areas.${a.id}.famous：icon が ない`); if (f.top && !f.src) E(`areas.${a.id}.famous ${f.name}：top なのに src が ない`); }
+    if (D.id === 'world') { for (const k of ['iso2', 'continent', 'hello']) if (!a[k]) E(`areas.${a.id}.${k} が ない`); if (a.hello) text(`areas.${a.id}.hello`, `${a.hello.text}${a.hello.lang}`); }
+  }
+  const towns = new Map(), used = new Set(), names = new Set();
+  let shops = 0; const tiers = {};
+  for (const t of D.towns) {
+    const w = `towns.${t.id}`;
+    if (towns.has(t.id)) E(`${w}：id が 重なっている`);
+    towns.set(t.id, t);
+    if (names.has(t.name)) W(`${w}：同じ 名前の まち「${t.name}」`); names.add(t.name);
+    const a = areas.get(t.area); if (!a) E(`${w}：area「${t.area}」が ない`); used.add(t.area);
+    if (!t.name || !/^[ぁ-んァ-ヶー・ ]+$/.test(t.kana || '')) E(`${w}：name・kana を 見る（${t.name}・${t.kana}）`);
+    if (!(t.lon >= -180 && t.lon <= 180 && t.lat >= -90 && t.lat <= 90)) E(`${w}：lon・lat が おかしい`);
+    if (D.id === 'japan' && !(t.lon > 122 && t.lon < 146 && t.lat > 24 && t.lat < 46)) E(`${w}：日本の 外`);
+    text(`${w}.fact`, t.fact, 60); text(`${w}.hint`, t.hint, 32);
+    const h = strip(t.hint || '') + kana(t.hint || '');
+    const an = a ? [a.name.replace(/[都府県]$/, ''), a.kana.replace(/(けん|ふ|と)$/, '')] : [];
+    for (const n of [t.name, t.kana, ...an]) if (n && n.length > 1 && h.includes(n)) E(`${w}.hint：答え「${n}」が 入っている ← ${t.hint}`);
+    if (t.fest) { if (!(t.fest.m >= 1 && t.fest.m <= 12)) E(`${w}.fest.m`); text(`${w}.fest`, t.fest.name, 16); }
+    if (!(t.shops?.length >= 3 && t.shops.length <= 6)) E(`${w}：お店は 3〜6（いま ${t.shops?.length}）`);
+    for (const s of t.shops || []) {
+      shops++;
+      const [icon, name, cat, tier, season] = s;
+      if (!icon) E(`${w}：お店の 絵文字が ない`);
+      text(`${w}.shops ${name}`, name, 12);
+      if (!CATS.has(cat)) E(`${w}：お店の 種類「${cat}」`);
+      if (!(tier >= 1 && tier <= 6 && Number.isInteger(tier))) E(`${w}：お店の 大きさ「${tier}」`); else tiers[tier] = (tiers[tier] || 0) + 1;
+      if (season && (!Array.isArray(season) || !season.length || season.some((m) => !(m >= 1 && m <= 12)))) E(`${w}：旬「${season}」`);
+    }
+  }
+  for (const a of areas.keys()) if (!used.has(a)) E(`areas.${a}：まちが 1つも ない`);
+  const adj = new Map([...towns.keys()].map((k) => [k, new Set()]));
+  for (const [a, b, type = 'rail'] of D.links) {
+    if (!towns.has(a) || !towns.has(b)) { E(`links：${a} - ${b} の まちが ない`); continue; }
+    if (a === b || adj.get(a).has(b)) E(`links：${a} - ${b} が 重なっている`);
+    if (!TYPES.has(type)) E(`links：${a} - ${b} の 種類「${type}」`);
+    adj.get(a).add(b); adj.get(b).add(a);
+  }
+  const seen = new Set(), q = [[...towns.keys()][0]];
+  while (q.length) { const x = q.pop(); if (seen.has(x)) continue; seen.add(x); q.push(...adj.get(x)); }
+  if (seen.size !== towns.size) E(`つながって いない まち：${[...towns.keys()].filter((k) => !seen.has(k)).join('・')}`);
+  const dead = [...adj].filter(([, s]) => s.size === 1).map(([k]) => k);
+  if (dead.length > towns.size * 0.15) W(`行き止まりが 多い（${dead.length}）：${dead.join('・')}`);
+  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, tiers, dead: dead.length } };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let bad = 0;
+  for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['japan', 'world']) {
+    const f = path.join(ROOT, `machitore/data/${id}.js`);
+    if (!fs.existsSync(f)) { console.log(`- ${id}：まだ ない`); continue; }
+    const { err, warn, stat } = checkMap((await import(pathToFileURL(f).href)).default);
+    console.log(`${err.length ? '✗' : '✓'} ${id}`, JSON.stringify(stat));
+    err.forEach((e) => console.log('  ✗', e)); warn.forEach((e) => console.log('  ・', e));
+    bad += err.length;
+  }
+  process.exit(bad ? 1 : 0);
+}

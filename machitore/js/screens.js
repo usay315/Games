@@ -1,0 +1,121 @@
+// 遊びの 外の 画面：タイトル・マップえらび・じゅんび・ずかん・クイズとっくん・遊びかた・けっか
+import { CONFIG } from './config.js';
+import { ITEMS } from './items.js';
+import { CHARS, COLORS } from './chars.js';
+import { createGame } from './engine.js';
+import { makeQuiz, rb } from './quiz.js';
+import { $, $$, R, nm, fimg, el, sheet, chart } from './ui.js';
+import { S as SE, playBgm } from './sound.js';
+import { quizPanel, loadGeo, seg, onSeg, volumeRows, onVolume, rankRows, SPEEDS, PEST } from './panels.js';
+import { store, zukan, saved, settings, setSetting, quizLog, weakOf, addQuiz, addPlay } from './profile.js';
+
+const V = new URL(import.meta.url).search, data = {};
+export const loadData = async (id) => (data[id] ||= (await import(`../data/${id}.js${V}`)).default);
+const root = () => $('#screen');
+const show = (html, cls = '') => { root().innerHTML = ''; const s = el(`<section class="scr ${cls}">${html}</section>`); root().append(s); return s; };
+export const clear = () => { root().innerHTML = ''; };
+const top = (t) => `<div class="topBar"><button class="btn" data-go="back" data-snd="back">◀ もどる</button><h1>${R(t)}</h1></div>`;
+
+// ロゴ：線路の 上を 走る 汽車と 太い 字（ぜんぶ SVG）
+export const LOGO = `<svg class="logo" viewBox="0 0 760 300" role="img" aria-label="${CONFIG.title} ${CONFIG.sub}"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff27a"/><stop offset=".55" stop-color="#ffc21f"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient><path id="lgA" d="M30 236 Q380 190 730 236"/></defs>
+<g stroke="#14213a" stroke-width="9" stroke-linecap="round"><path d="M20 262 Q380 210 740 262" fill="none" stroke-width="12"/><path d="M20 284 Q380 232 740 284" fill="none" stroke-width="12"/>${Array.from({ length: 17 }, (_, i) => { const x = 40 + i * 42.5, y = 256 - 26 * (1 - ((x - 380) / 360) ** 2); return `<path d="M${x} ${y - 5}v34" stroke="#a9794c"/>`; }).join('')}</g>
+<g font-family="'MT Display','MT Head',sans-serif" font-size="172" text-anchor="middle" paint-order="stroke" stroke-linejoin="round">${[['ま', 100, 172, -7], ['ち', 246, 154, -3], ['ト', 386, 150, 2], ['レ', 520, 154, 5], ['！', 650, 172, 10]].map(([c, x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><text stroke="#14213a" stroke-width="40" fill="#14213a" y="7">${c}</text><text stroke="#fff" stroke-width="20" fill="#fff">${c}</text><text fill="${c === 'ト' || c === 'レ' ? '#ff4d5a' : 'url(#lg1)'}">${c}</text></g>`).join('')}</g>
+<g transform="translate(612 196)"><rect x="-6" y="-2" width="70" height="38" rx="9" fill="#2f8cff" stroke="#14213a" stroke-width="7"/><rect x="38" y="-30" width="34" height="66" rx="7" fill="#ff4d5a" stroke="#14213a" stroke-width="7"/><rect x="46" y="-20" width="18" height="17" rx="3" fill="#d5f3ff"/><path d="M8-2v-20h16v20" fill="#ffd23f" stroke="#14213a" stroke-width="7"/><circle cx="12" cy="40" r="12" fill="#fff" stroke="#14213a" stroke-width="7"/><circle cx="50" cy="40" r="12" fill="#fff" stroke="#14213a" stroke-width="7"/></g>
+<text font-family="'MT Head',sans-serif" font-size="35" text-anchor="middle" x="330" y="246" fill="#fff" stroke="#14213a" stroke-width="13" paint-order="stroke" stroke-linejoin="round">${CONFIG.sub}</text></svg>`;
+
+export function title(go) {
+  const sv = saved(), z = zukan(), n = Object.keys(z.towns).length;
+  const s = show(`<div style="height:.5em"></div><div class="mid">${LOGO}<div class="tRow"><button class="btn red big pulse" data-go="mode">🚂 あそぶ</button>${sv ? `<button class="btn sun big" data-go="resume">📖 つづきから</button>` : ''}</div>${sv ? `<p class="cap">つづき：${sv.map === 'world' ? '世界' : '日本'}・${sv.year}年目 ${sv.month}月</p>` : ''}<div class="tRow"><button class="btn" data-go="zukan">📔 ずかん ${n ? `<small>${n}</small>` : ''}</button><button class="btn" data-go="train">❓ クイズとっくん</button><button class="btn" data-go="how">🔰 あそびかた</button><button class="btn" data-go="opt">⚙️ せってい</button></div></div><p class="cap">地図：Natural Earth　国旗：flag-icons　文字：Dela Gothic One・Mochiy Pop One・M PLUS Rounded 1c</p>`, 'title');
+  s.onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; playBgm('menu');
+}
+
+// ---------- マップ・長さ・人 ----------
+const PRE = {
+  japan: [['hokkaido,tohoku', '{北海道|ほっかいどう}・{東北|とうほく}'], ['kanto,chubu', '{関東|かんとう}・{中部|ちゅうぶ}'], ['kinki,chugoku,shikoku', '{近畿|きんき}・{中国|ちゅうごく}・{四国|しこく}'], ['kyushu', '{九州|きゅうしゅう}・{沖縄|おきなわ}']],
+  world: [['asia,oceania', 'アジア・オセアニア'], ['europe,africa', 'ヨーロッパ・アフリカ'], ['namerica,samerica', '南北アメリカ']],
+};
+export function mode(go) {
+  const s = show(`${top('どこを たびする？')}<div class="cards"><button class="card" data-m="japan"><span class="bigE">🗾</span><h2>日本を めぐる</h2><p>47の {都道府県|とどうふけん}と 104の まち。名物の お店を 買って、日本一の まちづくり。</p><span class="badge tagr">はじめて なら ここ</span></button><button class="card" data-m="world"><span class="bigE">🌍</span><h2>世界を めぐる</h2><p>地球を くるくる 回して、60の 国と 92の まちへ。{国旗|こっき}や あいさつも 出てくる。</p></button><button class="card" data-m="part"><span class="bigE">🧩</span><h2>地方だけで 遊ぶ</h2><p>せまい 地図だから、早く 着く。<b>30分</b>くらいで 遊びたい ときに。</p></button></div>`.replace(/<p>[^]*?<\/p>/g, (x) => R(x)), 'solid mode');
+  s.onclick = (e) => { if (e.target.closest('[data-go]')) return go('title'); const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'part') part(go); else if (m) setup(go, { map: m }); };
+}
+async function part(go) {
+  const [J, W] = await Promise.all([loadData('japan'), loadData('world')]), D = { japan: J, world: W };
+  const cnt = (m, ids) => D[m].towns.filter((t) => ids.includes(D[m].regions.find((r) => r.id === D[m].areas.find((a) => a.id === t.area).region).id)).length;
+  const s = show(`${top('どの 地方で 遊ぶ？')}${['japan', 'world'].map((m) => `<h2 style="margin:.4em 0">${m === 'japan' ? '🗾 日本' : '🌍 世界'}</h2><div class="regs" style="width:100%;max-width:64em">${PRE[m].map(([ids, n]) => { const l = ids.split(','), c = D[m].regions.find((r) => l.includes(r.id))?.color || '#fff'; return `<button data-m="${m}" data-r="${ids}" style="background:${c}">${R(n)}<small>まち ${cnt(m, l)}</small></button>`; }).join('')}</div>`).join('')}`, 'solid');
+  s.onclick = (e) => { if (e.target.closest('[data-go]')) return go('mode'); const b = e.target.closest('[data-r]'); if (b) setup(go, { map: b.dataset.m, regions: b.dataset.r.split(','), label: PRE[b.dataset.m].find((x) => x[0] === b.dataset.r)[1] }); };
+}
+const QLV = [[1, '1・2年'], [2, '3・4年'], [3, 'おとな']], CLV = [['easy', 'よわい'], ['normal', 'ふつう'], ['hard', 'つよい']];
+const DEF = { slots: [{ on: 'me', char: 'yu', q: 1, c: 'normal' }, { on: 'cpu', char: 'gaku', q: 2, c: 'easy' }, { on: 'cpu', char: 'rin', q: 2, c: 'normal' }, { on: 'no', char: 'rex', q: 2, c: 'normal' }], years: 3, pest: 'on', tricks: 'on', riddle: 'off', cheer: 'on' };
+export function setup(go, M) {
+  const st = { ...structuredClone(DEF), ...store.get('setup', {}) }; if (M.regions && !store.get('setup', null)) st.years = 1;
+  const slotH = (p, i) => `<div class="slot" style="--c:${COLORS[i]}${p.on === 'no' ? ';opacity:.55' : ''}"><button class="fbtn" data-face="${i}" aria-label="キャラを かえる">${fimg(p.char)}</button><div><div class="nm">${CHARS[p.char].name}<small>${CHARS[p.char].tag}</small></div>${p.on === 'me' ? `<small>クイズ</small> ${seg(`q${i}`, QLV, p.q)}` : p.on === 'cpu' ? `<small>強さ</small> ${seg(`c${i}`, CLV, p.c)}` : ''}</div>${seg(`on${i}`, i ? [['me', '人'], ['cpu', 'CPU'], ['no', 'なし']] : [['me', '人'], ['cpu', 'CPU']], p.on)}</div>`;
+  const mins = () => { const n = st.slots.filter((p) => p.on !== 'no').length; return Math.max(5, Math.round((st.years * 12 * n * (st.slots.filter((p) => p.on === 'me').length ? 0.33 : 0.1)) / 5) * 5); };
+  const s = show('', 'solid');
+  const draw = () => {
+    s.innerHTML = `${top(`${M.map === 'world' ? '🌍 世界' : '🗾 日本'}${M.label ? `：${M.label}` : ''}`)}<div class="setup"><div class="box"><h3>だれが 遊ぶ？（顔を タップで かえる）</h3>${st.slots.map(slotH).join('')}</div><div class="box"><h3>ルール</h3>
+      <div class="opt"><span>長さ<small>だいたい ${mins()}分（とちゅうで やめても ほぞん される）</small></span>${seg('years', CONFIG.years.map((y) => [y, `${y}年`]), st.years)}</div>
+      <div class="opt"><span>おじゃま ${PEST.name}<small>もくてきちから 遠い 人に くっつく</small></span>${seg('pest', [['on', 'あり'], ['mild', 'やさしい'], ['off', 'なし']], st.pest)}</div>
+      <div class="opt"><span>いたずら カプセル<small>あい手を じゃまする カプセル</small></span>${seg('tricks', [['on', 'あり'], ['off', 'なし']], st.tricks)}</div>
+      <div class="opt"><span>なぞなぞ もくてきち<small>行き先を ヒントで すいり する</small></span>${seg('riddle', [['off', 'なし'], ['on', 'あり']], st.riddle)}</div>
+      <div class="opt"><span>おうえん<small>まけて いる 人を 少し 助ける</small></span>${seg('cheer', [['on', 'あり'], ['off', 'なし']], st.cheer)}</div>
+      <div class="row"><button class="btn red big pulse" data-start>しゅっぱつ！ 🚂</button></div></div></div>`;
+  };
+  draw();
+  onSeg(s, (k, v) => { const m = k.match(/^(on|q|c)(\d)$/); if (m) { const p = st.slots[+m[2]]; if (m[1] === 'on') p.on = v; else p[m[1]] = m[1] === 'q' ? +v : v; } else st[k] = k === 'years' ? +v : v; if (st.slots.filter((p) => p.on !== 'no').length < 1) st.slots[0].on = 'me'; const y = s.scrollTop; store.set('setup', st); draw(); s.scrollTop = y; });
+  s.addEventListener('click', (e) => {
+    if (e.target.closest('[data-go]')) return go('mode'); const f = e.target.closest('[data-face]');
+    if (f) { const i = +f.dataset.face, sh = sheet($('#panel'), `<h2 class="ctr">だれに する？</h2><div class="faces">${Object.entries(CHARS).map(([id, c]) => { const u = st.slots.findIndex((p) => p.char === id); return `<button data-c="${id}" class="${u >= 0 && u !== i && st.slots[u].on !== 'no' ? 'used' : ''}">${fimg(id)}${c.name}<small>${c.tag}</small></button>`; }).join('')}</div>`); sh.veil.onclick = sh.close; sh.el.onclick = (q) => { const c = q.target.closest('[data-c]')?.dataset.c; if (!c) return; const u = st.slots.findIndex((p) => p.char === c); if (u >= 0 && u !== i) st.slots[u].char = st.slots[i].char; st.slots[i].char = c; store.set('setup', st); sh.close(); draw(); }; }
+    if (e.target.closest('[data-start]')) {
+      const on = st.slots.filter((p) => p.on !== 'no');
+      go('start', { map: M.map, opts: { years: st.years, regions: M.regions || null, pest: on.length > 1 ? st.pest : 'off', tricks: st.tricks === 'on', riddle: st.riddle === 'on', cheer: st.cheer === 'on', players: on.map((p) => ({ char: p.char, name: CHARS[p.char].name, human: p.on === 'me', level: p.c, quizLv: p.on === 'me' ? p.q : 2, weak: p.on === 'me' ? weakOf(M.map, p.q) : [] })) } });
+    }
+  });
+}
+
+// ---------- ずかん ----------
+export async function zukanScr(go, map = store.get('zmap', 'japan')) {
+  const D = await loadData(map), z = zukan(), A = Object.fromEntries(D.areas.map((a) => [a.id, a])), done = D.towns.filter((t) => z.towns[`${map}:${t.id}`]).length; store.set('zmap', map);
+  const s = show(`${top('📔 たびの ずかん')}<div class="zk"><div class="row" style="margin:0 0 .4em">${seg('map', [['japan', '🗾 日本'], ['world', '🌍 世界']], map)}<span>行った まち <b class="okT">${done}</b> ／ ${D.towns.length}　🏆 1位 ${z.wins}回</span></div>${D.regions.map((r) => { const l = D.towns.filter((t) => A[t.area].region === r.id), n = l.filter((t) => z.towns[`${map}:${t.id}`]).length; return `<h3><span class="badge" style="background:${r.color}">${R(r.name)}</span><small>${n}／${l.length}${n === l.length ? '　🌟コンプリート！' : ''}</small></h3><div class="zkGrid">${l.map((t) => { const v = z.towns[`${map}:${t.id}`]; return `<button class="tn ${v ? '' : 'no'}" data-t="${t.id}">${v ? '<span class="stamp">✓</span>' : ''}${v ? nm(t) : '？？？'}<small>${R(rb(A[t.area].name, A[t.area].kana))}</small></button>`; }).join('')}</div>`; }).join('')}</div>`, 'solid');
+  onSeg(s, (k, v) => zukanScr(go, v));
+  s.addEventListener('click', (e) => {
+    if (e.target.closest('[data-go]')) return go('title'); const id = e.target.closest('[data-t]')?.dataset.t; if (!id) return; const t = D.towns.find((x) => x.id === id), a = A[t.area], v = z.towns[`${map}:${id}`];
+    const sh = sheet($('#panel'), v ? `<div class="tHead"><h2>${nm(t)}</h2><span class="ar">${R(rb(a.name, a.kana))}</span><div class="mo"><small>行った 回数</small>${v}回</div></div><div class="fact"><span>${R(t.fact)}${t.fest ? `<br>🏮 ${t.fest.m}月は「${R(t.fest.name)}」` : ''}</span></div>${a.hello ? `<p class="ctr">👋 ${a.hello.lang}の あいさつ「<b>${a.hello.text}</b>」</p>` : ''}<div class="bagL">${t.shops.map((x) => `<span>${x[0]} ${R(x[1])}</span>`).join('')}</div><p class="sub">${R(rb(a.name, a.kana))}の 名物：${a.famous.map((f) => `${f.icon}${R(f.name)}${f.top ? `（${map === 'world' ? '世界' : '日本'}一）` : ''}`).join('・')}</p><div class="row"><button class="btn" data-snd="back">とじる</button></div>` : `<h2 class="ctr">？？？</h2><p class="ctr">ヒント：${R(t.hint)}</p><p class="ctr sub">ゲームで 行くと、ここに のるよ</p><div class="row"><button class="btn" data-snd="back">とじる</button></div>`); sh.veil.onclick = sh.close; $('button', sh.el).onclick = sh.close;
+  });
+}
+
+// ---------- クイズとっくん（10問。まちがえた 問題から 出る） ----------
+export function train(go) {
+  const z = quizLog(), st = store.get('train', { map: 'japan', lv: 1 }), tot = z.ok + z.ng;
+  const s = show(`${top('❓ クイズとっくん')}<div class="box" style="max-width:36em;width:100%"><p class="ctr" style="margin:.2em">10問 つづけて チャレンジ。まえに まちがえた 問題が また 出るよ。</p><div class="opt"><span>マップ</span>${seg('map', [['japan', '🗾 日本'], ['world', '🌍 世界']], st.map)}</div><div class="opt"><span>むずかしさ</span>${seg('lv', QLV, st.lv)}</div>${tot ? `<div class="opt"><span>いままでの せいせき</span><b class="okT">${z.ok}／${tot} 問 せいかい</b></div>` : ''}<div class="opt"><span>もう一度 出る 問題</span><b id="weakN"></b></div><div class="row"><button class="btn red big" data-start>はじめる</button></div></div>`, 'solid');
+  const w = () => { $('#weakN').textContent = `${weakOf(st.map, st.lv).length}問`; }; w();
+  onSeg(s, (k, v) => { st[k] = k === 'lv' ? +v : v; store.set('train', st); w(); });
+  s.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-go]')) return go('title'); if (!e.target.closest('[data-start]')) return;
+    const D = await loadData(st.map), geo = await loadGeo(st.map), g = createGame(D, { players: [{ char: 'yu', name: '', human: true, quizLv: st.lv, weak: weakOf(st.map, st.lv) }] }), pl = g.S.players[0]; let ok = 0; const ng = [];
+    for (let i = 0; i < 10; i++) { const q = makeQuiz(g.B, g.S, pl); g.S.asked.push(q.key); const p = quizPanel($('#panel'), g, D, q, { geo, count: `${i + 1}／10　◎${ok}` }); const c = await p.ask(), r = c === q.answer; if (r) ok++; else ng.push(q); addQuiz(st.map, st.lv, q, r); await p.reveal(c, r); p.close(); }
+    SE.star(); const sh = sheet($('#panel'), `<h2 class="ctr">${ok >= 9 ? '🏆 すごい！' : ok >= 6 ? '🎉 いいね！' : '💪 また やろう！'} 10問中 ${ok}問 せいかい</h2>${ng.length ? `<p class="ctr sub">まちがえた 問題は、また あとで 出るよ。もう一度 見て おこう</p>${ng.map((q) => `<div class="fact"><span>${R(q.why)}</span></div>`).join('')}` : ''}<div class="row"><button class="btn" data-snd="back">おわる</button><button class="btn red">もう 10問</button></div>`); const [a, b] = $$('button', sh.el); a.onclick = () => { sh.close(); train(go); }; b.onclick = () => { sh.close(); train(go); $('[data-start]', root()).click(); };
+  });
+}
+
+// ---------- 遊びかた・せってい ----------
+export function how(go) {
+  const L = [['🎲 1. さいころを ふる', '出た 数だけ 線路を 進む。行きたい マスを タップしよう。まちには <b>とちゅうでも おりられる</b>よ。'], ['🚩 2. もくてきちを めざす', '一番のりで 大きな ごほうび。ぴったりの 目で 着くと ＋30％！'], ['🏪 3. お店を 買う', 'まちに 止まると お店を 買える。3月の 終わりに、1年分の もうけが 入る。'], ['🌟 4. まちの スター', '1つの まちの お店を ぜんぶ 買うと、もうけが 2{倍|ばい}。同じ まちに また 来ると お店を 育てられる。'], ['👑 5. 地方の リーダー', 'その 地方で いちばん お店が 多い 人に、けっさんで リーダー{賞|しょう}。'], ['🌾 6. しゅうかく', 'りんごは 秋、みかんは 冬。お店の {旬|しゅん}の 月に お金が 入る。'], [`👛 7. ${PEST.name}`, 'もくてきちから 一番 遠い 人に くっつく おじゃまもの。クイズに せいかいすると ふせげる。すれちがうと うつせるよ！'], ['💰 8. まき散らし', `${PEST.name}が 食べた お金は おなかに たまる。だれかが 着くと 地図に とび散って、ひろった 人の もの。`], ['❓ 9. クイズ', '小さい 子も おとなも、自分に 合った むずかしさ。まちがえた 問題は また 出る。'], ['🏅 10. 勝ち負け', '<b>もっている お金 ＋ お店の ねだん</b>が いちばん 多い 人の 勝ち！']];
+  const s = show(`${top('🔰 あそびかた')}<div class="how">${L.map(([b, t]) => `<div><b>${b}</b>${R(t)}</div>`).join('')}</div><h2 style="margin:1em 0 .5em">🎒 カプセルの 中身</h2><div class="items" style="width:100%;max-width:64em">${Object.values(ITEMS).map((I) => `<div class="item"><span class="ei">${I.icon}</span><div><b>${R(I.name)}</b><span>${R(I.text)}</span></div></div>`).join('')}</div><div class="box" style="max-width:64em;width:100%;margin-top:1em"><h3>おうちの 方へ</h3><p class="grown">${R(ADULT)}</p></div>`, 'solid');
+  s.onclick = (e) => { if (e.target.closest('[data-go]')) go('title'); };
+}
+const ADULT = '目的地までの 道のり・まちの 位置・名物・お金の 大きな 数を、遊びの 中で くり返し 使います。クイズは 人ごとに むずかしさを 変えられ、まちがえた 問題は 間を あけて もう一度 出ます。目安は 1回 30分ほど。1年ごとの 決算が、休けいの 区切りです。お店の 値段や もうけは ゲーム用の 数字で、実際の 値段では ありません。名物の「日本一・世界一」は 年によって 変わります。';
+export function options(go) {
+  const st = settings(), s = show(`${top('⚙️ せってい')}<div class="box" style="max-width:36em;width:100%">${volumeRows()}<div class="opt"><span>CPUの はやさ</span>${seg('cpuSpeed', SPEEDS, st.cpuSpeed)}</div><div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す（おまかせ：1・2年だけ）</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === false ? 'auto' : st.guide)}</div><div class="opt"><span>きろく<small>ずかん・せいせき・つづきを 消す</small></span><button class="btn" data-del>消す</button></div></div>`, 'solid');
+  onSeg(s, (k, v) => { if (!onVolume(k, v)) setSetting(k, k === 'cpuSpeed' ? +v : v); });
+  s.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go('title'); const d = e.target.closest('[data-del]'); if (d) { if (d.dataset.sure) { ['zukan', 'quiz', 'save', 'setup', 'seen', 'train', 'zmap'].forEach(store.del); d.textContent = '消しました'; d.disabled = true; } else { d.dataset.sure = 1; d.textContent = '本当に 消す？'; d.classList.add('red'); } } });
+}
+
+// ---------- けっか ----------
+export function result(go, game, again) {
+  const { S, B } = game, r = S.over.ranking, w = S.players[r[0].p]; addPlay(S.players[r[0].p].human);
+  const top1 = (f, t, u) => { const l = S.players.map((p) => [p, f(p)]).sort((a, b) => b[1] - a[1])[0]; return l[1] > 0 ? `<div class="fact pz" data-e="${t[0]}"><span><b>${t[1]}</b><br>${l[0].name}（${u(l[1])}）</span></div>` : ''; };
+  const best = B.shops.map((_, i) => i).filter((i) => S.shops[i].o >= 0).sort((a, b) => game.income(b) - game.income(a))[0];
+  playBgm('win'); SE.arrive();
+  const s = show(`<h1 class="hd ctr" style="font-size:2em">🎊 けっか はっぴょう 🎊</h1><div class="winner">${fimg(w.char)}<h2 style="font-size:1.6em">${w.name}の 勝ち！</h2></div>${rankRows(game, r)}<div style="width:100%;max-width:42em">${chart(S.players, S.players.map((p) => p.history))}</div><div class="prizes">${top1((p) => p.arrived, ['🚩', 'もくてきち{賞|しょう}'].map(R), (v) => `${v}回 とうちゃく`)}${top1((p) => Object.keys(p.visited).length, ['🚂', 'たびびと{賞|しょう}'].map(R), (v) => `${v}の まち`)}${top1((p) => p.quizOk, ['❓', 'クイズ{賞|しょう}'].map(R), (v) => `${v}問 せいかい`)}${top1((p) => game.shopsOf(p.i).length, ['🏪', 'お店{賞|しょう}'].map(R), (v) => `${v}この お店`)}</div>${best != null ? `<p class="ctr">いちばん もうかった お店：${B.shops[best].icon} ${R(B.shops[best].name)}（${nm(B.towns[B.shops[best].town])}）</p>` : ''}<div class="row"><button class="btn" data-go="title" data-snd="back">タイトルへ</button><button class="btn sun" data-go="zukan">📔 ずかん</button><button class="btn red big" data-again>もう一回</button></div>`, 'solid over');
+  s.onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); else if (e.target.closest('[data-again]')) again(); };
+}

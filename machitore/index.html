@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>まちトレ！ めぐって 育てる 旅すごろく</title>
+<meta name="description" content="日本と世界を めぐって、まちを 育てる 旅すごろく。地理と お金が、遊びながら 身につく。">
+<meta name="theme-color" content="#14213a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="まちトレ！">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=20261222a">
+<!-- three.js は テニスゲームと 同じ 版（0.160.0）。?v= は ゲームを 変えたら 新しくする（下の importmap・script・css の 3か所） -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "./js/config.js": "./js/config.js?v=20261222a", "./js/rng.js": "./js/rng.js?v=20261222a", "./js/board.js": "./js/board.js?v=20261222a",
+  "./js/items.js": "./js/items.js?v=20261222a", "./js/quiz.js": "./js/quiz.js?v=20261222a", "./js/engine.js": "./js/engine.js?v=20261222a",
+  "./js/cpu.js": "./js/cpu.js?v=20261222a", "./js/geo3d.js": "./js/geo3d.js?v=20261222a", "./js/map3d.js": "./js/map3d.js?v=20261222a",
+  "./js/models3d.js": "./js/models3d.js?v=20261222a", "./js/chars.js": "./js/chars.js?v=20261222a", "./js/stage.js": "./js/stage.js?v=20261222a",
+  "./js/sound.js": "./js/sound.js?v=20261222a", "./js/ui.js": "./js/ui.js?v=20261222a", "./js/panels.js": "./js/panels.js?v=20261222a",
+  "./js/profile.js": "./js/profile.js?v=20261222a", "./js/play.js": "./js/play.js?v=20261222a", "./js/screens.js": "./js/screens.js?v=20261222a",
+  "./data/japan.js": "./data/japan.js?v=20261222a", "./data/world.js": "./data/world.js?v=20261222a"
+} }
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="ゲームの 地図"></canvas>
+<div id="hud" hidden></div>
+<div id="float"></div>
+<div id="panel"></div>
+<div id="screen"></div>
+<div id="wipe"></div>
+<div id="boot"><div class="bootIn"><div class="bootTrain">🚂</div><p>じゅんび中…</p></div></div>
+<noscript>このゲームは JavaScript を 使います。</noscript>
+<script type="module" src="js/main.js?v=20261222a"></script>
+</body>
+</html>
