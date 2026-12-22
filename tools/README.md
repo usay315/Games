@@ -36,6 +36,7 @@ tools/motion-studio.html … 足を 地面に 止める 前と 後を ならべ�
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
 | `tools/motion-studio.html` | 動きスタジオ（VS-2）：足を 地面に 止める 前（`?vs=0`）と 後（`js/feet.js`）を 左右に ならべて、走り出し・止まる・横歩き・切りかえし・うしろ・前・ななめ・小さく 動く を 同じ 速さで 動かす。足あと・足すべり（ふみ1回の cm：まん中・90%・いちばん）・地面に うまる 深さ を 出す（`?char=`（`my_bear` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low/side/feet/game/top/front`・`?sheet=1` で コマ割り） | `tools/pipeline/README.md` の「動きスタジオ」 |
 | `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本・`?rows=cheer,pose` で得点のあとの ガッツポーズ・決めポーズ・`?look=`・`?zoom=` で手元を大きく・`?nogrip` で前の にぎり方） | `tools/pipeline/README.md` の「動きのシート」 |
+| `tools/machitore/` | まちトレ！（旅すごろく・`machitore/`）の 道具：地図・フォント・顔の 絵を 作る、データの 検査、自動バランス監査、画面の 自動巡回、テスト | `tools/machitore/README.md` |
 
 ### `tools/pipeline/lib/` の中身
 | ファイル | 役目 |
@@ -116,3 +117,4 @@ tools/motion-studio.html … 足を 地面に 止める 前と 後を ならべ�
 | 2026-12-20 | 重さの 見積もり（`budget`）：ダウンロードを「はじめに 読む ぶん」（`budget.maxDownload`＝25MB）と「えらぶと 読む ぶん」（`"load": "select"`・`budget.maxSelect`＝10MB）に わけて 数える（モデルの select も 数える ように した）。`onScreen` に くつ 2足・マイせんしゅの パーツ 4つ。マニフェストに K-3b の マイせんしゅの 体 8つ（`char.my_*`）・パーツ 10こ（`prop.my_*`） |
 | 2026-12-20 | 全画面の 自動巡回（`tour`）：メニューの タブ（K-2）に 合わせた。かくれた タブの 中の ボタンは 先に その タブを おす。メニューの タブ（なかま・おみせ・きろく）も 1まいずつ 撮る（はじめての「はじめて？」の 窓は 先に「あとで」で とじる。窓が 出て いると タブが おせず、窓の 中しか しらべないため） |
 | 2026-12-22 | 動きスタジオ（VS-2・`tools/motion-studio.html`）と `shots --preset studio`（足すべりの 表 `studio.md`・コマ割り 2まい。`--query chars=yu,rex,my_bear`・`hand=L`。ふみ1回の まん中が 2cm を こえたら しらせる）。テストに 足すべりの 表（`studioSummary`）。動きスタジオで マイせんしゅの 体（`my_*`）も 測れる。ゲームの `?bench=1` に `&me=`・`&cpu=`（動きの 確かめ用に キャラを かえる） |
+| 2026-12-22 | まちトレ！の 道具（`tools/machitore/`）を 足した：`build-geo`（日本・世界の 地図の 形）・`assets`（フォント・顔・国旗・アイコン）・`check-data`・`balance`（ブラウザなし。400回で 約13秒）・`tour`（22画面 × 6サイズ。検査の 中身は テニスの 巡回の `audit` を 使う）・テスト 16こ。GitHub Actions でも 走る |
