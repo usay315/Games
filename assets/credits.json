@@ -2242,7 +2242,7 @@
     "url": "https://fonts.google.com/specimen/M+PLUS+Rounded+1c",
     "author": "Coji Morishita, M+ Fonts Project",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（1917文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（1992文字・woff2）"
   },
   {
     "file": "machitore/fonts/display.woff2",
@@ -2250,7 +2250,7 @@
     "url": "https://fonts.google.com/specimen/Dela+Gothic+One",
     "author": "artakana（The Dela Gothic Project Authors）",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（1836文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（1905文字・woff2）"
   },
   {
     "file": "machitore/fonts/head.woff2",
@@ -2258,7 +2258,7 @@
     "url": "https://fonts.google.com/specimen/Mochiy+Pop+One",
     "author": "FONTDASU",
     "license": "SIL Open Font License 1.1",
-    "note": "ゲームで使う文字だけにしぼった（1917文字・woff2）"
+    "note": "ゲームで使う文字だけにしぼった（1992文字・woff2）"
   },
   {
     "file": "machitore/img/flags/",

@@ -22,6 +22,10 @@ test('旅の しおり：道が のこる・さいきんの 5つ・4万字より
   const T = { a: { lon: 170, lat: 0 }, b: { lon: -170, lat: 0 }, c: { lon: -40, lat: 10 }, d: { lon: -20, lat: 10 } }, xy = (q) => [q.lon < -30 ? q.lon + 360 : q.lon, -q.lat], n = (s) => (s.match(/M/g) || []).length;
   assert.equal(n(lines(['a', 'b'], T, xy, 360).land), 1); assert.equal(n(lines(['c', 'd'], T, xy, 360).land), 2, '320 と −20 は 両はしに'); const f = lines(['a', '~b', 'a'], T, xy, 360, 0, (p, q) => p === 'b' && q === 'a'); assert.equal(n(f.air), 2); assert.equal(f.land, '');
 });
+test('旅の しおり：実線は 線路で つながった まちの 間だけ（飛んだ とき・入れかえた ときは 空の 道）', () => {
+  for (const d of Object.values(D)) for (const seed of [5, 6, 7]) { const { g } = play(d, { seed, years: 3 }), ok = new Set(g.B.edges.flatMap((e) => { const [a, b] = [g.B.nodes[e.a].town, g.B.nodes[e.b].town]; return [`${a} ${b}`, `${b} ${a}`]; }));
+    for (const p of g.S.players) for (let i = 1; i < p.trail.length; i++) { const a = p.trail[i - 1].replace('~', ''), b = p.trail[i]; assert.ok(b[0] === '~' || a === b || ok.has(`${a} ${b}`), `${d.id} ${seed}：${a} → ${b}`); } }
+});
 test('古い つづき（道の 記録が ない）も 読めて、しおりが 作れる', () => {
   const g = createGame(D.japan, { seed: 4, players: [{ char: 'yu', name: 'a', human: true }, { char: 'rin', name: 'b' }] }), S = JSON.parse(JSON.stringify(g.S)); for (const p of S.players) for (const k of ['trail', 'won', 'why']) delete p[k];
   const h = createGame(D.japan, S); for (const p of h.S.players) assert.deepEqual([p.trail, p.won, p.why], [[], [], []]); assert.ok(pf.tripOf(h).p[0].t);

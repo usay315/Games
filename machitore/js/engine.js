@@ -409,13 +409,13 @@ export function createGame(D, optsOrState) {
         case 'flag': { const i = shopsOf(p).filter((x) => B.shops[x].cat !== 'dream').sort((x, y) => income(y) - income(x))[0]; emit('flag', { p, shop: i }); return money(p, Math.max(200, r10(income(i) * 0.5)), 'item'); }
         case 'mirror': { const id = pick(S, S.players[T].items); return give(p, ITEMS[id].hide ? 'tic1' : id, 'mirror'); }
         case 'soap': S.pest.age = 0; return emit('evolve', { p, form: 'chibi', soap: true });
-        case 'bell': { const q = S.players[T], from = q.at; q.at = pl.at; return emit('bell', { p, target: T, from, to: pl.at }); }
+        case 'bell': { const q = S.players[T], from = q.at; q.at = pl.at; q.air = 1; return emit('bell', { p, target: T, from, to: pl.at }); }
         case 'dice5': return A.roll({ dice: 5 });
         case 'pick': return A.roll({ value: Math.max(1, Math.min(6, a.value | 0)) });
         case 'pass': pl.fx.pass = 4; return;                         // この月を ふくめて 3か月 のこる ように（手番の 終わりに へる）
         case 'heli': { const r = regionOf(pl.at), c = B.townIds.map((t) => B.towns[t]).filter((t) => t.region === r && t.node !== pl.at && t.node !== S.goal); fly(p, pick(S, c.length ? c : B.townIds.map((t) => B.towns[t])).node, 'heli'); return land(p, false); }
         case 'jump': { const d = distFrom(B, S.goal), c = B.townIds.map((t) => B.towns[t].node).filter((n) => d[n] > 0 && d[n] <= 7 && n !== pl.at); fly(p, c.length ? pick(S, c) : S.goal, 'jump'); return land(p, false); }
-        case 'swap': { const q = S.players[T], x = pl.at; pl.at = q.at; q.at = x; emit('swap', { p, target: T }); return; }
+        case 'swap': { const q = S.players[T], x = pl.at; pl.at = q.at; q.at = x; pl.air = q.air = 1; emit('swap', { p, target: T }); return; }
         case 'cash': return money(p, r10(500 * mult * (0.8 + next(S) * 0.8)), 'item');
         case 'sale': pl.fx.sale = 1; return;
         case 'build': { const s = S.shops[a.shop]; if (s?.o !== p || s.l >= C.shop.maxLevel || a.shop === B.dream) throw new Error('育てられない'); s.l++; return emit('grow', { p, shop: a.shop, level: s.l, price: 0 }); }

@@ -28,7 +28,7 @@
 | 石垣から見える星座 88のうち84 | [まっぷる](https://www.mapple.net/article/326586/) |
 | インドネシアの首都はジャカルタのまま | [The Jakarta Post](https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html) |
 
-## ランドマーク34の豆知識（2026-12-22）
+## ランドマーク40の豆知識（2026-12-22）
 Web 検索の要約と引用で確かめた。あとから足した20個（札幌〜ロンドン、金閣〜太陽のピラミッド）は、作業場所の通信の制限で、出典のページを開いて読むことはできていない。
 
 | ランドマーク | 書いたこと | 出典 |
@@ -67,6 +67,12 @@ Web 検索の要約と引用で確かめた。あとから足した20個（札�
 | オランダの風車（キンデルダイク） | ひくい土地の水をくみ上げた、19基のうち16基に人がすむ | [ユネスコ](https://whc.unesco.org/en/list/818)・[National Geographic](https://www.nationalgeographic.com/travel/article/holland-kinderdijk-windmills-unesco-world-heritage-site) |
 | ビクトリアの滝 | はば1708m・高さ108m、満月の夜のにじ | [ユネスコ](https://whc.unesco.org/en/list/509)・[New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Victoria_Falls) |
 | 太陽のピラミッド | 約65m（測り方で71mとも）、石段248段、テオティワカン | [Live Science](https://www.livescience.com/63315-photos-teotihuacan-pyramids.html)・[Lonely Planet](https://www.lonelyplanet.com/mexico/attractions/piramide-del-sol/a/poi-sig/1086148/361548) |
+| タージマハル | アーグラにある（公式の案内で道のり204km。まっすぐだと約180km、方角は南東）、4つの塔は少し外へかたむく（たおれてもお墓に当たらないため、と説明されている） | [タージマハル公式](https://tajmahal.gov.in/getting-around-taj-mahal.aspx)・[Wikivoyage](https://en.wikivoyage.org/wiki/Agra)・[AFAR](https://www.afar.com/magazine/5-secrets-you-didnt-know-about-the-taj-mahal)・[Smithsonian](https://www.smithsonianmag.com/travel/eight-secrets-taj-mahal-180962168/) |
+| カッパドキアのきのこ岩 | かたい岩（玄武岩など）がかさになり、下のやわらかい岩（火山の灰）を守った | [Smithsonian](https://www.smithsonianmag.com/travel/fairy-chimneys-turkey-180956654/)・[Sierra Club](https://www.sierraclub.org/sierra/2004-2-march-april/field-trip/good-going) |
+| バオバブの並木 | 島の西の海の近く（ムルンダバ）、高さ25〜30m、みきに水をためる（「10かいだて」は1階3mとして計算） | [Live Science](https://www.livescience.com/planet-earth/plants/avenue-of-the-baobabs-madagascars-natural-monument-with-dozens-of-mother-of-the-forest-trees)・[AFAR](https://www.afar.com/places/avenue-of-the-baobabs-morondava-2)・[Wikipedia](https://en.wikipedia.org/wiki/Adansonia_grandidieri) |
+| 兵馬俑 | 赤・緑・むらさきなどでぬってあった、ほり出すと色の下のうるしがかわいて数分ではがれる | [ミュンヘン工科大学](https://www.tum.de/en/about-tum/news/press-releases/details/32291/)・[National Geographic](https://www.nationalgeographic.com/magazine/article/terra-cotta-warriors) |
+| テーブルマウンテン | 1086m（資料で1085〜1087m）、夏の南東の風で「テーブルクロス」の雲 | [ケープタウン市](https://www.capetown.gov.za/Explore%20and%20enjoy/nature-and-outdoors/mountains-and-hiking/cape-towns-mountains)・[The Weather Channel](https://www.weather.com/news/weather/news/2023-03-08-weather-words-tablecloth) |
+| 間欠泉（ストロックル） | 6〜10分ごと、ふつう15〜20m（高いと40m）、「ガイザー」はとなりのゲイシールの名から | [Wikipedia・ストロックル](https://en.wikipedia.org/wiki/Strokkur)・[Wikipedia・ゲイシール](https://en.wikipedia.org/wiki/Geysir)・[アイスランドの環境庁](https://ust.is/english/visiting-iceland/protected-areas/south/geysir-area/nature-and-geology)（30mまで、と書く） |
 
 - スフィンクスの話は確かめていないので、文に入れていない。
 - 形は、特ちょうを強めた遊び用のもの。大きさの比べっこはできない（桜島とお城が同じくらいの大きさ）。
@@ -74,6 +80,9 @@ Web 検索の要約と引用で確かめた。あとから足した20個（札�
 - **遊び用に変えた形**：出雲は、おやしろの前に大しめなわを置いた（本物の大しめなわは神楽殿にある）。大仏は、本物は大仏殿の中にある。タワーブリッジは、道が開いたところと船・赤いバス。鶴ヶ城の赤べこ、大仏のシカ、マチュピチュのラマは、そのまちのしるしとして足した。
 - 出典で食い違うところ：タワーブリッジのバスは「けが人」の書き方が出典でちがうので、文に入れていない。めがね橋の年は「いわれる」とした。
 - 白川郷は高山市ではなく白川村（岐阜県）。地図では高山の近くに置き、名前に「白川郷」と入れた。
+- **2026-12-22に足した6つ**（タージマハル・きのこ岩・バオバブ・兵馬俑・テーブルマウンテン・間欠泉）は、検索の要約と引用だけで確かめた（ページは通信の制限で開けていない）。
+- まちから遠いもの：タージマハルはアーグラ（文に書いた）。バオバブの並木は首都から西南西へ約370km（「島の西がわ」と書いた。きょりは地図の計算）。間欠泉はレイキャビクの東 約80km、兵馬俑は西安の東 約30km（どちらも一般に知られた場所から計算。文には書いていない）。クイズの答えの文は「〜の近くにあるよ」と出るので、バオバブとタージマハルでは少し強い言い方になる。
+- 足した6つの遊び用の形：兵馬俑は、後ろの列を高くして顔を見えやすくし、口もとを笑わせた。テーブルマウンテンは、海から見た形にペンギンを足した（本物のペンギンの浜は山の近くではない）。バオバブの並木は、線路とぶつからないように、島のまん中より少し西に置いた。
 
 ### 名所の名前と形の権利
 **これは法律の一般情報で、弁護士の確認ではない。**
@@ -84,18 +93,24 @@ Web 検索の要約と引用で確かめた。あとから足した20個（札�
 - **タワーブリッジ**は、商用の撮影に許可がいる（[公式の案内](https://www.towerbridge.org.uk/filming-and-photography)）。名前は、イギリスで商標の出願がある（[UK00004268717](https://www.ipo.gov.uk/tm/t-tmj/tm-journals/2026-003/UK00004268717.html)）。商用で名前と姿を使うなら、先に問い合わせる。
 - **陽明門・東大寺・出雲大社・道後温泉**は、商用で姿や名前を使うときの決まりを調べたが、公式の説明は見つからなかった（未確認）。お金を取る前に、それぞれに問い合わせる。
 - 時計台・鶴ヶ城・白川郷・めがね橋は、姿の商用利用の決まりをまだ調べていない。
-- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、24か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
+- **タージマハル**：インドの考古局は、写真を商用で使うときに料金を取る・許可がいるとする決まりを出している（[Deccan Herald・2015年](https://www.deccanherald.com/content/623130/asi8200tightens-norms-taking-pix-site.html)）。敷地の中での商用の活動は禁止と報じられた（[Devdiscourse](https://www.devdiscourse.com/article/law-order/2180968-hearing-aid-firm-holds-photoshoot-at-taj-mahal-tenders-apology)）。自分で作った絵や3Dに当てはまるか、名前の商標は未確認。
+- **兵馬俑**：博物院は公認の人形などを売り、まねた展示に商標の侵害だと訴える考えを示したことがある（[澎湃新聞](https://www.thepaper.cn/newsDetail_forward_1620123)。古い記事で、結果は未確認）。商用なら、6つの中で一番先に問い合わせる。
+- **テーブルマウンテン**：国立公園の中での商用の撮影には許可がいる（[SANParks](https://www.sanparks.org/parks/table-mountain/filming-photography-events)）。山の形や名前を使う決まりは見つからなかった。
+- **カッパドキア**：外国の会社の撮影には許可がいる（[トルコ文化観光省の案内](https://engelsiz.ktb.gov.tr/Eklenti/137508,yabanci-yapim-cekim-izni-basvuru-rehberi-2025-ingilizcedocx.docx)）。岩の形の絵や3Dについての決まりは見つからなかった。
+- **間欠泉**：保護区での商用の撮影には許可がいる（[アイスランドの環境庁の許可の例](https://ust.is/library/sida/Nattura/Permit-Sk%c3%b3gafoss-Geysir-november%202024.pdf)）。絵や3Dについての決まりは見つからなかった。
+- **バオバブの並木**：姿や名前の商用の決まりは見つからなかった（未確認）。
+- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、40か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
 
 ## 土地の出来事・なかま・三大めぐり（2026-12-22）
-ごとうち出来事87・なかま39・三大めぐり9の文は、1つずつ出典つきで調べた。出典の表は長いので、別のファイルに分けた。
+ごとうち出来事115・なかま57・三大めぐり9の文は、1つずつ出典つきで調べた。出典の表は長いので、別のファイルに分けた。
 
 | 範囲 | 数 | 出典の表 |
 |---|---|---|
 | 東日本（北海道・東北・関東・中部） | 出来事23・なかま14 | [local-east.md](research/local-east.md) |
 | 西日本（近畿・中国・四国・九州） | 出来事24・なかま13 | [local-west.md](research/local-west.md) |
-| 世界と、三大めぐり（日本6・世界3） | 出来事40・なかま12・三大9 | [local-world.md](research/local-world.md) |
+| 世界と、三大めぐり（日本6・世界3） | 出来事68・なかま30・三大9 | [local-world.md](research/local-world.md) |
 
-- 135件のうち、**37件は国土交通省のページの本文を開いて読んだ。残りの98件は検索の要約と引用だけ**（ほかのサイトは、作業場所の通信の制限で開けなかった）。どちらかは表の右はしに書いた。
+- 181件のうち、**37件は国土交通省のページの本文を開いて読んだ。残りの144件は検索の要約と引用だけ**（ほかのサイトは、作業場所の通信の制限で開けなかった）。どちらかは表の右はしに書いた。
 - 使わなかったもの：尾道のスナメリ（銚子のイルカと話が重なる）、世界三大運河（キール運河とベルリンが約300km離れる）。
 
 ### 出典が弱いもの（人が見てほしい）
@@ -114,8 +129,25 @@ Web 検索の要約と引用で確かめた。あとから足した20個（札�
 | オランダ | 服を着たまま泳ぐ練習 | 保護者むけのサイト |
 | ジャマイカ・チリ | 旗・花の話 | 出典が1つだけ |
 
+| スバ（フィジー） | 歌でカメをよぶ | 1992年の報告が中心。いまも続いているかは未確認（文は「と いわれる」） |
+| ハバナ（キューバ） | カニの大移動は4・5月 | 春の最初の雨のあとなので、年によって3〜7月 |
+| カサブランカ・ブラジリア・西安 | なかま3人 | 同じ国だが、生まれや技の場所は別のまち |
+
 ### 遊びの中だけの線路
 年ごとに開通する線路（`js/board.js` の `plans`）と「ゆめのタワー」は作り話。本当の計画ではないので、画面に「この遊びの中だけの道だよ」と出す。天気予報の「10回に7回」も遊びの数字で、本当の確率ではない。
+
+## お店の「なぜ ここ？」328（2026-12-22）
+店の名前と「なぜ このまちに あるのか」を1文で書いた。理由を言える出典がないものは入れていない（やめたものの一覧は、各ファイルのはじめ）。
+
+| 範囲 | 数 | 本文を読んだ | 一部だけ本文 | 検索の要約だけ | 出典の表 |
+|---|---|---|---|---|---|
+| 東日本 | 106 | 31 | 9 | 66 | [why-east.md](research/why-east.md) |
+| 西日本 | 122 | 43 | 0 | 79 | [why-west.md](research/why-west.md) |
+| 世界 | 100 | 0 | 0 | 100 | [why-world.md](research/why-world.md) |
+
+- 話の中心が近くの別のまちのものがある（岸和田のタオル、姫路のそうめん、奈良のくつ下、前橋のきぬ糸、コロンボの宝石など）。文では「近くの まち」「この 県」と書くようにした。一覧は各ファイルの「はっきりしない所」。
+- 出典が弱いもの：山形のさくらんぼ、秩父のセメント、日光の天然氷（旅行のページだけ）、甲賀のくすり（始まりに2つの説）、大分のアジとサバ、太良のカニ。
+- 入れなかったもの：戦争・つらい歴史が理由になる話（佐世保・舞鶴の赤れんが・奄美の黒ざとう）、説明が食いちがう話（熊本の半導体と水）。
 
 ## 人が見てほしいところ（大事な順）
 1. **世界のあいさつとまちの話**：`machitore/data/world.js`。その国にくわしい人か、外務省・大使館の子ども向けページで。
@@ -127,7 +159,7 @@ Web 検索の要約と引用で確かめた。あとから足した20個（札�
 - 店はすべて業種の名前（「うなぎ屋」「水族館」）。実在の会社・商品・産地ブランドの名前は出さない。
 - 「1位」は年で変わるので、画面の「おうちの方へ」に、年によって変わると書いた。店の値段は遊び用の数字で、実際の値段ではないことも書いた。
 - 地図の国の境目は、Natural Earth（パブリックドメイン）を元に、北方領土を日本側にそろえた（日本の学校の地図と同じ）。世界の地図でもそろっているかは、人が目で確かめてほしい。
-- 国旗は flag-icons（MIT）。対象は60か国で、`world.js` の `iso2` が一覧。
+- 国旗は flag-icons（MIT）。対象は68か国で、`world.js` の `iso2` が一覧。
 - 京都と大津のように近すぎるまちは、画面の上でだけ少し離して置く。クイズの答えと道のりは、本当の場所で計算する。
 
 ## 温泉のマス・空港のマス（2026-12-22）
