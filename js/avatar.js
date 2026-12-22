@@ -1204,6 +1204,15 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   if (mix && p.myParts) createMyParts(mix.holder, CONFIG.my.bodies[p.myBody])?.set(p.myParts);
   // ラケットの もとの 大きさ：手の 骨に つけると、骨の 大きさの ぶん かわる（ギアの size は ここに かける。G-3 で 直した）
   const rkBase = racket.scale.x;
+  // ラケットの しなり（VS-4a・CONFIG.hitFeel）：当たった しゅんかん、ラケットが ぶるっと ふるえる（ラケットの 面の 横の 軸で 小さく 回す）
+  //   おばけは 念力で 動かすので しない。止まる 間（ヒットストップ）は 時間も 止まるので、いちばん しなった 形で 止まる
+  const rkQ0 = racket.quaternion.clone(), flexS = { a: 0, t: 0 }, flexQ = new THREE.Quaternion(), FLEX_AX = new THREE.Vector3(1, 0, 0);
+  function flexStep(dt) {
+    if (flexS.a <= 0) return;
+    const HF = CONFIG.hitFeel, k = Math.exp(-(flexS.t += dt) / HF.flexDecay);
+    if (k < 0.03) { flexS.a = 0; racket.quaternion.copy(rkQ0); return; }
+    racket.quaternion.copy(rkQ0).multiply(flexQ.setFromAxisAngle(FLEX_AX, flexS.a * k * Math.cos(Math.PI * 2 * HF.flexHz * flexS.t)));
+  }
   let shoes; // くつの はきかえ（js/shoes.js）。はじめて ギアの くつを はく ときに 作る（null：はきかえ できない キャラ）
   // おばけの くつ（G-3）：足が ないので、ギアの くつは すその 下に ふわふわ 浮く（胸の 骨に つける。体と いっしょに 動く）
   //   gs：{ id, g（左右の 2つ）} ・走ると 交互に 少し 上がる（update）
@@ -1627,8 +1636,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       }
       if (psy) psyStep(0);
     },
+    // ラケットの しなり（VS-4a）：a＝いちばん しなる 角度（rad）
+    flex(a) { if (!GH && a > 0) { flexS.a = a; flexS.t = 0; } },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time, serving（サーブを打つ前。手にボールを持つ） }
     update(dt, info) {
+      flexStep(dt);
       if (qList) { // 待つ 間の くせ（VS-3b）。info.idle：くせを して よい とき（台座・サーブを 待つ 人）
         const sp = Math.hypot(info.vel.x, info.vel.z), still = info.idle && (!act || act.name === 'hold') && sp < 0.15;
         if (still) {

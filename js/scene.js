@@ -183,18 +183,58 @@ export function createWorld(scene, models = {}) {
 
   // ---------- ネット：網目・白帯・まん中のストラップ・ポスト ----------
   const NW = DW + 0.914;
-  const shape = new THREE.Shape();
-  shape.moveTo(-NW, 0);
-  for (let i = 0; i <= 40; i++) { const x = -NW + (2 * NW * i) / 40; shape.lineTo(x, netHeight(x) - 0.05); }
-  shape.lineTo(NW, 0);
   const mesh = canvasTex(64, 64, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.strokeStyle = 'rgba(25,28,34,1)'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(2, 0); g.lineTo(2, h); g.stroke();
   }, { repeat: true });
   mesh.repeat.set(1 / 0.07, 1 / 0.07); // 7cm の網目（ShapeGeometry の UV はメートル）
-  const net = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ map: mesh, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.9, depthWrite: false }));
+  // 網の 形：たて 6段 × よこ 40列の 板（前は 外がわの 線だけの 形。VS-4a で 網を ゆらす ため。見た目と UV（メートル）は 同じ）
+  const NR = 6, NC = 40, netPos = [], netUv = [], netIdx = [], netTop = [];
+  for (let i = 0; i <= NC; i++) {
+    const x = -NW + (2 * NW * i) / NC, top = netHeight(x) - 0.05;
+    netTop.push(top);
+    for (let j = 0; j <= NR; j++) { const y = (top * j) / NR; netPos.push(x, y, 0); netUv.push(x, y); }
+  }
+  for (let i = 0; i < NC; i++) for (let j = 0; j < NR; j++) {
+    const a = i * (NR + 1) + j, b = a + NR + 1;
+    netIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const netGeo = new THREE.BufferGeometry();
+  netGeo.setAttribute('position', new THREE.Float32BufferAttribute(netPos, 3));
+  netGeo.setAttribute('uv', new THREE.Float32BufferAttribute(netUv, 2));
+  netGeo.setIndex(netIdx); netGeo.computeVertexNormals();
+  const net = new THREE.Mesh(netGeo, new THREE.MeshStandardMaterial({ map: mesh, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.9, depthWrite: false }));
   scene.add(net);
+  // ネットの 網の ゆれ（VS-4a・CONFIG.hitFeel.net）：hit で 当たった 所が ふくらみ、ゆれて もどる。上（白帯）と 下は 動かない
+  const netSway = (() => {
+    const HN = CONFIG.hitFeel.net, pos = netGeo.attributes.position, hits = [];
+    let moved = false;
+    return {
+      // x：当たった 所・dir：ボールの 進む 向き（z）・speed：球の 速さ（m/s）・cord：白帯に かすった
+      hit(x, dir, speed = 15, cord = false) {
+        const amp = cord ? HN.cord : Math.min(HN.amp[1], Math.max(HN.amp[0], speed * HN.speed));
+        hits.push({ x, a: amp * (dir || 1), t: 0 });
+        if (hits.length > 3) hits.shift();
+      },
+      update(dt) {
+        if (!hits.length && !moved) return;
+        for (const h of hits) h.t += dt;
+        while (hits.length && Math.exp(-hits[0].t / HN.decay) < 0.02) hits.shift();
+        for (let i = 0; i <= NC; i++) {
+          const x = -NW + (2 * NW * i) / NC;
+          let d = 0;
+          for (const h of hits) {
+            const g = Math.exp(-(((x - h.x) / HN.width) ** 2)), k = Math.exp(-h.t / HN.decay);
+            d += h.a * g * k * Math.cos(Math.PI * 2 * HN.hz * h.t) * Math.min(1, h.t / 0.03); // 0.03秒で ふくらむ → ゆれて もどる
+          }
+          for (let j = 0; j <= NR; j++) pos.setZ(i * (NR + 1) + j, d * Math.sin((Math.PI * j) / NR)); // まん中の 高さが いちばん 動く
+        }
+        pos.needsUpdate = true;
+        moved = hits.length > 0;
+      },
+    };
+  })();
   const white = new THREE.MeshStandardMaterial({ color: 0xf8f8f4, roughness: 0.55, side: THREE.DoubleSide });
   // 白帯（6cm の帯を、ネットのたるみにそって）
   const band = [], bandIdx = [];
@@ -306,7 +346,7 @@ export function createWorld(scene, models = {}) {
   }
   // ground：まわりの地面（ビーチでは砂に・うちゅうでは月の砂に）、ring：遠くの景色の筒（ビーチでは海と島に・うちゅうでは月の山に）
   // trees：木（ビーチではヤシだけに：setBeach・うちゅうでは ぜんぶ かくす：setSpace）
-  const world = { sun, hemi, sky, daySky, setCourt, ground, ring, trees: null, neon };
+  const world = { sun, hemi, sky, daySky, setCourt, ground, ring, trees: null, neon, net: netSway };
   // ---------- 木（観客席の外） ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) { world.trees = tripoTrees(scene, models); return world; }
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });

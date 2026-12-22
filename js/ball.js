@@ -102,13 +102,14 @@ export function stepBall(b, dt, events) {
       b.p.set(xAt, netHeight(xAt) + P.ballRadius, -Math.sign(pz) * 0.06);
       b.v.set(b.v.x * 0.6, Math.abs(b.v.y) * 0.3 + 1.2, b.v.z * 0.4);
       b.w.multiplyScalar(0.3);
-      events?.push({ type: 'cord' });
+      events?.push({ type: 'cord', x: xAt, dir: -Math.sign(pz) });
     } else if (Math.abs(xAt) < NET_HALF && yAt < netHeight(xAt)) {
       b.netHit = true;
+      const sp = b.v.length(); // 当たる 前の 速さ（ネットの 網の ゆれ。VS-4a）
       b.p.set(xAt, yAt, Math.sign(pz) * 0.08);
       b.v.set(b.v.x * 0.1, Math.min(b.v.y, 0) * 0.2, -b.v.z * 0.08);
       b.w.multiplyScalar(0.1);
-      events?.push({ type: 'net' });
+      events?.push({ type: 'net', x: xAt, y: yAt, dir: -Math.sign(pz), speed: sp });
     }
   }
 

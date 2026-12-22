@@ -108,6 +108,8 @@ if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
 }
 
 const FX = CONFIG.fx;
+// VS-4a 打った 感じ（CONFIG.hitFeel）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.hitFeel.on
+const HF = CONFIG.hitFeel, HF_ON = Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!HF.on;
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
@@ -330,7 +332,7 @@ const G = {
 };
 const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
 try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
-window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever, world, hitFeel: HF_ON ? hitFeel : null }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
 bus.on('feverBonus', ({ pos }) => {
   addCharge(1);
@@ -3201,6 +3203,27 @@ function placeOver(el, x, y, z) {
 // then：[scale, seconds] があれば、終わったあと続けてそのスローに（ひっさつ：止まる → スロー）
 function slowmo(scale, seconds, then = null) { G.timeScale = scale; G.slowTimer = seconds; G.slowNext = then; }
 
+// ---------- 打った 感じ（VS-4a・CONFIG.hitFeel。HF_ON の ときだけ） ----------
+// 強さの 段：special（ひっさつ）・strong（強打・スマッシュ・ジャンプ）・just（ジャスト）・soft（ロブ・ドロップ・よわい・飛びこみ）・normal
+function feelTier({ special, res, power = 0.5, smash, jump, kind, dive }) {
+  if (special) return 'special';
+  if (dive) return 'soft';
+  if (smash || jump || power >= HF.strongPower) return 'strong';
+  if (res === 'just') return 'just';
+  if (kind === 'lob' || kind === 'drop' || power < HF.softPower) return 'soft';
+  return 'normal';
+}
+// 段の 打った 感じ：ボールの つぶれ・止まる・カメラの ゆれと 回る ゆれ・ラケットの しなり・低い「ドン」
+//   who：打った 人（CPU は 遠いので ゆれ・音を 小さく、スマッシュ いがいは 止めない）。special の 止まる・ゆれは ひっさつの 演出（いまの まま）に まかせる
+function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
+  const T = HF.tiers[tier], far = who === cpu ? HF.cpuK : 1;
+  G.squash = G.squashT = T.sqTime; G.squashK = T.squash;
+  if (stop && T.stop && (who === me || tier === 'strong')) slowmo(FX.hitstopScale, T.stop);
+  if (T.shake || T.roll) fx.kick(T.shake * far, HF.shakeTime, T.roll * far);
+  who.char.flex?.(T.flex);
+  if (T.thump) sfx.thump(T.thump * far, pos);
+}
+
 // ---------- サーブ ----------
 // sx：サーバーが立つ側（xの向き）。ねらうサービスボックスは対角の -sx 側
 function serveSide() {
@@ -3301,6 +3324,7 @@ function playerServe(shot) {
     v.y += (Math.random() - 0.6) * (1 - q) * 2.5;
   }
   sfx.hit(shot.power, { pos: ball.p, hard: shot.power >= 0.75 });
+  if (HF_ON) hitFeel(feelTier({ res: just ? 'just' : null, power: shot.power }), me);
   me.lastHitZ = me.pos.z; me.home = null;
   sfx.swing(shot.power, me.pos);
   judgeFeedback(just ? 'just' : off < 0 ? 'serveEarly' : 'serveLate');
@@ -3323,6 +3347,7 @@ function cpuServe() {
     v = sm.type === 'net' ? solveNetShot(ball.p, a.tx, 1, 'flat', a.depth) : solveShot(ball.p, a.tx, a.tz, T);
   } else v = solveShot(ball.p, tx + gauss() * err, SL - SV.boxDepth + gauss() * err, T);
   sfx.hit(second ? 0.45 : 0.8, { pos: ball.p, hard: !second });
+  if (HF_ON) hitFeel(second ? 'normal' : 'strong', cpu, ball.p, { stop: false });
   G.inHard = !second; // ファーストサーブは 強打（ギアの アイスクリスタル）
   cpu.target.set(0, 0, -CP.homeZ);
   launchServe(v, 'cpu');
@@ -3873,9 +3898,9 @@ function finishShot(o, r) {
   signs.lanes[r.lane + 1].flash = 1;
   me.twist = -(r.aim ?? o.lane) * 0.45;
   judgeFeedback(o.res);
-  G.squash = 0.12;
+  if (!HF_ON) { G.squash = G.squashT = 0.12; G.squashK = 1; } // HF_ON：打った しゅんかんに 段ごとに（hitFeel）
   if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.cv, me.pos);
-  if (!r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) slowmo(FX.hitstopScale, FX.hitstop); // ヒットストップ：一瞬止まる
+  if (!HF_ON && !r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) slowmo(FX.hitstopScale, FX.hitstop); // ヒットストップ：一瞬止まる
   if (r.special) {
     const sk = specOf(me);
     G.sk = sk;
@@ -3888,7 +3913,8 @@ function finishShot(o, r) {
     post.pulse(FX.bloomSpecial, 0.9); // Bloom を一瞬強める
     fx.flash(cssOf(sk.color));
     fx.shake(sk.shake);
-    fx.kick();
+    if (HF_ON) hitFeel('special', me, ball.p); // VS-4a：ボールの つぶれ・ラケットの しなり・低い「ドン」
+    fx.kick(FX.specialKick, FX.specialKickTime, HF_ON ? HF.tiers.special.roll : 0);
     slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); // 当たった瞬間に止まる → スロー
     showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
   } else if (o.smash) {
@@ -4032,6 +4058,7 @@ function tryPlayerHit(dt) {
     const inSpeed = ball.v.length(); // 来た球の 速さ（打つ音・はやい球の ミス）
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
     sfx.swing(p.power, me.pos);
+    if (HF_ON) hitFeel(feelTier({ res, power: p.power, smash, jump, kind: p.kind, dive }), me, ball.p, { stop: !miracle }); // 打った しゅんかんに（ひっさつは あとで 上のせ）
     if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]); // ギアの ラケット：打った ときの つぶ
     if (dive) { startDive(me, ball.p); if (G.pt) G.pt.dive = true; }
     else if (smash) { me.char.act('smash'); me.char.hit(ball.p); if (jump) me.char.jump(); }
@@ -4196,8 +4223,8 @@ function tryCpuHit() {
   snapBall(cpu);
   if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]); // CPU の ギアの ラケット：打った ときの つぶ
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, { pos: ball.p, kind, hard: cSmash, smash: cSmash, speed: inSpeed });
-  G.squash = 0.12;
-  if (cSmash) { sfx.voice(cpu.info.voice, cpu.cv, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); }
+  if (HF_ON) { if (!G.special || G.specialBy !== 'cpu') hitFeel(feelTier({ smash: cSmash, power: kind === 'lob' || kind === 'drop' ? 0.3 : 0.6, kind }), cpu); if (cSmash) sfx.voice(cpu.info.voice, cpu.cv, cpu.pos); }
+  else { G.squash = G.squashT = 0.12; G.squashK = 1; if (cSmash) { sfx.voice(cpu.info.voice, cpu.cv, cpu.pos); slowmo(FX.hitstopScale, FX.hitstop); } }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
   if (coop) cpu.target.set(ball.p.x * 0.25, 0, -CP.homeZ); // ラリーは うしろで まつ
@@ -4220,7 +4247,8 @@ function cpuSpecialFx(csk) {
   post.pulse(FX.bloomSpecial, 0.9);
   fx.flash(cssOf(csk.color));
   fx.shake(Math.min(0.25, csk.shake));
-  fx.kick();
+  if (HF_ON) hitFeel('special', cpu, ball.p); // VS-4a
+  fx.kick(FX.specialKick, FX.specialKickTime, HF_ON ? HF.tiers.special.roll * HF.cpuK : 0);
   slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
 }
 // CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
@@ -4543,10 +4571,12 @@ function updateBall(dt) {
   for (const e of events) {
     if (e.type === 'cord') {
       sfx.net(ball.p, true);
+      if (HF_ON) world.net.hit(e.x, e.dir, 0, true); // 網が 少し ゆれる（VS-4a）
       if (G.live) sfx.gasp(0.8); // 白帯にかすった：どよめき
       if (G.serveFlight) G.cord = true;
     } else if (e.type === 'net') {
       sfx.net(ball.p);
+      if (HF_ON) world.net.hit(e.x, e.dir, e.speed); // 網が ふくらんで ゆれる（VS-4a）
       if (!G.live) continue;
       if (G.serveFlight) fault('ネット！');
       else endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ネット！');
@@ -4918,9 +4948,9 @@ function render(dt, gdt) {
   if (G.phase === 'over' && closeWho && G.overT !== -1) { G.overT = -1; closeWho.char.act('dance'); } // 勝利ダンス
   // ボールがつぶれる（打った瞬間）
   G.squash = Math.max(0, (G.squash || 0) - dt);
-  const sq = G.squash / 0.12;
+  const sq = (G.squash / (G.squashT || 0.12)) * (G.squashK ?? 1); // squashK：つぶれの 強さ（VS-4a の 段ごと。ふだんは 1）
   const bsz = CONFIG.physics.ballRadius / BALL_R0; // イベント球の でかボール
-  ballView.mesh.scale.set((1 + 0.6 * sq) * bsz, (1 - 0.45 * sq) * bsz, (1 + 0.6 * sq) * bsz);
+  ballView.mesh.scale.set((1 + 0.6 * sq) * bsz, Math.max(0.3, 1 - 0.45 * sq) * bsz, (1 + 0.6 * sq) * bsz);
   // ひっさつの見た目（js/specials.js）：大きさ・うすさ（すりぬけ）・消える（ワープ）・にせもの・光・ねらう線
   const SV = spx.view(gdt, bp), bm = ballView.mesh.material, see = SV.alpha < 0.99;
   if (SV.scale !== 1) ballView.mesh.scale.multiplyScalar(SV.scale);
@@ -4960,6 +4990,7 @@ function render(dt, gdt) {
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
   const shake = fx.update(gdt, bp, SV.trail && (((G.special || G.counter) && (G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay')) || demo.special), kindColor(ball.kind), dt); // 小さな玉の軌跡は必殺ショット・ミラクルカウンターのときだけ
   traj.update(gdt, ball.p, G.phase === 'rally' || G.phase === 'point' || G.phase === 'replay' || demo.live);
+  if (HF_ON) world.net.update(gdt); // ネットの 網の ゆれ（VS-4a）
 
   // カメラは自分の後ろから、左右・前後に少しついていく
   const px = me.pos.x, dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
@@ -5073,6 +5104,7 @@ function render(dt, gdt) {
   camera.lookAt(lookN);
   camera.position.x += shake.x;
   camera.position.y += shake.y;
+  if (shake.r) camera.rotateZ(shake.r); // 回る ゆれ（VS-4a）
   if (window.__cam) { camera.position.copy(window.__cam.p); camera.lookAt(window.__cam.l); } // 動作確認用
   if (G.match) { updateSigns(gdt); updateGuide(); }
   fx.feel(gdt, bp, ball.v, (G.phase === 'rally' || G.phase === 'point' || demo.live) && SV.trail, kindColor(ball.kind), camera); // 帯の軌跡・打点の輪・砂ぼこり

@@ -288,7 +288,7 @@ export function createEffects(scene) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < CN; i++) confMesh.setMatrixAt(i, hidden);
   const tmpC = new THREE.Color();
-  let ci = 0, shake = 0, special = null, clock = 0, kickA = 0, kickT = 0, kickLeft = 0;
+  let ci = 0, shake = 0, special = null, clock = 0, kickA = 0, kickT = 0, kickLeft = 0, kickR = 0;
   const flashEl = document.getElementById('flash');
   const ribbon = createRibbon(scene), rings = createHitRings(scene), dust = createDust(scene), bolt = createBolt(scene);
   const tc = new THREE.Color(), tc2 = new THREE.Color();
@@ -319,7 +319,8 @@ export function createEffects(scene) {
     },
     shake(a) { shake = Math.max(shake, a); },
     // 一瞬だけ、カメラを小さく強くゆらす（ひっさつの当たった瞬間）。止まっている・スローのあいだも、ほんとうの時間で time 秒で消える
-    kick(a = FX.specialKick, time = FX.specialKickTime) { kickA = a; kickT = kickLeft = time; },
+    //   roll：カメラが 回る ゆれ（rad。VS-4a の 打った 感じ）
+    kick(a = FX.specialKick, time = FX.specialKickTime, roll = 0) { kickA = a; kickR = roll; kickT = kickLeft = time; },
     flash(color = '#fff') {
       flashEl.style.background = color;
       flashEl.className = '';
@@ -382,8 +383,9 @@ export function createEffects(scene) {
       if (confMesh.visible) { confMesh.instanceMatrix.needsUpdate = true; if (!live) confMesh.visible = false; }
       shake = Math.max(0, shake - dt * 0.8);
       kickLeft = Math.max(0, kickLeft - rdt);
-      const a = shake + (kickT > 0 ? kickA * (kickLeft / kickT) ** 2 : 0);
-      return { x: (Math.random() - 0.5) * a, y: (Math.random() - 0.5) * a };
+      const f = kickT > 0 ? (kickLeft / kickT) ** 2 : 0, a = shake + kickA * f;
+      // r：回る ゆれ（左右に 2〜3回 ゆれて 消える）
+      return { x: (Math.random() - 0.5) * a, y: (Math.random() - 0.5) * a, r: kickR * f * Math.sin((kickT - kickLeft) * 40) };
     },
   };
 }
