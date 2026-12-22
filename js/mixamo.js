@@ -210,7 +210,8 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
     stepW += ((pose.step || 0) - stepW) * k;
     // 止まっている・横歩き・うしろ歩きの脚は手づくり（待つ構え：ひざを曲げる）。走るときだけ、モデルの走る動き
-    let wArm = Math.max(actW, 1 - runW), wLeg = Math.max(fullW, 1 - runW, stepW);
+    const kw = pose.kw || 0; // 決めポーズ（VS-7）の 重さ：その ぶん 走る 動きを へらして 手づくりの 骨へ
+    let wArm = Math.max(actW, 1 - runW, kw), wLeg = Math.max(fullW, 1 - runW, stepW, kw);
     if (pose.full) { wArm = wLeg = 1; }
     else {
       if (idle) idle.setEffectiveWeight(1 - runW);

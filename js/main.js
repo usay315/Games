@@ -4831,13 +4831,21 @@ function updateSigns(dt) {
 }
 
 // ---------- 見た目の更新 ----------
+// ひっさつの 決めポーズ（VS-7）の 重さ 0〜1：自分の ひっさつの アップの 間（ほんとうの 時間で すすむ s.t）。0 より 大きい 間は リプレイに 記録しない
+const KIME_ON = SPS_ON && (Q.has('kime') ? Q.get('kime') === '1' : Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!CONFIG.kime.on); // ?kime=0：決めポーズ だけ 消す（見くらべ）
+function kimeW(a) {
+  const s = G.spUp, K = CONFIG.kime;
+  if (!KIME_ON || !s || s.who !== a || a !== me || !(s.first || K.next)) return 0;
+  const end = s.dur - K.tail;
+  return THREE.MathUtils.smoothstep(s.t, 0, K.in) * (1 - THREE.MathUtils.smoothstep(s.t, end - K.out, end));
+}
 function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
   const serving = (G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu')) || demo.serving(a);
   // idle：待つ 間の くせ（VS-3b）を して よい とき。キャラ選び・ずかんの 台座（登場の あと）と、試合で サーブを 待つ 人（打つ 人は ボールを 持つので しない）
   const idle = (preview.on && a === me && !entrance.busy) || (G.phase === 'serve' && !!G.match && !serving && !G.closeUp && !demo.on);
-  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving, idle });
+  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving, idle, kime: kimeW(a) });
   a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
@@ -5005,7 +5013,7 @@ function render(dt, gdt) {
     syncActor(cpu, gdt);
   }
   const bp = ballDrawPos(gdt); // ボールの絵の場所（打った直後だけ、ラケットの芯から）
-  if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
+  if ((G.phase === 'rally' || G.phase === 'point') && !(kimeW(me) > 0)) rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
   stadium.update(dt, performance.now() / 1000);
   targets.update(dt, performance.now() / 1000);
   bossMarks.update(dt, performance.now() / 1000, camBlend > 0.05); // アップ（カットイン）の 間は マト・ゾーンを かくす（ボスの 前に 大きく うつる）
