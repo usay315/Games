@@ -28,6 +28,37 @@
 | 石垣から見える星座 88のうち84 | [まっぷる](https://www.mapple.net/article/326586/) |
 | インドネシアの首都はジャカルタのまま | [The Jakarta Post](https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html) |
 
+## ランドマーク14の豆知識（2026-12-22）
+Web 検索の要約と引用で確かめた。
+
+| ランドマーク | 書いたこと | 出典 |
+|---|---|---|
+| 五稜郭 | 星の形、とがった角が5つ、死角が少ない | [nippon.com](https://www.nippon.com/ja/guide-to-japan/castle00101002/) |
+| 山寺 | 石段が1000段より多い、ケーブルカーがない | [CNN](https://www.cnn.co.jp/travel/35086831.html) |
+| 634mのタワー | 634＝む・さ・し | [JapanesePod101](https://www.japanesepod101.com/lesson/advanced-audio-blog-s6-4-japanese-tourist-spotstokyo) |
+| 恐竜の博物館 | 銀色のたまご形、近くで発掘が続く | [nippon.com](https://www.nippon.com/ja/features/c04504/) |
+| 姫路城 | かわらのつぎ目まで白いしっくい、火に強い | [nippon.com](https://www.nippon.com/ja/guide-to-japan/gu900254/) |
+| 宮島の大鳥居 | 約16m、うめずに重さで立つ | [国土交通省](https://www.mlit.go.jp/tagengo-db/common/001553547.pdf)・[MATCHA](https://matcha-jp.com/jp/1573) |
+| かずら橋 | 45m、水から14m | [三好市の観光サイト](https://miyoshi-tourism.jp/spot/iyanokazurabashi/)・[GOOD LUCK TRIP](https://www.gltjp.com/ja/article/item/21661/) |
+| 桜島 | 1914年の噴火で陸とつながった | [鹿児島県](https://www.pref.kagoshima.jp/aj01/bosai/sonae/sakura100/documents/38032_20140320114753-1.pdf)・[内閣府](https://www.bousai.go.jp/kohou/kouhoubousai/h20/05/volcano.html) |
+| 万里の長城 | 合わせて2万kmより長い（21,196km） | [CBC](https://www.cbc.ca/news/world/great-wall-of-china-even-longer-than-previously-thought-1.1263111) |
+| エッフェル塔 | 1889年の万博、はじめて300mになった | [公式](https://www.toureiffel.paris/en/the-monument/key-figures) |
+| ピラミッド | クフ王の墓、できたときは約146m | [Smarthistory](https://smarthistory.org/pyramid-of-khufu) |
+| 自由の女神 | かんむりのとげは7本、光を表す | [アメリカ国立公園局](https://www.nps.gov/npnh/learn/news/fact-sheet-stli.htm) |
+| モアイ | 土の中に体がある | [Easter Island Statue Project](https://www.eisp.org/4230/) |
+| オペラハウス | 2007年に世界遺産 | [ユネスコ](https://whc.unesco.org/en/decisions/?id_decision=1329)・[公式](https://www.sydneyoperahouse.com/our-story/conserving-and-celebrating-our-heritage) |
+
+- スフィンクスの話は確かめていないので、文に入れていない。
+- 形は、特ちょうを強めた遊び用のもの。大きさの比べっこはできない（桜島とお城が同じくらいの大きさ）。
+- 置き場所は、線路や名札とぶつからないようにずらした。まちから見た本当の方角と合わないものがある（五稜郭は本当は北東で、地図では北西。自由の女神は本当は南西で、地図では南東）。方角は学びの文に使っていない。
+
+### 名所の名前と形の権利
+**これは法律の一般情報で、弁護士の確認ではない。**
+- 日本の著作権法では、建物は原則として自由に使える。ただし、同じ建物を建てることなどは別（[Web担当者Forum](https://webtan.impress.co.jp/e/2019/02/27/31766)）。ゲームの3Dに当てはめた説明は見つからなかった。
+- **オペラハウス**は、名前・絵・姿を「ブランド」とし、商用で使うには許可がいるとしている（[運営の案内](https://www.sydneyoperahouse.com/brand-requests)・[ガイドライン](https://besydney.com.au/media/h1kp5lkp/soh-third-party-brand-guidelines.pdf)）。
+- 634mのタワーは、施設の名前を使わず「634メートルの タワー」とした。商標の扱いは未確認。
+- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、14か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
+
 ## 人が見てほしいところ（大事な順）
 1. **世界のあいさつとまちの話**：`machitore/data/world.js`。その国にくわしい人か、外務省・大使館の子ども向けページで。
 2. **日本の「日本一」46品目**：農林水産省の作物統計・漁業統計で。年によって変わる。鳥取のらっきょう・福岡のたけのこは2023年の値で少し古い。

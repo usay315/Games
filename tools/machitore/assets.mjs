@@ -1,6 +1,6 @@
-// まちトレ！の 絵と 文字を 作る：node tools/machitore/assets.mjs [fonts|faces|flags|icons]（なにも 書かないと ぜんぶ）
+// まちトレ！の 絵と 文字を 作る：node tools/machitore/assets.mjs [fonts|faces|landmarks|flags|icons]（なにも 書かないと ぜんぶ）
 // ・fonts：machitore の 文に 出る 文字だけに しぼった フォント（元は テニスゲームと 同じ OFL の フォント）
-// ・faces：3Dモデル（assets/models/chars）から 顔の 絵 ・flags：国旗（flag-icons・MIT）から 使う 分だけ ・icons：ホーム画面の アイコン
+// ・faces：3Dモデル（assets/models/chars）から 顔の 絵 ・landmarks：手づくりの 3D（js/landmarks3d.js）から「写真」 ・flags：国旗（flag-icons・MIT）から 使う 分だけ ・icons：ホーム画面の アイコン
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { REPO, abs, addCredit, loadManifest, log } from '../pipeline/lib/util.mjs';
@@ -18,6 +18,9 @@ async function browser(f) { const { url, server } = await startServer(), b = awa
 async function faces() {
   await browser(async (p, url) => { p.on('pageerror', (e) => log.warn(e.message)); await p.goto(`${url}/tools/machitore/faces.html`); await p.waitForFunction('window.ready'); const o = await p.evaluate('window.faces()'); for (const [id, d] of Object.entries(o)) await fsp.writeFile(abs(`${M}/img/face_${id}.webp`), Buffer.from(d.split(',')[1], 'base64')); log.ok(`顔 ${Object.keys(o).length}まい`); });
 }
+async function landmarks() {
+  await browser(async (p, url) => { p.on('pageerror', (e) => log.warn(e.message)); await p.goto(`${url}/tools/machitore/landmarks.html`); await p.waitForFunction('window.ready'); const o = await p.evaluate('window.shoot()'); let n = 0; for (const [id, d] of Object.entries(o)) { const b = Buffer.from(d.url.split(',')[1], 'base64'); n += b.length; await fsp.writeFile(abs(`${M}/img/lm_${id}.webp`), b); } log.ok(`ランドマーク ${Object.keys(o).length}まい・${Math.round(n / 1024)}KB・三角形 ${Object.entries(o).map(([k, d]) => `${k} ${d.tris}`).join('・')}`); });
+}
 async function flags() {
   const D = (await import(abs(`${M}/data/world.js`))).default, dir = abs(`${M}/img/flags`), from = path.join(REPO, 'tools/machitore/node_modules/flag-icons/flags/4x3'); await fsp.rm(dir, { recursive: true, force: true }); await fsp.mkdir(dir, { recursive: true }); let n = 0;
   for (const a of D.areas) { if (!a.iso2) continue; await fsp.copyFile(path.join(from, `${a.iso2}.svg`), path.join(dir, `${a.iso2}.svg`)); n += (await fsp.stat(path.join(dir, `${a.iso2}.svg`))).size; }
@@ -27,4 +30,4 @@ const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rec
 async function icons() {
   await fsp.writeFile(abs(`${M}/img/icon.svg`), ICON); await browser(async (p) => { for (const s of [180, 192, 512]) { await p.setViewportSize({ width: s, height: s }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${s}px;height:${s}px}</style>${ICON}`); await p.screenshot({ path: abs(`${M}/img/icon-${s}.png`) }); } log.ok('アイコン 3まい'); });
 }
-const T = { fonts, faces, flags, icons }, w = process.argv.slice(2); for (const k of w.length ? w : Object.keys(T)) await T[k]();
+const T = { fonts, faces, landmarks, flags, icons }, w = process.argv.slice(2); for (const k of w.length ? w : Object.keys(T)) await T[k]();

@@ -4,9 +4,9 @@ import { ITEMS } from './items.js';
 import { CHARS, COLORS } from './chars.js';
 import { createGame } from './engine.js';
 import { makeQuiz, rb } from './quiz.js';
-import { $, $$, R, nm, fimg, el, sheet, chart } from './ui.js';
+import { $, $$, R, nm, fimg, el, sheet, chart, photo } from './ui.js';
 import { S as SE, playBgm } from './sound.js';
-import { quizPanel, loadGeo, seg, onSeg, volumeRows, onVolume, rankRows, SPEEDS, PEST } from './panels.js';
+import { quizPanel, loadGeo, seg, onSeg, volumeRows, onVolume, rankRows, SPEEDS, CPU_X, paceRows, savePace, markCard, PEST } from './panels.js';
 import { store, zukan, saved, settings, setSetting, quizLog, weakOf, addQuiz, addPlay } from './profile.js';
 
 const V = new URL(import.meta.url).search, data = {};
@@ -49,11 +49,13 @@ const DEF = { slots: [{ on: 'me', char: 'yu', q: 1, c: 'normal' }, { on: 'cpu', 
 export function setup(go, M) {
   const st = { ...structuredClone(DEF), ...store.get('setup', {}) }; if (M.regions && !store.get('setup', null)) st.years = 1;
   const slotH = (p, i) => `<div class="slot" style="--c:${COLORS[i]}${p.on === 'no' ? ';opacity:.55' : ''}"><button class="fbtn" data-face="${i}" aria-label="キャラを かえる">${fimg(p.char)}</button><div><div class="nm">${CHARS[p.char].name}<small>${CHARS[p.char].tag}</small></div>${p.on === 'me' ? `<small>クイズ</small> ${seg(`q${i}`, QLV, p.q)}` : p.on === 'cpu' ? `<small>強さ</small> ${seg(`c${i}`, CLV, p.c)}` : ''}</div>${seg(`on${i}`, i ? [['me', '人'], ['cpu', 'CPU'], ['no', 'なし']] : [['me', '人'], ['cpu', 'CPU']], p.on)}</div>`;
-  const mins = () => { const c = (k) => st.slots.filter((p) => p.on === k).length; return Math.max(5, Math.round((st.years * 12 * (c('me') * 0.33 + c('cpu') * 0.08)) / 5) * 5); }; // 1手ばん：人 20秒・CPU 5秒（実測 ＋ 考える 時間）
+  // 1手ばんの 秒：人＝考える 15 ＋ 動き 5、CPU＝動き 8.7（どちらも「ふつう」の とき。動きは 実測。tools/machitore/README.md）
+  const mins = () => { const c = (k) => st.slots.filter((p) => p.on === k).length, g = settings(), sh = g.scene === 'short' ? 0.75 : 1, cpu = g.cpu === 'skip' ? 1 : (8.7 * sh) / g.pace / (CPU_X[g.cpu] || 1); return Math.max(5, Math.round((st.years * 12 * (c('me') * (15 + (5 * sh) / g.pace) + c('cpu') * cpu)) / 60 / 5) * 5); };
   const s = show('', 'solid');
   const draw = () => {
     s.innerHTML = R(`${top(`${M.map === 'world' ? '🌍 {世界|せかい}' : '🗾 日本'}${M.label ? `：${M.label}` : ''}`)}<div class="setup"><div class="box"><h3>だれが {遊|あそ}ぶ？（顔を タップで かえる）</h3>${st.slots.map(slotH).join('')}</div><div class="box"><h3>ルール</h3>
       <div class="opt"><span>長さ<small>だいたい ${mins()}分（とちゅうで やめても ほぞん される）</small></span>${seg('years', CONFIG.years.map((y) => [y, `${y}年`]), st.years)}</div>
+      <div class="opt"><span>すすむ はやさ<small>{遊|あそ}んで いる とちゅうでも ⏩で かえられる</small></span>${seg('pace', SPEEDS, settings().pace)}</div>
       <div class="opt"><span>おじゃま ${PEST.name}<small>もくてきちから 遠い 人に くっつく</small></span>${seg('pest', [['on', 'あり'], ['mild', 'やさしい'], ['off', 'なし']], st.pest)}</div>
       <div class="opt"><span>いたずら カプセル<small>あい手を じゃまする カプセル</small></span>${seg('tricks', [['on', 'あり'], ['off', 'なし']], st.tricks)}</div>
       <div class="opt"><span>なぞなぞ もくてきち<small>行き先を ヒントで すいり する</small></span>${seg('riddle', [['off', 'なし'], ['on', 'あり']], st.riddle)}</div>
@@ -61,7 +63,7 @@ export function setup(go, M) {
       <div class="row"><button class="btn red big pulse" data-start>しゅっぱつ！ 🚂</button></div></div></div>`);
   };
   draw();
-  onSeg(s, (k, v) => { const m = k.match(/^(on|q|c)(\d)$/); if (m) { const p = st.slots[+m[2]]; if (m[1] === 'on') p.on = v; else p[m[1]] = m[1] === 'q' ? +v : v; } else st[k] = k === 'years' ? +v : v; if (st.slots.filter((p) => p.on !== 'no').length < 1) st.slots[0].on = 'me'; const y = s.scrollTop; store.set('setup', st); draw(); s.scrollTop = y; });
+  onSeg(s, (k, v) => { const m = k.match(/^(on|q|c)(\d)$/); if (m) { const p = st.slots[+m[2]]; if (m[1] === 'on') p.on = v; else p[m[1]] = m[1] === 'q' ? +v : v; } else if (k === 'pace') savePace(k, v); else st[k] = k === 'years' ? +v : v; if (st.slots.filter((p) => p.on !== 'no').length < 1) st.slots[0].on = 'me'; const y = s.scrollTop; store.set('setup', st); draw(); s.scrollTop = y; });
   s.addEventListener('click', (e) => {
     if (e.target.closest('[data-go]')) return go('mode'); const f = e.target.closest('[data-face]');
     if (f) { const i = +f.dataset.face, sh = sheet($('#panel'), `<h2 class="ctr">だれに する？</h2><div class="faces">${Object.entries(CHARS).map(([id, c]) => { const u = st.slots.findIndex((p) => p.char === id); return `<button data-c="${id}" class="${u >= 0 && u !== i && st.slots[u].on !== 'no' ? 'used' : ''}">${fimg(id)}${c.name}<small>${c.tag}</small></button>`; }).join('')}</div>`); sh.veil.onclick = sh.close; sh.el.onclick = (q) => { const c = q.target.closest('[data-c]')?.dataset.c; if (!c) return; const u = st.slots.findIndex((p) => p.char === c); if (u >= 0 && u !== i) st.slots[u].char = st.slots[i].char; st.slots[i].char = c; store.set('setup', st); sh.close(); draw(); }; }
@@ -75,10 +77,10 @@ export function setup(go, M) {
 // ---------- ずかん ----------
 export async function zukanScr(go, map = store.get('zmap', 'japan')) {
   const D = await loadData(map), z = zukan(), A = Object.fromEntries(D.areas.map((a) => [a.id, a])), done = D.towns.filter((t) => z.towns[`${map}:${t.id}`]).length; store.set('zmap', map);
-  const s = show(`${top('📔 たびの ずかん')}<div class="zk"><div class="row" style="margin:0 0 .4em">${seg('map', [['japan', '🗾 日本'], ['world', '🌍 {世界|せかい}']], map)}<span>行った まち <b class="okT">${done}</b> ／ ${D.towns.length}　🏆 1{位|い} ${z.wins}回</span></div>${D.regions.map((r) => { const l = D.towns.filter((t) => A[t.area].region === r.id), n = l.filter((t) => z.towns[`${map}:${t.id}`]).length; return `<h3><span class="badge" style="background:${r.color}">${R(r.name)}</span><small>${n}／${l.length}${n === l.length ? '　🌟コンプリート！' : ''}</small></h3><div class="zkGrid">${l.map((t) => { const v = z.towns[`${map}:${t.id}`]; return `<button class="tn ${v ? '' : 'no'}" data-t="${t.id}">${v ? '<span class="stamp">✓</span>' : ''}${v ? nm(t) : '？？？'}<small>${R(rb(A[t.area].name, A[t.area].kana))}</small></button>`; }).join('')}</div>`; }).join('')}</div>`, 'solid');
+  const s = show(`${top('📔 たびの ずかん')}<div class="zk"><div class="row" style="margin:0 0 .4em">${seg('map', [['japan', '🗾 日本'], ['world', '🌍 {世界|せかい}']], map)}<span>行った まち <b class="okT">${done}</b> ／ ${D.towns.length}　🏆 1{位|い} ${z.wins}回</span></div><h3><span class="badge" style="background:#ffd23f">📸 ランドマーク</span><small>${D.landmarks.filter((m) => z.marks[`${map}:${m.town}`]).length}／${D.landmarks.length}</small></h3><div class="zkP">${D.landmarks.map((m) => { const v = z.marks[`${map}:${m.town}`], t = D.towns.find((x) => x.id === m.town); return `<button class="${v ? '' : 'no'}" data-lm="${m.town}"><span class="ph2"><img src="${photo(m.town)}" alt=""></span><b>${v ? R(m.name) : '？？？'}</b><small>${v ? nm(t) : R(rb(A[t.area].name, A[t.area].kana))}</small></button>`; }).join('')}</div>${D.regions.map((r) => { const l = D.towns.filter((t) => A[t.area].region === r.id), n = l.filter((t) => z.towns[`${map}:${t.id}`]).length; return `<h3><span class="badge" style="background:${r.color}">${R(r.name)}</span><small>${n}／${l.length}${n === l.length ? '　🌟コンプリート！' : ''}</small></h3><div class="zkGrid">${l.map((t) => { const v = z.towns[`${map}:${t.id}`]; return `<button class="tn ${v ? '' : 'no'}" data-t="${t.id}">${v ? '<span class="stamp">✓</span>' : ''}${v ? nm(t) : '？？？'}<small>${R(rb(A[t.area].name, A[t.area].kana))}</small></button>`; }).join('')}</div>`; }).join('')}</div>`, 'solid');
   onSeg(s, (k, v) => zukanScr(go, v));
   s.addEventListener('click', (e) => {
-    if (e.target.closest('[data-go]')) return go('title'); const id = e.target.closest('[data-t]')?.dataset.t; if (!id) return; const t = D.towns.find((x) => x.id === id), a = A[t.area], v = z.towns[`${map}:${id}`];
+    if (e.target.closest('[data-go]')) return go('title'); const lk = e.target.closest('[data-lm]')?.dataset.lm; if (lk) { const m = D.landmarks.find((x) => x.town === lk), t = D.towns.find((x) => x.id === lk), sh = sheet($('#panel'), z.marks[`${map}:${lk}`] ? `${markCard(m, t, A[t.area])}<div class="row"><button class="btn" data-snd="back">とじる</button></div>` : `<h2 class="ctr">📸 ？？？</h2><p class="ctr">ヒント：${R(t.hint)}</p><p class="ctr sub">この まちに 止まると、{写真|しゃしん}が とれるよ</p><div class="row"><button class="btn" data-snd="back">とじる</button></div>`, { cls: 'lm' }); sh.veil.onclick = sh.close; $('button', sh.el).onclick = sh.close; return; } const id = e.target.closest('[data-t]')?.dataset.t; if (!id) return; const t = D.towns.find((x) => x.id === id), a = A[t.area], v = z.towns[`${map}:${id}`];
     const sh = sheet($('#panel'), v ? `<div class="tHead"><h2>${nm(t)}</h2><span class="ar">${R(rb(a.name, a.kana))}</span><div class="mo"><small>行った 回数</small>${v}回</div></div><div class="fact"><span>${R(t.fact)}${t.fest ? `<br>🏮 ${t.fest.m}月は「${R(t.fest.name)}」` : ''}</span></div>${a.hello ? `<p class="ctr">👋 ${a.hello.lang}の あいさつ「<b>${a.hello.text}</b>」</p>` : ''}<div class="bagL">${t.shops.map((x) => `<span>${x[0]} ${R(x[1])}</span>`).join('')}</div><p class="sub">${R(rb(a.name, a.kana))}の {名物|めいぶつ}：${a.famous.map((f) => `${f.icon}${R(f.name)}${f.top ? `（${map === 'world' ? '{世界|せかい}' : '日本'}一）` : ''}`).join('・')}</p><div class="row"><button class="btn" data-snd="back">とじる</button></div>` : `<h2 class="ctr">？？？</h2><p class="ctr">ヒント：${R(t.hint)}</p><p class="ctr sub">ゲームで 行くと、ここに のるよ</p><div class="row"><button class="btn" data-snd="back">とじる</button></div>`); sh.veil.onclick = sh.close; $('button', sh.el).onclick = sh.close;
   });
 }
@@ -105,8 +107,8 @@ export function how(go) {
 }
 const ADULT = '目的地までの 道のり・まちの 位置・名物・お金の 大きな 数を、遊びの 中で くり返し 使います。クイズは 人ごとに むずかしさを 変えられ、まちがえた 問題は 間を あけて もう一度 出ます。目安は 1回 30分ほど。1年ごとの 決算が、休けいの 区切りです。お店の 値段や もうけは ゲーム用の 数字で、実際の 値段では ありません。名物の「日本一・世界一」は 年によって 変わります。';
 export function options(go) {
-  const st = settings(), s = show(`${top('⚙️ せってい')}<div class="box" style="max-width:36em;width:100%">${volumeRows()}<div class="opt"><span>CPUの はやさ</span>${seg('cpuSpeed', SPEEDS, st.cpuSpeed)}</div><div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す（おまかせ：1・2年だけ）</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === false ? 'auto' : st.guide)}</div><div class="opt"><span>きろく<small>ずかん・せいせき・つづきを {消|け}す</small></span><button class="btn" data-del>{消|け}す</button></div></div>`, 'solid');
-  onSeg(s, (k, v) => { if (!onVolume(k, v)) setSetting(k, k === 'cpuSpeed' ? +v : v); });
+  const st = settings(), s = show(`${top('⚙️ せってい')}<div class="box" style="max-width:36em;width:100%">${volumeRows()}${R(paceRows(st))}<div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す（おまかせ：1・2年だけ）</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === false ? 'auto' : st.guide)}</div><div class="opt"><span>きろく<small>ずかん・せいせき・つづきを {消|け}す</small></span><button class="btn" data-del>{消|け}す</button></div></div>`, 'solid');
+  onSeg(s, (k, v) => { if (!onVolume(k, v)) savePace(k, v); });
   s.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go('title'); const d = e.target.closest('[data-del]'); if (d) { if (d.dataset.sure) { ['zukan', 'quiz', 'save', 'setup', 'seen', 'train', 'zmap'].forEach(store.del); d.textContent = 'けしました'; d.disabled = true; } else { d.dataset.sure = 1; d.textContent = '本当に けす？'; d.classList.add('red'); } } });
 }
 

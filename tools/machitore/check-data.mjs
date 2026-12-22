@@ -73,9 +73,22 @@ export function checkMap(D) {
   const seen = new Set(), q = [[...towns.keys()][0]];
   while (q.length) { const x = q.pop(); if (seen.has(x)) continue; seen.add(x); q.push(...adj.get(x)); }
   if (seen.size !== towns.size) E(`つながって いない まち：${[...towns.keys()].filter((k) => !seen.has(k)).join('・')}`);
+  // 専用の 3D が ある ランドマーク：まち・つながる お店・文・写真・形
+  const lm = new Set();
+  for (const m of D.landmarks || []) {
+    const w = `landmarks.${m.town}`, t = towns.get(m.town);
+    if (!t) { E(`${w}：まちが ない`); continue; }
+    if (lm.has(m.town)) E(`${w}：1つの まちに 2つ`); lm.add(m.town);
+    text(`${w}.name`, m.name, 14); text(`${w}.fact`, m.fact, 60);
+    if (m.shop != null && !t.shops[m.shop]) E(`${w}.shop：お店が ない`);
+    if (!(m.off?.length === 2) || Math.hypot(...m.off) < 3.8 || Math.hypot(...m.off) > 7) E(`${w}.off：まちから 3.8〜7 はなす`);
+    if (!['land', 'sea'].includes(m.on)) E(`${w}.on は land か sea`);
+    if (!fs.existsSync(path.join(ROOT, `machitore/img/lm_${m.town}.webp`))) E(`${w}：写真が ない（node tools/machitore/assets.mjs landmarks）`);
+  }
+  for (const r of regions) if (D.landmarks && !D.landmarks.some((m) => areas.get(towns.get(m.town)?.area)?.region === r)) E(`landmarks：「${r}」に 1つも ない`);
   const dead = [...adj].filter(([, s]) => s.size === 1).map(([k]) => k);
   if (dead.length > towns.size * 0.15) W(`行き止まりが 多い（${dead.length}）：${dead.join('・')}`);
-  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, tiers, dead: dead.length } };
+  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, landmarks: lm.size, tiers, dead: dead.length } };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
