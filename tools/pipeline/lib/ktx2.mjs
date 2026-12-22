@@ -43,6 +43,16 @@ export function ktx2Options(m, own, contract) {
   return { ...plain(m.ktx2), ...plain(byContract), ...plain(typeof own === 'object' ? own : {}) };
 }
 
+// 質感（kind: pbr）の どの 絵を KTX2 に するか（VS-1d）：source.maps から ktx2.skip を のぞいた もの
+// ・skip：ゲームが 読んだ あとに 画素を ぬりかえる 絵（芝生・砂の 色の 絵は js/scene.js の gradientMap）は JPG の まま
+// ・ゲーム（js/assets.js の pbrKTX2Maps）も 同じ 決まりで 読む ファイルを 決める
+export function pbrKTX2Maps(m, a) {
+  const k = a?.kind === 'pbr' && ktx2Options(m, a.ktx2);
+  if (!k) return [];
+  const skip = new Set(k.skip || []);
+  return (a.source?.maps || []).filter((x) => !skip.has(x));
+}
+
 // KTX2 の頭（ヘッダ）から、たて・よこ・段（mipmap の数）を読む
 export function ktx2Info(buf) {
   const b = Buffer.from(buf);

@@ -41,7 +41,7 @@ const HELP = `
                                              studio＝動きスタジオ：足すべり（cm）の 表 studio.md と コマ割り（[--query chars=yu,rex,my_bear&hand=L]）
                                              tour＝全画面の 自動巡回（画面の 大きさ 6つ。[--only ipad-land,…] [--loops 8]）
     serve [--port 8080]                      手元確認用のサーバー（CDN が使えない所でも three.js を出す）
-    perf [--quality light | high,light,lowest | all] [--size ipad-mini|ipad|phone|pc] [--secs 10]
+    perf [--quality light | high,light,lowest | all] [--size ipad-mini|ipad|phone|pc] [--secs 10] [--query ktx2=0]
                                              重さの ベンチ：ゲームを ?bench=1 で 開き、おなじ 試合（ユウ×ガク・ハード・晴れ）を 自動で 回して
                                              描く 回数・三角形・GPU の 絵の 量を 表に（assets/_report/perf/<日時>/perf.md）。
                                              fps は ここでは 参考に ならない：iPad で index.html?bench=1（または ?perf=1）を 開いて「コピー」
