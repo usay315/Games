@@ -160,6 +160,13 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `shots --preset studio`：`studio.md`（表）と `studio-low.png`・`studio-feet.png`。`--query chars=yu,rex`（表に ならべる キャラ。コマ割りは さいしょの `char`）。めやす（ふみ1回の まん中 2cm）を こえた 場面を しらせる
 - ゲームで 足を 止めるのは `?vs=1`（`?vs=0` で 止めない。ふだんは `CONFIG.anim.feet.on`）
 
+## 顔の シール 見本（tools/face-sheet.html・VS-3）
+- 顔の シール（`js/face.js`・`CONFIG.face`）を、キャラ × 表情（ふつう・まばたき・＾＾・＞＜・くやしい・びっくり）で ならべる。1列めの「ふつう」が もとの 絵の 顔
+- `?chars=yu,gaku`（なし＝16体 ＋ ドラゴン。`my_bear` など マイせんしゅの 体も）・`?size=180`（1まいの 画素）・`?dist=1.5`（カメラの 遠さ）・`?vs=0`（シールなし）・`?variant=gold|dark`（いろちがい）
+- `window.__faces.info`：キャラごとの シールを 作る 時間（`ms`：写す・うめる・線・合わせる）
+- 目・口の 場所は `CONFIG.face.chars`（頭の 骨から の 長さ）。合わない ときは ここを 直して 見本で 見る
+- ゲームで シールを 出すのは `?vs=1`（`?vs=0` で 出さない。ふだんは `CONFIG.face.on`）
+
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）
 2. `browser record <レシピ>`：1回だけ人が操作すると、操作がコードに記録される → Claude がレシピ（`recipes/<名前>.mjs`）に仕上げる
