@@ -347,6 +347,15 @@ export const sfx = {
     if (layer && SND.hitLayer[layer]) play(`hit_${layer}`, { vol: vol * SND.hitLayer[layer], rate: jitter(0.04), pan: w.pan, lp: w.lp });
     duck(SND.duckHit, SND.duckHitHold);
   },
+  // 強く 打った ときの 低い「ドン」（VS-4a の 打った 感じ）：その場で 作る 低い 音と、こもった ノイズ。vol：0〜1
+  //   タブレットの 小さい スピーカーでも 聞こえる ように、上の 音（三角波・150Hz から 下がる）を 重ねる
+  thump(vol = 0.3, pos) {
+    const w = where(pos), v = vol * w.g;
+    if (v <= 0.005) return;
+    tone(150, 0.14, 'triangle', v * 0.8, -80, sfxBus);
+    tone(70, 0.22, 'sine', v * 0.7, -25, sfxBus);
+    noise(0.07, v * 0.45, 1600, 260, 0.7, 'lowpass');
+  },
   // ラケットを振る「シュッ」
   swing(power = 0.5, pos) {
     const w = where(pos);

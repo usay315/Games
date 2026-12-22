@@ -1127,6 +1127,30 @@ export const CONFIG = {
     specialRibbon: 2.6,   // ひっさつの帯の太さ（ふつうの帯の何倍か。前は 1.8）
   },
 
+  // VS-4a 打った 感じ：強さの 段ごとに、ボールの つぶれ・止まる・カメラの ゆれ・ラケットの しなり・低い 音を 分ける
+  //   ?vs=1 の 奥（on: false の 間は いまの まま。?vs=1 で ON・?vs=0 で OFF）
+  //   段：soft＝ロブ・ドロップ・よわい／normal＝ふつう／just＝ジャスト／strong＝強打・スマッシュ・ジャンプ・速い サーブ／special＝ひっさつ
+  //   squash：ボールの つぶれ（いまの 何倍）・sqTime：つぶれが もどる 秒・stop：止まる 秒（0：止めない。special は fx.specialStop の まま）
+  //   shake：カメラの ゆれ（m）・roll：カメラの 回る ゆれ（rad）・flex：ラケットの しなり（rad）・thump：低い「ドン」の 大きさ（0：鳴らさない）
+  hitFeel: {
+    on: false,
+    tiers: {
+      soft:    { squash: 0.55, sqTime: 0.08, stop: 0,     shake: 0,     roll: 0,     flex: 0.05, thump: 0 },
+      normal:  { squash: 0.85, sqTime: 0.1,  stop: 0,     shake: 0.012, roll: 0,     flex: 0.09, thump: 0 },
+      just:    { squash: 1.1,  sqTime: 0.12, stop: 0.05,  shake: 0.03,  roll: 0.008, flex: 0.13, thump: 0.14 },
+      strong:  { squash: 1.35, sqTime: 0.14, stop: 0.065, shake: 0.06,  roll: 0.018, flex: 0.18, thump: 0.3 },
+      special: { squash: 1.6,  sqTime: 0.16, stop: 0,     shake: 0,     roll: 0.035, flex: 0.24, thump: 0.5 },
+    },
+    strongPower: 0.75,    // これより 強く ふったら 強打（いまの ヒットストップと 同じ）
+    softPower: 0.4,       // これより よわいと soft
+    shakeTime: 0.22,      // ゆれ・回る ゆれが 消えるまで（秒。止まる・スローでも ほんとうの 時間で）
+    cpuK: 0.5,            // CPU が 打つ ときの ゆれ・回る ゆれ・低い 音（遠いので 小さく）。CPU は スマッシュ いがい 止めない
+    flexHz: 16, flexDecay: 0.1, // ラケットの しなりの ふるえ（1秒に 何回・消える はやさ（秒））
+    // ネットの 網：ボールが 当たると、当たった 所が ふくらんで ゆれる（上の 白帯と 下は 動かない）
+    //   amp：ふくらみ（m。おそい〜はやい 球）・speed：球の 速さ（m/s）に かける・width：ふくらみの はば（m）・hz：ゆれ（1秒に 何回）・decay：消える はやさ（秒）・cord：白帯に かすった とき
+    net: { amp: [0.05, 0.22], speed: 0.011, width: 0.85, hz: 3.2, decay: 0.45, cord: 0.03 },
+  },
+
   // 音（js/sound.js）。大きさは 1 ＝ そのまま
   sound: {
     ui: { ok: 0.55, back: 0.6, toggle: 0.45, text: 0.42, // UI-3：決める・もどる・切りかえ・大きな 文字 の 音の 大きさ
