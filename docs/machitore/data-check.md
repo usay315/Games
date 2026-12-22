@@ -28,8 +28,8 @@
 | 石垣から見える星座 88のうち84 | [まっぷる](https://www.mapple.net/article/326586/) |
 | インドネシアの首都はジャカルタのまま | [The Jakarta Post](https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html) |
 
-## ランドマーク14の豆知識（2026-12-22）
-Web 検索の要約と引用で確かめた。
+## ランドマーク24の豆知識（2026-12-22）
+Web 検索の要約と引用で確かめた。あとから足した10個（札幌〜ロンドン）は、作業場所の通信の制限で、出典のページを開いて読むことはできていない。
 
 | ランドマーク | 書いたこと | 出典 |
 |---|---|---|
@@ -47,17 +47,34 @@ Web 検索の要約と引用で確かめた。
 | 自由の女神 | かんむりのとげは7本、光を表す | [アメリカ国立公園局](https://www.nps.gov/npnh/learn/news/fact-sheet-stli.htm) |
 | モアイ | 土の中に体がある | [Easter Island Statue Project](https://www.eisp.org/4230/) |
 | オペラハウス | 2007年に世界遺産 | [ユネスコ](https://whc.unesco.org/en/decisions/?id_decision=1329)・[公式](https://www.sydneyoperahouse.com/our-story/conserving-and-celebrating-our-heritage) |
+| 札幌の時計台 | 1881年についた時計がいまも動く、おもりを巻き上げる、1時間ごとに鐘 | [札幌市の観光サイト](https://www.sapporo.travel/find/history/clock_tower/?lang=ja)・[札幌市](https://www.city.sapporo.jp/ncms/shimin/bunkazai/pdf/TOKEIDAI.pdf) |
+| 鶴ヶ城 | 赤いかわらは鉄分入りのうわぐすり、寒さで割れにくい | [nippon.com](https://www.nippon.com/ja/guide-to-japan/gu900324/)・[国土交通省](https://www.mlit.go.jp/tagengo-db/common/001553708.pdf) |
+| 陽明門 | 12本の柱の1本だけ模様がさかさま、わざと | [国土交通省](https://www.mlit.go.jp/tagengo-db/common/001541236.docx)・[同](https://www.mlit.go.jp/tagengo-db/common/001556120.pdf) |
+| 白川郷の合掌づくり | 急な屋根は雪が落ちやすい、屋根うらでかいこ | [国土交通省](https://www.mlit.go.jp/tagengo-db/R2-00128.html)・[同](https://www.mlit.go.jp/tagengo-db/common/001556236.pdf) |
+| 東大寺の大仏 | 約15m、8月にかごに乗ってほこりをはらう | [熊本日日新聞](https://kumanichi.com/articles/2022996)・[SoraNews24](https://soranews24.com/2024/08/09/surreal-scenes-of-naras-great-buddha-statue-getting-its-once-a-year-cleaning-from-170-people%e3%80%90video%e3%80%91/) |
+| 出雲大社の大しめなわ | 13.6m、5.2トン、6〜8年ごとに新しくする（神楽殿のもの） | [国土交通省](https://www.mlit.go.jp/tagengo-db/R3-00183.html)・[同](https://www.mlit.go.jp/tagengo-db/R3-00184.html) |
+| 道後温泉の本館 | 朝6時に太鼓を6回、開館の合図 | [松山市](https://www.city.matsuyama.ehime.jp/kanko/kankoguide/kankomeisho/dogoonsen/others/himitsu.files/01dogohonkan.pdf)・[るるぶ&more.](https://rurubu.jp/andmore/article/21962) |
+| めがね橋 | 1634年にできたといわれる石橋、水にうつるとめがね | [長崎市](https://www.city.nagasaki.lg.jp/site/miryoku/27626.html) |
+| マチュピチュ | 約2430m、クスコは約3400m | [Intrepid Travel](https://www.intrepidtravel.com/en/peru/machu-picchu/how-to-prepare-for-altitude)（旅行会社。公的な出典は未確認） |
+| タワーブリッジ | 道が2つに分かれて上がる、1952年にバスがとびこえた | [公式・しくみ](https://www.towerbridge.org.uk/stories/how-does-tower-bridge-work)・[公式・バス](https://www.towerbridge.org.uk/stories/bus-jump) |
 
 - スフィンクスの話は確かめていないので、文に入れていない。
 - 形は、特ちょうを強めた遊び用のもの。大きさの比べっこはできない（桜島とお城が同じくらいの大きさ）。
 - 置き場所は、線路や名札とぶつからないようにずらした。まちから見た本当の方角と合わないものがある（五稜郭は本当は北東で、地図では北西。自由の女神は本当は南西で、地図では南東）。方角は学びの文に使っていない。
+- **遊び用に変えた形**：出雲は、おやしろの前に大しめなわを置いた（本物の大しめなわは神楽殿にある）。大仏は、本物は大仏殿の中にある。タワーブリッジは、道が開いたところと船・赤いバス。鶴ヶ城の赤べこ、大仏のシカ、マチュピチュのラマは、そのまちのしるしとして足した。
+- 出典で食い違うところ：タワーブリッジのバスは「けが人」の書き方が出典でちがうので、文に入れていない。めがね橋の年は「いわれる」とした。
+- 白川郷は高山市ではなく白川村（岐阜県）。地図では高山の近くに置き、名前に「白川郷」と入れた。
 
 ### 名所の名前と形の権利
 **これは法律の一般情報で、弁護士の確認ではない。**
 - 日本の著作権法では、建物は原則として自由に使える。ただし、同じ建物を建てることなどは別（[Web担当者Forum](https://webtan.impress.co.jp/e/2019/02/27/31766)）。ゲームの3Dに当てはめた説明は見つからなかった。
 - **オペラハウス**は、名前・絵・姿を「ブランド」とし、商用で使うには許可がいるとしている（[運営の案内](https://www.sydneyoperahouse.com/brand-requests)・[ガイドライン](https://besydney.com.au/media/h1kp5lkp/soh-third-party-brand-guidelines.pdf)）。
 - 634mのタワーは、施設の名前を使わず「634メートルの タワー」とした。商標の扱いは未確認。
-- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、14か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
+- **マチュピチュ**は、遺跡の姿を広告に使うことを、ペルーの規則が禁じていると報じられている（[infomercado](https://infomercado.pe/influencers-enfrentaran-multas-por-publicidad-ilegal-en-machu-picchu/)・[クスコの文化局の発表](https://www.culturacusco.gob.pe/dmdocuments/transparencia/2025/Abril/Notas_Prensa_Abril_2025.pdf)）。絵や3Dに当てはまるかは未確認。
+- **タワーブリッジ**は、商用の撮影に許可がいる（[公式の案内](https://www.towerbridge.org.uk/filming-and-photography)）。名前は、イギリスで商標の出願がある（[UK00004268717](https://www.ipo.gov.uk/tm/t-tmj/tm-journals/2026-003/UK00004268717.html)）。商用で名前と姿を使うなら、先に問い合わせる。
+- **陽明門・東大寺・出雲大社・道後温泉**は、商用で姿や名前を使うときの決まりを調べたが、公式の説明は見つからなかった（未確認）。お金を取る前に、それぞれに問い合わせる。
+- 時計台・鶴ヶ城・白川郷・めがね橋は、姿の商用利用の決まりをまだ調べていない。
+- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、24か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
 
 ## 人が見てほしいところ（大事な順）
 1. **世界のあいさつとまちの話**：`machitore/data/world.js`。その国にくわしい人か、外務省・大使館の子ども向けページで。

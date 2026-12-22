@@ -130,15 +130,17 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const railTex = canvas(64, 64, (x) => { x.fillStyle = '#f7ead0'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#9b6b43'; x.fillRect(6, 10, 52, 13); x.fillRect(6, 42, 52, 13); x.fillStyle = '#6c7a8c'; x.fillRect(14, 0, 8, 64); x.fillRect(42, 0, 8, 64); });
   const dashTex = (c1) => canvas(32, 64, (x) => { x.clearRect(0, 0, 32, 64); x.fillStyle = c1; x.beginPath(); x.roundRect(9, 8, 14, 34, 7); x.fill(); });
-  for (const type of ['rail', 'ship', 'air']) {
-    const es = board.edges.filter((e) => e.type === type); if (!es.length) continue;
+  const lineTex = {}, plans = [];
+  const drawLines = (type, es) => {
     // 球の 上では 線の uv の 継ぎ目が 出ないよう、edge ごとに 線を 作る
     const lines = es.map(edgeLine).map((l) => { for (let i = 1; i < l.length; i++) { while (l[i][0] - l[i - 1][0] > 180) l[i][0] -= 360; while (l[i][0] - l[i - 1][0] < -180) l[i][0] += 360; } return l; });
     const g = ribbon(lines, (type === 'rail' ? 0.85 : 0.6) * S, H[type], { seg: 999 }), uv = g.attributes.uv, k = (type === 'rail' ? 1.15 : 0.62) / S;
     for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * k);
-    const t = type === 'rail' ? railTex : dashTex(type === 'ship' ? '#ffffff' : '#ffd54a'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    add(g, type === 'rail' ? new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }) : flat({ map: t, opacity: type === 'ship' ? 0.8 : 0.95 }), type === 'rail' ? 1 : 2);
-  }
+    const t = (lineTex[type] ||= type === 'rail' ? railTex : dashTex(type === 'ship' ? '#ffffff' : '#ffd54a')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    return add(g, type === 'rail' ? new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }) : flat({ map: t, opacity: type === 'ship' ? 0.8 : 0.95 }), type === 'rail' ? 1 : 2);
+  };
+  for (const type of ['rail', 'ship', 'air']) { const es = board.edges.filter((e) => e.type === type && e.plan == null); if (es.length) drawLines(type, es); }
+  for (const e of board.plans) { const m = drawLines(e.type, [e]); m.visible = !!e.open; plans.push(m); } // とちゅうで 開通する 線路は、はじめは かくす
 
   // ---------- マス ----------
   const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'] };
@@ -157,9 +159,12 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
       if (k === 'plus' || k === 'minus') { x.beginPath(); x.roundRect(28, 54, 72, 20, 8); if (k === 'plus') x.roundRect(54, 28, 20, 72, 8); x.fill(); } else if (k === 'capsule') { x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 30, Math.PI, 0); x.fill(); x.beginPath(); x.arc(64, 64, 30, 0, 7); x.stroke(); } else { x.font = `900 86px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70); }
     });
     const a = new THREE.InstancedMesh(disc, new THREE.MeshLambertMaterial({ color: col(c).multiplyScalar(0.82) }), ns.length), b = new THREE.InstancedMesh(top, new THREE.MeshBasicMaterial({ map: tex }), ns.length);
-    ns.forEach((n, i) => { const f = nodeFrame[n.i]; lookMat(f.p, f.up, f.north.clone().negate(), R0, m4); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
+    ns.forEach((n, i) => { n.disc = [a, b, i]; putDisc(n, n.plan == null || board.plans[n.plan].open ? 1 : 0); });
     a.receiveShadow = true; root.add(a, b);
   }
+  function putDisc(n, k) { const f = nodeFrame[n.i], [a, b, i] = n.disc; if (k) lookMat(f.p, f.up, f.north.clone().negate(), R0 * k, m4); else m4.makeScale(0, 0, 0); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; }
+  const planNodes = (k) => board.plans[k].path.slice(1, -1).map((i) => board.nodes[i]); // 新しい 線路の マス
+  const showLine = (k) => { plans[k].visible = true; };
   // まちの 広場（白い 台と 地方の 色の 輪）
   const tn = board.nodes.filter((n) => n.kind === 'town');
   const plaza = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), tn.length);
@@ -243,5 +248,5 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const labelSize = (z) => { labels.material.uniforms.uZ.value = z; };
   const showLabel = (town, v) => { const n = board.nodes[board.towns[town].node]; iH[n.ti] = v; aH.needsUpdate = true; };
   const focusLabels = (nodes) => { const on = nodes && new Set(nodes); tn.forEach((n) => { iH[n.ti] = !on || on.has(n.i) ? 1 : 0; }); aH.needsUpdate = true; }; // えらべる まちの 名前だけに する（なし＝ぜんぶ）
-  return { geo, root, marks, focusLabels, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
+  return { geo, root, marks, focusLabels, showLine, planNodes, putDisc, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
 }

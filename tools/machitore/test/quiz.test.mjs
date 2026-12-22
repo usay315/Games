@@ -30,10 +30,10 @@ test('まちがえた 問題が、また 出る', () => {
   let hit = 0; for (let i = 0; i < 60; i++) if (makeQuiz(g.B, g.S, g.S.players[0]).key === 'shape:tochigi') hit++; assert.ok(hit >= 5, `60問で ${hit}回`);
 });
 
-test('ランドマークの クイズ：写真の ある 場所が 答え・14この ぜんぶが 出る・地方だけの 盤でも こわれない', () => {
+test('ランドマークの クイズ：写真の ある 場所が 答え・24この ぜんぶが 出る・地方だけの 盤でも こわれない', () => {
   const plain = (s) => s.replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1'), seen = new Set();
   for (const D of [japan, world]) for (const lv of [1, 2, 3]) { const g = createGame(D, { seed: 40 + lv, players: [{ char: 'yu', name: 'a', quizLv: lv }] });
     for (let i = 0; i < 200; i++) { const q = makeQuiz(g.B, g.S, g.S.players[0], 'landmark'); if (q.kind !== 'landmark') continue; const t = D.towns.find((x) => x.id === q.photo), a = D.areas.find((x) => x.id === t.area); assert.equal(plain(q.choices[q.answer]), plain(a.name)); assert.ok(!plain(q.text).includes(plain(D.landmarks.find((m) => m.town === q.photo).name)), '問題文に 答えの 名前'); seen.add(q.photo); } }
-  assert.equal(seen.size, 14);
-  const g = createGame(japan, { seed: 1, regions: ['hokkaido', 'tohoku'], players: [{ char: 'yu', name: 'a', quizLv: 2 }] }); for (let i = 0; i < 80; i++) { const q = makeQuiz(g.B, g.S, g.S.players[0], 'landmark'); if (q.kind === 'landmark') assert.ok(['hakodate', 'yamagata'].includes(q.photo)); }
+  assert.equal(seen.size, 24);
+  const g = createGame(japan, { seed: 1, regions: ['hokkaido', 'tohoku'], players: [{ char: 'yu', name: 'a', quizLv: 2 }] }); for (let i = 0; i < 80; i++) { const q = makeQuiz(g.B, g.S, g.S.players[0], 'landmark'); if (q.kind === 'landmark') assert.ok(['hakodate', 'sapporo', 'yamagata', 'aizuwakamatsu'].includes(q.photo)); }
 });

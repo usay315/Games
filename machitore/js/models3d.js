@@ -46,8 +46,9 @@ export const SHOP_GEO = {
 export const PLOT_GEO = () => merge([part(box(0.62, 0.05, 0.5), '#f4ead0', 0, 0.025, 0), part(cyl(0.02, 0.02, 0.34, 5), '#a9794c', 0, 0.18, 0), part(box(0.34, 0.18, 0.03), '#ffffff', 0, 0.36, 0)]);
 
 // ---------- 乗りもの（汽車・船・ひこうき）。前は +z ----------
-export function buildVehicle(color) {
-  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), c = col(color), dark = c.clone().multiplyScalar(0.62), lite = c.clone().lerp(col('#ffffff'), 0.45);
+// skin：汽車の 色（きせかえ）。人の 色（color）は、うしろの 車・えんとつ・つばさに のこす＝だれの 駒か いつも 分かる
+export function buildVehicle(color, skin = null) {
+  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), own = col(color), c = skin?.body ? col(skin.body) : own, dark = skin?.dark ? col(skin.dark) : c.clone().multiplyScalar(0.62), lite = skin?.lite ? col(skin.lite) : c.clone().lerp(col('#ffffff'), 0.45), wing = skin?.body ? own : lite;
   const wheels = (zs, x = 0.52, r = 0.2) => zs.flatMap((z) => [-x, x].map((s) => part(cyl(r, r, 0.12, 12), '#33405a', s, r, z, { rz: 0 }).translate(-s, -r, -z).rotateZ(Math.PI / 2).translate(s, r, z)));
   const M = (l) => { const m = new THREE.Mesh(merge(l), mat); m.castShadow = true; return m; };
   const rail = new THREE.Group();
@@ -57,17 +58,24 @@ export function buildVehicle(color) {
     part(cyl(0.16, 0.16, 0.08, 12), '#fff7c2', 0, 0.86, 1.76, { rx: Math.PI / 2 }), part(box(0.9, 0.16, 0.14), '#ffd23f', 0, 0.34, 1.84), part(box(0.3, 0.3, 0.64), '#9fe0ff', 0.34, 1.05, 0.42), part(box(0.3, 0.3, 0.64), '#9fe0ff', -0.34, 1.05, 0.42), ...wheels([0.42, 0.95, 1.48]),
   ]));
   rail.add(M([ // 人が 乗る 車（やねなし）
-    part(rbox(1.06, 0.2, 1.3, 0.08), dark, 0, 0.36, -0.72), part(rbox(1.08, 0.42, 0.12, 0.05), c, 0, 0.6, -0.12), part(rbox(1.08, 0.42, 0.12, 0.05), c, 0, 0.6, -1.32), part(rbox(0.12, 0.42, 1.3, 0.05), c, 0.5, 0.6, -0.72), part(rbox(0.12, 0.42, 1.3, 0.05), c, -0.5, 0.6, -0.72), part(box(0.86, 0.02, 1.08), '#fff3dc', 0, 0.47, -0.72), ...wheels([-1.1, -0.36]),
+    part(rbox(1.06, 0.2, 1.3, 0.08), dark, 0, 0.36, -0.72), part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -0.12), part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -1.32), part(rbox(0.12, 0.42, 1.3, 0.05), own, 0.5, 0.6, -0.72), part(rbox(0.12, 0.42, 1.3, 0.05), own, -0.5, 0.6, -0.72), part(box(0.86, 0.02, 1.08), '#fff3dc', 0, 0.47, -0.72), ...wheels([-1.1, -0.36]),
   ].filter(Boolean)));
   const ship = new THREE.Group(), hull = rbox(1.25, 0.5, 2.7, 0.22, 3); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); if (z > 0.3) p.setX(i, p.getX(i) * (1 - (z - 0.3) * 0.62)); if (y < 0) p.setX(i, p.getX(i) * 0.72); } }
-  ship.add(M([part(hull, c, 0, 0.26, 0), part(rbox(1.1, 0.06, 2.1, 0.03), '#fff3dc', 0, 0.5, -0.12), part(rbox(0.7, 0.46, 0.6, 0.1), '#ffffff', 0, 0.78, 0.42), part(box(0.72, 0.16, 0.62), '#9fe0ff', 0, 0.86, 0.42), part(cyl(0.16, 0.18, 0.5, 10), lite, 0, 1.2, 0.36), part(cyl(0.17, 0.17, 0.12, 10), dark, 0, 1.42, 0.36), part(new THREE.TorusGeometry(0.16, 0.05, 6, 12), '#ff6b5e', 0.6, 0.42, 0.1, { ry: Math.PI / 2 })]));
+  ship.add(M([part(hull, c, 0, 0.26, 0), part(rbox(1.1, 0.06, 2.1, 0.03), '#fff3dc', 0, 0.5, -0.12), part(rbox(0.7, 0.46, 0.6, 0.1), '#ffffff', 0, 0.78, 0.42), part(box(0.72, 0.16, 0.62), '#9fe0ff', 0, 0.86, 0.42), part(cyl(0.16, 0.18, 0.5, 10), wing, 0, 1.2, 0.36), part(cyl(0.17, 0.17, 0.12, 10), dark, 0, 1.42, 0.36), part(new THREE.TorusGeometry(0.16, 0.05, 6, 12), '#ff6b5e', 0.6, 0.42, 0.1, { ry: Math.PI / 2 })]));
   const air = new THREE.Group();
   const prop = M([part(rbox(0.12, 1.3, 0.06, 0.03), '#ffe27a', 0, 0, 0), part(sph(0.11, 8, 6), '#ffffff', 0, 0, 0.05)]); prop.position.set(0, 0.56, 1.52);
-  air.add(M([part(sph(0.52, 14, 10), c, 0, 0.55, 0.1, { s: [1, 0.92, 2.7] }), part(rbox(3.5, 0.1, 0.72, 0.05), lite, 0, 0.5, 0.3), part(rbox(1.4, 0.08, 0.4, 0.04), lite, 0, 0.72, -1.12), part(rbox(0.09, 0.62, 0.46, 0.04), c, 0, 1.02, -1.14), part(rbox(0.72, 0.1, 0.9, 0.05), '#fff3dc', 0, 0.98, -0.35), part(cyl(0.16, 0.16, 0.7, 8), dark, 0.62, 0.12, 0.3, { rx: Math.PI / 2 }), part(cyl(0.16, 0.16, 0.7, 8), dark, -0.62, 0.12, 0.3, { rx: Math.PI / 2 })]), prop);
+  air.add(M([part(sph(0.52, 14, 10), c, 0, 0.55, 0.1, { s: [1, 0.92, 2.7] }), part(rbox(3.5, 0.1, 0.72, 0.05), wing, 0, 0.5, 0.3), part(rbox(1.4, 0.08, 0.4, 0.04), wing, 0, 0.72, -1.12), part(rbox(0.09, 0.62, 0.46, 0.04), c, 0, 1.02, -1.14), part(rbox(0.72, 0.1, 0.9, 0.05), '#fff3dc', 0, 0.98, -0.35), part(cyl(0.16, 0.16, 0.7, 8), dark, 0.62, 0.12, 0.3, { rx: Math.PI / 2 }), part(cyl(0.16, 0.16, 0.7, 8), dark, -0.62, 0.12, 0.3, { rx: Math.PI / 2 })]), prop);
   g.add(rail, ship, air); ship.visible = air.visible = false;
   const seats = { rail: [0, 0.48, -0.72], ship: [0, 0.52, -0.5], air: [0, 1.0, -0.35] };
   return { group: g, kinds: { rail, ship, air }, prop, seats, set(k) { for (const [n, o] of Object.entries({ rail, ship, air })) o.visible = n === k; } };
 }
+
+// ---------- にじいろ列車の にじ（駒の 上に かかる 7色の わ。1つの 形） ----------
+export const RAINBOW = ['#ff4d5a', '#ff9a2e', '#ffe14d', '#4fd06a', '#38b6ff', '#5a6bff', '#b06bff'];
+export const rainbowGeo = () => merge(RAINBOW.map((c, i) => part(new THREE.TorusGeometry(2.05 - i * 0.15, 0.09, 5, 22, Math.PI), c, 0, 0.1, 0)));
+// お店の「体」と「持ち主の 色」を 1つに（描く 回数が 半分に なる）。aTint が 1の ところだけ、持ち主の 色が かかる
+export function shopGeo({ body, tint }) { for (const [g, v] of [[body, 0], [tint, 1]]) g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1)); const g = mergeGeometries([body, tint]); body.dispose(); tint.dispose(); return g; }
+export function shopMat() { const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); m.onBeforeCompile = (s) => { s.vertexShader = `attribute float aTint;\n${s.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor *= mix(vec3(1.), instanceColor, aTint);\n#endif')}`; }; return m; }
 
 // ---------- カラッポン：おなかを すかせた がまぐち（小銭入れ）の おばけ ----------
 export function buildPest() {

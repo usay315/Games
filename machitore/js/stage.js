@@ -6,9 +6,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { createMap } from './map3d.js';
 import { lookMat } from './geo3d.js';
 import { between, distFrom } from './board.js';
-import { SHOP_GEO, PLOT_GEO, BAG_GEO, buildVehicle, buildPest, buildDie, buildFlag, DIE_ROT, starGeo } from './models3d.js';
+import { SHOP_GEO, PLOT_GEO, BAG_GEO, buildVehicle, buildPest, buildDie, buildFlag, DIE_ROT, starGeo, shopGeo, shopMat, rainbowGeo } from './models3d.js';
+import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from './sights3d.js';
 import { landmarkGeo, landmarkMat, SMOKE } from './landmarks3d.js';
 import { CHARS, COLORS } from './chars.js';
+import { SKINS } from './profile.js';
 
 const col = (c) => new THREE.Color(c), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2), back = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -98,21 +100,34 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
   // ---------- お店 ----------
   const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const slot = []; // お店の 場所：線路の 向きを さけて、まちの まわりに
+  const extra = []; // お店の ほかに まちに たつ もの：カプセル屋・ゆめの タワー・じぶんの えき
   for (const n of B.nodes) {
-    if (n.kind !== 'town') continue; const f = map.nodeFrame[n.i];
-    const used = n.to.map(({ n: k }) => { const d = nodeP(k).clone().sub(f.p); return Math.atan2(d.dot(f.east), d.dot(f.north)); }).concat(map.marks.filter((m) => m.node === n.i && Math.hypot(...m.off) < 4.6).map((m) => Math.atan2(...m.off))), c = [];
+    if (n.kind !== 'town') continue; const f = map.nodeFrame[n.i], ways = [...new Set([...n.to.map((x) => x.n), ...B.plans.filter((e) => e.a === n.i || e.b === n.i).map((e) => (e.a === n.i ? e.path[1] : e.path.at(-2)))])];
+    const more = [n.dream != null && 'dream', B.stores.has(n.i) && 'store', B.towns[n.town].mine && 'mine'].filter(Boolean);
+    const used = ways.map((k) => { const d = nodeP(k).clone().sub(f.p); return Math.atan2(d.dot(f.east), d.dot(f.north)); }).concat(map.marks.filter((m) => m.node === n.i && Math.hypot(...m.off) < 4.6).map((m) => Math.atan2(...m.off))), c = [];
     for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; c.push({ a, d: Math.min(3, ...used.map((u) => Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))))) }); }
-    const pos = []; for (const _ of n.shops) { let b = null; for (const q of c) { const g = Math.min(3, ...pos.map((o) => Math.abs(Math.atan2(Math.sin(q.a - o), Math.cos(q.a - o))))), v = Math.min(q.d * 1.5, 0.75) + Math.min(g, 1.05) * 1.4 - (Math.abs(q.a - Math.PI) < 0.5 ? 0.25 : 0); if (!b || v > b.v) b = { v, a: q.a }; } pos.push(b.a); }
+    const pos = []; for (const _ of [...n.shops, ...more]) { let b = null; for (const q of c) { const g = Math.min(3, ...pos.map((o) => Math.abs(Math.atan2(Math.sin(q.a - o), Math.cos(q.a - o))))), v = Math.min(q.d * 1.5, 0.75) + Math.min(g, 1.05) * 1.4 - (Math.abs(q.a - Math.PI) < 0.5 ? 0.25 : 0); if (!b || v > b.v) b = { v, a: q.a }; } pos.push(b.a); }
     n.shops.forEach((s, k) => { const a = pos[k], p = f.p.clone().addScaledVector(f.east, Math.sin(a) * 2.35 * U).addScaledVector(f.north, Math.cos(a) * 2.35 * U); if (sphere) p.normalize().multiplyScalar(geo.RAD + map.TOP); slot[s] = { p, up: f.up, dir: f.north.clone().negate() }; });
+    more.forEach((kind, k) => { const a = pos[n.shops.length + k], r = (kind === 'dream' ? 3.1 : 2.5) * U, p = f.p.clone().addScaledVector(f.east, Math.sin(a) * r).addScaledVector(f.north, Math.cos(a) * r); if (sphere) p.normalize().multiplyScalar(geo.RAD + map.TOP); const q = { kind, node: n.i, p, up: f.up, dir: f.north.clone().negate() }; extra.push(q); if (kind === 'dream') slot[n.dream] = q; });
   }
-  const cats = {}; for (const [c, mk] of Object.entries(SHOP_GEO)) { const l = B.shops.filter((s) => s.cat === c); if (!l.length) continue; const g = mk(), a = new THREE.InstancedMesh(g.body, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), l.length), b = new THREE.InstancedMesh(g.tint, new THREE.MeshLambertMaterial({ flatShading: true }), l.length); l.forEach((s, i) => { s.ii = i; a.setMatrixAt(i, zero); b.setMatrixAt(i, zero); b.setColorAt(i, col('#ffffff')); }); a.castShadow = b.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; scene.add(a, b); cats[c] = { a, b }; }
+  // お店は 形ごとに 1回で 描く。だれも 持って いない 形は かくす（描く 回数を へらす）。観光の お店は 店に 合う 形を えらぶ
+  const cats = {}, catOf = (s) => (s.cat === 'sight' ? `sight:${sightType(s.icon, s.name)}` : s.cat), sMat = shopMat(), pMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  for (const s of B.shops) if (s.cat !== 'dream') (cats[catOf(s)] ||= { l: [] }).l.push(s);
+  for (const [k, c] of Object.entries(cats)) { const g = shopGeo(k.startsWith('sight:') ? SIGHT_GEO[k.slice(6)]() : SHOP_GEO[k]()), m = new THREE.InstancedMesh(g, sMat, c.l.length); c.l.forEach((s, i) => { s.ii = i; s.gk = k; m.setMatrixAt(i, zero); m.setColorAt(i, col('#ffffff')); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = m.visible = false; scene.add(m); c.m = m; c.own = new Set(); }
+  const one = (g, f, k) => { const m = new THREE.Mesh(g, pMat); lookMat(f.p, f.up, f.dir, k, m.matrix); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  { const l = extra.filter((x) => x.kind === 'store'); if (l.length) { const m = new THREE.InstancedMesh(CAPSULE_SHOP_GEO(), pMat, l.length); l.forEach((f, i) => { m.setMatrixAt(i, lookMat(f.p, f.up, f.dir, U * 1.25, m4)); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); } }
+  for (const f of extra.filter((x) => x.kind === 'mine')) { const g = STATION_GEO(), c = g.tint.attributes.color, r = col('#ff5d73'); for (let i = 0; i < c.count; i++) r.toArray(c.array, i * 3); one(shopGeo(g), f, U * 1.6); }
+  const dreamF = extra.find((x) => x.kind === 'dream'), dream = dreamF ? { f: dreamF, site: one(DREAM_SITE_GEO(), dreamF, U * 1.5), done: one(DREAM_GEO(), dreamF, U * 1.7) } : null;
+  const setDream = (k = 1) => { const on = game.dreamOn(); dream.site.visible = !on; dream.done.visible = on; lookMat(dream.f.p, dream.f.up, dream.f.dir, [U * 1.7 * (2 - Math.min(1.5, k)), U * 1.7 * Math.max(0.01, k), U * 1.7 * (2 - Math.min(1.5, k))], dream.done.matrix); };
   const plots = new THREE.InstancedMesh(PLOT_GEO(), new THREE.MeshLambertMaterial({ vertexColors: true }), B.shops.length); plots.frustumCulled = false; plots.receiveShadow = true; scene.add(plots);
+  if (B.dream >= 0) plots.setMatrixAt(B.dream, zero);
   const stars = new THREE.InstancedMesh(starGeo(0.6, 0.27, 0.16), new THREE.MeshLambertMaterial({ emissive: 0x443300 }), B.townIds.length); stars.frustumCulled = false; stars.count = 0; scene.add(stars); let starList = [];
   function setShop(i, k = 1) {
-    const b = B.shops[i], s = S.shops[i] || { o: -1, l: 0 }, f = slot[i], c = cats[b.cat], own = s.o >= 0;
+    if (i === B.dream) { setDream(k); return; }
+    const b = B.shops[i], s = S.shops[i] || { o: -1, l: 0 }, f = slot[i], c = cats[b.gk], own = s.o >= 0;
     plots.setMatrixAt(i, own ? zero : lookMat(f.p, f.up, f.dir, U * 0.95, m4)); plots.instanceMatrix.needsUpdate = true;
     const z = own ? U * (1.15 + (s.l - 1) * 0.34) * k : 0, y = z * (1 + (s.l - 1) * 0.22);
-    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], m4); c.a.setMatrixAt(b.ii, own ? m4 : zero); c.b.setMatrixAt(b.ii, own ? m4 : zero); if (own) c.b.setColorAt(b.ii, col(COLORS[s.o])); c.a.instanceMatrix.needsUpdate = c.b.instanceMatrix.needsUpdate = true; if (c.b.instanceColor) c.b.instanceColor.needsUpdate = true;
+    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], m4); c.m.setMatrixAt(b.ii, own ? m4 : zero); if (own) c.m.setColorAt(b.ii, col(COLORS[s.o])); own ? c.own.add(i) : c.own.delete(i); c.m.visible = c.own.size > 0; c.m.instanceMatrix.needsUpdate = c.m.instanceColor.needsUpdate = true;
   }
   function syncStars() { starList = B.townIds.map((t) => ({ n: B.towns[t].node, o: S.players.findIndex((p) => game.fullTown(t, p.i)) })).filter((x) => x.o >= 0); stars.count = starList.length; starList.forEach((s, i) => stars.setColorAt(i, col(COLORS[s.o]).lerp(col('#ffffff'), 0.15))); if (stars.instanceColor) stars.instanceColor.needsUpdate = true; }
   function repaint(areaId, now) { const o = game.areaOwner(areaId); map.paint(areaId, o >= 0 ? COLORS[o] : null, 0.6, now); }
@@ -131,7 +146,7 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
   // ---------- 駒 ----------
   const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(10,25,50,.5)'); g.addColorStop(1, 'rgba(10,25,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const tokens = await Promise.all(S.players.map(async (p) => {
-    const v = buildVehicle(COLORS[p.i]), g = v.group, holder = new THREE.Group(); scene.add(g); g.add(holder);
+    const v = buildVehicle(COLORS[p.i], SKINS.find((k) => k.id && k.id === p.skin)), g = v.group, holder = new THREE.Group(); scene.add(g); g.add(holder);
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); blob.renderOrder = 3; scene.add(blob);
     const t = { p: p.i, v, g, holder, blob, pos: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), dir: new THREE.Vector3(0, 0, 1), kind: 'rail', hop: 0, h: 0, mix: null, act: {}, cur: null };
     const gl = await model(p.char);
@@ -141,6 +156,8 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
     t.set = (k) => { t.kind = k; v.set(k); holder.position.set(...v.seats[k]); }; t.set('rail');
     return t;
   }));
+  // にじいろ列車：1台だけ。ふだんは かくして おく（頭の 上に 7色の わ）
+  const rb = { v: buildVehicle('#ff5d73', { body: '#ff5d73', lite: '#ffe14d', dark: '#3b7bff' }), pos: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), dir: new THREE.Vector3(0, 0, 1), h: 0, k: 1, on: false }; { const arc = new THREE.Mesh(rainbowGeo(), new THREE.MeshBasicMaterial({ vertexColors: true })); arc.position.set(0, 0.5, 0); rb.v.group.add(arc); rb.v.group.visible = false; rb.v.group.matrixAutoUpdate = false; scene.add(rb.v.group); }
   const nodeType = (n) => (B.nodes[n].kind === 'town' ? 'rail' : B.nodes[n].type), nodeAlt = (n) => (nodeType(n) === 'air' ? 1.7 * U : nodeType(n) === 'ship' ? 0.12 * U : 0.34 * U);
   function spot(p, n) { // 同じ マスに いる とき、横に ならぶ
     const here = S.players.filter((q) => q.at === n).map((q) => q.i), k = here.indexOf(p), c = here.length, f = map.nodeFrame[n], town = B.nodes[n].kind === 'town', r = (town ? 1.55 : 1.15) * U;
@@ -204,11 +221,22 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
     await tween(520, (k) => { const to = pestSpot(p); pestAt.off = from.clone().lerp(to, k).addScaledVector(tokens[p].up, Math.sin(k * Math.PI) * 3 * U * (first ? 0 : 1)); }); pestAt.off = null; pest.bite();
   }
   const pestSpot = (p) => { const t = tokens[p]; return t.pos.clone().addScaledVector(t.up, t.h + (t.kind === 'air' ? 1.2 : 0.25) * U + (pest.st.form === 'giga' ? 0.9 * U : 0)).addScaledVector(t.dir, -1.5 * U).addScaledVector(new THREE.Vector3().crossVectors(t.up, t.dir), (pest.st.form === 'giga' ? -3 : pest.st.form === 'normal' ? -2.3 : -1.7) * U); }; // 駒の 横に うかぶ（かくれない ように）
+  function setRainbow() { rb.on = !!S.rb; rb.v.group.visible = rb.on; if (rb.on) { const f = map.nodeFrame[S.rb.at]; rb.n = S.rb.at; rb.v.set(nodeType(S.rb.at)); rb.pos.copy(f.p); rb.up.copy(f.up); rb.dir.copy(f.north).negate().addScaledVector(f.east, 0.75).normalize(); rb.h = nodeAlt(S.rb.at); rb.k = 1; } }
+  async function rainbow(act, e) {
+    if (act === 'come') { setRainbow(); await tween(620, (k) => { rb.k = back(k); }, (x) => x); spray(map.nodeFrame[e.at], 40, { colors: CONF, speed: 12, life: 1.6 }); }
+    else if (act === 'bye' || act === 'catch') { if (!rb.on) return; await tween(700, (k) => { rb.k = 1 - k; rb.h += k * 0.5 * U; }); rb.on = rb.v.group.visible = false; }
+    else { let a = e.from; for (const b of e.path) { const A = B.nodes[a], N = B.nodes[b], h0 = nodeAlt(a), h1 = nodeAlt(b); rb.v.set(nodeType(b)); await tween(300, (k) => { const q = between(A, N, k, sphere), f = geo.frame(q.lon, q.lat, map.nodeH(A) + (map.nodeH(N) - map.nodeH(A)) * k), d = nodeP(b).clone().sub(nodeP(a)); rb.pos.copy(f.p); rb.up.copy(f.up); if (d.lengthSq() > 1e-6) rb.dir.lerp(d.normalize(), 0.3).normalize(); rb.h = h0 + (h1 - h0) * k; }, (x) => x); a = rb.n = b; } }
+  }
+  // 新しい 線路が 開通：マスが 1つずつ とび出す
+  async function openLine(k) { map.showLine(k); for (const n of map.planNodes(k)) { await tween(190, (t) => map.putDisc(n, back(t)), (x) => x); map.putDisc(n, 1); spray(map.nodeFrame[n.i], 8, { colors: CONF, sp: 6 }); } }
+  // もくてきちの ルーレット：光が まちを 走り、だんだん おそく なって 止まる
+  const lamp = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); lamp.renderOrder = 19; lamp.visible = false; lamp.matrixAutoUpdate = false; scene.add(lamp); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.1, 9, 12, 1, true).translate(0, 4.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.visible = false; beam.matrixAutoUpdate = false; scene.add(beam);
+  async function roulette(goal, list, sfx) { lamp.visible = beam.visible = true; const seq = [...list, goal], N = seq.length; for (let i = 0; i < N; i++) { const f = map.nodeFrame[seq[i]], big = clamp(cam.dist / 46, 1, 3.4), last = i === N - 1; lookMat(f.p.clone().addScaledVector(f.up, 0.4 * U), f.up, f.north, U * big * (last ? 1.35 : 1), lamp.matrix); lookMat(f.p, f.up, f.north, [U * big, U * big * 0.8, U * big], beam.matrix); lamp.matrixWorldNeedsUpdate = beam.matrixWorldNeedsUpdate = true; sfx?.(i, last); await wait(70 + 330 * (i / N) ** 3); } await wait(260); lamp.visible = beam.visible = false; }
   function setGoal() { const k = game.goalKnown(); flag.group.visible = k; if (k) { const f = map.nodeFrame[S.goal]; lookMat(f.p.clone().addScaledVector(f.north, 0.7 * U), f.up, f.north.clone().negate(), U, m4); flag.group.matrixAutoUpdate = false; flag.group.matrix.copy(m4); } }
 
   function sync() { // ようすに そろえる（はじめ・つづきから）
     syncMarks();
-    B.shops.forEach((_, i) => setShop(i)); Object.keys(map.ranges).forEach((a) => repaint(a, true)); syncStars(); syncBags(); S.players.forEach((p) => rest(p.i, true)); setPest(); setGoal(); map.season(S.month, true); weather(S.month);
+    B.shops.forEach((_, i) => setShop(i)); Object.keys(map.ranges).forEach((a) => repaint(a, true)); syncStars(); syncBags(); S.players.forEach((p) => rest(p.i, true)); setPest(); setGoal(); setRainbow(); if (dream) setDream(); map.season(S.month, true); weather(S.month);
   }
 
   // ---------- 毎コマ ----------
@@ -227,6 +255,7 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
       t.mix?.update(dt); const p = _v.copy(t.pos).addScaledVector(t.up, t.h); lookMat(p, t.up, t.dir, U * 1.0, m4); t.g.matrixAutoUpdate = false; t.g.matrix.copy(m4); t.g.matrixWorldNeedsUpdate = true; t.holder.position.y = t.v.seats[t.kind][1] + t.hop; if (t.kind === 'air') t.v.prop.rotation.z += dt * 26;
       const b = lookMat(t.pos.clone().addScaledVector(t.up, 0.36 * U + 0.02), t.up, t.dir, U, new THREE.Matrix4()); t.blob.matrixAutoUpdate = false; t.blob.matrix.copy(b); t.blob.material.opacity = 0.8 / (1 + t.h * 0.3);
     }
+    if (rb.on) { lookMat(_v.copy(rb.pos).addScaledVector(rb.up, rb.h + (0.15 + Math.abs(Math.sin(T * 3)) * 0.25) * U).clone(), rb.up, rb.dir, U * 1.15 * Math.max(0.001, rb.k), rb.v.group.matrix); rb.v.group.matrixWorldNeedsUpdate = true; }
     if (pest.group.visible) { const on = pestAt.on, t = tokens[on]; if (t) { const want = pestAt.off || pestSpot(on); pestAt.pos.lerp(want, pestAt.off ? 1 : Math.min(1, dt * 9)); pest.update(dt, U * 0.92); const d = camera.position.clone().sub(pestAt.pos); lookMat(pestAt.pos, t.up, d, 1, m4); q1.setFromRotationMatrix(m4); pest.group.position.copy(pestAt.pos); pest.group.quaternion.copy(q1); } }
     if (flag.group.visible) flag.update(T);
     if (starList.length) { starList.forEach((s, i) => { const f = map.nodeFrame[s.n], a = T * 1.4 + i; lookMat(_v.copy(f.p).addScaledVector(f.up, (3.4 + Math.sin(T * 2 + i) * 0.2) * U).clone(), f.up, f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)), U, m4); stars.setMatrixAt(i, m4); }); stars.instanceMatrix.needsUpdate = true; }
@@ -244,7 +273,7 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
 
   function dispose() { dead = true; cancelAnimationFrame(raf); offs.forEach((f) => f()); for (const a of anims) { a.f(1); a.ok(); } anims.clear(); scene.traverse((o) => { if (o.isMesh || o.isPoints) { if (!o.isSkinnedMesh) { o.geometry?.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose?.(); } } } }); renderer.renderLists.dispose(); }
   return {
-    map, geo, camera, renderer, ui, look, fit, project, nearest, wait, tween, roll, hideDice, travel, fly, popShop, setShop, markOf, markAt, bounce, lms, syncStars, repaint, rest, settleAll, hop, pestTo, setPest, pest, setGoal, setMarks, setPath, syncBags, spray, sync, weather, dispose, tokens, stat, CONF,
+    map, geo, camera, renderer, ui, look, fit, project, nearest, wait, tween, roll, hideDice, travel, fly, popShop, setShop, markOf, markAt, bounce, lms, syncStars, repaint, rest, settleAll, hop, pestTo, setPest, pest, setGoal, setRainbow, rainbow, rbAt: () => (rb.on ? rb.n : -1), openLine, roulette, setMarks, setPath, syncBags, spray, sync, weather, dispose, tokens, stat, CONF,
     at: (p) => ({ p: tokens[p].pos.clone(), up: tokens[p].up, east: f0.east, north: f0.north }), lookP: (p, o) => look(tokens[p].pos.clone(), { dist: V.start, pitch: V.pitch, ...o }), V,
     get speed() { return speed; }, set speed(v) { speed = v; }, setOff(v) { cam.toff = v; }, shift(x = 0, y = 0) { cam.tx = x; cam.ty = y; }, // shift：紙の 画面に かくれない ように、まん中を ずらす
     season: (m) => { map.season(m); weather(m); }, slotOf: (i) => slot[i], distFrom: (n) => distFrom(B, n),

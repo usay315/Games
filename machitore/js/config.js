@@ -17,11 +17,12 @@ export const CONFIG = {
     rate: [0, 0.6, 0.45, 0.3, 0.22, 0.17, 0.14],
     maxLevel: 3, growCost: 1, growGain: 1.15,      // 育てる ねだん（元の 何倍）・もうけの ふえかた（元の 何倍ずつ）
     fullTown: 2,                                    // まちの お店を ぜんぶ 持つと もうけ 2倍（まちの スター）
+    dreamRate: 0.12,                                // ゆめの タワー：1年の もうけ（ねだんの 何倍か）
     harvest: 0.5,                                   // 旬の 月の「しゅうかく」：1年の もうけの 何倍を その場で もらうか（旬の 月の 数で 分ける）
   },
   leader: { perTown: 260, perYear: 140 },           // ちほうの リーダー賞（けっさん）：まちの 数 × これ
   // もくてきち：着いた 人が もらう お金
-  goal: { base: 1500, perStep: 70, perYear: 700, exact: 0.3, riddle: 0.4 }, // exact：ぴったり着くと ＋30%・riddle：ヒントが 少ない うちに 着くと ＋（のこりの ヒント 1つ ごとに）
+  goal: { base: 1500, perStep: 70, perYear: 1500, exact: 0.3, riddle: 0.4 }, // exact：ぴったり着くと ＋30%・riddle：ヒントが 少ない うちに 着くと ＋（のこりの ヒント 1つ ごとに）
   riddleHints: 3,                                   // なぞなぞの ヒントの 数（1か月に 1つ ふえる。ぜんぶ 出たら 場所が 光る）
   quiz: { right: 260, perYear: 160, wrong: 40 },    // クイズ マス：せいかい・ざんねん賞
   debtRate: 0.1,                                    // お金が マイナスの ときの りし（けっさんで 1わり）
@@ -35,8 +36,22 @@ export const CONFIG = {
     perYear: 1,
     guard: 1,                                       // うつした すぐ あとは、同じ 人に もどらない 月
   },
-  cheer: { months: [7, 10, 1], base: 450, perYear: 450 }, // おうえん：この 月に、びりの 人へ この お金（中くらいの 人は 少なめ・1位は なし）
+  cheer: { months: [7, 10, 1], base: 450, perYear: 1000 }, // おうえん：この 月に、びりの 人へ この お金（中くらいの 人は 少なめ・1位は なし）
   catchup: { capsule: 0.35 },                       // びりの 人の カプセルは いい物が 出やすい（いい物の 重みに ＋）
+  // ---- 版2〜5で 足した 遊び ----
+  // 新しい 遊びは 少しずつ：1年に 2つずつ、この 順で 出る（まえに 遊んだ 分は はじめから 出る）
+  features: ['store', 'rainbow', 'cat', 'news', 'weather', 'line'], perYearNew: 2,
+  store: { from: 7, stock: 4, max: 2, perYear: 0.3, sell: 0.5 },            // カプセル屋：1年目は 7月から・ならぶ 数・1回に 買える 数・年ごとの ねあがり・売る ねだん
+  cat: { months: { 5: ['fish', 'sight'], 11: ['farm', 'food'], 3: ['make', 'tech'] }, rate: 0.25, min: 150 }, // お店の 種類ごとの 出来事
+  storm: { warn: [8, 1], odds: [5, 7, 9], cost: 0.1, loss: 0.3, prize: 100 },  // 天気の よほう → つぎの 月に 来る（10回に 何回）・そなえ・こわれた ぶん
+  rainbow: { months: [6, 12], stay: 3, step: 2, money: 500, perYear: 300, last: 1.5 },    // にじいろ列車
+  local: { p: 0.5, money: 220, perYear: 130, season: 2 },                    // ごとうち出来事（その 県に その年 はじめて 止まった とき）
+  friend: { shop: 0.25, quiz: 0.5, goal: 0.15, every: 3, guard: 6 },         // まちの なかまの 力
+  trio: { stamp: 150, all: 2500, perYear: 1200 },                            // 三大めぐり：1つ・3つ そろった
+  dream: { price: { 1: 5000, 3: 18000, 5: 60000, 10: 250000 }, plus: 1.2 },  // ゆめの タワー：長さで かわる ねだん・みんなの 青の マス
+  news: { boom: 1.5, expo: 900, expoYear: 400, star: 200, sale: 0.9 },       // 年の ニュース
+  coop: { base: { 1: 3000, 3: 12000, 5: 32000, 10: 160000 }, level: [0, 0.75, 1, 1.3] }, // みんなで：1人 あたりの めあて × 人数 × むずかしさ
+  carry: { rate: 0.05, max: 3000 },                                          // 日本 → 世界へ：もっていける お金
   // CPU の 強さ（3だんかい）：plan 目的地への 進み方の うまさ・buy 買いものの うまさ・quiz クイズの 正かい率・item カプセルを 使う わり
   cpu: {
     easy: { plan: 0.72, buy: 0.45, quiz: 0.45, item: 0.35 },
@@ -44,6 +59,10 @@ export const CONFIG = {
     hard: { plan: 1, buy: 1, quiz: 0.8, item: 0.95 },
   },
 };
+
+export const byYears = (t, y) => t[y] ?? (() => { const k = Object.keys(t).map(Number).sort((a, b) => a - b); if (y <= k[0]) return t[k[0]]; for (let i = 1; i < k.length; i++) if (y <= k[i]) { const u = (y - k[i - 1]) / (k[i] - k[i - 1]); return Math.round((t[k[i - 1]] + (t[k[i]] - t[k[i - 1]]) * u) / 1000) * 1000; } return t[k.at(-1)]; })();
+export const CAT_NAME = { farm: '{畑|はたけ}・{牧場|ぼくじょう}', fish: '海の お店', food: '食べもの', make: 'もの作り', sight: '{観光|かんこう}', tech: '{科学|かがく}・のりもの' };
+export const CAT_ICON = { farm: '🌾', fish: '🐟', food: '🍙', make: '🏭', sight: '🎡', tech: '🚀' };
 
 // 月の 名まえ・季節（画面と クイズで 使う）
 export const SEASON = [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3]; // 1月 → 冬（3）… 0 春・1 夏・2 秋・3 冬

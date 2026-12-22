@@ -1,12 +1,59 @@
-// この端末に おぼえる もの：ずかん（行った まち・買った お店）・クイズの せいせき・まちがえた 問題・つづき
-const K = 'machitore.', get = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch { return d; } }, set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch {} };
+// この端末に おぼえる もの：ずかん・記録室・メダル・クイズの せいせき・つづき（3つまで）・じぶんの えき・せってい
+// ・鍵は ぜんぶ machitore.〜。まえの 版の 鍵（zukan・save・settings・quiz）は そのまま 使い、足す だけ（消さない・名前を 変えない）
+import { CONFIG } from './config.js';
+const K = 'machitore.', get = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch { return d; } }, set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch { return false; } };
 export const store = { get, set, del: (k) => { try { localStorage.removeItem(K + k); } catch {} } };
-export const zukan = () => ({ towns: {}, shops: {}, marks: {}, wins: 0, plays: 0, ...get('zukan', {}) });
-export function addMark(map, id) { const z = zukan(), k = `${map}:${id}`, first = !z.marks[k]; z.marks[k] = 1; set('zukan', z); return first; } // ランドマークの 記念写真
-export function addTown(map, id) { const z = zukan(); const k = `${map}:${id}`; const first = !z.towns[k]; z.towns[k] = (z.towns[k] || 0) + 1; set('zukan', z); return first; }
-export function addShop(map, id) { const z = zukan(); z.shops[`${map}:${id}`] = 1; set('zukan', z); }
+
+// ---------- ずかん ----------
+export const zukan = () => ({ towns: {}, shops: {}, marks: {}, items: {}, fests: {}, locals: {}, friends: {}, trios: {}, wins: 0, plays: 0, ...get('zukan', {}) });
+export function addZ(kind, key) { const z = zukan(), first = !z[kind][key]; z[kind][key] = (z[kind][key] || 0) + 1; set('zukan', z); return first; } // 数える（はじめてなら true）
+export const addMark = (map, id) => !zukan().marks[`${map}:${id}`] && addZ('marks', `${map}:${id}`), addTown = (map, id) => addZ('towns', `${map}:${id}`), addShop = (map, id) => addZ('shops', `${map}:${id}`);
+export const has = (kind, key) => !!zukan()[kind][key], size = (kind, pre = '') => Object.keys(zukan()[kind]).filter((k) => k.startsWith(pre)).length;
+
+// ---------- 記録室 ----------
+const REC = { best: {}, top: {}, log: [], coop: 0, abroad: 0, rainbow: 0, safe: 0, dream: 0, star: 0, perfect: 0 };
+export const records = () => ({ ...REC, ...get('rec', {}) });
+export const bump = (k, n = 1) => { const r = records(); r[k] = (r[k] || 0) + n; set('rec', r); };
 export function addPlay(win) { const z = zukan(); z.plays++; if (win) z.wins++; set('zukan', z); }
-// クイズ：まちがえたら 覚えておき、2回 つづけて せいかいしたら 卒業（間を あけて もう一度 出す）
+// あそび おわり：最高の そうしさん（マップと 長さごと）・いちばん 多かった 数・さいきん 10回。新しい 記録の 名前を かえす
+export function addResult(game, day = new Date()) {
+  const { S } = game, r = records(), hum = S.players.filter((p) => p.human), news = [], rk = S.over.ranking, d = `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
+  const best = hum.map((p) => ({ p, w: game.worth(p.i) })).sort((a, b) => b.w - a.w)[0]; if (!best) return news;
+  if (!S.regions) { const k = `${S.map}:${S.opts.years}`, b = r.best[k]; if (!b || best.w > b.w) { r.best[k] = { w: best.w, name: best.p.name, char: best.p.char, d }; news.push('best'); } }
+  const T = { arrived: (p) => p.arrived, shops: (p) => game.shopsOf(p.i).length, towns: (p) => Object.keys(p.visited).length, quiz: (p) => p.quizOk, friends: (p) => p.friends.length };
+  for (const [k, f] of Object.entries(T)) { const x = hum.map((p) => ({ p, v: f(p) })).sort((a, b) => b.v - a.v)[0]; if (x.v > (r.top[k]?.v || 0)) { r.top[k] = { v: x.v, name: x.p.name, char: x.p.char, d }; if (x.v > 1) news.push(k); } }
+  r.log = [{ d, map: S.map, years: S.opts.years, part: !!S.regions, coop: S.opts.coop || 0, ok: S.over.team?.ok, rank: rk.map((x) => ({ c: S.players[x.p].char, n: S.players[x.p].name, w: x.worth, h: S.players[x.p].human })) }, ...r.log].slice(0, 10);
+  if (S.over.team?.ok) r.coop++; if (S.leg) r.abroad++; set('rec', r); return news;
+}
+
+// ---------- 旅の メダル（24こ）と 汽車の 色 ----------
+const Z = (k, pre) => size(k, pre), towns = () => Z('towns', 'japan:') + Z('towns', 'world:');
+export const MEDALS = [
+  ['play1', '🚂', 'はじめての たび', 'さいごまで 1回 {遊|あそ}ぶ', () => [zukan().plays, 1]], ['play10', '🎒', 'たびの たつじん', '10回 {遊|あそ}ぶ', () => [zukan().plays, 10]],
+  ['win1', '🏆', 'はじめての 1{位|い}', '1{位|い}に なる', () => [zukan().wins, 1]], ['town10', '📍', '10の まち', '10の まちに 行く', () => [towns(), 10]],
+  ['town50', '🗺️', '50の まち', '50の まちに 行く', () => [towns(), 50]], ['town150', '🌏', '150の まち', '150の まちに 行く', () => [towns(), 150]],
+  ['mark5', '📸', 'カメラマン', 'ランドマークの {写真|しゃしん}を 5まい', () => [Z('marks'), 5]], ['mark20', '🎞️', '{写真|しゃしん}{家|か}', 'ランドマークの {写真|しゃしん}を 20まい', () => [Z('marks'), 20]],
+  ['shop50', '🏪', 'お買いもの 名人', '50しゅるいの お店を 買う', () => [Z('shops'), 50]], ['star1', '🌟', 'まちの スター', '1つの まちの お店を ぜんぶ 買う', () => [records().star, 1]],
+  ['friend1', '🐾', 'はじめての なかま', 'まちの なかまに 来て もらう', () => [Z('friends'), 1]], ['friend10', '🦌', 'なかまが いっぱい', 'なかま 10しゅるい', () => [Z('friends'), 10]],
+  ['local10', '📖', 'ものしり', 'ごとうち {出来事|できごと} 10しゅるい', () => [Z('locals'), 10]], ['local50', '🎓', 'ものしり はかせ', 'ごとうち {出来事|できごと} 50しゅるい', () => [Z('locals'), 50]],
+  ['rainbow', '🌈', 'にじを つかまえた', 'にじいろ{列車|れっしゃ}に {追|お}いつく', () => [records().rainbow, 1]], ['trio1', '🗾', '三大めぐり', '「三大〇〇」を 1つ そろえる', () => [trioDone(), 1]],
+  ['item20', '💊', 'カプセル はかせ', 'カプセルを 20しゅるい あつめる', () => [Z('items'), 20]], ['quiz50', '❓', 'クイズ 50{問|もん}', 'クイズに 50{問|もん} せいかい', () => [quizLog().ok, 50]],
+  ['perfect', '💯', 'パーフェクト', 'クイズとっくんで 10{問|もん} ぜんぶ せいかい', () => [records().perfect, 1]], ['safe3', '☂️', 'そなえ 名人', '天気から お店を 3回 {守|まも}る', () => [records().safe, 3]],
+  ['dream', '🗼', 'ゆめの タワー', 'ゆめの タワーを たてる', () => [records().dream, 1]], ['abroad', '✈️', '日本から {世界|せかい}へ', '日本の つづきで {世界|せかい}を めぐる', () => [records().abroad, 1]],
+  ['coop', '🤝', 'みんなの 力', '「みんなで」の めあてに とどく', () => [records().coop, 1]], ['mine', '🏠', 'えきちょう さん', 'じぶんの えきを 作る', () => [myTowns().length, 1]],
+].map(([id, icon, name, text, now]) => ({ id, icon, name, text, now }));
+function trioDone() { const n = {}; for (const k of Object.keys(zukan().trios)) { const [m, id] = k.split(':'); n[`${m}:${id}`] = (n[`${m}:${id}`] || 0) + 1; } return Object.values(n).filter((v) => v >= 3).length; }
+export const medals = () => get('medals', {});
+export function checkMedals() { const m = medals(), out = MEDALS.filter((x) => { if (m[x.id]) return false; const [a, b] = x.now(); return a >= b; }); if (out.length) { for (const x of out) m[x.id] = Date.now(); set('medals', m); } return out; }
+// 汽車の 色：メダルの 数で ふえる（買わせない）。body 車体・lite 明るい ところ・dark こい ところ。なしは 人の 色
+export const SKINS = [
+  { id: '', name: 'きほん', need: 0 }, { id: 'sakura', name: 'さくら', need: 1, body: '#ff9ec4', lite: '#fff0f6', dark: '#c75d8a' }, { id: 'wave', name: 'なみ', need: 2, body: '#38b6e8', lite: '#e6fbff', dark: '#1b6f9c' }, { id: 'lemon', name: 'レモン', need: 4, body: '#ffe03d', lite: '#fffbd6', dark: '#c79a00' },
+  { id: 'leaf', name: 'わかば', need: 6, body: '#7ed957', lite: '#f0ffe3', dark: '#3f8f2c' }, { id: 'maple', name: 'もみじ', need: 8, body: '#ff7a2f', lite: '#ffe6b3', dark: '#a63a12' }, { id: 'choco', name: 'チョコ', need: 10, body: '#8a5a3b', lite: '#ffe9cf', dark: '#4d2f1e' }, { id: 'grape', name: 'ぶどう', need: 12, body: '#9b6bff', lite: '#f1e8ff', dark: '#5a34a8' },
+  { id: 'snow', name: 'ゆき', need: 14, body: '#f7fbff', lite: '#bfe6ff', dark: '#7aa9cc' }, { id: 'night', name: 'よぞら', need: 17, body: '#24306b', lite: '#ffe27a', dark: '#121a40' }, { id: 'gold', name: 'きん', need: 20, body: '#ffc83a', lite: '#fff6c9', dark: '#a8730a' }, { id: 'rainbow', name: 'にじ', need: 24, body: '#ff5d73', lite: '#ffe14d', dark: '#3b7bff' },
+];
+export const skinsOpen = () => { const n = Object.keys(medals()).length; return SKINS.filter((s) => n >= s.need); };
+
+// ---------- クイズ：まちがえたら 覚えておき、2回 つづけて せいかいしたら 卒業（間を あけて もう一度 出す） ----------
 export const quizLog = () => ({ ok: 0, ng: 0, kinds: {}, weak: {}, ...get('quiz', {}) });
 export function addQuiz(map, lv, q, ok) {
   const z = quizLog(), w = ((z.weak[`${map}${lv}`] ||= {})); ok ? z.ok++ : z.ng++; const k = (z.kinds[q.kind] ||= [0, 0]); k[ok ? 0 : 1]++;
@@ -14,8 +61,23 @@ export function addQuiz(map, lv, q, ok) {
   const ks = Object.keys(w); if (ks.length > 60) delete w[ks[0]]; set('quiz', z);
 }
 export const weakOf = (map, lv) => Object.keys(quizLog().weak[`${map}${lv}`] || {});
-export const saved = () => { const s = get('save', null); return s && s.v === 1 && s.phase !== 'over' ? s : null; };
-// すすむ はやさ（pace：ぜんぶの 番）・CPUの 番（cpu）・えんしゅつ（scene）。まえの 版の cpuSpeed も 読める
+
+// ---------- つづき：3つまで（1つめは まえの 版と 同じ 鍵） ----------
+export const SLOTS = ['save', 'save2', 'save3'];
+export const saves = () => SLOTS.map((k, slot) => { const s = get(k, null); return s && s.v === 1 && s.phase !== 'over' ? { slot, s } : null; });
+export const saveGame = (slot, S) => set(SLOTS[slot], { ...S, savedAt: Date.now() }), dropSave = (slot) => store.del(SLOTS[slot]);
+export const freeSlot = () => { const i = saves().findIndex((x) => !x); return i; }; // なければ −1
+
+// ---------- じぶんの えき（3つまで） ----------
+export const myTowns = () => get('mine', []);
+export function saveMine(t) { const l = myTowns(), i = l.findIndex((x) => x.id === t.id); if (i >= 0) l[i] = t; else l.push(t); return set('mine', l.slice(0, 3)); }
+export const dropMine = (id) => set('mine', myTowns().filter((t) => t.id !== id));
+
+// ---------- 新しい 遊びは 少しずつ：もう 知っている 数（この 順で ふえる） ----------
+export const known = () => { const f = get('feat', {}); let n = 0; while (n < CONFIG.features.length && f[CONFIG.features[n]]) n++; return n; };
+export function learn(id) { const f = get('feat', {}); if (f[id]) return false; f[id] = 1; set('feat', f); return true; }
+
+// すすむ はやさ（pace：ぜんぶの 番）・CPUの 番（cpu）・えんしゅつ（scene）・遊びの 曲（tune）。まえの 版の cpuSpeed も 読める
 const OLD = { 1: 'same', 2: 'fast', 4: 'fast', 12: 'skip' };
-export const settings = () => { const v = get('settings', {}); return { pace: v.cpuSpeed === 4 && v.pace == null ? 1.6 : 1, cpu: OLD[v.cpuSpeed] || 'fast', scene: 'full', guide: false, ...v }; };
+export const settings = () => { const v = get('settings', {}); const r = { pace: v.cpuSpeed === 4 && v.pace == null ? 1.6 : 1, cpu: OLD[v.cpuSpeed] || 'fast', scene: 'full', guide: false, tune: 'area', ...v }; if (!(r.pace > 0)) r.pace = 1; return r; };
 export const setSetting = (k, v) => set('settings', { ...settings(), [k]: v });

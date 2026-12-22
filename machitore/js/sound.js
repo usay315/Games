@@ -1,3 +1,4 @@
+import { TUNES, renderTune } from './tunes.js';
 // 音：テニスゲームの 録音（../assets/audio）を 使う分だけ 読む ＋ その場で 作る 音（汽車・コイン・せいかい など）
 const V = new URL(import.meta.url).search, AUD = (f) => new URL(`../../assets/audio/${f}`, import.meta.url).href + V;
 const KEYS = ['ui_tap', 'ui_ok', 'ui_back', 'ui_toggle', 'ui_text', 'ui_swoosh', 'capsule_crank', 'capsule_drop', 'capsule_open', 'just', 'point_jingle', 'tower_up', 'boss_siren', 'boss_down', 'boss_hurt', 'fever_start', 'fever_bonus', 'miracle', 'special_charge'];
@@ -22,8 +23,9 @@ export function play(k, { gain = 0.7, rate = 1 } = {}) { const l = B[k]; if (!ct
 export async function playBgm(name) {
   if (want === name && bgm?.name === name) return; want = name; if (!ctx) return;
   const old = bgm; if (old) { bgm = null; old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { try { old.s.stop(); } catch {} }, 900); }
-  if (!name) return; for (const k of Object.keys(buf)) if (k !== name && k !== 'play') delete buf[k]; // 曲は 大きいので、使わない 曲は 手ばなす
-  buf[name] ||= await load(BGM[name]); if (want !== name || !buf[name] || bgm?.name === name) return;
+  if (!name) return; for (const k of Object.keys(buf)) if (k !== name && k !== 'play' && !(k.startsWith('area:') && Object.keys(buf).length < 6)) delete buf[k]; // 曲は 大きいので、使わない 曲は 手ばなす
+  const area = name.startsWith('area:') && name.slice(5); if (area && !TUNES[area]) return;
+  try { buf[name] ||= area ? await renderTune(area) : await load(BGM[name]); } catch { return; } if (want !== name || !buf[name] || bgm?.name === name) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = name !== 'win'; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, 0.4); s.connect(g); g.connect(music); s.start(); bgm = { name, s, g };
 }
 // ---------- その場で 作る 音 ----------
@@ -39,5 +41,7 @@ export const S = {
   right: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.085, 0.24, { g: 0.2 })); }, wrong: () => { tone(230, 0, 0.18, { type: 'sawtooth', g: 0.09 }); tone(190, 0.2, 0.34, { type: 'sawtooth', g: 0.09 }); },
   build: () => { [0, 0.11, 0.22].forEach((t) => noise(t, 0.06, { g: 0.4, f: 900, q: 2 })); [659, 880, 1319].forEach((f, i) => tone(f, 0.3 + i * 0.07, 0.2, { g: 0.17 })); }, star: () => { play('fever_bonus', { gain: 0.6 }) || S.right(); }, arrive: () => { play('fever_start', { gain: 0.7 }); play('point_jingle', { gain: 0.6 }); }, capsule: () => { play('capsule_crank', { gain: 0.7 }); }, open: () => { play('capsule_open', { gain: 0.7 }) || S.right(); },
   bite: () => { noise(0, 0.07, { g: 0.6, f: 420 }); noise(0.24, 0.09, { g: 0.6, f: 380 }); tone(160, 0.24, 0.16, { type: 'square', g: 0.12, to: 90 }); }, pest: () => { [392, 370, 349, 262].forEach((f, i) => tone(f, i * 0.13, 0.2, { type: 'square', g: 0.09 })); }, giga: () => { play('boss_siren', { gain: 0.5 }); }, touch: () => { tone(500, 0, 0.12, { to: 1300, g: 0.22 }); noise(0.1, 0.1, { g: 0.4, f: 1100 }); }, shield: () => { play('just', { gain: 0.6 }); tone(1047, 0, 0.4, { g: 0.14 }); },
+  sold: () => { tone(988, 0, 0.1, { g: 0.12 }); tone(784, 0.09, 0.16, { g: 0.12 }); }, rainbow: () => { [523, 659, 784, 988, 1175, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.3, { g: 0.12 })); }, friend: () => { [659, 784, 1047, 784, 1319].forEach((f, i) => tone(f, i * 0.1, 0.2, { g: 0.17 })); }, wind: () => { for (let i = 0; i < 6; i++) noise(i * 0.16, 0.5, { g: 0.16, f: 380 + (i % 3) * 180, q: 0.7 }); },
+  spin: (i, last) => (last ? tone(1319, 0, 0.4, { g: 0.2 }) : tone(880 + (i % 2) * 110, 0, 0.05, { type: 'square', g: 0.05 })), pop: () => { tone(620, 0, 0.09, { to: 1200, g: 0.16 }); }, news: () => { [784, 784, 1047].forEach((f, i) => tone(f, i * 0.14, 0.18, { type: 'square', g: 0.06 })); },
   fly: () => { play('ui_swoosh', { gain: 0.7 }); tone(220, 0, 1.1, { type: 'sawtooth', g: 0.05, to: 520 }); }, month: () => { tone(988, 0, 0.12, { g: 0.1 }); tone(1319, 0.1, 0.2, { g: 0.1 }); }, count: () => tone(1200, 0, 0.04, { type: 'square', g: 0.04 }), fest: () => { [0, 0.18, 0.36, 0.45, 0.54].forEach((t) => { noise(t, 0.12, { g: 0.6, f: 170, q: 2 }); tone(120, t, 0.14, { g: 0.3, to: 70 }); }); }, special: () => play('tower_up', { gain: 0.6 }) || S.right(),
 };

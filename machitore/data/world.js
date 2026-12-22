@@ -3,7 +3,10 @@
 // top（1位）の src は 統計の 名前だけ。何年の 数字かを まだ 確かめていないので、年は 書かない
 const FAO = 'FAO（FAOSTAT）';
 
+import local from './local-world.js'; // その 土地だけの 出来事・なかま・三大めぐり
+
 export default {
+  ...local,
   id: 'world', name: '{世界|せかい}',
 
   regions: [
@@ -634,6 +637,8 @@ export default {
     { town: 'newyork', name: '{自由|じゆう}の {女神|めがみ}', off: [4.7, -2.5], on: 'sea', shop: 3, fact: 'かんむりの とげは 7本。{太陽|たいよう}の 光が 広がる ようすを あらわして いる。' },
     { town: 'easterisland', name: 'モアイ', off: [4.02, 3.08], on: 'sea', shop: 2, fact: '頭だけに 見える モアイも、土の 中に 体が ある。長い 年月で、まわりに 土が つもった。' },
     { town: 'sydney', name: 'オペラハウス', off: [2.09, 5.04], on: 'land', shop: 3, fact: '貝がらや ヨットの ほの ような 白い {屋根|やね}。2007年に {世界|せかい}{遺産|いさん}に なった。' },
+    { town: 'cusco', name: 'マチュピチュ', off: [4.3, 1.0], on: 'land', shop: 3, fact: '高さ 2400メートルくらいの 山の 上の まち。それでも、クスコの まちより 900メートルほど ひくい。' },
+    { town: 'london', name: 'タワーブリッジ', off: [2.7, 5.2], on: 'sea', shop: 2, fact: '船が 来ると、道が まん中から 2つに わかれて 上がる。1952年、上がりかけた 道を バスが とびこえた。' },
   ],
 
   links: [

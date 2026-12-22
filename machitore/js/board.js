@@ -1,6 +1,9 @@
 // データ（data/japan.js・world.js）から すごろくの 盤を 作る（画面なし。ゲームの 頭脳・道具・3D が 使う）
 // ・ノード（マス）：駅（まち）と、線路の 上の マス。番号（0〜）で よぶ
 // ・regions を わたすと、その 地方だけの 小さな 盤になる（ちほうマップ）
+// ・custom：子どもが 作った「じぶんの えき」。いちばん 近い まちと 線路で つなぐ
+// ・plans：とちゅうで 開通する 線路。マスは はじめから いちばん うしろに 作って おき、openPlan で つなぐ（番号が ずれない）
+// ・stores：カプセル屋が ある まち（線路が たくさん 集まる ところ）・dream：ゆめの タワーの お店（いちばん さいごの 番号）
 import { CONFIG } from './config.js';
 
 const R = Math.PI / 180;
@@ -18,11 +21,11 @@ export function between(a, b, t, sphere) {
   return { lon: Math.atan2(c[1], c[0]) / R, lat: Math.asin(Math.max(-1, Math.min(1, c[2]))) / R };
 }
 
-export function buildBoard(D, { regions = null } = {}) {
+export function buildBoard(D, { regions = null, custom = [], dream = 0 } = {}) {
   const sphere = D.id === 'world', sp = CONFIG.spacing[D.id] || CONFIG.spacing.japan, K = CONFIG.shop;
   const areas = Object.fromEntries(D.areas.map((a) => [a.id, a]));
   const inR = (t) => !regions || regions.includes(areas[t.area].region);
-  let towns = D.towns.filter(inR);
+  let towns = [...D.towns, ...(custom || []).filter((t) => t.map === D.id && areas[t.area])].filter(inR);
   const ids = new Set(towns.map((t) => t.id));
   let links = D.links.filter(([a, b]) => ids.has(a) && ids.has(b));
   // 地方だけに すると 線路が 切れる ことが ある → いちばん 近い まちと つなぐ
@@ -38,6 +41,10 @@ export function buildBoard(D, { regions = null } = {}) {
       const was = D.links.find(([x, y]) => (x === best.a && y === best.b) || (x === best.b && y === best.a));
       links = [...links, was || [best.a, best.b, areas[T[best.a].area].region !== areas[T[best.b].area].region || best.d > 250 ? 'ship' : 'rail']];
     }
+  }
+  { // じぶんの えき：いちばん 近い まちへ。2番目も 近ければ、そこへも
+    const T = towns.filter((t) => !t.mine);
+    for (const t of towns.filter((x) => x.mine)) { const l = T.map((q) => ({ q, d: distKm(t, q) })).sort((a, b) => a.d - b.d); links = [...links, [t.id, l[0].q.id, l[0].d > (D.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']]; if (l[1] && l[1].d < Math.max(l[0].d * 2.2, D.id === 'world' ? 900 : 90)) links.push([t.id, l[1].q.id, l[1].d > (D.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']); }
   }
   const nodes = [], townNode = {}, shops = [];
   for (const t of towns) {
@@ -70,8 +77,39 @@ export function buildBoard(D, { regions = null } = {}) {
     edges.push(e);
     for (let k = 0; k + 1 < path.length; k++) { nodes[path[k]].to.push({ n: path[k + 1], e: e.i }); nodes[path[k + 1]].to.push({ n: path[k], e: e.i }); }
   }
-  const board = { id: D.id, D, sphere, regions, nodes, edges, shops, towns: Object.fromEntries(towns.map((t) => [t.id, { ...t, node: townNode[t.id], region: areas[t.area].region }])), townIds: towns.map((t) => t.id), areas, dist: new Map() };
+  // カプセル屋：線路が 4本 いじょう 集まる まち。小さい 盤では、多い じゅんに 5分の1
+  const deg = towns.map((t) => ({ n: townNode[t.id], d: nodes[townNode[t.id]].to.length })).sort((a, b) => b.d - a.d), few = Math.max(2, Math.ceil(towns.length / 5));
+  const stores = new Set(deg.filter((x, i) => x.d >= 4 || i < few).map((x) => x.n));
+  const board = { id: D.id, D, sphere, regions, stores, plans: [], dream: -1, nodes, edges, shops, towns: Object.fromEntries(towns.map((t) => [t.id, { ...t, node: townNode[t.id], region: areas[t.area].region }])), townIds: towns.map((t) => t.id), areas, dist: new Map() };
+  planLines(board, towns, townNode, sp);
+  if (dream && D.dream) { // ゆめの タワー：1つだけの とくべつな お店。まちの スターには 数えない
+    const at = ids.has(D.dream.town) ? D.dream.town : D.towns.filter(inR).map((t) => t.id).sort((a, b) => nodes[townNode[b]].to.length - nodes[townNode[a]].to.length)[0];
+    board.dream = shops.length; nodes[townNode[at]].dream = shops.length;
+    shops.push({ i: shops.length, node: townNode[at], town: at, icon: D.dream.icon, name: D.dream.name, cat: 'dream', tier: 7, season: null, price: dream, income: Math.round((dream * K.dreamRate) / 100) * 100 });
+  }
   return board;
+}
+
+// とちゅうで 開通する 線路の 候補：まっすぐなら 近いのに、いまの 線路だと 遠い ところ（ゲームの 中だけの 線路）
+const LAND = { hokkaido: 1, shikoku: 2, kyushu: 3 }, far = new Set(['okinawa']), isle = new Set(['tanegashima', 'amami', 'naha', 'ishigaki']);
+function planLines(B, towns, at, sp) {
+  const w = B.id === 'world', [lo, hi] = w ? [1500, 9000] : [70, 420], T = towns.filter((t) => !t.mine), c = [];
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+    const a = T[i], b = T[j], km = distKm(a, b); if (km < lo || km > hi) continue;
+    const st = Math.max(2, Math.min(sp.max, Math.round(km / sp.perKm))), d = distFrom(B, at[a.id])[at[b.id]]; if (d - st < 4) continue; c.push({ a, b, km, st, v: d / st + (d - st) * 0.12 });
+  }
+  c.sort((x, y) => y.v - x.v || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1)); const used = new Set(), g = (t) => (isle.has(t.id) || far.has(t.area) ? t.id : LAND[B.areas[t.area].region] || 0);
+  for (const p of c) {
+    if (B.plans.length >= 10) break; if (used.has(p.a.id) || used.has(p.b.id)) continue; used.add(p.a.id); used.add(p.b.id);
+    const A = B.nodes[at[p.a.id]], Z = B.nodes[at[p.b.id]], type = !w && g(p.a) === g(p.b) ? 'rail' : 'air', path = [A.i], k = B.plans.length;
+    for (let i = 1; i < p.st; i++) { const q = between(A, Z, i / p.st, B.sphere), n = { i: B.nodes.length, kind: i % 2 ? 'plus' : 'capsule', lon: q.lon, lat: q.lat, to: [], type, plan: k }; B.nodes.push(n); path.push(n.i); }
+    path.push(Z.i); const e = { i: B.edges.length, a: A.i, b: Z.i, type, path, km: Math.round(p.km), plan: k }; B.edges.push(e); B.plans.push(e);
+  }
+}
+export function openPlan(B, k) { // 開通：マスを つなぐ
+  const e = B.plans[k]; if (!e || e.open) return null; e.open = true; B.dist.clear();
+  for (let j = 0; j + 1 < e.path.length; j++) { B.nodes[e.path[j]].to.push({ n: e.path[j + 1], e: e.i }); B.nodes[e.path[j + 1]].to.push({ n: e.path[j], e: e.i }); }
+  return e;
 }
 
 // あるマスから 全部の マスまでの 歩数（1回 計算したら おぼえておく）

@@ -42,14 +42,14 @@ const G = {
   },
   // 地図の ピンから 場所を えらぶ（見る だけでなく「思い出す」）
   locate(B, S, lv) {
-    const T = B.townIds.map((t) => B.towns[t]), t = pick(S, T);
+    const T = B.townIds.map((t) => B.towns[t]).filter((t) => !t.mine), t = pick(S, T);
     const far = T.filter((x) => x.area !== t.area && Math.hypot(x.lat - t.lat, x.lon - t.lon) > (B.id === 'world' ? (lv > 1 ? 14 : 30) : lv > 1 ? 2.2 : 4)), near = lv > 1 ? far.sort((a, b) => Math.hypot(a.lat - t.lat, a.lon - t.lon) - Math.hypot(b.lat - t.lat, b.lon - t.lon)).slice(0, 10) : far;
     const w = shuffle(S, near).slice(0, nChoice(lv) - 1); if (w.length < 2) return null;
     const pins = shuffle(S, [t, ...w]), M = ['①', '②', '③', '④'], a = B.areas[t.area];
     return { key: `locate:${t.id}`, kind: 'locate', text: `${rb(t.name, t.kana)}は 地図の どこ？`, choices: pins.map((_, i) => M[i]), answer: pins.indexOf(t), why: `${rb(t.name, t.kana)}は ${rb(a.name, a.kana)}に あるよ`, pins: pins.map((x) => x.id) };
   },
   north(B, S, lv) {
-    const T = shuffle(S, B.townIds.map((t) => B.towns[t])), out = [], gap = B.id === 'world' ? 9 : lv > 1 ? 0.7 : 1.5;
+    const T = shuffle(S, B.townIds.map((t) => B.towns[t]).filter((t) => !t.mine)), out = [], gap = B.id === 'world' ? 9 : lv > 1 ? 0.7 : 1.5;
     for (const t of T) { if (out.every((o) => Math.abs(o.lat - t.lat) >= gap && o.area !== t.area)) out.push(t); if (out.length === nChoice(lv)) break; }
     if (out.length < 3) return null;
     const N = next(S) < 0.6, s = [...out].sort((a, b) => (N ? b.lat - a.lat : a.lat - b.lat)), nm = (t) => rb(t.name, t.kana);
