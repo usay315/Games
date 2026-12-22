@@ -13,6 +13,14 @@
 - 見た目と fps の最終判断は、人がタブレット（iPad の Safari）でする
 - 子どもテストの結果は `docs/plan.md` に書く
 
+## まちトレ！（旅すごろく・`machitore/`）
+- テニスとは別のゲーム。企画と設計は `docs/machitore/design.md`、道具は `tools/machitore/README.md`
+- 数字は `machitore/js/config.js`、まち・店・線路は `machitore/data/*.js`（型は `SCHEMA.md`）
+- 画面の文は、1・2年生の漢字だけそのまま。ほかは `{漢字|かな}`
+- 変えたら：`cd tools/machitore && npm test`。数字なら `balance`、文なら `assets.mjs fonts`、画面なら `tour`。`machitore/index.html` の `?v=` も新しくする
+- 地理の事実は出典を確かめて `docs/machitore/data-check.md` に書く。実在の会社・商品の名前、既存のゲームの名前・キャラ・用語は使わない
+- キャラと音はテニスの `assets/` をそのまま読む。消したり名前を変えたりするときは、両方のゲームを確かめる
+
 ## 公開（GitHub Pages）
 - 公開元は **main**（2026-12-05 に `ccr-dca48aee-3hzxcl` から切りかえた）。`https://usay315.github.io/Games/`
 - **main にマージすると、そのまま公開中のゲームが変わる**
