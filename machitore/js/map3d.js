@@ -130,25 +130,27 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const railTex = canvas(64, 64, (x) => { x.fillStyle = '#f7ead0'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#9b6b43'; x.fillRect(6, 10, 52, 13); x.fillRect(6, 42, 52, 13); x.fillStyle = '#6c7a8c'; x.fillRect(14, 0, 8, 64); x.fillRect(42, 0, 8, 64); });
   const dashTex = (c1) => canvas(32, 64, (x) => { x.clearRect(0, 0, 32, 64); x.fillStyle = c1; x.beginPath(); x.roundRect(9, 8, 14, 34, 7); x.fill(); });
-  for (const type of ['rail', 'ship', 'air']) {
-    const es = board.edges.filter((e) => e.type === type); if (!es.length) continue;
+  const lineTex = {}, plans = [];
+  const drawLines = (type, es) => {
     // 球の 上では 線の uv の 継ぎ目が 出ないよう、edge ごとに 線を 作る
     const lines = es.map(edgeLine).map((l) => { for (let i = 1; i < l.length; i++) { while (l[i][0] - l[i - 1][0] > 180) l[i][0] -= 360; while (l[i][0] - l[i - 1][0] < -180) l[i][0] += 360; } return l; });
     const g = ribbon(lines, (type === 'rail' ? 0.85 : 0.6) * S, H[type], { seg: 999 }), uv = g.attributes.uv, k = (type === 'rail' ? 1.15 : 0.62) / S;
     for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * k);
-    const t = type === 'rail' ? railTex : dashTex(type === 'ship' ? '#ffffff' : '#ffd54a'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    add(g, type === 'rail' ? new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }) : flat({ map: t, opacity: type === 'ship' ? 0.8 : 0.95 }), type === 'rail' ? 1 : 2);
-  }
+    const t = (lineTex[type] ||= type === 'rail' ? railTex : dashTex(type === 'ship' ? '#ffffff' : '#ffd54a')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    return add(g, type === 'rail' ? new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }) : flat({ map: t, opacity: type === 'ship' ? 0.8 : 0.95 }), type === 'rail' ? 1 : 2);
+  };
+  for (const type of ['rail', 'ship', 'air']) { const es = board.edges.filter((e) => e.type === type && e.plan == null); if (es.length) drawLines(type, es); }
+  for (const e of board.plans) { const m = drawLines(e.type, [e]); m.visible = !!e.open; plans.push(m); } // とちゅうで 開通する 線路は、はじめは かくす
 
   // ---------- マス ----------
-  const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'] };
-  const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1).translate(0, 0.17, 0), top = new THREE.CircleGeometry(0.98, 24).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
+  const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'], onsen: ['#ff7f50', 'ゆ'], airport: ['#2f5fd0', '空'] };
+  const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1, true).translate(0, 0.17, 0), top = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
   const m4 = new THREE.Matrix4(), nodeH = (n) => (n.kind === 'town' ? TOP * S : H[n.type]);
   const nodeFrame = board.nodes.map((n) => geo.frame(n.lon, n.lat, nodeH(n)));
   // ランドマークの 場所：まちから 東・北へ はなした ところ（木と 山も ここを よける）
   const marks = (D.landmarks || []).filter((l) => board.towns[l.town]).map((l) => { const n = board.nodes[board.towns[l.town].node], f = nodeFrame[n.i], q = geo.toLL(f.p.clone().addScaledVector(f.east, l.off[0] * S).addScaledVector(f.north, l.off[1] * S)); return { ...l, node: n.i, lon: q.lon, lat: q.lat, frame: geo.frame(q.lon, q.lat, l.on === 'sea' ? 0.05 : TOP * S) }; });
   const markNear = (lon, la, d) => { if (!marks.length) return false; const p = geo.pos(lon, la, 0); return marks.some((m) => m.frame.p.distanceTo(p) < d * S + TOP * S); };
-  const R0 = 0.92 * S;
+  const R0 = (board.far === 'near' ? 0.92 : 0.8) * S; // 長い 道では マスを 少し 小さく（重ならない ように）
   for (const [k, [c, ch]] of Object.entries(KIND)) {
     const ns = board.nodes.filter((n) => n.kind === k); if (!ns.length) continue;
     const tex = canvas(128, 128, (x) => {
@@ -157,14 +159,17 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
       if (k === 'plus' || k === 'minus') { x.beginPath(); x.roundRect(28, 54, 72, 20, 8); if (k === 'plus') x.roundRect(54, 28, 20, 72, 8); x.fill(); } else if (k === 'capsule') { x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 30, Math.PI, 0); x.fill(); x.beginPath(); x.arc(64, 64, 30, 0, 7); x.stroke(); } else { x.font = `900 86px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70); }
     });
     const a = new THREE.InstancedMesh(disc, new THREE.MeshLambertMaterial({ color: col(c).multiplyScalar(0.82) }), ns.length), b = new THREE.InstancedMesh(top, new THREE.MeshBasicMaterial({ map: tex }), ns.length);
-    ns.forEach((n, i) => { const f = nodeFrame[n.i]; lookMat(f.p, f.up, f.north.clone().negate(), R0, m4); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
+    ns.forEach((n, i) => { n.disc = [a, b, i]; putDisc(n, n.plan == null || board.plans[n.plan].open ? 1 : 0); });
     a.receiveShadow = true; root.add(a, b);
   }
+  function putDisc(n, k) { const f = nodeFrame[n.i], [a, b, i] = n.disc; if (k) lookMat(f.p, f.up, f.north.clone().negate(), R0 * k, m4); else m4.makeScale(0, 0, 0); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; }
+  const planNodes = (k) => board.plans[k].path.slice(1, -1).map((i) => board.nodes[i]); // 新しい 線路の マス
+  const showLine = (k) => { plans[k].visible = true; };
   // まちの 広場（白い 台と 地方の 色の 輪）
   const tn = board.nodes.filter((n) => n.kind === 'town');
-  const plaza = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), tn.length);
+  const plaza = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24, 1, true).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), tn.length);
   const ringTex = canvas(128, 128, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 63, 0, 7); x.fill(); x.lineWidth = 13; x.strokeStyle = '#fff'; x.fillStyle = '#ff7a3d'; x.beginPath(); x.arc(64, 64, 50, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 34, 0, 7); x.fill(); });
-  const plazaTop = new THREE.InstancedMesh(new THREE.CircleGeometry(1.33, 28).rotateX(-Math.PI / 2).translate(0, 0.305, 0), new THREE.MeshBasicMaterial({ map: ringTex }), tn.length);
+  const plazaTop = new THREE.InstancedMesh(new THREE.CircleGeometry(1.35, 24).rotateX(-Math.PI / 2).translate(0, 0.305, 0), new THREE.MeshBasicMaterial({ map: ringTex }), tn.length);
   tn.forEach((n, i) => { const f = nodeFrame[n.i]; lookMat(f.p, f.up, f.north.clone().negate(), S, m4); plaza.setMatrixAt(i, m4); plazaTop.setMatrixAt(i, m4); plazaTop.setColorAt(i, col('#ffffff')); n.ti = i; });
   plaza.receiveShadow = true; root.add(plaza, plazaTop);
 
@@ -217,9 +222,11 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   // ---------- 季節 ----------
   // month 1〜12。北半球が 冬の とき、南半球は 夏（世界の マップで 見て わかる）
   const PAL = [['#ffb3cf', '#ff9fc2', '#8fd069'], ['#4fb155', '#62c45f', '#3f9d50'], ['#ff9a3d', '#f2643d', '#ffc83d'], ['#dfeef6', '#f4fbff', '#b9d3c4']]; // 春 桜・夏 緑・秋 紅葉・冬 雪
+  const SEA = [['#38a6ea', '#74d6f0'], ['#1f93ea', '#54d2f5'], ['#2f8fd6', '#62bfe2'], ['#2a7fc4', '#7cc3e2']], seaT = [col(SEA[1][0]), col(SEA[1][1])]; // 春 やさしい・夏 あかるい・秋 ふかい・冬 さむい
   function season(month, now = false) {
     const k = month >= 3 && month <= 5 ? 0 : month >= 6 && month <= 8 ? 1 : month >= 9 && month <= 11 ? 2 : 3;
     tgt = { n: month === 12 || month <= 2 ? 1 : month === 3 ? 0.35 : 0, s: month >= 6 && month <= 8 ? 1 : 0, a: k === 2 ? 1 : 0, as: k === 0 && sphere ? 1 : 0 };
+    if (!sphere) { seaT[0].set(SEA[k][0]); seaT[1].set(SEA[k][1]); if (now) { seaMat.uniforms.uA.value.copy(seaT[0]); seaMat.uniforms.uB.value.copy(seaT[1]); } }
     for (const { m, l } of trees) { const pineT = m === trees[1].m; l.forEach(([, y], i) => { const kk = sphere && y < 0 ? (k + 2) % 4 : k, warm = sphere ? Math.abs(y) < 28 : y < 33.5; const pal = warm ? PAL[1] : pineT ? (kk === 3 ? PAL[3] : ['#3f9d62', '#4aa86a', '#38905a']) : month === 3 || month === 4 || kk !== 0 || sphere ? PAL[kk] : PAL[1]; m.setColorAt(i, col(pal[i % 3])); }); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     if (now) { U.uSnowN.value = tgt.n; U.uSnowS.value = tgt.s; U.uAut.value = tgt.a; U.uAutS.value = tgt.as; }
   }
@@ -236,6 +243,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   function update(dt, camP, dist) {
     T.value += dt; const e = 1 - Math.exp(-dt * 1.2);
     U.uSnowN.value += (tgt.n - U.uSnowN.value) * e; U.uSnowS.value += (tgt.s - U.uSnowS.value) * e; U.uAut.value += (tgt.a - U.uAut.value) * e; U.uAutS.value += (tgt.as - U.uAutS.value) * e;
+    if (!sphere) { seaMat.uniforms.uA.value.lerp(seaT[0], e); seaMat.uniforms.uB.value.lerp(seaT[1], e); }
     foam.material.opacity = 0.38 + Math.sin(T.value * 1.4) * 0.14;
     seaMat.uniforms.uC.value.copy(camP); seaMat.uniforms.uFar.value = Math.max(190, dist * 2.2);
     if (fades.length) { const a = landGeo.attributes.color; for (const f of fades) { f.t = Math.min(1, f.t + dt / 0.8); const c = f.from.clone().lerp(f.c, f.t); for (let i = f.r.from; i < f.r.to; i++) a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; for (let i = fades.length - 1; i >= 0; i--) if (fades[i].t >= 1) fades.splice(i, 1); }
@@ -243,5 +251,5 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const labelSize = (z) => { labels.material.uniforms.uZ.value = z; };
   const showLabel = (town, v) => { const n = board.nodes[board.towns[town].node]; iH[n.ti] = v; aH.needsUpdate = true; };
   const focusLabels = (nodes) => { const on = nodes && new Set(nodes); tn.forEach((n) => { iH[n.ti] = !on || on.has(n.i) ? 1 : 0; }); aH.needsUpdate = true; }; // えらべる まちの 名前だけに する（なし＝ぜんぶ）
-  return { geo, root, marks, focusLabels, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
+  return { geo, root, marks, focusLabels, showLine, planNodes, putDisc, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
 }

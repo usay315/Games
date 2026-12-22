@@ -54,7 +54,7 @@ test('移動：出た 目ちょうどの マスか、目より 近い まちだ�
 
 test('カプセルは 決まった 数まで。いたずら なしの ときは、相手を じゃまする カプセルが 出ない', async () => {
   const { ITEMS } = await import('../../../machitore/js/items.js');
-  run(japan, { years: 3, tricks: false }, (g) => { for (const p of g.S.players) { if (g.S.phase === 'roll') assert.ok(p.items.length <= CONFIG.bag); for (const i of p.items) assert.ok(!ITEMS[i].trick, i); } });
+  run(japan, { years: 3, tricks: false }, (g) => { for (const p of g.S.players) { if (g.S.phase === 'roll') assert.ok(p.items.length <= p.bag && p.bag <= 10); for (const i of p.items) assert.ok(!ITEMS[i].trick, i); } });
 });
 
 test('お金の 書きかた', () => { assert.equal(yen(0), '0万円'); assert.equal(yen(12345), '1億2345万円'); assert.equal(yen(20000), '2億円'); assert.equal(yen(-80), '−80万円'); });

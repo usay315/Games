@@ -5,7 +5,7 @@ description: まちトレ！（machitore/）に、まち・店・名物・線路
 
 # まち・店・名物を足す
 
-型は `machitore/data/SCHEMA.md`。日本は `data/japan.js`、世界は `data/world.js`。
+型は `machitore/data/SCHEMA.md`。**新しいまちは `data/more-japan.js`・`data/more-world.js` に足す**（`japan.js`・`world.js` が合わせる）。前からあるまちは消さない・並べかえない（前のセーブが読めなくなる）。
 
 ## 1. 事実を先に確かめる
 - 名物・1位・祭りの月・まちの話は、書く前に Web 検索で確かめる。公的なページ（県・市・省庁）を先に。
@@ -22,12 +22,14 @@ description: まちトレ！（machitore/）に、まち・店・名物・線路
 
 ## 3. 線路
 - 新しいまちは2本以上につなぐ（行き止まりを作らない）。海は `'ship'`、遠い所は `'air'`。
+- 温泉・空港がある町なら、`japan.js`・`world.js` の `spots` に id を足す。本当にあるものだけ。
 - 船が陸を横切るときは、4つめに通り道 `[[経度, 緯度], …]`。
 
 ## ランドマーク（専用の3D）を足すとき
 - 形は `machitore/js/landmarks3d.js` の `LANDMARK_GEO` に、足もとの半径 約1.5・三角形3000以下で作る。前は＋z。色は明るめに。
 - `data/*.js` の `landmarks` に1行足す（型は `SCHEMA.md`）。豆知識は出典を確かめてから。
-- `node tools/machitore/assets.mjs landmarks` で写真を作り、地図でも見る。駒・名札・線路にかくれたら `off` を直す。
+- `node tools/machitore/assets.mjs landmarks` で写真を作り、地図でも見る。駒・名札・線路にかくれたら `off` を直す（せまい所は `size: .78`）。
+- **まちや線路を足しただけでも、前からあるランドマークと重なることがある。** `test/wide.test.mjs` が見つけるので、`off` を直す。
 
 ## 4. 確かめる
 ```bash

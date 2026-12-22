@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { LANDMARK_GEO, landmarkGeo, landmarkMat, SMOKE } from '../../machitore/js/landmarks3d.js';
 const W = 560, H = 420, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * 2, H * 2); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const SEA = new Set(['hiroshima', 'kagoshima', 'newyork', 'sydney', 'easterisland']), LAND = { cairo: ['#f6dda2', '#efcf8a'], default: ['#bfe59a', '#93cf78'] };
+const SEA = new Set(['hiroshima', 'kagoshima', 'nagasaki', 'london', 'newyork', 'sydney', 'easterisland', 'sanfrancisco']), LAND = { cairo: ['#f6dda2', '#efcf8a'], default: ['#bfe59a', '#93cf78'] };
 window.shoot = async (ids = Object.keys(LANDMARK_GEO), turn = 0) => {
   const out = {};
   for (const id of ids) {
@@ -16,7 +16,7 @@ window.shoot = async (ids = Object.keys(LANDMARK_GEO), turn = 0) => {
     for (let i = 0; i < 6; i++) { const cl = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false })); cl.scale.set(2.2 - (i % 3) * 0.5, 0.75, 1); cl.position.set((i < 3 ? -12.5 : 8.5) + (i % 3) * 1.7, 5.2 + (i % 2) * 0.5 + (i < 3 ? 0 : 1.6), -34); s.add(cl); }
     if (SMOKE[id]) for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + i * 0.055, 1), new THREE.MeshLambertMaterial({ color: '#e9e6e4', flatShading: true })); p.position.set(SMOKE[id][0] + i * 0.1 + Math.sin(i * 2) * 0.06, SMOKE[id][1] + 0.1 + i * 0.2, 0); s.add(p); }
     s.add(new THREE.HemisphereLight(0xffffff, 0xbfd9c4, 2.0)); const d = new THREE.DirectionalLight(0xfff2d9, 2.2); d.position.set(-5, 8, 6); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -4, right: 4, top: 6, bottom: -4 }); d.shadow.normalBias = 0.03; s.add(d);
-    const top = SMOKE[id] ? h + 1 : h, cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 200), fit = Math.max(top * 1.22, w * 0.8), D = fit / 2 / Math.tan(0.2269) + w * 0.42, el = { hakodate: 0.62, miyoshi: 0.3, cairo: 0.24, easterisland: 0.17 }[id] ?? (top > 3 ? 0.14 : 0.2); cam.position.set(0, top * 0.47 + Math.sin(el) * D, Math.cos(el) * D); cam.lookAt(0, top * 0.47, 0);
+    const top = SMOKE[id] ? h + 1 : h, cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 200), fit = Math.max(top * 1.22, w * 0.8), D = fit / 2 / Math.tan(0.2269) + w * 0.42, el = { hakodate: 0.62, miyoshi: 0.3, cairo: 0.24, easterisland: 0.17, nagasaki: 0.5, takayama: 0.24, london: 0.24 }[id] ?? (top > 3 ? 0.14 : 0.2); cam.position.set(0, top * 0.47 + Math.sin(el) * D, Math.cos(el) * D); cam.lookAt(0, top * 0.47, 0);
     r.render(s, cam); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, W, H); out[id] = { url: cv.toDataURL('image/webp', 0.86), tris: g.attributes.position.count / 3, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) };
   }
   return out;

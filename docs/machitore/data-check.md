@@ -28,8 +28,8 @@
 | 石垣から見える星座 88のうち84 | [まっぷる](https://www.mapple.net/article/326586/) |
 | インドネシアの首都はジャカルタのまま | [The Jakarta Post](https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html) |
 
-## ランドマーク14の豆知識（2026-12-22）
-Web 検索の要約と引用で確かめた。
+## ランドマーク34の豆知識（2026-12-22）
+Web 検索の要約と引用で確かめた。あとから足した20個（札幌〜ロンドン、金閣〜太陽のピラミッド）は、作業場所の通信の制限で、出典のページを開いて読むことはできていない。
 
 | ランドマーク | 書いたこと | 出典 |
 |---|---|---|
@@ -47,17 +47,75 @@ Web 検索の要約と引用で確かめた。
 | 自由の女神 | かんむりのとげは7本、光を表す | [アメリカ国立公園局](https://www.nps.gov/npnh/learn/news/fact-sheet-stli.htm) |
 | モアイ | 土の中に体がある | [Easter Island Statue Project](https://www.eisp.org/4230/) |
 | オペラハウス | 2007年に世界遺産 | [ユネスコ](https://whc.unesco.org/en/decisions/?id_decision=1329)・[公式](https://www.sydneyoperahouse.com/our-story/conserving-and-celebrating-our-heritage) |
+| 札幌の時計台 | 1881年についた時計がいまも動く、おもりを巻き上げる、1時間ごとに鐘 | [札幌市の観光サイト](https://www.sapporo.travel/find/history/clock_tower/?lang=ja)・[札幌市](https://www.city.sapporo.jp/ncms/shimin/bunkazai/pdf/TOKEIDAI.pdf) |
+| 鶴ヶ城 | 赤いかわらは鉄分入りのうわぐすり、寒さで割れにくい | [nippon.com](https://www.nippon.com/ja/guide-to-japan/gu900324/)・[国土交通省](https://www.mlit.go.jp/tagengo-db/common/001553708.pdf) |
+| 陽明門 | 12本の柱の1本だけ模様がさかさま、わざと | [国土交通省](https://www.mlit.go.jp/tagengo-db/common/001541236.docx)・[同](https://www.mlit.go.jp/tagengo-db/common/001556120.pdf) |
+| 白川郷の合掌づくり | 急な屋根は雪が落ちやすい、屋根うらでかいこ | [国土交通省](https://www.mlit.go.jp/tagengo-db/R2-00128.html)・[同](https://www.mlit.go.jp/tagengo-db/common/001556236.pdf) |
+| 東大寺の大仏 | 約15m、8月にかごに乗ってほこりをはらう | [熊本日日新聞](https://kumanichi.com/articles/2022996)・[SoraNews24](https://soranews24.com/2024/08/09/surreal-scenes-of-naras-great-buddha-statue-getting-its-once-a-year-cleaning-from-170-people%e3%80%90video%e3%80%91/) |
+| 出雲大社の大しめなわ | 13.6m、5.2トン、6〜8年ごとに新しくする（神楽殿のもの） | [国土交通省](https://www.mlit.go.jp/tagengo-db/R3-00183.html)・[同](https://www.mlit.go.jp/tagengo-db/R3-00184.html) |
+| 道後温泉の本館 | 朝6時に太鼓を6回、開館の合図 | [松山市](https://www.city.matsuyama.ehime.jp/kanko/kankoguide/kankomeisho/dogoonsen/others/himitsu.files/01dogohonkan.pdf)・[るるぶ&more.](https://rurubu.jp/andmore/article/21962) |
+| めがね橋 | 1634年にできたといわれる石橋、水にうつるとめがね | [長崎市](https://www.city.nagasaki.lg.jp/site/miryoku/27626.html) |
+| マチュピチュ | 約2430m、クスコは約3400m | [Intrepid Travel](https://www.intrepidtravel.com/en/peru/machu-picchu/how-to-prepare-for-altitude)（旅行会社。公的な出典は未確認） |
+| タワーブリッジ | 道が2つに分かれて上がる、1952年にバスがとびこえた | [公式・しくみ](https://www.towerbridge.org.uk/stories/how-does-tower-bridge-work)・[公式・バス](https://www.towerbridge.org.uk/stories/bus-jump) |
+| 金閣 | 1階は寝殿造・2階は武家造・3階は禅宗仏殿造、金ぱくは2階と3階 | [京都観光Navi](https://ja.kyoto.travel/komafuda/show.php?id=2251&lang=ja)・[文化庁](https://online.bunka.go.jp/suisensyo/kyoto/MAINTEXT/3b-M-j.html) |
+| 松本城 | 外は五重・中は六階、黒いうるしを毎年9〜10月にぬり直す | [国土交通省](https://www.mlit.go.jp/tagengo-db/common/001777274.pdf)・[文春オンライン](https://bunshun.jp/articles/-/41079) |
+| 立山の雪のかべ | 高い年は20m近い、ブルドーザーでほり下げる | [三菱電機の取材](https://www.mitsubishielectric.co.jp/areahighlights/hokuriku/alpen-route/img/02/print_page.pdf)・[SoftBank News](https://www.softbank.jp/sbnews/entry/20180426_01) |
+| 屋久島の大すぎ（縄文杉） | 胸の高さのまわり16.1m（2022〜23年の調査）、少なくとも2170年（±110年） | [九州森林管理局](https://www.rinya.maff.go.jp/kyusyu/yakusima_hozen_c/yakusugi/index.html)・[国土交通省](https://www.mlit.go.jp/tagengo-db/common/001781535.pdf)（台の上から見ることは一般の知識） |
+| コロッセオ | 入り口80、うち76に番号、切符の番号と合わせて入った | [World History Encyclopedia](https://www.worldhistory.org/Colosseum/)・[シカゴ大学のサイト](https://penelope.uchicago.edu/encyclopaedia_romana/romanurbs/colosseum.html) |
+| パルテノン神殿 | まっすぐな線がほとんどない、柱はふくらみ、内がわにかたむく（理由は諸説あるので書いていない） | [Smithsonian](https://www.smithsonianmag.com/smart-news/centuries-ago-an-architect-characterized-the-parthenons-curves-as-a-clever-optical-illusion-now-a-mathematician-begs-to-differ-180989520/) |
+| ゴールデンゲートブリッジ | さびどめの赤い色がきりの中でも目立ち、そのまま橋の色になった | [NPR](https://www.npr.org/2011/04/26/135150942/the-golden-gate-bridges-accidental-color)・[アメリカ国立公園局](https://www.nps.gov/places/000/why-is-the-golden-gate-bridge-orange.htm) |
+| オランダの風車（キンデルダイク） | ひくい土地の水をくみ上げた、19基のうち16基に人がすむ | [ユネスコ](https://whc.unesco.org/en/list/818)・[National Geographic](https://www.nationalgeographic.com/travel/article/holland-kinderdijk-windmills-unesco-world-heritage-site) |
+| ビクトリアの滝 | はば1708m・高さ108m、満月の夜のにじ | [ユネスコ](https://whc.unesco.org/en/list/509)・[New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Victoria_Falls) |
+| 太陽のピラミッド | 約65m（測り方で71mとも）、石段248段、テオティワカン | [Live Science](https://www.livescience.com/63315-photos-teotihuacan-pyramids.html)・[Lonely Planet](https://www.lonelyplanet.com/mexico/attractions/piramide-del-sol/a/poi-sig/1086148/361548) |
 
 - スフィンクスの話は確かめていないので、文に入れていない。
 - 形は、特ちょうを強めた遊び用のもの。大きさの比べっこはできない（桜島とお城が同じくらいの大きさ）。
 - 置き場所は、線路や名札とぶつからないようにずらした。まちから見た本当の方角と合わないものがある（五稜郭は本当は北東で、地図では北西。自由の女神は本当は南西で、地図では南東）。方角は学びの文に使っていない。
+- **遊び用に変えた形**：出雲は、おやしろの前に大しめなわを置いた（本物の大しめなわは神楽殿にある）。大仏は、本物は大仏殿の中にある。タワーブリッジは、道が開いたところと船・赤いバス。鶴ヶ城の赤べこ、大仏のシカ、マチュピチュのラマは、そのまちのしるしとして足した。
+- 出典で食い違うところ：タワーブリッジのバスは「けが人」の書き方が出典でちがうので、文に入れていない。めがね橋の年は「いわれる」とした。
+- 白川郷は高山市ではなく白川村（岐阜県）。地図では高山の近くに置き、名前に「白川郷」と入れた。
 
 ### 名所の名前と形の権利
 **これは法律の一般情報で、弁護士の確認ではない。**
 - 日本の著作権法では、建物は原則として自由に使える。ただし、同じ建物を建てることなどは別（[Web担当者Forum](https://webtan.impress.co.jp/e/2019/02/27/31766)）。ゲームの3Dに当てはめた説明は見つからなかった。
 - **オペラハウス**は、名前・絵・姿を「ブランド」とし、商用で使うには許可がいるとしている（[運営の案内](https://www.sydneyoperahouse.com/brand-requests)・[ガイドライン](https://besydney.com.au/media/h1kp5lkp/soh-third-party-brand-guidelines.pdf)）。
 - 634mのタワーは、施設の名前を使わず「634メートルの タワー」とした。商標の扱いは未確認。
-- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、14か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
+- **マチュピチュ**は、遺跡の姿を広告に使うことを、ペルーの規則が禁じていると報じられている（[infomercado](https://infomercado.pe/influencers-enfrentaran-multas-por-publicidad-ilegal-en-machu-picchu/)・[クスコの文化局の発表](https://www.culturacusco.gob.pe/dmdocuments/transparencia/2025/Abril/Notas_Prensa_Abril_2025.pdf)）。絵や3Dに当てはまるかは未確認。
+- **タワーブリッジ**は、商用の撮影に許可がいる（[公式の案内](https://www.towerbridge.org.uk/filming-and-photography)）。名前は、イギリスで商標の出願がある（[UK00004268717](https://www.ipo.gov.uk/tm/t-tmj/tm-journals/2026-003/UK00004268717.html)）。商用で名前と姿を使うなら、先に問い合わせる。
+- **陽明門・東大寺・出雲大社・道後温泉**は、商用で姿や名前を使うときの決まりを調べたが、公式の説明は見つからなかった（未確認）。お金を取る前に、それぞれに問い合わせる。
+- 時計台・鶴ヶ城・白川郷・めがね橋は、姿の商用利用の決まりをまだ調べていない。
+- いまは家庭むけの無料公開。**お金を取る・宣伝に使う・広く配る前に、24か所の扱いを確かめる。** むずかしいものは、まちの `landmarks` から1行消せば外れる。
+
+## 土地の出来事・なかま・三大めぐり（2026-12-22）
+ごとうち出来事87・なかま39・三大めぐり9の文は、1つずつ出典つきで調べた。出典の表は長いので、別のファイルに分けた。
+
+| 範囲 | 数 | 出典の表 |
+|---|---|---|
+| 東日本（北海道・東北・関東・中部） | 出来事23・なかま14 | [local-east.md](research/local-east.md) |
+| 西日本（近畿・中国・四国・九州） | 出来事24・なかま13 | [local-west.md](research/local-west.md) |
+| 世界と、三大めぐり（日本6・世界3） | 出来事40・なかま12・三大9 | [local-world.md](research/local-world.md) |
+
+- 135件のうち、**37件は国土交通省のページの本文を開いて読んだ。残りの98件は検索の要約と引用だけ**（ほかのサイトは、作業場所の通信の制限で開けなかった）。どちらかは表の右はしに書いた。
+- 使わなかったもの：尾道のスナメリ（銚子のイルカと話が重なる）、世界三大運河（キール運河とベルリンが約300km離れる）。
+
+### 出典が弱いもの（人が見てほしい）
+| 場所 | 書いたこと | 弱いところ |
+|---|---|---|
+| 盛岡 | 鉄びんのつぶつぶは「あられ」 | 出典が雑誌1つ |
+| 神奈川 | 黒いたまごで7年長生き | 言い伝え（文も「いわれる」） |
+| 岩手 | 鬼の手形が県の名のもと | 伝説。ほかの説もある（文も「つたわる」） |
+| 石川 | 砂浜を車で走れる道 | 2026年にいつも通れるかは未確認 |
+| 七尾 | 野生のイルカ | 2026年の数は未確認 |
+| 会津若松・松山 | 人物の話 | 亡くなった年などは一般の知識 |
+| 高知 | 尾の長いニワトリ | 2026年も見られるかは未確認 |
+| 鳥取 | がけのお堂は900年くらい前 | 年代は調査による推定 |
+| 香川 | 手ぶくろのまち | よく作る月の裏づけがないので、旬は外した |
+| 世界三大美港・三大鍾乳洞 | 三つの組み合わせ | だれが決めたか分からない。美港のナポリは、ゲームのまちではローマで代わりにした |
+| オランダ | 服を着たまま泳ぐ練習 | 保護者むけのサイト |
+| ジャマイカ・チリ | 旗・花の話 | 出典が1つだけ |
+
+### 遊びの中だけの線路
+年ごとに開通する線路（`js/board.js` の `plans`）と「ゆめのタワー」は作り話。本当の計画ではないので、画面に「この遊びの中だけの道だよ」と出す。天気予報の「10回に7回」も遊びの数字で、本当の確率ではない。
 
 ## 人が見てほしいところ（大事な順）
 1. **世界のあいさつとまちの話**：`machitore/data/world.js`。その国にくわしい人か、外務省・大使館の子ども向けページで。
@@ -71,3 +129,7 @@ Web 検索の要約と引用で確かめた。
 - 地図の国の境目は、Natural Earth（パブリックドメイン）を元に、北方領土を日本側にそろえた（日本の学校の地図と同じ）。世界の地図でもそろっているかは、人が目で確かめてほしい。
 - 国旗は flag-icons（MIT）。対象は60か国で、`world.js` の `iso2` が一覧。
 - 京都と大津のように近すぎるまちは、画面の上でだけ少し離して置く。クイズの答えと道のりは、本当の場所で計算する。
+
+## 温泉のマス・空港のマス（2026-12-22）
+- **温泉**：まちの店・豆知識に温泉がある所から選んだ。世界の5か所は Web 検索で確かめた（要約と引用で。ページは開けていない）：レイキャビク [観光サイト](https://visitreykjavik.is/reykjavik-hot-springs-geothermal-pools)、西安の華清池 [Atlas Obscura](https://atlasobscura.com/places/huaqing-pools-mount-li)（まちの東 約30km）、バリ島のバトゥール湖 [Wikipedia](https://en.wikipedia.org/wiki/Lake_Batur)、カルガリーの近くのバンフ [Global Wellness Institute](https://globalwellnessinstitute.org/wp-content/uploads/2019/10/canada-view-dial-interactive.pdf)（まちの西 約130km）、オークランドのパラカイ [オークランド市](https://www.aucklandcouncil.govt.nz/en/parks-recreation/find-park-beach/park-detail/584.html)。アディスアベバとソフィアは確かめられなかったので入れていない
+- **空港**：日本は [国土交通省の空港一覧](https://www.mlit.go.jp/koku/15_bf_000310.html) にある空港の近くのまち。直行便があるかどうかは確かめていない（ゲームの中の飛行機。きょりは地図の上の直線）

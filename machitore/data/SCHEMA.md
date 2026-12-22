@@ -1,5 +1,9 @@
 # まちトレ！の データの 型（japan.js・world.js）
 
+- **まちを 足す ときは** `more-japan.js`・`more-world.js` に 書く（中身の 型は 下と 同じ）。`japan.js`・`world.js` が さいごに 合わせて 1つの マップに する
+- 足した まちには `add: 2` が つく。前の 版の セーブ（`map` が ない もの）は、`add` の ない まちと `links1` だけの 盤で つづきが できる。まちを 消したり 並べかえたり しない
+- `spots`：`{ onsen: ['まちの id', …], airport: [ … ] }`。その まちの となりに 温泉・空港の マスが できる（`js/spots.js`）。本当に 温泉・空港が ある まちだけ。出典は `docs/machitore/data-check.md`
+
 ゲームの マップは、この 型の データ 1つで できる。駅・線路・お店・豆知識・クイズは、ぜんぶ ここから 作られる。
 直したら `node tools/machitore/check-data.mjs` で 確かめる（つながり・漢字・はんい・なまえの もれ）。
 
@@ -21,6 +25,11 @@ export default {
   ],
   // 専用の 3D が ある ランドマーク（なくても よい）
   landmarks: [ { town: 'himeji', name: '{姫路城|ひめじじょう}', off: [3.61, 3.61], on: 'land', shop: 0, fact: '…' } ],
+  // 土地の 出来事・なかま・三大めぐり・ゆめの タワー（local-japan.js・local-world.js に 分けて ある。なくても 動く）
+  events: [ { area: 'akita', icon: '👹', name: 'なまはげが 来た', text: '…', do: 'guard', m: [12] } ],
+  friends: [ { town: 'abashiri', icon: '🐚', name: 'クリオネ', kind: 'animal', pw: 'weather', text: '…' } ],
+  trios: [ { id: 'sankei', icon: '🌊', name: '日本{三景|さんけい}', towns: ['sendai', 'maizuru', 'hiroshima'], spots: ['{松島|まつしま}', …], text: '…' } ],
+  dream: { town: 'nagano', icon: '🗼', name: 'ゆめの タワー' },
   links: [ ['aomori', 'hachinohe'], ['aomori', 'hakodate', 'ship'], ['tokyo', 'naha', 'air'] ],  // 3つめを 書かないと 線路（rail）。4つめ [[経度, 緯度], …] は 通り道（船が 陸を よける など）
 };
 ```
@@ -28,9 +37,15 @@ export default {
 ## 決まり
 - `landmarks`：1つの まちに 1つまで。形は `js/landmarks3d.js` の `LANDMARK_GEO[まちの id]`、写真は `img/lm_<まちの id>.webp`（`node tools/machitore/assets.mjs landmarks` で 作る）
   - `off` は まちの マスから どれだけ ずらすか `[東, 北]`。長さは 3.8〜7。近くの マス・線路・名札に 重ならない ところを えらび、画面で 確かめる
+  - `size`（なくても よい）：大きさの 倍率。まちが こみあって いる ところは `.78` くらいに する
+  - 線路・マスと 重ならない ことは テスト（`test/wide.test.mjs`）で 確かめる。まちや 線路を 足したら、もう一度 見る
   - `on`：`land`（陸の 高さ）か `sea`（海の 高さ）。海に はみ出す ときは、形の ほうに 台を つける
   - `shop`：この ランドマークと つながる お店の 番号（0から）。買うと、足もとの 輪が 持ち主の 色に なる
   - `fact` は まちの `fact` と ちがう 話に する。出典を `docs/machitore/data-check.md` に 書く
+- `events`（ごとうち）：1つの 県・国に 1つまで。日本は 47 ぜんぶに ある。`do` は `money`・`capsule`・`dice`・`sale`・`guard`、`m` は 旬の 月（あれば。その 月は 2倍）。`name` 14字・`text` 70字まで
+- `friends`（なかま）：お店が 3つ いじょう ある まちに 1つまで。`kind` は `animal`・`master`（名人）・`person`（歴史の 人）、`pw` は 店の 種類（farm・fish・food・make・sight・tech）か `dice`・`guard`・`gift`・`quiz`・`goal`・`weather`
+- `trios`（三大めぐり）：`towns` と `spots` を 3つずつ。だれが 決めたか 分からない ものは、文に そう 書く
+- どれも 出典を `docs/machitore/research/local-*.md` に 1行 書く（出典の ない ものは 入れない）
 - `icon` は 絵文字 1つ（iPad で 出る もの。国旗の 絵文字は 使わない）
 - お店 = `[絵文字, 名前, 種類, 大きさ, 旬の月（あれば）]`
   - 種類：`farm`（田畑・果物・牛など）・`fish`（漁・海産物）・`food`（食べもの屋・おかし）・`make`（工場・工芸）・`sight`（観光・スポーツ・文化）・`tech`（科学・宇宙・乗りもの）

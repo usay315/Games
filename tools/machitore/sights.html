@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>まちトレ！の 観光の お店の 型を 見る 道具</title>
+<style>body{margin:12px;font:14px/1.5 sans-serif;color:#22304f;background:#f6fbff}canvas{display:block;max-width:100%;height:auto;margin:6px 0 18px}table{border-collapse:collapse}td,th{border:1px solid #c9d6e4;padding:3px 8px;text-align:left;vertical-align:top}td.n{text-align:right}</style>
+<h1>観光の お店の 型（machitore/js/sights3d.js）</h1><p id="s">読みこみ中…</p>
+<h2>型 × 持ち主の 色</h2><canvas id="big"></canvas><h2>カプセル屋・ゆめの タワー・じぶんの えき</h2><canvas id="extra"></canvas><h2>ゲームの 中の 大きさ（1つ 36〜62ピクセル）</h2><canvas id="small"></canvas><h2>どの 店が どの 型か</h2><table id="t"></table>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+// 型を ぜんぶ ならべて、赤・青・きいろ・みどりの 持ち主の 色で 見せる（光・見る 角度は ゲームの 舞台 stage.js と 同じ）
+// ほかの 道具から：await window.ready のあと window.info（三角形・大きさ・持ち主の 色の 広さ・店の 数）、window.shot({ ids, pitch, turn, cell })（PNG の data URL）
+import * as THREE from 'three';
+import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from '../../machitore/js/sights3d.js';
+import { SHOP_GEO } from '../../machitore/js/models3d.js';
+import { COLORS } from '../../machitore/js/chars.js';
+import J from '../../machitore/data/japan.js';
+import W from '../../machitore/data/world.js';
+const $ = (i) => document.getElementById(i), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false;
+const body = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), tint = COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+const EXTRA = { capsule: () => ({ body: CAPSULE_SHOP_GEO() }), dream: () => ({ body: DREAM_GEO() }), dreamSite: () => ({ body: DREAM_SITE_GEO() }), station: STATION_GEO }, OLD = { もとの観光: SHOP_GEO.sight };
+const geo = {}, get = (id) => (geo[id] ||= (SIGHT_GEO[id] || EXTRA[id] || OLD[id])()), tris = (g) => (g ? g.attributes.position.count / 3 : 0);
+// 1つの ます目に 1つ 描く（stage.js と 同じ：視野 38・上から pitch 度・北西の 上から 光）
+function cell(id, o, x, y, w, h, { pitch = 50, turn = 0, size = 1.75, tall = 0.42, bg = '#a9dc84', flat = false } = {}) {
+  const s = new THREE.Scene(), g = get(id), add = (q, m) => { if (!q) return; const e = new THREE.Mesh(q, m); e.castShadow = e.receiveShadow = !flat; e.rotation.y = turn; s.add(e); };
+  add(g.body, flat ? new THREE.MeshBasicMaterial({ color: '#00f' }) : body); add(g.tint, flat ? new THREE.MeshBasicMaterial({ color: '#f00' }) : tint[o]);
+  if (!flat) { const gd = new THREE.Mesh(new THREE.CircleGeometry(20, 24).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: bg })); gd.receiveShadow = true; s.add(gd); s.add(new THREE.HemisphereLight(0xffffff, 0xbfd9c4, 2.0)); const d = new THREE.DirectionalLight(0xfff2d9, 2.1); d.position.set(-3.8, 7, -2.6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); d.shadow.normalBias = 0.02; s.add(d); }
+  const c = new THREE.PerspectiveCamera(38, w / h, 0.1, 100), a = (pitch * Math.PI) / 180, D = size / 2 / Math.tan(0.3316); c.position.set(0, tall + Math.sin(a) * D, Math.cos(a) * D); c.lookAt(0, tall, 0);
+  r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.setScissorTest(true); r.setClearColor(flat ? '#000' : bg); r.clear(); r.render(s, c);
+}
+// ます目の 表に して、キャンバスに うつす
+function sheet(cv, cols, rows, w, h, f, labels = [], pad = 20) {
+  r.setSize(cols * w, rows * h); r.setScissorTest(false); r.setClearColor('#fff'); r.clear(); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) f(i, j, i * w, (rows - 1 - j) * h, w, h);
+  cv.width = cols * w; cv.height = rows * (h + pad); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#22304f'; x.font = '14px sans-serif';
+  for (let j = 0; j < rows; j++) { x.drawImage(r.domElement, 0, j * h, cols * w, h, 0, j * (h + pad), cols * w, h); for (let i = 0; i < cols; i++) x.fillText(labels[j * cols + i] || '', i * w + 6, j * (h + pad) + h + 15); }
+}
+const ids = Object.keys(SIGHT_GEO), info = {}, shops = [['日本', J], ['世界', W]].flatMap(([m, d]) => d.towns.flatMap((t) => t.shops.filter((s) => s[2] === 'sight').map((s) => ({ m, town: t.name, icon: s[0], name: s[1], type: sightType(s[0], s[1]) }))));
+for (const id of [...ids, ...Object.keys(EXTRA), ...Object.keys(OLD)]) {
+  const g = get(id), b = new THREE.Box3(); for (const q of [g.body, g.tint]) if (q) { q.computeBoundingBox(); b.union(q.boundingBox); }
+  r.setSize(200, 200); cell(id, 0, 0, 0, 200, 200, { flat: true, size: 2.6, tall: 0.6 }); const p = new Uint8Array(160000), gl = r.getContext(); gl.readPixels(0, 0, 200, 200, gl.RGBA, gl.UNSIGNED_BYTE, p); let R = 0, B = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 128) R++; else if (p[i + 2] > 128) B++; }
+  info[id] = { body: tris(g.body), tint: tris(g.tint), tris: tris(g.body) + tris(g.tint), size: b.getSize(new THREE.Vector3()).toArray().map((n) => +n.toFixed(2)), own: Math.round((R / (R + B)) * 100), jp: shops.filter((s) => s.type === id && s.m === '日本').length, world: shops.filter((s) => s.type === id && s.m === '世界').length };
+}
+{ const C = 8, n = ids.length; sheet($('big'), C, Math.ceil(n / 2), 200, 200, (i, j, ...a) => { const id = ids[j * 2 + (i > 3 ? 1 : 0)]; if (id) cell(id, i % 4, ...a); }, Array.from({ length: Math.ceil(n / 2) * C }, (_, k) => { const id = ids[Math.floor(k / C) * 2 + (k % C > 3 ? 1 : 0)]; return id && k % 4 === 0 ? `${id}（${info[id].tris}）` : ''; })); }
+{ const E = [['capsule', 0, 2, 0.6], ['dream', 0, 3.6, 1.25], ['dreamSite', 0, 3.4, 1.1], ['station', 0, 2, 0.5], ['station', 1, 2, 0.5]]; sheet($('extra'), 5, 1, 320, 380, (i, j, ...a) => cell(E[i][0], E[i][1], ...a, { size: E[i][2], tall: E[i][3] }), E.map((e) => `${e[0]}（${info[e[0]].tris}）`)); }
+{ const n = ids.length; sheet($('small'), n, 6, 62, 62, (i, j, x, y, w, h) => cell(ids[i], (i + j) % 4, x, y, w, h, { size: j < 2 ? 1.95 : j < 4 ? 2.4 : 3.2, pitch: j % 2 ? 60 : 47, bg: j % 2 ? '#cfe9a8' : '#a9dc84' }), [], 2); $('small').style.imageRendering = 'auto'; }
+const plain = (s) => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1');
+$('t').innerHTML = `<tr><th>型<th>日本<th>世界<th>三角形<th>大きさ<th>持ち主の 色<th>店</tr>${[...ids, ...Object.keys(EXTRA), ...Object.keys(OLD)].map((id) => { const q = info[id]; return `<tr><th>${id}<td class="n">${q.jp}<td class="n">${q.world}<td class="n">${q.body}＋${q.tint}＝${q.tris}<td>${q.size.join('×')}<td class="n">${q.own}%<td>${shops.filter((s) => s.type === id).map((s) => `${s.icon}${plain(s.name)}（${s.town}）`).join('、')}`; }).join('')}`;
+const all = (m) => shops.filter((s) => s.m === m).reduce((a, s) => a + info[s.type].tris, 0), no = shops.filter((s) => s.type === 'other').length;
+$('s').textContent = `型 ${ids.length}・観光の 店 ${shops.length}（other ${no}＝${((no / shops.length) * 100).toFixed(1)}%）・ぜんぶ 建った ときの 三角形：日本 ${all('日本')}・世界 ${all('世界')}（もとの 形なら ${info['もとの観光'].tris * shops.filter((s) => s.m === '日本').length}・${info['もとの観光'].tris * shops.filter((s) => s.m === '世界').length}）`;
+window.info = info; window.shops = shops;
+window.shot = ({ ids: l = ids, pitch = 50, turn = 0, cell: w = 360, cols = 4, o = 0, size, tall } = {}) => { const cv = document.createElement('canvas'), n = Math.ceil(l.length / cols); sheet(cv, cols, n, w, w, (i, j, ...a) => { const id = l[j * cols + i]; if (id) cell(id, (o + i) % 4, ...a, { pitch, turn, ...(size && { size }), ...(tall && { tall }) }); }, l); return cv.toDataURL('image/png'); };
+window.ready = true;
+</script>

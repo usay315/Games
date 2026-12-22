@@ -122,5 +122,6 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | 2026-12-22 | 顔の シール 見本（VS-3・`tools/face-sheet.html`）。キャラ × 表情 6つ・`?vs=0`・`?variant=gold/dark`。シールの 絵を 作る 時間（`__faces.info[].ms`） |
 | 2026-12-22 | 動きスタジオ（`tools/motion-studio.html`）の「動き」に 待つ 間の くせ 12こ（VS-3b・`js/avatar.js` の `QUIRK`。`?scn=q-spin` など。足すべりの 表には 入れない）。`window.__studio.quirks` |
 | 2026-12-22 | まちトレ！の 道具（`tools/machitore/`）を 足した：`build-geo`（日本・世界の 地図の 形）・`assets`（フォント・顔・国旗・アイコン）・`check-data`・`balance`（ブラウザなし。400回で 約13秒）・`tour`（22画面 × 6サイズ。検査の 中身は テニスの 巡回の `audit` を 使う）・`pack`（お試しページ用に 1つの フォルダへ まとめる）・テスト 16こ。GitHub Actions でも 走る |
+| 2026-12-22 | まちトレ！の `tour` を 6つの 部分（`--part a〜f`）に わけた（練習・じゃんけん・白地図・空港など）。`balance` に `--seed`・`--coop`、`pace` に `"first":true`（はじめて 遊ぶ 人）。テスト 66こ（前の 版の セーブ・温泉と 空港・ランドマークと 線路の 重なり・曲）。ランドマークの 写真は 34まい |
 | 2026-12-22 | まちトレ！の `assets.mjs` に `landmarks`（専用の 3D 14個の 写真を とる）、`check-data` に ランドマークの 検査、`tour` に 写真・ずかん・「この番を とばす」の 画面を 足した |
 | 2026-12-22 | 質感（`kind: pbr`）の KTX2（VS-1d）：素材の `ktx2`（`skip`・`linear`）で `build` が JPG の となりに `.ktx2` を 書く（`lib/ktx2.mjs` の `pbrKTX2Maps`）。`budget` は ゲームが 読む ほうの ファイルだけ 数える。`perf --query ktx2=0`（ゲームの URL に つけたして くらべる）。ゲームの `?bench=1` に `&court=`・`&weather=` |
