@@ -2971,7 +2971,8 @@ if (PERF) {
   });
 }
 // ?bench=1：ユウ × ガク・ハードコート・晴れ・1セットを すぐ 始める（せーぶは しない：とちゅうで 止める）
-if (BENCH) stage.set({ court: BENCH_OPT.court, weather: BENCH_OPT.weather }).finally(() => startMatch(BENCH_OPT.format, { me: BENCH_OPT.me, cpu: BENCH_OPT.cpu }));
+//   （?me=・?cpu=：動きの 確かめ用に キャラを かえる。いない キャラ・マイせんしゅが ない ときは ユウ × ガク）
+if (BENCH) stage.set({ court: BENCH_OPT.court, weather: BENCH_OPT.weather }).finally(() => startMatch(BENCH_OPT.format, { me: CHARACTERS[BENCH_OPT.me] ? BENCH_OPT.me : 'yu', cpu: CHARACTERS[BENCH_OPT.cpu] && BENCH_OPT.cpu !== MY ? BENCH_OPT.cpu : 'gaku' }));
 
 // VS の 全身の 絵（G-3）：はじめに 撮った 絵（makePortraits）は ギア なし。ギアを もつ ときは、試合の キャラ
 //   （ギアの ラケット・くつを もう もって いる）を ゲームの 描き係で その場で 撮る。同じ キャラ・ギアは 1回だけ（vsArts）

@@ -29,6 +29,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | ライティング調整ページを撮る | `node tools/pipeline/cli.mjs shots --preset lookdev` |
 | モデル一覧を撮る | `node tools/pipeline/cli.mjs shots --preset models` |
 | 動きのシートを撮る（コマ割り・ラケットとボールのずれ） | `node tools/pipeline/cli.mjs shots --preset motion` |
+| 足すべりを 測る（足を 地面に 止める 前と 後。キャラ × 場面の 表と コマ割り） | `node tools/pipeline/cli.mjs shots --preset studio [--query chars=yu,rex,my_bear]` |
 | 全画面の 自動巡回（画面の 大きさ 6つ × 全画面。ボタンの はみ出し・重なり・小ささ・文字の 切れ・4年生 より 上の 漢字・鳴りっぱなしの 音・試合 → やめる の くりかえしで メモリ） | `node tools/pipeline/cli.mjs shots --preset tour [--only ipad-land,phone-port] [--loops 8]` |
 | 自動バランス監査（「自動の 自分」が 本物の 試合を 早送りで 何千回も して、キャラの 強さ・タワーの かべ・サバイバル・トーナメント・ハプニング・なかよし Lv・コインの たまり方・へんしんチケットの 強さを 表に） | `node tools/pipeline/cli.mjs balance [--quick] [--suite chars,tower]` |
 | 重さの ベンチ（ゲームを `?bench=1` で ひらき、おなじ 試合を 自動で 回して 描く 回数・三角形・GPU の 絵の 量を 表に。fps は iPad で 見る） | `node tools/pipeline/cli.mjs perf [--quality light \| all] [--size ipad-mini] [--secs 10]` |
@@ -150,6 +151,14 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - 行ごとに「打ち出すコマのずれ」（打ち出す瞬間のラケットの芯とボール）・「当たるコマのずれ」（ゲームはラケットが当たるまで、ボールの絵を打ち出した所に止めて描く。そのときのずれ）・「いちばん近い」を cm で出す。緑 15cm 未満・黄 40cm 未満・赤
 - `?view=game|side|front|top`・`?char=gaku`・`?hand=L`・`?rows=fore,back,serve`（行の名前：fore・fore-cpu・back・back-cpu・fore-now・volley・serve・smash・dive・dive-back（バック側へ 飛びこむ）・dive-run（飛びこみ → 走る）・wait（待つ構え）・split・side-r・cheer（ガッツポーズ）・pose（決めポーズ） など）・`?cell=220`（コマの大きさ）・`?classic`（手づくりの体）・`?poses=1`（ポーズの見本を4方向から。ラケットの芯の場所を出す）・`?look=1.3&zoom=2.5`（カメラの 見る 高さと 大きさ。手元を 見る）・`?nogrip`（前の ラケットの にぎり方で 見くらべる）
 - `shots --preset motion` で、ゲームのカメラと横からの2枚を撮る（結果の数字も `motion-report.json` に入る）
+
+## 動きスタジオ（tools/motion-studio.html・VS-2）
+- 足を 地面に 止める（`js/feet.js`・`CONFIG.anim.feet`）前と 後を 左右に ならべて、同じ 台本（スティックの 向き）で 動かす。速さと 加速は ゲームの `moveActor` と 同じ
+- 場面：wait（待つ）・start-stop（走り出し → 止まる）・shuffle・shuffle-l（横歩き）・cut（切りかえし）・back（うしろ歩き）・back-run（うしろへ 走る）・fwd（前へ）・diag（ななめ うしろ）・fidget（小さく 動く）
+- 足すべり：足首と つま先の どちらかが 立った ときの 高さ ＋2.5cm より 低い 間を「ついている」と して、その 間に 横へ 動いた 長さを ふみ1回ごとに 足す（かかと → つま先へ ころがる ぶんは 数えない）。まん中・90%・いちばん・地面に うまる 深さ（cm）
+- `?char=gaku`（`my_bear`・`my_fox` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low|side|feet|game|top|front`・`?sheet=1`（コマ割り。道具が 撮る）
+- `shots --preset studio`：`studio.md`（表）と `studio-low.png`・`studio-feet.png`。`--query chars=yu,rex`（表に ならべる キャラ。コマ割りは さいしょの `char`）。めやす（ふみ1回の まん中 2cm）を こえた 場面を しらせる
+- ゲームで 足を 止めるのは `?vs=1`（`?vs=0` で 止めない。ふだんは `CONFIG.anim.feet.on`）
 
 ## ブラウザの自動操作（API がないとき）
 1. `browser login <レシピ>`：ブラウザが開くので1回だけログイン（状態は `~/.tennis-pipeline/` に保存。git には入らない）

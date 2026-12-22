@@ -21,6 +21,7 @@ import { ktx2Info, encodeImage, ktx2Options } from '../lib/ktx2.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
+import { studioSummary, studioMarkdown } from '../lib/shots.mjs';
 import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, analyze, toMarkdown, REAL, MY_BUILDS, myDef } from '../lib/balance.mjs';
 import { CONFIG as GAME_CONFIG } from '../../../js/config.js';
 import { matchCoins } from '../../../js/coins.js';
@@ -852,4 +853,17 @@ test('index.html：js の import は みな importmap に あり、?v= が ぜ�
     const src = fs.readFileSync(new URL(`js/${f}`, root), 'utf8');
     for (const m of src.matchAll(/^import[^'"]*['"](\.\/[\w-]+\.js)['"]/gm)) assert.ok(map[`./js/${m[1].slice(2)}`], `${f} の ${m[1]} が importmap に ない`);
   }
+});
+
+test('動きスタジオの 表（VS-2・shots --preset studio）：めやす 2cm を こえた ものを 出す', () => {
+  const m = (median, steps = 4) => ({ steps, median, p90: median, max: median, sink: 0 });
+  const res = { yu: { wait: { before: m(2.4), after: m(0) }, cut: { before: m(66), after: m(2.5) } }, rex: { fwd: { before: m(50), after: m(1.9) }, air: { before: m(0, 0), after: m(9, 0) } } };
+  const sum = studioSummary(res);
+  assert.equal(sum.rows.length, 4);
+  assert.deepEqual(sum.over.map((r) => `${r.key}/${r.scn}`), ['yu/cut'], 'ふみが ない 場面は 数えない');
+  assert.equal(sum.worst, 2.5, 'いちばん 大きい まん中も ふみが ある 場面だけ');
+  const md = studioMarkdown(sum);
+  assert.match(md, /こえた もの 1こ/);
+  assert.match(md, /\| yu \| cut \| 4 \| 66 → \*\*2.5\*\* \|/);
+  assert.equal(studioSummary({ yu: { wait: { before: m(1), after: m(0.5) } } }).over.length, 0);
 });

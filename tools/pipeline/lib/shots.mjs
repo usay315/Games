@@ -93,7 +93,40 @@ const PRESETS = {
       await shot(v, { motion: r.results });
     }
   },
+  // 動きスタジオ（VS-2）：足すべりの 数字（キャラ × 場面・足を 止める 前と 後）と、コマ割り（ななめ下・足元）。?chars=yu,rex で キャラを ならべる
+  async studio(page, shot, dir) {
+    await page.waitForFunction(() => window.__studio && window.__studio.ready, null, { timeout: 300000 });
+    const u = new URL(page.url()), keys = (u.searchParams.get('chars') || u.searchParams.get('char') || 'yu').split(',').filter(Boolean);
+    log.step(`足すべりを 数える：${keys.join('・')}（場面 ${(await page.evaluate(() => window.__studio.scenarios.length))}つ × 前と 後）`);
+    const res = await page.evaluate((k) => window.__studio.measureAll(k), keys);
+    const sum = studioSummary(res);
+    await fsp.writeFile(path.join(dir, 'studio.md'), studioMarkdown(sum));
+    for (const r of sum.rows) log.info(`  ${r.key.padEnd(9)} ${r.scn.padEnd(11)} まん中 ${r.before.median} → ${r.after.median} cm・いちばん ${r.before.max} → ${r.after.max}・うまる ${r.before.sink} → ${r.after.sink}`);
+    if (sum.over.length) log.warn(`まん中が ${sum.limit}cm を こえた：${sum.over.map((r) => `${r.key}/${r.scn} ${r.after.median}`).join('・')}`);
+    else log.ok(`足すべり（ふみ1回の まん中）：ぜんぶ ${sum.limit}cm 以下（後）`);
+    for (const cam of ['low', 'feet']) {
+      const r = await page.evaluate((c) => window.__studio.sheet({ cam: c }), cam);
+      await page.setViewportSize({ width: r.width, height: r.height });
+      await sleep(300);
+      await shot(cam, cam === 'low' ? { studio: sum } : {});
+    }
+  },
 };
+
+// 足すべりの 表（tools/motion-studio.html の measureAll の もどり値）→ 行と「こえた もの」。limit：ふみ1回の まん中（cm）の めやす
+export function studioSummary(res, limit = 2) {
+  const rows = [];
+  for (const [key, R] of Object.entries(res || {})) for (const [scn, v] of Object.entries(R)) rows.push({ key, scn, before: v.before, after: v.after });
+  const counted = rows.filter((r) => r.after && r.after.steps > 0); // ふみが ない 場面（足が つかない）は 数えない
+  const over = counted.filter((r) => r.after.median > limit);
+  const worst = counted.reduce((m, r) => Math.max(m, r.after.median), 0);
+  return { limit, rows, over, worst };
+}
+export function studioMarkdown(sum) {
+  const head = '| キャラ | 場面 | ふみ | まん中 cm（前 → 後） | 90% cm | いちばん cm | うまる cm |\n|---|---|---|---|---|---|---|';
+  const line = (r) => `| ${r.key} | ${r.scn} | ${r.after.steps} | ${r.before.median} → **${r.after.median}** | ${r.before.p90} → ${r.after.p90} | ${r.before.max} → ${r.after.max} | ${r.before.sink} → ${r.after.sink} |`;
+  return `# 足すべり（動きスタジオ）\n\nめやす：ふみ1回の まん中 ${sum.limit}cm 以下。${sum.over.length ? `こえた もの ${sum.over.length}こ` : 'ぜんぶ めやす 以下'}（後の いちばん 大きい まん中 ${sum.worst}cm）\n\n${head}\n${sum.rows.map(line).join('\n')}\n`;
+}
 
 export async function shots({ page: pagePath, preset, out, width = 1280, height = 720, scale = 1, query = '' } = {}) {
   const { server, url } = await startServer();
@@ -121,7 +154,7 @@ export async function shots({ page: pagePath, preset, out, width = 1280, height 
     const target = `${url}/${pagePath}${query ? (pagePath.includes('?') ? '&' : '?') + query : ''}`;
     log.step(`開く：${target}`);
     await page.goto(target, { waitUntil: 'load', timeout: 120000 });
-    await PRESETS[preset](page, shot);
+    await PRESETS[preset](page, shot, dir);
   } finally {
     await browser.close();
     server.close();
@@ -141,9 +174,10 @@ ${results.map((r) => `<figure><img src="${path.basename(r.file)}"><figcaption>${
 export async function cli(args) {
   const preset = args.preset || 'game';
   if (preset === 'tour') return (await import('./tour.mjs')).cli(args); // 全画面の 自動巡回（画面の 大きさ 6つ）
-  const pagePath = args.page || { game: 'index.html', lookdev: 'tools/lookdev.html', models: 'tools/model-sheet.html', motion: 'tools/motion-sheet.html' }[preset];
+  const pagePath = args.page || { game: 'index.html', lookdev: 'tools/lookdev.html', models: 'tools/model-sheet.html', motion: 'tools/motion-sheet.html', studio: 'tools/motion-studio.html' }[preset];
   // lookdev は調整パネルを隠して撮る（見比べに要らない。ソフトウェア描画だとパネルの下が黒く写ることもある）
-  const query = args.query ?? (preset === 'lookdev' ? 'gui=0' : '');
+  // studio は 動く 画面を 止めて 撮る（sheet=1）。--query chars=yu,rex・hand=L も つなげる
+  const query = preset === 'studio' ? ['sheet=1', args.query].filter(Boolean).join('&') : args.query ?? (preset === 'lookdev' ? 'gui=0' : '');
   const r = await shots({ page: pagePath, preset, out: args.out, width: num(args.width, 1280), height: num(args.height, 720), scale: num(args.scale, 1), query });
   if (r.errors.some((e) => e.startsWith('pageerror'))) process.exitCode = 1;
   return r;

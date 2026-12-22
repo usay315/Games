@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動きスタジオ（足すべり）</title>
+<style>
+  html, body { margin: 0; background: #15171c; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
+  header { padding: 8px 12px; font-size: 13px; color: #bbb; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  header b { color: #fff; font-size: 16px; }
+  select, button { font: inherit; background: #262a33; color: #eee; border: 1px solid #3a3f4b; border-radius: 6px; padding: 4px 8px; }
+  #wrap { position: relative; }
+  canvas#c { display: block; width: 100%; }
+  .pane { position: absolute; top: 6px; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  table { border-collapse: collapse; margin: 10px 12px 24px; font-size: 13px; }
+  th, td { border-bottom: 1px solid #2a2d35; padding: 4px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #aaa; font-weight: normal; }
+  .ok { color: #7fe08a; } .ng { color: #ff8b6b; } .mid { color: #ffd166; }
+  #legend { margin: 0 12px; font-size: 12px; color: #aaa; line-height: 1.6; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><b>動きスタジオ</b>
+  <label>キャラ <select id="selChar"></select></label>
+  <label>動き <select id="selScn"></select></label>
+  <label>カメラ <select id="selCam"><option value="low">ななめ前・ひくい</option><option value="side">横・ひくい</option><option value="feet">足もと</option><option value="game">ゲーム（うしろ）</option><option value="top">真上</option><option value="front">正面</option></select></label>
+  <button id="btnSlow">ゆっくり ×0.25</button>
+  <span id="note">読みこみ中…</span>
+</header>
+<div id="wrap"><canvas id="c"></canvas><div class="pane" id="paneA" style="left:10px">前</div><div class="pane" id="paneB">後</div></div>
+<div id="legend">地面の 点＝足が ついて いる 所（緑＝止まって いる・黄＝少し すべる・赤＝すべる）。数字は 1/120秒ごとに ゲームと 同じ 加速で 走らせて 数えた（ふみ1回 ＝ 足が ついて から はなれる まで）。</div>
+<table id="tbl"></table>
+<script type="module">
+// 同じ動きを「前」（足を 地面に 止めない）と「後」（CONFIG.anim.feet）で ならべて 見る。足すべりを cm で 数える
+// 使い方：tools/motion-studio.html ?char=yu ?hand=L ?scn=cut ?cam=low|game|top|front ?sheet=1（コマ割りの 絵。道具の 撮影用）
+// ・道具：node tools/pipeline/cli.mjs shots --preset studio（window.__studio を 使う。数字は report の studio に）
+// ・足すべりの 数え方：足首（Foot の 骨）と つま先（ToeBase の 骨）の どちらかが、立った ときの 高さ ＋2.5cm より 低い 間を「ついている」。
+//   ついている 間に 動いた 横の 長さ（足首と つま先の うち 小さい 方。かかとから つま先へ ころがる ぶんは 数えない）を、ふみ1回ごとに 足す
+import * as THREE from 'three';
+import { CONFIG } from '../js/config.js';
+import { createAvatar, CHARACTERS, STYLES, setRacketModel } from '../js/avatar.js';
+import { loadModels } from '../js/assets.js';
+import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
+
+const Q = new URLSearchParams(location.search);
+// マイせんしゅの 体（K-3b）：my_bear など（Tripo の 体。パーツは つけない）
+const MY_KEYS = MY_LOOK.body.map(([b]) => `${MY}_${b}`);
+const KEYS = ['yu', 'gaku', 'haru', 'rin', 'kage', 'rex', 'rui', 'robo', 'mio', 'king', 'dragon'].filter((k) => CHARACTERS[k]).concat(MY_KEYS);
+const KEY = KEYS.includes(Q.get('char')) ? Q.get('char') : 'yu';
+const charName = (k) => (MY_KEYS.includes(k) ? `マイ：${MY_LOOK.body.find(([b]) => `${MY}_${b}` === k)[1]}` : CHARACTERS[k].name);
+const HAND = Q.get('hand') === 'L' ? 'L' : 'R';
+const DT = 1 / 120;
+const PL = CONFIG.player;
+
+// ---------- 動きの 台本：wish(t) ＝ スティックの 向き（大きさ 1 ＝ いちばん速い）。ゲームの moveActor と 同じ 加速で 走る ----------
+const fidget = (t) => (t > 0.3 && t < 2.0 ? [Math.sin(t * 9) > 0 ? 0.3 : -0.3, 0] : [0, 0]);
+const SCN = [
+  { id: 'wait', label: '待つ（構え）', note: 'ボールを 待つ・止まって いる', dur: 1.8, wish: () => [0, 0] },
+  { id: 'start-stop', label: '走り出し → 止まる', note: '右へ 1秒 → はなす', dur: 2.2, wish: (t) => (t > 0.3 && t < 1.3 ? [1, 0] : [0, 0]) },
+  { id: 'shuffle', label: '横歩き（右）', note: '3.5m/s・ネットを 向いた まま', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [3.5 / PL.speed, 0] : [0, 0]) },
+  { id: 'shuffle-l', label: '横歩き（左）', note: '3.5m/s', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [-3.5 / PL.speed, 0] : [0, 0]) },
+  { id: 'cut', label: '切りかえし', note: '右へ 走る → 左へ', dur: 2.4, wish: (t) => (t < 0.3 ? [0, 0] : t < 1.1 ? [1, 0] : t < 1.9 ? [-1, 0] : [0, 0]) },
+  { id: 'back', label: 'うしろ歩き', note: '2.5m/s・小また', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [0, 2.5 / PL.speed] : [0, 0]) },
+  { id: 'back-run', label: 'うしろへ 走る', note: 'いちばん 速く', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, 1] : [0, 0]) },
+  { id: 'fwd', label: '前へ 走る', note: 'ネットへ', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, -1] : [0, 0]) },
+  { id: 'diag', label: 'ななめ うしろ', note: '右うしろへ', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0.707, 0.707] : [0, 0]) },
+  { id: 'fidget', label: '小さく 動く', note: '左右に 少しずつ（ねらいを 合わせる）', dur: 2.4, wish: fidget },
+];
+
+// ---------- キャラ ----------
+async function loadChar(key) {
+  if (MY_KEYS.includes(key)) { // マイせんしゅ：はじめの 形の 体だけ かえる（ゲームの applyMy と 同じ。顔の 位置は CONFIG.my.bodies）
+    const d = myDefault(), body = key.slice(MY.length + 1);
+    d.look = { ...d.look, body };
+    const c = myChar(d, CONFIG.my.total), B = CONFIG.my.bodies[body] || {};
+    const M = await loadModels([c.modelId, 'prop.racket']);
+    if (M[c.modelId]) Object.assign(c, { mixamo: M[c.modelId], faceDY: B.faceDY, faceFar: B.faceFar });
+    setRacketModel(M['prop.racket']);
+    return { ...c, hand: HAND };
+  }
+  const M = await loadModels([`char.${key}`, 'prop.racket']);
+  if (M[`char.${key}`]) CHARACTERS[key].mixamo = M[`char.${key}`];
+  setRacketModel(M['prop.racket']);
+  return { ...CHARACTERS[key], hand: HAND };
+}
+const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
+
+// 1人ぶん：キャラ・速さ・足の 点・足あと
+class Runner {
+  constructor(info, feet, scene) {
+    this.c = createAvatar(info, STYLES.pop, { feet });
+    this.c.forceBlink(false);
+    this.scene = scene;
+    if (scene) scene.add(this.c.root);
+    const B = {};
+    this.c.root.traverse((o) => { if (o.isBone) B[core(o.name)] = o; });
+    this.pts = [['LeftFoot', 'LeftToeBase'], ['RightFoot', 'RightToeBase']].map((ns) => ns.map((n) => B[n]).filter(Boolean));
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.wish = new THREE.Vector3();
+    this.ball = new THREE.Vector3();
+    this.t = 0;
+    this.prints = [];
+  }
+  reset(off = new THREE.Vector3()) {
+    this.off = off.clone(); this.pos.set(0, 0, 0); this.vel.set(0, 0, 0); this.t = -0.5; // 0.5秒 立って から（立った ときの 高さを はかる）
+    this.ref = null; this.prev = this.pts.map((f) => f.map(() => null)); this.stance = this.pts.map(() => null);
+    this.stats = { stances: [], minY: Infinity, maxSlipV: 0 };
+    this.prints.length = 0;
+    this.c.resetFeet?.();
+  }
+  step(dt, scn) {
+    const w = this.t > 0 ? scn.wish(this.t) : [0, 0];
+    this.wish.set(w[0], 0, w[1]);
+    // js/main.js の moveActor と 同じ
+    const dv = this.wish.clone().multiplyScalar(PL.speed).sub(this.vel);
+    if (dv.length() > PL.accel * dt) dv.setLength(PL.accel * dt);
+    this.vel.add(dv);
+    this.pos.addScaledVector(this.vel, dt);
+    const r = this.c.root;
+    r.position.copy(this.pos).add(this.off); r.rotation.y = 0;
+    this.ball.set(r.position.x, 1.2, r.position.z - 8);
+    this.c.update(dt, { vel: this.vel, ball: this.ball, rally: true, time: this.t });
+    r.updateMatrixWorld(true);
+    this.measure(dt);
+    this.t += dt;
+  }
+  measure(dt) {
+    const P = this.pts.map((f) => f.map((b) => b.getWorldPosition(new THREE.Vector3())));
+    if (this.t < -0.02) return;
+    if (!this.ref) { this.ref = P.map((f) => f.map((p) => p.y)); return; } // 立った ときの 高さ
+    P.forEach((f, i) => {
+      const on = f.map((p, j) => p.y - this.ref[i][j] < 0.025);
+      for (let j = 0; j < f.length; j++) this.stats.minY = Math.min(this.stats.minY, f[j].y - this.ref[i][j]);
+      if (on.some(Boolean)) {
+        if (!this.stance[i]) this.stance[i] = { slip: 0, n: 0, t0: this.t };
+        let d = Infinity;
+        f.forEach((p, j) => { const q = this.prev[i][j]; if (on[j] && q && q.on) d = Math.min(d, Math.hypot(p.x - q.p.x, p.z - q.p.z)); });
+        if (d < Infinity) { this.stance[i].slip += d; this.stance[i].n++; this.stats.maxSlipV = Math.max(this.stats.maxSlipV, d / dt); }
+        // 足あと（6コマに 1つ）：つま先の 下
+        if (this.stance[i].n % 6 === 1) this.prints.push({ x: f[f.length - 1].x, z: f[f.length - 1].z, v: d < Infinity ? d / dt : 0 });
+      } else if (this.stance[i]) { this.close(i); }
+      this.prev[i] = f.map((p, j) => ({ p, on: on[j] }));
+    });
+  }
+  close(i) { const s = this.stance[i]; if (s && s.n >= 3) this.stats.stances.push({ slip: s.slip, n: s.n }); this.stance[i] = null; }
+  finish() { this.pts.forEach((_, i) => this.close(i)); return summary(this.stats); }
+}
+
+function summary(st) {
+  const s = st.stances.map((x) => x.slip * 100).sort((a, b) => a - b);
+  const q = (k) => (s.length ? s[Math.min(s.length - 1, Math.floor(k * s.length))] : 0);
+  const time = st.stances.reduce((a, x) => a + x.n * DT, 0);
+  return { steps: s.length, median: +q(0.5).toFixed(1), p90: +q(0.9).toFixed(1), max: +(s[s.length - 1] || 0).toFixed(1),
+    perSec: +(time > 0 ? s.reduce((a, b) => a + b, 0) / time : 0).toFixed(1), sink: +(Math.min(0, st.minY) * 100).toFixed(1), slipV: +(st.maxSlipV).toFixed(2) };
+}
+
+// ---------- 数える（絵は 描かない） ----------
+async function measureAll(keys = [KEY]) {
+  const out = {};
+  for (const key of keys) {
+    const info = await loadChar(key);
+    out[key] = {};
+    for (const scn of SCN) {
+      out[key][scn.id] = {};
+      for (const [name, feet] of [['before', false], ['after', true]]) {
+        const R = new Runner(info, feet, null);
+        R.reset();
+        while (R.t < scn.dur) R.step(DT, scn);
+        out[key][scn.id][name] = R.finish();
+      }
+    }
+  }
+  return out;
+}
+
+function table(res) {
+  const cls = (v) => (v <= 2 ? 'ok' : v <= 5 ? 'mid' : 'ng');
+  const rows = [];
+  for (const [key, R] of Object.entries(res)) {
+    rows.push(`<tr><th colspan="9" style="text-align:left;color:#fff;padding-top:10px">${charName(key)}　足すべり（ふみ1回・cm）　前 → 後</th></tr>`);
+    rows.push('<tr><th>動き</th><th>ふむ回数</th><th>まん中</th><th>多い方 10%</th><th>いちばん</th><th>1秒あたり</th><th>地面に うまる</th></tr>');
+    for (const scn of SCN) {
+      const a = R[scn.id].before, b = R[scn.id].after;
+      const c = (k, f = cls) => `<span class="${f(a[k])}">${a[k]}</span> → <span class="${f(b[k])}">${b[k]}</span>`;
+      rows.push(`<tr><td>${scn.label}</td><td>${a.steps} → ${b.steps}</td><td>${c('median')}</td><td>${c('p90')}</td><td>${c('max')}</td><td>${c('perSec', (v) => (v <= 10 ? 'ok' : v <= 30 ? 'mid' : 'ng'))}</td><td>${c('sink', (v) => (v >= -1 ? 'ok' : v >= -3 ? 'mid' : 'ng'))}</td></tr>`);
+    }
+  }
+  document.getElementById('tbl').innerHTML = rows.join('');
+}
+
+// ---------- 見る（前と 後を 左右に ならべて、同じ 動きを くり返す） ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setScissorTest(true);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x5a6a4a, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(4, 8, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 0.5, far: 40 });
+scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x3f6f9a }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(60, 120, 0xa8c8e8, 0x6890b8);
+grid.position.y = 0.002;
+scene.add(grid);
+// 足あと（点）
+const MAXP = 4000;
+const dotGeo = new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2);
+const dots = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP);
+dots.count = 0; dots.frustumCulled = false;
+scene.add(dots);
+const cams = [new THREE.PerspectiveCamera(32, 1, 0.1, 80), new THREE.PerspectiveCamera(32, 1, 0.1, 80)];
+const LANE = 6; // 前と 後の キャラを はなして 置く（たがいに 映らない ように）
+const CAM = {
+  low: (c, p) => { c.position.set(p.x + 3.7, 0.62, p.z - 2.9); c.lookAt(p.x, 0.78, p.z); }, // 右ななめ前から（キャラは −z の ネットを 向く）
+  side: (c, p) => { c.position.set(p.x + 4.8, 0.55, p.z - 0.3); c.lookAt(p.x, 0.78, p.z); },
+  feet: (c, p) => { c.position.set(p.x + 2.2, 0.32, p.z - 1.7); c.lookAt(p.x, 0.18, p.z); }, // 足もとを 大きく
+  game: (c, p) => { c.position.set(p.x + 0.8, 3.2, p.z + 6.5); c.lookAt(p.x, 0.7, p.z - 0.5); },
+  top: (c, p) => { c.position.set(p.x, 7, p.z + 0.01); c.lookAt(p.x, 0, p.z); },
+  front: (c, p) => { c.position.set(p.x + 0.6, 0.9, p.z - 4.8); c.lookAt(p.x, 0.6, p.z); },
+};
+
+let info = await loadChar(KEY);
+let runners = [], scn = SCN.find((s) => s.id === Q.get('scn')) || SCN[1], camName = CAM[Q.get('cam')] ? Q.get('cam') : 'low', speedK = 1;
+function setup() {
+  for (const R of runners) scene.remove(R.c.root);
+  runners = [new Runner(info, false, scene), new Runner(info, true, scene)];
+  runners.forEach((R, i) => R.reset(new THREE.Vector3(i ? LANE : -LANE, 0, 0)));
+  dots.count = 0;
+}
+const col = new THREE.Color(), mtx = new THREE.Matrix4();
+function paintPrints() {
+  let n = 0;
+  for (const R of runners) for (const p of R.prints) {
+    if (n >= MAXP) break;
+    mtx.makeTranslation(p.x, 0.004, p.z); dots.setMatrixAt(n, mtx);
+    col.set(p.v < 0.1 ? 0x58e06a : p.v < 0.5 ? 0xffd166 : 0xff5a4a); dots.setColorAt(n, col);
+    n++;
+  }
+  dots.count = n; dots.instanceMatrix.needsUpdate = true; if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+}
+function resize() {
+  const w = canvas.clientWidth || window.innerWidth, h = Math.round(Math.min(window.innerHeight * 0.62, w * 0.5));
+  renderer.setSize(w, h, false); canvas.style.height = `${h}px`;
+  cams.forEach((c) => { c.aspect = (w / 2) / h; c.updateProjectionMatrix(); });
+  document.getElementById('paneB').style.left = `${w / 2 + 10}px`;
+}
+function draw() {
+  const w = canvas.width, h = canvas.height;
+  paintPrints();
+  runners.forEach((R, i) => {
+    CAM[camName](cams[i], R.c.root.position);
+    sun.position.set(R.c.root.position.x + 4, 8, R.c.root.position.z + 5); sun.target.position.copy(R.c.root.position);
+    renderer.setViewport(i * w / 2, 0, w / 2, h); renderer.setScissor(i * w / 2, 0, w / 2, h);
+    renderer.setClearColor(0x1d2938); renderer.clear();
+    renderer.render(scene, cams[i]);
+  });
+}
+let acc = 0, last = performance.now(), paused = false;
+function frame(now) {
+  const real = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) {
+    acc += real * speedK;
+    while (acc >= DT) {
+      acc -= DT;
+      for (const R of runners) R.step(DT, scn);
+      if (runners[0].t > scn.dur + 0.6) setup();
+    }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+// ---------- コマ割り（道具の 撮影用）：動きごとに 1行、前 6コマ と 後 6コマ ----------
+async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => s.id) } = {}) {
+  paused = true;
+  const list = SCN.filter((s) => scns.includes(s.id)), LABEL = 170;
+  const W = LABEL + cell * cols * 2 + 12, H = list.length * cell;
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+  cams.forEach((c) => { c.aspect = 1; c.updateProjectionMatrix(); });
+  renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.setClearColor(0x15171c); renderer.clear();
+  const labels = [];
+  list.forEach((s, ri) => {
+    scn = s; setup();
+    const times = Array.from({ length: cols }, (_, i) => 0.3 + (i * (s.dur - 0.3)) / (cols - 1));
+    let fi = 0;
+    while (runners[0].t < s.dur + DT && fi < cols) {
+      for (const R of runners) R.step(DT, s);
+      if (runners[0].t >= times[fi]) {
+        paintPrints();
+        runners.forEach((R, k) => {
+          CAM[cam](cams[k], R.c.root.position);
+          sun.position.set(R.c.root.position.x + 4, 8, R.c.root.position.z + 5); sun.target.position.copy(R.c.root.position);
+          const x = LABEL + k * (cell * cols + 12) + fi * cell, y = H - (ri + 1) * cell;
+          renderer.setViewport(x, y, cell, cell); renderer.setScissor(x, y, cell, cell);
+          renderer.setClearColor(ri % 2 ? 0x223042 : 0x1d2938); renderer.clear();
+          renderer.render(scene, cams[k]);
+        });
+        fi++;
+      }
+    }
+    const a = runners[0].finish(), b = runners[1].finish();
+    labels.push({ y: ri * cell, label: s.label, note: s.note, a, b });
+  });
+  // 文字（行の 名前と 数字・前と 後）を 絵の 上に 重ねる
+  for (const id of ['paneA', 'paneB']) document.getElementById(id).style.display = 'none';
+  document.getElementById('sheetText')?.remove();
+  const ov = document.createElement('div'), cls = (v) => (v <= 2 ? 'ok' : v <= 5 ? 'mid' : 'ng');
+  ov.id = 'sheetText';
+  ov.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;font-size:12px;line-height:1.4;color:#ccc`;
+  ov.innerHTML = labels.map((l) => `<div style="position:absolute;left:8px;top:${l.y + 8}px;width:${LABEL - 16}px">
+      <b style="font-size:15px;color:#fff">${l.label}</b><br><span style="color:#999">${l.note}</span><br>
+      すべり（まん中）<br><span class="${cls(l.a.median)}">${l.a.median}</span> → <b class="${cls(l.b.median)}">${l.b.median}</b> cm<br>
+      いちばん <span class="${cls(l.a.max)}">${l.a.max}</span> → <span class="${cls(l.b.max)}">${l.b.max}</span></div>`).join('')
+    + ['前（足を 止めない）', '後（足を 地面に 止める）'].map((t, k) => `<div style="position:absolute;top:4px;left:${LABEL + k * (cell * cols + 12) + 6}px;color:#fff;font-size:13px;text-shadow:0 1px 2px #000">${t}</div>`).join('');
+  document.getElementById('wrap').appendChild(ov);
+  return { width: W, height: H, labels };
+}
+
+// ---------- 画面 ----------
+const selChar = document.getElementById('selChar'), selScn = document.getElementById('selScn'), selCam = document.getElementById('selCam');
+selChar.innerHTML = KEYS.map((k) => `<option value="${k}" ${k === KEY ? 'selected' : ''}>${charName(k)}</option>`).join('');
+selScn.innerHTML = SCN.map((s) => `<option value="${s.id}" ${s === scn ? 'selected' : ''}>${s.label}</option>`).join('');
+selCam.value = camName;
+selChar.onchange = () => { Q.set('char', selChar.value); location.search = Q.toString(); };
+selScn.onchange = () => { scn = SCN.find((s) => s.id === selScn.value); setup(); };
+selCam.onchange = () => { camName = selCam.value; };
+document.getElementById('btnSlow').onclick = (e) => { speedK = speedK === 1 ? 0.25 : 1; e.target.textContent = speedK === 1 ? 'ゆっくり ×0.25' : 'ふつうの 速さ'; };
+document.getElementById('paneA').textContent = '前（足を 地面に 止めない）';
+document.getElementById('paneB').textContent = `後（足を 地面に 止める：CONFIG.anim.feet）`;
+
+const results = await measureAll([KEY]);
+table(results);
+document.getElementById('note').textContent = `${info.name}（${HAND === 'L' ? '左きき' : '右きき'}）`;
+window.__studio = { ready: true, results, measureAll, sheet, scenarios: SCN.map((s) => s.id), Runner, SCN, loadChar, DT };
+if (!Q.has('sheet')) { resize(); window.addEventListener('resize', resize); setup(); requestAnimationFrame(frame); }
+</script>
+</body>
+</html>
