@@ -34,5 +34,6 @@ export async function renderTune(id) { // → AudioBuffer（つなぎ目で 音�
     comp: (f, t, d, v) => osc('triangle', f, t, d, 0.18 * v, 0.008), bass: (f, t, d, v) => osc('sine', f, t, d, 0.3 * v, 0.01), don: (f, t, d, v) => osc('sine', 120, t, 0.22, 0.3 * v, 0.004, 62), pon: (f, t, d, v) => osc('sine', 260, t, 0.13, 0.14 * v, 0.003, 190), tick: (f, t, d, v) => hit(t, 0.05, 5200, 0.07 * v, 2), clap: (f, t, d, v) => hit(t, 0.09, 1500, 0.2 * v, 1.2),
   };
   for (const n of notes) I[n.k](440 * 2 ** ((n.m - 69) / 12), n.t, n.d, n.v);
-  const b = await new Promise((ok, ng) => { c.oncomplete = (e) => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, ng); }), L = Math.floor(len * R), src = b.getChannelData(0), o = c.createBuffer(1, L, R), d = o.getChannelData(0); d.set(src.subarray(0, L)); for (let i = L; i < src.length; i++) d[i - L] += src[i]; return o;
+  const b = await new Promise((ok, ng) => { c.oncomplete = (e) => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, ng); }), L = Math.floor(len * R), src = b.getChannelData(0), o = c.createBuffer(1, L, R), d = o.getChannelData(0); d.set(src.subarray(0, L)); for (let i = L; i < src.length; i++) d[i - L] += src[i]; 
+  let q = 0, m = 0; for (const x of d) { q += x * x; m = Math.max(m, Math.abs(x)); } const g = Math.min(0.07 / Math.sqrt(q / L), 0.92 / m); for (let i = 0; i < L; i++) d[i] *= g; return o; // 音量を ほかの BGM（RMS 0.07〜0.08）に そろえる
 }

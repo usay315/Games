@@ -208,10 +208,12 @@ button.cal { text-align: left; color: var(--ink); min-height: 44px; } .cal .yB {
 .icG { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6em, 1fr)); gap: .5em; } .icG button { background: #fff; border-radius: .9em; padding: .45em .2em; font: 400 .84em/1.4 'MT Head'; box-shadow: 0 .14em 0 #d9cba3; } .icG i { display: block; font-style: normal; font-size: 2em; line-height: 1.2; }
 
 @media (max-aspect-ratio: 4/5) {
-  .mPop { top: auto; bottom: calc(8.4em + var(--sb)); right: .6em; width: 13em; } .mineE { grid-template-columns: 1fr; } .mMap svg { max-height: 40vh; } .evs.cp { top: 44%; width: 94vw; } .team, .team[hidden] { left: auto; right: calc(.7em + var(--sr)); top: calc(3.5em + var(--st)); width: 11em; padding: .15em .6em .3em; }
-  .team + .pls, .team[hidden] + .pls { top: calc(10.9em + var(--st)); } .rid ~ .team + .pls, .rid ~ .team[hidden] + .pls { top: calc(12.4em + var(--st)); } .yp { grid-template-columns: 9em 1fr; }
+  .mPop { top: auto; bottom: calc(8.4em + var(--sb)); right: .6em; width: 13em; } .mineE { grid-template-columns: 1fr; } .mMap svg { max-height: 40vh; } .evs.cp { top: 44%; width: 94vw; } .team { left: .5em; right: .5em; top: calc(10.7em + var(--st)); width: auto; padding: .15em .8em .3em; grid-template-columns: auto auto 1fr; gap: .5em; align-items: center; } .team i { grid-column: auto; }
+  .team + .pls { top: calc(12.9em + var(--st)); } .team[hidden] + .pls { top: calc(10.9em + var(--st)); } .rid ~ .team { top: calc(12.2em + var(--st)); } .rid ~ .team + .pls { top: calc(14.4em + var(--st)); } .rid ~ .team[hidden] + .pls { top: calc(12.4em + var(--st)); } .yp { grid-template-columns: 9em 1fr; }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .mPop { width: 11.5em; } .mPop small { display: none; } .evs.cp { top: 46%; width: min(38em, 80vw); padding: .6em 1em; } .evI { height: 5.2em; } .team { top: calc(4.2em + var(--st)); padding: .1em .6em .2em; } .team + .pls { top: calc(6.8em + var(--st)); } .omiR img { width: 2.2em; height: 2.2em; } .popE { font-size: 1.9em; } .mMap svg { max-height: 60vh; }
 }
 @media (prefers-reduced-motion: reduce) { .popE, .wx, .wx::after { animation-duration: .01s, 8s; } }
+.item span b { display: inline; font-size: 1em; } .slot .lk { white-space: nowrap; margin-left: .3em; }
+.pick button small { display: block; font: 700 .68em/1.5 'MT Body'; color: var(--sub); }

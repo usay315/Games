@@ -22,7 +22,7 @@ const stopDemo = () => { demo?.dispose(); demo = null; };
 async function start({ map, opts, slot = 0 }) {
   await wipe(async () => {
     Scr.clear(); $('#panel').innerHTML = ''; stopDemo(); cur?.dispose(); const D = await Scr.loadData(map);
-    cur = await startPlay({ D, opts, canvas, slot, onQuit: () => go('title'), onOver: (game) => { $('#hud').hidden = true; const next = (map, x) => start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.S), ...x } }).catch(fail); Scr.result(go, game, () => next(map, {}), () => next('world', abroad(game))); } });
+    cur = await startPlay({ D, opts, canvas, slot, onQuit: () => go('title'), onOver: (game) => { $('#hud').hidden = true; document.querySelectorAll('#panel .toast, #panel .mPop').forEach((e) => e.remove()); const next = (map, x) => start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.S), ...x } }).catch(fail); Scr.result(go, game, () => next(map, {}), () => next('world', abroad(game))); } });
   });
   window.__mt.play = cur; cur.run().catch(fail);
 }

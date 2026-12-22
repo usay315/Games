@@ -1,5 +1,6 @@
 // まちトレ！の 画面の 自動巡回：タイトル → マップ → じゅんび → ずかん → クイズ → 遊ぶ → けっさん → けっか を、画面の 大きさ 6つで じっさいに さわって 撮る
-//   node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan|world] [--out フォルダ]
+//   node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan|world] [--part a|b|c] [--out フォルダ]
+// ・a ＝ はじめから けっかまでの 流れ、b ＝ つづき・ずかんの タブ・えき作り・じゅんび、c ＝ カプセル屋・天気・新しい カプセル・出来事の カード・みんなで（言わなければ ぜんぶ）
 // ・見る こと：ボタンが 画面の 外・重なり・上に 物・小さい ボタン・文字の 切れ・ふりがなの ない むずかしい 漢字・エラー・描く 回数と 三角形
 // ・検査の 中身（audit）は テニスの 巡回（tools/pipeline/lib/tour.mjs）と 同じ もの。6つを 2つずつ 同時に 進めて、1分ほど
 import path from 'node:path';
@@ -18,11 +19,19 @@ const LIMIT = { calls: 180, triangles: 400000 }; // 1コマに 描く 量の め
 // ふりがな（ruby）の ない 漢字を さがす（ページの 中で 動く）
 const bareKanji = (ok) => { const s = new Set(ok), out = {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const p = n.parentElement; if (!p || p.closest('script,style,noscript,ruby,.adult,.cap') || !p.getClientRects().length) continue; for (const c of n.textContent) if (/[\u4e00-\u9fff]/.test(c) && !s.has(c)) out[c] = n.textContent.trim().slice(0, 24); } return out; };
 
-async function visit(b, url, vp, map) {
+// ずかん・きろく・じぶんの えき・つづき 3つ が 入った 端末（b の じゅんび。ページの 中で 動く）
+const RICH = () => {
+  const set = (k, v) => localStorage.setItem(`machitore.${k}`, JSON.stringify(v)), of = (l) => Object.fromEntries(l.map((k) => [k, 2]));
+  set('zukan', { towns: of(['japan:sapporo', 'japan:aomori', 'japan:himeji', 'world:paris', 'world:cairo', 'world:tokyo']), shops: of(['japan:sapporo:0', 'japan:aomori:1', 'world:paris:0']), marks: of(['japan:himeji', 'world:paris']), items: of(['dice2', 'charm', 'tic3', 'air']), fests: of(['japan:aomori']), locals: of(['japan:akita', 'japan:aomori', 'world:france']), friends: of([]), trios: {}, wins: 2, plays: 5 });
+  set('rec', { best: { 'japan:1': { w: 45200, name: 'ユウ', char: 'yu', d: '2026/12/20' }, 'world:3': { w: 182300, name: 'リン', char: 'rin', d: '2026/12/21' } }, top: { arrived: { v: 4, name: 'ユウ', char: 'yu', d: '2026/12/20' }, shops: { v: 12, name: 'ユウ', char: 'yu', d: '2026/12/20' } }, log: [{ d: '2026/12/21', map: 'japan', years: 1, coop: 0, rank: [{ c: 'yu', n: 'ユウ', w: 45200, h: true }, { c: 'gaku', n: 'ガク', w: 30100 }, { c: 'rin', n: 'リン', w: 22000 }, { c: 'king', n: 'キング', w: 18000 }] }, { d: '2026/12/20', map: 'world', years: 3, coop: 2, ok: true, rank: [{ c: 'yu', n: 'ユウ', w: 45200, h: true }] }], coop: 1, abroad: 0, rainbow: 1, safe: 1, dream: 0, star: 1, perfect: 0 });
+  set('medals', { play1: 1, win1: 1, star1: 1, rainbow: 1, coop: 1 }); set('settings', { pace: 1.6, cpu: 'fast', guide: 'auto' }); set('feat', { store: 1, rainbow: 1 });
+  set('mine', [{ id: 'my1', mine: true, map: 'japan', area: 'nagano', name: 'ひみつきち', kana: 'ひみつきち', lon: 137.9, lat: 35.8, fact: '「ひみつきち」は、自分で 作った えき。', hint: 'だれかが 作った えき', shops: [['🍞', 'パンや', 'food', 1], ['📚', 'ほんや', 'make', 2], ['🎡', 'ゆうえんち', 'sight', 3]] }]);
+};
+async function visit(b, url, vp, map, part) {
   const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, hasTouch: vp.touch, isMobile: !!vp.mobile, reducedMotion: 'reduce' }); await routeCDN(ctx);
   const p = await ctx.newPage(), rows = [], errors = []; p.setDefaultTimeout(20000);
   p.on('pageerror', (e) => errors.push(String(e.message))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await p.addInitScript(() => { localStorage.setItem('machitore.zukan', JSON.stringify({ towns: { 'japan:sapporo': 3, 'japan:aomori': 2 }, shops: {}, marks: { 'japan:himeji': 1, 'world:paris': 1 }, wins: 2, plays: 5 })); localStorage.setItem('machitore.settings', JSON.stringify({ pace: 1.6, cpu: 'fast', guide: 'auto' })); });
+  await p.addInitScript(part !== 'a' ? RICH : () => { localStorage.setItem('machitore.zukan', JSON.stringify({ towns: { 'japan:sapporo': 3, 'japan:aomori': 2 }, shops: {}, marks: { 'japan:himeji': 1, 'world:paris': 1 }, wins: 2, plays: 5 })); localStorage.setItem('machitore.settings', JSON.stringify({ pace: 1.6, cpu: 'fast', guide: 'auto' })); });
   await p.goto(`${url}/machitore/index.html?q=low&speed=60`); await p.waitForFunction('window.__mt?.ready', null, { timeout: 60000 });
   const go = (k, a) => p.evaluate(([k, a]) => { window.__mt.go(k, a); }, [k, a]), tap = (q) => p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`ない：${q}`); e.click(); }, q), wait = (ms) => p.waitForTimeout(ms);
   const shot = async (name) => {
@@ -33,9 +42,39 @@ async function visit(b, url, vp, map) {
     const r = await p.evaluate(() => { const i = window.__mt.play?.stage.renderer.info.render; return i ? { calls: i.calls, triangles: i.triangles } : null; });
     rows.push({ screen: name, ...a, kanji: k, render: r });
   };
+  const x = () => tap('#panel .sheet [data-x]'), tab = async (k, n) => { await tap(`[data-tab="${k}"]`); await p.waitForSelector(`.tabs .on[data-tab="${k}"]`); await shot(n); };
   try {
+    if (part !== 'a') {
+      // つづき 3つ：① お店の 画面（カプセル屋の まち） ② さいころの 前（天気・わける・新しい カプセル） ③ 「みんなで」の おわる 直前
+      const ids = await p.evaluate(async (map) => {
+        const [{ createGame }, { choose }, D] = await Promise.all([import('./js/engine.js'), import('./js/cpu.js'), import(`./data/${map}.js`)]), mk = (o) => createGame(D.default, { seed: 5, years: 3, feat: 'all', custom: JSON.parse(localStorage.getItem('machitore.mine')).filter((t) => t.map === map), players: [{ char: 'yu', name: 'ユウ', human: true, quizLv: 1, skin: 'sakura' }, { char: 'gaku', name: 'ガク', level: 'easy' }, { char: 'rin', name: 'リン', human: true }, { char: 'king', name: 'キング', level: 'hard' }], ...o });
+        const F = D.default.friends.map((f) => f.town), T = D.default.trios[0], roll = (g, m) => { while (!(g.S.month === m && g.S.turn === 0 && g.S.phase === 'roll')) g.apply(choose(g)); }, put = (k, g) => localStorage.setItem(`machitore.${k}`, JSON.stringify({ ...g.S, savedAt: Date.now() }));
+        const a = mk({}); roll(a, 6); { const p = a.S.players[0], n = [...a.B.stores].find((k) => a.B.nodes[k].dream == null && F.includes(a.B.nodes[k].town)) ?? [...a.B.stores][0]; Object.assign(p, { at: n, money: 5200, items: ['dice2', 'air', 'phone'] }); a.S.phase = 'shop'; a.S.pend = { grown: [], bought: 0, stock: a.H.stock(n) }; put('save', a); }
+        const c = mk({}); roll(c, 8); { const p = c.S.players[0], i = c.B.shops.findIndex((s) => s.cat === 'farm'); Object.assign(p, { money: 9000, items: ['air', 'phone', 'mirror', 'bell'], friends: F.slice(0, 3), bank: 500 }); c.S.shops[i].o = 0; c.S.shops[i].l = 2; c.S.fc = { kind: 'typhoon', region: c.B.towns[c.B.shops[i].town].region, m: 9, odds: 7, safe: [] }; c.S.players[2].items = ['dice3']; put('save2', c); }
+        const d = mk({ years: 1, coop: 1 }); while (!(d.S.month === 3 && d.S.turn === 0 && d.S.phase === 'roll')) d.apply(choose(d)); put('save3', d);
+        return { friend: F[0], area: D.default.events[3].area, area2: D.default.events[3].area, trio: T.id, tt: T.towns, boom: 'fish', region: D.default.regions[2].id };
+      }, map);
+      if (part === 'b') {
+      await go('title'); await shot('b01-title'); await tap('[data-go="resume"]'); await shot('b02-saves'); await x();
+      await go('zukan'); await p.waitForSelector('[data-tab]'); if (map === 'world') { await tap('[data-v="world"]'); await p.waitForSelector('[data-tab="flag"]'); } for (const [k, n] of [['town', 'b03-z-town'], ['mark', 'b04-z-photo'], ['shop', 'b05-z-shop'], ['friend', 'b06-z-friend'], ['local', 'b07-z-local'], ['trio', 'b08-z-trio'], ['item', 'b09-z-item'], ['fest', 'b10-z-fest'], ...(map === 'world' ? [['flag', 'b11-z-flag']] : []), ['medal', 'b12-z-medal'], ['rec', 'b13-z-record']]) await tab(k, n);
+      await tap('[data-tab="local"]'); await p.waitForSelector('[data-lo]'); await tap('[data-lo]:not(.no)'); await shot('b14-z-local-one'); await tap('#panel .sheet .btn');
+      await go('mine'); await p.waitForSelector('[data-new]'); await shot('b15-mine'); await tap('[data-ed="0"]'); await p.waitForSelector('.mMap path'); await shot('b16-mine-edit'); { const q = await p.evaluate(() => { const b = document.querySelector('path[data-a="iwate"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.mouse.click(...q); } await shot('b17-mine-zoom'); await tap('[data-ic="0"]'); await shot('b18-mine-icon'); await tap('#panel .icG button');
+      await go('mode'); await tap(`[data-m="${map}"]`); await p.waitForSelector('[data-start]'); await tap('[data-seg="team"] [data-v="2"]'); await p.waitForSelector('[data-skin]'); await shot('b19-setup'); await p.evaluate(() => { const s = document.querySelector('.scr'); s.scrollTop = s.scrollHeight; }); await shot('b19b-setup-end'); await tap('[data-skin]'); await shot('b20-skin'); await x();
+      } else {
+      await go('resume', 0); await p.waitForSelector('.sheet.town', { timeout: 40000 }); await shot('b21-store'); await p.evaluate(() => { const s = document.querySelector('.sheet.town'); s.scrollTop = s.scrollHeight; }); await shot('b22-store-end'); await tap('[data-sellp]'); await p.waitForFunction(() => document.querySelectorAll('#panel .sheet').length > 1); await shot('b23-sell'); await tap('#panel .sheet:last-of-type [data-x]'); await go('title'); await p.waitForSelector('.title');
+      await go('resume', 1); await p.waitForSelector('[data-a="prep"]', { timeout: 40000 }); await shot('b24-prep'); await tap('.cal'); await p.waitForSelector('.ypS'); await shot('b25-year'); await x(); await tap('.pl'); await shot('b27-friends'); await x(); await tap('[data-t="menu"]'); await p.waitForSelector('[data-seg="years"]'); await p.evaluate(() => { const s = document.querySelector('#panel .sheet'); s.scrollTop = s.scrollHeight; }); await shot('b28-menu'); await x();
+      for (const [i, n] of [[0, 'b29-air'], [1, 'b30-phone']]) { await wait(120); await tap('[data-a="bag"]'); await p.waitForSelector('.items [data-k]'); await tap(`.items [data-k="${i}"]`); await p.waitForFunction(() => document.querySelector('#panel .sheet:last-of-type [data-v]')); await shot(n); await tap('#panel .sheet:last-of-type [data-x]'); await wait(120); await p.evaluate(() => document.querySelector('#panel .sheet [data-x]')?.click()); }
+      const ev = { friend: { e: 'friend', p: 0, town: ids.friend }, local: { e: 'local', p: 0, area: ids.area, hot: true }, trio: { e: 'trio', p: 0, id: ids.trio, n: 1, town: ids.tt[0] }, news: { e: 'news', id: 'boom', cat: 'fish', year: 2 }, warn: { e: 'warn', kind: 'typhoon', region: ids.region, m: 9, odds: 7, safe: [] }, omikuji: { e: 'omikuji', rows: [0, 1, 2, 3].map((q) => ({ p: q, k: q, d: 100 * (4 - q) })) } };
+      await p.evaluate(() => { localStorage.setItem('machitore.feat', JSON.stringify(Object.fromEntries(['store', 'cat', 'weather', 'news', 'rainbow', 'line'].map((k) => [k, 1])))); window.__mt.play.stage.speed = 0.12; });
+      for (const [k, e] of Object.entries(ev)) { await p.evaluate((e) => { const P = window.__mt.play; window.__ok = 0; P.stage.speed = 0.12; if (e.e === 'warn') P.game.S.fc = e; if (e.e === 'news') P.game.S.news = { ...e, got: [] }; if (e.e === 'trio') P.game.S.players[0].visited[e.town] = 1; P.present([e]).then(() => { window.__ok = 1; }); }, e); await p.waitForSelector('.sheet.evs'); await wait(250); await shot(`b31-${k}`); await p.evaluate(() => { window.__mt.play.stage.speed = 60; }); for (let i = 0; i < 60 && !(await p.evaluate('window.__ok')); i++) { await p.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await wait(80); } }
+      await go('title'); await p.waitForSelector('.title'); await go('resume', 2); await p.waitForSelector('.team', { timeout: 40000 }); await p.waitForSelector('[data-a="roll"]', { timeout: 40000 }); await shot('b32-coop'); await tap('[data-a="give"]'); await p.waitForSelector('.pick'); await shot('b32b-give'); await x(); await wait(150); const g0 = Date.now();
+      while (Date.now() - g0 < 40000 && !(await p.$('.winner'))) { await p.evaluate(() => { const c = (q) => { const e = document.querySelector(q); if (e && !e.disabled) { e.click(); return true; } return false; }; if (c('[data-n]') || c('.qz .ch') || c('.sheet .foot .btn') || c('.sheet .btn.big')) return; if (c('[data-a="go"]')) return; if (document.querySelector('.act.mv')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })); return; } c('.sheet.town [data-a="leave"]') || c('.act [data-a="roll"]') || c('.sheet .items [data-k]'); }); await wait(60); }
+      await p.waitForSelector('.winner', { timeout: 2000 }); await shot('b33-coop-result');
+      }
+      errors.push(...(await p.evaluate('window.__mt?.errors || []').catch(() => []))); await ctx.close(); return { vp, part, rows, errors: [...new Set(errors)] };
+    }
     await shot('01-title'); await go('mode'); await shot('02-mode'); await tap('[data-m="part"]'); await p.waitForSelector('[data-r]'); await shot('03-part'); await tap('[data-go]'); await tap(`[data-m="${map}"]`); await p.waitForSelector('[data-start]'); await shot('04-setup');
-    await tap('[data-face]'); await shot('05-face'); await tap('.faces [data-c="mio"]'); await go('zukan'); await p.waitForSelector('[data-t]'); await shot('06-zukan'); await tap('[data-t="aomori"]'); await shot('07-zukan-town'); await tap('.sheet button'); await tap('[data-lm="himeji"]'); await shot('07b-zukan-photo'); await tap('.sheet button'); await tap('[data-lm="tokyo"]'); await shot('07c-zukan-nophoto'); await tap('.sheet button'); await go('how'); await shot('08-how'); await go('opt'); await shot('09-option');
+    await tap('[data-face]'); await shot('05-face'); await tap('.faces [data-c="mio"]'); await go('zukan'); await p.waitForSelector('[data-t]'); await shot('06-zukan'); await tap('[data-t="aomori"]'); await shot('07-zukan-town'); await tap('.sheet button'); await tap('[data-tab="mark"]'); await p.waitForSelector('[data-lm]'); await tap('[data-lm="himeji"]'); await shot('07b-zukan-photo'); await tap('.sheet button'); await tap('[data-lm="tokyo"]'); await shot('07c-zukan-nophoto'); await tap('.sheet button'); await go('how'); await shot('08-how'); await go('opt'); await shot('09-option');
     await go('train'); await shot('10-train'); await tap('[data-start]'); await p.waitForSelector('.qz .ch'); await shot('11-quiz'); await tap('.qz .ch'); await p.waitForSelector('[data-n]'); await shot('12-answer'); await p.evaluate(() => { document.querySelector('#panel').innerHTML = ''; });
     // けっさんの 直前まで 頭脳だけで 進めて、「つづきから」で 入る（保存と 再開も 確かめる）
     await p.evaluate(async (map) => {
@@ -57,17 +96,17 @@ async function visit(b, url, vp, map) {
       await p.evaluate((s) => { const c = (q) => document.querySelector(q)?.click(); if (s === 'move') { const g = document.querySelector('[data-a="go"]'); if (!g.disabled) g.click(); else if (document.querySelector('[data-chip]')) c('[data-chip]'); else { const { game } = window.__mt.play; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })); void game; } } else c({ next: '[data-n]', quiz: '.qz .ch', town: '.sheet.town [data-a="leave"], .sheet.town [data-a="close"]', roll: '.act [data-a="roll"]', ok: '.sheet .foot .btn, .sheet .btn.big', other: '.sheet .btn' }[s]); }, s); await wait(60);
     }
     for (const n of ['settle', 'rank', 'over']) if (!seen[n]) errors.push(`画面に 着かなかった：${n}`);
-  } catch (e) { errors.push(String(e.message).split('\n')[0]); await p.screenshot({ path: path.join(OUT, `${vp.id}-99-error.png`) }); }
-  errors.push(...(await p.evaluate('window.__mt?.errors || []').catch(() => []))); await ctx.close(); return { vp, rows, errors: [...new Set(errors)] };
+  } catch (e) { errors.push(String(e.message).split('\n')[0]); await p.screenshot({ path: path.join(OUT, `${vp.id}-${part}-99-error.png`) }); }
+  errors.push(...(await p.evaluate('window.__mt?.errors || []').catch(() => []))); await ctx.close(); return { vp, part, rows, errors: [...new Set(errors)] };
 }
 
 const { url, server } = await startServer(), t0 = Date.now(); fs.mkdirSync(OUT, { recursive: true });
-const list = VIEWPORTS.filter((v) => !only.length || only.includes(v.id)), res = [], b = await launch(), q = list.map((v, i) => [v, arg('map', i % 2 ? 'world' : 'japan')]);
-await Promise.all([0, 1].map(async () => { while (q.length) { const [v, m] = q.shift(); res.push(await visit(b, url, v, m)); } })); await b.close(); server.close();
+const list = VIEWPORTS.filter((v) => !only.length || only.includes(v.id)), res = [], b = await launch(), P = arg('part', '') ? [arg('part')] : ['a', 'b', 'c'], jobs = P.flatMap((k) => list.map((v) => ({ v, k, m: arg('map', VIEWPORTS.indexOf(v) % 2 ? 'world' : 'japan') }))), q = [...jobs];
+await Promise.all([0, 1].map(async () => { while (q.length) { const j = q.shift(); res.push(await visit(b, url, j.v, j.m, j.k)); } })); await b.close(); server.close();
 let bad = 0; const md = ['# まちトレ！ 画面の 巡回', ''];
-for (const r of list.map((v) => res.find((x) => x.vp === v))) {
+for (const r of jobs.map((j) => res.find((x) => x.vp === j.v && x.part === j.k))) {
   const L = []; for (const e of r.errors) L.push(`エラー：${e}`);
   for (const s of r.rows) { for (const k of ['outside', 'overlap', 'covered', 'overflow', 'textOutside', 'small']) for (const x of s[k]) if (!(k === 'covered' && /^div\.row /.test(x.by))) L.push(`${s.screen} ${{ outside: '画面の 外', overlap: '重なり', covered: '上に 物', overflow: '文字が 切れる', textOutside: '文字が 外', small: '小さい' }[k]}：${JSON.stringify(x)}`); for (const [c, t] of Object.entries(s.kanji)) L.push(`${s.screen} ふりがななし：${c}「${t}」`); if (s.render && (s.render.calls > LIMIT.calls || s.render.triangles > LIMIT.triangles)) L.push(`${s.screen} 描く 量：${JSON.stringify(s.render)}`); }
-  const u = [...new Set(L)], mx = r.rows.reduce((m, s) => (s.render ? [Math.max(m[0], s.render.calls), Math.max(m[1], s.render.triangles)] : m), [0, 0]); bad += u.length; md.push(`## ${r.vp.name}（${r.rows.length}画面・最大 ${mx[0]}回・${Math.round(mx[1] / 1000)}千三角形）`, ...(u.length ? u.map((x) => `- ${x}`) : ['- 気になる ところ なし']), '');
+  const u = [...new Set(L)], mx = r.rows.reduce((m, s) => (s.render ? [Math.max(m[0], s.render.calls), Math.max(m[1], s.render.triangles)] : m), [0, 0]); bad += u.length; md.push(`## ${r.vp.name}・${r.part}（${r.rows.length}画面・最大 ${mx[0]}回・${Math.round(mx[1] / 1000)}千三角形）`, ...(u.length ? u.map((x) => `- ${x}`) : ['- 気になる ところ なし']), '');
 }
 fs.writeFileSync(path.join(OUT, 'tour.md'), md.join('\n')); console.log(md.join('\n')); console.log(`${bad ? `気になる ところ ${bad}` : 'ぜんぶ よし'}・${((Date.now() - t0) / 1000).toFixed(0)}秒・${path.relative(ROOT, OUT)}`); process.exit(bad ? 1 : 0);
