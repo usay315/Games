@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
+import { lookOf } from './look.js'; // VS-5：つやと ふちの 光（?vs=1）
 
 const LEG = /(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
 const FOOT = /(Left|Right)(Foot|ToeBase|Toe_End)$/;
@@ -121,7 +122,7 @@ function modelShoe(S, M) {
   const inner = new THREE.Group();
   inner.scale.set(sx * (M.side === 'Right' ? -1 : 1), sy, s); // 右足は 鏡うつし（左右 1足に なる）
   inner.position.set(C.x - S.ctr.x * sx * (M.side === 'Right' ? -1 : 1), base - S.min.y * sy, C.z + F.z * 0.02 - S.ctr.z * s);
-  for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, p.material));
+  for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, lookOf(p.material)));
   g.add(inner);
   return g;
 }
@@ -141,7 +142,7 @@ export function floatShoes(d, len, x) {
       const m = side < 0 ? -1 : 1; // 右足（−x）は 鏡うつし（Tripo の くつは 左足）
       inner.scale.set(s * m, s, s);
       inner.position.set(-S.ctr.x * s * m, -S.min.y * s, -S.ctr.z * s);
-      for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, p.material));
+      for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, lookOf(p.material)));
       one.add(inner); one.position.x = side * x;
       g.add(one);
     }

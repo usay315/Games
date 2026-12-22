@@ -17,11 +17,11 @@
   /* 見た目の決まり（6-A → UI-1・12/9。docs/ui-look.md）：紺の 太い ふち・かたい 影・袋文字。フォントは 3層＋叫び（どれも 使う 文字だけに しぼってある：tools/pipeline の font.*）
      見出し・ボタン＝Mochiy Pop One（英数字は Titan One：同じ 名前で 文字の はんいを 分ける）、説明・セリフ＝M PLUS Rounded 1c（700・800）、
      叫び（ひっさつの 名前・けいこく・VS・フィーバー）とロゴ＝Dela Gothic One */
-  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261269a') format('woff2'); font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261269a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
-  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261269a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261269a') format('woff2'); font-weight: 100 750; font-display: swap; }
-  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261269a') format('woff2'); font-weight: 751 1000; font-display: swap; }
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/display.woff2?v=20261270a') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/head.woff2?v=20261270a') format('woff2'); unicode-range: U+0000-0020, U+007F-10FFFF; font-display: swap; }
+  @font-face { font-family: 'GHead'; src: url('assets/fonts/num.woff2?v=20261270a') format('woff2'); unicode-range: U+0021-007E; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body.woff2?v=20261270a') format('woff2'); font-weight: 100 750; font-display: swap; }
+  @font-face { font-family: 'GBody'; src: url('assets/fonts/body-x.woff2?v=20261270a') format('woff2'); font-weight: 751 1000; font-display: swap; }
   :root { --ink: #1d2a3a; --accent: #ff7a3d; --cpu: #7b5cff; --good: #ffd23f; --bad: #8fb8ff; --just: #3dff8a; --hot: #ff4f9a;
     --glass: rgba(15,23,42,.72); --glassS: rgba(15,23,42,.66); --edge: rgba(255,255,255,.18); --fg: #f4f7ff; --fg2: #c3cfe4;
     --meC: #ff9a5c; --cpuC: #b9a4ff;
@@ -1392,65 +1392,66 @@
     "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.7/build/index.js",
     "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.3/dist/N8AO.js",
-    "./js/model-loader.js": "./js/model-loader.js?v=20261269a",
-    "./js/trajectory.js": "./js/trajectory.js?v=20261269a",
-    "./js/main.js": "./js/main.js?v=20261269a",
-    "./js/config.js": "./js/config.js?v=20261269a",
-    "./js/ball.js": "./js/ball.js?v=20261269a",
-    "./js/scene.js": "./js/scene.js?v=20261269a",
-    "./js/input.js": "./js/input.js?v=20261269a",
-    "./js/sound.js": "./js/sound.js?v=20261269a",
-    "./js/match.js": "./js/match.js?v=20261269a",
-    "./js/signs.js": "./js/signs.js?v=20261269a",
-    "./js/effects.js": "./js/effects.js?v=20261269a",
-    "./js/specials.js": "./js/specials.js?v=20261269a",
-    "./js/entrance.js": "./js/entrance.js?v=20261269a",
-    "./js/navi.js": "./js/navi.js?v=20261269a",
-    "./js/tutorial.js": "./js/tutorial.js?v=20261269a",
-    "./js/demo.js": "./js/demo.js?v=20261269a",
-    "./js/avatar.js": "./js/avatar.js?v=20261269a",
-    "./js/portraits.js": "./js/portraits.js?v=20261269a",
-    "./js/stadium.js": "./js/stadium.js?v=20261269a",
-    "./js/replay.js": "./js/replay.js?v=20261269a",
-    "./js/assets.js": "./js/assets.js?v=20261269a",
-    "./js/mixamo.js": "./js/mixamo.js?v=20261269a",
-    "./js/feet.js": "./js/feet.js?v=20261269a",
-    "./js/face.js": "./js/face.js?v=20261269a",
-    "./js/post.js": "./js/post.js?v=20261269a",
-    "./js/perf.js": "./js/perf.js?v=20261269a",
-    "./js/light.js": "./js/light.js?v=20261269a",
-    "./js/screens.js": "./js/screens.js?v=20261269a",
-    "./js/transitions.js": "./js/transitions.js?v=20261269a",
-    "./js/director.js": "./js/director.js?v=20261269a",
-    "./js/events.js": "./js/events.js?v=20261269a",
-    "./js/fever.js": "./js/fever.js?v=20261269a",
-    "./js/showcase.js": "./js/showcase.js?v=20261269a",
-    "./js/flags.js": "./js/flags.js?v=20261269a",
-    "./js/icons.js": "./js/icons.js?v=20261269a",
-    "./js/logo.js": "./js/logo.js?v=20261269a",
-    "./js/uifx.js": "./js/uifx.js?v=20261269a",
-    "./js/space.js": "./js/space.js?v=20261269a",
-    "./js/characters.js": "./js/characters.js?v=20261269a",
-    "./js/stages.js": "./js/stages.js?v=20261269a",
-    "./js/variants.js": "./js/variants.js?v=20261269a",
-    "./js/gears.js": "./js/gears.js?v=20261269a",
-    "./js/shoes.js": "./js/shoes.js?v=20261269a",
-    "./js/myparts.js": "./js/myparts.js?v=20261269a",
-    "./js/tournament.js": "./js/tournament.js?v=20261269a",
-    "./js/beach.js": "./js/beach.js?v=20261269a",
-    "./js/practice.js": "./js/practice.js?v=20261269a",
-    "./js/trophies.js": "./js/trophies.js?v=20261269a",
-    "./js/combos.js": "./js/combos.js?v=20261269a",
-    "./js/bosshp.js": "./js/bosshp.js?v=20261269a",
-    "./js/weather.js": "./js/weather.js?v=20261269a",
-    "./js/miss.js": "./js/miss.js?v=20261269a",
-    "./js/coins.js": "./js/coins.js?v=20261269a",
-    "./js/capsule.js": "./js/capsule.js?v=20261269a",
-    "./js/machine.js": "./js/machine.js?v=20261269a",
-    "./js/mychar.js": "./js/mychar.js?v=20261269a",
-    "./js/happenings.js": "./js/happenings.js?v=20261269a",
-    "./js/newspaper.js": "./js/newspaper.js?v=20261269a",
-    "./js/notes.js": "./js/notes.js?v=20261269a"
+    "./js/model-loader.js": "./js/model-loader.js?v=20261270a",
+    "./js/trajectory.js": "./js/trajectory.js?v=20261270a",
+    "./js/main.js": "./js/main.js?v=20261270a",
+    "./js/config.js": "./js/config.js?v=20261270a",
+    "./js/ball.js": "./js/ball.js?v=20261270a",
+    "./js/scene.js": "./js/scene.js?v=20261270a",
+    "./js/input.js": "./js/input.js?v=20261270a",
+    "./js/sound.js": "./js/sound.js?v=20261270a",
+    "./js/match.js": "./js/match.js?v=20261270a",
+    "./js/signs.js": "./js/signs.js?v=20261270a",
+    "./js/effects.js": "./js/effects.js?v=20261270a",
+    "./js/specials.js": "./js/specials.js?v=20261270a",
+    "./js/entrance.js": "./js/entrance.js?v=20261270a",
+    "./js/navi.js": "./js/navi.js?v=20261270a",
+    "./js/tutorial.js": "./js/tutorial.js?v=20261270a",
+    "./js/demo.js": "./js/demo.js?v=20261270a",
+    "./js/avatar.js": "./js/avatar.js?v=20261270a",
+    "./js/portraits.js": "./js/portraits.js?v=20261270a",
+    "./js/stadium.js": "./js/stadium.js?v=20261270a",
+    "./js/replay.js": "./js/replay.js?v=20261270a",
+    "./js/assets.js": "./js/assets.js?v=20261270a",
+    "./js/mixamo.js": "./js/mixamo.js?v=20261270a",
+    "./js/feet.js": "./js/feet.js?v=20261270a",
+    "./js/face.js": "./js/face.js?v=20261270a",
+    "./js/look.js": "./js/look.js?v=20261270a",
+    "./js/post.js": "./js/post.js?v=20261270a",
+    "./js/perf.js": "./js/perf.js?v=20261270a",
+    "./js/light.js": "./js/light.js?v=20261270a",
+    "./js/screens.js": "./js/screens.js?v=20261270a",
+    "./js/transitions.js": "./js/transitions.js?v=20261270a",
+    "./js/director.js": "./js/director.js?v=20261270a",
+    "./js/events.js": "./js/events.js?v=20261270a",
+    "./js/fever.js": "./js/fever.js?v=20261270a",
+    "./js/showcase.js": "./js/showcase.js?v=20261270a",
+    "./js/flags.js": "./js/flags.js?v=20261270a",
+    "./js/icons.js": "./js/icons.js?v=20261270a",
+    "./js/logo.js": "./js/logo.js?v=20261270a",
+    "./js/uifx.js": "./js/uifx.js?v=20261270a",
+    "./js/space.js": "./js/space.js?v=20261270a",
+    "./js/characters.js": "./js/characters.js?v=20261270a",
+    "./js/stages.js": "./js/stages.js?v=20261270a",
+    "./js/variants.js": "./js/variants.js?v=20261270a",
+    "./js/gears.js": "./js/gears.js?v=20261270a",
+    "./js/shoes.js": "./js/shoes.js?v=20261270a",
+    "./js/myparts.js": "./js/myparts.js?v=20261270a",
+    "./js/tournament.js": "./js/tournament.js?v=20261270a",
+    "./js/beach.js": "./js/beach.js?v=20261270a",
+    "./js/practice.js": "./js/practice.js?v=20261270a",
+    "./js/trophies.js": "./js/trophies.js?v=20261270a",
+    "./js/combos.js": "./js/combos.js?v=20261270a",
+    "./js/bosshp.js": "./js/bosshp.js?v=20261270a",
+    "./js/weather.js": "./js/weather.js?v=20261270a",
+    "./js/miss.js": "./js/miss.js?v=20261270a",
+    "./js/coins.js": "./js/coins.js?v=20261270a",
+    "./js/capsule.js": "./js/capsule.js?v=20261270a",
+    "./js/machine.js": "./js/machine.js?v=20261270a",
+    "./js/mychar.js": "./js/mychar.js?v=20261270a",
+    "./js/happenings.js": "./js/happenings.js?v=20261270a",
+    "./js/newspaper.js": "./js/newspaper.js?v=20261270a",
+    "./js/notes.js": "./js/notes.js?v=20261270a"
 } }
 </script>
 </head>
@@ -1863,6 +1864,6 @@
     <div class="formats"><button class="big" id="newsSave"><i data-ic="save"></i> しゃしんに ほぞん</button><button class="big sub" id="newsClose">とじる</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261269a"></script>
+<script type="module" src="js/main.js?v=20261270a"></script>
 </body>
 </html>

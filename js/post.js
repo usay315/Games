@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadLook } from './light.js';
+import { LOOK_LUT, lookLUT } from './look.js';
 
 const PC = CONFIG.post;
 const ORDER = ['high', 'normal', 'light', 'off', 'lowest']; // 「じどう」で下げていく順
@@ -161,6 +162,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     if (V.grade?.brightness || V.grade?.contrast) effects.push(fx.bc = new BrightnessContrastEffect({ brightness: V.grade.brightness || 0, contrast: V.grade.contrast || 0 }));
     const TMP = { None: ToneMappingMode.LINEAR, Linear: ToneMappingMode.LINEAR, Reinhard: ToneMappingMode.REINHARD, ACESFilmic: ToneMappingMode.ACES_FILMIC, AgX: ToneMappingMode.AGX };
     effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
+    // VS-5 色の 仕上げ（?vs=1）：トーンマップの あとの 画面の 色に 3D の 表を 1回 引く（同じ EffectPass の 中なので 描く 回数は ふえない）
+    if (LOOK_LUT && lib.LUT3DEffect && lib.LookupTexture) effects.push(fx.lut = new lib.LUT3DEffect(lookLUT(lib.LookupTexture)));
     effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
     composer.addPass(new EffectPass(camera, ...effects));
     // ジャギー消しは「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）。軽いときは FXAA（1回で描ける）
