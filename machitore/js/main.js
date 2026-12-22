@@ -7,6 +7,7 @@ import { createStage } from './stage.js';
 import { saves, freeSlot, myTowns } from './profile.js';
 import { CONFIG } from './config.js';
 import * as Scr from './screens.js';
+import { LESSON } from './lesson.js';
 
 const canvas = $('#view'), V = new URL(import.meta.url).search;
 let cur = null, demo = null;
@@ -19,10 +20,10 @@ async function startDemo() { // タイトルの うしろ：地球が ゆっく�
   st.ui.onFrame = (t) => { const d = Math.min(0.1, t - last); last = t; lon += d * 3.2; if (lon > 180) lon -= 360; st.look({ lon, lat: 24 }, { dist: innerWidth < innerHeight ? 190 : 158, pitch: 62, k: 3 }); };
 }
 const stopDemo = () => { demo?.dispose(); demo = null; };
-async function start({ map, opts, slot = 0 }) {
+async function start({ map, opts, slot = 0, lesson = false }) {
   await wipe(async () => {
     Scr.clear(); $('#panel').innerHTML = ''; stopDemo(); cur?.dispose(); const D = await Scr.loadData(map);
-    cur = await startPlay({ D, opts, canvas, slot, onQuit: () => go('title'), onOver: (game) => { $('#hud').hidden = true; document.querySelectorAll('#panel .toast, #panel .mPop').forEach((e) => e.remove()); const next = (map, x) => start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.S), ...x } }).catch(fail); Scr.result(go, game, () => next(map, {}), () => next('world', abroad(game))); } });
+    cur = await startPlay({ D, opts, canvas, slot, lesson, onQuit: (to) => (to === 'again' ? go('lesson') : go(to || 'title')), onOver: (game) => { $('#hud').hidden = true; document.querySelectorAll('#panel .toast, #panel .mPop').forEach((e) => e.remove()); const next = (map, x) => start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.S), ...x } }).catch(fail); Scr.result(go, game, () => next(map, {}), () => next('world', abroad(game))); } });
   });
   window.__mt.play = cur; cur.run().catch(fail);
 }
@@ -30,9 +31,9 @@ const fromState = (S) => ({ ...S.opts, regions: S.regions, custom: S.custom, pla
 // 日本の つづきで 世界へ：そうしさんの 一部と カプセルを もって いく
 const abroad = (g) => ({ regions: null, custom: myTowns().filter((t) => t.map === 'world'), leg: { map: 'japan', worth: g.S.players.map((p) => g.worth(p.i)) }, carry: g.S.players.map((p) => ({ money: Math.min(CONFIG.carry.max, Math.max(0, Math.round((g.worth(p.i) * CONFIG.carry.rate) / 10) * 10)), items: p.items.slice(0, 4) })) });
 async function go(to, arg) {
-  if (to === 'start') return start(arg).catch(fail);
+  if (to === 'start') return start(arg).catch(fail); if (to === 'lesson') return start({ ...LESSON, slot: -1, lesson: true }).catch(fail);
   if (to === 'resume') { const x = saves()[arg ?? 0] || saves().find(Boolean); return x ? start({ map: x.s.map, opts: x.s, slot: x.slot }).catch(fail) : null; }
-  if (cur) { await wipe(async () => { cur.dispose(); cur = null; window.__mt.play = null; await startDemo(); if (to === 'title') Scr.title(go); }); if (to === 'title') return null; }
+  if (cur) { await wipe(async () => { cur.dispose(); cur = null; window.__mt.play = null; await startDemo(); if (to === 'title') Scr.title(go); else if (to === 'mode') Scr.mode(go); }); if (to === 'title' || to === 'mode') return null; }
   ({ title: Scr.title, mode: Scr.mode, zukan: Scr.zukanScr, mine: Scr.mineScr, train: Scr.train, how: Scr.how, opt: Scr.options }[to])(go); return null;
 }
 function fail(e) { // 止まったら：つづきから もどれる ことを 伝える

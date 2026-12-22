@@ -18,11 +18,11 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('button
 
 export function createHud(root, game, h) {
   const { S } = game; root.innerHTML = ''; root.hidden = false;
-  const cal = el('<button class="cal" data-snd="none" aria-label="ことしの できごと"></button>'), goal = el('<div class="goalBar"></div>'), pls = el('<div class="pls"></div>'), act = el('<div class="act"></div>'), team = el('<div class="team" hidden></div>');
+  const cal = el('<button class="cal" data-snd="none" aria-label="ことしの できごと"></button>'), goal = el('<button class="goalBar" data-snd="none" aria-label="もくてきちを くわしく"></button>'), pls = el('<div class="pls"></div>'), act = el('<div class="act"></div>'), team = el('<div class="team" hidden></div>');
   const tools = el(`<div class="tools"><button class="ic" data-t="map" aria-label="ちず"><span>🗺️</span><small>ちず</small></button><button class="ic" data-t="fast" aria-label="はやさ"><span>⏩</span><small></small></button><button class="ic" data-t="menu" aria-label="メニュー"><span>☰</span></button></div>`);
   root.append(cal, goal, pls, tools, act); if (S.opts.coop) pls.before(team);
   tools.onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) h[b.dataset.t]?.(b); };
-  cal.onclick = () => h.year?.();
+  cal.onclick = () => h.year?.(); goal.onclick = () => h.goal?.();
   pls.onclick = (e) => { const b = e.target.closest('.pl'); if (b) h.player?.(+b.dataset.p); };
   const shown = S.players.map((p) => p.money);
   function calendar() { const left = (S.opts.years - S.year) * 12 + ((3 - S.month + 12) % 12) + 1; cal.innerHTML = `<span class="se">${SE_ICON[SEASON[S.month - 1]]}</span><div><div class="mon"><b>${S.month}</b>月 <small style="display:inline">${S.year}年目</small></div><div class="bar"><i style="width:${100 - (left / (S.opts.years * 12)) * 100}%"></i></div><small>のこり ${left}か月</small></div>${S.news || S.fc || S.rb ? `<span class="yB">${S.news ? '📰' : ''}${S.fc ? { typhoon: '🌀', rain: '🌧️', snow: '🌨️' }[S.fc.kind] : ''}${S.rb ? '🌈' : ''}</span>` : ''}`; const t = game.team(); if (t) { team.hidden = false; team.innerHTML = `<span>🤝 みんなの めあて</span><b>${Math.min(999, Math.floor((t.sum / t.target) * 100))}％</b><i><s style="width:${Math.min(100, (t.sum / t.target) * 100)}%"></s></i>`; } }

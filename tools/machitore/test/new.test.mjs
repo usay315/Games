@@ -82,7 +82,7 @@ test('記録・メダル・つづき 3つ・汽車の 色', () => {
   assert.deepEqual(pf.saves(), [null, null, null]); pf.saveGame(0, { ...g.S, phase: 'roll' }); pf.saveGame(2, { ...g.S, phase: 'roll' }); assert.equal(pf.freeSlot(), 1); assert.equal(pf.saves()[2].slot, 2); pf.dropSave(0); assert.equal(pf.freeSlot(), 0);
   assert.ok(pf.addResult(g).includes('best')); assert.ok(!pf.addResult(g).includes('best'), '同じ 記録は 新記録では ない'); assert.equal(pf.records().log.length, 2); for (let i = 0; i < 12; i++) pf.addResult(g); assert.equal(pf.records().log.length, 10);
   assert.equal(pf.skinsOpen().length, 1); pf.addPlay(true); const m = pf.checkMedals().map((x) => x.id); assert.ok(m.includes('play1') && m.includes('win1')); assert.deepEqual(pf.checkMedals(), []); assert.ok(pf.skinsOpen().length > 1);
-  assert.equal(pf.known(), 0); assert.equal(pf.learn(CONFIG.features[0]), true); assert.equal(pf.learn(CONFIG.features[0]), false); assert.equal(pf.known(), 1); assert.equal(new Set(pf.MEDALS.map((x) => x.id)).size, 24);
+  assert.equal(pf.known(), 0); assert.equal(pf.learn(CONFIG.features[0]), true); assert.equal(pf.learn(CONFIG.features[0]), false); assert.equal(pf.known(), 1); assert.equal(new Set(pf.MEDALS.map((x) => x.id)).size, 26);
 });
 
 test('カプセルは 30種より 多い・ねだんが ある・名前が 重ならない。曲は 地方と 州の ぶん ある', () => {

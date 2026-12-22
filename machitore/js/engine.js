@@ -9,6 +9,7 @@ import { buildBoard, distFrom, reachable, openPlan } from './board.js';
 import { int, pick, next, weighted, shuffle } from './rng.js';
 import { makeQuiz } from './quiz.js';
 import { createHappenings } from './happenings.js';
+import { createTrip } from './trip.js';
 
 const C = CONFIG, NONE = -1;
 
@@ -17,7 +18,7 @@ export function newState(D, o) {
     v: 1, map: D.id, regions: o.regions || null, seed: (o.seed ?? Date.now()) | 0,
     opts: { years: o.years ?? 3, pest: o.pest ?? 'on', tricks: (o.tricks ?? true) && !o.coop, riddle: !!o.riddle, cheer: o.cheer ?? true, feat: o.feat ?? 'all', coop: o.coop || 0, far: o.far || 'normal' },
     players: o.players.map((p, i) => ({
-      i, char: p.char, name: p.name, human: !!p.human, level: p.level || 'normal', quizLv: p.quizLv || 2, weak: p.weak || [], ...(p.skin ? { skin: p.skin } : {}),
+      i, char: p.char, name: p.name, human: !!p.human, level: p.level || 'normal', quizLv: p.quizLv || 2, weak: p.weak || [], ...(p.skin ? { skin: p.skin } : {}), ...(p.plus ? { plus: p.plus } : {}),
       money: 0, at: 0, items: [], fx: {}, visited: {}, arrived: 0, quizOk: 0, quizNg: 0, history: [], ...(o.carry ? { carry: o.carry[i] } : {}),
     })),
     ...(o.custom?.length ? { custom: o.custom } : {}), ...(o.leg ? { leg: o.leg } : {}),
@@ -30,7 +31,7 @@ export function newState(D, o) {
 // まえの 版で 保存した ようすも、そのまま 読める（足りない ところを うめる）
 function upgrade(S) {
   S.opts.feat ??= 0; S.opts.coop ??= 0; S.opts.far ??= 'near'; S.rb ??= null; S.fc ??= null; S.news ??= null; S.newsUsed ??= []; S.lines ??= 0;
-  for (const p of S.players) { p.friends ??= []; p.local ??= {}; p.bank ??= 0; p.n ??= {}; for (const k of ['rb', 'trio', 'local', 'safe', 'shop', 'drop', 'star']) p.n[k] ??= 0; }
+  for (const p of S.players) { p.friends ??= []; p.local ??= {}; p.bank ??= 0; p.n ??= {}; for (const k of ['rb', 'trio', 'local', 'safe', 'shop', 'drop', 'star', 'ms']) p.n[k] ??= 0; p.areas ??= {}; p.km ??= 0; p.ms ??= null; }
 }
 
 export function createGame(D, optsOrState) {
@@ -78,9 +79,9 @@ export function createGame(D, optsOrState) {
     const d = distFrom(B, from), all = B.townIds.map((t) => B.towns[t].node).filter((n) => n !== S.goal && n !== from), R = GR;
     // だれからも 近すぎない ところ：いちばん 近い 人からも any マスは はなす。せまい 地図では、地図の 広さに 合わせて ちぢめる
     const each = S.players.map((p) => distFrom(B, p.at)), near = (n) => Math.min(...each.map((l) => l[n])), span = Math.max(...all.map((n) => d[n]));
-    const k = Math.min(1, (span * 0.95) / R.to) * (S.round ? 1 : C.goal.first), lo = R.from * k, hi = R.to * k; let c = []; for (let q = 1; q > 0.2 && c.length < 4; q -= 0.2) c = all.filter((n) => d[n] >= lo * q && d[n] <= hi && near(n) >= R.any * k * q);
+    const k = Math.min(1, (span * 0.95) / R.to) * (S.round ? 1 : C.goal.first), lo = R.from * k, hi = R.to * k; let c = []; for (let q = 1; q > 0.2 && c.length < Math.min(4, all.length / 3); q -= 0.2) c = all.filter((n) => d[n] >= lo * q && d[n] <= hi && near(n) >= R.any * k * q);
     S.goal = pick(S, c.length ? c : all); S.goalFrom = d[S.goal]; S.hints = 1;
-    emit('goal', { node: S.goal, dist: S.goalFrom, riddle: S.opts.riddle, known: goalKnown() });
+    trip.goal(); emit('goal', { node: S.goal, dist: S.goalFrom, riddle: S.opts.riddle, known: goalKnown() });
   }
   const GR = C.goal.range[S.opts.far] || C.goal.range.normal, prize = () => r10(grow(GR) + GR.perStep * S.goalFrom);
 
@@ -143,6 +144,8 @@ export function createGame(D, optsOrState) {
   let monthly = false; // 月の はじめの 出来事の とちゅうか（この あいだは「1つ すてる」を きかない）
   const H = createHappenings({ S, B, D, emit, money, r10, yr, capsule, give, income, worth, rankOf, ranking, shopsOf, usable });
 
+  const trip = createTrip({ S, B, emit, money, r10, yr, capsule, rankOf, prize });
+
   // ---------- クイズ ----------
   function ask(p, why) {
     const q = makeQuiz(B, S, S.players[p]);
@@ -176,7 +179,7 @@ export function createGame(D, optsOrState) {
     }
     return null;
   }
-  function fly(p, to, how) { const from = S.players[p].at; S.players[p].at = to; emit('fly', { p, from, to, how }); }
+  function fly(p, to, how) { const from = S.players[p].at; S.players[p].at = to; trip.flew(p, from, to); emit('fly', { p, from, to, how }); trip.pass(p, to); }
 
   // ---------- 進む・止まる ----------
   function walk(p, path) {
@@ -184,12 +187,13 @@ export function createGame(D, optsOrState) {
     emit('move', { p, from: pl.at, path });
     let touched = false;
     for (const n of path) {
-      pl.at = n;
+      trip.step(p, pl.at, n); pl.at = n; trip.pass(p, n);
       if (S.drops[n]) { const v = S.drops[n]; delete S.drops[n]; pl.n.drop++; money(p, v, 'drop', { node: n }); }
       if (S.rb?.at === n) H.rainbowCatch(p);
       if (!touched && S.pest.on === p) for (const q of S.players) if (q.i !== p && q.at === n && touch(p, q.i)) { touched = true; break; }
     }
   }
+  function land(p, exact) { stop(p, exact); trip.half(p); }
   function arrive(p, exact) {
     const pl = S.players[p], left = S.opts.riddle ? Math.max(0, C.riddleHints + 1 - S.hints) : 0;
     let v = prize(); const bonus = [];
@@ -209,18 +213,18 @@ export function createGame(D, optsOrState) {
     }
     newGoal(pl.at);
   }
-  function land(p, exact) {
+  function stop(p, exact) {
     const pl = S.players[p], n = B.nodes[pl.at], m = S.month - 1;
     if (n.kind === 'town') {
       const t = B.towns[n.town], first = !pl.visited[t.id]; pl.visited[t.id] = (pl.visited[t.id] || 0) + 1;
-      emit('town', { p, town: t.id, first });
+      emit('town', { p, town: t.id, first }); trip.on(p, 'town', { first, node: n.i });
       if (pl.at === S.goal) arrive(p, exact);
       if (t.fest && t.fest.m === S.month) { emit('fest', { p, town: t.id }); money(p, r10((300 + 150 * yr())), 'fest'); }
       H.stamp(p, t.id, first); H.local(p, t.id);
       S.phase = 'shop'; S.pend = { ...(S.pend || {}), grown: [], bought: 0 }; { const st = H.stock(pl.at); if (st) S.pend.stock = st; }
       return;
     }
-    emit('land', { p, kind: n.kind, node: n.i });
+    emit('land', { p, kind: n.kind, node: n.i }); if (n.kind === 'plus') trip.on(p, 'plus');
     const rnd = 0.7 + next(S) * 0.6;
     if (n.kind === 'plus') money(p, Math.max(10, r10(grow(C.plus) * C.plus.month[m] * rnd * (pl.fx.cat ? 3 : 1) * (dreamOn() ? C.dream.plus : 1))), 'plus', { cat: !!pl.fx.cat });
     else if (n.kind === 'minus') money(p, -Math.max(10, r10(grow(C.minus) * C.minus.month[m] * rnd)), 'minus');
@@ -248,7 +252,7 @@ export function createGame(D, optsOrState) {
     if (S.turn >= S.players.length) { S.turn = 0; endMonth(); if (S.phase === 'over') return; }
     begin();
   }
-  function begin() { S.phase = 'roll'; S.pend = null; emit('turn', { p: S.turn }); H.helpTurn(S.turn); }
+  function begin() { S.phase = 'roll'; S.pend = null; emit('turn', { p: S.turn }); H.helpTurn(S.turn); trip.begin(S.turn); }
   function endMonth() {
     S.round++; if (S.opts.riddle) S.hints++;
     const wasMarch = S.month === 3;
@@ -299,7 +303,7 @@ export function createGame(D, optsOrState) {
   }
   function pay(p, i) { // お店の ねだんを はらって 買う（わりびきは 1回ずつ へる）
     const pl = S.players[p], v = priceOf(p, i), dream = B.shops[i].cat === 'dream', sale = !dream && (!!pl.fx.sale || !!pl.fx.deal); if (!dream) { if (pl.fx.sale) delete pl.fx.sale; else if (pl.fx.deal && --pl.fx.deal <= 0) delete pl.fx.deal; }
-    S.shops[i] = { o: p, l: 1 }; emit('buy', { p, shop: i, price: v, sale }); money(p, -v, 'buy'); owned(p, i);
+    S.shops[i] = { o: p, l: 1 }; emit('buy', { p, shop: i, price: v, sale }); money(p, -v, 'buy'); owned(p, i); trip.on(p, 'buy', i);
   }
 
   // ---------- 手 ----------
@@ -307,9 +311,9 @@ export function createGame(D, optsOrState) {
     start() {
       const cap = pick(S, B.townIds.filter((t) => B.nodes[B.towns[t].node].to.length >= 3));
       const short = S.opts.years <= 1 ? 2 : 1;
-      for (const p of S.players) { p.at = B.towns[cap].node; p.money = C.start.money * short + (p.carry?.money || 0); p.visited[cap] = 1; p.history = [p.money]; for (const id of p.carry?.items || []) p.items.push(id); }
+      for (const p of S.players) { p.at = B.towns[cap].node; p.money = C.start.money * short * C.start.plus[p.plus || 0] + (p.carry?.money || 0); p.areas[B.towns[cap].area] = 1; p.visited[cap] = 1; p.history = [p.money]; for (const id of p.carry?.items || []) p.items.push(id); }
       emit('start', { town: cap, money: C.start.money * short, each: S.players.map((p) => p.money) });
-      for (const p of S.players) for (let k = 0; k < short; k++) { const id = pick(S, ['dice2', 'dice3', 'pick', 'heli']); p.items.push(id); }
+      for (const p of S.players) for (let k = 0; k < short + (p.plus || 0); k++) { const id = pick(S, ['dice2', 'dice3', 'pick', 'heli']); p.items.push(id); }
       newGoal(P().at); emit('month', { month: S.month, year: 1, hints: S.hints, known: goalKnown() }); begin();
     },
     roll(a) {
@@ -326,12 +330,12 @@ export function createGame(D, optsOrState) {
       const pl = P(), R = reachable(B, pl.at, S.pend.n), path = R.get(a.node);
       if (!path) throw new Error(`行けない マス ${a.node}`);
       const exact = path.length === S.pend.n; S.pend = null;
-      walk(pl.i, path); land(pl.i, exact);
+      walk(pl.i, path); trip.on(pl.i, 'steps', path.length); land(pl.i, exact);
     },
     answer(a) {
       const p = S.turn, pl = P(), { q, why } = S.pend, ok = a.choice === q.answer;
       ok ? pl.quizOk++ : pl.quizNg++;
-      emit('answer', { p, ok, choice: a.choice, q, why }); S.pend = null;
+      emit('answer', { p, ok, choice: a.choice, q, why }); S.pend = null; if (ok) trip.on(p, 'quiz');
       if (why === 'pest') { pestTurn(p, ok); S.pend = null; endTurn(); return; }
       const x = ok ? (S.news?.id === 'quizcup' ? 2 : 1) * (pl.fx.study ? 3 : 1) * (1 + C.friend.quiz * H.power(p, 'quiz')) : 1; if (ok) delete pl.fx.study;
       money(p, r10((ok ? C.quiz.right + C.quiz.perYear * yr() : C.quiz.wrong) * x), ok ? 'quizOk' : 'quizNg', { x });

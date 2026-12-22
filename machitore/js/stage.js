@@ -202,10 +202,10 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
   const hideDice = () => tween(160, (k) => { dice.forEach((d) => d.scale.setScalar(Math.max(0.001, 1.6 * (1 - k)))); }).then(() => { diceOn = false; });
 
   // ---------- 動き ----------
-  async function travel(p, from, path, { step = 210, onStep } = {}) {
+  async function travel(p, from, path, { step = 210, onStep, fast } = {}) {
     const t = tokens[p]; let a = from; t.anim('idle');
     for (let i = 0; i < path.length; i++) {
-      const b = path[i], A = B.nodes[a], N = B.nodes[b], ei = A.to.find((x) => x.n === b), type = ei ? B.edges[ei.e].type : 'air', h0 = nodeAlt(a), h1 = nodeAlt(b); t.set(type);
+      const b = path[i], A = B.nodes[a], N = B.nodes[b], ei = A.to.find((x) => x.n === b), type = ei ? B.edges[ei.e].type : 'air', h0 = nodeAlt(a), h1 = nodeAlt(b); t.set(fast && type === 'rail' ? 'fast' : type);
       const fA = map.nodeFrame[a], start = i === 0 ? t.pos.clone().sub(fA.p) : null, last = i === path.length - 1; const d0 = t.dir.clone();
       await tween(step, (k) => { const q = between(A, N, k, sphere), q2 = between(A, N, Math.min(1, k + 0.04), sphere), f = geo.frame(q.lon, q.lat, map.nodeH(A) + (map.nodeH(N) - map.nodeH(A)) * k); t.pos.copy(f.p); if (start) t.pos.addScaledVector(start, 1 - k); t.up.copy(f.up); const dir = (k < 0.96 ? geo.pos(q2.lon, q2.lat, 0) : geo.pos(N.lon, N.lat, 0)).sub(k < 0.96 ? geo.pos(q.lon, q.lat, 0) : geo.pos(A.lon, A.lat, 0)); if (dir.lengthSq() > 1e-9) t.dir.copy(d0).lerp(dir.normalize(), Math.min(1, k * 3)).normalize(); t.h = h0 + (h1 - h0) * k + (type === 'air' ? Math.sin(Math.PI * k) * 0.3 * U : Math.abs(Math.sin(k * Math.PI)) * 0.12 * U); cam.tp.copy(f.p); cam.k = 5.5; }, last ? (x) => 1 - (1 - x) ** 1.6 : (x) => x);
       if (S.drops[b] === undefined && bagList.includes(b)) syncBags();

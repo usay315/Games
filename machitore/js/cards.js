@@ -3,6 +3,7 @@ import { CONFIG, CAT_NAME, CAT_ICON } from './config.js';
 import { ITEMS } from './items.js';
 import { COLORS } from './chars.js';
 import { LUCK } from './happenings.js';
+import { MS } from './trip.js';
 import { monthArt, MONTH } from './art.js';
 import { rb } from './quiz.js';
 import { $, R, nm, fimg, el, money, sheet } from './ui.js';
@@ -11,6 +12,11 @@ export const areaN = (a) => rb(a.name, a.kana), townN = (t) => rb(t.name, t.kana
 const PW = { dice: '3か月に 1回、さいころが 1こ ふえる', guard: 'カラッポンの いたずらを ときどき ふせいで くれる', gift: 'けっさんの とき、カプセルを くれる', quiz: 'クイズの お金が 1.5{倍|ばい}', goal: 'もくてきちの ごほうびが ＋15％', weather: '{台風|たいふう}や 大雪から お店を {守|まも}って くれる' };
 export const powerText = (pw) => PW[pw] || `${CAT_ICON[pw]} ${CAT_NAME[pw]}の もうけが ＋${Math.round(CONFIG.friend.shop * 100)}％`;
 export const DO = { money: '💰 お金が もらえる', capsule: '💊 カプセルが もらえる', dice: '🎲 {次|つぎ}の さいころが 1こ ふえる', sale: '🏷️ {次|つぎ}に 買う お店が はんがく', guard: '🧿 おまもりが もらえる' };
+// よりみちミッションの 文（trip.js の 種類ごと）
+const DIR = { E: '東', W: '西', N: '北', S: '南' };
+export const msText = (m, B) => ({ areas: () => (B.id === 'world' ? 'ちがう 国を 3つ 通る' : 'ちがう {県|けん}を 3つ 通る'), buy: () => `「${CAT_NAME[m.cat]}」の お店を 1つ 買う`, cheap: () => `${money(CONFIG.trip.cheap)}までの お店を 2つ 買う`, quiz: () => 'クイズに 1回 せいかいする', town: () => 'はじめての まち 2つに とまる', dir: () => `${townN(B.towns[m.from])}より <b>${DIR[m.w]}</b>の まちに とまる`, plus: () => '青の マスに 2回 とまる', sprint: () => `1回で ${CONFIG.trip.sprint}マス いじょう すすむ` })[m.k]();
+export const msIcon = (m) => (m.k === 'buy' ? CAT_ICON[m.cat] : MS[m.k].icon);
+export const msLine = (m, B) => `${msIcon(m)} ${msText(m, B)}${m.t > 1 ? `（${m.n}／${m.t}）` : ''}`;
 const KINDN = { animal: '{動物|どうぶつ}', master: '名人', person: '{歴史|れきし}の 人' };
 
 // ---------- カードの 中身（遊びの 中でも、ずかんでも 使う） ----------

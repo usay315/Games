@@ -144,7 +144,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
 
   // ---------- マス ----------
   const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'] };
-  const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1).translate(0, 0.17, 0), top = new THREE.CircleGeometry(0.98, 24).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
+  const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1, true).translate(0, 0.17, 0), top = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
   const m4 = new THREE.Matrix4(), nodeH = (n) => (n.kind === 'town' ? TOP * S : H[n.type]);
   const nodeFrame = board.nodes.map((n) => geo.frame(n.lon, n.lat, nodeH(n)));
   // ランドマークの 場所：まちから 東・北へ はなした ところ（木と 山も ここを よける）
@@ -167,9 +167,9 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const showLine = (k) => { plans[k].visible = true; };
   // まちの 広場（白い 台と 地方の 色の 輪）
   const tn = board.nodes.filter((n) => n.kind === 'town');
-  const plaza = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), tn.length);
+  const plaza = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24, 1, true).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), tn.length);
   const ringTex = canvas(128, 128, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 63, 0, 7); x.fill(); x.lineWidth = 13; x.strokeStyle = '#fff'; x.fillStyle = '#ff7a3d'; x.beginPath(); x.arc(64, 64, 50, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 34, 0, 7); x.fill(); });
-  const plazaTop = new THREE.InstancedMesh(new THREE.CircleGeometry(1.33, 28).rotateX(-Math.PI / 2).translate(0, 0.305, 0), new THREE.MeshBasicMaterial({ map: ringTex }), tn.length);
+  const plazaTop = new THREE.InstancedMesh(new THREE.CircleGeometry(1.35, 24).rotateX(-Math.PI / 2).translate(0, 0.305, 0), new THREE.MeshBasicMaterial({ map: ringTex }), tn.length);
   tn.forEach((n, i) => { const f = nodeFrame[n.i]; lookMat(f.p, f.up, f.north.clone().negate(), S, m4); plaza.setMatrixAt(i, m4); plazaTop.setMatrixAt(i, m4); plazaTop.setColorAt(i, col('#ffffff')); n.ti = i; });
   plaza.receiveShadow = true; root.add(plaza, plazaTop);
 

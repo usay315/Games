@@ -60,14 +60,18 @@ export function buildVehicle(color, skin = null) {
   rail.add(M([ // 人が 乗る 車（やねなし）
     part(rbox(1.06, 0.2, 1.3, 0.08), dark, 0, 0.36, -0.72), part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -0.12), part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -1.32), part(rbox(0.12, 0.42, 1.3, 0.05), own, 0.5, 0.6, -0.72), part(rbox(0.12, 0.42, 1.3, 0.05), own, -0.5, 0.6, -0.72), part(box(0.86, 0.02, 1.08), '#fff3dc', 0, 0.47, -0.72), ...wheels([-1.1, -0.36]),
   ].filter(Boolean)));
+  const fast = new THREE.Group(); fast.add(M([ // さいころ 3こ いじょうの とき：鼻の 長い はやい 列車
+    part(sph(0.5, 16, 10), c, 0, 0.56, 0.82, { s: [1.06, 0.84, 2.5] }), part(rbox(1.08, 0.56, 1.9, 0.16), c, 0, 0.56, -0.55), part(rbox(1.1, 0.13, 2.0, 0.05), lite, 0, 0.5, -0.5), part(rbox(0.86, 0.04, 1.2, 0.02), '#fff3dc', 0, 0.85, -0.72),
+    part(sph(0.4, 12, 8), '#9fe0ff', 0, 0.82, 0.5, { s: [0.92, 0.62, 1.15] }), part(rbox(0.96, 0.2, 2.7, 0.06), dark, 0, 0.22, -0.05), part(sph(0.09, 8, 6), '#fff7c2', 0.27, 0.5, 1.83), part(sph(0.09, 8, 6), '#fff7c2', -0.27, 0.5, 1.83), part(rbox(0.09, 0.42, 0.5, 0.04), own, 0.48, 0.98, -1.2), part(rbox(0.09, 0.42, 0.5, 0.04), own, -0.48, 0.98, -1.2),
+  ]));
   const ship = new THREE.Group(), hull = rbox(1.25, 0.5, 2.7, 0.22, 3); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); if (z > 0.3) p.setX(i, p.getX(i) * (1 - (z - 0.3) * 0.62)); if (y < 0) p.setX(i, p.getX(i) * 0.72); } }
   ship.add(M([part(hull, c, 0, 0.26, 0), part(rbox(1.1, 0.06, 2.1, 0.03), '#fff3dc', 0, 0.5, -0.12), part(rbox(0.7, 0.46, 0.6, 0.1), '#ffffff', 0, 0.78, 0.42), part(box(0.72, 0.16, 0.62), '#9fe0ff', 0, 0.86, 0.42), part(cyl(0.16, 0.18, 0.5, 10), wing, 0, 1.2, 0.36), part(cyl(0.17, 0.17, 0.12, 10), dark, 0, 1.42, 0.36), part(new THREE.TorusGeometry(0.16, 0.05, 6, 12), '#ff6b5e', 0.6, 0.42, 0.1, { ry: Math.PI / 2 })]));
   const air = new THREE.Group();
   const prop = M([part(rbox(0.12, 1.3, 0.06, 0.03), '#ffe27a', 0, 0, 0), part(sph(0.11, 8, 6), '#ffffff', 0, 0, 0.05)]); prop.position.set(0, 0.56, 1.52);
   air.add(M([part(sph(0.52, 14, 10), c, 0, 0.55, 0.1, { s: [1, 0.92, 2.7] }), part(rbox(3.5, 0.1, 0.72, 0.05), wing, 0, 0.5, 0.3), part(rbox(1.4, 0.08, 0.4, 0.04), wing, 0, 0.72, -1.12), part(rbox(0.09, 0.62, 0.46, 0.04), c, 0, 1.02, -1.14), part(rbox(0.72, 0.1, 0.9, 0.05), '#fff3dc', 0, 0.98, -0.35), part(cyl(0.16, 0.16, 0.7, 8), dark, 0.62, 0.12, 0.3, { rx: Math.PI / 2 }), part(cyl(0.16, 0.16, 0.7, 8), dark, -0.62, 0.12, 0.3, { rx: Math.PI / 2 })]), prop);
-  g.add(rail, ship, air); ship.visible = air.visible = false;
-  const seats = { rail: [0, 0.48, -0.72], ship: [0, 0.52, -0.5], air: [0, 1.0, -0.35] };
-  return { group: g, kinds: { rail, ship, air }, prop, seats, set(k) { for (const [n, o] of Object.entries({ rail, ship, air })) o.visible = n === k; } };
+  g.add(rail, fast, ship, air); fast.visible = ship.visible = air.visible = false;
+  const seats = { rail: [0, 0.48, -0.72], fast: [0, 0.6, -0.72], ship: [0, 0.52, -0.5], air: [0, 1.0, -0.35] };
+  return { group: g, kinds: { rail, fast, ship, air }, prop, seats, set(k) { for (const [n, o] of Object.entries({ rail, fast, ship, air })) o.visible = n === k; } };
 }
 
 // ---------- にじいろ列車の にじ（駒の 上に かかる 7色の わ。1つの 形） ----------

@@ -6,7 +6,8 @@ import { $, $$, R, nm, fimg, el, money, sheet, chart, shapeSVG, photo } from './
 import { rb } from './quiz.js';
 import { S as SE, volume, setVolume } from './sound.js';
 import { settings, setSetting } from './profile.js';
-import { powerText, townN } from './cards.js';
+import { powerText, townN, msLine } from './cards.js';
+import { VOICE, canSpeak, speak, hush } from './voice.js';
 
 export const PEST = { name: 'カラッポン', form: { chibi: 'チビ カラッポン', normal: 'カラッポン', giga: 'ギガ カラッポン' } };
 const V = new URL(import.meta.url).search, geoCache = {};
@@ -121,11 +122,29 @@ export function rankPanel(root, game, ev) {
 export const teamBar = (t) => `<div class="teamB"><div><b>🤝 みんなの めあて</b><span>${money(t.sum)} ／ ${money(t.target)}</span></div><i><s style="width:${Math.min(100, (t.sum / t.target) * 100)}%"></s></i></div>`;
 export const rankRows = (game, ranking) => `<div class="rank">${ranking.map((r, i) => { const p = game.S.players[r.p]; return `<div class="rk1" style="--c:${COLORS[r.p]}"><span class="no">${i + 1}</span>${fimg(p.char)}<div><span class="hd">${p.name}</span><small>お金 ${money(r.money)}・お店 ${r.shops}こ</small></div><div class="w">${money(r.worth)}</div></div>`; }).join('')}</div>`;
 
+// ---------- もくてきちを くわしく（上の 赤い ところを タップ） ----------
+export function goalPanel(root, game, D, { hints } = {}) {
+  const { S, B } = game, known = game.goalKnown(), t = B.towns[B.nodes[S.goal].town], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region), lm = (D.landmarks || []).find((l) => l.town === t.id), me = S.players[S.turn], d = game.dist(S.goal, me.at), hum = S.players.filter((p) => p.human && p.ms), six = Math.ceil(d / 6), avg = Math.max(1, Math.round(d / 3.5));
+  const race = S.players.map((p) => ({ p, d: game.dist(S.goal, p.at) })).sort((x, y) => x.d - y.d), far = Math.max(...race.map((x) => x.d), 1);
+  const body = known ? `<div class="tHead"><h2>🚩 ${nm(t)}</h2><span class="ar" style="--rc:${r.color}">${R(townN(a))}</span><div class="mo"><small>一番のりの ごほうび</small>${money(game.prize())}</div></div>
+    <div class="fact"><span>${R(t.fact)}<br>${(a.famous || []).slice(0, 3).map((f) => `${f.icon} ${R(f.name)}`).join('　')}</span>${lm ? `<span class="lmTh"><img src="${photo(t.id)}" alt=""></span>` : ''}</div>
+    <p class="gpN">${me.name}は あと <b>${d}</b>マス　<small>6が 出つづけたら ${six}回・さいころ 1こなら だいたい ${avg}回</small></p>
+    <div class="race">${race.map((x, i) => `<div style="--c:${COLORS[x.p.i]}"><b>${i + 1}</b>${fimg(x.p.char)}<i><s style="left:${100 - (x.d / far) * 100}%"></s></i><span>あと ${x.d}</span></div>`).join('')}</div>` : `<h2 class="ctr">🕵️ なぞなぞの もくてきち</h2>${hints().map((h, i) => `<div class="fact pz" data-e="${i + 1}"><span>${R(h)}</span></div>`).join('')}`;
+  const s = sheet(root, `${body}${hum.length ? `<h3>📌 よりみち ミッション</h3>${hum.map((p) => `<div class="msR" style="--c:${COLORS[p.i]}">${fimg(p.char)}<span>${R(msLine(p.ms, B))}</span></div>`).join('')}` : ''}<div class="row"><button class="btn" data-x data-snd="back">とじる</button></div>`, { cls: 'gp' }); if (s.veil) s.veil.onclick = s.close;
+  return choose(s, '.none', () => null);
+}
+
+// ---------- れんしゅうの おわり ----------
+export const lessonEnd = (root, how) => new Promise((ok) => { // → 'again' か 'title'
+  const s = sheet(root, R(`<h2 class="ctr">${how === 'goal' ? '🎉 もくてきちに {着|つ}いた！' : '👏 ここまで できたら バッチリ！'}</h2><div class="how les"><div><b>🎲 さいころ</b>出た 数だけ すすむ。まちには とちゅうでも おりられる</div><div><b>🚩 もくてきち</b>一番のりで 大きな ごほうび。{着|つ}いたら つぎの もくてきちが 出る</div><div><b>🏪 お店</b>買うと、3月に 1年分の もうけが 入る</div></div><p class="ctr sub">さいごに「お金 ＋ お店の ねだん」が 一番 多い 人の {勝|か}ち！</p><div class="row"><button class="btn" data-r="again">もう いちど</button><button class="btn red big" data-r="mode">🚂 本番へ！</button></div>`), { cls: 'les' });
+  s.el.onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { s.close(); ok(b.dataset.r); } };
+});
+
 // ---------- プレイヤーの ようす ----------
 export function playerPanel(root, game, p) {
   const { S, B } = game, pl = S.players[p], own = game.shopsOf(p).sort((a, b) => game.income(b) - game.income(a)), inc = own.reduce((s, i) => s + game.income(i), 0), L = Object.entries(game.leaders()).filter(([, v]) => v.p === p).length;
   const s = sheet(root, `<div class="tHead">${fimg(pl.char, `style="width:3em;height:3em;border-radius:50%;background:#fff;box-shadow:0 0 0 .18em ${COLORS[p]}"`)}<h2>${pl.name}</h2><div class="mo"><small>そうしさん</small>${money(game.worth(p))}</div></div>
-    <div class="facts3"><div><small>もっている お金</small><b>${money(pl.money)}</b></div><div><small>1年の もうけ</small><b>${money(inc)}</b></div><div><small>とうちゃく・リーダー</small><b>🚩${pl.arrived}　👑${L}</b></div></div>
+    <div class="facts3"><div><small>もっている お金</small><b>${money(pl.money)}</b></div><div><small>1年の もうけ</small><b>${money(inc)}</b></div><div><small>とうちゃく・リーダー</small><b>🚩${pl.arrived}　👑${L}</b></div><div><small>${R("{旅|たび}")}した きょり・スタンプ</small><b>${Math.round(pl.km).toLocaleString('ja-JP')}km　🗾${Object.keys(pl.areas).length}</b></div></div>${pl.ms ? `<p class="msR" style="--c:${COLORS[p]}"><span>📌 ${R(msLine(pl.ms, B))}</span></p>` : ''}
     ${pl.human ? '' : `<p class="sub">すきな お店：${CAT_ICON[CHARS[pl.char].like]} ${R(CAT_NAME[CHARS[pl.char].like])}</p>`}${pl.friends.length ? `<h3>なかま（${pl.friends.length}）</h3><div class="frL">${pl.friends.map((id) => { const f = game.H.friendOf(id); return `<div><i>${f.icon}</i><b>${R(f.name)}</b><small>${R(powerText(f.pw))}</small></div>`; }).join('')}</div>` : ''}${pl.bank ? `<p>🐷 ちょきん <b class="okT">${money(pl.bank)}</b>（けっさんで 2わり ふえる）</p>` : ''}
     <h3>カプセル（${pl.items.length}）</h3><p class="bagL">${pl.items.map((id) => `<span title="">${ITEMS[id].icon}${R(ITEMS[id].name)}</span>`).join('') || 'なし'}</p>
     <h3>お店（${own.length}）</h3><div class="shops two">${own.map((i) => { const b = B.shops[i], t = B.towns[b.town]; return `<div class="shop mine" style="--c:${COLORS[p]}"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${'⭐'.repeat(S.shops[i].l)}</div><div class="nf">${nm(t)}${game.fullTown(b.town, p) ? ' 🌟' : ''}　<b>${money(game.income(i))}</b></div></div></div>`; }).join('') || '<p>まだ ない</p>'}</div><div class="row"><button class="btn" data-x data-snd="back">とじる</button></div>`);
@@ -136,14 +155,15 @@ export function playerPanel(root, game, p) {
 export const SPEEDS = [[0.7, 'ゆっくり'], [1, 'ふつう'], [1.6, 'はやい'], [2.6, 'ビュン！']]; // すすむ はやさ（ぜんぶの 番）
 export const CPUS = [['same', '見る'], ['fast', '早おくり'], ['skip', 'とばす']], CPU_X = { same: 1, fast: 2, skip: 12 }; // CPUの 番：上の はやさに かける
 export const paceRows = (st) => `<div class="opt"><span>すすむ はやさ<small>コマ・文字・えんしゅつの はやさ。{遊|あそ}びながら ⏩でも かえられる</small></span>${seg('pace', SPEEDS, st.pace)}</div><div class="opt"><span>CPUの 番<small>とばす：けっかだけ 見る</small></span>${seg('cpu', CPUS, st.cpu)}</div><div class="opt"><span>えんしゅつ<small>みじかく：せつめいや お{祝|いわ}いを すばやく</small></span>${seg('scene', [['full', 'ぜんぶ'], ['short', 'みじかく']], st.scene)}</div>`;
-export const savePace = (k, v) => { setSetting(k, k === 'pace' ? +v : v); };
+export const savePace = (k, v) => { setSetting(k, k === 'pace' ? +v : v); if (k === 'voice') v === 'off' ? hush() : speak('こんな ふうに 読むよ', v); };
 export const seg = (key, list, cur) => `<div class="seg" data-seg="${key}">${list.map(([v, t]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${R(t)}</button>`).join('')}</div>`;
 export const onSeg = (root, f) => root.addEventListener('click', (e) => { const b = e.target.closest('[data-seg] button'); if (!b) return; const g = b.parentElement; $$('button', g).forEach((x) => x.classList.toggle('on', x === b)); f(g.dataset.seg, b.dataset.v); });
 export function volumeRows() { const v = volume(), L = [[0, 'なし'], [0.4, '小'], [0.7, '中'], [1, '大']], near = (x) => L.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a))[0]; return `<div class="opt"><span>おんがく</span>${seg('music', L, near(v.music))}</div><div class="opt"><span>こうかおん</span>${seg('sfx', L, near(v.sfx))}</div>`; }
 export const onVolume = (k, v) => { if (k === 'music' || k === 'sfx') { setVolume(k, +v); if (k === 'sfx') SE.coin(2); return true; } return false; };
+export const voiceRow = (st) => `<div class="opt"><span>よみ上げ<small>${canSpeak() ? '文を 声で 読む。この きかいに 入って いる 声を {使|つか}う' : 'この きかいでは つかえない'}</small></span>${seg('voice', VOICE, st.voice)}</div>`;
 export const tuneRow = (st) => `<div class="opt"><span>{遊|あそ}びの {曲|きょく}<small>ちほうの {曲|きょく}：まわる {場所|ばしょ}で {曲|きょく}が かわる</small></span>${seg('tune', [['area', 'ちほうの {曲|きょく}'], ['usual', 'いつもの {曲|きょく}']], st.tune)}</div>`;
 export function menuPanel(root, game, { onSpeed, onPlayer, onYears, onTune } = {}) { // → 'quit' か null
-  const st = settings(), s = sheet(root, `<h2 class="ctr">メニュー</h2>${volumeRows()}${R(paceRows(st))}<div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === true ? 'on' : st.guide === false ? 'auto' : st.guide)}</div>${R(tuneRow(st))}<h3>とちゅうで かえる</h3><div class="opt"><span>長さ</span>${seg('years', [...new Set([game.S.year, ...CONFIG.years, game.S.opts.years])].filter((y) => y >= game.S.year).sort((a, b) => a - b).map((y) => [y, `${y}年`]), game.S.opts.years)}</div>${game.S.players.map((p) => `<div class="opt"><span class="who">${fimg(p.char)} ${p.name}</span>${seg(`who${p.i}`, [['me', '人'], ['cpu', 'CPU']], p.human ? 'me' : 'cpu')}</div>`).join('')}<div class="row"><button class="btn" data-q>タイトルへ もどる<small class="b">じどうで ほぞん ずみ</small></button><button class="btn red" data-x data-snd="back">つづける</button></div>`);
+  const st = settings(), s = sheet(root, `<h2 class="ctr">メニュー</h2>${volumeRows()}${R(paceRows(st))}<div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === true ? 'on' : st.guide === false ? 'auto' : st.guide)}</div>${R(voiceRow(st))}${R(tuneRow(st))}<h3>とちゅうで かえる</h3><div class="opt"><span>長さ</span>${seg('years', [...new Set([game.S.year, ...CONFIG.years, game.S.opts.years])].filter((y) => y >= game.S.year).sort((a, b) => a - b).map((y) => [y, `${y}年`]), game.S.opts.years)}</div>${game.S.players.map((p) => `<div class="opt"><span class="who">${fimg(p.char)} ${p.name}</span>${seg(`who${p.i}`, [['me', '人'], ['cpu', 'CPU']], p.human ? 'me' : 'cpu')}</div>`).join('')}<div class="row"><button class="btn" data-q>タイトルへ もどる<small class="b">じどうで ほぞん ずみ</small></button><button class="btn red" data-x data-snd="back">つづける</button></div>`);
   onSeg(s.el, (k, v) => {
     if (onVolume(k, v)) return; if (k === 'years') { onYears?.(+v); return; }
     if (k.startsWith('who')) { const i = +k.slice(3); if (v === 'cpu' && !game.S.players.some((p) => p.human && p.i !== i)) { $$(`[data-seg="${k}"] button`, s.el).forEach((b) => b.classList.toggle('on', b.dataset.v === 'me')); return; } onPlayer?.(i, v === 'me'); return; }
