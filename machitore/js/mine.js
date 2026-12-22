@@ -3,13 +3,11 @@ import { $, $$, R, el, money, sheet } from './ui.js';
 import { CONFIG } from './config.js';
 import { seg, onSeg, loadGeo } from './panels.js';
 import { areaN } from './cards.js';
-import { myTowns, saveMine, dropMine, checkMedals } from './profile.js';
+import { myTowns, saveMine, dropMine, checkMedals, clean } from './profile.js';
 
 // お店の えらびかた：絵を えらぶと、名前と 種類が 入る（名前は かえられる）
 export const ICONS = [['🍞', 'パンや', 'food'], ['🍰', 'ケーキや', 'food'], ['🍜', 'ラーメンや', 'food'], ['🍦', 'アイスや', 'food'], ['🍣', 'おすしや', 'food'], ['🍬', 'だがしや', 'food'], ['🍎', 'りんごえん', 'farm'], ['🍓', 'いちごえん', 'farm'], ['🐄', 'ぼくじょう', 'farm'], ['🌻', 'お花ばたけ', 'farm'], ['🐟', 'さかなや', 'fish'], ['🎣', 'つりぼり', 'fish'], ['📚', 'ほんや', 'make'], ['🧸', 'おもちゃや', 'make'], ['👕', 'ふくや', 'make'], ['🏭', 'こうじょう', 'make'], ['⚽', 'サッカーじょう', 'sight'], ['🎾', 'テニスコート', 'sight'], ['🏊', 'プール', 'sight'], ['🎡', 'ゆうえんち', 'sight'], ['🦁', 'どうぶつえん', 'sight'], ['🏰', 'おしろ', 'sight'], ['♨️', 'おんせん', 'sight'], ['🎵', 'おんがくホール', 'sight'], ['🔭', 'プラネタリウム', 'tech'], ['🤖', 'ロボットや', 'tech'], ['🚀', 'ロケットきち', 'tech'], ['🚲', 'じてんしゃや', 'tech'], ['🎮', 'ゲームや', 'tech'], ['🏫', '学校', 'tech']];
 const SIZE = [[1, '小'], [2, '中'], [3, '大'], [4, 'とくだい']];
-// 名前に つかえる 字：ひらがな・カタカナ・数字・アルファベット（記号は 入れない＝画面が こわれない）
-export const clean = (s, n = 8) => [...String(s).normalize('NFKC')].filter((c) => /[ぁ-ゖァ-ヺーA-Za-z0-9]/.test(c)).slice(0, n).join('');
 const okShop = (s) => (s === '学校' || s === 'お花ばたけ' ? s : clean(s, 10));
 
 const inPoly = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };

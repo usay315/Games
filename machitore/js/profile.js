@@ -72,6 +72,8 @@ export const freeSlot = () => { const i = saves().findIndex((x) => !x); return i
 export const myTowns = () => get('mine', []);
 export function saveMine(t) { const l = myTowns(), i = l.findIndex((x) => x.id === t.id); if (i >= 0) l[i] = t; else l.push(t); return set('mine', l.slice(0, 3)); }
 export const dropMine = (id) => set('mine', myTowns().filter((t) => t.id !== id));
+// 名前に つかえる 字：ひらがな・カタカナ・数字・アルファベット（記号は 入れない＝画面が こわれない）
+export const clean = (s, n = 8) => [...String(s).normalize('NFKC')].filter((c) => /[ぁ-ゖァ-ヺーA-Za-z0-9]/.test(c)).slice(0, n).join('');
 
 // ---------- 新しい 遊びは 少しずつ：もう 知っている 数（この 順で ふえる） ----------
 export const known = () => { const f = get('feat', {}); let n = 0; while (n < CONFIG.features.length && f[CONFIG.features[n]]) n++; return n; };

@@ -15,7 +15,7 @@ const C = CONFIG, NONE = -1;
 export function newState(D, o) {
   return {
     v: 1, map: D.id, regions: o.regions || null, seed: (o.seed ?? Date.now()) | 0,
-    opts: { years: o.years ?? 3, pest: o.pest ?? 'on', tricks: (o.tricks ?? true) && !o.coop, riddle: !!o.riddle, cheer: o.cheer ?? true, feat: o.feat ?? 'all', coop: o.coop || 0 },
+    opts: { years: o.years ?? 3, pest: o.pest ?? 'on', tricks: (o.tricks ?? true) && !o.coop, riddle: !!o.riddle, cheer: o.cheer ?? true, feat: o.feat ?? 'all', coop: o.coop || 0, far: o.far || 'normal' },
     players: o.players.map((p, i) => ({
       i, char: p.char, name: p.name, human: !!p.human, level: p.level || 'normal', quizLv: p.quizLv || 2, weak: p.weak || [], ...(p.skin ? { skin: p.skin } : {}),
       money: 0, at: 0, items: [], fx: {}, visited: {}, arrived: 0, quizOk: 0, quizNg: 0, history: [], ...(o.carry ? { carry: o.carry[i] } : {}),
@@ -29,13 +29,13 @@ export function newState(D, o) {
 
 // まえの 版で 保存した ようすも、そのまま 読める（足りない ところを うめる）
 function upgrade(S) {
-  S.opts.feat ??= 0; S.opts.coop ??= 0; S.rb ??= null; S.fc ??= null; S.news ??= null; S.newsUsed ??= []; S.lines ??= 0;
+  S.opts.feat ??= 0; S.opts.coop ??= 0; S.opts.far ??= 'near'; S.rb ??= null; S.fc ??= null; S.news ??= null; S.newsUsed ??= []; S.lines ??= 0;
   for (const p of S.players) { p.friends ??= []; p.local ??= {}; p.bank ??= 0; p.n ??= {}; for (const k of ['rb', 'trio', 'local', 'safe', 'shop', 'drop', 'star']) p.n[k] ??= 0; }
 }
 
 export function createGame(D, optsOrState) {
   const S = optsOrState.v ? optsOrState : newState(D, optsOrState); upgrade(S);
-  const B = buildBoard(D, { regions: S.regions, custom: S.custom, dream: byYears(C.dream.price, S.dreamYears ??= S.opts.years) });
+  const B = buildBoard(D, { far: S.opts.far, regions: S.regions, custom: S.custom, dream: byYears(C.dream.price, S.dreamYears ??= S.opts.years) });
   for (let k = 0; k < S.lines; k++) openPlan(B, k);
   while (S.shops.length < B.shops.length) S.shops.push({ o: NONE, l: 0 });
   let ev = [];
@@ -75,13 +75,14 @@ export function createGame(D, optsOrState) {
 
   // ---------- もくてきち ----------
   function newGoal(from) {
-    const d = distFrom(B, from), all = B.townIds.map((t) => B.towns[t].node).filter((n) => n !== S.goal && n !== from);
-    const span = Math.max(...all.map((n) => d[n])), lo = Math.min(10, span * 0.35), hi = Math.max(14, Math.min(30, span * 0.85));
-    const c = all.filter((n) => d[n] >= lo && d[n] <= hi && !S.players.some((p) => p.at === n));
+    const d = distFrom(B, from), all = B.townIds.map((t) => B.towns[t].node).filter((n) => n !== S.goal && n !== from), R = GR;
+    // だれからも 近すぎない ところ：いちばん 近い 人からも any マスは はなす。せまい 地図では、地図の 広さに 合わせて ちぢめる
+    const each = S.players.map((p) => distFrom(B, p.at)), near = (n) => Math.min(...each.map((l) => l[n])), span = Math.max(...all.map((n) => d[n]));
+    const k = Math.min(1, (span * 0.95) / R.to) * (S.round ? 1 : C.goal.first), lo = R.from * k, hi = R.to * k; let c = []; for (let q = 1; q > 0.2 && c.length < 4; q -= 0.2) c = all.filter((n) => d[n] >= lo * q && d[n] <= hi && near(n) >= R.any * k * q);
     S.goal = pick(S, c.length ? c : all); S.goalFrom = d[S.goal]; S.hints = 1;
     emit('goal', { node: S.goal, dist: S.goalFrom, riddle: S.opts.riddle, known: goalKnown() });
   }
-  const prize = () => r10(grow(C.goal) + C.goal.perStep * S.goalFrom);
+  const GR = C.goal.range[S.opts.far] || C.goal.range.normal, prize = () => r10(grow(GR) + GR.perStep * S.goalFrom);
 
   // ---------- カラッポン ----------
   const pestForm = () => (S.opts.pest === 'mild' ? (S.pest.age < C.pest.grow[0] ? 'chibi' : 'normal') : S.pest.age < C.pest.grow[0] ? 'chibi' : S.pest.age < C.pest.grow[1] ? 'normal' : 'giga');
@@ -197,6 +198,10 @@ export function createGame(D, optsOrState) {
     { const f = H.power(p, 'goal'); if (f) { bonus.push('friend'); v *= 1 + C.friend.goal * f; } }
     pl.arrived++; emit('arrive', { p, node: S.goal, exact, left, bonus });
     money(p, r10(v), 'goal');
+    { // おしい！賞：ちかくまで 来て いた 人ほど 多い（長い 旅が むだに ならない ように）
+      const d = distFrom(B, S.goal), rows = S.players.filter((q) => q.i !== p).map((q) => ({ p: q.i, left: d[q.at], k: 1 - d[q.at] / Math.max(1, S.goalFrom) })).filter((x) => x.k >= C.goal.shareFrom).map((x) => ({ p: x.p, left: x.left, d: r10(prize() * C.goal.share * x.k) }));
+      if (rows.length) { emit('close', { rows }); for (const x of rows) money(x.p, x.d, 'close'); }
+    }
     if (S.opts.pest !== 'off' && S.players.length > 1) {
       if (pestForm() === 'giga') S.pest.age = 0; burst('goal'); S.pest.sleep = 0; S.pest.guard = 0;
       const d = distFrom(B, S.goal), far = S.players.filter((q) => q.i !== p).sort((a, b) => d[b.at] - d[a.at] || worth(b.i) - worth(a.i))[0];

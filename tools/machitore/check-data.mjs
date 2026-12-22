@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OK = new Set([...KANJI_G1, ...KANJI_G2]);
 const CATS = new Set(['farm', 'fish', 'food', 'make', 'sight', 'tech']);
 const TYPES = new Set(['rail', 'ship', 'air']);
+const DO = new Set(['money', 'capsule', 'dice', 'sale', 'guard']), POWER = new Set(['dice', 'guard', 'gift', 'quiz', 'goal', 'weather']);
 const strip = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
 const kana = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2');
 const bare = (s) => String(s).replace(/\{[^{}]*\}/g, '');
@@ -86,9 +87,28 @@ export function checkMap(D) {
     if (!fs.existsSync(path.join(ROOT, `machitore/img/lm_${m.town}.webp`))) E(`${w}：写真が ない（node tools/machitore/assets.mjs landmarks）`);
   }
   for (const r of regions) if (D.landmarks && !D.landmarks.some((m) => areas.get(towns.get(m.town)?.area)?.region === r)) E(`landmarks：「${r}」に 1つも ない`);
+  // 土地の 出来事・まちの なかま・三大めぐり・ゆめの タワー（data/local-*.js）
+  const once = (list, key, w) => { const s = new Set(); for (const x of list || []) { if (s.has(x[key])) E(`${w}.${x[key]}：1つの 場所に 2つ`); s.add(x[key]); } return s; };
+  const ev = once(D.events, 'area', 'events'); once(D.friends, 'town', 'friends');
+  for (const e of D.events || []) {
+    const w = `events.${e.area}`; if (!areas.has(e.area)) E(`${w}：県・国が ない`); if (!e.icon) E(`${w}：icon が ない`);
+    text(`${w}.name`, e.name, 14); text(`${w}.text`, e.text, 70); if (!DO.has(e.do)) E(`${w}.do「${e.do}」`);
+    if (e.m && (!e.m.length || e.m.some((m) => !(m >= 1 && m <= 12)))) E(`${w}.m「${e.m}」`);
+  }
+  if (D.id === 'japan' && D.events) for (const a of areas.keys()) if (!ev.has(a)) E(`events：「${a}」に ない（日本は 47 ぜんぶ）`);
+  for (const f of D.friends || []) {
+    const w = `friends.${f.town}`, t = towns.get(f.town); if (!t) { E(`${w}：まちが ない`); continue; } if (!f.icon) E(`${w}：icon が ない`);
+    text(`${w}.name`, f.name, 14); text(`${w}.text`, f.text, 70); if (!['animal', 'master', 'person'].includes(f.kind)) E(`${w}.kind「${f.kind}」`);
+    if (!CATS.has(f.pw) && !POWER.has(f.pw)) E(`${w}.pw「${f.pw}」`); if (D.dream?.town === f.town) W(`${w}：ゆめの タワーと 同じ まち`);
+  }
+  for (const t of D.trios || []) {
+    const w = `trios.${t.id}`; if (t.towns?.length !== 3 || t.spots?.length !== 3 || new Set(t.towns).size !== 3) E(`${w}：まちと 場所は 3つずつ`);
+    for (const k of t.towns || []) if (!towns.has(k)) E(`${w}：まち「${k}」が ない`); text(`${w}.name`, t.name, 14); text(`${w}.text`, t.text, 70); for (const x of t.spots || []) text(`${w}.spots`, x, 12);
+  }
+  if (D.dream) { if (!towns.has(D.dream.town)) E(`dream：まち「${D.dream.town}」が ない`); text('dream.name', D.dream.name, 10); }
   const dead = [...adj].filter(([, s]) => s.size === 1).map(([k]) => k);
   if (dead.length > towns.size * 0.15) W(`行き止まりが 多い（${dead.length}）：${dead.join('・')}`);
-  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, landmarks: lm.size, tiers, dead: dead.length } };
+  return { err, warn, stat: { areas: areas.size, towns: towns.size, links: D.links.length, shops, landmarks: lm.size, events: ev.size, friends: D.friends?.length || 0, trios: D.trios?.length || 0, tiers, dead: dead.length } };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

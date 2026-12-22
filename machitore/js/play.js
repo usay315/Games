@@ -95,7 +95,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0 }) {
       await stage.rest(e.p); stage.settleAll(e.p); await Promise.all(wait); if (touch && !touch.by) { hud.players(); await tell(`${PEST.name}が ${name(touch.from)}から ${name(touch.to)}に うつった！`, { emoji: '👛' }, 1500); }
     },
     async money(e) {
-      if (['income', 'leader', 'debt', 'buy', 'grow', 'cheer', 'harvest', 'catday', 'storm', 'omikuji', 'bank', 'store', 'prep', 'give', 'cake'].includes(e.why)) { if (['cheer', 'harvest', 'catday', 'storm', 'omikuji', 'give', 'cake'].includes(e.why)) floatText(over(e.p), `${e.d > 0 ? '＋' : ''}${money(e.d)}`, e.d < 0); hud.count(e.p, e.left); return; }
+      if (['income', 'leader', 'debt', 'buy', 'grow', 'cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'bank', 'store', 'prep', 'give', 'cake'].includes(e.why)) { if (['cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'give', 'cake'].includes(e.why)) floatText(over(e.p), `${e.d > 0 ? '＋' : ''}${money(e.d)}`, e.d < 0); hud.count(e.p, e.left); return; }
       const up = e.d > 0; up ? SE.coin(e.why === 'goal' ? 8 : 3) : SE.lose(); floatText(over(e.p), `${up ? '＋' : ''}${money(e.d)}`, !up); hud.count(e.p, e.left); if (up) stage.spray(stage.at(e.p), Math.min(40, 8 + Math.floor(e.d / 80))); if (e.cat) toast('🐱 まねきねこ！ 3ばい', 1000);
       await pause(e.why === 'goal' ? 1700 : ['local', 'trio', 'expo', 'rainbow'].includes(e.why) ? 600 : 1050);
     },
@@ -109,6 +109,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0 }) {
       const t = B.towns[B.nodes[e.node].town]; const ar = B.areas[t.area]; focus(e.p, { dist: stage.V.start * 0.72 }); SE.arrive(); setTimeout(() => { if (!dead) pop(e.node, [...new Set([...(ar.famous || []).map((f) => f.icon), ...B.nodes[e.node].shops.map((i) => B.shops[i].icon)])].slice(0, 7)); }, 350 / stage.speed); stage.hop(e.p, 3); for (let i = 0; i < 4; i++) stage.wait(i * 260).then(() => stage.spray(stage.at(e.p), 36, { colors: stage.CONF, speed: 14, life: 1.8 }));
       await shout('とうちゃく！', 1900, `${P(e.p).name}が ${rb(t.name, t.kana)}に 一番のり`); if (e.bonus.includes('exact')) { SE.star(); await shout('ぴったり！', 1100, 'ごほうびが ＋30％'); } if (e.bonus.includes('riddle')) { SE.star(); await shout('めいたんてい！', 1200, 'ヒントが 少ない うちに {着|つ}いた ごほうび'); } if (e.bonus.includes('friend')) toast('🐾 なかまの おかげで ごほうび アップ！', 1500);
     },
+    async close(e) { SE.coin(3); await tell(`<b>おしい！{賞|しょう}</b>　${e.rows.map((r) => `${name(r.p)}は あと ${r.left}マスだった`).join('・')}。近くまで 来て いたので お金が もらえる`, { emoji: '👏' }, 2300); },
     async fest(e) { const t = B.towns[e.town]; if (P(e.p).human) addZ('fests', `${D.id}:${e.town}`); SE.fest(); stage.spray(stage.at(e.p), 40, { colors: stage.CONF, speed: 12, life: 1.6 }); await shout(t.fest.name, 1700, `🏮 ${t.fest.m}月の おまつりに 来た！`); },
     async capsule(e) { if (P(e.p).human) addZ('items', e.item.replace(/^tic\d/, 'tic3')); if (['cheer', 'omikuji', 'friend'].includes(e.why)) { SE.open(); floatText(over(e.p), `💊 ${R(ITEMS[e.item].name)}`); return; } SE.capsule(); await pause(360); SE.open(); const s = capsulePop(panel, e.item, name(e.p)); await pause(P(e.p).human ? 1700 : 900); s.close(); },
     async quiz(e) { if (!P(e.p).human && stage.speed < 6) { say.show(`${name(e.p)}が クイズに ちょうせん中…`, { char: P(e.p).char, color: C(e.p) }); await pause(700); say.hide(); } },

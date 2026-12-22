@@ -150,7 +150,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   // ランドマークの 場所：まちから 東・北へ はなした ところ（木と 山も ここを よける）
   const marks = (D.landmarks || []).filter((l) => board.towns[l.town]).map((l) => { const n = board.nodes[board.towns[l.town].node], f = nodeFrame[n.i], q = geo.toLL(f.p.clone().addScaledVector(f.east, l.off[0] * S).addScaledVector(f.north, l.off[1] * S)); return { ...l, node: n.i, lon: q.lon, lat: q.lat, frame: geo.frame(q.lon, q.lat, l.on === 'sea' ? 0.05 : TOP * S) }; });
   const markNear = (lon, la, d) => { if (!marks.length) return false; const p = geo.pos(lon, la, 0); return marks.some((m) => m.frame.p.distanceTo(p) < d * S + TOP * S); };
-  const R0 = 0.92 * S;
+  const R0 = (board.far === 'near' ? 0.92 : 0.8) * S; // 長い 道では マスを 少し 小さく（重ならない ように）
   for (const [k, [c, ch]] of Object.entries(KIND)) {
     const ns = board.nodes.filter((n) => n.kind === k); if (!ns.length) continue;
     const tex = canvas(128, 128, (x) => {
