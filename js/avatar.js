@@ -10,6 +10,7 @@ import { createShoes, floatShoes } from './shoes.js';
 import { createMyParts } from './myparts.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
+import { bodyMaterial } from './look.js';
 
 export { CHARACTERS };
 // 足を 地面に 止める（VS-2・js/feet.js）：CONFIG.anim.feet.on か、URL の ?vs=1（見本の スイッチ）。?vs=0 で いつも 止めない
@@ -1111,7 +1112,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       ghostEye = 0.55 * (info.height || 1);
       sc.traverse((o) => {
         if (!o.isMesh) return;
-        if (!mats.has(o.material)) mats.set(o.material, new THREE.MeshLambertMaterial({ map: o.material.map || null, normalMap: o.material.normalMap || null }));
+        if (!mats.has(o.material)) mats.set(o.material, bodyMaterial({ map: o.material.map || null, normalMap: o.material.normalMap || null }, p.modelId));
         o.material = mats.get(o.material); o.castShadow = true;
       });
       ghostBody.rotation.y = Math.PI; // モデルの正面 +Z → キャラの正面 -Z
@@ -1195,7 +1196,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   }
 
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
-  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
+  const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip, look: p.modelId }) : null;
   if (mix) mix.holdRacket(racket);
   const feet = (opts.feet ?? FEET_ON) && mix ? createFeet(mix, root) : null; // 足を 地面に 止める（VS-2）
   const faceS = opts.face !== false && mix ? createFace(MIX, mix) : null; // 顔の シール（VS-3。?vs=1 の とき。js/face.js）
@@ -1280,7 +1281,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     const meshes = m.parts.map((pt) => {
       // 服（前の開いたジャケットなど）は内がわも見えるので、裏の面も描く
       const cloth = /jacket|shirt|shorts/.test(pt.name);
-      const mesh = new THREE.SkinnedMesh(pt.geometry, new THREE.MeshLambertMaterial({ map: pt.map, normalMap: pt.normalMap || null, side: cloth ? THREE.DoubleSide : THREE.FrontSide }));
+      const mesh = new THREE.SkinnedMesh(pt.geometry, bodyMaterial({ map: pt.map, normalMap: pt.normalMap || null, side: cloth ? THREE.DoubleSide : THREE.FrontSide }, p.modelId));
       mesh.name = pt.name;
       mesh.castShadow = true;
       mesh.frustumCulled = false;

@@ -8,6 +8,7 @@
 // ・トーナメント：カップ3つの表（CUPS）と、しあいの回（ROUNDS）。組み合わせ・ほかの しあいは js/tournament.js
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { setLookWeather } from './look.js';
 import { assetInfo, loadSky } from './assets.js';
 
 // コート：surface・apron（外まわり）の色、rough（つや）、wear（すり減りの色）、mow（しばふの刈りあと：帯1組の長さ m・暗い帯の明るさ）
@@ -194,6 +195,7 @@ export function createStage({ world, light, fx, stadium, beach = null, space = n
     state.weather = WEATHERS[key] ? key : 'sunny';
     const want = state.weather;
     apply();
+    setLookWeather(want); // VS-5：キャラの ふちの 光の 色（?vs=1。js/look.js）
     happen?.set(WEATHERS[want].happen || null); // 雨つぶ・風・ピカッ（js/weather.js）：すぐ かわる（空と 光は 読みおわってから）
     chain = chain.then(async () => {
       if (state.weather !== want) return;

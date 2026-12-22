@@ -4,6 +4,7 @@
 //   骨ごとの「向き」としてこのモデルの骨に写す（リターゲット）。上半身だけ・全身を、重みで切りかえる
 // ・手づくりの骨は見えない「動きの元」として残る（リプレイの記録もそのまま）
 import * as THREE from 'three';
+import { bodyMaterial } from './look.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // 骨の名前は「mixamorig:Hips」「mixamorigHips」などがあるので、頭の部分は無視して比べる
@@ -42,7 +43,7 @@ export function modelTextures(gltf) {
 }
 
 // model：{ gltf, info }（js/assets.js の loadModel）。root：キャラの根っこ。bones：手づくりの骨
-export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip = null } = {}) {
+export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip = null, look = '' } = {}) {
   const { gltf, info } = model;
   const scene = cloneSkinned(gltf.scene);
   const holder = new THREE.Group();
@@ -53,11 +54,12 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   root.add(holder);
 
   // 材質：光の計算が軽い Lambert（色と凹凸の絵だけ）。ジャケットの内がわも見えるので両面
+  //   VS-5（?vs=1）：つやと ふちの 光の ある Phong（js/look.js。look：modelId）
   const mats = new Map();
   scene.traverse((o) => {
     if (!o.isMesh) return;
     const m = o.material;
-    if (!mats.has(m)) mats.set(m, new THREE.MeshLambertMaterial({ map: m.map || null, normalMap: m.normalMap || null, side: THREE.DoubleSide }));
+    if (!mats.has(m)) mats.set(m, bodyMaterial({ map: m.map || null, normalMap: m.normalMap || null, side: THREE.DoubleSide }, look));
     o.material = mats.get(m);
     o.castShadow = true;
     o.frustumCulled = false; // 骨で動くので、元の形の箱で見えない判定をしない

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
+import { lookOf } from './look.js'; // VS-5：つやと ふちの 光（?vs=1）
 
 const HEAD = /(Head|HeadTop_End)$/, CHEST = /(Spine1|Spine2)$/, HIPS = /Hips$/;
 const ARMS = /(Arm|Hand|Shoulder|Head|Neck)/, LIMBS = /(Arm|Hand|Head|Neck)/; // Hand は 指（LeftHandIndex1 など）も
@@ -136,7 +137,7 @@ function build(S, D, B) {
   g.matrixAutoUpdate = false;
   g.matrix.multiplyMatrices(R.toBone, local);
   g.matrixWorldNeedsUpdate = true;
-  for (const q of S.parts) { const o = new THREE.Mesh(q.geometry, q.material); o.castShadow = true; g.add(o); }
+  for (const q of S.parts) { const o = new THREE.Mesh(q.geometry, lookOf(q.material)); o.castShadow = true; g.add(o); }
   g.name = `myPart.${D.slot}`;
   R.bone.add(g);
   return g;

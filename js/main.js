@@ -6,6 +6,7 @@ import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, s
 import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
+import { setLookTier } from './look.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
 import { setFaceRenderer } from './face.js';
 import { preloadShoes } from './shoes.js';
@@ -2574,6 +2575,7 @@ function applyDetail() {
     scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 影のある・なしで、材質を作り直す
   }
   light?.shadowCap(q.shadowSize); // 画質ごとの 影の 絵の 大きさ（VS-1）
+  setLookTier(post.tier); // VS-5：つやを 出す 画質か（?vs=1。js/look.js）
   scene.traverse((o) => { if (o.userData.liteHide) o.visible = !q.lite; });
   document.body.classList.toggle('lite', !!q.lite); // 画面のぼかし（CSS）もしない
   stadium.setLite(q.lite);
