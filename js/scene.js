@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, netHeight } from './ball.js';
-import { modelParts, instanced, place, manager, loadSky } from './assets.js';
+import { modelParts, instanced, place, manager, loadSky, pbrTexture } from './assets.js';
 
 const C = CONFIG.court;
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
@@ -10,11 +10,14 @@ const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughn
 // 画像（Poly Haven の CC0：assets/tex/CREDITS.md）。ゲームでも tools のページでも同じ場所を指すように
 const TEX = (f) => new URL(`../assets/tex/${f}`, import.meta.url).href;
 const loader = new THREE.TextureLoader(manager); // 読みこみのバー（js/assets.js）にも数える
+// VS-1d：先に 読んだ KTX2（js/assets.js の preloadPBR）が あれば それ。onLoad で 画素を ぬりかえる 絵（芝生の 色）は JPG
 function texture(f, { color = false, onLoad } = {}) {
-  const t = loader.load(TEX(f), onLoad);
+  const k = !onLoad && pbrTexture(f);
+  const t = k || loader.load(TEX(f), onLoad);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   if (color) t.colorSpace = THREE.SRGBColorSpace;
+  else if (k) t.colorSpace = THREE.NoColorSpace;
   return t;
 }
 // 面の UV を「メートル÷tile」にする（同じ画像を、どの大きさの面にも同じ細かさでしきつめる）

@@ -11,7 +11,7 @@ import * as audio from './audio.mjs';
 import { buildFont } from './fonts.mjs';
 import { buildIcon } from './icons.mjs';
 import { optimize } from './glb.mjs';
-import { encodeImage, ktx2Options } from './ktx2.mjs';
+import { encodeImage, ktx2Options, pbrKTX2Maps } from './ktx2.mjs';
 import sharp from 'sharp';
 import { validateAsset, printResult } from './validate.mjs';
 
@@ -159,6 +159,8 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     }
     if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {
       const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };
+      const kx = ktx2Options(m, a.ktx2), kmaps = pbrKTX2Maps(m, a);
+      let nk = 0;
       await ensureDir(abs(a.out));
       for (const f of await fsp.readdir(abs(rawDir))) {
         const isColor = /_diff\./.test(f);
@@ -171,8 +173,21 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
         const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rel(path.join(abs(rawDir), f)));
         if (credit) await addCredit({ ...credit, file: rel(dst), note: `${credit.note}→${p.max}px` });
         log.ok(`${rel(dst)}  ${fmtBytes(st.size)}`);
+        // KTX2 の 質感（VS-1d：JPG の となりに .ktx2）。ゲームは KTX2 を 先に 読み、読めなければ JPG（js/assets.js の loadPBR）
+        // ・JPG は 読むときに 上下を 返す（flipY）が、KTX2 は 返せないので、作るときに 返しておく（しきつめる 絵も 凹凸の 向きも 同じに なる）
+        // ・ktx2.linear：色の 名前（_diff）でも 色では なく 使う 絵（コートの かげり＝aoMap）は sRGB に しない
+        const map = path.basename(f).replace(/\.\w+$/, '').replace(new RegExp(`^${a.name || a.id}_`), '');
+        if (kmaps.includes(map)) {
+          const kdst = dst.replace(/\.\w+$/, '.ktx2');
+          const buf = await encodeImage(await fsp.readFile(dst), { color: isColor && !(kx.linear || []).includes(map), normal: /^nor/.test(map), quality: kx.quality ?? 128, flipY: true });
+          await fsp.writeFile(kdst, buf);
+          if (credit) await addCredit({ ...credit, file: rel(kdst), note: `${rel(dst)} を KTX2（Basis ETC1S）に` });
+          log.ok(`${rel(kdst)}  ${fmtBytes(buf.length)}`);
+          nk++;
+        }
       }
       res.steps.push('resize');
+      if (nk) res.steps.push('ktx2');
     }
     return res;
   }

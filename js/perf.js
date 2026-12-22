@@ -15,6 +15,8 @@ export const BENCH_OPT = {
 // 動きの 確かめ用（VS-2）：?bench=1&me=ghost&cpu=dragon で キャラを かえられる（重さを くらべる ときは かえない）
 const KEY_RE = /^[a-z_]{2,12}$/;
 for (const k of ['me', 'cpu']) if (KEY_RE.test(Q.get(k) || '')) BENCH_OPT[k] = Q.get(k);
+// コートの 見え方の 確かめ用（VS-1d）：?bench=1&court=beach&weather=sunset
+for (const k of ['court', 'weather']) if (KEY_RE.test(Q.get(k) || '')) BENCH_OPT[k] = Q.get(k);
 const LONG = 50; // これより 長い コマを「長い コマ」と 数える（ms）
 const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v') || '?'; } catch (e) { return '?'; } })();
 

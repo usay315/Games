@@ -288,6 +288,7 @@
       },
       "name": "court",
       "out": "assets/tex/pbr/court/",
+      "ktx2": {"linear": ["diff"], "_note": "VS-1d：court_diff は 色では なく 光の かげり（aoMap）に 使うので、色の 変換（sRGB）を しない"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -310,6 +311,7 @@
       },
       "name": "apron",
       "out": "assets/tex/pbr/apron/",
+      "ktx2": {"skip": ["diff"], "_note": "VS-1d：apron_diff は ゲームで 使わない"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -331,6 +333,7 @@
       },
       "name": "grass",
       "out": "assets/tex/pbr/grass/",
+      "ktx2": {"skip": ["diff"], "_note": "VS-1d：grass_diff は 読んだ あと 画素を ぬりかえる（js/scene.js の gradientMap）ので JPG の まま"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -353,6 +356,7 @@
       },
       "name": "sand",
       "out": "assets/tex/pbr/sand/",
+      "ktx2": {"skip": ["diff"], "_note": "VS-1d：sand_diff は 読んだ あと 画素を ぬりかえる（js/beach.js の gradientMap）ので JPG の まま"},
       "post": {
         "max": 512,
         "format": "jpg",

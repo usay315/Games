@@ -6,6 +6,7 @@ import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, s
 import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
+import { setLookTier, setLookStudio } from './look.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
 import { setFaceRenderer } from './face.js';
 import { preloadShoes } from './shoes.js';
@@ -22,7 +23,7 @@ import { createSpecials } from './specials.js';
 import { loadRiggedModel } from './model-loader.js';
 import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
-import { onProgress, loadModels, loadModel } from './assets.js';
+import { onProgress, loadModels, loadModel, preloadPBR } from './assets.js';
 import { loadMyPart } from './myparts.js';
 import { createScreens } from './screens.js';
 import { shatter, vsLayout } from './transitions.js';
@@ -86,7 +87,7 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.bi
 // wip（作りなおし中）のキャラ：出さないので、モデルも読まない（?wip で読む）
 const SHOW_WIP = Q.has('wip');
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => (k !== 'yu' || YU === 'rigged') && (!CHARACTERS[k].wip || SHOW_WIP)).map((k) => CHARACTERS[k].modelId).filter(Boolean);
-const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
+const [MODELS] = await Promise.all([Q.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]), preloadPBR(['tex.court', 'tex.apron', 'tex.grass'])]); // 質感の KTX2（VS-1d）も いっしょに
 for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
 // キャラ選びに出すキャラ：wip（作りなおし中）は出さない。?wip で全員（作る人の確かめ用）
 const ROSTER = Object.keys(CHARACTERS).filter((k) => !CHARACTERS[k].wip || SHOW_WIP);
@@ -2574,6 +2575,7 @@ function applyDetail() {
     scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); // 影のある・なしで、材質を作り直す
   }
   light?.shadowCap(q.shadowSize); // 画質ごとの 影の 絵の 大きさ（VS-1）
+  setLookTier(post.tier); // VS-5：つやを 出す 画質か（?vs=1。js/look.js）
   scene.traverse((o) => { if (o.userData.liteHide) o.visible = !q.lite; });
   document.body.classList.toggle('lite', !!q.lite); // 画面のぼかし（CSS）もしない
   stadium.setLite(q.lite);
@@ -4829,13 +4831,21 @@ function updateSigns(dt) {
 }
 
 // ---------- 見た目の更新 ----------
+// ひっさつの 決めポーズ（VS-7）の 重さ 0〜1：自分の ひっさつの アップの 間（ほんとうの 時間で すすむ s.t）。0 より 大きい 間は リプレイに 記録しない
+const KIME_ON = SPS_ON && (Q.has('kime') ? Q.get('kime') === '1' : Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!CONFIG.kime.on); // ?kime=0：決めポーズ だけ 消す（見くらべ）
+function kimeW(a) {
+  const s = G.spUp, K = CONFIG.kime;
+  if (!KIME_ON || !s || s.who !== a || a !== me || !(s.first || K.next)) return 0;
+  const end = s.dur - K.tail;
+  return THREE.MathUtils.smoothstep(s.t, 0, K.in) * (1 - THREE.MathUtils.smoothstep(s.t, end - K.out, end));
+}
 function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
   const serving = (G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu')) || demo.serving(a);
   // idle：待つ 間の くせ（VS-3b）を して よい とき。キャラ選び・ずかんの 台座（登場の あと）と、試合で サーブを 待つ 人（打つ 人は ボールを 持つので しない）
   const idle = (preview.on && a === me && !entrance.busy) || (G.phase === 'serve' && !!G.match && !serving && !G.closeUp && !demo.on);
-  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving, idle });
+  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving, idle, kime: kimeW(a) });
   a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();
@@ -5003,7 +5013,7 @@ function render(dt, gdt) {
     syncActor(cpu, gdt);
   }
   const bp = ballDrawPos(gdt); // ボールの絵の場所（打った直後だけ、ラケットの芯から）
-  if (G.phase === 'rally' || G.phase === 'point') rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
+  if ((G.phase === 'rally' || G.phase === 'point') && !(kimeW(me) > 0)) rec.record({ t: G.clock, b: bp.toArray(), bk: ball.kind, me: me.char.snapshot(), cpu: cpu.char.snapshot(), sx: spx.snapshot() });
   stadium.update(dt, performance.now() / 1000);
   targets.update(dt, performance.now() / 1000);
   bossMarks.update(dt, performance.now() / 1000, camBlend > 0.05); // アップ（カットイン）の 間は マト・ゾーンを かくす（ボスの 前に 大きく うつる）
@@ -5113,6 +5123,7 @@ function render(dt, gdt) {
   // キャラ選び・ずかん：うしろから テーマ色の光（ふちが 光る）。カットインの 光を 使いまわす（光の数を ふやさない）
   rimK += ((G.phase === 'title' && (preview.on || cap.on) ? 1 : 0) - rimK) * Math.min(1, dt * 3);
   studioLight(rimK);
+  setLookStudio(Math.max(rimK, closeWho ? camBlend : 0)); // VS-5：前から 光を 足す 間は つやを へらす（js/look.js）
   if (rimK > 0.01 && camBlend < 0.01) {
     cutFill.color.copy(showcase.theme);
     cutFill.position.set(me.pos.x + 1.4, me.pos.y + 3.4, me.pos.z + 3.6);

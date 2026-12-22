@@ -9,7 +9,7 @@ import path from 'node:path';
 import { inspect } from './glb.mjs';
 import { loadManifest, abs, exists, log, fmtBytes } from './util.mjs';
 import { outFiles } from './audio.mjs';
-import { ktx2Options, ktx2Info } from './ktx2.mjs';
+import { ktx2Options, ktx2Info, pbrKTX2Maps } from './ktx2.mjs';
 
 async function dirBytes(p) {
   const st = await fsp.stat(p);
@@ -64,6 +64,17 @@ export async function budget() {
       if (ktx2Options(m, a.ktx2) && exists(k)) {
         const buf = await fsp.readFile(k), h = ktx2Info(buf);
         Object.assign(r, { bytes: buf.length, ktx2: true, gpu: h ? h.w * h.h * 4 / 3 : 0 });
+      }
+      rows.push(r); continue;
+    }
+    // 質感（pbr）：KTX2 の ある 絵は、ゲームは JPG の かわりに それを 読む（VS-1d）。読む ほうの ファイルだけ 足す
+    if (a.kind === 'pbr') {
+      const ks = pbrKTX2Maps(m, a), name = a.name || a.id;
+      const r = { id: a.id, bytes: 0, select: a.load === 'select' };
+      for (const map of a.source?.maps || []) {
+        const k = path.join(out, `${name}_${map}.ktx2`), j = path.join(out, `${name}_${map}.jpg`);
+        if (ks.includes(map) && exists(k)) { const buf = await fsp.readFile(k), h = ktx2Info(buf); r.bytes += buf.length; r.ktx2 = true; r.gpu = (r.gpu || 0) + (h ? h.w * h.h * 4 / 3 : 0); }
+        else if (exists(j)) r.bytes += (await fsp.stat(j)).size;
       }
       rows.push(r); continue;
     }

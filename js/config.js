@@ -1176,6 +1176,32 @@ export const CONFIG = {
     replay: { first: [2.2, 0.5], next: [1.5, 0.7], wait: [1.2, 0.8], skipAfter: 0.3, lock: 0.45 },
   },
 
+  // ひっさつの 決めポーズ（VS-7・js/avatar.js の KIME）：はじめての 自分の ひっさつの アップ（spShow.up.first）の 間に キャラごとの ポーズ
+  //   on：false の 間は ?vs=1 の ときだけ（?kime=0 で 決めポーズ だけ 消す）。in：ポーズに なる 時間・out：もどる 時間・tail：アップが 終わる 前に もどりおわる 時間（秒・ほんとうの 時間）
+  //   next：2回めからの 短い アップでも する か
+  kime: { on: false, in: 0.16, out: 0.26, tail: 0.04, next: false },
+
+  // VS-5 光（js/look.js）：キャラの ふちの 光・つや、画面の 色の 仕上げ（LUT）。?vs=1 で ON・?vs=0 で OFF（ふだんは on の 値）
+  look: {
+    on: false,
+    // ふちの 光：カメラから 見て キャラの ふち（とくに 上がわ）が 明るく なる。体が 背景から うき上がる
+    //   color：光の 色・k：強さ・pow：ふちに よせる（大きいほど 細い）・up：上がわに よせる（0＝まわり ぜんぶ・1＝上だけ）
+    //   dir：よせる 向き（カメラから 見て 右・上・手前）・albedo：体の 色を まぜる（0＝白い 光・1＝体の 色の 光）
+    //   weather：てんきごとの 色と 強さ（k は 上の k に かける。書いて いない てんきは 晴れの まま）
+    rim: { color: 0xfff1dc, k: 0.34, pow: 2.6, up: 0.6, dir: [0.35, 1, 0.1], albedo: 0.5,
+      weather: { sunset: { color: 0xffb27a, k: 0.95 }, night: { color: 0xa8c4ff, k: 1.2 }, rain: { color: 0xe0e8f4, k: 0.8 }, storm: { color: 0xd0dcf0, k: 0.8 } } },
+    // つや：太陽の 光の 白い 光り（プラスチックの おもちゃの ように）。体の 色の 光り方（拡散）は いまと 同じ
+    //   spec：強さ（0〜1。光の 向きに よらない）・shine：光りの 小ささ（大きいほど 小さく するどい）・chars：キャラごと（modelId）
+    //   tiers：つやを 出す 画質（ほかの 画質では 0。いちばん軽い は 影も ないので 出さない）
+    //   studio：台座・アップで 前から 光を 足す とき、つやを どれだけ へらすか（0〜1）
+    gloss: { spec: 0.14, shine: 50, studio: 0.75, tiers: ['high', 'normal', 'light', 'off'],
+      chars: { 'char.robo': { spec: 0.5, shine: 80 }, 'char.king': { spec: 0.2, shine: 70 }, 'char.dragon': { spec: 0.18, shine: 60 }, 'char.ghost': { spec: 0.05, shine: 30 } } },
+    // 色の 仕上げ（LUT。ポストプロセスの ある 画質だけ）：その場で 作る 32×32×32 の 表（絵の ファイルは ない）
+    //   shadow：暗い 所を よせる 色（少し 青く）・high：明るい 所を よせる 色（少し あたたかく）。0〜1 の 色の ずれ
+    //   vibrance：色の うすい 所だけ あざやかに・lift：まっ黒を 少し あげる（こい 紺に）
+    lut: { size: 32, shadow: [-0.015, 0.005, 0.045], high: [0.03, 0.012, -0.02], vibrance: 0.18, lift: [0.022, 0.028, 0.05] },
+  },
+
   // 音（js/sound.js）。大きさは 1 ＝ そのまま
   sound: {
     ui: { ok: 0.55, back: 0.6, toggle: 0.45, text: 0.42, // UI-3：決める・もどる・切りかえ・大きな 文字 の 音の 大きさ

@@ -17,7 +17,7 @@ import { totals, groupOf } from '../lib/budget.mjs';
 import { levelsLUT, makeSky } from '../lib/polyhaven.mjs';
 import sharp from 'sharp';
 import { staleCredits } from '../lib/util.mjs';
-import { ktx2Info, encodeImage, ktx2Options } from '../lib/ktx2.mjs';
+import { ktx2Info, encodeImage, ktx2Options, pbrKTX2Maps } from '../lib/ktx2.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
@@ -163,6 +163,16 @@ test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上
   assert.deepEqual(ktx2Options(mc, undefined, 'character'), { quality: 128, slots: 'normalTexture' }, '種類ごとの 上書き（contracts は 結果に 入れない）');
   assert.deepEqual(ktx2Options(mc, undefined, 'prop'), { quality: 128, slots: 'baseColorTexture|normalTexture' }, '上書きの ない 種類は そのまま');
   assert.deepEqual(ktx2Options(mc, { slots: 'baseColorTexture' }, 'character'), { quality: 128, slots: 'baseColorTexture' }, '素材ごとの 設定が いちばん 強い');
+});
+
+test('KTX2 の 質感（pbr・VS-1d）：source.maps から skip を のぞく・pbr で ない 素材や false は なし', () => {
+  const m = { ktx2: { quality: 128 } };
+  const pbr = (ktx2) => ({ kind: 'pbr', source: { maps: ['diff', 'nor_gl', 'rough'] }, ktx2 });
+  assert.deepEqual(pbrKTX2Maps(m, pbr(undefined)), ['diff', 'nor_gl', 'rough'], 'ふだんは ぜんぶ');
+  assert.deepEqual(pbrKTX2Maps(m, pbr({ skip: ['diff'] })), ['nor_gl', 'rough'], '画素を ぬりかえる 色の 絵は のぞく');
+  assert.deepEqual(pbrKTX2Maps(m, pbr(false)), [], 'false で やめる');
+  assert.deepEqual(pbrKTX2Maps({}, pbr(undefined)), [], '決まりが なければ なし');
+  assert.deepEqual(pbrKTX2Maps(m, { kind: 'sky', source: { maps: ['diff'] } }), [], 'pbr だけ');
 });
 
 test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
