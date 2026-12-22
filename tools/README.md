@@ -22,6 +22,7 @@ assets/models・assets/hdri・assets/tex/pbr・assets/audio …… ゲームが�
 tools/lookdev.html ………… 光と色を決めるページ（決めた値 → assets/lookdev/default.json）
 tools/model-sheet.html …… モデルを並べて大きさ・向きを確かめるページ
 tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットとボールのずれを測るページ
+tools/motion-studio.html … 足を 地面に 止める 前と 後を ならべて、足すべり（cm）を 測るページ（VS-2）
 ```
 
 ## いま使う道具（2026-12 から）
@@ -33,6 +34,7 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
+| `tools/motion-studio.html` | 動きスタジオ（VS-2）：足を 地面に 止める 前（`?vs=0`）と 後（`js/feet.js`）を 左右に ならべて、走り出し・止まる・横歩き・切りかえし・うしろ・前・ななめ・小さく 動く を 同じ 速さで 動かす。足あと・足すべり（ふみ1回の cm：まん中・90%・いちばん）・地面に うまる 深さ を 出す（`?char=`（`my_bear` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low/side/feet/game/top/front`・`?sheet=1` で コマ割り） | `tools/pipeline/README.md` の「動きスタジオ」 |
 | `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本・`?rows=cheer,pose` で得点のあとの ガッツポーズ・決めポーズ・`?look=`・`?zoom=` で手元を大きく・`?nogrip` で前の にぎり方） | `tools/pipeline/README.md` の「動きのシート」 |
 
 ### `tools/pipeline/lib/` の中身
@@ -113,3 +115,4 @@ tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットと�
 | 2026-12-20 | カプセル（K-1）：バランス監査の カプセルの 表に「まわし方」（1回ずつ・10回 まとめて・スペシャル）ごとの「全員 そろう まで」「全員 Lv5 まで」（`capsuleRuns` の `how`）。テストに 10回 まとめて（10回めは ★★ いじょう・ギアが かさならない）・スペシャル（★★★ かくてい・いろちがい 24・コンプリート）・こわれた いろちがいの 保存。巡回の 画面の 見方（`audit`）を ほかの 道具からも 使えるように した |
 | 2026-12-20 | 重さの 見積もり（`budget`）：ダウンロードを「はじめに 読む ぶん」（`budget.maxDownload`＝25MB）と「えらぶと 読む ぶん」（`"load": "select"`・`budget.maxSelect`＝10MB）に わけて 数える（モデルの select も 数える ように した）。`onScreen` に くつ 2足・マイせんしゅの パーツ 4つ。マニフェストに K-3b の マイせんしゅの 体 8つ（`char.my_*`）・パーツ 10こ（`prop.my_*`） |
 | 2026-12-20 | 全画面の 自動巡回（`tour`）：メニューの タブ（K-2）に 合わせた。かくれた タブの 中の ボタンは 先に その タブを おす。メニューの タブ（なかま・おみせ・きろく）も 1まいずつ 撮る（はじめての「はじめて？」の 窓は 先に「あとで」で とじる。窓が 出て いると タブが おせず、窓の 中しか しらべないため） |
+| 2026-12-22 | 動きスタジオ（VS-2・`tools/motion-studio.html`）と `shots --preset studio`（足すべりの 表 `studio.md`・コマ割り 2まい。`--query chars=yu,rex,my_bear`・`hand=L`。ふみ1回の まん中が 2cm を こえたら しらせる）。テストに 足すべりの 表（`studioSummary`）。動きスタジオで マイせんしゅの 体（`my_*`）も 測れる。ゲームの `?bench=1` に `&me=`・`&cpu=`（動きの 確かめ用に キャラを かえる） |

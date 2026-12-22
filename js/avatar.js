@@ -4,12 +4,18 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
+import { createFeet } from './feet.js';
 import { createShoes, floatShoes } from './shoes.js';
 import { createMyParts } from './myparts.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 
 export { CHARACTERS };
+// 足を 地面に 止める（VS-2・js/feet.js）：CONFIG.anim.feet.on か、URL の ?vs=1（見本の スイッチ）。?vs=0 で いつも 止めない
+const VS = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('vs') : null;
+const FEET_ON = VS === '1' ? true : VS === '0' ? false : !!CONFIG.anim.feet?.on;
+const FEET_ACTS = new Set(['fore', 'back', 'split']); // 足を 止めて よい 動き（ほかの 動き：飛びこみ・サーブ・ポーズ などは 動きの まま）
+const LEG_NAMES = ['rUL', 'rLL', 'rF', 'lUL', 'lLL', 'lF'];
 
 // 絵のスタイル（頭の大きさ・体の長さと太さ・目の大きさ・輪郭線の太さ・かげの段数）
 export const STYLES = {
@@ -573,7 +579,8 @@ function bakeRigid(root, outlineMat, skip) {
   for (const c of drop) c.parent?.remove(c);
 }
 
-export function createAvatar(p, S = STYLES.sporty) {
+// opts.feet：足を 地面に 止めるか（なし＝FEET_ON。動きスタジオで 前と 後を ならべる）
+export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   const M = makeMats(S), toon = M.toon;
   const L = S.len * (p.height || 1);          // 体の長さ
   const T = S.thick * (p.build || 1);        // 体の太さ・肩はば
@@ -592,6 +599,7 @@ export function createAvatar(p, S = STYLES.sporty) {
   const group = (parent, scale, pos = [0, 0, 0]) => { const g = new THREE.Group(); g.scale.setScalar(scale); g.position.set(...pos); parent.add(g); return g; };
 
   const root = new THREE.Group();
+  root.rotation.order = 'YXZ'; // 向き → 前後の かたむき → 左右の かたむき（前後に たおさない ときは 前と 同じ）
   const bones = {}, rest = {};
   const ankleH = 0.06 * T;
   const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
@@ -1109,6 +1117,8 @@ export function createAvatar(p, S = STYLES.sporty) {
   // 骨と動きの入ったモデル：手づくりの骨は見えない「動きの元」にして、モデルの骨に写す。ラケットはモデルの右手に
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
   if (mix) mix.holdRacket(racket);
+  const feet = (opts.feet ?? FEET_ON) && mix ? createFeet(mix, root) : null; // 足を 地面に 止める（VS-2）
+  const FEET = !!feet, FT = CONFIG.anim.feet;
   // マイせんしゅ（K-3b）：Tripo の 体に パーツ（js/myparts.js）。読みおわって いる パーツだけ（main.js が 先に 読む）
   if (mix && p.myParts) createMyParts(mix.holder, CONFIG.my.bodies[p.myBody])?.set(p.myParts);
   // ラケットの もとの 大きさ：手の 骨に つけると、骨の 大きさの ぶん かわる（ギアの size は ここに かける。G-3 で 直した）
@@ -1246,6 +1256,10 @@ export function createAvatar(p, S = STYLES.sporty) {
   let offW = 0; const offT = new THREE.Vector3(); // ラケットを持たない手を、のどにそえる強さ（走る・打つ・ポーズのときははなす）
   let srvW = 0; // サーブを打つ前の立ち方の強さ（info.serving。トスを上げたら、サーブの動きにかわる）
   let size = 1; // 体の大きさ（きょだい：setSize。根っこごと大きくする。足のはこびは 大きさで わって、大またで ゆっくり）
+  let twS = 0, runBack = false; // VS-2：走る 向きへの 腰の ひねり（なめらかに 追う）・うしろ向きに 走って いるか
+  const gait = { sh: 0, bp: 0, rw: 0 }; // VS-2：横歩き・うしろ歩き・走る の 重さ（なめらかに 追う）
+  const lean = { az: 0, x: 0, brk: 0 }; // VS-2：前後の 加速で たおす・急に 止まる ときに 腰を 下げる
+  let lastYaw = 0;
 
   function locomotion(dt, info) {
     const yaw = root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
@@ -1256,11 +1270,30 @@ export function createAvatar(p, S = STYLES.sporty) {
     // 横歩き（サイドステップ）：ネットを向いたまま、足を交差させずに横へ。速すぎるときは走る（下半身をひねる）
     // うしろ歩き（バックペダル）：ゆっくり下がるときは、小またで後ろへ
     const lat = speed > 0.3 ? Math.abs(lx) / speed : 0;
-    const shW = smooth(0.55, 0.8, lat) * smooth(0.3, 0.9, speed) * (1 - smooth(AN.shuffleMax - 0.8, AN.shuffleMax, speed));
-    const bpW = back ? smooth(0.3, 0.9, speed) * (1 - smooth(AN.backpedalMax - 0.6, AN.backpedalMax, speed)) * (1 - shW) : 0;
+    let shW = smooth(0.55, 0.8, lat) * smooth(0.3, 0.9, speed) * (1 - smooth(AN.shuffleMax - 0.8, AN.shuffleMax, speed));
+    let bpW = back ? smooth(0.3, 0.9, speed) * (1 - smooth(AN.backpedalMax - 0.6, AN.backpedalMax, speed)) * (1 - shW) : 0;
+    if (FEET) { // VS-2：歩き方の 切りかえを なめらかに（急に 止まる ときも、体の ひねりが 1コマで もどらない）
+      const k = dt > 0 ? 1 - Math.exp(-dt / FT.gaitT) : 1;
+      gait.sh += (shW - gait.sh) * k; gait.bp += (bpW - gait.bp) * k; shW = gait.sh; bpW = gait.bp;
+    }
     stepPhase += dt * Math.PI * 2 * (1.4 + speed * 0.5);
-    loco.a = a * (1 - shW - bpW); loco.back = back; loco.speed = speed; loco.step = shW + bpW;
-    const th = back ? 0 : clamp(Math.atan2(lx, -lz), -1.3, 1.3) * a * (1 - shW); // 進む向きに下半身をひねる
+    loco.a = a * (1 - shW - bpW); loco.back = back; loco.speed = speed; loco.step = shW + bpW; loco.ts = undefined;
+    let th = back ? 0 : clamp(Math.atan2(lx, -lz), -1.3, 1.3) * a * (1 - shW); // 進む向きに下半身をひねる
+    let tw = th * 0.5; // 上半身を ネットの 向きへ もどす ぶん（背骨・胸 それぞれ）
+    if (FEET) {
+      // VS-2：走る 動き（モデル）に するのは runFrom〜runTo m/s。おそい 間は 足を 1歩ずつ 置く（js/feet.js）
+      gait.rw += (smooth(FT.runFrom, FT.runTo, speed) * (1 - shW - bpW) - gait.rw) * (dt > 0 ? 1 - Math.exp(-dt / FT.gaitT) : 1);
+      const rw = gait.rw;
+      // 前へ 走るか、うしろ向きに 走るか（ななめ うしろは 腰を 大きく ひねって 前へ 走る。とても うしろ だけ うしろ向き）
+      const phi = Math.atan2(lx, -lz); // 進む 向き（0＝前・＋π/2＝右・±π＝うしろ）
+      if (speed > 0.8) runBack = Math.abs(phi) > (runBack ? FT.backOff : FT.backOn);
+      const want = speed < 0.3 ? twS : runBack ? clamp(phi - Math.sign(phi) * Math.PI, -1.3, 1.3) : clamp(phi, -FT.twistMax, FT.twistMax);
+      twS += (want - twS) * (1 - Math.exp(-dt * FT.twistSpeed));
+      th = twS * rw; // 走る 向きへ 腰ごと ひねる（横へ 走る ときは 90° より 少し 多く。走る 動きの 足と 進む 向きを そろえる）
+      tw = clamp(th, -FT.chestMax, FT.chestMax) * 0.5; // 上半身は chestMax まで ネットへ もどす（のこりは 体ごと 走る 向きへ）
+      loco.a = rw; loco.back = runBack;
+      loco.ts = mix?.runU > 0 ? Math.max(0.35, speed / mix.runU) : undefined; // 地面に ついた 足の 速さ ＝ 走る 速さ（足が すべらない）
+    }
     const sn = Math.sin(runPhase) * (back ? -1 : 1), cs = Math.cos(runPhase);
     const R = srvW > 0.001 ? mixPose(READY, SERVE_WAIT, srvW, READY) : READY, m = (x, y) => x + (y - x) * a;
     const bob = (t) => 0.5 + 0.5 * Math.sin(t);
@@ -1268,13 +1301,18 @@ export function createAvatar(p, S = STYLES.sporty) {
     const kb = AN.readyBounce * Math.abs(Math.sin(info.time * AN.readyBounceSpeed)) * (1 - a) * (1 - srvW);
     let pose = {
       hipY: m(R.hipY - 0.44 * kb, -0.02 + 0.04 * Math.abs(cs)), roll: 0, pv: 0, gnd: 0, air: 0,
-      hips: [0, -th, 0], spine: [m(R.spine[0], -0.3), th * 0.5, 0], chest: [m(R.chest[0], -0.05), th * 0.5, Math.sin(info.time * 2.5) * 0.04 * (1 - a)], neck: [m(R.neck[0], 0.08), 0, 0],
+      hips: [0, -th, 0], spine: [m(R.spine[0], -0.3), tw, 0], chest: [m(R.chest[0], -0.05), tw, Math.sin(info.time * 2.5) * 0.04 * (1 - a)], neck: [m(R.neck[0], 0.08), 0, 0],
       head: [m(R.head[0], 0.2), 0, Math.sin(info.time * 2.5 + 0.6) * 0.04 * (1 - a)],
       rUA: [m(R.rUA[0], -0.7 * sn + 0.25), m(R.rUA[1], 0), m(R.rUA[2], 0.15)], rLA: [m(R.rLA[0], 1.3), 0, 0], rH: [m(R.rH[0], 0.2), 0, 0],
       lUA: [m(R.lUA[0], 0.7 * sn + 0.25), 0, m(R.lUA[2], -0.15)], lLA: [m(R.lLA[0], 1.3), 0, 0], lH: [0, 0, 0],
       rUL: [m(R.rUL[0] + kb, 0.8 * sn + 0.2), 0, m(R.rUL[2], 0.03)], rLL: [m(R.rLL[0] - 2 * kb, -0.3 - 1.1 * bob(runPhase + 2.2)), 0, 0], rF: [m(R.rF[0] + kb, 0.25), 0, m(R.rF[2], 0)],
       lUL: [m(R.lUL[0] + kb, -0.8 * sn + 0.2), 0, m(R.lUL[2], -0.03)], lLL: [m(R.lLL[0] - 2 * kb, -0.3 - 1.1 * bob(runPhase + 2.2 + Math.PI)), 0, 0], lF: [m(R.lF[0] + kb, 0.25), 0, m(R.lF[2], 0)],
     };
+    if (FEET) { // 脚は 待つ 構えの まま（1歩ずつ 置くのは js/feet.js。走る ときは モデルの 走る 動き）。動いて いる 間は 少し 腰を 下げる
+      Object.assign(pose, { rUL: [R.rUL[0] + kb, 0, R.rUL[2]], rLL: [R.rLL[0] - 2 * kb, 0, 0], rF: [R.rF[0] + kb, 0, R.rF[2]],
+        lUL: [R.lUL[0] + kb, 0, R.lUL[2]], lLL: [R.lLL[0] - 2 * kb, 0, 0], lF: [R.lF[0] + kb, 0, R.lF[2]] });
+      pose.hipY = R.hipY - 0.44 * kb - FT.moveDip * smooth(0.3, 2, speed) * (1 - loco.a);
+    }
     if (shW > 0.001 || bpW > 0.001) {
       // 足の動き：w＝足のひらき（0〜1、両足いっしょにひらいて・とじる）、上げる足は半周ずつ交代（横歩きは進む側の足が先）
       const ph = stepPhase, w = 0.5 - 0.5 * Math.cos(ph), up1 = Math.max(0, Math.sin(ph)), up2 = Math.max(0, -Math.sin(ph));
@@ -1286,6 +1324,7 @@ export function createAvatar(p, S = STYLES.sporty) {
       const bp = { ...st, spine: [-0.1, 0, 0], // うしろ歩き：上げた足をうしろへ小さく
         rUL: [0.35 - 0.25 * Math.sin(ph), 0, 0.1], rLL: [-0.65 - 0.6 * up1, 0, 0], rF: [0.3 + 0.25 * up1, 0, 0],
         lUL: [0.35 + 0.25 * Math.sin(ph), 0, -0.1], lLL: [-0.65 - 0.6 * up2, 0, 0], lF: [0.3 + 0.25 * up2, 0, 0] };
+      if (FEET) for (const q of [st, bp]) { q.hipY = -0.1; for (const n of LEG_NAMES) q[n] = pose[n]; } // 足は js/feet.js が 1歩ずつ 置く（上半身だけ 横歩き・うしろ歩きの 形）
       if (shW > 0.001) pose = mixPose(pose, st, shW, pose);
       if (bpW > 0.001) pose = mixPose(pose, bp, bpW, pose);
     }
@@ -1445,6 +1484,9 @@ export function createAvatar(p, S = STYLES.sporty) {
     // 動作確認用：ポーズを1つ、止めて見せる（null でやめる）
     holdPose(pose, fade = false) { act = pose ? { name: 'hold', def: { keys: [[0, pose], [1e9, pose]] }, t: fade ? 0 : 1, looped: !fade } : null; }, // fade：すっと そのポーズへ（キャラ選び）
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
+    // 足を 地面に 止める（VS-2）：置いた 足を わすれる（場所を とばした とき）。feet：動きスタジオで 中を 見る
+    resetFeet() { feet?.reset(); },
+    get feet() { return feet; },
     // ジャンプ（打つ瞬間にいきおいよく跳び上がり、0.6秒で着地）
     jump(h = 0.5) { jumpT = 0; jumpH = h * (CONFIG.physics.jumpK || 1); }, // うちゅうコート：高く・ゆっくり（jumpK・timeK）
     // 体の大きさ（きょだい：1.6 など）。根っこごと大きくする（腕をのばす計算・ラケットの芯も いっしょに大きくなる）
@@ -1452,12 +1494,13 @@ export function createAvatar(p, S = STYLES.sporty) {
     get size() { return size; },
     // リプレイ用：いまの姿勢を記録・再生する
     snapshot() {
-      const a = new Float32Array(12 + NAMES.length * 3);
+      const a = new Float32Array(12 + NAMES.length * 3 + (feet ? feet.SNAP : 0));
       a.set([root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, bones.hips.position.y]);
       NAMES.forEach((n, i) => { const r = bones[n].rotation; a[7 + i * 3] = r.x; a[8 + i * 3] = r.y; a[9 + i * 3] = r.z; });
       const k = 7 + NAMES.length * 3; // 腕をのばした分（モデルの骨は記録しないので、のばす先と強さ）
       if (ikWeight > 0) a.set([ikTarget.x, ikTarget.y, ikTarget.z, ikWeight], k);
       a[k + 4] = offW; // ラケットを持たない手を、のどにそえた強さ
+      if (feet) feet.snapshot(a, k + 5); // 足の 行き先（VS-2）
       return a;
     },
     apply(a) {
@@ -1468,11 +1511,13 @@ export function createAvatar(p, S = STYLES.sporty) {
         const k = 7 + NAMES.length * 3;
         if (a[k + 3] > 0) { root.updateMatrixWorld(true); reachIK(armChain, sweetS, aimV.set(a[k], a[k + 1], a[k + 2]), a[k + 3], ikSaved); }
         if (a[k + 4] > 0.01) { root.updateMatrixWorld(true); reachIK(offChain, offEff, throatS.getWorldPosition(offT), a[k + 4], offSaved); }
+        if (feet && a.length >= k + 5 + feet.SNAP) feet.apply(a, k + 5, size);
       }
       if (psy) psyStep(0);
     },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time, serving（サーブを打つ前。手にボールを持つ） }
     update(dt, info) {
+      const groundY = root.position.y; // 地面の 高さ（main.js が 入れた 場所。とぶ・飛びこみは この あとで 足す）
       srvW += ((info.serving ? 1 : 0) - srvW) * (dt > 0 ? Math.min(1, dt / 0.15) : 1);
       if (ghostBody) { ghostT += dt; ghostBody.position.y = ghostY + Math.sin(ghostT * Math.PI * 2 * CONFIG.models.ghost.bobHz) * CONFIG.models.ghost.bob; } // おばけ：ふわふわ
       if (gs?.g) { // おばけの くつ：体と 少し ずれて ふわふわ。走ると 交互に 上がって、つまさきが 上を 向く
@@ -1529,8 +1574,17 @@ export function createAvatar(p, S = STYLES.sporty) {
         bank.ax += (Math.cos(yaw) * axw - Math.sin(yaw) * azw - bank.ax) * Math.min(1, dt * 12); // 体の左右の加速（ならす）
         const want = act?.name === 'dive' ? 0 : clamp(-bank.ax * AN.bankK, -AN.bankMax, AN.bankMax);
         bank.z += (want - bank.z) * Math.min(1, dt * AN.bankSpeed);
+        if (FEET) {
+          // VS-2：前後の 加速で 前・うしろへ たおす（走りだしは 前へ・止まる ときは うしろへ）。急に 止まる ときは 腰を 下げて ふんばる
+          lean.az += (Math.sin(yaw) * axw + Math.cos(yaw) * azw - lean.az) * Math.min(1, dt * 12);
+          const lw = act && !FEET_ACTS.has(act.name) ? 0 : clamp(lean.az * FT.leanK, -FT.leanMax, FT.leanMax);
+          lean.x += (lw - lean.x) * Math.min(1, dt * AN.bankSpeed);
+          const sp = Math.hypot(info.vel.x, info.vel.z), dec = sp > 0.5 ? -(info.vel.x * axw + info.vel.z * azw) / sp : 0; // 速さが へる 強さ（m/s²）
+          lean.brk += ((dec > FT.brake && !act ? 1 : 0) - lean.brk) * Math.min(1, dt / (dec > FT.brake ? 0.06 : 0.25));
+        }
       }
       root.rotation.z = -side * 1.25 * (pose.roll || 0) + bank.z;
+      if (FEET) { root.rotation.x = lean.x; bones.hips.position.y -= FT.brakeDip * lean.brk; }
       root.scale.set(H * size, size, size);
       // 飛びこみ：腰を 軸に たおす（pv：たおれて ずれた 腰を もとの 場所へ もどす）。体の いちばん低い所を 地面に（gnd）、そこから air だけ 宙へ
       const pv = pose.pv || 0, gnd = pose.gnd || 0;
@@ -1558,7 +1612,12 @@ export function createAvatar(p, S = STYLES.sporty) {
           bones.hips.position.y -= 0.07 * kk;
         }
       }
-      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, step: loco.step, act: act?.name, hipY: bones.hips.position.y - rest.hips.y });
+      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, step: loco.step, act: act?.name, hipY: bones.hips.position.y - rest.hips.y, ts: loco.ts, hipClip: FEET ? loco.a : 0 });
+      if (feet) { // 足を 地面に 止める（js/feet.js）。キャラ選びで くるっと 回す ときは 動きの まま
+        const spin = dt > 0 && Math.abs(Math.atan2(Math.sin(root.rotation.y - lastYaw), Math.cos(root.rotation.y - lastYaw))) / dt > 3;
+        feet.update(dt, { vel: info.vel, run: loco.a, on: (!act || FEET_ACTS.has(act.name)) && !spin, air: (jumpT < 0.6 && jumpH > 0) || (pose.air || 0) > 0.01, ground: groundY, size, speed: loco.speed * size });
+      }
+      lastYaw = root.rotation.y;
       // 腕をのばす：ラケットの芯を、通り道（RACKET_PATH）の上へ。当たる瞬間はボールの場所へ
       ikWeight = 0;
       if (act?.def.rk) {
