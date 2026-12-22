@@ -40,17 +40,21 @@ function paint(m, name) {
   const V = CONFIG.variants[name], U = uniformsOf(name);
   const n = m.clone(); // 材質は このキャラだけのものにする（ラケットなど、ほかの人と同じ材質を使っている物もあるので）
   n.emissive?.set(V.emissive);
-  n.onBeforeCompile = (sh) => {
+  // 前の onBeforeCompile（顔の シール js/face.js など）の あとに（clone では うつらない）
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, chained = prev !== THREE.Material.prototype.onBeforeCompile;
+  n.onBeforeCompile = function (sh, r) {
+    if (chained) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U);
+    // 色は 絵の 色（と 顔の シール）の あと・color_fragment の 前に
     sh.fragmentShader = 'uniform vec3 vTint;\nuniform vec3 vRim;\nuniform vec4 vK;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>
-  { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vTint, vK.x) * vK.y; }`)
+      .replace('#include <color_fragment>', `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vTint, vK.x) * vK.y; }
+  #include <color_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float rimF = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
     totalEmissiveRadiance += vRim * pow(rimF, vK.z) * vK.w; }`);
   };
-  n.customProgramCacheKey = () => `variant-${name}`;
+  n.customProgramCacheKey = function () { return chained ? `${prevKey.call(this)}|variant-${name}` : `variant-${name}`; };
   return n;
 }
 
@@ -172,6 +176,7 @@ export function applyVariant(av, name, key) {
       sp.scale.setScalar(V.eyes.size / sc);
       sp.position.copy(head.worldToLocal(w));
       sp.renderOrder = 3;
+      sp.userData.faceEye = true; // 顔の シールで 目を とじて いる 間は 消す（avatar.js）
       head.add(sp);
     }
   }

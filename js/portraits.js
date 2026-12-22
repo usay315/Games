@@ -23,7 +23,7 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
   const zero = new THREE.Vector3(), head = new THREE.Vector3(), front = new THREE.Vector3(0, 1.3, -3);
   for (const [key, c] of Object.entries(CHARACTERS)) {
     if (only && !only.includes(key)) continue;
-    const a = createAvatar({ ...c, hand: 'R' }, style); // 右ききで撮る（左ききは画面で左右反転して見せる）
+    const a = createAvatar({ ...c, hand: 'R' }, style, { face: false }); // 右ききで撮る（左ききは画面で左右反転して見せる）。顔の シールは なし（もとの 絵の 顔）
     scene.add(a.root);
     // 先に立ちポーズ（ラケットを横で立てる）に落ち着かせてから、頭の高さを測る
     // （そのままだと、待つ構えで かがんで、頭が下がる → 顔の下が切れていた）

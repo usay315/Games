@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
 import { createFeet } from './feet.js';
+import { createFace } from './face.js';
 import { createShoes, floatShoes } from './shoes.js';
 import { createMyParts } from './myparts.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1118,6 +1119,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   const mix = MIX ? createMixamoBody(MIX, root, bones, { height: CONFIG.models.charHeight * (p.height || 1), blend: CONFIG.models.charBlend, grip: CONFIG.models.grip }) : null;
   if (mix) mix.holdRacket(racket);
   const feet = (opts.feet ?? FEET_ON) && mix ? createFeet(mix, root) : null; // 足を 地面に 止める（VS-2）
+  const faceS = opts.face !== false && mix ? createFace(MIX, mix) : null; // 顔の シール（VS-3。?vs=1 の とき。js/face.js）
   const FEET = !!feet, FT = CONFIG.anim.feet;
   // マイせんしゅ（K-3b）：Tripo の 体に パーツ（js/myparts.js）。読みおわって いる パーツだけ（main.js が 先に 読む）
   if (mix && p.myParts) createMyParts(mix.holder, CONFIG.my.bodies[p.myBody])?.set(p.myParts);
@@ -1463,6 +1465,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       if (!act || !act.def.pre || act.hitAt) return;
       act.hitAt = act.t || 1e-6; act.hitReq = true;
       if (target) { act.aim.copy(target); act.aimOn = true; }
+      if (faceS && !act.def.face) { faceOverride = 'effort'; faceTimer = CONFIG.face.hitT; } // 打った しゅんかん ＞＜（VS-3）
     },
     // ラケットの芯の場所（ワールド座標）：打った瞬間、ボールの絵をここへ寄せる
     racketCenter(out) { return sweetS.getWorldPosition(out); },
@@ -1640,6 +1643,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       if (blinkT <= 0) { blinkOn = 0.12; blinkT = 2 + Math.random() * 3; }
       blinkOn -= dt;
       face.blink = blinkForce ?? blinkOn > 0;
+      if (faceS) { // 顔の シール（VS-3）。ダークの 光る 目は、目を とじて いる 間 消す
+        faceS.set(face.expr, face.blink);
+        const hb = mix.headBone;
+        if (hb) for (const c of hb.children) if (c.userData.faceEye) c.visible = !faceS.eyesShut;
+      }
       if (faceBlink) faceBlink.mesh.material.map = face.blink ? faceBlink.closed : faceBlink.open;
       face.gx = Math.round(clamp(-tmp.x / 4, -1, 1) * 4) / 4;
       face.gy = Math.round(clamp(-tmp.y / 3, -1, 1) * 4) / 4;

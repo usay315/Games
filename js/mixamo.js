@@ -37,6 +37,7 @@ export function modelTextures(gltf) {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture) out.add(v);
   });
+  for (const t of [gltf?.userData?.face?.tex, gltf?.userData?.face?.ntex]) if (t) out.add(t); // 顔の シールの 絵・向きの 絵（js/face.js）
   return out;
 }
 

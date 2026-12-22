@@ -7,6 +7,7 @@ import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
+import { setFaceRenderer } from './face.js';
 import { preloadShoes } from './shoes.js';
 import { CHARACTERS, TYPE_COLOR } from './characters.js';
 import { makePortraits } from './portraits.js';
@@ -129,6 +130,7 @@ try { savedQ = localStorage.getItem('tennis.quality'); } catch (e) { /* 保存�
 //   （iPad で MSAA を使うと、画素が4倍になったのと同じくらい重い。古い iPad mini がカクカクした原因の1つ）
 const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(Q.get('quality') || savedQ) || Q.get('post') === '0') });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+setFaceRenderer(renderer); // 顔の シール（VS-3）：顔を 正面から とる 係
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('app').appendChild(renderer.domElement);
