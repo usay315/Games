@@ -17,7 +17,7 @@ export const SIZES = {
 export const TIERS = ['high', 'normal', 'light', 'off', 'lowest'];
 
 // 1つの 画質で ベンチを 1回。もどり値：js/perf.js の summary() と report()
-export async function runBench(browser, url, { quality, size = 'ipad-mini', secs = 10, timeout = 900, shot = null } = {}) {
+export async function runBench(browser, url, { quality, size = 'ipad-mini', secs = 10, timeout = 900, shot = null, query = '' } = {}) {
   const S = SIZES[size] || SIZES['ipad-mini'];
   const context = await browser.newContext({ viewport: { width: S.width, height: S.height }, deviceScaleFactor: S.dpr, hasTouch: S.touch, isMobile: !!S.mobile });
   await routeCDN(context);
@@ -28,6 +28,7 @@ export async function runBench(browser, url, { quality, size = 'ipad-mini', secs
   try {
     const q = new URLSearchParams({ bench: '1', secs: String(secs) });
     if (quality) q.set('quality', quality);
+    for (const [k, v] of new URLSearchParams(query)) q.set(k, v); // --query ktx2=0 など（くらべる ため。VS-1d）
     await page.goto(`${url}/index.html?${q}`, { waitUntil: 'load', timeout: timeout * 1000 });
     await page.waitForFunction(() => window.__perf?.bench?.done, null, { timeout: timeout * 1000, polling: 1000 });
     const out = await page.evaluate(() => ({ summary: window.__perf.summary(), report: window.__perf.bench.result }));
@@ -61,7 +62,7 @@ export async function cli(args) {
       log.info(`▶ ${q}（${size}・${secs}秒）`);
       let r;
       try {
-        r = await runBench(browser, url, { quality: q, size, secs, timeout: num(args.timeout, 900), shot: path.join(dir, `${q}.png`) });
+        r = await runBench(browser, url, { quality: q, size, secs, timeout: num(args.timeout, 900), shot: path.join(dir, `${q}.png`), query: args.query && args.query !== true ? String(args.query) : '' });
       } catch (e) {
         bad++;
         log.err(`${q}：${e.message.split('\n')[0]}`);
@@ -79,7 +80,7 @@ export async function cli(args) {
     server.close();
   }
   const md = [
-    `# 重さの ベンチ（${new Date().toLocaleString('ja-JP')}・${size}）`,
+    `# 重さの ベンチ（${new Date().toLocaleString('ja-JP')}・${size}${args.query && args.query !== true ? `・?${args.query}` : ''}）`,
     '',
     'この 作業環境は GPU が ないので、fps・1コマの 時間は 参考に ならない。くらべるのは 描く 回数・三角形・GPU の 絵の 量。',
     '',

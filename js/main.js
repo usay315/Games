@@ -23,7 +23,7 @@ import { createSpecials } from './specials.js';
 import { loadRiggedModel } from './model-loader.js';
 import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
-import { onProgress, loadModels, loadModel } from './assets.js';
+import { onProgress, loadModels, loadModel, preloadPBR } from './assets.js';
 import { loadMyPart } from './myparts.js';
 import { createScreens } from './screens.js';
 import { shatter, vsLayout } from './transitions.js';
@@ -87,7 +87,7 @@ const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.bi
 // wip（作りなおし中）のキャラ：出さないので、モデルも読まない（?wip で読む）
 const SHOW_WIP = Q.has('wip');
 const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => (k !== 'yu' || YU === 'rigged') && (!CHARACTERS[k].wip || SHOW_WIP)).map((k) => CHARACTERS[k].modelId).filter(Boolean);
-const MODELS = Q.has('nomodels') ? {} : await loadModels([...MODEL_IDS, ...CHAR_IDS]);
+const [MODELS] = await Promise.all([Q.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]), preloadPBR(['tex.court', 'tex.apron', 'tex.grass'])]); // 質感の KTX2（VS-1d）も いっしょに
 for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
 // キャラ選びに出すキャラ：wip（作りなおし中）は出さない。?wip で全員（作る人の確かめ用）
 const ROSTER = Object.keys(CHARACTERS).filter((k) => !CHARACTERS[k].wip || SHOW_WIP);

@@ -32,7 +32,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 | 足すべりを 測る（足を 地面に 止める 前と 後。キャラ × 場面の 表と コマ割り） | `node tools/pipeline/cli.mjs shots --preset studio [--query chars=yu,rex,my_bear]` |
 | 全画面の 自動巡回（画面の 大きさ 6つ × 全画面。ボタンの はみ出し・重なり・小ささ・文字の 切れ・4年生 より 上の 漢字・鳴りっぱなしの 音・試合 → やめる の くりかえしで メモリ） | `node tools/pipeline/cli.mjs shots --preset tour [--only ipad-land,phone-port] [--loops 8]` |
 | 自動バランス監査（「自動の 自分」が 本物の 試合を 早送りで 何千回も して、キャラの 強さ・タワーの かべ・サバイバル・トーナメント・ハプニング・なかよし Lv・コインの たまり方・へんしんチケットの 強さを 表に） | `node tools/pipeline/cli.mjs balance [--quick] [--suite chars,tower]` |
-| 重さの ベンチ（ゲームを `?bench=1` で ひらき、おなじ 試合を 自動で 回して 描く 回数・三角形・GPU の 絵の 量を 表に。fps は iPad で 見る） | `node tools/pipeline/cli.mjs perf [--quality light \| all] [--size ipad-mini] [--secs 10]` |
+| 重さの ベンチ（ゲームを `?bench=1` で ひらき、おなじ 試合を 自動で 回して 描く 回数・三角形・GPU の 絵の 量を 表に。fps は iPad で 見る） | `node tools/pipeline/cli.mjs perf [--quality light \| all] [--size ipad-mini] [--secs 10] [--query ktx2=0]` |
 | 手元で開く（iPad からも同じ Wi‑Fi で） | `node tools/pipeline/cli.mjs serve` |
 
 ## コマンドの中身
@@ -113,6 +113,10 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
   - 絵は先に大きさだけそろえて PNG（画質が落ちない形）にしてから KTX2 にする（WebP と KTX2 で 2回 画質を落とさない）
   - `contracts`：決まりの種類（`contract`）ごとの上書き。いまは `character` だけ `slots: normalTexture`（キャラの色の絵は WebP のまま）。ETC1S は顔の大写し（キャラ選び・カットイン）で目のふちがブロック状になり、肌がまだらになるため。おばけ（`prop`）も素材ごとに同じ設定。重ねる順は いちばん上 → `contracts` → 素材ごと
 - 空（`kind: sky`）は JPG のとなりに同じ名前の `.ktx2` を書く。KTX2 は読むときに上下を返せないので、作るときに返しておく
+- 質感（`kind: pbr`・VS-1d）は、素材に `"ktx2": {…}` を 書くと、`optimize`（大きさを そろえた JPG）の となりに 同じ 名前の `.ktx2` を 書く（上下は 返して おく）
+  - `skip`：KTX2 に しない 絵（ゲームが 読んだ あとに 画素を ぬりかえる 芝生・砂の 色の 絵・使わない 絵）。`linear`：名前は `_diff`（色）でも 色では なく 使う 絵（コートの かげり＝aoMap）
+  - どの 絵が KTX2 か は `lib/ktx2.mjs` の `pbrKTX2Maps`。ゲームの `js/assets.js` も 同じ 決まりで 読む（`?ktx2=0` で JPG に もどして くらべられる）
+  - `budget` は KTX2 の ある 絵は KTX2 の ファイルだけ 数え、GPU の 目安を（ ）に 出す
 - ゲームは three.js の `KTX2Loader`（`js/assets.js`。モデルも空も同じ 1つ）で読む。KTX2 が読めないときは、モデルはいままでの形、空は JPG
 - エンコーダは npm の `ktx2-encoder`（Basis Universal の wasm）。`lib/ktx2.mjs`
 - `inspect`・`budget` は KTX2 の絵を 1画素 1バイト（mipmap で 4/3 倍）で数える（PC の BC7 と同じ。iPad の ETC2 では半分）
@@ -216,6 +220,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - ゲームの `js/perf.js`：`?perf=1` で 画面の 上に 小さな 板（fps・1コマの 時間の 分け方 p50/p95/p99・50ms より 長い コマ・JS の 時間・描く 回数・三角形・GPU の 絵の 量・画質の 名前と 細かさ。「じどう」が 細かさを 下げて いる ときは「動的 ×0.8」など：VS-1c）。場面ごと（試合・リプレイ・タイトル など）に 分けて 数え、「コピー」で 文字に して 送れる
 - `?bench=1`：ユウ × ガク・ハードコート・晴れ・1セットの 試合を すぐ 始め、自分も 自動で 打つ（いどうアシスト＋ボタン）。はじめの 3秒を すてて 30秒（`&secs=10` で かえる）はかり、おわると「コピー」の 板が 出る。子どもの きろく・ノート・自動の 画質下げ・動的な 細かさは かえない
 - `perf` コマンドは この ベンチを ブラウザで 回す（`--quality` ごと・`all` で 5つ）。大きさは iPad mini（1133×744・細かさ 2）が きほん。`--size ipad|phone|pc`
+  - `--query ktx2=0` の ように 書くと、ゲームの URL に つけたして はかる（くらべる ため。VS-1d）。`?bench=1&court=beach&weather=sunset` で コートと てんきも かえられる（ふだんは ハード・晴れ）
 - 出力：`assets/_report/perf/<日時>/perf.md`（表＋画質ごとの きろく）と 画質ごとの 絵
 - この 作業環境は GPU が ないので fps・1コマの 時間は 参考に ならない。くらべるのは 描く 回数・三角形・GPU の 絵の 量。速さは 人が iPad で `?bench=1` を ひらいて「コピー」した 数字で 見る（`docs/quality-up.md`）
 

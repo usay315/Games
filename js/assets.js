@@ -104,6 +104,42 @@ export async function loadSky(id, fallback) {
   return loadTexture(path);
 }
 
+// 質感（kind: pbr）の KTX2（VS-1d）：コートの 凹凸・粗さ・かげりの 絵を GPU に 縮めたまま 載せる（1まい 1.4MB → 約 0.35MB）
+// ・どの 絵が KTX2 か は マニフェストで わかる（tools/pipeline/lib/ktx2.mjs の pbrKTX2Maps と 同じ 決まり。skip の 絵は JPG）
+// ・KTX2 は 作るときに 上下を 返して ある（JPG の flipY と 同じ 向き）。読めない ときは JPG
+// ・?ktx2=0 で KTX2 を 使わない（見くらべ用）
+const PBR_OFF = new URLSearchParams(location.search).get('ktx2') === '0';
+function pbrKTX2Maps(m, a) {
+  if (PBR_OFF || !KTX2_OK || !m?.ktx2 || !a || a.kind !== 'pbr' || a.ktx2 === false) return [];
+  const skip = new Set((typeof a.ktx2 === 'object' && a.ktx2.skip) || []);
+  return (a.source?.maps || []).filter((x) => !skip.has(x));
+}
+async function pbrKTX2(id, map) {
+  const [m, a] = await Promise.all([manifest(), assetInfo(id)]);
+  if (!pbrKTX2Maps(m, a).includes(map)) return null;
+  return ktx2.loadAsync(url(`${a.out}${a.name || a.id}_${map}.ktx2`)).catch((e) => { console.warn('KTX2 の 質感を 読めなかった：', id, map, e?.message || e); return null; });
+}
+// 景色を 作る 前に 読んでおく（js/main.js）。js/scene.js の texture() が 同じ 絵を たのんだら、これを わたす
+const pbrReady = new Map(); // 'pbr/court/court_nor_gl.jpg' → 縮めた 絵
+export async function preloadPBR(ids) {
+  await Promise.all(ids.map(async (id) => {
+    const [m, a] = await Promise.all([manifest(), assetInfo(id)]);
+    await Promise.all(pbrKTX2Maps(m, a).map(async (map) => {
+      const t = await pbrKTX2(id, map);
+      if (t) pbrReady.set(`${a.out}${a.name || a.id}_${map}.jpg`.replace(/^assets\/tex\//, ''), t);
+    }));
+  }));
+}
+// f：assets/tex/ からの 場所（'pbr/court/court_nor_gl.jpg'）。1回 わたしたら 消す（2回めは JPG）
+export function pbrTexture(f) { const t = pbrReady.get(f) || null; pbrReady.delete(f); return t; }
+// 質感の 絵を 1まい（KTX2 が あれば それ、なければ JPG）。js/beach.js の 砂
+export async function loadPBR(id, map, { color = false } = {}) {
+  const a = await assetInfo(id);
+  const t = await pbrKTX2(id, map);
+  if (t) { t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }
+  return loadTexture(`${a?.out || `assets/tex/pbr/${id.split('.').pop()}/`}${a?.name || id.split('.').pop()}_${map}.jpg`, { color });
+}
+
 // 音（fetch → decodeAudioData）。ないときは null
 export async function loadAudio(path, ctx) {
   manager.itemStart(path);

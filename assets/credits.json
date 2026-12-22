@@ -2021,12 +2021,28 @@
     "note": "1k→512px"
   },
   {
+    "file": "assets/tex/pbr/apron/apron_nor_gl.ktx2",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "assets/tex/pbr/apron/apron_nor_gl.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
     "file": "assets/tex/pbr/apron/apron_rough.jpg",
     "source": "Poly Haven: Asphalt 02",
     "url": "https://polyhaven.com/a/asphalt_02",
     "author": "Rob Tuytel",
     "license": "CC0",
     "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/apron/apron_rough.ktx2",
+    "source": "Poly Haven: Asphalt 02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "note": "assets/tex/pbr/apron/apron_rough.jpg を KTX2（Basis ETC1S）に"
   },
   {
     "file": "assets/tex/pbr/court/court_diff.jpg",
@@ -2037,6 +2053,14 @@
     "note": "1k→512px"
   },
   {
+    "file": "assets/tex/pbr/court/court_diff.ktx2",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "assets/tex/pbr/court/court_diff.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
     "file": "assets/tex/pbr/court/court_nor_gl.jpg",
     "source": "Poly Haven: Painted Concrete",
     "url": "https://polyhaven.com/a/painted_concrete",
@@ -2045,12 +2069,28 @@
     "note": "1k→512px"
   },
   {
+    "file": "assets/tex/pbr/court/court_nor_gl.ktx2",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "assets/tex/pbr/court/court_nor_gl.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
     "file": "assets/tex/pbr/court/court_rough.jpg",
     "source": "Poly Haven: Painted Concrete",
     "url": "https://polyhaven.com/a/painted_concrete",
     "author": "Dario Barresi, Dimitrios Savva",
     "license": "CC0",
     "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/court/court_rough.ktx2",
+    "source": "Poly Haven: Painted Concrete",
+    "url": "https://polyhaven.com/a/painted_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0",
+    "note": "assets/tex/pbr/court/court_rough.jpg を KTX2（Basis ETC1S）に"
   },
   {
     "file": "assets/tex/pbr/grass/grass_diff.jpg",
@@ -2069,12 +2109,28 @@
     "note": "1k→512px"
   },
   {
+    "file": "assets/tex/pbr/grass/grass_nor_gl.ktx2",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "assets/tex/pbr/grass/grass_nor_gl.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
     "file": "assets/tex/pbr/grass/grass_rough.jpg",
     "source": "Poly Haven: Leafy Grass",
     "url": "https://polyhaven.com/a/leafy_grass",
     "author": "Charlotte Baglioni",
     "license": "CC0",
     "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/grass/grass_rough.ktx2",
+    "source": "Poly Haven: Leafy Grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "note": "assets/tex/pbr/grass/grass_rough.jpg を KTX2（Basis ETC1S）に"
   },
   {
     "file": "assets/tex/pbr/sand/sand_diff.jpg",
@@ -2093,12 +2149,28 @@
     "note": "1k→512px"
   },
   {
+    "file": "assets/tex/pbr/sand/sand_nor_gl.ktx2",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "assets/tex/pbr/sand/sand_nor_gl.jpg を KTX2（Basis ETC1S）に"
+  },
+  {
     "file": "assets/tex/pbr/sand/sand_rough.jpg",
     "source": "Poly Haven: Dense Sand",
     "url": "https://polyhaven.com/a/dense_sand",
     "author": "Dimitrios Savva",
     "license": "CC0",
     "note": "1k→512px"
+  },
+  {
+    "file": "assets/tex/pbr/sand/sand_rough.ktx2",
+    "source": "Poly Haven: Dense Sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0",
+    "note": "assets/tex/pbr/sand/sand_rough.jpg を KTX2（Basis ETC1S）に"
   },
   {
     "file": "assets/tex/sky_night.jpg",

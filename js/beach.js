@@ -4,7 +4,7 @@
 // ・描画：海 1・波うちぎわ 1・見はり台・パラソル・サーフボード（材質ごと）。ふだんの 木の かわりに ヤシの木（js/scene.js の trees.setBeach）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { assetInfo, loadTexture, loadModel, modelParts, instanced, single, place } from './assets.js';
+import { assetInfo, loadTexture, loadPBR, loadModel, modelParts, instanced, single, place } from './assets.js';
 import { gradientMap } from './scene.js';
 
 const TAU = Math.PI * 2;
@@ -145,7 +145,7 @@ export function createBeach({ scene, world }) {
   async function build() {
     const info = await assetInfo('tex.sand');
     const dir = info?.out || 'assets/tex/pbr/sand/', n = info?.name || 'sand';
-    const [map, normal, rough] = await Promise.all([loadTexture(`${dir}${n}_diff.jpg`), loadTexture(`${dir}${n}_nor_gl.jpg`, { color: false }), loadTexture(`${dir}${n}_rough.jpg`, { color: false })]);
+    const [map, normal, rough] = await Promise.all([loadTexture(`${dir}${n}_diff.jpg`), loadPBR('tex.sand', 'nor_gl'), loadPBR('tex.sand', 'rough')]); // 凹凸・粗さは KTX2（VS-1d）
     for (const t of [map, normal, rough]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
     if (map) gradientMap(map, B.sandDetail[0], B.sandDetail[1], B.sandDetail[2]);
     const group = new THREE.Group();
