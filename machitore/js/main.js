@@ -21,7 +21,7 @@ const stopDemo = () => { demo?.dispose(); demo = null; };
 async function start({ map, opts }) {
   await wipe(async () => {
     Scr.clear(); $('#panel').innerHTML = ''; stopDemo(); cur?.dispose(); const D = await Scr.loadData(map);
-    cur = await startPlay({ D, opts, canvas, onQuit: () => go('title'), onOver: (game) => { Scr.result(go, game, () => start({ map, opts: { ...opts, v: undefined, ...(opts.v ? fromState(game.S) : {}), seed: undefined } })); } });
+    cur = await startPlay({ D, opts, canvas, onQuit: () => go('title'), onOver: (game) => { $('#hud').hidden = true; Scr.result(go, game, () => start({ map, opts: { ...opts, v: undefined, ...(opts.v ? fromState(game.S) : {}), seed: undefined } })); } });
   });
   window.__mt.play = cur; cur.run().catch(fail);
 }
@@ -33,7 +33,7 @@ async function go(to, arg) {
   ({ title: Scr.title, mode: Scr.mode, zukan: Scr.zukanScr, train: Scr.train, how: Scr.how, opt: Scr.options }[to])(go); return null;
 }
 function fail(e) { // 止まったら：つづきから もどれる ことを 伝える
-  console.error(e); $('#boot')?.remove(); const b = document.createElement('div'); b.className = 'oops'; b.innerHTML = '<div><h2>ごめんね、うまく 動かなかったよ</h2><p>「やりなおす」を おすと、つづきから 遊べます。</p><button class="btn red big">やりなおす</button></div>'; b.querySelector('button').onclick = () => location.reload(); document.body.append(b);
+  console.error(e); $('#boot')?.remove(); const b = document.createElement('div'); b.className = 'oops'; b.innerHTML = '<div><h2>ごめんね、うまく うごかなかったよ</h2><p>「やりなおす」を おすと、つづきから あそべます。</p><button class="btn red big">やりなおす</button></div>'; b.querySelector('button').onclick = () => location.reload(); document.body.append(b);
 }
 window.__mt = { go, play: null, get demo() { return demo; }, errors: [] };
 addEventListener('error', (e) => window.__mt.errors.push(String(e.message))); addEventListener('unhandledrejection', (e) => window.__mt.errors.push(String(e.reason?.stack || e.reason)));

@@ -8,7 +8,7 @@ export const R = (s) => String(s ?? '').replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ru
 export const nm = (t) => (/^[ァ-ヶー・ぁ-んA-Za-z. ]+$/.test(t.name) ? t.name : `<ruby>${t.name}<rt>${t.kana}</rt></ruby>`);
 export const face = (c) => new URL(`../img/face_${c}.webp`, import.meta.url).href;
 export const fimg = (c, x = '') => `<img src="${face(c)}" alt="${CHARS[c].name}" ${x} draggable="false">`;
-export function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+export function el(html) { const t = document.createElement('template'); t.innerHTML = R(html).trim(); return t.content.firstElementChild; }
 export const SE_ICON = ['🌸', '🌻', '🍁', '⛄'];
 export const money = (v) => yen(v);
 
@@ -37,7 +37,7 @@ export function createHud(root, game, h) {
     const f = (t) => { const k = Math.min(1, (t - t0) / ms); shown[p] = Math.round(from + (to - from) * k); const q = $(`.pl[data-p="${p}"] .mo`, pls); if (q) { q.textContent = money(shown[p]); q.classList.toggle('neg', shown[p] < 0); } if (k < 1) requestAnimationFrame(f); else shown[p] = to; }; requestAnimationFrame(f);
   }
   const all = () => { calendar(); goalBar(); players(); }; all();
-  const setAct = (html, cls = '') => { act.className = `act ${cls}`; act.innerHTML = html; return act; };
+  const setAct = (html, cls = '') => { act.className = `act ${cls}`; act.innerHTML = R(html); return act; };
   return { root, act, setAct, setGoal, all, calendar, goalBar, players, count, tools, shown };
 }
 

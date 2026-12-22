@@ -20,18 +20,18 @@ export function townPanel(root, game, D, townId, { play = false, first = false, 
   function render() {
     const opt = play ? game.options().shops : B.nodes[t.node].shops.map((i) => ({ i, owner: S.shops[i]?.o ?? -1, level: S.shops[i]?.l ?? 0, price: B.shops[i].price, income: game.income(i), can: null }));
     const mine = opt.filter((o) => o.owner === p).length, left = opt.length - mine;
-    s.el.innerHTML = `<div class="tHead"><h2${t.name.length > 5 ? ` style="font-size:${t.name.length > 8 ? 1.15 : 1.4}em"` : ''}>${nm(t)}</h2><span class="ar" style="--rc:${r.color}">${R(rb(a.name, a.kana))}</span>${first ? '<span class="stamp">はじめて<br>来た！</span>' : ''}${play ? `<div class="mo"><small>もっている お金</small>${money(S.players[p].money)}</div>` : ''}</div>
+    s.el.innerHTML = R(`<div class="tHead"><h2${t.name.length > 5 ? ` style="font-size:${t.name.length > 8 ? 1.15 : 1.4}em"` : ''}>${nm(t)}</h2><span class="ar" style="--rc:${r.color}">${R(rb(a.name, a.kana))}</span>${first ? '<span class="stamp">はじめて<br>来た！</span>' : ''}${play ? `<div class="mo"><small>もっている お金</small>${money(S.players[p].money)}</div>` : ''}</div>
       <div class="fact"><span>${R(t.fact)}${t.fest ? `<br>🏮 ${t.fest.m}月は「${R(t.fest.name)}」` : ''}</span></div>
       ${play && opt.length > 1 && left && left < opt.length ? `<p class="tip">あと <b>${left}つ</b>で まちの スター！ もうけが 2{倍|ばい}</p>`.replace(/\{([^|]+)\|([^}]+)\}/, '<ruby>$1<rt>$2</rt></ruby>') : ''}
       <div class="shops">${opt.map((o) => shopRow(o)).join('')}</div>
-      <div class="row foot">${play ? '<button class="btn red" data-a="leave">つぎへ ▶</button>' : '<button class="btn" data-a="close" data-snd="back">とじる</button>'}</div>`;
+      <div class="row foot">${play ? '<button class="btn red" data-a="leave">つぎへ ▶</button>' : '<button class="btn" data-a="close" data-snd="back">とじる</button>'}</div>`);
   }
   function shopRow(o) {
     const b = B.shops[o.i], own = o.owner >= 0, me = play && o.owner === p, sale = play && !own && o.price < b.price, max = o.level >= CONFIG.shop.maxLevel;
     const back = Math.max(1, Math.round(b.price / Math.max(1, b.income)));
     const info = `1年の もうけ <b>${money(o.income)}</b>${!own && play && quizLv > 1 ? `（${back}年で {元|もと}が とれる）` : ''}${b.season?.length ? ` <em>しゅうかく ${months(b.season)}</em>` : ''}`;
     const btn = !own ? (play ? `<button class="btn ${o.can ? 'sun' : ''}" data-buy="${o.i}" ${o.can ? '' : 'disabled'}>${sale ? '🏷️' : ''}${money(o.price)}<small>${o.can ? '買う' : 'お金が たりない'}</small></button>` : `<div class="ow">${money(b.price)}</div>`)
-      : me && !max ? `<button class="btn green" data-grow="${o.i}" ${o.can ? '' : 'disabled'}>${money(o.price)}<small>${o.can ? `育てる ⭐${o.level + 1}` : S.pend?.grown?.includes(o.i) ? '育てた！' : 'お金が たりない'}</small></button>` : `<div class="ow">${fimg(S.players[o.owner].char, `style="box-shadow:0 0 0 .16em ${COLORS[o.owner]}"`)} ${me ? 'さいこう！' : ''}</div>`;
+      : me && !max ? `<button class="btn green" data-grow="${o.i}" ${o.can ? '' : 'disabled'}>${money(o.price)}<small>${o.can ? `{育|そだ}てる ⭐${o.level + 1}` : S.pend?.grown?.includes(o.i) ? '{育|そだ}てた！' : 'お金が たりない'}</small></button>` : `<div class="ow">${fimg(S.players[o.owner].char, `style="box-shadow:0 0 0 .16em ${COLORS[o.owner]}"`)} ${me ? 'さいこう！' : ''}</div>`;
     return `<div class="shop ${me ? 'mine' : own ? 'other' : ''}" style="--c:${own ? COLORS[o.owner] : 'transparent'}"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${own ? '⭐'.repeat(o.level) : ''}</div><div class="nf">${R(info)}</div></div>${btn}</div>`;
   }
   s.el.addEventListener('click', (e) => {
@@ -43,7 +43,7 @@ export function townPanel(root, game, D, townId, { play = false, first = false, 
 }
 
 // ---------- クイズ ----------
-const KIND = { shape: '形の クイズ', famous: '名物の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', math: 'お金の 計算' };
+const KIND = { shape: '形の クイズ', famous: '{名物|めいぶつ}の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', math: 'お金の 計算' };
 export function quizPanel(root, game, D, q, { why = 'tile', geo, char, name = '', count = '' } = {}) {
   const { B } = game; let done = null;
   const art = q.shape && geo ? shapeSVG(geo.areas[B.areas[q.shape].geo] || [], B.id === 'world') : q.flag ? `<img class="flagImg" src="${new URL(`../img/flags/${q.flag}.svg`, import.meta.url).href}" alt="もんだいの {国旗|こっき}">`.replace(/\{([^|]+)\|[^}]+\}/, '$1') : q.pins && geo ? mapSVG(geo, q.pins.map((id) => B.towns[id]), B.id === 'world') : '';
@@ -73,7 +73,7 @@ const itemCard = (id, i, dis, note) => { const I = ITEMS[id]; return `<button cl
 const choose = (s, sel, map) => new Promise((ok) => s.el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; if ('x' in b.dataset) { s.close(); ok(null); } else if (b.matches(sel)) { s.close(); ok(map(b)); } }));
 export async function itemsPanel(root, game) { // → { id, target?, value?, shop? } か null
   const { S } = game, pl = S.players[S.turn], can = game.options().items || [];
-  const s = sheet(root, `<div class="tHead"><h2>🎒 カプセルの 中身</h2><div class="mo"><small>持てるのは ${CONFIG.bag}こまで</small>${pl.items.length}こ</div></div><div class="items">${pl.items.map((id, i) => itemCard(id, i, !can.includes(id), id === 'charm' ? 'じどうで 使う' : '')).join('') || '<p>まだ 何も 持って いない。💊の マスで もらえるよ</p>'}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`);
+  const s = sheet(root, `<div class="tHead"><h2>🎒 カプセルの {中身|なかみ}</h2><div class="mo"><small>{持|も}てるのは ${CONFIG.bag}こまで</small>${pl.items.length}こ</div></div><div class="items">${pl.items.map((id, i) => itemCard(id, i, !can.includes(id), id === 'charm' ? 'じどうで {使|つか}う' : '')).join('') || '<p>まだ 何も {持|も}って いない。💊の マスで もらえるよ</p>'}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`);
   const id = await choose(s, '[data-k]', (b) => pl.items[+b.dataset.k]); if (!id) return null; const I = ITEMS[id];
   if (I.value) { const v = await pickNumber(root); return v ? { id, value: v } : null; }
   if (I.target) { const t = await pickPlayer(root, S.players.filter((q) => q.i !== pl.i && (id !== 'peek' || q.items.length)), I); return t == null ? null : { id, target: t }; }
@@ -81,8 +81,8 @@ export async function itemsPanel(root, game) { // → { id, target?, value?, sho
   return { id };
 }
 const pickNumber = (root) => choose(sheet(root, `<h2 class="ctr">🎯 どの 目を 出す？</h2><div class="pick">${[1, 2, 3, 4, 5, 6].map((n) => `<button data-v="${n}">${n}</button>`).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`), '[data-v]', (b) => +b.dataset.v);
-const pickPlayer = (root, list, I) => choose(sheet(root, `<h2 class="ctr">${I.icon} だれに 使う？</h2><div class="pick">${list.map((p) => `<button data-v="${p.i}" style="box-shadow:0 0 0 .18em ${COLORS[p.i]}">${fimg(p.char)}${p.name}</button>`).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`), '[data-v]', (b) => +b.dataset.v);
-const pickShop = (root, game) => { const { S, B } = game, l = game.shopsOf(S.turn).filter((i) => S.shops[i].l < CONFIG.shop.maxLevel).sort((a, b) => B.shops[b].price - B.shops[a].price); return choose(sheet(root, `<h2 class="ctr">🔨 どの お店を 育てる？</h2><div class="shops">${l.map((i) => { const b = B.shops[i], t = B.towns[b.town]; return `<div class="shop"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${'⭐'.repeat(S.shops[i].l)}</div><div class="nf">${nm(t)}　もうけ <b>${money(game.income(i))}</b></div></div><button class="btn green" data-v="${i}">育てる</button></div>`; }).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`), '[data-v]', (b) => +b.dataset.v); };
+const pickPlayer = (root, list, I) => choose(sheet(root, `<h2 class="ctr">${I.icon} だれに {使|つか}う？</h2><div class="pick">${list.map((p) => `<button data-v="${p.i}" style="box-shadow:0 0 0 .18em ${COLORS[p.i]}">${fimg(p.char)}${p.name}</button>`).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`), '[data-v]', (b) => +b.dataset.v);
+const pickShop = (root, game) => { const { S, B } = game, l = game.shopsOf(S.turn).filter((i) => S.shops[i].l < CONFIG.shop.maxLevel).sort((a, b) => B.shops[b].price - B.shops[a].price); return choose(sheet(root, `<h2 class="ctr">🔨 どの お店を {育|そだ}てる？</h2><div class="shops">${l.map((i) => { const b = B.shops[i], t = B.towns[b.town]; return `<div class="shop"><span class="ei">${b.icon}</span><div><div class="nm">${R(b.name)} ${'⭐'.repeat(S.shops[i].l)}</div><div class="nf">${nm(t)}　もうけ <b>${money(game.income(i))}</b></div></div><button class="btn green" data-v="${i}">{育|そだ}てる</button></div>`; }).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`), '[data-v]', (b) => +b.dataset.v); };
 export const discardPanel = (root, game) => { const { S } = game; return choose(sheet(root, `<h2 class="ctr">カプセルが いっぱい！ 1つ すてよう</h2><div class="items">${S.players[S.turn].items.map((id, i) => itemCard(id, i)).join('')}</div>`), '[data-k]', (b) => +b.dataset.k); };
 export function capsulePop(root, id, who) { const I = ITEMS[id]; return sheet(root, `<div class="capPop"><div class="capBall"><i></i><span>${I.icon}</span></div><h2>${R(I.name)}</h2><p>${R(I.text)}</p>${who ? `<small>${who}が もらった</small>` : ''}</div>`, { veil: false, cls: 'cp' }); }
 
@@ -96,8 +96,8 @@ export function settlePanel(root, game, D, ev) {
 }
 export function rankPanel(root, game, ev) {
   const { S } = game;
-  const s = sheet(root, `<h2 class="ctr">🏅 ${ev.year}年目が 終わった ところの じゅんい</h2>${rankRows(game, ev.ranking)}<p class="ctr sub"><b>そうしさん</b>＝ もっている お金 ＋ お店の ねだん</p>${chart(S.players, ev.history)}`);
-  return okRow(s, ev.last ? 'けっかを 見る ▶' : '次の 年へ ▶');
+  const s = sheet(root, `<h2 class="ctr">🏅 ${ev.year}年目が {終|お}わった ところの じゅんい</h2>${rankRows(game, ev.ranking)}<p class="ctr sub"><b>そうしさん</b>＝ もっている お金 ＋ お店の ねだん</p>${chart(S.players, ev.history)}`);
+  return okRow(s, ev.last ? 'けっかを 見る ▶' : '{次|つぎ}の 年へ ▶');
 }
 export const rankRows = (game, ranking) => `<div class="rank">${ranking.map((r, i) => { const p = game.S.players[r.p]; return `<div class="rk1" style="--c:${COLORS[r.p]}"><span class="no">${i + 1}</span>${fimg(p.char)}<div><span class="hd">${p.name}</span><small>お金 ${money(r.money)}・お店 ${r.shops}こ</small></div><div class="w">${money(r.worth)}</div></div>`; }).join('')}</div>`;
 

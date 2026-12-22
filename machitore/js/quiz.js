@@ -27,8 +27,8 @@ const G = {
     const a = pick(S, areas), f = pick(S, a.famous), nm = plain(f.name);
     const has = (x) => x.famous.some((y) => plain(y.name).includes(nm) || nm.includes(plain(y.name))) || B.D.towns.some((t) => t.area === x.id && t.shops.some((s) => plain(s[1]).includes(nm.slice(0, 3))));
     const others = B.D.areas.filter((x) => x !== a && !has(x)).map((x) => rb(x.name, x.kana));
-    const q = f.top ? `とれる 数や 作る 数が ${B.id === 'world' ? '{世界|せかい}一' : '日本一'}` : '名物で 知られる';
-    return make(S, lv, 'famous', `famous:${a.id}:${nm}`, `${f.icon} 「${f.name}」${f.top ? `の ${q}なのは どこ？` : `が ${q}のは どこ？`}`, rb(a.name, a.kana), others, `${f.icon} ${f.name}は ${rb(a.name, a.kana)}の ${f.top ? '一番の じまん！' : '名物だよ'}`);
+    const q = f.top ? `とれる 数や 作る 数が ${B.id === 'world' ? '{世界|せかい}一' : '日本一'}` : '{名物|めいぶつ}で 知られる';
+    return make(S, lv, 'famous', `famous:${a.id}:${nm}`, `${f.icon} 「${f.name}」${f.top ? `の ${q}なのは どこ？` : `が ${q}のは どこ？`}`, rb(a.name, a.kana), others, `${f.icon} ${f.name}は ${rb(a.name, a.kana)}の ${f.top ? '一番の じまん！' : '{名物|めいぶつ}だよ'}`);
   },
   capital(B, S, lv, areas) {
     const w = B.id === 'world', c = w ? areas : areas.filter((a) => lv < 2 || plain(a.capital).replace(/[市区]$/, '') !== a.name.replace(/[都府県]$/, '')), a = pick(S, c.length ? c : areas);
@@ -38,7 +38,7 @@ const G = {
   },
   region(B, S, lv, areas) {
     const a = pick(S, areas), R = B.D.regions, r = R.find((x) => x.id === a.region), w = B.id === 'world';
-    return make(S, lv, 'region', `region:${a.id}`, `${rb(a.name, a.kana)}は どの ${w ? '{州|しゅう}（大きな 陸の グループ）' : '{地方|ちほう}'}に ある？`, r.name, R.filter((x) => x !== r).map((x) => x.name), `${rb(a.name, a.kana)}は ${r.name}に あるよ`);
+    return make(S, lv, 'region', `region:${a.id}`, `${rb(a.name, a.kana)}は どの ${w ? '{州|しゅう}（大きな {陸|りく}の グループ）' : '{地方|ちほう}'}に ある？`, r.name, R.filter((x) => x !== r).map((x) => x.name), `${rb(a.name, a.kana)}は ${r.name}に あるよ`);
   },
   // 地図の ピンから 場所を えらぶ（見る だけでなく「思い出す」）
   locate(B, S, lv) {
@@ -60,7 +60,7 @@ const G = {
     if (B.id === 'world') return null;
     const c = B.shops.filter((s) => s.season && s.cat === 'farm' && new Set(s.season.map((m) => of(m))).size === 1); if (!c.length) return null;
     const s = pick(S, c), t = B.towns[s.town], k = of(s.season[0]);
-    return make(S, lv, 'season', `season:${s.town}:${plain(s.name)}`, `${s.icon} ${rb(t.name, t.kana)}の「${s.name}」。しゅうかくが 多い きせつは？`, NAME[k], NAME.filter((_, i) => i !== k), `${s.icon} ${s.season.map((m) => `${m}月`).join('・')}が しゅうかくの 時期。この 月に お店を 持っていると お金が 入るよ`);
+    return make(S, lv, 'season', `season:${s.town}:${plain(s.name)}`, `${s.icon} ${rb(t.name, t.kana)}の「${s.name}」。しゅうかくが 多い きせつは？`, NAME[k], NAME.filter((_, i) => i !== k), `${s.icon} ${s.season.map((m) => `${m}月`).join('・')}が しゅうかくの {時期|じき}。この 月に お店を {持|も}っていると お金が 入るよ`);
   },
   // 国旗・あいさつ・ちかさ（世界）
   flag(B, S, lv, areas) {

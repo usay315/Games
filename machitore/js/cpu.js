@@ -42,7 +42,7 @@ export function choose(g, rand = rnd) {
   if (S.phase === 'roll') {
     if (o.items.length && rand() < L.item) {
       const d = knowGoal ? dg[pl.at] : 12, has = (id) => o.items.includes(id), others = S.players.filter((q) => q.i !== p);
-      const rank = g.ranking(), lead = rank.find((r) => r.p !== p).p, near = others.length ? others.reduce((a, q) => (dg && dg[q.at] < dg[a.at] ? q : a)) : null;
+      const rank = g.ranking(), lead = rank.find((r) => r.p !== p)?.p, near = others.length ? others.reduce((a, q) => (dg && dg[q.at] < dg[a.at] ? q : a)) : null;
       if (holder && has('bye')) return { type: 'item', id: 'bye', target: lead };
       if (holder && has('snack') && S.pest.sleep < 1) return { type: 'item', id: 'snack' };
       if (has('pick') && d >= 1 && d <= 6) return { type: 'item', id: 'pick', value: d };
