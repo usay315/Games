@@ -159,6 +159,7 @@ Mac で画面の撮影やブラウザ自動操作を使うときは、さらに 
 - `?char=gaku`（`my_bear`・`my_fox` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low|side|feet|game|top|front`・`?sheet=1`（コマ割り。道具が 撮る）
 - `shots --preset studio`：`studio.md`（表）と `studio-low.png`・`studio-feet.png`。`--query chars=yu,rex`（表に ならべる キャラ。コマ割りは さいしょの `char`）。めやす（ふみ1回の まん中 2cm）を こえた 場面を しらせる
 - ゲームで 足を 止めるのは `?vs=1`（`?vs=0` で 止めない。ふだんは `CONFIG.anim.feet.on`）
+- 待つ 間の くせ（VS-3b）：「動き」の さいごに「くせ：…」が 12こ（`?scn=q-spin`・`q-hop`・`q-flex`・`q-stretch`・`q-yawn`・`q-tap`・`q-swing`・`q-strings`・`q-bow`・`q-think`・`q-look`・`q-beep`）。0秒で はじまる。「ゆっくり ×0.25」で 形を 見る。足すべりの 表と `shots --preset studio` には 入れない。キャラごとの くせは `CONFIG.quirk.chars`
 
 ## 顔の シール 見本（tools/face-sheet.html・VS-3）
 - 顔の シール（`js/face.js`・`CONFIG.face`）を、キャラ × 表情（ふつう・まばたき・＾＾・＞＜・くやしい・びっくり）で ならべる。1列めの「ふつう」が もとの 絵の 顔

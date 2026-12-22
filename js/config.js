@@ -479,6 +479,27 @@ export const CONFIG = {
     },
   },
 
+  // 待つ 間の くせ（VS-3b・js/avatar.js の QUIRK）：キャラ選び・ずかんの 台座と、試合で サーブを 待つ 人（打つ 人では ない ほう）
+  //   ふだんの ゲームは かわらない。URL の ?vs=1 で ON・?vs=0 で OFF（いつもは on）
+  quirk: {
+    on: false,
+    after: 2.2,           // 止まって 待って から、はじめの くせ まで（秒）
+    gap: [3.5, 6.5],      // くせと くせの 間（秒。この 間の どこか）
+    speed: 1,             // くせの 速さ（1＝ふつう）
+    // 台座の 立ちポーズ（キャラ選び・ずかん）の 息・体重の ゆれ・きょろきょろ（rad。0 で しない）
+    life: { breath: 0.035, breathHz: 0.33, sway: 0.035, swayHz: 0.21, look: 0.32, lookGap: [1.8, 4] },
+    // キャラごとの くせ（はじめの 1つが よく 出る）。名前は avatar.js の QUIRK
+    //   spin：ラケットを くるくる・hop：その場で ぴょんぴょん・flex：力こぶ・stretch：うでを のばす・yawn：あくび
+    //   tap：ラケットで くつを トントン・swing：すぶり・strings：ガットを なおす・bow：おじぎ（手品の あいさつ）
+    //   think：あごに 手（考える）・look：きょろきょろ・beep：ロボの カクカク 首
+    chars: {
+      yu: ['spin', 'hop'], gaku: ['flex', 'stretch'], haru: ['hop', 'tap'], rin: ['spin', 'swing'],
+      kage: ['look', 'tap'], rex: ['flex', 'stretch'], rui: ['bow', 'spin'], robo: ['beep', 'strings'],
+      mio: ['think', 'look'], king: ['yawn', 'flex'], dragon: ['stretch', 'look'], ghost: ['spin', 'look'], // おばけは うでが ないので、ラケットが 念力で くるくる
+    },
+    my: { パワー: ['flex', 'hop'], スピード: ['hop', 'tap'], テクニック: ['spin', 'swing'], バランス: ['spin', 'stretch'], other: ['spin', 'hop'] }, // マイせんしゅ（タイプごと）
+  },
+
   // 画面（タイトル・メニューなど）：うしろでコートのまわりを回るカメラ。r＝コートのまん中からのはなれ具合（m）、y＝高さ、ly＝見る高さ、speed＝回る速さ（ラジアン/秒）
   screens: {
     // 回るカメラ：横（rx）・縦（rz）のはなれ具合（m）・高さ（y）・見る高さ（ly）・回る速さ（1秒あたりの角度）。ない画面は menu の値
