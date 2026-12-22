@@ -39,6 +39,7 @@ export const ITEMS = {
   soap: { icon: '🧼', name: 'あわあわ せっけん', kind: 'guard', w: 3, good: 0.5, p: 220, text: 'カラッポンを あらって、チビに もどす', need: 'pest' },
   bye: { icon: '🧹', name: 'おひっこし ほうき', kind: 'guard', w: 3, good: 0.8, p: 350, target: true, text: 'カラッポンを えらんだ 人に うつす', need: 'pest' },
   goal: { icon: '🧭', name: 'もくてきち チェンジ', kind: 'guard', w: 3, good: 0.5, p: 250, text: 'もくてきちを べつの まちに かえる' },
+  rock: { icon: '🪨', name: 'ふしぎな 石', kind: 'odd', w: 4, good: 0.6, p: 0, text: '{重|おも}くて さいころが 1 {減|へ}る。でも、しらべて くれる まちまで はこぶと {宝物|たからもの}！（{使|つか}うと 手ばなす）' },
   snail: { icon: '🐌', name: 'のろのろ かたつむり', kind: 'trick', w: 5, good: 0.3, p: 250, target: true, text: 'えらんだ 人の さいころが 2か月 はんぶん' },
   peek: { icon: '🎁', name: 'こうかん こ', kind: 'trick', w: 3, good: 0.3, p: 150, target: true, text: 'えらんだ 人と カプセルを 1こ こうかん' },
   bell: { icon: '🔔', name: 'よびだし ベル', kind: 'trick', w: 3, good: 0.5, p: 250, target: true, text: 'えらんだ 人を、自分の いる ところへ よぶ' },

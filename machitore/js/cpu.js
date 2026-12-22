@@ -13,6 +13,8 @@ export function choose(g, rand = rnd) {
   const dg = S.goal >= 0 ? distFrom(B, S.goal) : null, left = S.opts.years * 12 - S.round;
   if (S.phase === 'start') return { type: 'start' };
   if (S.phase === 'quiz') { const n = o.q.choices.length; return { type: 'answer', choice: rand() < L.quiz ? o.q.answer : (o.q.answer + 1 + Math.floor(rand() * (n - 1))) % n }; }
+  if (S.phase === 'cup') { const w = S.players[o.who], n = o.q.choices.length, l = CONFIG.cpu[w.level] || CONFIG.cpu.normal; return { type: 'answer', choice: rand() < l.quiz ? o.q.answer : (o.q.answer + 1 + Math.floor(rand() * (n - 1))) % n }; }
+  if (S.phase === 'janken') return { type: 'janken', a: Math.floor(rand() * 3) };
   if (S.phase === 'discard') { // いちばん 出やすい（ありふれた）物を すてる
     let k = 0; o.items.forEach((id, i) => { if (ITEMS[id].w > ITEMS[o.items[k]].w) k = i; }); return { type: 'discard', index: k };
   }
@@ -26,17 +28,18 @@ export function choose(g, rand = rnd) {
     // もとが とれなくても、お店の ねだんは そうしさんに 数えるので 損は しない
     const s = c.find((x) => pl.money - x.price >= keep || (left <= 6 && pl.money - x.price >= 0));
     if (s && rand() < 0.55 + L.buy * 0.45) return { type: s.can, shop: s.i };
+    if (o.store?.bag && left > 8 && pl.items.length >= g.bagOf(p) - 1 && pl.money > o.store.bag.price * 6) return { type: 'bag' };
     if (o.store && left > 3 && pl.items.length < 5 && rand() < L.item) { // カプセル屋：お金に よゆうが あるときに
       const n = pl.items.filter((x) => ITEMS[x].kind === 'move').length, k = o.store.list.filter((x) => x.can && x.price <= pl.money * 0.22).sort((a, b) => ((ITEMS[b.id].kind === 'move') - (ITEMS[a.id].kind === 'move')) * (n < 2 ? 1 : -1) || b.price - a.price)[0]; if (k) return { type: 'capsule', id: k.id };
     }
     return { type: 'leave' };
   }
   if (S.phase === 'move') {
-    const best = []; let top = -1e9;
+    const best = [], dr = pl.rock && B.towns[pl.rock] ? distFrom(B, B.towns[pl.rock].node) : null; let top = -1e9;
     for (const [n, path] of o.to) {
       const N = B.nodes[n]; let v = rand() * 0.6;
       if (knowGoal) v -= dg[n] * (holder ? 0.7 : 1); else v -= 0;
-      if (n === S.goal) v += 14;
+      if (n === S.goal) v += 14; if (pl.rock && dr) { v -= dr[n] * 0.45; if (N.town === pl.rock) v += 6; }
       if (path.some((x) => S.drops[x])) v += 3; if (S.rb && path.includes(S.rb.at)) v += 6;
       if (holder && path.some((x) => S.players.some((q) => q.i !== p && q.at === x && !(S.pest.guard > 0 && S.pest.from === q.i)))) v += 9;
       if (N.kind === 'town') { const buys = N.shops.filter((i) => S.shops[i].o < 0 && B.shops[i].price <= pl.money * 0.8); v += Math.min(2.2, buys.length * 0.7) * L.buy + (N.shops.some((i) => S.shops[i].o === p) ? 0.6 : 0) + (like && buys.some((i) => B.shops[i].cat === like) ? 0.6 : 0); if (N.dream != null && S.shops[N.dream].o < 0 && pl.money >= B.shops[N.dream].price) v += 8 * L.buy; if (S.news?.town === N.town && !S.news.got.includes(p)) v += 3; } else v += { plus: 1.3, minus: -1.8, capsule: 1.2, quiz: 1.2, happen: 0.4 }[N.kind] || 0;

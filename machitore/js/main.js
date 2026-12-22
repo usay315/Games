@@ -34,7 +34,7 @@ async function go(to, arg) {
   if (to === 'start') return start(arg).catch(fail); if (to === 'lesson') return start({ ...LESSON, slot: -1, lesson: true }).catch(fail);
   if (to === 'resume') { const x = saves()[arg ?? 0] || saves().find(Boolean); return x ? start({ map: x.s.map, opts: x.s, slot: x.slot }).catch(fail) : null; }
   if (cur) { await wipe(async () => { cur.dispose(); cur = null; window.__mt.play = null; await startDemo(); if (to === 'title') Scr.title(go); else if (to === 'mode') Scr.mode(go); }); if (to === 'title' || to === 'mode') return null; }
-  ({ title: Scr.title, mode: Scr.mode, zukan: Scr.zukanScr, mine: Scr.mineScr, train: Scr.train, how: Scr.how, opt: Scr.options }[to])(go); return null;
+  ({ title: Scr.title, mode: Scr.mode, zukan: Scr.zukanScr, mine: Scr.mineScr, tix: Scr.tix, train: Scr.train, how: Scr.how, opt: Scr.options }[to])(go); return null;
 }
 function fail(e) { // 止まったら：つづきから もどれる ことを 伝える
   console.error(e); $('#boot')?.remove(); const b = document.createElement('div'); b.className = 'oops'; b.innerHTML = '<div><h2>ごめんね、うまく うごかなかったよ</h2><p>「やりなおす」を おすと、つづきから あそべます。</p><button class="btn red big">やりなおす</button></div>'; b.querySelector('button').onclick = () => location.reload(); document.body.append(b);

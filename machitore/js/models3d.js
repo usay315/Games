@@ -119,8 +119,8 @@ export function buildPest() {
 }
 
 // ---------- さいころ（出た 目を 上・手前に 見せる） ----------
-export function buildDie() {
-  const tex = (n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 128, 128); const P = { 1: [[64, 64]], 2: [[36, 36], [92, 92]], 3: [[32, 32], [64, 64], [96, 96]], 4: [[36, 36], [92, 36], [36, 92], [92, 92]], 5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]], 6: [[38, 30], [38, 64], [38, 98], [90, 30], [90, 64], [90, 98]] }[n]; x.fillStyle = n === 1 ? '#ff4d5e' : '#22304f'; for (const [a, b] of P) { x.beginPath(); x.arc(a, b, n === 1 ? 24 : 14, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export function buildDie(k = null) {
+  const tex = (n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = k?.bg || '#fffdf6'; x.fillRect(0, 0, 128, 128); const P = { 1: [[64, 64]], 2: [[36, 36], [92, 92]], 3: [[32, 32], [64, 64], [96, 96]], 4: [[36, 36], [92, 36], [36, 92], [92, 92]], 5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]], 6: [[38, 30], [38, 64], [38, 98], [90, 30], [90, 64], [90, 98]] }[n]; x.fillStyle = n === 1 ? k?.one || '#ff4d5e' : k?.dot || '#22304f'; for (const [a, b] of P) { x.beginPath(); x.arc(a, b, n === 1 ? 24 : 14, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const order = [3, 4, 1, 6, 2, 5]; // +x -x +y -y +z -z（向かいあう 面は 足して 7）
   const m = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 4, 0.14), order.map((n) => new THREE.MeshLambertMaterial({ map: tex(n) })));
   return m;

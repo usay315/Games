@@ -37,7 +37,7 @@ function getShared(canvas) {
 }
 export const preload = (canvas, ids) => ids.map((i) => getShared(canvas).model(i));
 
-export async function createStage(canvas, game, D, { url = '', font } = {}) {
+export async function createStage(canvas, game, D, { url = '', font, dieSkin = null } = {}) {
   const { renderer, model, low } = getShared(canvas), { S, B } = game;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 1600);
   const map = await createMap(B, D, scene, { url, font }), geo = map.geo, U = geo.scale, sphere = geo.sphere;
@@ -193,7 +193,7 @@ export async function createStage(canvas, game, D, { url = '', font } = {}) {
   // ---------- さいころ（手前の 別の 舞台） ----------
   const ds = new THREE.Scene(), dc = new THREE.PerspectiveCamera(30, 1, 0.1, 60); dc.position.z = 13; ds.add(new THREE.HemisphereLight(0xffffff, 0xd8e4ff, 2.5)); { const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(-3, 6, 8); ds.add(l); } const dice = []; let diceOn = false;
   async function roll(vals, sfx) {
-    diceOn = true; while (dice.length < vals.length) { const d = buildDie(); ds.add(d); dice.push(d); }
+    diceOn = true; while (dice.length < vals.length) { const d = buildDie(dieSkin); ds.add(d); dice.push(d); }
     const n = vals.length, sz = n > 3 ? 1.15 : n > 1 ? 1.45 : 1.8, gap = sz * 1.35; dice.forEach((d, i) => { d.visible = i < n; });
     const seeds = vals.map(() => [5 + Math.random() * 6, 4 + Math.random() * 7]);
     await tween(820, (k) => { vals.forEach((v, i) => { const d = dice[i], r = DIE_ROT[v], kk = clamp(k * 1.12 - i * 0.03, 0, 1), y = Math.abs(Math.cos(kk * Math.PI * 2.5)) * (1 - kk) * 3.4; d.position.set((i - (n - 1) / 2) * gap * (0.6 + kk * 0.4), 0.7 + y, 0); d.scale.setScalar(sz * (0.5 + 0.5 * kk)); d.rotation.set(r[0] + (1 - kk) * seeds[i][0] * 2, r[1] + (1 - kk) * seeds[i][1] * 2, (1 - kk) * 5); }); }, (t) => 1 - (1 - t) ** 2.2);

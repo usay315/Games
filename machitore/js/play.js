@@ -7,10 +7,12 @@ import { choose } from './cpu.js';
 import { rb } from './quiz.js';
 import { createStage } from './stage.js';
 import { $, $$, R, nm, fimg, el, money, createHud, sayBox, sheet, toast } from './ui.js';
-import { S as SE, playBgm } from './sound.js';
-import { PEST, loadGeo, townPanel, quizPanel, itemsPanel, discardPanel, capsulePop, settlePanel, rankPanel, playerPanel, menuPanel, markPanel, SPEEDS, CPU_X, seasonNote, givePanel, goalPanel, lessonEnd } from './panels.js';
+import { S as SE, playBgm, setHorn } from './sound.js';
+import { PEST, loadGeo, townPanel, quizPanel, itemsPanel, discardPanel, capsulePop, settlePanel, rankPanel, playerPanel, menuPanel, markPanel, SPEEDS, CPU_X, seasonNote, givePanel, goalPanel, lessonEnd, jankenPanel, jankenShow, cupShow, duelShow } from './panels.js';
 import { card, localBody, friendBody, trioBody, newsBody, warnBody, omikujiBody, monthPop, yearPanel, powerText, WX, DO, townN, areaN, regN, msText, msIcon, msLine } from './cards.js';
 import { speak, hush } from './voice.js';
+import { createEmotes } from './emote.js';
+import { using } from './tickets.js';
 import { createCoach } from './lesson.js';
 import { store, addMark, addTown, addShop, addZ, addQuiz, settings, setSetting, saveGame, dropSave, bump, learn, checkMedals } from './profile.js';
 
@@ -19,11 +21,11 @@ const V = new URL(import.meta.url).search, FAST = +new URLSearchParams(location.
 
 export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, lesson = false }) {
   const game = createGame(D, opts), { S, B } = game, geo = loadGeo(D.id), panel = $('#panel'), float = $('#float');
-  const stage = await createStage(canvas, game, D, { url: V, font: "'MT Head', sans-serif" }), say = sayBox($('#panel'));
-  let dead = false, watching = false, overview = false, dash = false; const coach = lesson ? createCoach(game) : null; const taps = new Set();
+  const stage = await createStage(canvas, game, D, { url: V, font: "'MT Head', sans-serif", dieSkin: using('dice') }), say = sayBox($('#panel'));
+  let dead = false, watching = false, overview = false, dash = false; const trail = using('trail'); setHorn(using('horn')?.id); const coach = lesson ? createCoach(game) : null; const taps = new Set();
   const P = (i) => S.players[i], C = (i) => COLORS[i], name = (i) => `<b style="color:${C(i)}">${P(i).name}</b>`;
   const hints = () => { const t = B.towns[B.nodes[S.goal].town], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region); return [t.hint, `${r.name}に あるよ`, D.id === 'world' ? `国は ${rb(a.name, a.kana)}` : `${rb(a.name, a.kana)}に あるよ`].slice(0, Math.max(1, S.hints)); };
-  const hud = createHud($('#hud'), game, { hints, map: toggleMap, fast: cycleSpeed, menu: openMenu, year: () => { if (!busyPanel()) yearPanel(panel, game, D); }, goal: () => { if (S.goal >= 0 && S.phase !== 'start' && !busyPanel()) { SE.toggle(); goalPanel(panel, game, D, { hints }); } }, player: (p) => { if (!busyPanel()) playerPanel(panel, game, p); } });
+  const hud = createHud($('#hud'), game, { hints, emo: () => emo.open(), map: toggleMap, fast: cycleSpeed, menu: openMenu, year: () => { if (!busyPanel()) yearPanel(panel, game, D); }, goal: () => { if (S.goal >= 0 && S.phase !== 'start' && !busyPanel()) { SE.toggle(); goalPanel(panel, game, D, { hints }); } }, player: (p) => { if (!busyPanel()) playerPanel(panel, game, p); } });
   const busyPanel = () => !!$('.sheet:not(.cp):not(.town)', panel);
   // はやさ：pace（ぜんぶの 番）× CPUの 番の はやさ。「とばす」は この 番だけでも 使える
   const fastB = $('[data-t="fast"]', hud.tools), spdName = () => { fastB.lastElementChild.textContent = SPEEDS.find((s) => s[0] === settings().pace)?.[1] || ''; }; spdName();
@@ -36,7 +38,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
   const save = () => { if (!lesson && S.phase !== 'over' && S.phase !== 'start') saveGame(slot, S); };
 
   // とちゅうで 人と CPUを 入れかえる：いま まさに その 人の 番なら、番の つづきから 入れかわる
-  function swap(p, human) { game.setHuman(p, human); hud.players(); save(); if (p === S.turn && stop && S.phase !== 'quiz') { shop?.close(); shop = null; stage.shift(); watching = !human; setSpeed(human); skipBar(watching); stop(); } }
+  function swap(p, human) { game.setHuman(p, human); hud.players(); save(); if (p === S.turn && stop && !['quiz', 'cup', 'janken'].includes(S.phase)) { shop?.close(); shop = null; stage.shift(); watching = !human; setSpeed(human); skipBar(watching); stop(); } }
   const medal = () => { for (const m of checkMedals()) toast(`🏅 <b>メダル</b> ${m.icon} ${m.name}`, 2600 / Math.max(1, stage.speed * 0.5)); };
   const first = (f, html, emoji) => (learn(f) && html ? tell(`<span class="badge">あたらしい！</span> ${html}`, { emoji }, 4200).then(() => true) : null); // 新しい 遊びは、出た ときに 1回だけ せつめい
 
@@ -52,10 +54,11 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
   // ---------- うかぶ 字・もくてきちの やじるし ----------
   const fls = new Set();
   function floatText(at, html, neg) { const e = el(`<div class="fl ${neg ? 'neg' : ''}" style="opacity:0">${html}</div>`); float.append(e); const f = { e, at, t: performance.now(), d: 1500 / Math.max(1, stage.speed * 0.8) }; fls.add(f); }
+  const emo = createEmotes({ S, hud, alive: () => !dead, bubble: (p, html) => { const e = el(`<div class="fl emo" style="opacity:0">${html}</div>`); float.append(e); fls.add({ e, at: over(p), t: performance.now(), d: 2400, up: 5.2, w: e.offsetWidth / 2 + 8 }); } });
   const arrow = el('<div class="dirArrow" hidden><i></i></div>'); float.append(arrow);
   stage.ui.onFrame = () => {
     const now = performance.now();
-    for (const f of fls) { const k = (now - f.t) / f.d; if (k >= 1) { f.e.remove(); fls.delete(f); continue; } const q = stage.project(typeof f.at === 'function' ? f.at() : f.at, 3.6 + k * 2.4); f.e.style.left = `${q.x}px`; f.e.style.top = `${q.y}px`; f.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
+    for (const f of fls) { const k = (now - f.t) / f.d; if (k >= 1) { f.e.remove(); fls.delete(f); continue; } const q = stage.project(typeof f.at === 'function' ? f.at() : f.at, f.up || 3.6 + k * 2.4); if (f.w) { q.x = Math.min(innerWidth - f.w, Math.max(f.w, q.x)); q.y = Math.min(innerHeight * 0.72, Math.max(110, q.y)); } f.e.style.left = `${q.x}px`; f.e.style.top = `${q.y}px`; f.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
     const show = S.phase === 'move' && P(S.turn).human && game.goalKnown() && !watching; let q; if (show) q = stage.project(S.goal, 1);
     arrow.hidden = !show || q.on; if (!arrow.hidden) { const w = canvas.clientWidth, h = canvas.clientHeight; let dx = q.x - w / 2, dy = q.y - h / 2; if (q.back) { dx = -dx; dy = -dy; } const k = Math.min((w / 2 - 60) / Math.max(1, Math.abs(dx)), (h / 2 - 170) / Math.max(1, Math.abs(dy))); arrow.style.left = `${w / 2 + dx * k}px`; arrow.style.top = `${h / 2 + dy * k}px`; arrow.firstElementChild.innerHTML = `🚩 あと${game.dist(S.goal, P(S.turn).at)}`; }
   };
@@ -68,6 +71,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
   const over = (p) => () => { const t = stage.tokens[p]; return { p: t.pos.clone().addScaledVector(t.up, t.h), up: t.up }; };
   function shout(html, ms = 1500, small = '') { const e = el(`<div class="shout">${R(html)}${small ? `<small>${R(small)}</small>` : ''}</div>`); panel.append(e); return pause(Math.max(ms, talk(`${html}。${small}`))).then(() => e.remove()); }
   async function tell(html, o = {}, ms = 1500) { say.show(html, o); await pause(Math.max(ms, talk(html))); say.hide(); }
+  const note = (html, ms = 2400) => { if (stage.speed < 6) { talk(html); toast(html, ms / Math.max(1, stage.speed * 0.6), 'nt'); } }; // 待たせない お知らせ（上に 出て、じどうで 消える）
   let coachE = null; const teach = (phase) => { coachE?.remove(); coachE = null; const t = coach?.tip(phase); if (t) { coachE = el(`<div class="coach">${fimg('gaku')}<div>${R(t)}</div></div>`); $('#float').append(coachE); talk(t, true); } };
 
   // ---------- 出来事を 見せる ----------
@@ -81,7 +85,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
         const near = B.townIds.map((t) => B.towns[t].node).filter((n) => n !== e.node).sort((a, b) => far(a, e.node) - far(b, e.node)).slice(0, 18), pickN = near.sort(() => Math.random() - 0.5).slice(0, 11); SE.capsule(); stage.fit([e.node, ...pickN], { k: 6, max: stage.V.far * 1.2 }); await pause(420); await stage.roulette(e.node, pickN, SE.spin);
       }
       stage.look({ lon: B.nodes[e.node].lon, lat: B.nodes[e.node].lat }, { dist: stage.V.start * 1.3, k: human ? 3 : 5 }); await pause(stage.speed < 3 ? 500 : 700); SE.arrive(); stage.spray(stage.map.nodeFrame[e.node], 40, { colors: stage.CONF, speed: 13, life: 1.6 });
-      await shout(rb(t.name, t.kana), 1700, `つぎの もくてきち（${r.name}${t.name === a.name ? '' : `・${rb(a.name, a.kana)}`}）`); const m = stage.markOf(t.id); if (m) stage.bounce(m); if (!brief()) await tell(R(t.fact || t.hint), { emoji: '🚩' }, 2600);
+      await shout(rb(t.name, t.kana), 1700, `つぎの もくてきち（${r.name}${t.name === a.name ? '' : `・${rb(a.name, a.kana)}`}）`); const m = stage.markOf(t.id); if (m) stage.bounce(m); if (!brief()) note(`🚩 ${t.fact || t.hint}`, 5200);
     },
     async month(e) {
       stage.season(e.month); hud.calendar(); hud.goalBar(); SE.month(); const first = e.month % 3 === 0 || S.round === 0;
@@ -90,25 +94,42 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
       monthPop(panel, e.month, e.month === 7 ? '夏休み：みんなの {次|つぎ}の さいころが 1こ ふえる' : first ? seasonNote(e.month) : '', (first || e.month === 7 ? 3000 : 1700) / Math.max(1, stage.speed * 0.5));
     },
     async turn(e) { hud.all(); const p = P(e.p); if (p.human) bgm(); watching = !p.human; jump = jump && watching; setSpeed(p.human); skipBar(watching); focus(e.p); if (S.players.filter((q) => q.human).length > 1 || !p.human) { if (stage.speed < 6 && (p.human || !brief())) { const c = el(`<div class="turnCard" style="--c:${C(e.p)}">${fimg(p.char)}${p.name}の ばん</div>`); panel.append(c); if (p.human) SE.whistle(); await pause(p.human ? 1000 : 620); c.remove(); } } },
-    async roll(e) { dash = e.dice.length >= 3; SE.dice(); await stage.roll(e.dice, SE.diceHit); if (e.twin) { SE.star(); await shout('ゾロ目！', 900, '🍀 ラッキー！ お金も もらえる'); } if (e.dice.length > 1 || e.slow) await tell(e.slow ? `🐌 のろのろ… はんぶんで <b>${e.n}</b>` : `${e.dice.join(' ＋ ')} ＝ <b>${e.n}</b>`, {}, 1000); else await pause(320); await stage.hideDice(); },
+    async roll(e) { dash = e.dice.length >= 3; SE.dice(); await stage.roll(e.dice, SE.diceHit); if (e.twin) { SE.star(); await shout('ゾロ目！', 900, '🍀 ラッキー！ お金も もらえる'); } if (e.plus) await tell(`${e.dice.join(' ＋ ')}${e.slow ? '（はんぶん）' : ''} ${e.plus > 0 ? `＋ ${e.plus} 🎵` : `− ${-e.plus} 🪨`} ＝ <b>${e.n}</b>`, {}, 1100); else if (e.dice.length > 1 || e.slow) await tell(e.slow ? `🐌 のろのろ… はんぶんで <b>${e.n}</b>` : `${e.dice.join(' ＋ ')} ＝ <b>${e.n}</b>`, {}, 1000); else await pause(320); await stage.hideDice(); },
     async move(e, { rest }) { // とちゅうで ひろう お金・うつる カラッポンも、その マスで 見せる
       const drops = {}, areas = {}, h = P(e.p).human, touch = rest.find((x) => x.e === 'touch'); for (const x of rest) { if (x.e === 'money' && x.why === 'drop') { drops[x.node] = x; x.done = true; } if (x.e === 'newarea' && e.path.includes(x.node)) { areas[x.node] = x; x.done = true; } } if (touch && !touch.by) touch.done = true; const tn = touch && !touch.by ? e.path.find((n) => S.players[touch.to].at === n) : -1, wait = [];
       stage.setMarks([]); stage.setPath(0, null); let i = 0; const n = e.path.length;
       SE.whistle();
-      await stage.travel(e.p, e.from, e.path, { step: Math.max(dash ? 105 : 150, 270 - n * (dash ? 12 : 8)), fast: dash, onStep: (k) => { if (h && areas[k]) newArea(areas[k]); SE.step(i++); hud.goalBar(e.p, k); if (drops[k]) { SE.coin(4); stage.spray(stage.map.nodeFrame[k], 16); floatText(k, `💰＋${money(drops[k].d)}`); hud.count(e.p, drops[k].left); stage.syncBags(); } if (k === tn) { SE.touch(); wait.push(stage.pestTo(touch.to)); floatText(k, '👛 うつった！', true); } if (S.rb == null && stage.rbAt() === k) { SE.rainbow(); stage.spray(stage.map.nodeFrame[k], 40, { colors: stage.CONF, speed: 13, life: 1.6 }); } } });
+      await stage.travel(e.p, e.from, e.path, { step: Math.max(dash ? 105 : 150, 270 - n * (dash ? 12 : 8)), fast: dash, onStep: (k) => { if (h && areas[k]) newArea(areas[k]); SE.step(i++); hud.goalBar(e.p, k); if (trail && h) stage.spray(stage.map.nodeFrame[k], 7, { colors: trail.colors, speed: 6, life: 0.9 }); if (drops[k]) { SE.coin(4); stage.spray(stage.map.nodeFrame[k], 16); floatText(k, `💰＋${money(drops[k].d)}`); hud.count(e.p, drops[k].left); stage.syncBags(); } if (k === tn) { SE.touch(); wait.push(stage.pestTo(touch.to)); floatText(k, '👛 うつった！', true); } if (S.rb == null && stage.rbAt() === k) { SE.rainbow(); stage.spray(stage.map.nodeFrame[k], 40, { colors: stage.CONF, speed: 13, life: 1.6 }); } } });
       await stage.rest(e.p); stage.settleAll(e.p); await Promise.all(wait); if (touch && !touch.by) { hud.players(); await tell(`${PEST.name}が ${name(touch.from)}から ${name(touch.to)}に うつった！`, { emoji: '👛' }, 1500); }
     },
     async money(e) {
-      if (['income', 'leader', 'debt', 'buy', 'grow', 'cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'bank', 'store', 'prep', 'give', 'cake', 'half', 'areas'].includes(e.why)) { if (['half', 'areas', 'cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'give', 'cake'].includes(e.why)) floatText(over(e.p), `${e.d > 0 ? '＋' : ''}${money(e.d)}`, e.d < 0); hud.count(e.p, e.left); return; }
+      if (['income', 'leader', 'debt', 'buy', 'grow', 'cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'bank', 'store', 'prep', 'give', 'cake', 'half', 'areas', 'jan', 'cup', 'sellshop'].includes(e.why)) { if (['half', 'areas', 'jan', 'cup', 'cheer', 'close', 'harvest', 'catday', 'storm', 'omikuji', 'give', 'cake'].includes(e.why)) floatText(over(e.p), `${e.d > 0 ? '＋' : ''}${money(e.d)}`, e.d < 0); hud.count(e.p, e.left); return; }
       const up = e.d > 0; up ? SE.coin(e.why === 'goal' ? 8 : 3) : SE.lose(); floatText(over(e.p), `${up ? '＋' : ''}${money(e.d)}`, !up); hud.count(e.p, e.left); if (up) stage.spray(stage.at(e.p), Math.min(40, 8 + Math.floor(e.d / 80))); if (e.cat) toast('🐱 まねきねこ！ 3ばい', 1000);
       await pause(e.why === 'goal' ? 1700 : ['local', 'trio', 'expo', 'rainbow'].includes(e.why) ? 600 : 1050);
     },
     // ---- 長い たびの 楽しみ：ミッション・スタンプ・半分 ----
     newarea(e) { if (P(e.p).human) newArea(e); },
-    async areas(e) { SE.star(); await tell(`${D.id === 'world' ? '国' : '{県|けん}'}の スタンプが <b>${e.n}こ</b> たまった！`, { emoji: D.id === 'world' ? '🌐' : '🗾' }, 1500); },
-    async half(e) { SE.coin(4); hud.goalBar(e.p); if (stage.speed < 6) await tell(`<b>半分 こえた！</b> ${name(e.p)}は もくてきちまで あと ${e.left}マス`, { emoji: '🏁' }, 1500); },
-    async mission(e) { if (!P(e.p).human) return; SE.news(); const isFirst = await first('mission', '<b>よりみち ミッション</b>：もくてきちへ 行く とちゅうの 小さな 目あて。できたら お金が もらえる。上の 赤い ところを タップすると、いつでも 見られるよ', '📌'); await tell(`<small>📌 ${name(e.p)}の ミッション</small><br><b>${msText(e.m, B)}</b>`, { emoji: msIcon(e.m) }, isFirst ? 2600 : 2000); },
-    async msdone(e) { hud.players(); if (!P(e.p).human && stage.speed >= 3) return; SE.arrive(); stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 }); if (P(e.p).human) await shout('ミッション クリア！', 1300, `📌 ${msText(e.m, B)}${e.last ? '（びりの 人は 1.5{倍|ばい}）' : ''}`); else await tell(`${name(e.p)}が ミッションを クリア！`, { emoji: '📌' }, 900); },
+    async areas(e) { if (P(e.p).human) SE.star(); note(`${D.id === 'world' ? '🌐 国' : '🗾 {県|けん}'}の スタンプが <b>${e.n}こ</b>！ ${name(e.p)}に ごほうび`); },
+    async half(e) { SE.coin(4); hud.goalBar(e.p); note(`🏁 <b>半分 こえた！</b> ${name(e.p)}は あと ${e.left}マス`); },
+    async mission(e) { if (!P(e.p).human) return; SE.news(); const isFirst = await first('mission', '<b>よりみち ミッション</b>：もくてきちへ 行く とちゅうの 小さな 目あて。できたら お金が もらえる。上の 赤い ところを タップすると、いつでも 見られるよ', '📌'); note(`📌 ${name(e.p)}の ミッション<br><b>${msIcon(e.m)} ${msText(e.m, B)}</b>`, isFirst ? 5000 : 3800); },
+    async msdone(e) { hud.players(); if (!P(e.p).human && stage.speed >= 3) return; SE.arrive(); stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 }); if (P(e.p).human) await shout('ミッション クリア！', 1300, `📌 ${msText(e.m, B)}${e.last ? '（びりの 人は 1.5{倍|ばい}）' : ''}`); else note(`📌 ${name(e.p)}が ミッションを クリア！`); },
+    // ---- 家族で もりあがる ----
+    async janken(e) {
+      const h = P(e.p).human || P(e.q).human; if (e.win >= 0 && !h) emo.cpu(1, -1, e.win); if (!h) { if (e.end) note(`✊ ${name(e.p)}と ${name(e.q)}が じゃんけん！ ${e.win >= 0 ? `${name(e.win)}の {勝|か}ち` : 'なかよし{賞|しょう}'}`); return; }
+      SE.dice(); await shout('じゃん けん…', 620); SE.special(); const s = jankenShow(panel, game, e); if (e.win >= 0) { P(e.win).human ? SE.right() : SE.pop(); stage.spray(stage.at(e.win), 26, { colors: stage.CONF, speed: 11, life: 1.4 }); } await pause(e.end ? 1900 : 1100); s.close();
+    },
+    async cup(e) {
+      if (e.act === 'open') { hud.setAct(''); setSpeed(true); SE.news(); playBgm('win'); await shout('クイズ大会！', 1500, `🏆 ${e.year}年目の おわり：みんな 1{問|もん}ずつ。ぜんいん せいかいで おまけ！`); }
+      else if (e.act === 'answer') { if (P(e.p).human && quizOpen.q) { addQuiz(D.id, P(e.p).quizLv, e.q, e.ok); talk(`${e.ok ? 'せいかい！' : 'おしい！'}${e.q.why}`, true); await quizOpen.q.reveal(e.choice, e.ok, ''); quizOpen.q.close(); quizOpen.q = null; } }
+      else { e.all ? SE.arrive() : SE.star(); const s = cupShow(panel, game, e); if (e.all) for (const r of e.rows) stage.spray(stage.at(r.p), 30, { colors: stage.CONF, speed: 12, life: 1.6 }); await pause(2800); s.close(); emo.cpu(e.all ? 0 : 5); bgm(); }
+    },
+    async nori(e) { SE.fest(); hud.players(); stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 }); await first('nori', `<b>ノリノリ</b>：はなれて まけて いる 人が なれる。3か月 さいころに <b>＋${CONFIG.party.nori.plus}</b>、赤の マスでも へらない！`, '🎵'); await shout('ノリノリ！', 1200, `🎵 ${P(e.p).name}：3か月 さいころ ＋${CONFIG.party.nori.plus}`); emo.cpu(5, -1, e.p); },
+    async noriguard(e) { SE.shield(); floatText(over(e.p), '🎵 へらない！'); await pause(600); },
+    async rock(e) { hud.players(); if (!P(e.p).human) return; SE.special(); const t = B.towns[e.town], n = B.nodes[t.node]; stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.V.start * 1.2, k: 4 }); await tell(`🪨 <b>ふしぎな 石</b>を <b>${townN(t)}</b>へ はこぼう！ さいころは 1 {減|へ}るけど、{宝物|たからもの}かも（あと ${game.dist(t.node, P(e.p).at)}マス）`, { emoji: '🔬' }, 3000); focus(e.p); },
+    async treasure(e) { SE.special(); hud.players(); stage.spray(stage.at(e.p), 50, { colors: ['#ffd23f', '#fff6c2', '#6ff7ff'], speed: 14, life: 1.9 }); await shout('{宝物|たからもの}だった！', 1700, `💎 ${P(e.p).name}が ふしぎな 石を ${townN(B.towns[e.town])}へ とどけた`); emo.cpu(0, e.p); },
+    async bag(e) { SE.build(); hud.players(); toast(`🎒 カプセルを <b>${e.size}こ</b>まで {持|も}てるように なった！`, 1600); },
+    async soldshop(e) { const b = B.shops[e.shop]; SE.sold(); stage.setShop(e.shop); stage.syncStars(); stage.repaint(B.towns[b.town].area); hud.players(); toast(`${b.icon} ${R(b.name)}を ${money(e.price)}で 売った`, 1500); },
+    async duel(e) { SE.news(); for (const r of e.rows) for (const i of r.shops) { stage.setShop(i); stage.repaint(B.towns[B.shops[i].town].area); } const s = duelShow(panel, game, e); await pause(5200); s.close(); hud.players(); },
     async land(e) { if (P(e.p).human && !store.get('seen', {})[e.kind]) { store.set('seen', { ...store.get('seen', {}), [e.kind]: 1 }); await tell({ plus: '<b>青の マス</b>：お金が もらえる！ 夏は とくに たくさん もらえるよ', minus: '<b>赤の マス</b>：お金が 出ていく…。冬は とくに 大きいよ', capsule: '<b>カプセルの マス</b>：べんりな カプセルが もらえる', quiz: '<b>クイズの マス</b>：せいかいすると お金が もらえる', happen: '<b>ハプニングの マス</b>：何が {起|お}きるかな？' }[e.kind], { emoji: KIND[e.kind][0] }, 2600); } },
     async town(e) { // 専用の 3D が ある まちに はじめて 来たら、カメラが よって 記念写真
       if (!P(e.p).human || B.towns[e.town].mine) return; e.isNew = addTown(D.id, e.town); const m = stage.markOf(e.town); if (!m) return; const first = addMark(D.id, e.town); if (!first && !e.first) return;
@@ -117,7 +138,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     },
     async arrive(e) {
       const t = B.towns[B.nodes[e.node].town]; const ar = B.areas[t.area]; focus(e.p, { dist: stage.V.start * 0.72 }); SE.arrive(); setTimeout(() => { if (!dead) pop(e.node, [...new Set([...(ar.famous || []).map((f) => f.icon), ...B.nodes[e.node].shops.map((i) => B.shops[i].icon)])].slice(0, 7)); }, 350 / stage.speed); stage.hop(e.p, 3); for (let i = 0; i < 4; i++) stage.wait(i * 260).then(() => stage.spray(stage.at(e.p), 36, { colors: stage.CONF, speed: 14, life: 1.8 }));
-      await shout('とうちゃく！', 1900, `${P(e.p).name}が ${rb(t.name, t.kana)}に 一番のり`); if (e.bonus.includes('exact')) { SE.star(); await shout('ぴったり！', 1100, 'ごほうびが ＋30％'); } if (e.bonus.includes('riddle')) { SE.star(); await shout('めいたんてい！', 1200, 'ヒントが 少ない うちに {着|つ}いた ごほうび'); } if (e.bonus.includes('friend')) toast('🐾 なかまの おかげで ごほうび アップ！', 1500);
+      emo.cpu(P(e.p).human ? 0 : 1, P(e.p).human ? e.p : -1, P(e.p).human ? null : e.p); await shout('とうちゃく！', 1900, `${P(e.p).name}が ${rb(t.name, t.kana)}に 一番のり`); if (e.bonus.includes('exact')) { SE.star(); await shout('ぴったり！', 1100, 'ごほうびが ＋30％'); } if (e.bonus.includes('riddle')) { SE.star(); await shout('めいたんてい！', 1200, 'ヒントが 少ない うちに {着|つ}いた ごほうび'); } if (e.bonus.includes('friend')) toast('🐾 なかまの おかげで ごほうび アップ！', 1500);
     },
     async close(e) { SE.coin(3); await tell(`<b>おしい！{賞|しょう}</b>　${e.rows.map((r) => `${name(r.p)}は あと ${r.left}マスだった`).join('・')}。近くまで 来て いたので お金が もらえる`, { emoji: '👏' }, 2300); },
     async fest(e) { const t = B.towns[e.town]; if (P(e.p).human) addZ('fests', `${D.id}:${e.town}`); SE.fest(); stage.spray(stage.at(e.p), 40, { colors: stage.CONF, speed: 12, life: 1.6 }); await shout(t.fest.name, 1700, `🏮 ${t.fest.m}月の おまつりに 来た！`); },
@@ -133,7 +154,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     },
     async fly(e) { SE.fly(); closeMap(); await stage.fly(e.p, e.from, e.to); await stage.rest(e.p); hud.goalBar(e.p); },
     async burst(e) { SE.coin(8); stage.syncBags(); for (const n of e.spots) stage.spray(stage.map.nodeFrame[n], 10); await tell(`${PEST.name}の おなかから <b>${money(e.total)}</b>が とび出した！ 地図に ちらばった ふくろは、だれでも ひろえるよ`, { emoji: '💰' }, 2600); },
-    async pest(e) { SE.pest(); focus(e.p); hud.players(); await stage.pestTo(e.p); await tell(`もくてきちから いちばん 遠い ${name(e.p)}に、${PEST.name}が くっついた！`, { emoji: '👛' }, 1900); },
+    async pest(e) { emo.cpu(2, -1, e.p); SE.pest(); focus(e.p); hud.players(); await stage.pestTo(e.p); await tell(`もくてきちから いちばん 遠い ${name(e.p)}に、${PEST.name}が くっついた！`, { emoji: '👛' }, 1900); },
     async touch(e) { if (e.done) return; SE.touch(); await stage.pestTo(e.to); hud.players(); await tell(`${PEST.name}を ${name(e.to)}に うつした！`, { emoji: '🧹' }, 1300); },
     async mischief(e) {
       const f = PEST.form[e.form], T = { eat: `${f}が お金を ぱくっ！ <b>${money(e.d || 0)}</b> 食べられた`, gobble: `${f}が 大あばれ！ <b>${money(e.d || 0)}</b>と「${e.item ? ITEMS[e.item].name : ''}」を 食べられた`, item: `${f}が カプセル「${e.item ? ITEMS[e.item].name : ''}」を 食べちゃった`, slow: `${f}が 足に からまる… {次|つぎ}の さいころが はんぶん`, empty: `${f}は お金を さがしたけど、おさいふは 空っぽ！ {助|たす}かった`, nap: `${f}は おひるね中。今月は 何も しなかった`, gift: `${f}が おなかの お金を 少し くれた！`, sleep: `${f}は ぐっすり ねている` }[e.act];
@@ -206,7 +227,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
       const pl = P(p), n = pl.items.length, inc = game.shopsOf(p).reduce((s, i) => s + game.income(i), 0), on = S.pest.on === p, d = 1 + (pl.fx.pass ? 1 : 0) + (pl.fx.dice || 0);
       const o = game.options(), more = [o.prep && `<button data-a="prep" ${o.prep.can ? '' : 'disabled'}>☂️ そなえる<small>${WX[o.prep.kind][0]} ${regN(D, o.prep.region)}・${o.prep.cost ? money(o.prep.cost) : 'ただ'}</small></button>`, o.give && '<button data-a="give">🤝 お金を わける</button>'].filter(Boolean).join('');
       const A = hud.setAct(`${more ? `<div class="chips">${more}</div>` : ''}<button class="btn sun" data-a="bag">🎒<span>カプセル<small>${n}こ</small></span></button><button class="btn red big pulse" data-a="roll">🎲 さいころ${d > 1 ? ` ×${d}` : ''}</button><div class="info slim"><b>${on ? `👛 ${PEST.name}つき！` : `1年の もうけ ${money(inc)}`}</b><span>${on ? (S.pest.sleep ? 'いまは ねむって いる' : 'すれちがうと うつせるよ') : pl.fx.slow ? '🐌 さいころ はんぶん' : `${S.month}月・${pl.name}の ばん`}</span></div>`);
-      const dg = game.goalKnown() ? game.dist(S.goal, pl.at) : 99; if (!on && !pl.fx.slow) { const i = $('.info', A); if (dg <= 6 * d) i.innerHTML = R(`<b>🚩 あと ${dg}マス！</b><span>${dg <= 6 && d === 1 ? `<b class="in">${dg}</b>${dg < 6 ? ' いじょうの 目' : 'の 目'}で {着|つ}く` : `ごうけい <b class="in">${dg}</b> いじょうで {着|つ}く`}</span>`); else if (pl.ms) i.lastElementChild.innerHTML = R(`📌 ${msLine(pl.ms, B)}`); }
+      const md = game.party.mod(p), dr = game.goalKnown() ? game.dist(S.goal, pl.at) : 99, dg = dr - md, mt = md ? `（${md > 0 ? `🎵 ＋${md}` : `🪨 −${-md}`}）` : ''; if (!on && !pl.fx.slow) { const i = $('.info', A); if (dg <= 6 * d) i.innerHTML = R(`<b>🚩 あと ${dr}マス！</b><span>${dg <= 1 ? 'どの 目でも {着|つ}く' : dg <= 6 && d === 1 ? `<b class="in">${dg}</b>${dg < 6 ? ' いじょうの 目' : 'の 目'}で {着|つ}く` : `ごうけい <b class="in">${dg}</b> いじょうで {着|つ}く`}${mt}</span>`); else if (md) i.lastElementChild.innerHTML = R(md > 0 ? `🎵 ノリノリ！ さいころ ＋${md}（あと ${pl.fx.nori}か月）` : `🪨 石が {重|おも}くて さいころ −${-md}`); else if (pl.ms) i.lastElementChild.innerHTML = R(`📌 ${msLine(pl.ms, B)}`); }
       const done = (a) => { document.removeEventListener('keydown', key); hud.setAct(''); ok(a); }, key = (e) => { if ((e.key === ' ' || e.key === 'Enter') && !busyPanel()) { e.preventDefault(); done({ type: 'roll' }); } }; document.addEventListener('keydown', key);
       A.onclick = async (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'roll') done({ type: 'roll' }); else if (a === 'bag' && !busyPanel()) { const r = await itemsPanel(panel, game); if (r) done({ type: 'item', ...r }); } else if (a === 'prep') done({ type: 'prep' }); else if (a === 'give' && !busyPanel()) { const r = await givePanel(panel, game); if (r) done(r); } };
       abort = () => { abort = null; done(null); }; if (!lesson && !store.get('seen', {}).roll) { store.set('seen', { ...store.get('seen', {}), roll: 1 }); toast(`🎲 さいころを ふって、🚩もくてきちを めざそう！`, 3600); }
@@ -236,11 +257,13 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     if (S.phase === 'move') return humanMove(p);
     if (S.phase === 'quiz') { if (o.why === 'pest') SE.pest(); const qv = `${o.q.text}。${o.q.choices.join('。')}`; talk(qv, true); quizOpen.q = quizPanel(panel, game, D, o.q, { why: o.why, geo: await geo, char: P(p).char, name: P(p).name }); return { type: 'answer', choice: await quizOpen.q.ask() }; }
     if (S.phase === 'shop') { if (!shop) { const t = B.nodes[P(p).at].town; stage.look(stage.at(p).p, { dist: stage.V.start * 0.62, pitch: stage.V.pitch - 6 }); stage.shift(...(innerWidth < innerHeight * 0.8 ? [0, 0.22] : [0.2, 0])); if (B.stores.has(P(p).at) && game.options().store) await first('store', '<b>カプセル{屋|や}さん</b>：{線路|せんろ}が {集|あつ}まる まちで、すきな カプセルを 買えるよ', '💊'); if (P(p).visited[t] === 1) talk(B.towns[t].fact, true); shop = townPanel(panel, game, D, t, { play: true, first: P(p).visited[t] === 1, quizLv: lv(p) }); } const a = await shop.next(); if (a.type === 'leave') { shop.close(); shop = null; stage.shift(); medal(); } return a; }
+    if (S.phase === 'janken') return { type: 'janken', ...(await jankenPanel(panel, game, p, o.q, o.n)) };
+    if (S.phase === 'cup') { const w = P(o.who); setSpeed(true); talk(`${o.q.text}。${o.q.choices.join('。')}`, true); quizOpen.q = quizPanel(panel, game, D, o.q, { why: 'cup', geo: await geo, char: w.char, name: `${w.name}の ばん` }); return { type: 'answer', choice: await quizOpen.q.ask() }; }
     if (S.phase === 'discard') return { type: 'discard', index: await discardPanel(panel, game) };
     return null;
   }
   async function cpuAct() {
-    if (S.phase === 'roll') await pause(260); const a = choose(game);
+    if (S.phase === 'roll') await pause(260); if (S.phase === 'janken' && P(S.pend.q).human) return { ...choose(game), ...(await jankenPanel(panel, game, S.turn, S.pend.q, S.pend.n)) }; const a = choose(game);
     if (S.phase === 'move') { const { to } = game.options(); stage.setMarks([...to.keys()].map((k) => ({ n: k, town: B.nodes[k].kind === 'town' }))); stage.setPath(P(S.turn).at, to.get(a.node)); await pause(560); }
     return a;
   }
@@ -248,10 +271,10 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
   async function run() {
     bgm(); if (S.phase === 'start') await present(game.apply({ type: 'start' })); else { hud.all(); const p = P(S.turn); watching = !p.human; setSpeed(p.human); skipBar(watching); focus(S.turn, { now: true }); await tell('つづきから {始|はじ}めるよ！', { emoji: '📖' }, 1200); }
     save();
-    const all = []; while (!dead && S.phase !== 'over') { const a = await Promise.race([P(S.turn).human ? humanAct() : cpuAct(), new Promise((ok) => { stop = () => { abort?.(); ok(null); }; })]); stop = null; if (dead) return; if (!a) continue; const ev = game.apply(a); save(); coachE?.remove(); await present(ev); if (shop) shop.render(); if (coach) all.push(...ev); if (coach?.watch(all) && !shop && !dead) { playBgm('win'); const to = await lessonEnd(panel, coach.watch(all)); if (!dead) onQuit(to); return; } }
+    const all = []; while (!dead && S.phase !== 'over') { const a = await Promise.race([P(game.actor()).human ? humanAct() : cpuAct(), new Promise((ok) => { stop = () => { abort?.(); ok(null); }; })]); stop = null; if (dead) return; if (!a) continue; const ev = game.apply(a); save(); coachE?.remove(); await present(ev); if (shop) shop.render(); if (coach) all.push(...ev); if (coach?.watch(all) && !shop && !dead) { playBgm('win'); const to = await lessonEnd(panel, coach.watch(all)); if (!dead) onQuit(to); return; } }
     if (dead) return; dropSave(slot); onOver(game, stage);
   }
-  function dispose() { dead = true; hush(); skip(); document.removeEventListener('pointerdown', ptr); shop?.close(); abort?.(); float.innerHTML = ''; panel.innerHTML = ''; $('#hud').hidden = true; $('#hud').innerHTML = ''; stage.dispose(); }
+  function dispose() { dead = true; hush(); emo.close(); skip(); document.removeEventListener('pointerdown', ptr); shop?.close(); abort?.(); float.innerHTML = ''; panel.innerHTML = ''; $('#hud').hidden = true; $('#hud').innerHTML = ''; stage.dispose(); }
   return { game, stage, hud, run, dispose, D, present }; // present：道具（画面の 巡回）が 出来事を 1つずつ 出して 見る ため
 }
 export { CHARS, $$ };

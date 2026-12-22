@@ -71,6 +71,13 @@ export const CONFIG = {
     ms: 450, msYear: 350, last: 1.5, capsule: 2, expire: 8, cheap: 1000, sprint: 8, // last：びりの 人は 1.5倍・capsule：2つめごとに カプセルも・expire：8か月で とりかえ
     areaEvery: 5, area: 400, areaYear: 300, half: 0.08, halfMin: 8,
   },
+  // 家族で もりあがる：じゃんけん（every：同じ 2人は なんか月 あけるか）・12月の クイズ大会・ノリノリ（gap：1位の 何わり いか で なるか）・大きな バッグ [数, ねだん]・ふしぎな 石・けっせん
+  party: {
+    jan: { win: 300, winYear: 250, lose: 80, loseYear: 60, tie: 150, tieYear: 120, every: 3, ties: 3 },
+    cup: { right: 500, rightYear: 400, wrong: 100, all: 300, allYear: 200 },
+    nori: { gap: 0.8, months: 3, plus: 2 }, bag: [[8, 600], [10, 1800]], sellShop: 0.8,
+    rock: { from: 7, to: 16, dice: 1, prize: 1500, perYear: 1100 }, duel: { shops: 5, value: 3200, money: 3000, items: 3 },
+  },
   carry: { rate: 0.05, max: 3000 },                                          // 日本 → 世界へ：もっていける お金
   // CPU の 強さ（3だんかい）：plan 目的地への 進み方の うまさ・buy 買いものの うまさ・quiz クイズの 正かい率・item カプセルを 使う わり
   cpu: {
