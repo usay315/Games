@@ -6,7 +6,7 @@ import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, s
 import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
-import { setLookTier } from './look.js';
+import { setLookTier, setLookStudio } from './look.js';
 import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
 import { setFaceRenderer } from './face.js';
 import { preloadShoes } from './shoes.js';
@@ -5115,6 +5115,7 @@ function render(dt, gdt) {
   // キャラ選び・ずかん：うしろから テーマ色の光（ふちが 光る）。カットインの 光を 使いまわす（光の数を ふやさない）
   rimK += ((G.phase === 'title' && (preview.on || cap.on) ? 1 : 0) - rimK) * Math.min(1, dt * 3);
   studioLight(rimK);
+  setLookStudio(Math.max(rimK, closeWho ? camBlend : 0)); // VS-5：前から 光を 足す 間は つやを へらす（js/look.js）
   if (rimK > 0.01 && camBlend < 0.01) {
     cutFill.color.copy(showcase.theme);
     cutFill.position.set(me.pos.x + 1.4, me.pos.y + 3.4, me.pos.z + 3.6);

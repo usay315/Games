@@ -1186,10 +1186,11 @@ export const CONFIG = {
     rim: { color: 0xfff1dc, k: 0.34, pow: 2.6, up: 0.6, dir: [0.35, 1, 0.1], albedo: 0.5,
       weather: { sunset: { color: 0xffb27a, k: 0.95 }, night: { color: 0xa8c4ff, k: 1.2 }, rain: { color: 0xe0e8f4, k: 0.8 }, storm: { color: 0xd0dcf0, k: 0.8 } } },
     // つや：太陽の 光の 白い 光り（プラスチックの おもちゃの ように）。体の 色の 光り方（拡散）は いまと 同じ
-    //   spec：強さ（0〜1）・shine：光りの 小ささ（大きいほど 小さく するどい）・chars：キャラごと（modelId）
+    //   spec：強さ（0〜1。光の 向きに よらない）・shine：光りの 小ささ（大きいほど 小さく するどい）・chars：キャラごと（modelId）
     //   tiers：つやを 出す 画質（ほかの 画質では 0。いちばん軽い は 影も ないので 出さない）
-    gloss: { spec: 0.2, shine: 34, tiers: ['high', 'normal', 'light', 'off'],
-      chars: { 'char.robo': { spec: 0.5, shine: 80 }, 'char.king': { spec: 0.32, shine: 50 }, 'char.dragon': { spec: 0.28, shine: 44 }, 'char.ghost': { spec: 0.08, shine: 16 } } },
+    //   studio：台座・アップで 前から 光を 足す とき、つやを どれだけ へらすか（0〜1）
+    gloss: { spec: 0.14, shine: 50, studio: 0.75, tiers: ['high', 'normal', 'light', 'off'],
+      chars: { 'char.robo': { spec: 0.5, shine: 80 }, 'char.king': { spec: 0.2, shine: 70 }, 'char.dragon': { spec: 0.18, shine: 60 }, 'char.ghost': { spec: 0.05, shine: 30 } } },
     // 色の 仕上げ（LUT。ポストプロセスの ある 画質だけ）：その場で 作る 32×32×32 の 表（絵の ファイルは ない）
     //   shadow：暗い 所を よせる 色（少し 青く）・high：明るい 所を よせる 色（少し あたたかく）。0〜1 の 色の ずれ
     //   vibrance：色の うすい 所だけ あざやかに・lift：まっ黒を 少し あげる（こい 紺に）

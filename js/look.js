@@ -12,27 +12,33 @@ const Q = new URLSearchParams(location.search);
 const L = CONFIG.look;
 // ?look=1 / ?look=0 は 光だけを 切りかえる（?vs=1&look=0 で 光の 前と 後を くらべる）
 export const LOOK_ON = Q.has('look') ? Q.get('look') === '1' : Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!L.on;
+// ?lookOff=rim,gloss,lut：その 部分だけ 消す（どれが 効いて いるか 見くらべる）
+const OFF = new Set((Q.get('lookOff') || '').split(','));
+export const LOOK_LUT = LOOK_ON && !OFF.has('lut');
+const RIM = OFF.has('rim') ? 0 : 1;
 
 const R = L.rim;
 const U = {
   lookRimC: { value: new THREE.Color(R.color) },
-  lookRimK: { value: new THREE.Vector4(R.pow, R.k, R.up, R.albedo) },
+  lookRimK: { value: new THREE.Vector4(R.pow, R.k * RIM, R.up, R.albedo) },
   lookRimD: { value: new THREE.Vector3(...R.dir).normalize() },
   lookGloss: { value: 1 },
 };
 
 // 前の onBeforeCompile の あとに（face.js・shoes.js・variants.js と 同じ やり方）
+// gloss：つやの 強さ（0 で つや なし）。three.js の Phong は 光が 後ろから 来ると（フレネル）白く 光りすぎる（台座で 顔が 白っぽく なった）。
+// そこで 材質の specular は 白に して（フレネルが 効かない）、強さは ここで かける
 function addRim(m, gloss) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, chained = prev !== THREE.Material.prototype.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
     if (chained) prev.call(this, sh, r);
-    Object.assign(sh.uniforms, U);
-    let f = 'uniform vec3 lookRimC;\nuniform vec4 lookRimK;\nuniform vec3 lookRimD;\nuniform float lookGloss;\n' + sh.fragmentShader;
+    Object.assign(sh.uniforms, U, { lookSpec: { value: gloss || 0 } });
+    let f = 'uniform vec3 lookRimC;\nuniform vec4 lookRimK;\nuniform vec3 lookRimD;\nuniform float lookGloss;\nuniform float lookSpec;\n' + sh.fragmentShader;
     f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float lrF = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
     float lrU = clamp(dot(normal, lookRimD) * 0.5 + 0.5, 0.0, 1.0);
     totalEmissiveRadiance += lookRimC * mix(vec3(1.0), diffuseColor.rgb, lookRimK.w) * pow(lrF, lookRimK.x) * mix(1.0 - lookRimK.z, 1.0, lrU) * lookRimK.y; }`);
-    if (gloss) f = f.replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n  material.specularStrength *= lookGloss;');
+    if (m.isMeshPhongMaterial) f = f.replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n  material.specularStrength *= lookGloss * lookSpec;');
     sh.fragmentShader = f;
   };
   m.customProgramCacheKey = function () { return chained ? `${prevKey.call(this)}|lookRim` : 'lookRim'; };
@@ -42,9 +48,10 @@ function addRim(m, gloss) {
 // キャラの 体の 材質（mixamo.js・avatar.js の おばけ・マイせんしゅの パーツ）。opts：map・normalMap・side。key：modelId（つやの 強さ）
 export function bodyMaterial(opts, key) {
   if (!LOOK_ON) return new THREE.MeshLambertMaterial(opts);
+  if (OFF.has('gloss')) return addRim(new THREE.MeshLambertMaterial(opts), 0);
   const G = { ...L.gloss, ...(L.gloss.chars?.[key] || {}) };
-  const m = new THREE.MeshPhongMaterial({ ...opts, shininess: G.shine, specular: new THREE.Color().setScalar(G.spec) });
-  return addRim(m, true);
+  const m = new THREE.MeshPhongMaterial({ ...opts, shininess: G.shine, specular: 0xffffff });
+  return addRim(m, G.spec);
 }
 
 // いまの Lambert（assets.js の simpleMaterial）を つやの ある 材質に（マイせんしゅの パーツ・Tripo の くつ。同じ 材質は 1回だけ 作る）
@@ -59,10 +66,13 @@ export function lookOf(m, key) {
 export function setLookWeather(key) {
   const w = R.weather?.[key] || {};
   U.lookRimC.value.set(w.color ?? R.color);
-  U.lookRimK.value.y = R.k * (w.k ?? 1);
+  U.lookRimK.value.y = R.k * (w.k ?? 1) * RIM;
 }
 // 画質（js/post.js の tier）：つやを 出すか
-export function setLookTier(tier) { U.lookGloss.value = L.gloss.tiers.includes(tier) ? 1 : 0; }
+let tierG = 1, studioG = 1;
+export function setLookTier(tier) { tierG = L.gloss.tiers.includes(tier) ? 1 : 0; U.lookGloss.value = tierG * studioG; }
+// 台座（キャラ選び・ずかん）・アップの カメラ：前からの 強い 光（js/main.js の cutFill）が 足されるので、つやを へらす（顔が 白く 光らない）。k：0〜1
+export function setLookStudio(k) { studioG = 1 - (L.gloss.studio ?? 0) * k; U.lookGloss.value = tierG * studioG; }
 
 // 色の 仕上げの 表（画面の 色 0〜1 → 0〜1）。LookupTexture：postprocessing の もの
 let lut = null;
