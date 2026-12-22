@@ -22,7 +22,7 @@ assets/models・assets/hdri・assets/tex/pbr・assets/audio …… ゲームが�
 tools/lookdev.html ………… 光と色を決めるページ（決めた値 → assets/lookdev/default.json）
 tools/model-sheet.html …… モデルを並べて大きさ・向きを確かめるページ
 tools/motion-sheet.html … 動きをコマ割りで並べて、ラケットとボールのずれを測るページ
-tools/motion-studio.html … 足を 地面に 止める 前と 後を ならべて、足すべり（cm）を 測るページ（VS-2）
+tools/motion-studio.html … 足を 地面に 止める 前と 後を ならべて、足すべり（cm）を 測るページ（VS-2）。待つ 間の くせ（VS-3b）も えらんで 見られる
 tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で ならべる ページ
 ```
 
@@ -35,7 +35,7 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
-| `tools/motion-studio.html` | 動きスタジオ（VS-2）：足を 地面に 止める 前（`?vs=0`）と 後（`js/feet.js`）を 左右に ならべて、走り出し・止まる・横歩き・切りかえし・うしろ・前・ななめ・小さく 動く を 同じ 速さで 動かす。足あと・足すべり（ふみ1回の cm：まん中・90%・いちばん）・地面に うまる 深さ を 出す（`?char=`（`my_bear` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low/side/feet/game/top/front`・`?sheet=1` で コマ割り） | `tools/pipeline/README.md` の「動きスタジオ」 |
+| `tools/motion-studio.html` | 動きスタジオ（VS-2）：足を 地面に 止める 前（`?vs=0`）と 後（`js/feet.js`）を 左右に ならべて、走り出し・止まる・横歩き・切りかえし・うしろ・前・ななめ・小さく 動く を 同じ 速さで 動かす。足あと・足すべり（ふみ1回の cm：まん中・90%・いちばん）・地面に うまる 深さ を 出す（`?char=`（`my_bear` など マイせんしゅの 体も）・`?hand=L`・`?scn=cut`・`?cam=low/side/feet/game/top/front`・`?sheet=1` で コマ割り）。「動き」で 待つ 間の くせ（VS-3b。`?scn=q-spin` など）も えらべる | `tools/pipeline/README.md` の「動きスタジオ」 |
 | `tools/face-sheet.html` | 顔の シール 見本（VS-3・`js/face.js`）：キャラ 16体（ドラゴンは なし）× ふつう・まばたき・＾＾・＞＜・くやしい・びっくり を ならべる。シールの 絵を 作る 時間も 出す（`window.__faces.info`）。`?chars=yu,gaku`・`?size=180`・`?dist=1.5`・`?vs=0`（シールなし）・`?variant=gold/dark`（いろちがい） | `tools/pipeline/README.md` の「顔の シール 見本」 |
 | `tools/motion-sheet.html` | 動きのシート：スイング・サーブ・スマッシュ・飛びこみ・横歩きなどをコマ割りで並べる。打ち出すコマ・当たるコマで、ラケットの芯とボールのずれ（cm）を出す（`?view=game/side/front/top`・`?char=`・`?hand=L`・`?rows=fore,back`・`?poses=1` でポーズの見本・`?rows=cheer,pose` で得点のあとの ガッツポーズ・決めポーズ・`?look=`・`?zoom=` で手元を大きく・`?nogrip` で前の にぎり方） | `tools/pipeline/README.md` の「動きのシート」 |
 | `tools/machitore/` | まちトレ！（旅すごろく・`machitore/`）の 道具：地図・フォント・顔の 絵を 作る、データの 検査、自動バランス監査、画面の 自動巡回、テスト | `tools/machitore/README.md` |
@@ -120,4 +120,5 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | 2026-12-20 | 全画面の 自動巡回（`tour`）：メニューの タブ（K-2）に 合わせた。かくれた タブの 中の ボタンは 先に その タブを おす。メニューの タブ（なかま・おみせ・きろく）も 1まいずつ 撮る（はじめての「はじめて？」の 窓は 先に「あとで」で とじる。窓が 出て いると タブが おせず、窓の 中しか しらべないため） |
 | 2026-12-22 | 動きスタジオ（VS-2・`tools/motion-studio.html`）と `shots --preset studio`（足すべりの 表 `studio.md`・コマ割り 2まい。`--query chars=yu,rex,my_bear`・`hand=L`。ふみ1回の まん中が 2cm を こえたら しらせる）。テストに 足すべりの 表（`studioSummary`）。動きスタジオで マイせんしゅの 体（`my_*`）も 測れる。ゲームの `?bench=1` に `&me=`・`&cpu=`（動きの 確かめ用に キャラを かえる） |
 | 2026-12-22 | 顔の シール 見本（VS-3・`tools/face-sheet.html`）。キャラ × 表情 6つ・`?vs=0`・`?variant=gold/dark`。シールの 絵を 作る 時間（`__faces.info[].ms`） |
+| 2026-12-22 | 動きスタジオ（`tools/motion-studio.html`）の「動き」に 待つ 間の くせ 12こ（VS-3b・`js/avatar.js` の `QUIRK`。`?scn=q-spin` など。足すべりの 表には 入れない）。`window.__studio.quirks` |
 | 2026-12-22 | まちトレ！の 道具（`tools/machitore/`）を 足した：`build-geo`（日本・世界の 地図の 形）・`assets`（フォント・顔・国旗・アイコン）・`check-data`・`balance`（ブラウザなし。400回で 約13秒）・`tour`（22画面 × 6サイズ。検査の 中身は テニスの 巡回の `audit` を 使う）・`pack`（お試しページ用に 1つの フォルダへ まとめる）・テスト 16こ。GitHub Actions でも 走る |

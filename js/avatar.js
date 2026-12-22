@@ -15,7 +15,9 @@ export { CHARACTERS };
 // 足を 地面に 止める（VS-2・js/feet.js）：CONFIG.anim.feet.on か、URL の ?vs=1（見本の スイッチ）。?vs=0 で いつも 止めない
 const VS = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('vs') : null;
 const FEET_ON = VS === '1' ? true : VS === '0' ? false : !!CONFIG.anim.feet?.on;
-const FEET_ACTS = new Set(['fore', 'back', 'split']); // 足を 止めて よい 動き（ほかの 動き：飛びこみ・サーブ・ポーズ などは 動きの まま）
+// 待つ 間の くせ（VS-3b・CONFIG.quirk）：同じ スイッチ
+const QUIRK_ON = VS === '1' ? true : VS === '0' ? false : !!CONFIG.quirk?.on;
+const FEET_ACTS = new Set(['fore', 'back', 'split', 'quirk']); // 足を 止めて よい 動き（quirk＝待つ 間の くせ も。ほかの 動き：飛びこみ・サーブ・ポーズ などは 動きの まま）
 const LEG_NAMES = ['rUL', 'rLL', 'rF', 'lUL', 'lLL', 'lF'];
 
 // 絵のスタイル（頭の大きさ・体の長さと太さ・目の大きさ・輪郭線の太さ・かげの段数）
@@ -363,6 +365,83 @@ const DANCE = [
     lUL: [0.2, 0, -0.35], lLL: [-0.5, 0, 0], rUL: [0.4, 0, 0.05], rLL: [-0.8, 0, 0] }),
   P({ hipY: 0.02, hips: [0, -0.3, 0], head: [0.2, 0, 0], rUA: [1.6, 0, 0.9], rLA: [1.2, 0, 0], lUA: [1.6, 0, -0.9], lLA: [1.2, 0, 0] }),
 ];
+
+// 待つ 間の くせ（VS-3b・CONFIG.quirk）。B：もとの ポーズ（台座の 立ちポーズ か 待つ構え）
+// 返り値：{ keys：[[秒, ポーズ（B に 足す ぶんだけ）]...], face：表情 }。はじめと おわりは B（null）
+// 脚を 動かす もの（hop・tap）は、足が 同じ 所に ついた まま に する（太もも・すね 0.41 ずつ の 脚で 計算）
+//   ひざを 曲げても 足の 前後が もとの ポーズと 同じに なる すねの 角度 と、足が 地面に つく 腰の 高さ（hipY）
+const legY = (ul, ll, open) => 0.41 * (Math.cos(ul) + Math.cos(ul + ll)) * Math.cos(open) - 0.82;
+const legs = (B, ul, toe = 0) => {
+  const oR = B.rUL[2], oL = B.lUL[2], bu = B.rUL[0], fwd = Math.sin(bu) + Math.sin(bu + B.rLL[0]); // もとの 足の 前後
+  const ll = Math.asin(Math.max(-1, Math.min(1, fwd - Math.sin(ul)))) - ul;
+  return { hipY: legY(ul, ll, Math.abs(oR)) + toe * 0.12, rUL: [ul, 0, oR], rLL: [ll, 0, 0], rF: [-(ul + ll) - toe, 0, B.rF[2]], lUL: [ul, 0, oL], lLL: [ll, 0, 0], lF: [-(ul + ll) - toe, 0, B.lF[2]] };
+};
+const TAU = Math.PI * 2;
+const RK_DOWN = { rUA: [0.25, 0, 0.3], rLA: [0.5, 0, 0], rH: [0.3, 0, 0] }; // ラケットの 手を 下へ（顔に かからない）
+const QUIRK = {
+  // ラケットを 前で くるくる（手首を 2回 まわす。さいごは 2回ぶん まわした 向き＝もとと 同じ 向き）
+  spin: (B) => {
+    const arm = { rUA: [0.55, 0, 0.3], rLA: [1.45, 0, 0] }, r = (n) => ({ ...arm, rH: [0.1, n * TAU, 0] });
+    return { keys: [[0, null], [0.28, r(0)], [0.6, r(0.5)], [0.9, r(1)], [1.2, r(1.5)], [1.5, r(2)], [1.9, { rH: [B.rH[0], B.rH[1] + 2 * TAU, B.rH[2]] }]] };
+  },
+  // その場で ぴょんぴょん（つまさきで 3回）
+  hop: (B) => {
+    const dn = { ...legs(B, 0.6), spine: [-0.15, 0, 0] }, up = { ...legs(B, Math.min(0.3, B.rUL[0]), 0.12), spine: [-0.05, 0, 0], lUA: [0.5, 0, -0.35], rUA: [0.4, 0, 0.35] };
+    return { keys: [[0, null], [0.16, dn], [0.3, up], [0.44, dn], [0.58, up], [0.72, dn], [0.86, up], [1.0, dn], [1.25, null]], face: 'happy' };
+  },
+  // ラケットを 持たない 手で 力こぶ → ぎゅっ（2回）。顔は 力こぶを 見る
+  flex: () => {
+    const f = (k) => ({ lUA: [0.1, 0, -1.45], lLA: [0.2, 0, -1.6 - 0.35 * k], lH: [0, 0, -0.3], chest: [0.05, 0.12, 0], head: [0.05, 0.55, 0.1], spine: [0.05, 0, 0] });
+    return { keys: [[0, null], [0.35, f(0)], [0.6, f(1)], [0.85, f(0.2)], [1.1, f(1)], [1.6, f(0.6)], [2.0, null]], face: 'happy' };
+  },
+  // 両うでを 上へ のばして、左右に ぐーっ
+  stretch: () => {
+    const up = (s) => ({ rUA: [2.85, 0, 0.18], rLA: [0.25, 0, 0], lUA: [2.85, 0, -0.18], lLA: [0.25, 0, 0], spine: [0.12, 0, s * 0.12], chest: [0.08, 0, s * 0.16], head: [0.2, 0, s * 0.1] });
+    return { keys: [[0, null], [0.45, up(0)], [0.85, up(1)], [1.3, up(-1)], [1.65, up(0)], [2.1, null]] };
+  },
+  // あくび：ラケットの 手を 上へ・もう 片方の 手を 口へ・頭を うしろへ（口は o）
+  yawn: () => {
+    const y = { rUA: [2.4, 0, 0.45], rLA: [0.5, 0, 0], lUA: [1.25, 0, 0.1], lLA: [2.35, 0, 0], lH: [0.3, 0, 0], spine: [0.15, 0, 0], neck: [0.15, 0, 0], head: [0.3, 0, 0.08] };
+    return { keys: [[0, null], [0.5, y], [1.3, { ...y, head: [0.36, 0, 0.12] }], [1.8, null]], face: 'surprised' };
+  },
+  // ラケットで くつの 先を トントン（2回）
+  tap: (B) => {
+    const d = (k) => ({ ...legs(B, 0.75), spine: [-0.55, 0, 0], chest: [-0.15, 0, 0], neck: [-0.1, 0, 0], head: [-0.35, 0, 0],
+      rUA: [0.45 - 0.12 * k, 0, 0.12], rLA: [0.25, 0, 0], rH: [-0.6 - 0.35 * k, 0, 0], lUA: [0.3, 0, -0.25], lLA: [0.9, 0, 0] });
+    return { keys: [[0, null], [0.35, d(0)], [0.5, d(1)], [0.65, d(0)], [0.8, d(1)], [0.95, d(0)], [1.4, null]] };
+  },
+  // すぶり（フォアを 小さめに）
+  swing: (B) => {
+    const k = (p) => mixPose(B, p, 0.75, B);
+    return { keys: [[0, null], [0.35, k(FORE.tb)], [0.62, k(FORE.c)], [0.78, k(FORE.ft)], [1.15, k(FORE.ft)], [1.6, null]] };
+  },
+  // ガットを なおす：ラケットを 前で 横に して、もう 片方の 手で ちょいちょい
+  strings: () => {
+    const s = (k) => ({ rUA: [0.85, 0, 0.12], rLA: [1.0, 0, 0], rH: [0.35, 1.5, 0], lUA: [0.95, 0, 0.12 + 0.05 * k], lLA: [1.2, 0, 0], lH: [0.2 * k, 0, 0.15 * k], spine: [-0.12, 0, 0], head: [-0.35, 0, 0] });
+    return { keys: [[0, null], [0.4, s(0)], [0.6, s(1)], [0.8, s(0)], [1.0, s(1)], [1.2, s(0)], [1.4, s(1)], [1.85, null]] };
+  },
+  // おじぎ（手品の あいさつ）：ラケットの 手を むねへ・もう 片方の 手を 横へ ひらいて、体を 前へ
+  bow: () => {
+    const b = { spine: [-0.55, 0, 0], chest: [-0.12, 0, 0], neck: [-0.1, 0, 0], head: [-0.25, 0, 0], rUA: [0.55, 0, 0.2], rLA: [2.0, 0, 0], rH: [0.2, 0, 0], lUA: [0.35, 0, -1.25], lLA: [0.25, 0, 0], lH: [0, 0, -0.4] };
+    return { keys: [[0, null], [0.3, { ...b, spine: [-0.05, 0, 0], head: [0.15, 0, 0] }], [0.7, b], [1.05, b], [1.55, null]], face: 'happy' };
+  },
+  // あごに 手（考える）：頭を かしげる
+  think: () => {
+    const t = (z) => ({ lUA: [1.0, 0, 0.05], lLA: [2.4, 0, 0], lH: [0.2, 0, 0], ...RK_DOWN, head: [0.05, 0.2, z], neck: [0, 0.1, 0] });
+    return { keys: [[0, null], [0.5, t(0.12)], [1.1, t(0.2)], [1.6, t(-0.05)], [2.2, null]] };
+  },
+  // きょろきょろ：手を おでこに かざして 左 → 右
+  look: () => {
+    const l = (y) => ({ lUA: [2.1, 0, -0.55], lLA: [2.0, 0, 0], lH: [0.3, 0, 0], ...RK_DOWN, head: [0.05, y, 0], neck: [0, y * 0.5, 0], chest: [0, y * 0.35, 0] });
+    return { keys: [[0, null], [0.4, l(0)], [0.85, l(0.65)], [1.2, l(0.65)], [1.75, l(-0.65)], [2.1, l(-0.65)], [2.6, null]] };
+  },
+  // ロボの カクカク 首：首を かしげる → 止まる → 反対へ（同じ ポーズを 2つ ならべて 止める）
+  beep: () => {
+    const h = (z, y = 0) => ({ head: [0.05, y, z], neck: [0, 0, z * 0.4], rUA: [0.55, 0, 0.3 + Math.abs(z) * 0.4], lUA: [0.55, 0, -0.3 - Math.abs(z) * 0.4] });
+    return { keys: [[0, null], [0.12, h(0.35)], [0.45, h(0.35)], [0.55, h(-0.35)], [0.9, h(-0.35)], [1.0, h(0, 0.45)], [1.3, h(0, 0.45)], [1.55, null]] };
+  },
+};
+export const QUIRK_NAMES = Object.keys(QUIRK);
 
 // 動きのシート（tools/motion-sheet.html ?poses=1）で、ポーズを1つずつ見るため
 export const POSE_LIB = { READY, FORE, BACK, SERVE };
@@ -1245,6 +1324,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   // ---------- 動き ----------
   const loco = { a: 0, back: false, speed: 0, step: 0 }; // 走る速さ・横歩きとうしろ歩きの強さ（js/mixamo.js の動きの切りかえに使う）
   let runPhase = 0, stepPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
+  // 待つ 間の くせ（VS-3b）：キャラの くせ（CONFIG.quirk.chars。マイせんしゅは タイプごと）・止まって いる 時間・つぎの くせ まで
+  const QC = CONFIG.quirk, qKey = String(p.modelId || '').split('.').pop();
+  const qList = QUIRK_ON && opts.quirk !== false ? (qKey.startsWith('my_') ? QC.my[p.type] || QC.my.other : QC.chars[qKey] || QC.my.other) : null;
+  let idleT = 0, idleNext = QC.after;
+  const life = { t: 0, lookT: 1, lookY: 0, lookS: 0, w: 0 }; // 台座の 立ちポーズの 息・ゆれ・きょろきょろ
   const face = { expr: 'normal', blink: false, gx: 0, gy: 0, eye: '#' + C(p.eye).getHexString(), skinCss: '#' + C(p.faceSkin ?? p.skin).getHexString(), eyeScale: S.eye * (p.eyeBig || 1), eyeShape: p.eyeShape, grin: p.grin, boldBrow: p.boldBrow, style: p.face };
   let faceKey = '';
   const tailState = { ax: 0, az: 0, vx: 0, vz: 0, prev: new THREE.Vector3() };
@@ -1359,6 +1443,22 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     if (act.def.jump) { jumpT = 0; jumpH = act.def.jump; } // サーブ・スマッシュ：前へ振りはじめると同時にとぶ（当たるときに上のほう）
   }
 
+  // くせを はじめる。台座の 立ちポーズ（hold）の ときは、その ポーズから はじめて、おわったら もどる
+  function playQuirk(name) {
+    if (!QUIRK[name]) return false;
+    const hold = act?.name === 'hold' ? act : null, B = hold ? hold.def.keys[0][1] : READY;
+    const q = QUIRK[name](B), sp = QC.speed || 1, K = (k) => (hold ? (k ? { ...B, ...k } : B) : k);
+    act = { name: 'quirk', quirk: name, def: { keys: q.keys.map(([t, k]) => [t / sp, K(k)]), face: q.face, after: hold, noFade: true }, t: 0, hitAt: 0, cAt: null, want: null, hitReq: false, aim: aimV, aimOn: false, ikW: 0, last: null, keys: null };
+    return true;
+  }
+  // くせを とちゅうで やめる（0.2秒で もとの ポーズへ）
+  function calmQuirk() {
+    if (act?.name !== 'quirk' || act.calm) return;
+    const d = act.def, to = d.after ? d.after.def.keys[0][1] : null;
+    if (!act.last) { act = d.after || null; return; }
+    act = { ...act, calm: true, t: 0, def: { keys: [[0, act.last], [0.2, to]], after: d.after, noFade: true } };
+  }
+
   function actionPose(base, dt) {
     if (!act) return base;
     act.t += dt;
@@ -1393,9 +1493,15 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     const keys = d.keys, end = keys[keys.length - 1][0];
     if (d.loop && act.t >= end) { act.t -= d.loop; act.looped = true; }
     const pose = sample(keys, act.t, base);
-    const w = act.looped ? 1 : smooth(0, 0.07, act.t);
-    if (!d.loop && act.t >= end) { act = null; return base; }
-    return mixPose(base, pose, w, base);
+    const w = act.looped || d.noFade ? 1 : smooth(0, 0.07, act.t);
+    if (!d.loop && act.t >= end) {
+      act = d.after || null; // くせの あと：台座の 立ちポーズへ もどる
+      if (act) { act.t = Math.max(act.t, 1); return actionPose(base, 0); }
+      return base;
+    }
+    const out = mixPose(base, pose, w, base);
+    if (act.name === 'quirk') act.last = out; // とちゅうで やめる とき、ここから もどる
+    return out;
   }
 
   const api = {
@@ -1487,6 +1593,9 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     // 動作確認用：ポーズを1つ、止めて見せる（null でやめる）
     holdPose(pose, fade = false) { act = pose ? { name: 'hold', def: { keys: [[0, pose], [1e9, pose]] }, t: fade ? 0 : 1, looped: !fade } : null; }, // fade：すっと そのポーズへ（キャラ選び）
     setFace(expr, seconds = 1) { faceOverride = expr; faceTimer = seconds; },
+    // 待つ 間の くせ（VS-3b）：name の くせを すぐ する（道具・確かめ用。ない ときは キャラの くせ）。quirks：この キャラの くせ（スイッチ OFF は null）
+    quirk(name) { return playQuirk(name || qList?.[0]); },
+    get quirks() { return qList; },
     // 足を 地面に 止める（VS-2）：置いた 足を わすれる（場所を とばした とき）。feet：動きスタジオで 中を 見る
     resetFeet() { feet?.reset(); },
     get feet() { return feet; },
@@ -1520,6 +1629,16 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     },
     // info = { vel, ball（ワールド座標）, rally（ラリー中か）, time, serving（サーブを打つ前。手にボールを持つ） }
     update(dt, info) {
+      if (qList) { // 待つ 間の くせ（VS-3b）。info.idle：くせを して よい とき（台座・サーブを 待つ 人）
+        const sp = Math.hypot(info.vel.x, info.vel.z), still = info.idle && (!act || act.name === 'hold') && sp < 0.15;
+        if (still) {
+          if ((idleT += dt) >= idleNext) {
+            playQuirk(qList.length > 1 && Math.random() > 0.62 ? qList[1] : qList[0]);
+            idleT = 0; idleNext = QC.gap[0] + Math.random() * (QC.gap[1] - QC.gap[0]);
+          }
+        } else if (act?.name !== 'quirk') { idleT = 0; idleNext = QC.after; }
+        if (act?.name === 'quirk' && (!info.idle || sp > 0.4)) calmQuirk();
+      }
       const groundY = root.position.y; // 地面の 高さ（main.js が 入れた 場所。とぶ・飛びこみは この あとで 足す）
       srvW += ((info.serving ? 1 : 0) - srvW) * (dt > 0 ? Math.min(1, dt / 0.15) : 1);
       if (ghostBody) { ghostT += dt; ghostBody.position.y = ghostY + Math.sin(ghostT * Math.PI * 2 * CONFIG.models.ghost.bobHz) * CONFIG.models.ghost.bob; } // おばけ：ふわふわ
@@ -1552,12 +1671,26 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       tmp.y -= 1.6;
       // 頭と首で左右 lookYaw・上下 lookUp まで。すぐには向かず、少しおくれてなめらかに追う（前はパッと向いていた）
       const k = 1 - Math.exp(-dt * AN.lookSpeed);
-      const wantW = act && ['dive', 'sad', 'cheer', 'pose', 'dance'].includes(act.name) ? 0 : 1;
+      const wantW = act && ['dive', 'sad', 'cheer', 'pose', 'dance', 'quirk'].includes(act.name) ? 0 : 1;
       look.yaw += (clamp(Math.atan2(tmp.x, -tmp.z), -AN.lookYaw, AN.lookYaw) - look.yaw) * k;
       look.up += (clamp(Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -AN.lookUp, AN.lookUp) - look.up) * k;
       look.w += (wantW - look.w) * k;
       pose.head = [pose.head[0] + look.up * look.w, pose.head[1] - look.yaw * 0.6 * look.w, pose.head[2]];
       pose.neck = [pose.neck[0], pose.neck[1] - look.yaw * 0.4 * look.w, pose.neck[2]];
+      // 台座の 立ちポーズ（VS-3b）：息を する・体重を 左右に・ときどき よそ見（止まった 人形に 見えない）
+      life.w += ((qList && info.idle && act?.name === 'hold' ? 1 : 0) - life.w) * (dt > 0 ? Math.min(1, dt / 0.4) : 1);
+      if (life.w > 0.001) {
+        const L = QC.life, w = life.w;
+        life.t += dt;
+        if ((life.lookT -= dt) <= 0) { life.lookY = (Math.random() * 2 - 1) * L.look; life.lookT = L.lookGap[0] + Math.random() * (L.lookGap[1] - L.lookGap[0]); }
+        life.lookS += (life.lookY - life.lookS) * (1 - Math.exp(-dt * 2.5));
+        const br = Math.sin(life.t * TAU * L.breathHz) * L.breath * w, sw = Math.sin(life.t * TAU * L.swayHz) * L.sway * w;
+        pose.spine = [pose.spine[0] + br * 0.4, pose.spine[1], pose.spine[2] + sw];
+        pose.chest = [pose.chest[0] + br, pose.chest[1], pose.chest[2] - sw * 0.5];
+        pose.head = [pose.head[0] - br * 0.5, pose.head[1] + life.lookS * w, pose.head[2] - sw * 0.4];
+        pose.neck = [pose.neck[0], pose.neck[1] + life.lookS * 0.4 * w, pose.neck[2]];
+        pose.lUA = [pose.lUA[0], pose.lUA[1], pose.lUA[2] - br * 0.3]; pose.rUA = [pose.rUA[0], pose.rUA[1], pose.rUA[2] + br * 0.3];
+      }
       // とび上がっているあいだは、ひざを曲げて足をたたむ（空中にいるように見える）
       if (jumpT < 0.6 && jumpH > 0) {
         const kk = Math.sin(Math.PI * clamp(jumpT / 0.6, 0, 1)) * clamp(jumpH / 0.4, 0.5, 1);

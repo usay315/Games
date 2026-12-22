@@ -4743,7 +4743,9 @@ function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
   a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
   const serving = (G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu')) || demo.serving(a);
-  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving });
+  // idle：待つ 間の くせ（VS-3b）を して よい とき。キャラ選び・ずかんの 台座（登場の あと）と、試合で サーブを 待つ 人（打つ 人は ボールを 持つので しない）
+  const idle = (preview.on && a === me && !entrance.busy) || (G.phase === 'serve' && !!G.match && !serving && !G.closeUp && !demo.on);
+  a.char.update(dt, { vel: a.vel, ball: a.lookAt || ball.p, rally: G.phase === 'rally' || demo.on, time: performance.now() / 1000, serving, idle });
   a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
   // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
   const spd = a.vel.length();

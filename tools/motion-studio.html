@@ -45,7 +45,7 @@
 //   ついている 間に 動いた 横の 長さ（足首と つま先の うち 小さい 方。かかとから つま先へ ころがる ぶんは 数えない）を、ふみ1回ごとに 足す
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, STYLES, setRacketModel } from '../js/avatar.js';
+import { createAvatar, CHARACTERS, STYLES, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 
@@ -73,6 +73,10 @@ const SCN = [
   { id: 'diag', label: 'ななめ うしろ', note: '右うしろへ', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0.707, 0.707] : [0, 0]) },
   { id: 'fidget', label: '小さく 動く', note: '左右に 少しずつ（ねらいを 合わせる）', dur: 2.4, wish: fidget },
 ];
+// 待つ 間の くせ（VS-3b・js/avatar.js の QUIRK）：えらぶ だけ（足すべりの 表には 入れない）。t＝0 で はじめる
+const QLABEL = { spin: 'ラケット くるくる', hop: 'ぴょんぴょん', flex: '力こぶ', stretch: 'のび', yawn: 'あくび', tap: 'くつを トントン', swing: 'すぶり', strings: 'ガットを なおす', bow: 'おじぎ', think: '考える', look: 'きょろきょろ', beep: 'カクカク 首' };
+const QSCN = QUIRK_NAMES.map((q) => ({ id: `q-${q}`, label: `くせ：${QLABEL[q] || q}`, note: `CONFIG.quirk（${q}）`, dur: 3.2, quirk: q, wish: () => [0, 0] }));
+const ALL = SCN.concat(QSCN);
 
 // ---------- キャラ ----------
 async function loadChar(key) {
@@ -125,7 +129,8 @@ class Runner {
     const r = this.c.root;
     r.position.copy(this.pos).add(this.off); r.rotation.y = 0;
     this.ball.set(r.position.x, 1.2, r.position.z - 8);
-    this.c.update(dt, { vel: this.vel, ball: this.ball, rally: true, time: this.t });
+    if (scn.quirk && this.t <= 0 && this.t + dt > 0) this.c.quirk(scn.quirk);
+    this.c.update(dt, { vel: this.vel, ball: this.ball, rally: !scn.quirk, time: this.t, idle: !!scn.quirk && this.c.actName() === 'quirk' });
     r.updateMatrixWorld(true);
     this.measure(dt);
     this.t += dt;
@@ -232,7 +237,7 @@ const CAM = {
 };
 
 let info = await loadChar(KEY);
-let runners = [], scn = SCN.find((s) => s.id === Q.get('scn')) || SCN[1], camName = CAM[Q.get('cam')] ? Q.get('cam') : 'low', speedK = 1;
+let runners = [], scn = ALL.find((s) => s.id === Q.get('scn')) || SCN[1], camName = CAM[Q.get('cam')] ? Q.get('cam') : 'low', speedK = 1;
 function setup() {
   for (const R of runners) scene.remove(R.c.root);
   runners = [new Runner(info, false, scene), new Runner(info, true, scene)];
@@ -285,7 +290,7 @@ function frame(now) {
 // ---------- コマ割り（道具の 撮影用）：動きごとに 1行、前 6コマ と 後 6コマ ----------
 async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => s.id) } = {}) {
   paused = true;
-  const list = SCN.filter((s) => scns.includes(s.id)), LABEL = 170;
+  const list = ALL.filter((s) => scns.includes(s.id)), LABEL = 170;
   const W = LABEL + cell * cols * 2 + 12, H = list.length * cell;
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
   cams.forEach((c) => { c.aspect = 1; c.updateProjectionMatrix(); });
@@ -331,10 +336,10 @@ async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => 
 // ---------- 画面 ----------
 const selChar = document.getElementById('selChar'), selScn = document.getElementById('selScn'), selCam = document.getElementById('selCam');
 selChar.innerHTML = KEYS.map((k) => `<option value="${k}" ${k === KEY ? 'selected' : ''}>${charName(k)}</option>`).join('');
-selScn.innerHTML = SCN.map((s) => `<option value="${s.id}" ${s === scn ? 'selected' : ''}>${s.label}</option>`).join('');
+selScn.innerHTML = ALL.map((s) => `<option value="${s.id}" ${s === scn ? 'selected' : ''}>${s.label}</option>`).join('');
 selCam.value = camName;
 selChar.onchange = () => { Q.set('char', selChar.value); location.search = Q.toString(); };
-selScn.onchange = () => { scn = SCN.find((s) => s.id === selScn.value); setup(); };
+selScn.onchange = () => { scn = ALL.find((s) => s.id === selScn.value); setup(); };
 selCam.onchange = () => { camName = selCam.value; };
 document.getElementById('btnSlow').onclick = (e) => { speedK = speedK === 1 ? 0.25 : 1; e.target.textContent = speedK === 1 ? 'ゆっくり ×0.25' : 'ふつうの 速さ'; };
 document.getElementById('paneA').textContent = '前（足を 地面に 止めない）';
@@ -343,7 +348,7 @@ document.getElementById('paneB').textContent = `後（足を 地面に 止める
 const results = await measureAll([KEY]);
 table(results);
 document.getElementById('note').textContent = `${info.name}（${HAND === 'L' ? '左きき' : '右きき'}）`;
-window.__studio = { ready: true, results, measureAll, sheet, scenarios: SCN.map((s) => s.id), Runner, SCN, loadChar, DT };
+window.__studio = { ready: true, results, measureAll, sheet, scenarios: SCN.map((s) => s.id), quirks: QSCN.map((s) => s.id), Runner, SCN, loadChar, DT };
 if (!Q.has('sheet')) { resize(); window.addEventListener('resize', resize); setup(); requestAnimationFrame(frame); }
 </script>
 </body>
