@@ -110,6 +110,8 @@ if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
 const FX = CONFIG.fx;
 // VS-4a 打った 感じ（CONFIG.hitFeel）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.hitFeel.on
 const HF = CONFIG.hitFeel, HF_ON = Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!HF.on;
+// VS-4b ひっさつの 見せ場（CONFIG.spShow）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.spShow.on
+const SPS = CONFIG.spShow, SPS_ON = Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!SPS.on;
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
@@ -323,7 +325,7 @@ const G = {
   serveFlight: false, cord: false, tossT: 0, cpuServeAt: 0,
   match: null, rally: 0, streak: 0, assist: PL.assistDefault,
   misses: {}, beep: 0, tj: null, cpuStretch: 0, special: false,
-  timeScale: 1, slowTimer: 0, slowNext: null, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
+  timeScale: 1, slowTimer: 0, slowNext: null, spUp: null, spShowN: 0, chargeAcc: 0, skipLock: 0, clock: 0, justAt: null, justLock: false, tossAt: 0, prov: null,
   burstT: 9, chanceSeen: false, chanceWas: null, myLanes: [], chance: null, charge: 0,
   counter: false, ccam: null, // ミラクルカウンター：返した球が 飛んでいる間・ボールに 寄る カメラ（{ t }）
   hap: null, hapPlayed: false, festa: false, // イベント球：いまの ハプニング（js/happenings.js）・この しあいで あったか（コイン）・おまつりルールの しあいか
@@ -332,7 +334,7 @@ const G = {
 };
 const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
 try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
-window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever, world, hitFeel: HF_ON ? hitFeel : null }; // 動作確認用（tools の画面撮りでも使う）
+window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever, world, hitFeel: HF_ON ? hitFeel : null, spShow: SPS_ON ? { up: spUpStart } : null }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
 bus.on('feverBonus', ({ pos }) => {
   addCharge(1);
@@ -432,6 +434,7 @@ function startMatch(format, opt = null) {
   G.cpuSpecials = 0; // この試合で CPU が ひっさつを 打った 回数（1回めは ミラクルカウンターの ヒントを 出す）
   G.hinted = new Set(); G.ringTag = false; hideStarTip(); // はじめての ひとことは 1しあいに 1回まで（js/config.js の hints）
   // この試合の きろく（けっかの ひとことで ほめる）：ジャスト・いちばん ながい ラリー・ひっさつで とった 点・ミラクル・うまく いった ロブ／ドロップ
+  G.spShowN = 0; G.spUp = null; // VS-4b：この 試合の 自分の ひっさつの 数（はじめは 長く 見せる）
   G.ms = { just: 0, maxRally: 0, specials: 0, miracles: 0, lobdrop: 0, found: [], crits: 0 }; // found：この しあいで はっけんした 合体ワザ・crits：ボスの マトに あてた かず
   reporter.start(); // ミラクル新聞：この しあいの 写真を あつめなおす
   navi.hide(); navi.setCast([meKey, cpuKey]); // ロボマルが 試合に 出ているときは、かわりの 人が 話す
@@ -2806,7 +2809,7 @@ function clearCourt() {
   G.practice = null; targets.show(false); document.body.classList.remove('practicing', 'tutoring'); tutorial.stop();
   if (askKind === 'mid') { $('tutAsk').classList.remove('show'); askKind = null; }
   G.special = false; G.specialBy = null; fx.setSpecial(false); spx.clear(); G.counter = false; G.ccam = null;
-  G.timeScale = 1; G.slowTimer = 0; G.slowNext = null;
+  G.timeScale = 1; G.slowTimer = 0; G.slowNext = null; G.spUp = null; $('spLines').className = '';
   ball.p.set(0, -10, 0); ball.v.set(0, 0, 0);
   traj.clear();
   bus.emit('reset');
@@ -3224,6 +3227,49 @@ function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
   if (T.thump) sfx.thump(T.thump * far, pos);
 }
 
+// ---------- ひっさつの 見せ場（VS-4b・CONFIG.spShow。SPS_ON の ときだけ） ----------
+// ② 発動の アップ：時間を 止めて、打った 人に カメラが よる → もとの スローへ。はじめての 自分の ひっさつは 長く・ボールを 追う カメラも
+//   当たりの 計算は かえない（時間が 止まる だけ。止まって いる 間は 球も 相手も 動かない）
+function spUpStart(who, sk) {
+  if (SIM) { slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); return; } // バランス監査：いまの まま
+  const U = SPS.up, mine = who === me, first = mine && G.spShowN === 0;
+  if (mine) G.spShowN++;
+  const dur = mine ? (first ? U.first : U.next) : U.cpu;
+  G.spUp = { who, t: 0, dur, first };
+  slowmo(U.scale, dur, [SP.slowmo, SP.slowmoTime]); // 止める → いまの ひっさつの スロー
+  const ln = $('spLines');
+  ln.style.setProperty('--spc', cssOf(sk.color));
+  ln.style.animationDuration = `${dur + U.out}s`;
+  ln.className = ''; void ln.offsetWidth; ln.className = 'on';
+  if (first) { spx.sparkle(ball.p, sk.color, 22, 1.6); sfx.spx?.('sparkle', 0.7); }
+}
+// ① ためる：金色の レーン（ひっさつチャンス）が 出て、球が 自分へ 来る 間、足元から 金の つぶが のぼる（球が 近いほど 多い）
+function chargeFx(gdt, ch, coming) {
+  if (!(ch && ch.type === 'lane' && ch.power && coming && G.phase === 'rally') || gdt <= 0) { G.chargeAcc = 0; return; }
+  const C = SPS.charge, t = ball.v.z > 0.5 ? (me.pos.z - ball.p.z) / ball.v.z : C.far;
+  const k = THREE.MathUtils.clamp((C.far - t) / (C.far - C.near), 0.25, 1);
+  G.chargeAcc += C.rate * k * gdt;
+  while (G.chargeAcc >= 1) {
+    G.chargeAcc -= 1;
+    const a = Math.random() * Math.PI * 2, r = 0.35 + Math.random() * 0.2, sz = me.size || 1;
+    spx.puff(chargeAt.set(me.pos.x + Math.cos(a) * r * sz, me.pos.y + 0.05, me.pos.z + Math.sin(a) * r * sz), C.c, 1, { sp: 0.15, up: 2.4 * sz, s: C.size, life: 0.7, a: 0.95, grow: 0.2 });
+  }
+}
+const chargeAt = new THREE.Vector3();
+// ④ 当たる：ひっさつの 1回めの バウンドで 止まる・ゆれ・回る ゆれ・低い「ドン」・光
+function spImpact(pos) {
+  const H = SPS.hit;
+  if (G.slowTimer <= 0 || G.timeScale >= 0.5) slowmo(FX.hitstopScale, H.stop); // スローの とちゅうなら そのまま
+  fx.kick(H.shake, H.time, H.roll);
+  sfx.thump(H.thump, pos);
+  post.pulse(FX.bloomSpecial * 0.7, 0.5);
+}
+// リプレイの おわり（さいごまで 見た・おして とばした）
+function endReplay() {
+  $('replayTag').style.display = 'none'; spx.endReplay();
+  if (G.afterReplay === 'over') showOver(); else if (G.afterReplay === 'hap') hapNext(); else setupServe();
+}
+
 // ---------- サーブ ----------
 // sx：サーバーが立つ側（xの向き）。ねらうサービスボックスは対角の -sx 側
 function serveSide() {
@@ -3530,7 +3576,16 @@ function endPoint(winner, text) {
   if (r.match) { G.next = 'over'; G.timer = 2.4; }
   else if (r.game && G.festa) G.next = 'hap'; // おまつりルール：1ゲーム ごとに ハプニングが かわる（hapNext）
   // 必殺ショットで決めたらリプレイ
-  if (mySpecial && winner === 'me' && !SIM) { G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4; }
+  if (mySpecial && winner === 'me' && !SIM) {
+    G.afterReplay = G.next; G.next = 'replay'; G.timer = 1.4;
+    if (SPS_ON) { // VS-4b ⑤ 余韻：スロー と きらきら。2回めからは リプレイまで 短く
+      const A = SPS.after;
+      G.timer = SPS.replay.wait[(G.ms?.specials || 1) <= 1 ? 0 : 1];
+      slowmo(A.slow, A.time);
+      spx.sparkle(chargeAt.copy(ball.p).setY(Math.max(0.3, ball.p.y)), specOf(me).color, A.sparkle, 3.5);
+      spx.sparkle(chargeAt.copy(me.pos).setY(1.6 * (me.size || 1)), 0xffd23f, Math.round(A.sparkle / 2), 2.5);
+    }
+  }
   updateHud();
 }
 
@@ -3710,6 +3765,8 @@ function onReaim() {
 // ---------- 自分のショット ----------
 function onShot(shot) {
   if (!G.match || G.phase === 'title' || G.phase === 'over' || G.paused) return;
+  if (SPS_ON && G.phase === 'replay') { skipCutin(); return; } // VS-4b：ボタンで リプレイを とばす（打つ 動きに しない）
+  if (SPS_ON && performance.now() < G.skipLock) return; // VS-4b：とばした 指を はなした とき（スワイプの おわり）で トスしない
   // タッチは指がふれた瞬間をタイミングにする（スワイプの向きが決まるまでの遅れを取りのぞく）
   shot.pressAt = shot.touch && G.clock - me.pressAt < 0.5 ? me.pressAt : G.clock;
   const srvMe = currentServer(G.match) === 'me';
@@ -3915,7 +3972,8 @@ function finishShot(o, r) {
     fx.shake(sk.shake);
     if (HF_ON) hitFeel('special', me, ball.p); // VS-4a：ボールの つぶれ・ラケットの しなり・低い「ドン」
     fx.kick(FX.specialKick, FX.specialKickTime, HF_ON ? HF.tiers.special.roll : 0);
-    slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); // 当たった瞬間に止まる → スロー
+    if (SPS_ON) spUpStart(me, sk); // VS-4b：止めて アップ → スロー
+    else slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]); // 当たった瞬間に止まる → スロー
     showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
   } else if (o.smash) {
     showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
@@ -4249,7 +4307,8 @@ function cpuSpecialFx(csk) {
   fx.shake(Math.min(0.25, csk.shake));
   if (HF_ON) hitFeel('special', cpu, ball.p); // VS-4a
   fx.kick(FX.specialKick, FX.specialKickTime, HF_ON ? HF.tiers.special.roll * HF.cpuK : 0);
-  slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
+  if (SPS_ON) spUpStart(cpu, csk); // VS-4b：CPU も 短く アップ（何が 来るか 見える）
+  else slowmo(FX.hitstopScale, FX.specialStop, [SP.slowmo, SP.slowmoTime]);
 }
 // CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
 // CPU の ひっさつに いる ★：テクニック 5 でも へらさない（12/14：CPU の リン・ミオが 強すぎた。自分で 使う ときは ★2つで いっぱいの まま）
@@ -4585,7 +4644,7 @@ function updateBall(dt) {
         sfx.bounce(ball.p, e.vy ?? Math.abs(ball.v.y) * 1.4, G.hap === 'big' ? HC.big.sound : 1); // でかボール：ひくい「ぼよん」
         fx.bounce(e.x, e.z, e.vy ?? Math.abs(ball.v.y) * 1.4, ball.v); // 砂ぼこり
       }
-      if (G.bounces === 0) { const r = spx.bounce(ball.p, ball.v); if (r?.stun && G.live) stun(e.z > 0 ? me : cpu, r.stun); } // ひっさつの1回目のバウンド（型ごとの はじけ方）
+      if (G.bounces === 0) { if (SPS_ON && spx.active() && G.live) spImpact(ball.p); const r = spx.bounce(ball.p, ball.v); if (r?.stun && G.live) stun(e.z > 0 ? me : cpu, r.stun); } // ひっさつの1回目のバウンド（型ごとの はじけ方）
       leaveMark(e.x, e.z);
       if (!G.live) continue;
       const rs = G.hitter === 'me' ? -1 : 1; // 受ける側のコート
@@ -4758,6 +4817,7 @@ function updateSigns(dt) {
   }
   $('btnLob').classList.toggle('glow', ch?.type === 'lob');
   $('btnDrop').classList.toggle('glow', ch?.type === 'drop');
+  if (SPS_ON) chargeFx(dt, ch, coming); // VS-4b ① ためる
   const open = ch && ch.type === 'lane' ? ch.lane : null;
   for (const L of s.lanes) {
     L.flash = Math.max(0, L.flash - dt * 2.5);
@@ -4805,21 +4865,21 @@ function footBurst(a, n) { const st = a.gSd?.step; if (st && a.char) spx.foot(fo
 // ---------- リプレイ（必殺ショットのあと） ----------
 function startReplay() {
   G.phase = 'replay';
-  G.rp = { frames: rec.last(2.8), time: 0, dir: 0 };
+  // VS-4b：その 試合で はじめて 決めた ときは 少し 長く、2回めからは 短く（前は いつも 2.8秒ぶんを 0.4倍＝7秒）
+  const [sec, speed] = SPS_ON ? SPS.replay[(G.ms?.specials || 1) <= 1 ? 'first' : 'next'] : [2.8, 0.4];
+  G.rp = { frames: rec.last(sec), time: 0, dir: 0, speed, real: 0 };
   traj.clear();
   G.closeUp = null;
+  $('replayTag').classList.toggle('skip', SPS_ON); // 「おすと とばす」
   $('replayTag').style.display = 'block';
 }
 function playReplay(dt) {
   const fr = G.rp.frames;
-  G.rp.time += dt * 0.4; // ゆっくり
+  G.rp.real += dt;
+  G.rp.time += dt * G.rp.speed; // ゆっくり
   const t = fr.length ? fr[0].t + G.rp.time : 0;
   const f = fr.find((x) => x.t >= t);
-  if (!f) {
-    $('replayTag').style.display = 'none'; spx.endReplay();
-    if (G.afterReplay === 'over') showOver(); else if (G.afterReplay === 'hap') hapNext(); else setupServe();
-    return;
-  }
+  if (!f) { endReplay(); return; }
   me.char.apply(f.me);
   cpu.char.apply(f.cpu);
   ball.p.fromArray(f.b);
@@ -4832,6 +4892,7 @@ function playReplay(dt) {
 
 const spinAxis = new THREE.Vector3();
 const auraAt = new THREE.Vector3(); // なかよし Lv5 の キラキラの 場所
+const upPos = new THREE.Vector3(), upLook = new THREE.Vector3(); // VS-4b 発動の アップ
 const camN = new THREE.Vector3(), lookN = new THREE.Vector3(), camC = new THREE.Vector3(), lookC = new THREE.Vector3(), confettiAt = new THREE.Vector3(), ccPos = new THREE.Vector3();
 let camBlend = 0, closeWho = null, cutinOn = false;
 // タイトル・メニューの回るカメラ：コートのまわりを楕円で回る（いまの角度・横と縦のはなれ具合・高さ・見る高さ）
@@ -4853,6 +4914,7 @@ function setCutin(on) {
 // カットインは、画面を押す（スペース・Enter）と、つぎへ進む
 function skipCutin() {
   if (G.phase === 'point' && G.closeUp && G.closeUp.t > CONFIG.cutin.start + CONFIG.cutin.skipAfter) G.timer = Math.min(G.timer, 0.05);
+  if (SPS_ON && G.phase === 'replay' && G.rp && G.rp.real > SPS.replay.skipAfter) { G.skipLock = performance.now() + SPS.replay.lock * 1000; endReplay(); } // VS-4b：リプレイを とばす
 }
 renderer.domElement.addEventListener('pointerdown', skipCutin);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') skipCutin(); });
@@ -4999,9 +5061,24 @@ function render(dt, gdt) {
   lookN.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
   // VS の間：メニューの さいごの カメラのまま 止めておく（2D の絵が すべりこむ うしろで、試合のカメラに パッと 変わらない）
   if (G.phase === 'vs') { camN.copy(vsHold.pos); lookN.copy(vsHold.look); }
-  // ミラクルカウンター：返した ボールの うしろ・上から ボールを 見る（すっと 寄って、少し そのまま、もどる）
+  // VS-4b ② 発動の アップ：止まって いる 間、打った 人の 正面 ななめ から（すっと よって、少し 近づき、もどる）
+  if (G.spUp) {
+    const U = SPS.up, s = G.spUp, w = s.who, f = w === me ? -1 : 1, sz = w.size || 1;
+    s.t += dt;
+    if (s.t >= s.dur || !G.match) {
+      G.spUp = null; $('spLines').className = '';
+      if (s.first && G.phase === 'rally') G.ccam = { t: 0, cfg: SPS.fly }; // ③ 飛ぶ：はじめては ボールを 追う
+    } else {
+      const k = THREE.MathUtils.smoothstep(s.t, 0, U.in) * (1 - THREE.MathUtils.smoothstep(s.t, s.dur - U.out, s.dur));
+      const sx = w.pos.x > 0 ? -1 : 1, d = U.dist * sz * (view.portrait ? U.portrait : 1) * (1 - U.push * Math.min(1, s.t / s.dur)); // たて長は 横が せまいので はなれる
+      upPos.set(w.pos.x + sx * U.side * sz, U.y * sz + w.pos.y, w.pos.z + f * d);
+      upLook.set(w.pos.x, U.lookY * sz + w.pos.y, w.pos.z).lerp(ball.p, U.ball); // 体と ボールの 間を 見る（ラケットと 球も 入る）
+      camN.lerp(upPos, k); lookN.lerp(upLook, k);
+    }
+  }
+  // ミラクルカウンター：返した ボールの うしろ・上から ボールを 見る（すっと 寄って、少し そのまま、もどる）。VS-4b ③ も 同じ 作り（cfg）
   if (G.ccam) {
-    const MC = CONFIG.miracle.cam, u = (G.ccam.t += dt) / MC.dur;
+    const MC = G.ccam.cfg || CONFIG.miracle.cam, u = (G.ccam.t += dt) / MC.dur;
     if (u >= 1 || G.phase !== 'rally') G.ccam = null;
     else {
       const k = MC.amount * THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, MC.hold, 1));
@@ -5021,7 +5098,7 @@ function render(dt, gdt) {
   }
   const want = G.closeUp && G.closeUp.t > CI.start && (G.phase === 'point' || G.phase === 'over' || G.phase === 'vs') ? 1 : 0; // vs：ボスの らんにゅう
   camBlend += (want - camBlend) * Math.min(1, dt * 5);
-  setCutin(want > 0);
+  setCutin(want > 0 || G.spUp?.who === me); // VS-4b：自分の ひっさつの アップの 間も 黒い 帯・点数板を かくす（CPU は 短いので 出さない）
   if (camBlend > 0.001 && closeWho) {
     const f = closeWho === me ? -1 : 1; // 正面（ネットの方）
     const u = G.closeUp ? THREE.MathUtils.smootherstep((G.closeUp.t - CI.start) / CI.dur, 0, 1) : 1;
