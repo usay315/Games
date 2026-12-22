@@ -35,4 +35,4 @@ node tools/machitore/balance.mjs --map japan --games 400 & node tools/machitore/
 ## 5. 終わり
 - `machitore/index.html` の `?v=` を全部新しくする
 - 数字が変わったら `docs/machitore/design.md` の6章を直す
-- iPad 実機の速さと見た目は、ここでは分からない。人に頼む
+- iPad 実機の速さと見た目は、ここでは分からない。人に頼む。main に入れる前なら `pack.mjs` でお試しページを作る（`tools/machitore/README.md`）

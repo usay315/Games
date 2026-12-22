@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { createMap } from './map3d.js';
 import { lookMat } from './geo3d.js';
@@ -21,8 +20,9 @@ function getShared(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
   renderer.autoClear = false; renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/';
-  const ktx2 = new KTX2Loader().setTranscoderPath(`${CDN}basis/`).setWorkerLimit(1).detectSupport(renderer);
-  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`)).setKTX2Loader(ktx2);
+  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`));
+  // 使うのは 色の 絵だけ。でこぼこ・つやの 絵は 読まない（KTX2 の 解凍プログラムも いらなくなる）
+  loader.register(({ json }) => { for (const m of json.materials || []) { delete m.normalTexture; delete m.occlusionTexture; if (m.pbrMetallicRoughness) delete m.pbrMetallicRoughness.metallicRoughnessTexture; } return { name: 'colorOnly' }; });
   const models = {};
   const model = (id) => (models[id] ||= new Promise((ok) => loader.load(new URL(`../../assets/models/chars/${CHARS[id].file}.glb`, import.meta.url).href, (g) => {
     g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; o.material = new THREE.MeshLambertMaterial({ map: m.map, color: m.color }); m.normalMap?.dispose(); o.castShadow = true; o.frustumCulled = false; } });
