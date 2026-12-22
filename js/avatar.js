@@ -357,6 +357,46 @@ const POSES = {
       lUA: [2.3, 0, -0.45], lLA: [2.4, 0, 0], lUL: [0.05, 0, -0.05], lLL: [-0.1, 0, 0], rUL: [0.25, 0, 0.12], rLL: [-0.5, 0, 0], rF: [0.25, 0, 0] }),
   ],
 };
+// ひっさつの 決めポーズ（VS-7）：はじめての 自分の ひっさつの アップ（js/main.js の spUp）の 間だけ、いまの ポーズに 上のせ する。
+// 重さ（info.kime 0〜1）が 0 に もどると、振りの とちゅうへ そのまま もどる（止まった 時間の 中なので 球は 動かない）。
+// 右ききで 作る（左ききは 体ごと 左右を 返す）。書いて いない 骨は いまの まま。face：その 間の 顔（js/face.js の EXPRS）
+const KIME = {
+  'char.yu': { face: 'happy', p: P({ hipY: -0.04, spine: [-0.08, 0.15, 0], chest: [-0.1, 0.15, 0], head: [-0.12, -0.2, 0.08], // ラケットを 空へ・左の こぶしを ぐっ
+    rUA: [2.75, 0, 0.35], rLA: [0.25, 0, 0], rH: [-0.2, 0, 0], lUA: [0.35, 0, -0.45], lLA: [2.0, 0, 0], lH: [0, 0, 0.3],
+    rUL: [0.2, 0, 0.12], rLL: [-0.35, 0, 0], lUL: [-0.15, 0, -0.1], lLL: [-0.1, 0, 0] }) },
+  'char.gaku': { face: 'effort', p: P({ hipY: -0.12, spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [0.12, 0, 0], // 両うでで 力こぶ・足を ひらいて ふんばる
+    rUA: [0, 0, 1.45], rLA: [0, 0, 1.8], rH: [0, 1.4, 0.25], lUA: [0, 0, -1.45], lLA: [0, 0, -1.8],
+    rUL: [0.25, 0, 0.38], rLL: [-0.45, 0, 0], rF: [0.2, 0, -0.2], lUL: [0.25, 0, -0.38], lLL: [-0.45, 0, 0], lF: [0.2, 0, 0.2] }) },
+  'char.haru': { face: 'happy', p: P({ hipY: -0.1, spine: [-0.25, 0.3, 0], chest: [0, 0.25, 0], head: [0.05, -0.35, 0], // ラケットで 相手を ビシッ（ふみこむ）
+    rUA: [1.6, 0, 0.12], rLA: [0.05, 0, 0], rH: [-0.2, 0, 0], lUA: [0.15, 0, -0.5], lLA: [1.7, 0, 0],
+    rUL: [0.85, 0, 0.05], rLL: [-0.75, 0, 0], rF: [0.2, 0, 0], lUL: [-0.4, 0, -0.05], lLL: [-0.35, 0, 0], lF: [0.3, 0, 0] }) },
+  'char.rin': { face: 'happy', p: P({ hipY: -0.03, hips: [0, -0.2, 0.05], spine: [0, -0.15, 0], head: [0.08, 0.2, -0.12], // ラケットを 顔の 前に たてる・左手は こしに
+    rUA: [1.0, 0, 0.55], rLA: [1.9, 0, 0], rH: [-0.6, 0, 0], lUA: [0.25, 0, -0.75], lLA: [1.6, 0, 0], lH: [0, 0, 0.6],
+    rUL: [0.05, 0, 0.05], lUL: [0.25, 0, -0.12], lLL: [-0.35, 0, 0] }) },
+  'char.kage': { face: 'effort', p: P({ hipY: -0.28, spine: [0.38, 0.2, 0], chest: [0.1, 0.15, 0], head: [-0.3, -0.2, 0], // ひくく しゃがんで、ラケットは うしろ・左手で 印
+    rUA: [0.35, 0, 1.25], rLA: [0.4, 0, 0], rH: [0.4, 0, 0], lUA: [1.35, 0, -0.15], lLA: [1.75, 0, 0], lH: [0, 0, 0.5],
+    rUL: [1.0, 0, 0.3], rLL: [-1.5, 0, 0], rF: [0.5, 0, 0], lUL: [0.55, 0, -0.35], lLL: [-1.2, 0, 0], lF: [0.6, 0, 0] }) },
+  'char.rex': { face: 'effort', p: P({ hipY: -0.1, spine: [-0.12, 0, 0], chest: [-0.15, 0, 0], head: [-0.3, 0, 0], // ガオー（両うでを 上げて つめ）
+    rUA: [1.25, 0, 1.2], rLA: [1.1, 0, 0], rH: [0.5, 0, 0], lUA: [1.25, 0, -1.2], lLA: [1.1, 0, 0], lH: [0.5, 0, 0],
+    rUL: [0.2, 0, 0.3], rLL: [-0.4, 0, 0], lUL: [0.2, 0, -0.3], lLL: [-0.4, 0, 0] }) },
+  'char.rui': { face: 'happy', p: P({ hipY: -0.06, spine: [0.32, 0, 0], chest: [0.1, 0, 0], head: [0.15, 0, 0], // おじぎ（ラケットを 大きく 横へ・左手は むねに）
+    rUA: [0.4, 0, 1.4], rLA: [0.2, 0, 0], rH: [0, 0, 0.3], lUA: [1.0, 0, 0.35], lLA: [1.9, 0, 0],
+    rUL: [-0.25, 0, 0.05], rLL: [-0.1, 0, 0], lUL: [0.35, 0, -0.05], lLL: [-0.5, 0, 0] }) },
+  'char.robo': { face: 'happy', p: P({ hipY: 0, spine: [-0.05, 0, 0], head: [-0.05, 0, 0], // ピシッと けいれい（体を まっすぐ）
+    rUA: [1.35, 0, 1.05], rLA: [2.35, 0, 0], rH: [0, 0, 0], lUA: [0.05, 0, -0.12], lLA: [0.05, 0, 0],
+    rUL: [0, 0, 0.04], rLL: [0, 0, 0], rF: [0, 0, 0], lUL: [0, 0, -0.04], lLL: [0, 0, 0], lF: [0, 0, 0] }) },
+  'char.mio': { face: 'happy', p: P({ hipY: -0.05, spine: [-0.1, 0.25, 0], chest: [0, 0.15, 0], head: [0.12, -0.25, 0.1], // 「はんにんは きみだ！」（ラケットで さす・左手は あごに）
+    rUA: [1.55, 0, 0.2], rLA: [0.08, 0, 0], rH: [-0.15, 0, 0], lUA: [0.55, 0, -0.15], lLA: [2.45, 0, 0], lH: [0, 0, 0.3],
+    rUL: [0.45, 0, 0.08], rLL: [-0.35, 0, 0], lUL: [-0.2, 0, -0.05], lLL: [-0.2, 0, 0] }) },
+  'char.king': { face: 'happy', p: P({ hipY: -0.02, spine: [-0.12, 0, 0], chest: [-0.18, 0, 0], head: [-0.22, 0, 0], // むねを はって、ラケットを つえの ように 高く
+    rUA: [2.4, 0, 0.55], rLA: [0.35, 0, 0], rH: [-0.3, 0, 0], lUA: [0.2, 0, -0.85], lLA: [1.85, 0, 0], lH: [0, 0, 0.6],
+    rUL: [0.05, 0, 0.18], lUL: [0.05, 0, -0.18] }) },
+  'char.dragon': { face: 'effort', p: P({ hipY: -0.08, spine: [-0.15, 0, 0], chest: [-0.12, 0, 0], head: [-0.35, 0, 0], // 空へ ほえる（ラケットを 上へ・左うでを 広げる）
+    rUA: [2.3, 0, 0.9], rLA: [0.3, 0, 0], lUA: [1.0, 0, -1.35], lLA: [1.1, 0, 0], lH: [0.5, 0, 0],
+    rUL: [0.2, 0, 0.28], rLL: [-0.35, 0, 0], lUL: [0.2, 0, -0.28], lLL: [-0.35, 0, 0] }) },
+  'char.ghost': { face: 'happy', p: P({ spine: [-0.15, 0, 0.22], head: [-0.15, 0, 0.18], // 念力で ラケットを 頭の 上へ（体は ななめに ふわっと）
+    rUA: [2.9, 0, 0.25], rLA: [0.15, 0, 0], rH: [0, 0, 0.6] }) },
+};
 // 勝利ダンス（1.6秒でくり返す）
 const DANCE = [
   P({ hipY: -0.1, hips: [0, 0, 0.12], spine: [-0.1, 0, -0.1], head: [0.1, 0, 0.15], rUA: [0.3, 0, 1.4], rLA: [0.8, 0, 0], lUA: [0.3, 0, -0.5], lLA: [1.6, 0, 0],
@@ -1336,6 +1376,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   let runPhase = 0, stepPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
   // 待つ 間の くせ（VS-3b）：キャラの くせ（CONFIG.quirk.chars。マイせんしゅは タイプごと）・止まって いる 時間・つぎの くせ まで
   const QC = CONFIG.quirk, qKey = String(p.modelId || '').split('.').pop();
+  const kimeP = KIME[p.modelId] || { face: 'happy', p: POSES[p.poseType || p.pose || TYPE_POSE[p.type] || 'balance'][1] }; // VS-7
   const qList = QUIRK_ON && opts.quirk !== false ? (qKey.startsWith('my_') ? QC.my[p.type] || QC.my.other : QC.chars[qKey] || QC.my.other) : null;
   let idleT = 0, idleNext = QC.after;
   const life = { t: 0, lookT: 1, lookY: 0, lookS: 0, w: 0 }; // 台座の 立ちポーズの 息・ゆれ・きょろきょろ
@@ -1713,6 +1754,9 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
           pose[f] = [pose[f][0] + 0.35 * kk, pose[f][1], pose[f][2]];
         }
       }
+      // ひっさつの 決めポーズ（VS-7）：info.kime（0〜1）の 重さで 上のせ。頭の 向き・ふちの 動きの あとなので、決めポーズが 勝つ
+      const kw = info.kime || 0;
+      if (kw > 0.001) Object.assign(pose, mixPose(pose, kimeP.p, kw, pose));
       for (const n of NAMES) bones[n].rotation.set(pose[n][0], pose[n][1], pose[n][2]);
       bones.hips.position.y = rest.hips.y + pose.hipY;
       const side = act?.def.side || 1;
@@ -1761,10 +1805,10 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
           bones.hips.position.y -= 0.07 * kk;
         }
       }
-      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, step: loco.step, act: act?.name, hipY: bones.hips.position.y - rest.hips.y, ts: loco.ts, hipClip: FEET ? loco.a : 0 });
+      if (mix) mix.update(dt, { run: loco.a, back: loco.back, speed: loco.speed, step: loco.step, act: act?.name, hipY: bones.hips.position.y - rest.hips.y, ts: loco.ts, hipClip: FEET ? loco.a : 0, kw }); // kw：決めポーズの 間は 足も 手づくり
       if (feet) { // 足を 地面に 止める（js/feet.js）。キャラ選びで くるっと 回す ときは 動きの まま
         const spin = dt > 0 && Math.abs(Math.atan2(Math.sin(root.rotation.y - lastYaw), Math.cos(root.rotation.y - lastYaw))) / dt > 3;
-        feet.update(dt, { vel: info.vel, run: loco.a, on: (!act || FEET_ACTS.has(act.name)) && !spin, air: (jumpT < 0.6 && jumpH > 0) || (pose.air || 0) > 0.01, ground: groundY, size, speed: loco.speed * size });
+        feet.update(dt, { vel: info.vel, run: loco.a, on: (!act || FEET_ACTS.has(act.name)) && !spin && kw < 0.5, air: (jumpT < 0.6 && jumpH > 0) || (pose.air || 0) > 0.01, ground: groundY, size, speed: loco.speed * size });
       }
       lastYaw = root.rotation.y;
       // 腕をのばす：ラケットの芯を、通り道（RACKET_PATH）の上へ。当たる瞬間はボールの場所へ
@@ -1772,6 +1816,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       if (act?.def.rk) {
         root.updateMatrixWorld(true);
         racketPath(act, ikTarget);
+        ikWeight *= 1 - kw; // 決めポーズの 間は 腕を ボールへ のばさない
         if (ikWeight > 0) reachIK(armChain, sweetS, ikTarget, ikWeight, ikSaved);
       }
       // 待つ構え：ラケットを持たない手を、ラケットののどにそえる（止まっている・横歩きのとき。スプリットステップのあいだも）
@@ -1785,6 +1830,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       // 表情・まばたき・目線
       if (faceTimer > 0) faceTimer -= dt; else faceOverride = null;
       face.expr = act?.def.face && (act.name !== 'serve' && act.name !== 'smash' || act.hitAt) ? act.def.face : faceOverride || (info.rally ? 'focus' : 'normal');
+      if (kw > 0.4) face.expr = kimeP.face; // VS-7：決めポーズの 顔
       blinkT -= dt;
       if (blinkT <= 0) { blinkOn = 0.12; blinkT = 2 + Math.random() * 3; }
       blinkOn -= dt;

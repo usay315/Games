@@ -1176,6 +1176,11 @@ export const CONFIG = {
     replay: { first: [2.2, 0.5], next: [1.5, 0.7], wait: [1.2, 0.8], skipAfter: 0.3, lock: 0.45 },
   },
 
+  // ひっさつの 決めポーズ（VS-7・js/avatar.js の KIME）：はじめての 自分の ひっさつの アップ（spShow.up.first）の 間に キャラごとの ポーズ
+  //   on：false の 間は ?vs=1 の ときだけ（?kime=0 で 決めポーズ だけ 消す）。in：ポーズに なる 時間・out：もどる 時間・tail：アップが 終わる 前に もどりおわる 時間（秒・ほんとうの 時間）
+  //   next：2回めからの 短い アップでも する か
+  kime: { on: false, in: 0.16, out: 0.26, tail: 0.04, next: false },
+
   // VS-5 光（js/look.js）：キャラの ふちの 光・つや、画面の 色の 仕上げ（LUT）。?vs=1 で ON・?vs=0 で OFF（ふだんは on の 値）
   look: {
     on: false,
