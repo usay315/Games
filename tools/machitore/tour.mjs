@@ -22,7 +22,7 @@ async function visit(b, url, vp, map) {
   const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, hasTouch: vp.touch, isMobile: !!vp.mobile, reducedMotion: 'reduce' }); await routeCDN(ctx);
   const p = await ctx.newPage(), rows = [], errors = []; p.setDefaultTimeout(20000);
   p.on('pageerror', (e) => errors.push(String(e.message))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await p.addInitScript(() => { localStorage.setItem('machitore.zukan', JSON.stringify({ towns: { 'japan:sapporo': 3, 'japan:aomori': 2 }, shops: {}, wins: 2, plays: 5 })); localStorage.setItem('machitore.settings', JSON.stringify({ cpuSpeed: 12, guide: 'auto' })); });
+  await p.addInitScript(() => { localStorage.setItem('machitore.zukan', JSON.stringify({ towns: { 'japan:sapporo': 3, 'japan:aomori': 2 }, shops: {}, marks: { 'japan:himeji': 1, 'world:paris': 1 }, wins: 2, plays: 5 })); localStorage.setItem('machitore.settings', JSON.stringify({ pace: 1.6, cpu: 'fast', guide: 'auto' })); });
   await p.goto(`${url}/machitore/index.html?q=low&speed=60`); await p.waitForFunction('window.__mt?.ready', null, { timeout: 60000 });
   const go = (k, a) => p.evaluate(([k, a]) => { window.__mt.go(k, a); }, [k, a]), tap = (q) => p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`ない：${q}`); e.click(); }, q), wait = (ms) => p.waitForTimeout(ms);
   const shot = async (name) => {
@@ -35,7 +35,7 @@ async function visit(b, url, vp, map) {
   };
   try {
     await shot('01-title'); await go('mode'); await shot('02-mode'); await tap('[data-m="part"]'); await p.waitForSelector('[data-r]'); await shot('03-part'); await tap('[data-go]'); await tap(`[data-m="${map}"]`); await p.waitForSelector('[data-start]'); await shot('04-setup');
-    await tap('[data-face]'); await shot('05-face'); await tap('.faces [data-c="mio"]'); await go('zukan'); await p.waitForSelector('[data-t]'); await shot('06-zukan'); await tap('[data-t="aomori"]'); await shot('07-zukan-town'); await tap('.sheet button'); await go('how'); await shot('08-how'); await go('opt'); await shot('09-option');
+    await tap('[data-face]'); await shot('05-face'); await tap('.faces [data-c="mio"]'); await go('zukan'); await p.waitForSelector('[data-t]'); await shot('06-zukan'); await tap('[data-t="aomori"]'); await shot('07-zukan-town'); await tap('.sheet button'); await tap('[data-lm="himeji"]'); await shot('07b-zukan-photo'); await tap('.sheet button'); await tap('[data-lm="tokyo"]'); await shot('07c-zukan-nophoto'); await tap('.sheet button'); await go('how'); await shot('08-how'); await go('opt'); await shot('09-option');
     await go('train'); await shot('10-train'); await tap('[data-start]'); await p.waitForSelector('.qz .ch'); await shot('11-quiz'); await tap('.qz .ch'); await p.waitForSelector('[data-n]'); await shot('12-answer'); await p.evaluate(() => { document.querySelector('#panel').innerHTML = ''; });
     // けっさんの 直前まで 頭脳だけで 進めて、「つづきから」で 入る（保存と 再開も 確かめる）
     await p.evaluate(async (map) => {
@@ -45,6 +45,7 @@ async function visit(b, url, vp, map) {
     }, map);
     await go('title'); await shot('13-title-saved'); await go('resume'); await p.waitForSelector('[data-a="roll"]', { timeout: 40000 }); await shot('14-roll');
     await tap('[data-t="menu"]'); await shot('15-menu'); await tap('.sheet [data-x]');
+    await p.evaluate((map) => { const { stage } = window.__mt.play, m = stage.markOf(map === 'world' ? 'cairo' : 'himeji'); stage.look(m.frame.p, { now: true }); }, map); await wait(200); await p.evaluate((map) => { const { stage } = window.__mt.play, m = stage.markOf(map === 'world' ? 'cairo' : 'himeji'), q = stage.project(m.frame, 1); stage.ui.onTap(q.x, q.y); }, map); await p.waitForSelector('.sheet.lm'); await shot('15b-landmark'); await tap('.sheet [data-x]');
     await tap('.pl'); await shot('16-player'); await tap('.sheet [data-x]'); await tap('[data-a="bag"]'); await shot('17-bag'); await tap('.sheet [data-x]'); await wait(150);
     await tap('[data-a="roll"]'); await p.waitForSelector('[data-a="go"]'); await wait(500); await shot('18-move');
     const seen = {}; const t0 = Date.now();

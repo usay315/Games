@@ -2,7 +2,7 @@
 import { CONFIG, SEASON, SEASON_NAME } from './config.js';
 import { ITEMS } from './items.js';
 import { COLORS, CHARS } from './chars.js';
-import { $, $$, R, nm, fimg, el, money, sheet, chart, shapeSVG } from './ui.js';
+import { $, $$, R, nm, fimg, el, money, sheet, chart, shapeSVG, photo } from './ui.js';
 import { rb } from './quiz.js';
 import { S as SE, volume, setVolume } from './sound.js';
 import { settings, setSetting } from './profile.js';
@@ -12,16 +12,21 @@ const V = new URL(import.meta.url).search, geoCache = {};
 export const loadGeo = (id) => (geoCache[id] ||= fetch(new URL(`../data/geo-${id}.json${V}`, import.meta.url)).then((r) => r.json()));
 const months = (l) => l.map((m) => `${m}月`).join('・');
 
+// ---------- ランドマークの 記念写真 ----------
+export const plain = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
+export const markCard = (m, t, a, { stamp = '' } = {}) => `<div class="lmCard"><div class="ph"><img src="${photo(m.town)}" alt="${plain(m.name)}の 絵">${stamp}</div><h2>${R(m.name)}</h2><p class="pl2">📍 ${R(rb(a.name, a.kana))}・${nm(t)}</p><p>${R(m.fact)}</p></div>`;
+export function markPanel(root, game, D, m, { auto = false, first = false } = {}) { const t = game.B.towns[m.town], s = sheet(root, markCard(m, t, game.B.areas[t.area], { stamp: first ? '<span class="stamp">パシャ！<br>ゲット</span>' : '' }) + (auto ? '' : '<div class="row"><button class="btn" data-x data-snd="back">とじる</button></div>'), { veil: !auto, cls: 'lm' }); if (!auto) { s.el.querySelector('[data-x]').onclick = s.close; if (s.veil) s.veil.onclick = s.close; } return s; }
+
 // ---------- まちと お店 ----------
 // play：お店を 買える（手番の 人）／なければ 見るだけ。next() は 次の 手を 待つ
 export function townPanel(root, game, D, townId, { play = false, first = false, quizLv = 2, onClose } = {}) {
-  const { S, B } = game, t = B.towns[townId], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region), p = S.turn; let done = null;
+  const { S, B } = game, t = B.towns[townId], a = B.areas[t.area], r = D.regions.find((x) => x.id === t.region), p = S.turn, lm = (D.landmarks || []).find((l) => l.town === townId); let done = null;
   const s = sheet(root, '', { side: true, veil: false, cls: 'town' });
   function render() {
     const opt = play ? game.options().shops : B.nodes[t.node].shops.map((i) => ({ i, owner: S.shops[i]?.o ?? -1, level: S.shops[i]?.l ?? 0, price: B.shops[i].price, income: game.income(i), can: null }));
     const mine = opt.filter((o) => o.owner === p).length, left = opt.length - mine;
     s.el.innerHTML = R(`<div class="tHead"><h2${t.name.length > 5 ? ` style="font-size:${t.name.length > 8 ? 1.15 : 1.4}em"` : ''}>${nm(t)}</h2><span class="ar" style="--rc:${r.color}">${R(rb(a.name, a.kana))}</span>${first ? '<span class="stamp">はじめて<br>来た！</span>' : ''}${play ? `<div class="mo"><small>もっている お金</small>${money(S.players[p].money)}</div>` : ''}</div>
-      <div class="fact"><span>${R(t.fact)}${t.fest ? `<br>🏮 ${t.fest.m}月は「${R(t.fest.name)}」` : ''}</span></div>
+      <div class="fact"><span>${R(t.fact)}${t.fest ? `<br>🏮 ${t.fest.m}月は「${R(t.fest.name)}」` : ''}</span>${lm ? `<button class="lmTh" data-lm aria-label="${plain(lm.name)}の しゃしんを 見る"><img src="${photo(townId)}" alt=""></button>` : ''}</div>
       ${play && opt.length > 1 && left && left < opt.length ? `<p class="tip">あと <b>${left}つ</b>で まちの スター！ もうけが 2{倍|ばい}</p>`.replace(/\{([^|]+)\|([^}]+)\}/, '<ruby>$1<rt>$2</rt></ruby>') : ''}
       <div class="shops">${opt.map((o) => shopRow(o)).join('')}</div>
       <div class="row foot">${play ? '<button class="btn red" data-a="leave">つぎへ ▶</button>' : '<button class="btn" data-a="close" data-snd="back">とじる</button>'}</div>`);
@@ -36,17 +41,17 @@ export function townPanel(root, game, D, townId, { play = false, first = false, 
   }
   s.el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const go = (v) => { const d = done; done = null; d?.(v); };
-    if (b.dataset.buy) go({ type: 'buy', shop: +b.dataset.buy }); else if (b.dataset.grow) go({ type: 'grow', shop: +b.dataset.grow }); else if (b.dataset.a === 'leave') go({ type: 'leave' }); else if (b.dataset.a === 'close') { s.close(); onClose?.(); }
+    if (b.dataset.buy) go({ type: 'buy', shop: +b.dataset.buy }); else if (b.dataset.grow) go({ type: 'grow', shop: +b.dataset.grow }); else if ('lm' in b.dataset) markPanel(root, game, D, lm); else if (b.dataset.a === 'leave') go({ type: 'leave' }); else if (b.dataset.a === 'close') { s.close(); onClose?.(); }
   });
   render();
   return { render, next: () => { render(); return new Promise((r) => { done = r; }); }, close: s.close, el: s.el };
 }
 
 // ---------- クイズ ----------
-const KIND = { shape: '形の クイズ', famous: '{名物|めいぶつ}の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', math: 'お金の 計算' };
+const KIND = { landmark: 'ランドマークの クイズ', shape: '形の クイズ', famous: '{名物|めいぶつ}の クイズ', capital: 'まちの 名前の クイズ', region: 'ばしょの クイズ', locate: '地図の クイズ', north: '北と 南の クイズ', season: 'きせつの クイズ', flag: '{国旗|こっき}の クイズ', hello: 'あいさつの クイズ', math: 'お金の 計算' };
 export function quizPanel(root, game, D, q, { why = 'tile', geo, char, name = '', count = '' } = {}) {
   const { B } = game; let done = null;
-  const art = q.shape && geo ? shapeSVG(geo.areas[B.areas[q.shape].geo] || [], B.id === 'world') : q.flag ? `<img class="flagImg" src="${new URL(`../img/flags/${q.flag}.svg`, import.meta.url).href}" alt="もんだいの {国旗|こっき}">`.replace(/\{([^|]+)\|[^}]+\}/, '$1') : q.pins && geo ? mapSVG(geo, q.pins.map((id) => B.towns[id]), B.id === 'world') : '';
+  const art = q.shape && geo ? shapeSVG(geo.areas[B.areas[q.shape].geo] || [], B.id === 'world') : q.flag ? `<img class="flagImg" src="${new URL(`../img/flags/${q.flag}.svg`, import.meta.url).href}" alt="もんだいの {国旗|こっき}">`.replace(/\{([^|]+)\|[^}]+\}/, '$1') : q.photo ? `<img class="lmPh" src="${photo(q.photo)}" alt="もんだいの ランドマーク">` : q.pins && geo ? mapSVG(geo, q.pins.map((id) => B.towns[id]), B.id === 'world') : '';
   const s = sheet(root, `<div class="quiz"><div class="top"><b>${why === 'pest' ? `👛 ${PEST.name}の いたずらを ふせげ！` : `❓ ${R(KIND[q.kind] || 'クイズ')}`}</b><span>${count || (char ? `${fimg(char, 'style="width:2em;height:2em;border-radius:50%;vertical-align:middle"')} ${name}` : '')}</span></div>${art}<div class="q">${R(q.text)}</div><div class="chs n${q.choices.length}">${q.choices.map((c, i) => `<button class="ch" data-i="${i}" data-snd="none">${R(c)}</button>`).join('')}</div><div class="after"></div></div>`, { cls: 'qz' });
   const pick = (i) => { if (!done) return; const d = done; done = null; $$('.ch', s.el).forEach((b) => { b.disabled = true; }); d(i); };
   s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
@@ -112,14 +117,17 @@ export function playerPanel(root, game, p) {
 }
 
 // ---------- メニュー ----------
-export const SPEEDS = [[1, 'ゆっくり'], [2, 'ふつう'], [4, 'はやい'], [12, 'とばす']];
+export const SPEEDS = [[0.7, 'ゆっくり'], [1, 'ふつう'], [1.6, 'はやい'], [2.6, 'ビュン！']]; // すすむ はやさ（ぜんぶの 番）
+export const CPUS = [['same', '見る'], ['fast', '早おくり'], ['skip', 'とばす']], CPU_X = { same: 1, fast: 2, skip: 12 }; // CPUの 番：上の はやさに かける
+export const paceRows = (st) => `<div class="opt"><span>すすむ はやさ<small>コマ・文字・えんしゅつの はやさ。{遊|あそ}びながら ⏩でも かえられる</small></span>${seg('pace', SPEEDS, st.pace)}</div><div class="opt"><span>CPUの 番<small>とばす：けっかだけ 見る</small></span>${seg('cpu', CPUS, st.cpu)}</div><div class="opt"><span>えんしゅつ<small>みじかく：せつめいや お{祝|いわ}いを すばやく</small></span>${seg('scene', [['full', 'ぜんぶ'], ['short', 'みじかく']], st.scene)}</div>`;
+export const savePace = (k, v) => { setSetting(k, k === 'pace' ? +v : v); };
 export const seg = (key, list, cur) => `<div class="seg" data-seg="${key}">${list.map(([v, t]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${R(t)}</button>`).join('')}</div>`;
 export const onSeg = (root, f) => root.addEventListener('click', (e) => { const b = e.target.closest('[data-seg] button'); if (!b) return; const g = b.parentElement; $$('button', g).forEach((x) => x.classList.toggle('on', x === b)); f(g.dataset.seg, b.dataset.v); });
 export function volumeRows() { const v = volume(), L = [[0, 'なし'], [0.4, '小'], [0.7, '中'], [1, '大']], near = (x) => L.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a))[0]; return `<div class="opt"><span>おんがく</span>${seg('music', L, near(v.music))}</div><div class="opt"><span>こうかおん</span>${seg('sfx', L, near(v.sfx))}</div>`; }
 export const onVolume = (k, v) => { if (k === 'music' || k === 'sfx') { setVolume(k, +v); if (k === 'sfx') SE.coin(2); return true; } return false; };
 export function menuPanel(root, game, { onSpeed } = {}) { // → 'quit' か null
-  const st = settings(), s = sheet(root, `<h2 class="ctr">メニュー</h2>${volumeRows()}<div class="opt"><span>CPUの はやさ</span>${seg('cpuSpeed', SPEEDS, st.cpuSpeed)}</div><div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === true ? 'on' : st.guide === false ? 'auto' : st.guide)}</div><div class="row"><button class="btn" data-q>タイトルへ もどる<small class="b">じどうで ほぞん ずみ</small></button><button class="btn red" data-x data-snd="back">つづける</button></div>`);
-  onSeg(s.el, (k, v) => { if (onVolume(k, v)) return; setSetting(k, k === 'cpuSpeed' ? +v : v); if (k === 'cpuSpeed') onSpeed?.(+v); });
+  const st = settings(), s = sheet(root, `<h2 class="ctr">メニュー</h2>${volumeRows()}${R(paceRows(st))}<div class="opt"><span>道あんない<small>もくてきちに 近づく 道に ⭐を 出す</small></span>${seg('guide', [['auto', 'おまかせ'], ['on', '出す'], ['off', '出さない']], st.guide === true ? 'on' : st.guide === false ? 'auto' : st.guide)}</div><div class="row"><button class="btn" data-q>タイトルへ もどる<small class="b">じどうで ほぞん ずみ</small></button><button class="btn red" data-x data-snd="back">つづける</button></div>`);
+  onSeg(s.el, (k, v) => { if (onVolume(k, v)) return; savePace(k, v); if (['pace', 'cpu', 'scene'].includes(k)) onSpeed?.(); });
   return choose(s, '[data-q]', () => 'quit');
 }
 export const seasonNote = (m) => { const k = SEASON[m - 1]; return [`${SEASON_NAME[0]}：お金の マスは ふつう`, `${SEASON_NAME[1]}：<b class="okT">青の マス</b>で たくさん もらえる！`, `${SEASON_NAME[2]}：しゅうかくの お店が ふえる`, `${SEASON_NAME[3]}：<b class="ngT">赤の マス</b>で 出ていく お金が 大きい`][k]; };

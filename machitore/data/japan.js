@@ -597,6 +597,18 @@ export default {
       shops: [['🤿', 'マンタの ダイビング', 'sight', 3, [7, 8, 9]], ['🔭', '星の {天文台|てんもんだい}', 'tech', 4], ['🐄', '牛の {牧場|ぼくじょう}', 'farm', 3], ['🪕', '{三線|さんしん}の 店', 'make', 1]] },
   ],
 
+  // 専用の 3D が ある ランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから 東・北へ どれだけ はなすか・on：陸か 海か・shop：つながる お店（何ばん目）
+  landmarks: [
+    { town: 'hakodate', name: '{五稜郭|ごりょうかく}', off: [-3.64, 2.1], on: 'land', shop: 3, fact: '星の 形の お{城|しろ}の あと。とがった かどが 5つ あって、どこから {敵|てき}が 来ても 見えやすい。' },
+    { town: 'yamagata', name: '山寺', off: [3.1, 4.05], on: 'land', shop: 2, fact: '山の 上の おどうまで、石だんが 1000だんより 多い。ケーブルカーは なくて、歩いて のぼる。' },
+    { town: 'tokyo', name: '634メートルの タワー', off: [5.2, 2.5], on: 'land', shop: 1, fact: '634は「む・さ・し」と 読める。むかしの この あたりの 国の 名前「むさし」に 合わせた 高さ。' },
+    { town: 'fukui', name: '{恐竜|きょうりゅう}の {博物館|はくぶつかん}', off: [3.9, -2.25], on: 'land', shop: 0, fact: '{銀|ぎん}色の たまごの ような たてもの。近くの 山では、いまも {恐竜|きょうりゅう}の {化石|かせき}を ほり出して いる。' },
+    { town: 'himeji', name: '{姫路城|ひめじじょう}', off: [3.61, 3.61], on: 'land', shop: 0, fact: 'かべも、かわらの つぎ目も、白い しっくいで ぬって ある。しっくいは 火に 強い。' },
+    { town: 'hiroshima', name: '{宮島|みやじま}の 大{鳥居|とりい}', off: [-1.95, -3.38], on: 'land', shop: 2, fact: '高さは 16メートルくらい。海の そこに うめて いなくて、自分の {重|おも}さで 立って いる。' },
+    { town: 'miyoshi', name: 'かずら{橋|ばし}', off: [2.1, -3.64], on: 'land', shop: 0, fact: '長さは 45メートル。水から 14メートルの 高さを、ゆらゆら ゆれながら わたる。' },
+    { town: 'kagoshima', name: '{桜島|さくらじま}', off: [3.88, -1.61], on: 'land', shop: 1, fact: 'むかしは 海に かこまれた {島|しま}だった。1914年の ふん火で 出た ようがんで、{陸|りく}と つながった。' },
+  ],
+
   links: [
     // 北海道
     ['wakkanai', 'asahikawa'], ['asahikawa', 'sapporo'], ['asahikawa', 'abashiri'], ['abashiri', 'kushiro'], ['kushiro', 'obihiro'], ['obihiro', 'sapporo'],

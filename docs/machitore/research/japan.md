@@ -201,6 +201,7 @@
 
 出典：一覧 https://game8.jp/momotetsu-2/737476 ／分類つき https://gamepedia.jp/momotetsu2/card ／移動系 https://gamepedia.jp/momotetsu2/archives/406 ／集め方 https://gamepedia.jp/momotetsu2/archives/3457 ／検証 https://momotetsu-2020.com/king-2/ 、 https://momotetsu-2020.com/nvs/
 牛歩・冬眠・刀狩り・シンデレラは『ワールド』の一覧で名前を確認しただけ（ https://altema.jp/momotetsuworld/saikyocard ）。『2』にあるかは**未確認**。
+→ **2026-12-22 追記**：牛歩・冬眠・刀狩りは『2』にもあると確認（[gap-source.md](gap-source.md) 2-2）。シンデレラは未確認のまま。
 
 **バランス上の役割**
 - **移動カードが勝敗を決める。** 攻略記事は「ほかの人が3〜4個振る中で、1個だけで目的地をめざしても勝てない」と書く。 https://game8.jp/momotetsu-2/738005
@@ -490,7 +491,7 @@ https://game8.jp/momotetsu-2/737938 ／一覧 https://gamepedia.jp/momotetsu2/he
 5. 『2』のランダムマッチ、ランキング、物件駅ずかん、桃鉄大統領の有無
 6. 『2』の Ver 1.0.6 より後の更新、100万本より後の本数
 7. ファミ通のクロスレビュー合計点、Amazon の星、Metacritic
-8. 市販版のふりがなの有無、「漢字が難しい」「COM の手番が長い」という直接の声
+8. 市販版のふりがなの有無、「漢字が難しい」「COM の手番が長い」という直接の声（→ 2026-12-22 追記：『2』にはふりがなの設定がある。[公式](https://ja-support1.konami.com/hc/ja/articles/52337027845785)）
 9. 牛歩・冬眠・刀狩り・シンデレラが『2』にあるか
 10. 『令和』のハリケーンボンビーなどの一覧と、時代の変化のイベント
 

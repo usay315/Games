@@ -24,6 +24,11 @@ description: まちトレ！（machitore/）に、まち・店・名物・線路
 - 新しいまちは2本以上につなぐ（行き止まりを作らない）。海は `'ship'`、遠い所は `'air'`。
 - 船が陸を横切るときは、4つめに通り道 `[[経度, 緯度], …]`。
 
+## ランドマーク（専用の3D）を足すとき
+- 形は `machitore/js/landmarks3d.js` の `LANDMARK_GEO` に、足もとの半径 約1.5・三角形3000以下で作る。前は＋z。色は明るめに。
+- `data/*.js` の `landmarks` に1行足す（型は `SCHEMA.md`）。豆知識は出典を確かめてから。
+- `node tools/machitore/assets.mjs landmarks` で写真を作り、地図でも見る。駒・名札・線路にかくれたら `off` を直す。
+
 ## 4. 確かめる
 ```bash
 node tools/machitore/check-data.mjs && node tools/machitore/assets.mjs fonts && (cd tools/machitore && npm test)

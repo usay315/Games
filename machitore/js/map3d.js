@@ -10,7 +10,7 @@ const plain = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
 
 // 山（経度・緯度・大きさ・雪）。富士山は 特別に 大きく
 const MOUNTAINS = {
-  japan: [[138.73, 35.36, 2.6, 1], [137.65, 36.29, 1.7, 1], [137.6, 36.57, 1.6, 1], [138.2, 35.67, 1.7, 1], [137.82, 35.8, 1.4, 1], [138.37, 35.97, 1.2, 0], [142.86, 43.66, 1.7, 1], [142.75, 42.9, 1.3, 0], [141.0, 39.85, 1.2, 0], [140.05, 39.1, 1.2, 1], [140.44, 38.14, 1.0, 0], [140.07, 37.6, 1.0, 0], [139.0, 37.0, 1.2, 0], [138.5, 36.4, 1.1, 0], [136.77, 36.15, 1.2, 1], [135.9, 34.17, 1.1, 0], [133.54, 35.37, 1.1, 0], [133.12, 33.77, 1.1, 0], [134.1, 33.86, 1.0, 0], [131.1, 32.88, 1.2, 0], [130.86, 31.93, 1.0, 0], [130.66, 31.59, 0.9, 0], [145.12, 44.08, 1.0, 1], [140.81, 42.83, 1.1, 1], [140.3, 40.65, 1.0, 0]],
+  japan: [[138.73, 35.36, 2.6, 1], [137.65, 36.29, 1.7, 1], [137.6, 36.57, 1.6, 1], [138.2, 35.67, 1.7, 1], [137.82, 35.8, 1.4, 1], [138.37, 35.97, 1.2, 0], [142.86, 43.66, 1.7, 1], [142.75, 42.9, 1.3, 0], [141.0, 39.85, 1.2, 0], [140.05, 39.1, 1.2, 1], [140.44, 38.14, 1.0, 0], [140.07, 37.6, 1.0, 0], [139.0, 37.0, 1.2, 0], [138.5, 36.4, 1.1, 0], [136.77, 36.15, 1.2, 1], [135.9, 34.17, 1.1, 0], [133.54, 35.37, 1.1, 0], [133.12, 33.77, 1.1, 0], [134.1, 33.86, 1.0, 0], [131.1, 32.88, 1.2, 0], [130.86, 31.93, 1.0, 0], [145.12, 44.08, 1.0, 1], [140.81, 42.83, 1.1, 1], [140.3, 40.65, 1.0, 0]],
   world: [[86.9, 27.98, 2.6, 1], [82, 29.5, 2.2, 1], [77, 34, 2, 1], [90, 31, 1.8, 1], [7.9, 46.2, 1.4, 1], [11, 46.8, 1.2, 1], [-70, -32.6, 2, 1], [-71, -15, 1.9, 1], [-78, -1.5, 1.7, 1], [-72, -45, 1.4, 1], [-68, -22, 1.8, 0], [-106, 39.5, 1.7, 1], [-113, 48, 1.6, 1], [-118, 53, 1.7, 1], [-151, 63, 1.8, 1], [37.35, -3.07, 1.8, 1], [138.73, 36, 1.3, 1], [59, 60, 1.1, 0], [-5, 32, 1.3, 0], [43, 42.7, 1.4, 1], [170, -43.6, 1.3, 1], [38.5, 11, 1.3, 0], [98, 38, 1.5, 0], [88, 49, 1.5, 1], [148, -36.5, 0.9, 0], [137, -4, 1.3, 0]],
 };
 
@@ -145,6 +145,9 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1).translate(0, 0.17, 0), top = new THREE.CircleGeometry(0.98, 24).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
   const m4 = new THREE.Matrix4(), nodeH = (n) => (n.kind === 'town' ? TOP * S : H[n.type]);
   const nodeFrame = board.nodes.map((n) => geo.frame(n.lon, n.lat, nodeH(n)));
+  // ランドマークの 場所：まちから 東・北へ はなした ところ（木と 山も ここを よける）
+  const marks = (D.landmarks || []).filter((l) => board.towns[l.town]).map((l) => { const n = board.nodes[board.towns[l.town].node], f = nodeFrame[n.i], q = geo.toLL(f.p.clone().addScaledVector(f.east, l.off[0] * S).addScaledVector(f.north, l.off[1] * S)); return { ...l, node: n.i, lon: q.lon, lat: q.lat, frame: geo.frame(q.lon, q.lat, l.on === 'sea' ? 0.05 : TOP * S) }; });
+  const markNear = (lon, la, d) => { if (!marks.length) return false; const p = geo.pos(lon, la, 0); return marks.some((m) => m.frame.p.distanceTo(p) < d * S + TOP * S); };
   const R0 = 0.92 * S;
   for (const [k, [c, ch]] of Object.entries(KIND)) {
     const ns = board.nodes.filter((n) => n.kind === k); if (!ns.length) continue;
@@ -194,7 +197,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
 
   // ---------- 山・木 ----------
   const near = (lon, la, d) => board.nodes.some((n) => { const k = Math.cos(la * 0.01745); return Math.hypot((n.lon - lon) * k, n.lat - la) < d; });
-  const mt = MOUNTAINS[board.id], cone = new THREE.ConeGeometry(1.25, 1.5, 7, 3).translate(0, 0.72, 0), snowCone = new THREE.ConeGeometry(0.56, 0.68, 7).translate(0, 1.15, 0);
+  const mt = MOUNTAINS[board.id].filter((m) => !markNear(m[0], m[1], 2.1 + m[2])), cone = new THREE.ConeGeometry(1.25, 1.5, 7, 3).translate(0, 0.72, 0), snowCone = new THREE.ConeGeometry(0.56, 0.68, 7).translate(0, 1.15, 0);
   { const p = cone.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0.05 && y < 1.4) { p.setX(i, p.getX(i) * (0.86 + ((i * 37) % 10) / 40)); p.setZ(i, p.getZ(i) * (0.86 + ((i * 53) % 10) / 40)); } } cone.computeVertexNormals(); }
   const mA = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: 0x8fae7b, flatShading: true }), mt.length), mB = new THREE.InstancedMesh(snowCone, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mt.filter((m) => m[3]).length);
   let sb = 0; mt.forEach(([lon, la, s, snow], i) => { const f = geo.frame(lon, la, TOP * S - 0.02), z = near(lon, la, sphere ? 2 : 0.18) ? 0.55 : 1; lookMat(f.p, f.up, f.north, s * S * 1.25 * z, m4); mA.setMatrixAt(i, m4); mA.setColorAt(i, col(s > 2.3 && !sphere ? '#7f93c9' : snow ? '#8aa0b8' : '#86b06f')); if (snow) mB.setMatrixAt(sb++, m4); });
@@ -203,7 +206,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const spots = []; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const edgeNear = (lon, la, d) => board.edges.some((e) => { if (e.type !== 'rail') return false; const A = board.nodes[e.a], B = board.nodes[e.b]; const vx = B.lon - A.lon, vy = B.lat - A.lat, t = Math.max(0, Math.min(1, ((lon - A.lon) * vx + (la - A.lat) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(lon - A.lon - vx * t, la - A.lat - vy * t) < d; });
   const big = Object.entries(G.areas).filter(([id]) => !(sphere && (+id === 10 || +id === 304))).flatMap(([, ps]) => ps).map((p) => { const xs = p[0].map((q) => q[0]), ys = p[0].map((q) => q[1]); return { p, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; });
-  for (const { p, b } of big) { const area = (b[2] - b[0]) * (b[3] - b[1]), n = Math.min(sphere ? 40 : 34, Math.round(area * (sphere ? 0.07 : 14))); for (let i = 0; i < n; i++) { const x = b[0] + rnd() * (b[2] - b[0]), y = b[1] + rnd() * (b[3] - b[1]); if (inside(x, y, p[0]) && !near(x, y, sphere ? 2.6 : 0.24) && !edgeNear(x, y, sphere ? 1.2 : 0.09) && !(sphere && Math.abs(y) > 66) && !mt.some((m) => Math.hypot(m[0] - x, m[1] - y) < (sphere ? 3 : 0.22))) spots.push([x, y]); } }
+  for (const { p, b } of big) { const area = (b[2] - b[0]) * (b[3] - b[1]), n = Math.min(sphere ? 40 : 34, Math.round(area * (sphere ? 0.07 : 14))); for (let i = 0; i < n; i++) { const x = b[0] + rnd() * (b[2] - b[0]), y = b[1] + rnd() * (b[3] - b[1]); if (inside(x, y, p[0]) && !markNear(x, y, 1.75) && !near(x, y, sphere ? 2.6 : 0.24) && !edgeNear(x, y, sphere ? 1.2 : 0.09) && !(sphere && Math.abs(y) > 66) && !mt.some((m) => Math.hypot(m[0] - x, m[1] - y) < (sphere ? 3 : 0.22))) spots.push([x, y]); } }
   const crown = new THREE.IcosahedronGeometry(0.42, 0).translate(0, 0.72, 0), trunk = new THREE.CylinderGeometry(0.08, 0.11, 0.42, 5).translate(0, 0.2, 0);
   const pine = new THREE.ConeGeometry(0.42, 1.05, 6).translate(0, 0.85, 0);
   const isPine = ([, y]) => (sphere ? Math.abs(y) > 46 : y > 40.5) || rnd() < 0.22;
@@ -240,5 +243,5 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const labelSize = (z) => { labels.material.uniforms.uZ.value = z; };
   const showLabel = (town, v) => { const n = board.nodes[board.towns[town].node]; iH[n.ti] = v; aH.needsUpdate = true; };
   const focusLabels = (nodes) => { const on = nodes && new Set(nodes); tn.forEach((n) => { iH[n.ti] = !on || on.has(n.i) ? 1 : 0; }); aH.needsUpdate = true; }; // えらべる まちの 名前だけに する（なし＝ぜんぶ）
-  return { geo, root, focusLabels, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
+  return { geo, root, marks, focusLabels, nodeFrame, nodeH, TOP: TOP * S, season, paint, update, labelSize, showLabel, labels, G, ranges, H, onLand, plazaTop, tn, areaEnd };
 }

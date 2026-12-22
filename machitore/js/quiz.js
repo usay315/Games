@@ -1,7 +1,7 @@
 // クイズを データから 作る（画面なし）。問題は その場で 作るので、データを 足せば クイズも ふえる
 // ・quizLv：1（2年生くらい）・2（4年生くらい）・3（おとな）。人ごとに ちがう（いっしょに 遊んでも 公平）
 // ・まえに まちがえた 問題（weak）は 出やすい（思い出す ほど おぼえる）。同じ 遊びの 中では、なるべく くり返さない
-// ・返す もの：{ key, kind, text, choices: [文], answer: 番号, why: せつめい, shape?/flag?/pins? }
+// ・返す もの：{ key, kind, text, choices: [文], answer: 番号, why: せつめい, shape?/flag?/pins?/photo? }
 import { next, pick, shuffle, int } from './rng.js';
 import { yen } from './config.js';
 
@@ -62,6 +62,12 @@ const G = {
     const s = pick(S, c), t = B.towns[s.town], k = of(s.season[0]);
     return make(S, lv, 'season', `season:${s.town}:${plain(s.name)}`, `${s.icon} ${rb(t.name, t.kana)}の「${s.name}」。しゅうかくが 多い きせつは？`, NAME[k], NAME.filter((_, i) => i !== k), `${s.icon} ${s.season.map((m) => `${m}月`).join('・')}が しゅうかくの {時期|じき}。この 月に お店を {持|も}っていると お金が 入るよ`);
   },
+  // ランドマークの 写真 → どこ？（専用の 3D が ある ところだけ）
+  landmark(B, S, lv, areas) {
+    const all = (B.D.landmarks || []).filter((l) => B.towns[l.town]), here = all.filter((l) => areas.some((a) => a.id === B.towns[l.town].area)); if (!all.length) return null;
+    const m = pick(S, here.length ? here : all), t = B.towns[m.town], a = B.areas[t.area], w = B.id === 'world', o = B.D.areas.filter((x) => x !== a), near = o.filter((x) => x.region === a.region), nm = (x) => rb(x.name, x.kana);
+    return make(S, lv, 'landmark', `landmark:${a.id}`, w ? 'この ランドマークが ある 国は どこ？' : 'この ランドマークが ある {都道府県|とどうふけん}は どこ？', nm(a), (lv >= 2 && near.length > 3 ? near : o).map(nm), `${m.name}。${nm(a)}の ${rb(t.name, t.kana)}の 近くに あるよ`, { photo: m.town });
+  },
   // 国旗・あいさつ・ちかさ（世界）
   flag(B, S, lv, areas) {
     if (B.id !== 'world') return null;
@@ -93,8 +99,8 @@ const G = {
 };
 // レベルごとの 出やすさ
 const MIX = {
-  japan: { 1: { famous: 4, shape: 2, locate: 3, region: 1, north: 2, season: 2, payback: 1, rest: 2, big: 2 }, 2: { famous: 4, shape: 3, locate: 3, capital: 3, region: 2, north: 2, season: 2, payback: 2, rest: 1, big: 1 }, 3: { famous: 4, shape: 4, locate: 3, capital: 4, north: 3, season: 2, payback: 1 } },
-  world: { 1: { flag: 5, locate: 3, famous: 3, region: 2, hello: 2, rest: 2, big: 2 }, 2: { flag: 4, capital: 2, locate: 3, famous: 3, region: 2, hello: 2, shape: 2, north: 1, payback: 2 }, 3: { flag: 4, capital: 5, locate: 3, famous: 3, shape: 3, hello: 2, north: 2 } },
+  japan: { 1: { famous: 4, landmark: 3, shape: 2, locate: 3, region: 1, north: 2, season: 2, payback: 1, rest: 2, big: 2 }, 2: { famous: 4, landmark: 2, shape: 3, locate: 3, capital: 3, region: 2, north: 2, season: 2, payback: 2, rest: 1, big: 1 }, 3: { famous: 4, landmark: 1, shape: 4, locate: 3, capital: 4, north: 3, season: 2, payback: 1 } },
+  world: { 1: { flag: 5, landmark: 3, locate: 3, famous: 3, region: 2, hello: 2, rest: 2, big: 2 }, 2: { flag: 4, landmark: 2, capital: 2, locate: 3, famous: 3, region: 2, hello: 2, shape: 2, north: 1, payback: 2 }, 3: { flag: 4, landmark: 1, capital: 5, locate: 3, famous: 3, shape: 3, hello: 2, north: 2 } },
 };
 export function makeQuiz(B, S, pl, only = null) {
   const lv = pl.quizLv || 2, mix = MIX[B.id][lv];

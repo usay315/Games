@@ -19,11 +19,18 @@ export default {
       fest: { m: 8, name: 'ねぶた{祭|まつ}り' },              // あれば（毎年の 月が はっきりしている もの）
       shops: [ ['🍎', 'りんご{園|えん}', 'farm', 2, [10, 11]], ['🐟', 'ほたて{漁|りょう}', 'fish', 3], ['🏛️', '…', 'sight', 3] ] },
   ],
+  // 専用の 3D が ある ランドマーク（なくても よい）
+  landmarks: [ { town: 'himeji', name: '{姫路城|ひめじじょう}', off: [3.61, 3.61], on: 'land', shop: 0, fact: '…' } ],
   links: [ ['aomori', 'hachinohe'], ['aomori', 'hakodate', 'ship'], ['tokyo', 'naha', 'air'] ],  // 3つめを 書かないと 線路（rail）。4つめ [[経度, 緯度], …] は 通り道（船が 陸を よける など）
 };
 ```
 
 ## 決まり
+- `landmarks`：1つの まちに 1つまで。形は `js/landmarks3d.js` の `LANDMARK_GEO[まちの id]`、写真は `img/lm_<まちの id>.webp`（`node tools/machitore/assets.mjs landmarks` で 作る）
+  - `off` は まちの マスから どれだけ ずらすか `[東, 北]`。長さは 3.8〜7。近くの マス・線路・名札に 重ならない ところを えらび、画面で 確かめる
+  - `on`：`land`（陸の 高さ）か `sea`（海の 高さ）。海に はみ出す ときは、形の ほうに 台を つける
+  - `shop`：この ランドマークと つながる お店の 番号（0から）。買うと、足もとの 輪が 持ち主の 色に なる
+  - `fact` は まちの `fact` と ちがう 話に する。出典を `docs/machitore/data-check.md` に 書く
 - `icon` は 絵文字 1つ（iPad で 出る もの。国旗の 絵文字は 使わない）
 - お店 = `[絵文字, 名前, 種類, 大きさ, 旬の月（あれば）]`
   - 種類：`farm`（田畑・果物・牛など）・`fish`（漁・海産物）・`food`（食べもの屋・おかし）・`make`（工場・工芸）・`sight`（観光・スポーツ・文化）・`tech`（科学・宇宙・乗りもの）

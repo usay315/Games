@@ -6,6 +6,7 @@ import { S as SE } from './sound.js';
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const R = (s) => String(s ?? '').replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>'); // {漢字|かな} → ふりがな
 export const nm = (t) => (/^[ァ-ヶー・ぁ-んA-Za-z. ]+$/.test(t.name) ? t.name : `<ruby>${t.name}<rt>${t.kana}</rt></ruby>`);
+export const photo = (id) => new URL(`../img/lm_${id}.webp`, import.meta.url).href; // ランドマークの 写真
 export const face = (c) => new URL(`../img/face_${c}.webp`, import.meta.url).href;
 export const fimg = (c, x = '') => `<img src="${face(c)}" alt="${CHARS[c].name}" ${x} draggable="false">`;
 export function el(html) { const t = document.createElement('template'); t.innerHTML = R(html).trim(); return t.content.firstElementChild; }
