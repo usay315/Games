@@ -143,7 +143,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   for (const e of board.plans) { const m = drawLines(e.type, [e]); m.visible = !!e.open; plans.push(m); } // とちゅうで 開通する 線路は、はじめは かくす
 
   // ---------- マス ----------
-  const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'] };
+  const KIND = { plus: ['#36b7ff', '＋'], minus: ['#ff6b6b', '−'], capsule: ['#ffb52e', 'カ'], quiz: ['#9b6bff', '？'], happen: ['#2ec98f', '！'], onsen: ['#ff7f50', 'ゆ'], airport: ['#2f5fd0', '空'] };
   const disc = new THREE.CylinderGeometry(1, 1.12, 0.34, 20, 1, true).translate(0, 0.17, 0), top = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, 0.345, 0);
   const m4 = new THREE.Matrix4(), nodeH = (n) => (n.kind === 'town' ? TOP * S : H[n.type]);
   const nodeFrame = board.nodes.map((n) => geo.frame(n.lon, n.lat, nodeH(n)));
@@ -222,9 +222,11 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   // ---------- 季節 ----------
   // month 1〜12。北半球が 冬の とき、南半球は 夏（世界の マップで 見て わかる）
   const PAL = [['#ffb3cf', '#ff9fc2', '#8fd069'], ['#4fb155', '#62c45f', '#3f9d50'], ['#ff9a3d', '#f2643d', '#ffc83d'], ['#dfeef6', '#f4fbff', '#b9d3c4']]; // 春 桜・夏 緑・秋 紅葉・冬 雪
+  const SEA = [['#38a6ea', '#74d6f0'], ['#1f93ea', '#54d2f5'], ['#2f8fd6', '#62bfe2'], ['#2a7fc4', '#7cc3e2']], seaT = [col(SEA[1][0]), col(SEA[1][1])]; // 春 やさしい・夏 あかるい・秋 ふかい・冬 さむい
   function season(month, now = false) {
     const k = month >= 3 && month <= 5 ? 0 : month >= 6 && month <= 8 ? 1 : month >= 9 && month <= 11 ? 2 : 3;
     tgt = { n: month === 12 || month <= 2 ? 1 : month === 3 ? 0.35 : 0, s: month >= 6 && month <= 8 ? 1 : 0, a: k === 2 ? 1 : 0, as: k === 0 && sphere ? 1 : 0 };
+    if (!sphere) { seaT[0].set(SEA[k][0]); seaT[1].set(SEA[k][1]); if (now) { seaMat.uniforms.uA.value.copy(seaT[0]); seaMat.uniforms.uB.value.copy(seaT[1]); } }
     for (const { m, l } of trees) { const pineT = m === trees[1].m; l.forEach(([, y], i) => { const kk = sphere && y < 0 ? (k + 2) % 4 : k, warm = sphere ? Math.abs(y) < 28 : y < 33.5; const pal = warm ? PAL[1] : pineT ? (kk === 3 ? PAL[3] : ['#3f9d62', '#4aa86a', '#38905a']) : month === 3 || month === 4 || kk !== 0 || sphere ? PAL[kk] : PAL[1]; m.setColorAt(i, col(pal[i % 3])); }); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     if (now) { U.uSnowN.value = tgt.n; U.uSnowS.value = tgt.s; U.uAut.value = tgt.a; U.uAutS.value = tgt.as; }
   }
@@ -241,6 +243,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   function update(dt, camP, dist) {
     T.value += dt; const e = 1 - Math.exp(-dt * 1.2);
     U.uSnowN.value += (tgt.n - U.uSnowN.value) * e; U.uSnowS.value += (tgt.s - U.uSnowS.value) * e; U.uAut.value += (tgt.a - U.uAut.value) * e; U.uAutS.value += (tgt.as - U.uAutS.value) * e;
+    if (!sphere) { seaMat.uniforms.uA.value.lerp(seaT[0], e); seaMat.uniforms.uB.value.lerp(seaT[1], e); }
     foam.material.opacity = 0.38 + Math.sin(T.value * 1.4) * 0.14;
     seaMat.uniforms.uC.value.copy(camP); seaMat.uniforms.uFar.value = Math.max(190, dist * 2.2);
     if (fades.length) { const a = landGeo.attributes.color; for (const f of fades) { f.t = Math.min(1, f.t + dt / 0.8); const c = f.from.clone().lerp(f.c, f.t); for (let i = f.r.from; i < f.r.to; i++) a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; for (let i = fades.length - 1; i >= 0; i--) if (fades[i].t >= 1) fades.splice(i, 1); }

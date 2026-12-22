@@ -42,6 +42,7 @@ export const MEDALS = [
   ['dream', '🗼', 'ゆめの タワー', 'ゆめの タワーを たてる', () => [records().dream, 1]], ['abroad', '✈️', '日本から {世界|せかい}へ', '日本の つづきで {世界|せかい}を めぐる', () => [records().abroad, 1]],
   ['coop', '🤝', 'みんなの 力', '「みんなで」の めあてに とどく', () => [records().coop, 1]], ['mine', '🏠', 'えきちょう さん', 'じぶんの えきを 作る', () => [myTowns().length, 1]],
   ['ms10', '📌', 'よりみち 名人', 'よりみち ミッションを 10こ クリア', () => [records().ms || 0, 10]], ['earth', '🌐', '{地球|ちきゅう} 1しゅう', 'ぜんぶで 4万km {旅|たび}する', () => [records().km || 0, 40000]],
+  ['all47', '🗾', '47 せいは', '47の {都道府県|とどうふけん}を ぜんぶ {通|とお}る', () => [Object.keys(zukan().areas).filter((k) => k.startsWith('japan:')).length, 47]], ['nation30', '🌍', '30か国', '30の 国を {通|とお}る', () => [Object.keys(zukan().areas).filter((k) => k.startsWith('world:')).length, 30]],
 ].map(([id, icon, name, text, now]) => ({ id, icon, name, text, now }));
 function trioDone() { const n = {}; for (const k of Object.keys(zukan().trios)) { const [m, id] = k.split(':'); n[`${m}:${id}`] = (n[`${m}:${id}`] || 0) + 1; } return Object.values(n).filter((v) => v >= 3).length; }
 export const medals = () => get('medals', {});

@@ -120,21 +120,28 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   const dreamF = extra.find((x) => x.kind === 'dream'), dream = dreamF ? { f: dreamF, site: one(DREAM_SITE_GEO(), dreamF, U * 1.5), done: one(DREAM_GEO(), dreamF, U * 1.7) } : null;
   const setDream = (k = 1) => { const on = game.dreamOn(); dream.site.visible = !on; dream.done.visible = on; lookMat(dream.f.p, dream.f.up, dream.f.dir, [U * 1.7 * (2 - Math.min(1.5, k)), U * 1.7 * Math.max(0.01, k), U * 1.7 * (2 - Math.min(1.5, k))], dream.done.matrix); };
   const plots = new THREE.InstancedMesh(PLOT_GEO(), new THREE.MeshLambertMaterial({ vertexColors: true }), B.shops.length); plots.frustumCulled = false; plots.receiveShadow = true; scene.add(plots);
-  if (B.dream >= 0) plots.setMatrixAt(B.dream, zero);
+  // 見えて いる お店・土地だけ 描く：1つずつの 形（full）を おぼえて おき、カメラが うごいたら 見える ものを 前から つめる（まちが ふえても 重く ならない）
+  const full = B.shops.map(() => ({ m: null, c: new THREE.Color('#ffffff') })), plotM = B.shops.map(() => null), fru = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), seenV = new THREE.Matrix4(); let dirty = true;
+  const inView = (f) => { ball.center.copy(f.p); ball.radius = 5 * U; return fru.intersectsSphere(ball) && (!sphere || _v.copy(camera.position).sub(f.p).dot(f.up) > -2 * U); };
+  function pack() {
+    camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!dirty && pv.elements.every((v, i) => Math.abs(v - seenV.elements[i]) < 1e-3)) return; dirty = false; seenV.copy(pv); fru.setFromProjectionMatrix(pv);
+    for (const c of Object.values(cats)) { let n = 0; for (const i of c.own) if (inView(slot[i])) { c.m.setMatrixAt(n, full[i].m); c.m.setColorAt(n++, full[i].c); } c.m.count = n; c.m.visible = n > 0; if (n) c.m.instanceMatrix.needsUpdate = c.m.instanceColor.needsUpdate = true; }
+    let n = 0; plotM.forEach((m, i) => { if (m && inView(slot[i])) plots.setMatrixAt(n++, m); }); plots.count = n; plots.visible = n > 0; plots.instanceMatrix.needsUpdate = true;
+  }
   const stars = new THREE.InstancedMesh(starGeo(0.6, 0.27, 0.16), new THREE.MeshLambertMaterial({ emissive: 0x443300 }), B.townIds.length); stars.frustumCulled = false; stars.count = 0; scene.add(stars); let starList = [];
   function setShop(i, k = 1) {
     if (i === B.dream) { setDream(k); return; }
     const b = B.shops[i], s = S.shops[i] || { o: -1, l: 0 }, f = slot[i], c = cats[b.gk], own = s.o >= 0;
-    plots.setMatrixAt(i, own ? zero : lookMat(f.p, f.up, f.dir, U * 0.95, m4)); plots.instanceMatrix.needsUpdate = true;
+    plotM[i] = own ? null : (plotM[i] || lookMat(f.p, f.up, f.dir, U * 0.95, new THREE.Matrix4()));
     const z = own ? U * (1.15 + (s.l - 1) * 0.34) * k : 0, y = z * (1 + (s.l - 1) * 0.22);
-    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], m4); c.m.setMatrixAt(b.ii, own ? m4 : zero); if (own) c.m.setColorAt(b.ii, col(COLORS[s.o])); own ? c.own.add(i) : c.own.delete(i); c.m.visible = c.own.size > 0; c.m.instanceMatrix.needsUpdate = c.m.instanceColor.needsUpdate = true;
+    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], (full[i].m ||= new THREE.Matrix4())); if (own) full[i].c.copy(col(COLORS[s.o])); own ? c.own.add(i) : c.own.delete(i); dirty = true;
   }
   function syncStars() { starList = B.townIds.map((t) => ({ n: B.towns[t].node, o: S.players.findIndex((p) => game.fullTown(t, p.i)) })).filter((x) => x.o >= 0); stars.count = starList.length; starList.forEach((s, i) => stars.setColorAt(i, col(COLORS[s.o]).lerp(col('#ffffff'), 0.15))); if (stars.instanceColor) stars.instanceColor.needsUpdate = true; }
   function repaint(areaId, now) { const o = game.areaOwner(areaId); map.paint(areaId, o >= 0 ? COLORS[o] : null, 0.6, now); }
 
   // ---------- ランドマーク（専用の 3D。つながる お店を 買うと、足もとの 輪が 持ち主の 色に なる） ----------
   const lean = new THREE.Matrix4().makeShear(0, 0, 0, sphere ? -0.42 : -0.2, 0, 0); // 上から 見ても 正面が わかるように、上の ほうを 少し おくへ ずらす
-  const lms = map.marks.map((m) => { const g = new THREE.Mesh(landmarkGeo(m.town), lmMat), n = B.nodes[m.node], f = m.frame, k = U * (sphere ? 1.55 : 1.05); lookMat(f.p, f.up, f.north.clone().negate(), k, g.matrix).multiply(lean); g.matrixAutoUpdate = false; g.castShadow = g.receiveShadow = true; scene.add(g); const ring = new THREE.Mesh(lmRing, new THREE.MeshLambertMaterial({ color: 0xffffff })); lookMat(f.p, f.up, f.north, k, ring.matrix); ring.matrixAutoUpdate = false; ring.visible = false; scene.add(ring); return { ...m, g, ring, k, shopId: n.shops[m.shop] ?? -1 }; });
+  const lms = map.marks.map((m) => { const g = new THREE.Mesh(landmarkGeo(m.town), lmMat), n = B.nodes[m.node], f = m.frame, k = U * (sphere ? 1.55 : 1.05) * (m.size || 1); lookMat(f.p, f.up, f.north.clone().negate(), k, g.matrix).multiply(lean); g.matrixAutoUpdate = false; g.castShadow = g.receiveShadow = true; scene.add(g); const ring = new THREE.Mesh(lmRing, new THREE.MeshLambertMaterial({ color: 0xffffff })); lookMat(f.p, f.up, f.north, k, ring.matrix); ring.matrixAutoUpdate = false; ring.visible = false; scene.add(ring); return { ...m, g, ring, k, shopId: n.shops[m.shop] ?? -1 }; });
   function lmSize(l, y = 1) { lookMat(l.frame.p, l.frame.up, l.frame.north.clone().negate(), [l.k * (2 - y) ** 0.5, l.k * y, l.k * (2 - y) ** 0.5], l.g.matrix).multiply(lean); }
   function syncMarks() { for (const l of lms) { const o = l.shopId >= 0 ? S.shops[l.shopId]?.o ?? -1 : -1; l.ring.visible = o >= 0; if (o >= 0) l.ring.material.color.set(COLORS[o]); } }
   const markOf = (town) => lms.find((l) => l.town === town) || null, bounce = (l) => tween(700, (k) => lmSize(l, 1 + Math.sin(k * Math.PI * 3) * 0.16 * (1 - k)), (x) => x).then(() => lmSize(l));
@@ -265,7 +272,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     placeCam(dt);
     if (fallK) { const d = cam.dist, w = d * 1.5; fl.forEach((f, i) => { const y = ((f[1] * 30 - T * fallK.v * (0.7 + f[3] * 0.08)) % 30 + 30) % 30, x = cam.p.x + (((f[0] + Math.sin(T * 0.5 + f[3]) * 0.03) % 1) - 0.5) * w, z = cam.p.z + (f[2] - 0.5) * w; e1.set(T * 1.3 + f[3], T + f[3], 0); q1.setFromEuler(e1); m4.compose(_v.set(x, y * d * 0.028, z), q1, s1.setScalar(fallK.s * d * 0.016)); fall.setMatrixAt(i, m4); }); fall.instanceMatrix.needsUpdate = true; }
     map.update(dt, cam.p, cam.dist); map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
-    renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
+    pack(); renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
     ui.onFrame?.(T);
   }
   bits.count = PN; for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);

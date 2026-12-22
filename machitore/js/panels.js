@@ -135,6 +135,12 @@ export function goalPanel(root, game, D, { hints } = {}) {
   return choose(s, '.none', () => null);
 }
 
+// ---------- 空港：行き先と ねだん（きょりで かわる）。→ マスの 番号・とばないなら null ----------
+export async function airportPanel(root, game, o) {
+  const { S, B } = game, m = S.players[S.turn].money, s = sheet(root, `<h2 class="ctr">🛫 {空港|くうこう}：どこへ とぶ？</h2><p class="sub ctr">もって いる お金 ${money(m)}${o.now != null ? `　／　もくてきちまで あと ${o.now}マス` : ''}</p><div class="shops">${o.ports.map((x) => { const t = B.towns[x.town]; return `<div class="shop"><span class="ei">✈️</span><div><div class="nm">${nm(t)}<small class="ar">${R(rb(B.areas[t.area].name, B.areas[t.area].kana))}</small></div><div class="nf">${x.km.toLocaleString()}km${x.left != null ? `　もくてきちまで あと <b>${x.left}</b>マス` : ''}</div></div><button class="btn ${x.can ? 'sun' : ''}" data-fly="${x.node}" ${x.can ? '' : 'disabled'}>${money(x.price)}<small>${x.can ? 'とぶ' : 'お金が たりない'}</small></button></div>`; }).join('')}</div><div class="row foot"><button class="btn" data-fly="-1" data-snd="back">とばない</button></div>`, { cls: 'port' });
+  const v = await choose(s, '[data-fly]', (b) => +b.dataset.fly); return v < 0 ? null : v;
+}
+
 // ---------- じゃんけん：人は 1人ずつ えらぶ（CPUは じどう）。→ { a, b } ----------
 const HAND = [['✊', 'グー'], ['✌️', 'チョキ'], ['✋', 'パー']];
 export async function jankenPanel(root, game, p, q, n = 0) {

@@ -8,15 +8,17 @@ import { rb } from './quiz.js';
 import { createStage } from './stage.js';
 import { $, $$, R, nm, fimg, el, money, createHud, sayBox, sheet, toast } from './ui.js';
 import { S as SE, playBgm, setHorn } from './sound.js';
-import { PEST, loadGeo, townPanel, quizPanel, itemsPanel, discardPanel, capsulePop, settlePanel, rankPanel, playerPanel, menuPanel, markPanel, SPEEDS, CPU_X, seasonNote, givePanel, goalPanel, lessonEnd, jankenPanel, jankenShow, cupShow, duelShow } from './panels.js';
+import { PEST, loadGeo, townPanel, quizPanel, itemsPanel, discardPanel, capsulePop, settlePanel, rankPanel, playerPanel, menuPanel, markPanel, SPEEDS, CPU_X, seasonNote, givePanel, goalPanel, lessonEnd, airportPanel, jankenPanel, jankenShow, cupShow, duelShow } from './panels.js';
 import { card, localBody, friendBody, trioBody, newsBody, warnBody, omikujiBody, monthPop, yearPanel, powerText, WX, DO, townN, areaN, regN, msText, msIcon, msLine } from './cards.js';
 import { speak, hush } from './voice.js';
 import { createEmotes } from './emote.js';
+import { SPOT } from './spots.js';
+import { seasonOf } from './tunes.js';
 import { using } from './tickets.js';
 import { createCoach } from './lesson.js';
 import { store, addMark, addTown, addShop, addZ, addQuiz, settings, setSetting, saveGame, dropSave, bump, learn, checkMedals } from './profile.js';
 
-const KIND = { plus: ['🔵', '青の マス（お金が もらえる）'], minus: ['🔴', '赤の マス（お金が 出ていく）'], capsule: ['💊', 'カプセルの マス'], quiz: ['❓', 'クイズの マス'], happen: ['⚡', 'ハプニングの マス'] };
+const KIND = { plus: ['🔵', '青の マス（お金が もらえる）'], minus: ['🔴', '赤の マス（お金が 出ていく）'], capsule: ['💊', 'カプセルの マス'], quiz: ['❓', 'クイズの マス'], happen: ['⚡', 'ハプニングの マス'], ...SPOT };
 const V = new URL(import.meta.url).search, FAST = +new URLSearchParams(location.search).get('speed') || 0; // ?speed=60：自動テスト用（待ち時間なし）
 
 export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, lesson = false }) {
@@ -113,6 +115,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     async half(e) { SE.coin(4); hud.goalBar(e.p); note(`🏁 <b>半分 こえた！</b> ${name(e.p)}は あと ${e.left}マス`); },
     async mission(e) { if (!P(e.p).human) return; SE.news(); const isFirst = await first('mission', '<b>よりみち ミッション</b>：もくてきちへ 行く とちゅうの 小さな 目あて。できたら お金が もらえる。上の 赤い ところを タップすると、いつでも 見られるよ', '📌'); note(`📌 ${name(e.p)}の ミッション<br><b>${msIcon(e.m)} ${msText(e.m, B)}</b>`, isFirst ? 5000 : 3800); },
     async msdone(e) { hud.players(); if (!P(e.p).human && stage.speed >= 3) return; SE.arrive(); stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 }); if (P(e.p).human) await shout('ミッション クリア！', 1300, `📌 ${msText(e.m, B)}${e.last ? '（びりの 人は 1.5{倍|ばい}）' : ''}`); else note(`📌 ${name(e.p)}が ミッションを クリア！`); },
+    async onsen(e) { SE.heal?.() || SE.friend(); hud.players(); stage.spray(stage.at(e.p), 24, { colors: ['#ffffff', '#ffe3d6', '#ffd0b8'], speed: 5, life: 1.8 }); stage.setPest(); const t = townN(B.towns[e.town]); if (!P(e.p).human) { note(`♨️ ${name(e.p)}は ${t}の 近くの {温泉|おんせん}で ひと休み`); return; } await shout('いい ゆだな〜', 1300, `♨️ ${t}の 近くの {温泉|おんせん}：つぎの さいころが 1こ ふえる${e.pest ? '。カラッポンも ぐっすり' : ''}`); },
     // ---- 家族で もりあがる ----
     async janken(e) {
       const h = P(e.p).human || P(e.q).human; if (e.win >= 0 && !h) emo.cpu(1, -1, e.win); if (!h) { if (e.end) note(`✊ ${name(e.p)}と ${name(e.q)}が じゃんけん！ ${e.win >= 0 ? `${name(e.win)}の {勝|か}ち` : 'なかよし{賞|しょう}'}`); return; }
@@ -130,7 +133,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     async bag(e) { SE.build(); hud.players(); toast(`🎒 カプセルを <b>${e.size}こ</b>まで {持|も}てるように なった！`, 1600); },
     async soldshop(e) { const b = B.shops[e.shop]; SE.sold(); stage.setShop(e.shop); stage.syncStars(); stage.repaint(B.towns[b.town].area); hud.players(); toast(`${b.icon} ${R(b.name)}を ${money(e.price)}で 売った`, 1500); },
     async duel(e) { SE.news(); for (const r of e.rows) for (const i of r.shops) { stage.setShop(i); stage.repaint(B.towns[B.shops[i].town].area); } const s = duelShow(panel, game, e); await pause(5200); s.close(); hud.players(); },
-    async land(e) { if (P(e.p).human && !store.get('seen', {})[e.kind]) { store.set('seen', { ...store.get('seen', {}), [e.kind]: 1 }); await tell({ plus: '<b>青の マス</b>：お金が もらえる！ 夏は とくに たくさん もらえるよ', minus: '<b>赤の マス</b>：お金が 出ていく…。冬は とくに 大きいよ', capsule: '<b>カプセルの マス</b>：べんりな カプセルが もらえる', quiz: '<b>クイズの マス</b>：せいかいすると お金が もらえる', happen: '<b>ハプニングの マス</b>：何が {起|お}きるかな？' }[e.kind], { emoji: KIND[e.kind][0] }, 2600); } },
+    async land(e) { if (P(e.p).human && !store.get('seen', {})[e.kind]) { store.set('seen', { ...store.get('seen', {}), [e.kind]: 1 }); await tell({ onsen: '<b>{温泉|おんせん}の マス</b>：つかれが とれて、つぎの さいころが 1こ ふえるよ', airport: '<b>{空港|くうこう}の マス</b>：お金を はらうと、ほかの {空港|くうこう}の まちへ とべるよ。とばなくても いい', plus: '<b>青の マス</b>：お金が もらえる！ 夏は とくに たくさん もらえるよ', minus: '<b>赤の マス</b>：お金が 出ていく…。冬は とくに 大きいよ', capsule: '<b>カプセルの マス</b>：べんりな カプセルが もらえる', quiz: '<b>クイズの マス</b>：せいかいすると お金が もらえる', happen: '<b>ハプニングの マス</b>：何が {起|お}きるかな？' }[e.kind], { emoji: KIND[e.kind][0] }, 2600); } },
     async town(e) { // 専用の 3D が ある まちに はじめて 来たら、カメラが よって 記念写真
       if (!P(e.p).human || B.towns[e.town].mine) return; e.isNew = addTown(D.id, e.town); const m = stage.markOf(e.town); if (!m) return; const first = addMark(D.id, e.town); if (!first && !e.first) return;
       closeMap(); stage.look(m.frame.p, { dist: stage.V.start * 0.5, pitch: stage.V.pitch - 12, k: 3 }); SE.star(); stage.bounce(m); await pause(first ? 1100 : 400); if (!first) { floatText({ p: m.frame.p, up: m.frame.up }, `📸 ${R(m.name)}`); await pause(900); return; }
@@ -214,7 +217,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
   function newArea(x) { const a = B.areas[x.area], f = (a.famous || [])[0]; addZ('areas', `${D.id}:${x.area}`); SE.pop(); floatText(x.node, `${f ? f.icon : '📍'} ${R(areaN(a))}`); }
   const stageSlot = (i) => ({ p: stage.slotOf(i).p, up: stage.slotOf(i).up });
   let area = null; const far = (a, b) => { const A = stage.map.nodeFrame[a].p, Z = stage.map.nodeFrame[b].p; return A.distanceTo(Z); };
-  function bgm() { const left = (S.opts.years - S.year) * 12 + ((3 - S.month + 12) % 12) + 1; playBgm(S.pest.on >= 0 && game.pestForm() === 'giga' ? 'giga' : left <= 6 ? 'last' : settings().tune === 'area' ? `area:${(area = P(S.turn).human || !area ? game.regionOf(P(S.turn).at) : area)}` : 'play'); }
+  function bgm() { const left = (S.opts.years - S.year) * 12 + ((3 - S.month + 12) % 12) + 1; playBgm(S.pest.on >= 0 && game.pestForm() === 'giga' ? 'giga' : left <= 6 ? 'last' : settings().tune === 'area' ? `area:${(area = P(S.turn).human || !area ? game.regionOf(P(S.turn).at) : area)}:${seasonOf(S.month)}` : 'play'); }
   async function present(ev) { for (let i = 0; i < ev.length; i++) { if (dead) return; const e = ev[i]; if (e.done) continue; await E[e.e]?.(e, { rest: ev.slice(i + 1), human: P(S.turn).human }); } }
 
   // ---------- 地図の まち・ランドマークを タップ ----------
@@ -257,6 +260,7 @@ export async function startPlay({ D, opts, canvas, onQuit, onOver, slot = 0, les
     if (S.phase === 'move') return humanMove(p);
     if (S.phase === 'quiz') { if (o.why === 'pest') SE.pest(); const qv = `${o.q.text}。${o.q.choices.join('。')}`; talk(qv, true); quizOpen.q = quizPanel(panel, game, D, o.q, { why: o.why, geo: await geo, char: P(p).char, name: P(p).name }); return { type: 'answer', choice: await quizOpen.q.ask() }; }
     if (S.phase === 'shop') { if (!shop) { const t = B.nodes[P(p).at].town; stage.look(stage.at(p).p, { dist: stage.V.start * 0.62, pitch: stage.V.pitch - 6 }); stage.shift(...(innerWidth < innerHeight * 0.8 ? [0, 0.22] : [0.2, 0])); if (B.stores.has(P(p).at) && game.options().store) await first('store', '<b>カプセル{屋|や}さん</b>：{線路|せんろ}が {集|あつ}まる まちで、すきな カプセルを 買えるよ', '💊'); if (P(p).visited[t] === 1) talk(B.towns[t].fact, true); shop = townPanel(panel, game, D, t, { play: true, first: P(p).visited[t] === 1, quizLv: lv(p) }); } const a = await shop.next(); if (a.type === 'leave') { shop.close(); shop = null; stage.shift(); medal(); } return a; }
+    if (S.phase === 'airport') return { type: 'flyto', node: await airportPanel(panel, game, o) };
     if (S.phase === 'janken') return { type: 'janken', ...(await jankenPanel(panel, game, p, o.q, o.n)) };
     if (S.phase === 'cup') { const w = P(o.who); setSpeed(true); talk(`${o.q.text}。${o.q.choices.join('。')}`, true); quizOpen.q = quizPanel(panel, game, D, o.q, { why: 'cup', geo: await geo, char: w.char, name: `${w.name}の ばん` }); return { type: 'answer', choice: await quizOpen.q.ask() }; }
     if (S.phase === 'discard') return { type: 'discard', index: await discardPanel(panel, game) };

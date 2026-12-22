@@ -28,8 +28,8 @@
 | 石垣から見える星座 88のうち84 | [まっぷる](https://www.mapple.net/article/326586/) |
 | インドネシアの首都はジャカルタのまま | [The Jakarta Post](https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html) |
 
-## ランドマーク24の豆知識（2026-12-22）
-Web 検索の要約と引用で確かめた。あとから足した10個（札幌〜ロンドン）は、作業場所の通信の制限で、出典のページを開いて読むことはできていない。
+## ランドマーク34の豆知識（2026-12-22）
+Web 検索の要約と引用で確かめた。あとから足した20個（札幌〜ロンドン、金閣〜太陽のピラミッド）は、作業場所の通信の制限で、出典のページを開いて読むことはできていない。
 
 | ランドマーク | 書いたこと | 出典 |
 |---|---|---|
@@ -57,6 +57,16 @@ Web 検索の要約と引用で確かめた。あとから足した10個（札�
 | めがね橋 | 1634年にできたといわれる石橋、水にうつるとめがね | [長崎市](https://www.city.nagasaki.lg.jp/site/miryoku/27626.html) |
 | マチュピチュ | 約2430m、クスコは約3400m | [Intrepid Travel](https://www.intrepidtravel.com/en/peru/machu-picchu/how-to-prepare-for-altitude)（旅行会社。公的な出典は未確認） |
 | タワーブリッジ | 道が2つに分かれて上がる、1952年にバスがとびこえた | [公式・しくみ](https://www.towerbridge.org.uk/stories/how-does-tower-bridge-work)・[公式・バス](https://www.towerbridge.org.uk/stories/bus-jump) |
+| 金閣 | 1階は寝殿造・2階は武家造・3階は禅宗仏殿造、金ぱくは2階と3階 | [京都観光Navi](https://ja.kyoto.travel/komafuda/show.php?id=2251&lang=ja)・[文化庁](https://online.bunka.go.jp/suisensyo/kyoto/MAINTEXT/3b-M-j.html) |
+| 松本城 | 外は五重・中は六階、黒いうるしを毎年9〜10月にぬり直す | [国土交通省](https://www.mlit.go.jp/tagengo-db/common/001777274.pdf)・[文春オンライン](https://bunshun.jp/articles/-/41079) |
+| 立山の雪のかべ | 高い年は20m近い、ブルドーザーでほり下げる | [三菱電機の取材](https://www.mitsubishielectric.co.jp/areahighlights/hokuriku/alpen-route/img/02/print_page.pdf)・[SoftBank News](https://www.softbank.jp/sbnews/entry/20180426_01) |
+| 屋久島の大すぎ（縄文杉） | 胸の高さのまわり16.1m（2022〜23年の調査）、少なくとも2170年（±110年） | [九州森林管理局](https://www.rinya.maff.go.jp/kyusyu/yakusima_hozen_c/yakusugi/index.html)・[国土交通省](https://www.mlit.go.jp/tagengo-db/common/001781535.pdf)（台の上から見ることは一般の知識） |
+| コロッセオ | 入り口80、うち76に番号、切符の番号と合わせて入った | [World History Encyclopedia](https://www.worldhistory.org/Colosseum/)・[シカゴ大学のサイト](https://penelope.uchicago.edu/encyclopaedia_romana/romanurbs/colosseum.html) |
+| パルテノン神殿 | まっすぐな線がほとんどない、柱はふくらみ、内がわにかたむく（理由は諸説あるので書いていない） | [Smithsonian](https://www.smithsonianmag.com/smart-news/centuries-ago-an-architect-characterized-the-parthenons-curves-as-a-clever-optical-illusion-now-a-mathematician-begs-to-differ-180989520/) |
+| ゴールデンゲートブリッジ | さびどめの赤い色がきりの中でも目立ち、そのまま橋の色になった | [NPR](https://www.npr.org/2011/04/26/135150942/the-golden-gate-bridges-accidental-color)・[アメリカ国立公園局](https://www.nps.gov/places/000/why-is-the-golden-gate-bridge-orange.htm) |
+| オランダの風車（キンデルダイク） | ひくい土地の水をくみ上げた、19基のうち16基に人がすむ | [ユネスコ](https://whc.unesco.org/en/list/818)・[National Geographic](https://www.nationalgeographic.com/travel/article/holland-kinderdijk-windmills-unesco-world-heritage-site) |
+| ビクトリアの滝 | はば1708m・高さ108m、満月の夜のにじ | [ユネスコ](https://whc.unesco.org/en/list/509)・[New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Victoria_Falls) |
+| 太陽のピラミッド | 約65m（測り方で71mとも）、石段248段、テオティワカン | [Live Science](https://www.livescience.com/63315-photos-teotihuacan-pyramids.html)・[Lonely Planet](https://www.lonelyplanet.com/mexico/attractions/piramide-del-sol/a/poi-sig/1086148/361548) |
 
 - スフィンクスの話は確かめていないので、文に入れていない。
 - 形は、特ちょうを強めた遊び用のもの。大きさの比べっこはできない（桜島とお城が同じくらいの大きさ）。
@@ -119,3 +129,7 @@ Web 検索の要約と引用で確かめた。あとから足した10個（札�
 - 地図の国の境目は、Natural Earth（パブリックドメイン）を元に、北方領土を日本側にそろえた（日本の学校の地図と同じ）。世界の地図でもそろっているかは、人が目で確かめてほしい。
 - 国旗は flag-icons（MIT）。対象は60か国で、`world.js` の `iso2` が一覧。
 - 京都と大津のように近すぎるまちは、画面の上でだけ少し離して置く。クイズの答えと道のりは、本当の場所で計算する。
+
+## 温泉のマス・空港のマス（2026-12-22）
+- **温泉**：まちの店・豆知識に温泉がある所から選んだ。世界の5か所は Web 検索で確かめた（要約と引用で。ページは開けていない）：レイキャビク [観光サイト](https://visitreykjavik.is/reykjavik-hot-springs-geothermal-pools)、西安の華清池 [Atlas Obscura](https://atlasobscura.com/places/huaqing-pools-mount-li)（まちの東 約30km）、バリ島のバトゥール湖 [Wikipedia](https://en.wikipedia.org/wiki/Lake_Batur)、カルガリーの近くのバンフ [Global Wellness Institute](https://globalwellnessinstitute.org/wp-content/uploads/2019/10/canada-view-dial-interactive.pdf)（まちの西 約130km）、オークランドのパラカイ [オークランド市](https://www.aucklandcouncil.govt.nz/en/parks-recreation/find-park-beach/park-detail/584.html)。アディスアベバとソフィアは確かめられなかったので入れていない
+- **空港**：日本は [国土交通省の空港一覧](https://www.mlit.go.jp/koku/15_bf_000310.html) にある空港の近くのまち。直行便があるかどうかは確かめていない（ゲームの中の飛行機。きょりは地図の上の直線）

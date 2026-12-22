@@ -11,13 +11,14 @@ import { makeQuiz } from './quiz.js';
 import { createHappenings } from './happenings.js';
 import { createTrip } from './trip.js';
 import { createParty } from './party.js';
+import { createSpots } from './spots.js';
 
 const C = CONFIG, NONE = -1;
 
 export function newState(D, o) {
   return {
     v: 1, map: D.id, regions: o.regions || null, seed: (o.seed ?? Date.now()) | 0,
-    opts: { years: o.years ?? 3, pest: o.pest ?? 'on', tricks: (o.tricks ?? true) && !o.coop, riddle: !!o.riddle, cheer: o.cheer ?? true, feat: o.feat ?? 'all', coop: o.coop || 0, far: o.far || 'normal', party: o.party ?? true, ...(o.duel ? { duel: true } : {}) },
+    opts: { years: o.years ?? 3, pest: o.pest ?? 'on', tricks: (o.tricks ?? true) && !o.coop, riddle: !!o.riddle, cheer: o.cheer ?? true, feat: o.feat ?? 'all', coop: o.coop || 0, far: o.far || 'normal', party: o.party ?? true, map: o.map || 2, ...(o.duel ? { duel: true } : {}) },
     players: o.players.map((p, i) => ({
       i, char: p.char, name: p.name, human: !!p.human, level: p.level || 'normal', quizLv: p.quizLv || 2, weak: p.weak || [], ...(p.skin ? { skin: p.skin } : {}), ...(p.plus ? { plus: p.plus } : {}),
       money: 0, at: 0, items: [], fx: {}, visited: {}, arrived: 0, quizOk: 0, quizNg: 0, history: [], ...(o.carry ? { carry: o.carry[i] } : {}),
@@ -31,13 +32,13 @@ export function newState(D, o) {
 
 // まえの 版で 保存した ようすも、そのまま 読める（足りない ところを うめる）
 function upgrade(S) {
-  S.opts.feat ??= 0; S.opts.coop ??= 0; S.opts.far ??= 'near'; S.rb ??= null; S.fc ??= null; S.news ??= null; S.newsUsed ??= []; S.lines ??= 0; S.jan ??= {}; S.cup ??= null; S.opts.party ??= true;
+  S.opts.feat ??= 0; S.opts.coop ??= 0; S.opts.far ??= 'near'; S.rb ??= null; S.fc ??= null; S.news ??= null; S.newsUsed ??= []; S.lines ??= 0; S.jan ??= {}; S.cup ??= null; S.opts.party ??= true; S.opts.map ??= 1;
   for (const p of S.players) { p.friends ??= []; p.local ??= {}; p.bank ??= 0; p.n ??= {}; for (const k of ['rb', 'trio', 'local', 'safe', 'shop', 'drop', 'star', 'ms', 'jan', 'rock']) p.n[k] ??= 0; p.bag ??= C.bag; p.rock ??= null; p.areas ??= {}; p.km ??= 0; p.ms ??= null; }
 }
 
 export function createGame(D, optsOrState) {
   const S = optsOrState.v ? optsOrState : newState(D, optsOrState); upgrade(S);
-  const B = buildBoard(D, { far: S.opts.far, regions: S.regions, custom: S.custom, dream: byYears(C.dream.price, S.dreamYears ??= S.opts.years) });
+  const B = buildBoard(D, { far: S.opts.far, regions: S.regions, custom: S.custom, map: S.opts.map, dream: byYears(C.dream.price, S.dreamYears ??= S.opts.years) });
   for (let k = 0; k < S.lines; k++) openPlan(B, k);
   while (S.shops.length < B.shops.length) S.shops.push({ o: NONE, l: 0 });
   let ev = [];
@@ -76,12 +77,15 @@ export function createGame(D, optsOrState) {
   const r10 = (v) => Math.round(v / 10) * 10;
 
   // ---------- もくてきち ----------
+  const famous = new Set([...(D.landmarks || []).map((m) => m.town), ...(D.friends || []).map((f) => f.town), ...(D.trios || []).flatMap((t) => t.towns)]);
+  // 三大めぐりの とちゅうの 人が いると、のこりの まちが もくてきちに なりやすい（あと 1つなら もっと）
+  function trioWish() { const w = {}; for (const t of D.trios || []) for (const p of S.players) { const rest = t.towns.filter((q) => !p.visited[q] && B.towns[q]); if (rest.length && rest.length < 3 && t.towns.every((q) => B.towns[q])) for (const q of rest) w[q] = Math.max(w[q] || 0, C.trio.wish[rest.length - 1]); } return w; }
   function newGoal(from) {
     const d = distFrom(B, from), all = B.townIds.map((t) => B.towns[t].node).filter((n) => n !== S.goal && n !== from), R = GR;
     // だれからも 近すぎない ところ：いちばん 近い 人からも any マスは はなす。せまい 地図では、地図の 広さに 合わせて ちぢめる
     const each = S.players.map((p) => distFrom(B, p.at)), near = (n) => Math.min(...each.map((l) => l[n])), span = Math.max(...all.map((n) => d[n]));
     const k = Math.min(1, (span * 0.95) / R.to) * (S.round ? 1 : C.goal.first), lo = R.from * k, hi = R.to * k; let c = []; for (let q = 1; q > 0.2 && c.length < Math.min(4, all.length / 3); q -= 0.2) c = all.filter((n) => d[n] >= lo * q && d[n] <= hi && near(n) >= R.any * k * q);
-    S.goal = pick(S, c.length ? c : all); S.goalFrom = d[S.goal]; S.hints = 1;
+    if (S.opts.map > 1) { const l = c.length ? c : all, w = trioWish(); c = l.flatMap((n) => Array(w[B.nodes[n].town] || (famous.has(B.nodes[n].town) ? C.named : 1)).fill(n)); } S.goal = pick(S, c.length ? c : all); S.goalFrom = d[S.goal]; S.hints = 1;
     trip.goal(); emit('goal', { node: S.goal, dist: S.goalFrom, riddle: S.opts.riddle, known: goalKnown() });
   }
   const GR = C.goal.range[S.opts.far] || C.goal.range.normal, prize = () => r10(grow(GR) + GR.perStep * S.goalFrom);
@@ -147,6 +151,8 @@ export function createGame(D, optsOrState) {
 
   const trip = createTrip({ S, B, emit, money, r10, yr, capsule, rankOf, prize });
   const party = createParty({ S, B, emit, money, r10, yr, ranking, worth });
+
+  const spots = createSpots({ S, B, D, emit, r10, yr });
 
   // ---------- クイズ ----------
   function ask(p, why) {
@@ -233,6 +239,8 @@ export function createGame(D, optsOrState) {
     else if (n.kind === 'minus') money(p, -Math.max(10, r10(grow(C.minus) * C.minus.month[m] * rnd)), 'minus');
     else if (n.kind === 'capsule') { capsule(p, 'tile'); if (S.news?.id === 'capfes') capsule(p, 'news'); }
     else if (n.kind === 'quiz') { ask(p, 'tile'); return; }
+    else if (n.kind === 'onsen') spots.onsen(p);
+    else if (n.kind === 'airport' && spots.ports(p).length) { S.phase = 'airport'; S.pend = null; return; }
     else if (n.kind === 'happen' && happen(p) === 'town') { land(p, false); return; }
     after(p);
   }
@@ -338,6 +346,7 @@ export function createGame(D, optsOrState) {
       const exact = path.length === S.pend.n; S.pend = null;
       walk(pl.i, path); trip.on(pl.i, 'steps', path.length); const q = party.meet(pl.i); if (q >= 0) { S.phase = 'janken'; S.pend = { q, exact }; return; } land(pl.i, exact);
     },
+    flyto(a) { const p = S.turn; if (a.node == null) { after(p); return; } const o = spots.ports(p).find((x) => x.node === a.node); if (!o || S.players[p].money < o.price) throw new Error('とべない まち'); money(p, -o.price, 'airport'); fly(p, o.node, 'airport'); land(p, false); },
     janken(a) { const x = S.pend.exact; if (party.janken(a)) { S.pend = null; land(S.turn, x); } },
     answer(a) {
       if (S.phase === 'cup') { if (party.answerCup(a)) begin(); return; }
@@ -442,6 +451,7 @@ export function createGame(D, optsOrState) {
     if (ph === 'roll') { const c = H.prepCost(S.turn); return { roll: true, items: [...new Set(pl.items)].filter(canUse), prep: c != null ? { cost: c, can: pl.money >= c, ...S.fc } : null, give: coop && S.players.length > 1 && pl.money >= 100 }; }
     if (ph === 'move') return { n: S.pend.n, to: reachable(B, pl.at, S.pend.n) };
     if (ph === 'cup') return { q: S.pend.q, who: S.pend.who, why: 'cup' };
+    if (ph === 'airport') return { ports: spots.ports(S.turn).map((x) => ({ ...x, can: S.players[S.turn].money >= x.price, left: goalKnown() ? distFrom(B, S.goal)[x.node] : null })), now: goalKnown() ? distFrom(B, S.goal)[S.players[S.turn].at] : null };
     if (ph === 'janken') return { q: S.pend.q, n: S.pend.n || 0 };
     if (ph === 'quiz') return { q: S.pend.q, why: S.pend.why };
     if (ph === 'discard') return { items: [...pl.items] };
@@ -457,7 +467,7 @@ export function createGame(D, optsOrState) {
   function apply(a) {
     ev = [];
     if (S.phase === 'over') return ev;
-    const need = { start: 'start', roll: 'roll', item: 'roll', prep: 'roll', give: 'roll', move: 'move', answer: 'quiz', buy: 'shop', grow: 'shop', capsule: 'shop', sell: 'shop', bag: 'shop', sellshop: 'shop', janken: 'janken', leave: 'shop', discard: 'discard' }[a.type];
+    const need = { start: 'start', roll: 'roll', item: 'roll', prep: 'roll', give: 'roll', move: 'move', answer: 'quiz', buy: 'shop', grow: 'shop', capsule: 'shop', sell: 'shop', bag: 'shop', sellshop: 'shop', janken: 'janken', flyto: 'airport', leave: 'shop', discard: 'discard' }[a.type];
     if (S.phase !== need && !(a.type === 'answer' && S.phase === 'cup')) throw new Error(`いま（${S.phase}）は できない 手：${a.type}`);
     A[a.type](a);
     return ev;
@@ -466,5 +476,6 @@ export function createGame(D, optsOrState) {
   const setYears = (y) => { S.opts.years = Math.max(S.year, y | 0); };
   const setHuman = (p, on, o = {}) => { Object.assign(S.players[p], { human: !!on }, o); };
   const actor = () => (S.phase === 'cup' ? S.pend.who : S.turn); // いま 答える 人
-  return { S, B, H, apply, actor, party, bagOf: party.bagOf,  options, canUse, setYears, setHuman, team, dreamOn, phoneShops, airTowns: H.airTowns, worth, income, ranking, rankOf, shopsOf, fullTown: (t, p) => fullTown(B.towns[t].node, p), leaders, areaOwner, goalKnown, prize, pestForm, priceOf, regionOf, dist: (a, b) => distFrom(B, a)[b] };
+  const trioTowns = new Set((D.trios || []).flatMap((t) => t.towns));
+  return { S, B, H, trioTowns, apply, actor, party, bagOf: party.bagOf,  options, canUse, setYears, setHuman, team, dreamOn, phoneShops, airTowns: H.airTowns, worth, income, ranking, rankOf, shopsOf, fullTown: (t, p) => fullTown(B.towns[t].node, p), leaders, areaOwner, goalKnown, prize, pestForm, priceOf, regionOf, dist: (a, b) => distFrom(B, a)[b] };
 }

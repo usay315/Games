@@ -1,6 +1,6 @@
 // はじめての れんしゅう：九州だけの 小さな たびで、さいころ → 行き先 → お店 → カプセル → もくてきち を 1つずつ。
 // ルールは いつもと 同じ。することを 1つずつ 言うだけ（ずるは しない）。ほぞんは しない
-export const LESSON = { map: 'japan', opts: { lesson: true, regions: ['kyushu'], years: 1, seed: 159, pest: 'off', tricks: false, cheer: false, feat: 0, far: 'normal', players: [{ char: 'yu', name: 'ユウ', human: true, quizLv: 1 }, { char: 'gaku', name: 'ガク', human: false, level: 'easy' }] } };
+export const LESSON = { map: 'japan', opts: { lesson: true, regions: ['kyushu'], years: 1, seed: 7, pest: 'off', tricks: false, cheer: false, feat: 0, far: 'normal', players: [{ char: 'yu', name: 'ユウ', human: true, quizLv: 1 }, { char: 'gaku', name: 'ガク', human: false, level: 'easy' }] } };
 export const MAX = 6; // 6か月 たったら、着いて いなくても おしまい
 
 export function createCoach(game) {

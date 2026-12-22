@@ -14,6 +14,7 @@ export function choose(g, rand = rnd) {
   if (S.phase === 'start') return { type: 'start' };
   if (S.phase === 'quiz') { const n = o.q.choices.length; return { type: 'answer', choice: rand() < L.quiz ? o.q.answer : (o.q.answer + 1 + Math.floor(rand() * (n - 1))) % n }; }
   if (S.phase === 'cup') { const w = S.players[o.who], n = o.q.choices.length, l = CONFIG.cpu[w.level] || CONFIG.cpu.normal; return { type: 'answer', choice: rand() < l.quiz ? o.q.answer : (o.q.answer + 1 + Math.floor(rand() * (n - 1))) % n }; }
+  if (S.phase === 'airport') { const l = o.ports.filter((x) => x.can && x.left != null && o.now - x.left >= 6 && S.players[S.turn].money > x.price * 2.5).sort((a, b) => a.left - b.left); return l.length && rand() < L.item ? { type: 'flyto', node: l[0].node } : { type: 'flyto' }; }
   if (S.phase === 'janken') return { type: 'janken', a: Math.floor(rand() * 3) };
   if (S.phase === 'discard') { // いちばん 出やすい（ありふれた）物を すてる
     let k = 0; o.items.forEach((id, i) => { if (ITEMS[id].w > ITEMS[o.items[k]].w) k = i; }); return { type: 'discard', index: k };
@@ -42,6 +43,7 @@ export function choose(g, rand = rnd) {
       if (n === S.goal) v += 14; if (pl.rock && dr) { v -= dr[n] * 0.45; if (N.town === pl.rock) v += 6; }
       if (path.some((x) => S.drops[x])) v += 3; if (S.rb && path.includes(S.rb.at)) v += 6;
       if (holder && path.some((x) => S.players.some((q) => q.i !== p && q.at === x && !(S.pest.guard > 0 && S.pest.from === q.i)))) v += 9;
+      if (N.kind === 'town' && !pl.visited[N.town] && g.trioTowns.has(N.town)) v += 1.4; if (N.kind === 'onsen') v += 0.8;
       if (N.kind === 'town') { const buys = N.shops.filter((i) => S.shops[i].o < 0 && B.shops[i].price <= pl.money * 0.8); v += Math.min(2.2, buys.length * 0.7) * L.buy + (N.shops.some((i) => S.shops[i].o === p) ? 0.6 : 0) + (like && buys.some((i) => B.shops[i].cat === like) ? 0.6 : 0); if (N.dream != null && S.shops[N.dream].o < 0 && pl.money >= B.shops[N.dream].price) v += 8 * L.buy; if (S.news?.town === N.town && !S.news.got.includes(p)) v += 3; } else v += { plus: 1.3, minus: -1.8, capsule: 1.2, quiz: 1.2, happen: 0.4 }[N.kind] || 0;
       if (pl.ms) { const k = pl.ms.k; if ((k === 'plus' && N.kind === 'plus') || (k === 'quiz' && N.kind === 'quiz')) v += 0.9; else if (k === 'town' && N.kind === 'town' && !pl.visited[N.town]) v += 0.9; else if ((k === 'buy' || k === 'cheap') && N.kind === 'town' && N.shops.some((i) => S.shops[i].o < 0 && B.shops[i].price <= pl.money && (k === 'cheap' ? B.shops[i].price <= CONFIG.trip.cheap : B.shops[i].cat === pl.ms.cat))) v += 0.9; }
       if (v > top) top = v; best.push({ n, v });

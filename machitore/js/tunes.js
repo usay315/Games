@@ -9,8 +9,11 @@ export const TUNES = {
   asia: [104, 64, MAJ5, [0, 9, 7, 0], 'bell', 'step', 'soft', 97], europe: [132, 67, MAJ5, [0, 7, 5, 0], 'reed', 'waltz', 'soft', 101], africa: [116, 65, MAJ5, [0, 5, 7, 0], 'bell', 'poly', 'hand', 113],
   namerica: [118, 67, MAJ5, [0, 5, 7, 0], 'pluck', 'bounce', 'clap', 127], samerica: [112, 62, MIN5, [0, 10, 5, 0], 'flute', 'bossa', 'hand', 131], oceania: [98, 65, MAJ5, [0, 5, 7, 0], 'pluck', 'wide', 'hand', 149],
 };
-export function compose(id) { // → { len 秒, notes: [{ t, d, m, v, k }] }（音を 出さない。テストでも 使う）
-  const [bpm, key, sc, prog, lead, style, drum, seed] = TUNES[id], beat = 60 / bpm, W = style === 'waltz' ? 3 : 4, E = W * 2, notes = []; let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+// 季節の 音：同じ ふしに、季節の 音色を かさねる（春：高い はじく音・夏：まつりの たいこ・秋：ひくい ふえの こだま・冬：すず）
+export const SEASON = { spring: [1.03, 'pluck', 0.3], summer: [1.07, 'matsuri', 0.8], autumn: [0.96, 'flute', 0.32], winter: [0.93, 'bell', 0.34] };
+export const seasonOf = (m) => (m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter');
+export function compose(key0) { // → { len 秒, notes: [{ t, d, m, v, k }] }（音を 出さない。テストでも 使う）
+  const [id, sea] = key0.split(':'), SE = SEASON[sea], [bpm0, key, sc, prog, lead, style, drum, seed] = TUNES[id], bpm = bpm0 * (SE ? SE[0] : 1), beat = 60 / bpm, W = style === 'waltz' ? 3 : 4, E = W * 2, notes = []; let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const deg = (i) => key + sc[((i % sc.length) + sc.length) % sc.length] + 12 * Math.floor(i / sc.length), chord = (b) => { const r = prog[b % prog.length] % 12; return [r, (r + (sc.includes((r + 4) % 12) ? 4 : sc.includes((r + 3) % 12) ? 3 : 7)) % 12, (r + 7) % 12]; };
   const RH = W === 3 ? [[2, 2, 2], [4, 2], [2, 1, 1, 2], [3, 1, 2]] : [[2, 2, 2, 2], [3, 1, 2, 2], [2, 1, 1, 4], [1, 1, 2, 2, 2], [4, 2, 2], [3, 3, 2]];
   const phrase = (from) => { let i = from; const bars = []; for (let b = 0; b < 4; b++) { const c = chord(b), bar = []; let at = 0; for (const l of RH[Math.floor(rnd() * RH.length)]) { if (at % 4 === 0) { let best = null; for (let k = i - 3; k <= i + 3; k++) if (k >= 0 && k < sc.length * 2 && c.includes((deg(k) - key + 120) % 12)) { const v = Math.abs(k - i) + rnd() * 1.5; if (!best || v < best.v) best = { k, v }; } if (best) i = best.k; } else i += rnd() < 0.5 ? 1 : -1; i = Math.max(0, Math.min(sc.length * 2 - 1, i)); bar.push([at, l, i]); at += l; } bars.push(bar); } return bars; };
@@ -21,6 +24,11 @@ export function compose(id) { // → { len 秒, notes: [{ t, d, m, v, k }] }（�
     for (const [at, x, l] of on) notes.push({ t: t0 + at * h, d: l * h * 1.4, m: x ? key - 12 + c[x] : root, v: x ? 0.34 : 0.62, k: x ? 'comp' : 'bass' });
     const D = { soft: [[2, 'tick'], [6, 'tick']], taiko: [[0, 'don'], [3, 'don'], [4, 'don'], [6, 'tick']], matsuri: [[0, 'don'], [2, 'tick'], [3, 'tick'], [4, 'don'], [6, 'tick']], clap: [[0, 'don'], [2, 'clap'], [4, 'don'], [6, 'clap']], hand: [[0, 'don'], [1.5, 'tick'], [3, 'pon'], [4, 'don'], [5, 'tick'], [6, 'pon'], [7, 'pon']] }[drum]; for (const [at, k] of D) if (at < E) notes.push({ t: t0 + at * h, d: 0.2, m: 0, v: at ? 0.7 : 1, k });
   });
+  if (SE) { // かさねる 音は、ふしの 音から 作る（ぶつからない）
+    const mel = notes.filter((n) => n.v >= 0.8 && n.k === lead), h = beat / 2, len = song.length * W * beat;
+    if (sea === 'summer') { for (let b = 1; b < song.length; b += 2) for (const [at, k] of [[0, 'don'], [1, 'tick'], [2, 'don'], [3, 'tick'], [4, 'don'], [5, 'don']]) if (at < E) notes.push({ t: b * W * beat + at * h, d: 0.2, m: 0, v: SE[2], k }); }
+    else mel.forEach((n, i) => { if (sea === 'autumn') { if (n.v === 1 && n.t + beat * 1.5 < len) notes.push({ ...n, t: n.t + beat * 1.5, m: n.m - 12, v: SE[2], k: SE[1] }); } else if (i % 2 === 0 && n.m + 12 <= 100) notes.push({ ...n, t: Math.min(len - 0.05, n.t + (sea === 'spring' ? h / 2 : 0)), d: Math.min(n.d, 0.5), m: n.m + 12, v: SE[2], k: SE[1] }); });
+  }
   return { len: song.length * W * beat, notes, scale: sc, key };
 }
 export async function renderTune(id) { // → AudioBuffer（つなぎ目で 音が 切れない ように、さいごの ひびきを 頭に 重ねる）

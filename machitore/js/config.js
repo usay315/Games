@@ -62,10 +62,10 @@ export const CONFIG = {
   rainbow: { months: [6, 12], stay: 3, step: 2, money: 500, perYear: 300, last: 1.5 },    // にじいろ列車
   local: { p: 0.5, money: 220, perYear: 130, season: 2 },                    // ごとうち出来事（その 県に その年 はじめて 止まった とき）
   friend: { shop: 0.25, quiz: 0.5, goal: 0.15, every: 3, guard: 6 },         // まちの なかまの 力
-  trio: { stamp: 150, all: 2500, perYear: 1200 },                            // 三大めぐり：1つ・3つ そろった
+  trio: { stamp: 150, all: 2500, perYear: 1200, wish: [8, 4] },                          // 三大めぐり：1つ・3つ そろった
   dream: { price: { 1: 5000, 3: 18000, 5: 60000, 10: 250000 }, plus: 1.2 },  // ゆめの タワー：長さで かわる ねだん・みんなの 青の マス
   news: { boom: 1.5, expo: 900, expoYear: 400, star: 200, sale: 0.9 },       // 年の ニュース
-  coop: { base: { 1: 17000, 3: 125000, 5: 420000, 10: 2000000 }, level: [0, 0.7, 1, 1.25] }, // みんなで：1人 あたりの めあて × 人数 × むずかしさ
+  coop: { base: { 1: 26000, 3: 185000, 5: 560000, 10: 2400000 }, level: [0, 0.7, 1, 1.25] }, // みんなで：1人 あたりの めあて × 人数 × むずかしさ
   // 長い 旅の とちゅうの 楽しみ：よりみちミッション（ms）・県や 国の スタンプ（areaEvery こごと）・半分 こえた賞
   trip: {
     ms: 450, msYear: 350, last: 1.5, capsule: 2, expire: 8, cheap: 1000, sprint: 8, // last：びりの 人は 1.5倍・capsule：2つめごとに カプセルも・expire：8か月で とりかえ
@@ -78,6 +78,8 @@ export const CONFIG = {
     nori: { gap: 0.8, months: 3, plus: 2 }, bag: [[8, 600], [10, 1800]], sellShop: 0.8,
     rock: { from: 7, to: 16, dice: 1, prize: 1500, perYear: 1100 }, duel: { shops: 5, value: 3200, money: 3000, items: 3 },
   },
+  spots: { sleep: 2, fly: 100, perKm: { japan: 0.3, world: 0.035 } },         // 温泉：カラッポンが ねむる 月・空港：きほんの ねだん ＋ 1km ごと（万円）
+  named: 2,                                                                    // 名所・なかま・三大めぐりの まちは、もくてきちに なりやすい（何ばい）
   carry: { rate: 0.05, max: 3000 },                                          // 日本 → 世界へ：もっていける お金
   // CPU の 強さ（3だんかい）：plan 目的地への 進み方の うまさ・buy 買いものの うまさ・quiz クイズの 正かい率・item カプセルを 使う わり
   cpu: {

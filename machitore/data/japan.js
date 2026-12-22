@@ -3,8 +3,9 @@
 // famous の top（1位）は、年つきで 確かめられた ものだけ。src の 〔 〕は 数字を 見た 集計サイト（2026-12-22 の 調査メモから）。
 //   〔 〕の ない お茶・真珠は、農林水産省の 資料で 確かめた。〔 〕の ある ものは、公的な 統計表との 突き合わせが まだ。公開の 前に 1回 確かめる
 import local from './local-japan.js'; // その 土地だけの 出来事・なかま・三大めぐり
+import more from './more-japan.js'; // 2回目に 足した まち（add: 2）
 
-export default {
+const base = {
   ...local,
   id: 'japan', name: '日本',
   regions: [
@@ -603,21 +604,25 @@ export default {
   // 専用の 3D が ある ランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから 東・北へ どれだけ はなすか・on：陸か 海か・shop：つながる お店（何ばん目）
   landmarks: [
     { town: 'hakodate', name: '{五稜郭|ごりょうかく}', off: [-3.64, 2.1], on: 'land', shop: 3, fact: '星の 形の お{城|しろ}の あと。とがった かどが 5つ あって、どこから {敵|てき}が 来ても 見えやすい。' },
-    { town: 'yamagata', name: '山寺', off: [3.1, 4.05], on: 'land', shop: 2, fact: '山の 上の おどうまで、石だんが 1000だんより 多い。ケーブルカーは なくて、歩いて のぼる。' },
-    { town: 'tokyo', name: '634メートルの タワー', off: [5.2, 2.5], on: 'land', shop: 1, fact: '634は「む・さ・し」と 読める。むかしの この あたりの 国の 名前「むさし」に 合わせた 高さ。' },
-    { town: 'fukui', name: '{恐竜|きょうりゅう}の {博物館|はくぶつかん}', off: [3.9, -2.25], on: 'land', shop: 0, fact: '{銀|ぎん}色の たまごの ような たてもの。近くの 山では、いまも {恐竜|きょうりゅう}の {化石|かせき}を ほり出して いる。' },
-    { town: 'himeji', name: '{姫路城|ひめじじょう}', off: [3.61, 3.61], on: 'land', shop: 0, fact: 'かべも、かわらの つぎ目も、白い しっくいで ぬって ある。しっくいは 火に 強い。' },
-    { town: 'hiroshima', name: '{宮島|みやじま}の 大{鳥居|とりい}', off: [-1.95, -3.38], on: 'land', shop: 2, fact: '高さは 16メートルくらい。海の そこに うめて いなくて、自分の {重|おも}さで 立って いる。' },
-    { town: 'miyoshi', name: 'かずら{橋|ばし}', off: [2.1, -3.64], on: 'land', shop: 0, fact: '長さは 45メートル。水から 14メートルの 高さを、ゆらゆら ゆれながら わたる。' },
+    { town: 'yamagata', name: '山寺', off: [-4.68, 2.7], on: 'land', shop: 2, fact: '山の 上の おどうまで、石だんが 1000だんより 多い。ケーブルカーは なくて、歩いて のぼる。' },
+    { town: 'tokyo', name: '634メートルの タワー', off: [3.84, 1.71], on: 'land', shop: 1, fact: '634は「む・さ・し」と 読める。むかしの この あたりの 国の 名前「むさし」に 合わせた 高さ。' },
+    { town: 'fukui', name: '{恐竜|きょうりゅう}の {博物館|はくぶつかん}', off: [3.38, -1.95], on: 'land', shop: 0, fact: '{銀|ぎん}色の たまごの ような たてもの。近くの 山では、いまも {恐竜|きょうりゅう}の {化石|かせき}を ほり出して いる。' },
+    { town: 'himeji', name: '{姫路城|ひめじじょう}', off: [2.61, 2.9], on: 'land', shop: 0, fact: 'かべも、かわらの つぎ目も、白い しっくいで ぬって ある。しっくいは 火に 強い。' },
+    { town: 'hiroshima', name: '{宮島|みやじま}の 大{鳥居|とりい}', off: [-3.56, 1.59], on: 'land', shop: 2, fact: '高さは 16メートルくらい。海の そこに うめて いなくて、自分の {重|おも}さで 立って いる。' },
+    { town: 'miyoshi', name: 'かずら{橋|ばし}', off: [1.59, -3.56], on: 'land', shop: 0, fact: '長さは 45メートル。水から 14メートルの 高さを、ゆらゆら ゆれながら わたる。' },
     { town: 'kagoshima', name: '{桜島|さくらじま}', off: [3.88, -1.61], on: 'land', shop: 1, fact: 'むかしは 海に かこまれた {島|しま}だった。1914年の ふん火で 出た ようがんで、{陸|りく}と つながった。' },
     { town: 'sapporo', name: '{札幌|さっぽろ}の 時計台', off: [2.9, -2.9], on: 'land', shop: 3, fact: '1881年に ついた 時計が、いまも うごいて いる。おもりを 人が まき上げて、1時間ごとに かねが 鳴る。' },
-    { town: 'aizuwakamatsu', name: '{鶴ヶ城|つるがじょう}', off: [-3.56, -1.59], on: 'land', shop: 1, fact: '赤い かわらは、{鉄|てつ}の 入った 上ぐすりを ぬって やいた もの。雪国の {寒|さむ}さでも われにくい。' },
+    { town: 'aizuwakamatsu', name: '{鶴ヶ城|つるがじょう}', off: [-3.71, -1.21], on: 'land', size: 0.78, shop: 1, fact: '赤い かわらは、{鉄|てつ}の 入った 上ぐすりを ぬって やいた もの。雪国の {寒|さむ}さでも われにくい。' },
     { town: 'nikko', name: '{陽明門|ようめいもん}', off: [-2.8, 2.7], on: 'land', shop: 0, fact: '12本の はしらの うち、1本だけ もようが さかさま。「まだ できあがって いない」と、わざと そう した。' },
-    { town: 'takayama', name: '{白川郷|しらかわごう}の {合掌|がっしょう}づくり', off: [3.2, 2.2], on: 'land', shop: 0, fact: '{屋根|やね}が {急|きゅう}なのは、雪が すべり{落|お}ちるように。{屋根|やね}うらでは、糸を 作る かいこを そだてた。' },
-    { town: 'nara', name: '{東大寺|とうだいじ}の {大仏|だいぶつ}', off: [3.25, -2.8], on: 'land', shop: 1, fact: '高さは 15メートルくらい。8月の そうじでは、天じょうから つるした かごに {乗|の}って、ほこりを はらう。' },
-    { town: 'izumo', name: '{出雲大社|いずもたいしゃ}の 大しめなわ', off: [1.7, -4.6], on: 'land', shop: 1, fact: '長さは 13メートルより 長く、{重|おも}さは 5トンより {重|おも}い。6〜8年に 1{度|ど}、新しく あみなおす。' },
+    { town: 'takayama', name: '{白川郷|しらかわごう}の {合掌|がっしょう}づくり', off: [3.71, -1.21], on: 'land', size: 0.78, shop: 0, fact: '{屋根|やね}が {急|きゅう}なのは、雪が すべり{落|お}ちるように。{屋根|やね}うらでは、糸を 作る かいこを そだてた。' },
+    { town: 'nara', name: '{東大寺|とうだいじ}の {大仏|だいぶつ}', off: [3.38, -1.95], on: 'land', shop: 1, fact: '高さは 15メートルくらい。8月の そうじでは、天じょうから つるした かごに {乗|の}って、ほこりを はらう。' },
+    { town: 'izumo', name: '{出雲大社|いずもたいしゃ}の 大しめなわ', off: [-1.21, 3.71], on: 'sea', shop: 1, fact: '長さは 13メートルより 長く、{重|おも}さは 5トンより {重|おも}い。6〜8年に 1{度|ど}、新しく あみなおす。' },
     { town: 'matsuyama', name: '{道後|どうご}{温泉|おんせん}の {本館|ほんかん}', off: [2.2, -3.7], on: 'land', shop: 0, fact: '朝の 6時、{屋根|やね}の 上の 小さな {部屋|へや}で、たいこを 6回 たたく。おふろが はじまる 合図。' },
-    { town: 'nagasaki', name: 'めがね{橋|ばし}', off: [-3.81, -0.81], on: 'sea', shop: 3, fact: '1634年に できたと いわれる、石の {橋|はし}。水に うつると、2つの 丸が めがねに 見える。' },
+    { town: 'nagasaki', name: 'めがね{橋|ばし}', off: [-4.37, -3.17], on: 'sea', shop: 3, fact: '1634年に できたと いわれる、石の {橋|はし}。水に うつると、2つの 丸が めがねに 見える。' },
+    { town: 'kyoto', name: '{金閣|きんかく}', off: [2.29, 3.16], on: 'land', size: 0.78, shop: 0, fact: '1{階|かい}・2{階|かい}・3{階|かい}で、たて方が ちがう。金ぱくが はって あるのは、2{階|かい}と 3{階|かい}だけ。' },
+    { town: 'matsumoto', name: '{松本城|まつもとじょう}', off: [3.99, 1.3], on: 'land', shop: 0, fact: '外からは 5{階|かい}だてに 見えて、中は 6{階|かい}。黒い かべの うるしは、毎年 秋に ぬり直す。' },
+    { town: 'tateyama', name: '{立山|たてやま}の 雪の かべ', off: [1.95, 3.38], on: 'land', size: 0.78, shop: 1, fact: '春、{深|ふか}い 雪を ブルドーザーで ほり下げて、道を 作る。高い 年は、かべが 20メートル 近くに なる。' },
+    { town: 'yakushima', name: '{屋久島|やくしま}の 大すぎ', off: [2.29, -3.16], on: 'sea', shop: 0, fact: 'みきの まわりは 16メートル。2000年より 長く 生きて いると いわれる。{根|ね}を ふまない ように、台の 上から 見る。' },
   ],
 
   links: [
@@ -663,4 +668,15 @@ export default {
     // ひこうき
     ['tokyo', 'sapporo', 'air'], ['osaka', 'sapporo', 'air'], ['tokyo', 'naha', 'air'], ['fukuoka', 'naha', 'air'], ['naha', 'ishigaki', 'air'], ['fukuoka', 'ishigaki', 'air'],
   ],
+};
+
+// あとから 足した まち：うしろに 足して、add の 番号を つける。まえの セーブは、まえの まちと 線路（links1）の 盤の まま つづけられる
+const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
+export default {
+  ...base,
+  areas: [...base.areas, ...more.areas],
+  towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
+  spots: { onsen: ['noboribetsu', 'osaki', 'fukushima', 'iwaki', 'kusatsu', 'nasu', 'minakami', 'odawara', 'toyooka', 'yonago', 'shirahama', 'totsukawa', 'matsuyama', 'beppu', 'hitoyoshi'], airport: ['sapporo', 'kushiro', 'aomori', 'akita', 'sendai', 'niigata', 'tokyo', 'nagoya', 'osaka', 'hiroshima', 'takamatsu', 'kochi', 'fukuoka', 'nagasaki', 'kagoshima', 'naha'] }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  links1: base.links,
+  links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
 };

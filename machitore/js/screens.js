@@ -39,11 +39,11 @@ function slots(h, f, note = '') { const sh = sheet($('#panel'), `<h2 class="ctr"
 
 // ---------- マップ・長さ・人 ----------
 const PRE = {
-  japan: [['hokkaido,tohoku', '{北海道|ほっかいどう}・{東北|とうほく}'], ['kanto,chubu', '{関東|かんとう}・{中部|ちゅうぶ}'], ['kinki,chugoku,shikoku', '{近畿|きんき}・{中国|ちゅうごく}・{四国|しこく}'], ['kyushu', '{九州|きゅうしゅう}・{沖縄|おきなわ}']],
+  japan: [['hokkaido,tohoku,kanto,chubu', '{東日本|ひがしにほん}（{北海道|ほっかいどう}〜{中部|ちゅうぶ}）'], ['kinki,chugoku,shikoku,kyushu', '{西日本|にしにほん}（{近畿|きんき}〜{沖縄|おきなわ}）'], ['hokkaido,tohoku', '{北海道|ほっかいどう}・{東北|とうほく}'], ['kanto,chubu', '{関東|かんとう}・{中部|ちゅうぶ}'], ['kinki,chugoku,shikoku', '{近畿|きんき}・{中国|ちゅうごく}・{四国|しこく}'], ['kyushu', '{九州|きゅうしゅう}・{沖縄|おきなわ}']],
   world: [['asia,oceania', 'アジア・オセアニア'], ['europe,africa', 'ヨーロッパ・アフリカ'], ['namerica,samerica', '南北アメリカ']],
 };
 export function mode(go) {
-  const s = show(`${top('どこを たびする？')}<div class="cards"><button class="card" data-m="japan"><span class="bigE">🗾</span><h2>日本を めぐる</h2><p>47の {都道府県|とどうふけん}と 104の まち。{名物|めいぶつ}の お店を 買って、日本一の まちづくり。</p><span class="badge tagr">はじめて なら ここ</span></button><button class="card" data-m="world"><span class="bigE">🌍</span><h2>{世界|せかい}を めぐる</h2><p>{地球|ちきゅう}を くるくる 回して、60の 国と 92の まちへ。{国旗|こっき}や あいさつも 出てくる。</p></button><button class="card" data-m="part"><span class="bigE">🧩</span><h2>地方だけで {遊|あそ}ぶ</h2><p>せまい 地図だから、早く {着|つ}く。<b>みじかい 時間</b>で {遊|あそ}びたい ときに。</p></button></div>`.replace(/<p>[^]*?<\/p>/g, (x) => R(x)), 'solid mode');
+  const s = show(`${top('どこを たびする？')}<div class="cards"><button class="card" data-m="japan"><span class="bigE">🗾</span><h2>日本を めぐる</h2><p>47の {都道府県|とどうふけん}と 155の まち。{名物|めいぶつ}の お店を 買って、日本一の まちづくり。</p><span class="badge tagr">はじめて なら ここ</span></button><button class="card" data-m="world"><span class="bigE">🌍</span><h2>{世界|せかい}を めぐる</h2><p>{地球|ちきゅう}を くるくる 回して、68の 国と 126の まちへ。{国旗|こっき}や あいさつも 出てくる。</p></button><button class="card" data-m="part"><span class="bigE">🧩</span><h2>地方だけで {遊|あそ}ぶ</h2><p>せまい 地図だから、早く {着|つ}く。<b>みじかい 時間</b>で {遊|あそ}びたい ときに。</p></button></div>`.replace(/<p>[^]*?<\/p>/g, (x) => R(x)), 'solid mode');
   s.onclick = (e) => { if (e.target.closest('[data-go]')) return go('title'); const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'part') part(go); else if (m) setup(go, { map: m }); };
 }
 async function part(go) {

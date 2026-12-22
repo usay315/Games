@@ -4,8 +4,9 @@
 const FAO = 'FAO（FAOSTAT）';
 
 import local from './local-world.js'; // その 土地だけの 出来事・なかま・三大めぐり
+import more from './more-world.js'; // 2回目に 足した まち（add: 2）
 
-export default {
+const base = {
   ...local,
   id: 'world', name: '{世界|せかい}',
 
@@ -632,13 +633,19 @@ export default {
   // 専用の 3D が ある ランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから 東・北へ どれだけ はなすか・on：陸か 海か・shop：つながる お店（何ばん目）
   landmarks: [
     { town: 'beijing', name: '{万里|ばんり}の {長城|ちょうじょう}', off: [2.09, 5.04], on: 'land', shop: 2, fact: 'ぜんぶ 合わせた 長さは 2万キロより 長い。まっすぐに のばすと、{地球|ちきゅう}を 半分 回れる。' },
-    { town: 'paris', name: 'エッフェル{塔|とう}', off: [-5.28, -1.42], on: 'land', shop: 3, fact: '1889年の {万国|ばんこく}{博覧会|はくらんかい}の ために 作られた。{世界|せかい}で はじめて、高さが 300メートルに なった たてもの。' },
+    { town: 'paris', name: 'エッフェル{塔|とう}', off: [-3.7, -5.1], on: 'land', shop: 3, fact: '1889年の {万国|ばんこく}{博覧会|はくらんかい}の ために 作られた。{世界|せかい}で はじめて、高さが 300メートルに なった たてもの。' },
     { town: 'cairo', name: 'ピラミッドと スフィンクス', off: [-4.02, -3.08], on: 'land', shop: 3, fact: '一番 大きい ピラミッドは、クフ王の お{墓|はか}。できた ときの 高さは 146メートルも あった。' },
     { town: 'newyork', name: '{自由|じゆう}の {女神|めがみ}', off: [4.7, -2.5], on: 'sea', shop: 3, fact: 'かんむりの とげは 7本。{太陽|たいよう}の 光が 広がる ようすを あらわして いる。' },
     { town: 'easterisland', name: 'モアイ', off: [4.02, 3.08], on: 'sea', shop: 2, fact: '頭だけに 見える モアイも、土の 中に 体が ある。長い 年月で、まわりに 土が つもった。' },
     { town: 'sydney', name: 'オペラハウス', off: [2.09, 5.04], on: 'land', shop: 3, fact: '貝がらや ヨットの ほの ような 白い {屋根|やね}。2007年に {世界|せかい}{遺産|いさん}に なった。' },
-    { town: 'cusco', name: 'マチュピチュ', off: [4.3, 1.0], on: 'land', shop: 3, fact: '高さ 2400メートルくらいの 山の 上の まち。それでも、クスコの まちより 900メートルほど ひくい。' },
-    { town: 'london', name: 'タワーブリッジ', off: [2.7, 5.2], on: 'sea', shop: 2, fact: '船が 来ると、道が まん中から 2つに わかれて 上がる。1952年、上がりかけた 道を バスが とびこえた。' },
+    { town: 'cusco', name: 'マチュピチュ', off: [0.81, -3.81], on: 'land', shop: 3, fact: '高さ 2400メートルくらいの 山の 上の まち。それでも、クスコの まちより 900メートルほど ひくい。' },
+    { town: 'london', name: 'タワーブリッジ', off: [-3.56, -1.59], on: 'sea', shop: 2, fact: '船が 来ると、道が まん中から 2つに わかれて 上がる。1952年、上がりかけた 道を バスが とびこえた。' },
+    { town: 'rome', name: 'コロッセオ', off: [-2.81, 3.12], on: 'land', shop: 2, fact: '入り口は 80。{番号|ばんごう}が ほって あって、おきゃくさんは 自分の {番号|ばんごう}の 入り口から 入った。' },
+    { town: 'athens', name: 'パルテノン{神殿|しんでん}', off: [-1.95, 3.38], on: 'land', shop: 3, fact: 'まっすぐに 見えて、まっすぐな ところは ほとんど ない。はしらは まん中が 少し ふくらみ、{内|うち}がわに かたむく。' },
+    { town: 'sanfrancisco', name: 'ゴールデンゲート ブリッジ', off: [0, -3.9], on: 'sea', shop: 2, fact: 'さびどめに ぬって あった 赤い 色が、きりの 中でも よく 見えて きれいだったので、そのまま {橋|はし}の 色に なった。' },
+    { town: 'amsterdam', name: 'オランダの {風車|ふうしゃ}', off: [3.16, -2.29], on: 'land', shop: 2, fact: '海より ひくい {土地|とち}に たまる 水を、風の 力で くみ上げた。いまも {風車|ふうしゃ}の 中に 人が すんで いる。' },
+    { town: 'livingstone', name: 'ビクトリアの たき', off: [0, 3.9], on: 'land', shop: 1, fact: 'はばは 1700メートル、高さは 108メートル。{満月|まんげつ}の 夜には、月の 光で にじが 出る ことが ある。' },
+    { town: 'mexicocity', name: '{太陽|たいよう}の ピラミッド', off: [1.59, -3.56], on: 'land', shop: 2, fact: '高さは 65メートルくらい。むかしの 大きな まち「テオティワカン」の あとに ある。石だんは 248だん。' },
   ],
 
   links: [
@@ -688,4 +695,15 @@ export default {
     ['sydney', 'melbourne'], ['sydney', 'cairns'], ['sydney', 'perth'], ['cairns', 'portmoresby', 'ship'], ['portmoresby', 'koror', 'ship'],
     ['bali', 'perth', 'air'], ['bali', 'cairns', 'air'], ['melbourne', 'wellington', 'ship'], ['wellington', 'suva', 'ship'],
   ],
+};
+
+// あとから 足した まち：うしろに 足して、add の 番号を つける。まえの セーブは、まえの まちと 線路（links1）の 盤の まま つづけられる
+const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
+export default {
+  ...base,
+  areas: [...base.areas, ...more.areas],
+  towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
+  spots: { onsen: ['reykjavik', 'xian', 'bali', 'calgary', 'auckland'], airport: ['tokyo', 'seoul', 'singapore', 'newdelhi', 'dubai', 'istanbul', 'london', 'paris', 'cairo', 'nairobi', 'johannesburg', 'newyork', 'losangeles', 'honolulu', 'mexicocity', 'riodejaneiro', 'buenosaires', 'sydney', 'auckland'] }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  links1: base.links,
+  links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
 };

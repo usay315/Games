@@ -24,7 +24,7 @@ export async function playBgm(name) {
   if (want === name && bgm?.name === name) return; want = name; if (!ctx) return;
   const old = bgm; if (old) { bgm = null; old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { try { old.s.stop(); } catch {} }, 900); }
   if (!name) return; for (const k of Object.keys(buf)) if (k !== name && k !== 'play' && !(k.startsWith('area:') && Object.keys(buf).length < 6)) delete buf[k]; // 曲は 大きいので、使わない 曲は 手ばなす
-  const area = name.startsWith('area:') && name.slice(5); if (area && !TUNES[area]) return;
+  const area = name.startsWith('area:') && name.slice(5); if (area && !TUNES[area.split(':')[0]]) return;
   try { buf[name] ||= area ? await renderTune(area) : await load(BGM[name]); } catch { return; } if (want !== name || !buf[name] || bgm?.name === name) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = name !== 'win'; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, 0.4); s.connect(g); g.connect(music); s.start(); bgm = { name, s, g };
 }

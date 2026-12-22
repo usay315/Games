@@ -54,7 +54,7 @@ test('まちの なかま：お店を ぜんぶ 買うと 1人だけの なか�
 });
 
 test('三大めぐり：3つ そろうと 大きな ごほうび（1人 1回）', () => {
-  const got = []; for (const seed of [1, 2, 3, 4]) run(japan, { seed, years: 5 }, (g, ev) => { for (const e of ev) if (e.e === 'trio' && e.n === 3) got.push(`${seed}:${e.p}:${e.id}`); }); assert.ok(got.length > 0); assert.equal(new Set(got).size, got.length);
+  const got = []; for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) run(japan, { seed, years: 5 }, (g, ev) => { for (const e of ev) if (e.e === 'trio' && e.n === 3) got.push(`${seed}:${e.p}:${e.id}`); }); assert.ok(got.length > 0); assert.equal(new Set(got).size, got.length);
 });
 
 test('みんなで：いたずらは 出ない・お金を わけると 合計は 同じ・めあてに とどくと たっせい', () => {
@@ -82,7 +82,7 @@ test('記録・メダル・つづき 3つ・汽車の 色', () => {
   assert.deepEqual(pf.saves(), [null, null, null]); pf.saveGame(0, { ...g.S, phase: 'roll' }); pf.saveGame(2, { ...g.S, phase: 'roll' }); assert.equal(pf.freeSlot(), 1); assert.equal(pf.saves()[2].slot, 2); pf.dropSave(0); assert.equal(pf.freeSlot(), 0);
   assert.ok(pf.addResult(g).includes('best')); assert.ok(!pf.addResult(g).includes('best'), '同じ 記録は 新記録では ない'); assert.equal(pf.records().log.length, 2); for (let i = 0; i < 12; i++) pf.addResult(g); assert.equal(pf.records().log.length, 10);
   assert.equal(pf.skinsOpen().length, 1); pf.addPlay(true); const m = pf.checkMedals().map((x) => x.id); assert.ok(m.includes('play1') && m.includes('win1')); assert.deepEqual(pf.checkMedals(), []); assert.ok(pf.skinsOpen().length > 1);
-  assert.equal(pf.known(), 0); assert.equal(pf.learn(CONFIG.features[0]), true); assert.equal(pf.learn(CONFIG.features[0]), false); assert.equal(pf.known(), 1); assert.equal(new Set(pf.MEDALS.map((x) => x.id)).size, 26);
+  assert.equal(pf.known(), 0); assert.equal(pf.learn(CONFIG.features[0]), true); assert.equal(pf.learn(CONFIG.features[0]), false); assert.equal(pf.known(), 1); assert.equal(new Set(pf.MEDALS.map((x) => x.id)).size, 28);
 });
 
 test('カプセルは 30種より 多い・ねだんが ある・名前が 重ならない。曲は 地方と 州の ぶん ある', () => {
@@ -96,7 +96,7 @@ test('目的地までの 道：ふつう・とおいは だれからも 近す�
     if (far !== 'near') assert.ok(n / 12 < 6, `着く 回数が 多い ${n / 12}`);
   }
   for (const m of ['japan', 'world']) { assert.ok(trip[`${m}:normal`] > trip[`${m}:near`] * 1.5, JSON.stringify(trip)); assert.ok(trip[`${m}:far`] > trip[`${m}:normal`]); }
-  const old = JSON.parse(JSON.stringify(createGame(japan, { far: 'near', players: players(2) }).S)); delete old.opts.far; const g = createGame(japan, old); assert.equal(g.B.nodes.length, 252); assert.equal(g.S.opts.far, 'near');
+  const old = JSON.parse(JSON.stringify(createGame(japan, { far: 'near', map: 1, players: players(2) }).S)); delete old.opts.far; delete old.opts.map; const g = createGame(japan, old); assert.equal(g.B.nodes.length, 252); assert.equal(g.S.opts.far, 'near');
   const B = createGame(japan, { players: players(2) }).B, tile = B.nodes.filter((n) => n.kind !== 'town'); for (const e of B.edges) for (let k = 1; k + 2 < e.path.length; k++) { const a = B.nodes[e.path[k]], b = B.nodes[e.path[k + 1]]; assert.ok(Math.hypot((a.lon - b.lon) * 8.99, (a.lat - b.lat) * 11.1) > 1.6); } assert.ok(tile.length > 300);
 });
 

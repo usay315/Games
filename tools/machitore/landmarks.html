@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { LANDMARK_GEO, landmarkGeo, landmarkMat, SMOKE } from '../../machitore/js/landmarks3d.js';
 const W = 560, H = 420, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * 2, H * 2); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const SEA = new Set(['hiroshima', 'kagoshima', 'nagasaki', 'london', 'newyork', 'sydney', 'easterisland']), LAND = { cairo: ['#f6dda2', '#efcf8a'], default: ['#bfe59a', '#93cf78'] };
+const SEA = new Set(['hiroshima', 'kagoshima', 'nagasaki', 'london', 'newyork', 'sydney', 'easterisland', 'sanfrancisco']), LAND = { cairo: ['#f6dda2', '#efcf8a'], default: ['#bfe59a', '#93cf78'] };
 window.shoot = async (ids = Object.keys(LANDMARK_GEO), turn = 0) => {
   const out = {};
   for (const id of ids) {
