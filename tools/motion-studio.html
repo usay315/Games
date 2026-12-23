@@ -115,7 +115,8 @@
 //   ?sheet=1   画面での再生をしない。自動撮影がコマ割りを描くときに使う
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
+import { createAvatar, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
+import { CHARACTERS } from '../js/characters.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 
@@ -144,7 +145,7 @@ const SCN = [
   { id: 'diag', label: '斜めうしろ', note: '右うしろへ走る', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0.707, 0.707] : [0, 0]) },
   { id: 'fidget', label: '小さく動く', note: '左右に少しずつ動いて位置を合わせる', dur: 2.4, wish: fidget },
 ];
-// 待つ間のくせ（js/avatar.js の QUIRK）。時刻0で始める。再生だけで、足すべりの表には入れない
+// 待つ間のくせ（js/avatar/quirks.js の QUIRK）。時刻0で始める。再生だけで、足すべりの表には入れない
 const QLABEL = { spin: 'ラケットを回す', hop: 'その場で跳ねる', flex: '力こぶ', stretch: '腕を伸ばす', yawn: 'あくび', tap: 'ラケットでくつをたたく', swing: '素振り', strings: 'ガットを直す', bow: 'おじぎ', think: '考えこむ', look: '見回す', beep: 'ロボットの首振り' };
 const QSCN = QUIRK_NAMES.map((q) => ({ id: `q-${q}`, label: `くせ：${QLABEL[q] || q}`, note: `CONFIG.quirk（${q}）`, dur: 3.2, quirk: q, wish: () => [0, 0] }));
 const ALL = SCN.concat(QSCN);
@@ -162,7 +163,8 @@ async function loadChar(key) {
     return { ...c, hand: HAND };
   }
   const M = await loadModels([`char.${key}`, 'prop.racket']);
-  if (M[`char.${key}`]) CHARACTERS[key].mixamo = M[`char.${key}`];
+  // おばけのモデルには骨がないので、ゲーム（js/game/roster.js）と同じく ghostModel に入れる
+  if (M[`char.${key}`]) CHARACTERS[key][CHARACTERS[key].body === 'ghost' ? 'ghostModel' : 'mixamo'] = M[`char.${key}`];
   setRacketModel(M['prop.racket']);
   return { ...CHARACTERS[key], hand: HAND };
 }

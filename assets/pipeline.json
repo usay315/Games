@@ -3195,6 +3195,7 @@
           "index.html",
           "css/*.css",
           "js/*.js",
+          "js/avatar/*.js",
           "js/game/*.js",
           "js/ui/*.js",
           "manifest.webmanifest"
@@ -3221,6 +3222,7 @@
           "index.html",
           "css/*.css",
           "js/*.js",
+          "js/avatar/*.js",
           "js/game/*.js",
           "js/ui/*.js",
           "manifest.webmanifest"
@@ -3266,6 +3268,7 @@
           "index.html",
           "css/*.css",
           "js/*.js",
+          "js/avatar/*.js",
           "js/game/*.js",
           "js/ui/*.js",
           "manifest.webmanifest"
@@ -3292,6 +3295,7 @@
           "index.html",
           "css/*.css",
           "js/*.js",
+          "js/avatar/*.js",
           "js/game/*.js",
           "js/ui/*.js",
           "manifest.webmanifest"

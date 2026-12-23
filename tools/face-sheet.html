@@ -71,7 +71,8 @@
 // ゲームの画面では、?vs=1 で表示、?vs=0 で非表示になる。
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, setRacketModel, SHOW_POSE } from '../js/avatar.js';
+import { createAvatar, setRacketModel, SHOW_POSE } from '../js/avatar.js';
+import { CHARACTERS } from '../js/characters.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 import { setFaceRenderer } from '../js/face.js';
@@ -99,7 +100,8 @@ async function loadChar(key) {
     return { ...c, hand: 'R' };
   }
   const M = await loadModels([`char.${key}`, 'prop.racket']);
-  if (M[`char.${key}`]) CHARACTERS[key].mixamo = M[`char.${key}`];
+  // おばけのモデルには骨がないので、ゲーム（js/game/roster.js）と同じく ghostModel に入れる
+  if (M[`char.${key}`]) CHARACTERS[key][CHARACTERS[key].body === 'ghost' ? 'ghostModel' : 'mixamo'] = M[`char.${key}`];
   setRacketModel(M['prop.racket']);
   return { ...CHARACTERS[key], hand: 'R' };
 }
