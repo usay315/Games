@@ -15,7 +15,7 @@ import { screens } from '../ui/screen-flow.js';
 
 // t は次の球を出すまでの秒数、bounces ははねた回数、after は2回はねてからの秒数
 export const feed = { t: 0.6, live: false, bounces: 0, after: 0 };
-export const feedEvents = [];
+const feedEvents = [];
 export function updateFeed(dt) {
   const want =
     G.phase === 'title' &&

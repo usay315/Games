@@ -3,6 +3,7 @@
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { sfx } from '../sound.js';
+import { FORMATS } from '../match.js';
 import { COURTS, WEATHERS, TOWER, towerCpu, towerLevel } from '../stages.js';
 import { icon } from '../icons.js';
 import { clamp, cssColor } from '../util.js';
@@ -38,7 +39,6 @@ const towerCpuLevel = (f) => ({
   label: `${f.floor}階`,
   vs: f.boss ? bossWord(f) : `タワー ${f.floor}階`,
 });
-const FORMAT_NAME = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 // 今回の挑戦でまだ勝っていないボスは、地図で隠す。優勝して1階にもどると、また隠れる
 export const isHiddenFloor = (f) => f.boss && f.floor >= tower.floor;
 // 読みこみ中のコートの数。0 になるまで、挑戦のボタンを待ちの表示にする
@@ -89,7 +89,7 @@ function paintTower({ climb = false } = {}) {
   $('towerNext').innerHTML =
     `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">` +
     `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>` +
-    `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : FORMAT_NAME[f.format] || ''}</small>` +
+    `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : FORMATS[f.format]?.short || ''}</small>` +
     `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : f.gear ? `<small class="gchs">${gearChips(f.gear, true)}</small>` : ''}</div>`;
   // 自分のキャラと、へんしんチケット
   $('towerMe').innerHTML = meButtons();

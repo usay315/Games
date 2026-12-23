@@ -6,7 +6,7 @@
 // そのあと BENCH_OPT.seconds 秒を測って結果を出す。
 //
 // WebGL の関数を置きかえて呼び出しを数えるので、renderer を作るより先に読む必要がある（js/main.js の先頭で読む）。
-import { query } from './url-params.js';
+import { query, VERSION } from './url-params.js';
 
 export const BENCH = query.get('bench') === '1';
 export const PERF = BENCH || query.get('perf') === '1';
@@ -25,13 +25,6 @@ for (const k of ['me', 'cpu']) if (KEY_RE.test(query.get(k) || '')) BENCH_OPT[k]
 for (const k of ['court', 'weather']) if (KEY_RE.test(query.get(k) || '')) BENCH_OPT[k] = query.get(k);
 // この時間（ms）より長いフレームを「長いコマ」と数える
 const LONG = 50;
-const VER = (() => {
-  try {
-    return new URL(import.meta.url).searchParams.get('v') || '?';
-  } catch {
-    return '?';
-  }
-})();
 
 // ---------- WebGL の呼び出しを数える ----------
 // draws は描画の回数、tris は三角形の数で、毎フレーム 0 にもどす。
@@ -354,7 +347,7 @@ export function report() {
   const i = infoFn() || {};
   const lines = [
     `フィーバー！ラリーカップ 重さの きろく ${new Date().toLocaleString('ja-JP')}${bench.on ? `（ベンチ ${BENCH_OPT.me}×${BENCH_OPT.cpu}・${BENCH_OPT.court}・${BENCH_OPT.weather}・${BENCH_OPT.seconds}秒）` : ''}`,
-    `v=${VER}  画面 ${innerWidth}×${innerHeight}  dpr ${window.devicePixelRatio || 1}  タッチ ${navigator.maxTouchPoints || 0}  コア ${navigator.hardwareConcurrency || '?'}`,
+    `v=${VERSION || '?'}  画面 ${innerWidth}×${innerHeight}  dpr ${window.devicePixelRatio || 1}  タッチ ${navigator.maxTouchPoints || 0}  コア ${navigator.hardwareConcurrency || '?'}`,
     `ブラウザ ${navigator.userAgent}`,
     `がしつ ${i.label || '?'}（えらんだ：${i.choice || '?'}）  細かさ ${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''}  描く 画素 ${i.size || '?'}${i.gpu ? `  GPU ${i.gpu}` : ''}`,
     `GPU の 絵 いま ${MB(gl.texBytes)}（ほかの 描き先 ${MB(gl.rbBytes)}）  いちばん 多い とき ${MB(gl.peak)}`,
@@ -368,7 +361,7 @@ export function report() {
 export function summary() {
   const i = infoFn() || {};
   const out = {
-    v: VER,
+    v: VERSION || '?',
     tier: i.label,
     choice: i.choice,
     ratio: i.ratio,

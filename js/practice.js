@@ -7,86 +7,20 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
+import { fadeUpTexture, labelTexture, ringsTexture } from './textures.js';
 import { cssColor } from './util.js';
 
-const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
-
-// マトの絵。外から色・白・色・金・白の順の輪で、どの色のコートでも見えるように、ふちに薄い影をつける
+// マトの絵。外から色・白・色・金・白の順の輪
 export function markTex(color) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  const g = cv.getContext('2d');
   const c = cssColor(color);
-  const C = CONFIG.practice.target.center;
-  const disc = (r, fill) => {
-    g.beginPath();
-    g.arc(128, 128, r * 126, 0, Math.PI * 2);
-    g.fillStyle = fill;
-    g.fill();
-  };
-  disc(1, 'rgba(20,24,40,.45)');
-  for (const [r, f] of [
+  const center = CONFIG.practice.target.center;
+  return ringsTexture([
     [0.95, c],
     [0.78, '#ffffff'],
     [0.6, c],
-    [C, '#ffd23f'],
-    [C * 0.45, '#ffffff'],
-  ]) {
-    disc(r, f);
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-// マトを囲む光の壁の透け方。下が濃く、上へいくほど透ける。
-// 手前から見るとマトは平たい楕円に見えるので、壁の高さで場所をわかりやすくする。
-let wallTex = null;
-export function wallAlpha() {
-  if (wallTex) return wallTex;
-  const cv = document.createElement('canvas');
-  cv.width = 4;
-  cv.height = 64;
-  const g = cv.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 64);
-  gr.addColorStop(0, '#000000');
-  // alphaMap は絵の明るさ（緑の値）を不透明度として使う
-  gr.addColorStop(1, '#ffffff');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 4, 64);
-  wallTex = new THREE.CanvasTexture(cv);
-  return wallTex;
-}
-// マトの上に浮かぶ点数。フォントが読みこまれる前にも一度描き、読みこみのあとで描きなおす
-function labelTex(text, color) {
-  const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 128;
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  const draw = () => {
-    const g = cv.getContext('2d');
-    g.clearRect(0, 0, 256, 128);
-    g.font = `400 92px ${FONT}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = 16;
-    g.strokeStyle = 'rgba(15,20,40,.85)';
-    g.strokeText(text, 128, 68);
-    g.fillStyle = cssColor(color);
-    g.fillText(text, 128, 68);
-    g.lineWidth = 0;
-    g.fillStyle = 'rgba(255,255,255,.35)';
-    g.fillText(text, 128, 64);
-    t.needsUpdate = true;
-  };
-  draw();
-  document.fonts
-    ?.load(`400 92px ${FONT}`)
-    .then(draw)
-    .catch(() => {});
-  return t;
+    [center, '#ffd23f'],
+    [center * 0.45, '#ffffff'],
+  ]);
 }
 
 // マト i の新しい場所を選ぶ。ほかのマトと重ならず、前の場所からも離れた所にする。
@@ -166,7 +100,7 @@ export function createTargets(scene) {
       new THREE.CylinderGeometry(d.r, d.r, T.wall, 48, 1, true),
       new THREE.MeshBasicMaterial({
         color: d.color,
-        alphaMap: wallAlpha(),
+        alphaMap: fadeUpTexture(),
         transparent: true,
         opacity: 0.75,
         depthWrite: false,
@@ -179,7 +113,11 @@ export function createTargets(scene) {
     wall.rotation.x = Math.PI / 2;
     wall.position.set(0, 0, T.wall / 2);
     const label = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: labelTex(String(d.pts), d.color), transparent: true, depthWrite: false }),
+      new THREE.SpriteMaterial({
+        map: labelTexture(String(d.pts), d.color, 256, 92),
+        transparent: true,
+        depthWrite: false,
+      }),
     );
     label.scale.set(T.label, T.label / 2, 1);
     group.add(disc, label);

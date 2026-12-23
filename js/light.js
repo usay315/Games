@@ -9,6 +9,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { CONFIG } from './config.js';
 import { manager } from './assets.js';
 import { query } from './url-params.js';
+import { clone, mergeDeep } from './util.js';
 
 const C = CONFIG.court;
 // 素材の URL に、このファイルと同じ ?v= をつける。古いファイルが使い回されるのを防ぐ
@@ -42,11 +43,6 @@ const FALLBACK_LOOK = {
   fog: { on: true, color: '#b4bcca', near: 70, far: 170 },
   grade: { saturation: 0, contrast: 0, brightness: 0 },
 };
-const clone = (o) => JSON.parse(JSON.stringify(o));
-const merge = (a, b) => {
-  for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k];
-  return a;
-};
 
 // 光の設定を読む。読むのは1回だけで、js/post.js も同じものを使う
 let lookP = null;
@@ -55,7 +51,7 @@ export function loadLook() {
     lookP = (async () => {
       try {
         const r = await fetch(ROOT('assets/lookdev/default.json'));
-        if (r.ok) return merge(clone(FALLBACK_LOOK), await r.json());
+        if (r.ok) return mergeDeep(clone(FALLBACK_LOOK), await r.json());
       } catch {
         /* 読めなければ、下の FALLBACK_LOOK を使う */
       }
@@ -232,7 +228,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     look: S,
     patch,
     async set(next) {
-      merge(S, next);
+      mergeDeep(S, next);
       await applyEnv();
       apply();
     },

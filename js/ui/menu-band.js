@@ -5,7 +5,7 @@ import { towerCpu, CUPS } from '../stages.js';
 import { roundOf } from '../tournament.js';
 import { icon } from '../icons.js';
 import { gearSplit } from '../gears.js';
-import { escapeHtml } from '../util.js';
+import { escapeHtml, pick } from '../util.js';
 import { $ } from '../dom.js';
 import { handOf } from '../game/hands.js';
 import { record, owned, hasMy, canUse } from '../game/profile.js';
@@ -16,7 +16,7 @@ import { cupRun, cupOf, cupWins, cupOpen } from './cup-screen.js';
 import { chosenChar } from './me-picker.js';
 import { tour } from './menu-tour.js';
 import { trophyFresh } from './rewards.js';
-import { survBest, pickOne } from './survival-screen.js';
+import { survBest } from './survival-screen.js';
 import { towerFloor, bossWord, isHiddenFloor } from './tower-screen.js';
 
 const CAPSULE = CONFIG.capsule;
@@ -55,7 +55,7 @@ export function bandCards() {
   // カプセルをまわせるとき。スペシャルカプセルを優先する。ふつうのカプセルでは、なかまでないキャラの影を見せる
   if (capCanPull('special')) {
     const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier);
-    const k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
+    const k = pick(top.filter((x) => !owned(x))) || pick(top);
     add({
       id: 'cap',
       go: 'capsule',
@@ -68,7 +68,7 @@ export function bandCards() {
       imgCls: owned(k) ? 'v-gold' : '',
     });
   } else if (capCanPull()) {
-    const k = pickOne(notOwned);
+    const k = pick(notOwned);
     add({
       id: 'cap',
       go: 'capsule',

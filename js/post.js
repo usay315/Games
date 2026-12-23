@@ -16,6 +16,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadLook } from './light.js';
 import { LOOK_LUT, lookLUT } from './look.js';
+import { readList, readText, removeItem, writeJSON, writeText } from './storage.js';
+import { VERSION } from './url-params.js';
 
 const PC = CONFIG.post;
 // 「自動」で下げていく順番
@@ -24,14 +26,6 @@ const KEY = 'tennis.quality';
 const AUTO_KEY = 'tennis.qualityAuto';
 const AUTO_V_KEY = 'tennis.qualityAutoV';
 const BROKEN_KEY = 'tennis.postBroken';
-// ゲームの版（index.html の ?v=）
-const VER = (() => {
-  try {
-    return new URL(import.meta.url).searchParams.get('v') || '';
-  } catch {
-    return '';
-  }
-})();
 const DR = PC.dynRes || { on: false };
 const TM = {
   None: THREE.NoToneMapping,
@@ -39,24 +33,6 @@ const TM = {
   Reinhard: THREE.ReinhardToneMapping,
   ACESFilmic: THREE.ACESFilmicToneMapping,
   AgX: THREE.AgXToneMapping,
-};
-// js/storage.js と違い、null を書くと項目を消す
-const store = {
-  get: (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k, v) => {
-    try {
-      if (v === null) localStorage.removeItem(k);
-      else localStorage.setItem(k, v);
-    } catch {
-      /* 保存できなくても遊べる */
-    }
-  },
 };
 
 // 半透明の材質の見え方を、ポストプロセスのあり・なしでそろえる。
@@ -172,21 +148,13 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   }
 
   // 選んである画質。なければ「自動」
-  const saved = store.get(KEY);
+  const saved = readText(KEY);
   let choice = force && PC.quality[force] ? force : saved && (saved === 'auto' || PC.quality[saved]) ? saved : 'auto';
   const autoStart = touch ? PC.touchDefault : PC.pcDefault;
   // 2つの画質のうち、軽いほう
   const lower = (a, b) => ORDER[Math.max(ORDER.indexOf(a), ORDER.indexOf(b))];
   // 画面が黒くなり、この端末では使えないと判断した画質。端末に保存し、「自動」では選ばない
-  const broken = new Set(
-    (() => {
-      try {
-        return JSON.parse(store.get(BROKEN_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    })(),
-  );
+  const broken = new Set(readList(BROKEN_KEY));
   const usable = (t) => (PC.quality[t].post ? !!lib && !broken.has(t) : true);
   // t が使えないときに、t より軽い画質から使えるものを選ぶ
   const safe = (t) => {
@@ -195,13 +163,13 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     return i >= 0 ? ORDER[i] : t;
   };
   // 前に自動で下げた画質は、同じ版のときだけ引き継ぐ。新しい版は軽くなっているかもしれないので、はじめの画質から試しなおす
-  if (store.get(AUTO_KEY) && store.get(AUTO_V_KEY) !== VER) {
-    store.set(AUTO_KEY, null);
-    store.set(AUTO_V_KEY, null);
+  if (readText(AUTO_KEY) && readText(AUTO_V_KEY) !== VERSION) {
+    removeItem(AUTO_KEY);
+    removeItem(AUTO_V_KEY);
   }
   let tier =
     choice === 'auto'
-      ? safe(ORDER.includes(store.get(AUTO_KEY)) ? lower(store.get(AUTO_KEY), autoStart) : autoStart)
+      ? safe(ORDER.includes(readText(AUTO_KEY)) ? lower(readText(AUTO_KEY), autoStart) : autoStart)
       : choice;
   if (!lib && PC.quality[tier].post) tier = 'off';
 
@@ -345,10 +313,10 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     if (check.dark >= PC.blackCheck.times) {
       console.warn(`画質「${PC.quality[tier].label}」の画面が黒い（${now.toFixed(3)}）：この きかい では使わない`);
       broken.add(tier);
-      store.set(BROKEN_KEY, JSON.stringify([...broken]));
+      writeJSON(BROKEN_KEY, [...broken]);
       if (choice !== 'auto') {
         choice = 'auto';
-        store.set(KEY, 'auto');
+        writeText(KEY, 'auto');
       }
       check = null;
       setTier(safe(tier), 'broken');
@@ -429,14 +397,14 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     // 画質を選ぶ。c は 'auto' か、CONFIG.post.quality のキー
     choose(c) {
       choice = c;
-      store.set(KEY, c);
+      writeText(KEY, c);
       if (c === 'auto') {
-        store.set(AUTO_KEY, null);
-        store.set(AUTO_V_KEY, null);
+        removeItem(AUTO_KEY);
+        removeItem(AUTO_V_KEY);
         setTier(safe(autoStart), 'choose');
       } else {
         // 黒くなったことのある画質でも、自分で選んだときはもう一度試す。だめなら、また軽い画質にもどる
-        if (broken.delete(c)) store.set(BROKEN_KEY, JSON.stringify([...broken]));
+        if (broken.delete(c)) writeJSON(BROKEN_KEY, [...broken]);
         setTier(c, 'choose');
       }
     },
@@ -503,8 +471,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
           // とても遅いときは2段下げて、がたつく時間を短くする
           const step = fps < PC.minFps * PC.jumpBelow ? 2 : 1;
           const next = safe(ORDER[Math.min(ORDER.length - 1, i + step)]);
-          store.set(AUTO_KEY, next);
-          store.set(AUTO_V_KEY, VER);
+          writeText(AUTO_KEY, next);
+          writeText(AUTO_V_KEY, VERSION);
           console.info(`画質を下げた：${tier} → ${next}（${fps.toFixed(1)} fps・コマ落ち ${Math.round(slow * 100)}%）`);
           setTier(next, 'auto');
           return;

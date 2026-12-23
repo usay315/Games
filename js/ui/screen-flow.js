@@ -5,6 +5,7 @@ import { createScreens } from '../screens.js';
 import { $ } from '../dom.js';
 import { setHap, hideHapBand } from '../game/happening.js';
 import { fx, bus, trajectory, specials, targets, bossMarks, showcase } from '../game/scene-setup.js';
+import { windTo } from '../game/shot.js';
 import { G, flow, ball } from '../game/state.js';
 import { enterCapsule, exitCapsule } from './capsule-screen.js';
 import { refreshPicker } from './char-select.js';
@@ -29,11 +30,6 @@ import { enterMenu } from './menu-screen.js';
 // 最初の画面を出したか。最初だけは、カメラの移動と効果音をつけない
 let screensShown = false;
 export let screens;
-// 次に打つ球が、風で曲がる強さを決める。recv は球を受ける人で、くつの効果で曲がりにくくなる
-// null ならふつうの強さにもどす
-export function windTo(recv) {
-  CONFIG.physics.windK = recv?.gS?.windIn ?? 1;
-}
 
 // コートの片づけ。試合を途中で終えたときと、結果の画面からほかの画面へ移るときに呼ぶ
 export function clearCourt() {

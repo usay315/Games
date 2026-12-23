@@ -29,7 +29,6 @@ export const G = {
   assist: PLAYER.assistDefault, // 移動アシストの ON/OFF
   misses: {}, // このポイントのミスの理由と回数
   beep: 0, // 合図の音の段階（0〜3）
-  tj: null, // 使っていない
   cpuStretch: 0, // CPU が打ったときの体勢の崩れ
   special: false, // 必殺ショットの球が飛んでいるか
 

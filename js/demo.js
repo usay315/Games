@@ -145,7 +145,6 @@ export function createDemo(o) {
     a.vel.set(0, 0, 0);
     a.target.set(x, 0, z);
     a.recover = 0;
-    a.dive = null;
     a.swung = false;
     a.lastD = Infinity;
     a.react = 0;
@@ -510,7 +509,6 @@ export function createDemo(o) {
           else o.cast(S.keys[0], S.keys[1]);
           for (const a of [me, cpu]) {
             a.recover = 0;
-            a.dive = null;
             a.giveUp = false;
           }
           ready();

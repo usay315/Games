@@ -7,6 +7,8 @@
 //   where  まだ出会っていないページをタップしたときに出す、出会い方
 //
 // {cost}、{stamp}、{keep} には、js/ui/notes-view.js が CONFIG の数を入れる。
+import { readJSON, writeJSON } from './storage.js';
+
 export const NOTES = [
   {
     key: 'just',
@@ -201,17 +203,9 @@ export const NOTE_KEYS = new Set(NOTES.map((n) => n.key));
 // 設定の「もう一度 出す」で説明を出し直しても、ノートは消さない
 const NOTES_KEY = 'tennis.notes';
 export function loadNotes() {
-  try {
-    const o = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}');
-    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  } catch {
-    return {};
-  }
+  const saved = readJSON(NOTES_KEY, {});
+  return typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
 }
-export function saveNotes(o) {
-  try {
-    localStorage.setItem(NOTES_KEY, JSON.stringify(o));
-  } catch {
-    /* 保存できなくても遊べる */
-  }
+export function saveNotes(notes) {
+  writeJSON(NOTES_KEY, notes);
 }

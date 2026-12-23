@@ -8,6 +8,7 @@
 // ここで扱うのは、段階の進み方、できた数、コートの光る丸、ロボマルの言葉。数字は CONFIG.tutorial。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { fadeUpTexture, ringsTexture } from './textures.js';
 import { clamp, rand, cssColor } from './util.js';
 
 const TUT_STEPS = [
@@ -47,54 +48,22 @@ const MISS = {
   far: 'もっと ボールに 近づく{ロボ}！',
 };
 
-// 光る丸の絵。外から色・白・色・白の順の輪で、どの色のコートでも見えるように、ふちに薄い影をつける
-function ringTex(color) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  const g = cv.getContext('2d');
+// 光る丸の絵。外から色・白・色・白の順の輪
+function spotTexture(color) {
   const c = cssColor(color);
-  const disc = (r, fill) => {
-    g.beginPath();
-    g.arc(128, 128, r * 126, 0, Math.PI * 2);
-    g.fillStyle = fill;
-    g.fill();
-  };
-  for (const [r, f] of [
-    [1, 'rgba(20,24,40,.45)'],
+  return ringsTexture([
     [0.95, c],
     [0.76, 'rgba(255,255,255,.92)'],
     [0.58, c],
     [0.3, '#ffffff'],
-  ]) {
-    disc(r, f);
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-// 光る丸を囲む壁の透け方。下が濃く、上へいくほど透ける
-let fade = null;
-function fadeTex() {
-  if (fade) return fade;
-  const cv = document.createElement('canvas');
-  cv.width = 4;
-  cv.height = 64;
-  const g = cv.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 64);
-  gr.addColorStop(0, '#000000');
-  gr.addColorStop(1, '#ffffff');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 4, 64);
-  fade = new THREE.CanvasTexture(cv);
-  return fade;
+  ]);
 }
 // コートの上の光る丸。show で大きくなりながら現れ、hit ではじけて消える
 function makeSpot(scene, x, z, r, color, wallH) {
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(r, 48),
     new THREE.MeshBasicMaterial({
-      map: ringTex(color),
+      map: spotTexture(color),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -108,7 +77,7 @@ function makeSpot(scene, x, z, r, color, wallH) {
     new THREE.CylinderGeometry(r, r, wallH, 48, 1, true),
     new THREE.MeshBasicMaterial({
       color,
-      alphaMap: fadeTex(),
+      alphaMap: fadeUpTexture(),
       transparent: true,
       opacity: 0.7,
       depthWrite: false,

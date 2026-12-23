@@ -664,14 +664,6 @@ export const CONFIG = {
     gap: 3.0,
     // CPU がこれより体勢をくずして打ったとき（0〜1）も、いちばん遠いレーンを「空いた」とみなす
     weakStretch: 0.6,
-    // 未使用。判定の幅は shot.justWindow で決まる
-    timing: 0.1,
-    // 未使用。CPU が返す確率は cpuLevels の returnRate で決まる
-    returnRate: 0.35,
-    // 未使用。必要な★の数は、js/game/actors.js の statMods() がテクニックから決める
-    charge: 3,
-    // 未使用。CPU がネットに出たかどうかは tactics.netZ で決まる
-    netZ: 6.5,
     // CPU がこれより後ろで打ったときは、前へ戻らず、その深さで次の球を待つ。ネットからの距離
     deepZ: 14.6,
     time: 0.75, // 届くまでの時間
@@ -1041,8 +1033,7 @@ export const CONFIG = {
     //   h、r：高さと半径
     //   ring、glow：ふちの光る輪と、床に広がる光の明るさ
     //   rim：後ろから当てる光の強さ。色はキャラのタイプの色
-    //   spin：未使用
-    pedestal: { h: 0.28, r: 1.25, ring: 2.2, glow: 0.55, rim: 2.6, spin: 0.25 },
+    pedestal: { h: 0.28, r: 1.25, ring: 2.2, glow: 0.55, rim: 2.6 },
     // チャンピオン・タワー。10階分の段を、上へ行くほど細く積む
     //   pos：場所。スタジアムの外の左奥
     //   r、shrink：いちばん下の半径と、1階ごとに細くする量
@@ -1358,7 +1349,6 @@ export const CONFIG = {
   //            crankYaw と chuteYaw は、それが付く面の向き。0が正面
   //   cam：マシンと台座が、板のない場所に入る距離から映す
   //        margin はすきま、lift は見下ろす高さ、y は見る高さ、pad はマシンの外側の余白
-  //        near は未使用
   capsule: {
     cost: 100,
     rates: { 1: 65, 2: 27, 3: 8 },
@@ -1395,7 +1385,7 @@ export const CONFIG = {
         chuteYaw: 3.1416,
       },
     },
-    cam: { margin: 1.15, lift: 0.9, y: 1.05, near: 0.55, pad: 0.25 },
+    cam: { margin: 1.15, lift: 0.9, y: 1.05, pad: 0.25 },
     // おまけのへんしんチケット。タワー・トーナメント・サバイバルで1回使える
     //   drop：レア度ごとの [1枚目が出る%, 1枚目が出たときに2枚目も出る%]
     //   kinds：種類の出る割合。強いゴールドとダークは少なめ

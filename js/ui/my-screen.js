@@ -20,6 +20,7 @@ import {
   myDefault,
   myChoices,
 } from '../mychar.js';
+import { pick } from '../util.js';
 import { $ } from '../dom.js';
 import { avatars, me, setChar } from '../game/actors.js';
 import { handOf } from '../game/hands.js';
@@ -31,7 +32,6 @@ import { sel, saveSel } from '../game/selection.js';
 import { refreshPicker } from './char-select.js';
 import { preview } from './preview.js';
 import { screens } from './screen-flow.js';
-import { pickOne } from './survival-screen.js';
 
 const MY_PLAYER = CONFIG.my;
 
@@ -266,7 +266,7 @@ export function initMyScreen() {
       // おまかせ。パーツは半分の割合で「なし」にする
       for (const k of Object.keys(d.look)) {
         const L = MY_LOOK[k];
-        const x = MY_SLOTS.includes(k) && Math.random() < 0.5 ? L[0] : pickOne(L);
+        const x = MY_SLOTS.includes(k) && Math.random() < 0.5 ? L[0] : pick(L);
         d.look[k] = Array.isArray(x) ? x[0] : x;
       }
       return myChange('look');

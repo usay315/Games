@@ -22,6 +22,9 @@
 // このほかに ?u= がつくことがある。新しい版を読みこみなおすときに js/ui/update-check.js がつけるもので、値は使わない
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 
+// ゲームの版（index.html の importmap が、このファイルにつけた ?v=）。道具のページやテストのように、つけずに読んだときは空
+export const VERSION = new URL(import.meta.url).searchParams.get('v') || '';
+
 // 描画せずに試合だけを早送りするとき true
 export const SIM = query.get('sim') === '1';
 

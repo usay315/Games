@@ -10,6 +10,7 @@ import { COURTS, WEATHERS, towerLevel, pickWeathers, weatherFor } from '../stage
 import { icon } from '../icons.js';
 import { HAPPENINGS, happenFor } from '../happenings.js';
 import { cpuGear } from '../gears.js';
+import { pick } from '../util.js';
 import { $ } from '../dom.js';
 import { record, saveRecord } from '../game/profile.js';
 import { ROSTER, portraits } from '../game/roster.js';
@@ -42,7 +43,6 @@ let survSpinning = 0;
 // 読みこみ中のコートの数
 let survLoading = 0;
 export const survBest = () => record.survBest || 0;
-export const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const newSurvRun = (me) => ({
   me,
   wins: 0,
@@ -67,7 +67,7 @@ export function survPickNext(run) {
     }
   }
   const weathers = pickWeathers().filter((w) => n > SURVIVAL.calm || !WEATHERS[w].happen);
-  const court = pickOne(Object.keys(COURTS));
+  const court = pick(Object.keys(COURTS));
   // ハプニングは、ときどき起きる。ボスの試合では起きない
   const happen = !boss && n > SURVIVAL.calm && Math.random() < HAPPEN.surv ? happenFor(court) : null;
   const cpu = run.bag.pop();
@@ -80,7 +80,7 @@ export function survPickNext(run) {
     boss,
     variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null,
     court,
-    weather: weatherFor(court, pickOne(weathers)),
+    weather: weatherFor(court, pick(weathers)),
     happen,
   };
 }
@@ -200,12 +200,12 @@ export function survSpin() {
     while (k < R.steps && at[k] * scale <= now) k++;
     if (k < R.steps) {
       if (k !== k0) {
-        const c = pickOne(courts);
+        const c = pick(courts);
         paintSurvNext({
           n: nx.n,
-          cpu: pickOne(pool),
+          cpu: pick(pool),
           court: c,
-          weather: weatherFor(c, pickOne(weathers)),
+          weather: weatherFor(c, pick(weathers)),
           // ハプニングが起きない試合では、ハプニングの欄を出さない
           happen: nx.happen ? happenFor(c) : null,
         });

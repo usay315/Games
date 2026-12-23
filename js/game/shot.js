@@ -26,7 +26,6 @@ import { G, play, ball } from './state.js';
 import { firstHint, hintDone } from '../ui/hints.js';
 import { updateHud, showMsg, showCombo } from '../ui/hud.js';
 import { meetNote } from '../ui/notes-view.js';
-import { windTo } from '../ui/screen-flow.js';
 
 const EFFECTS = CONFIG.fx;
 const HIT_FEEL = CONFIG.hitFeel;
@@ -34,6 +33,12 @@ const PLAYER = CONFIG.player;
 const SHOT = CONFIG.shot;
 const CPU = CONFIG.cpu;
 const SPECIAL = CONFIG.special;
+
+// 次に打つ球が、風で曲がる強さを決める。recv は球を受ける人で、くつの効果で曲がりにくくなる。
+// null ならふつうの強さにもどす
+export function windTo(recv) {
+  CONFIG.physics.windK = recv?.gS?.windIn ?? 1;
+}
 
 // 自分か CPU が打った直後に呼ぶ（サーブも含む）。ラリーの数を進め、受ける側の動きを始める
 export function onBallStruck() {
@@ -285,7 +290,6 @@ export function finishShot(o, r) {
   G.counter = !!o.counter && !r.special; // CPU は返しにくくなる
   G.myLanes = [...G.myLanes, r.lane].slice(-2);
   signs.lanes[r.lane + 1].flash = 1;
-  me.twist = -(r.aim ?? o.lane) * 0.45;
   judgeFeedback(o.res);
   // HIT_FEEL_ON のときは、打った瞬間に hitFeel でつぶしている
   if (!HIT_FEEL_ON) {
@@ -364,7 +368,6 @@ export function startDive(a, tp) {
   const L = Math.hypot(dx, dz) || 1;
   a.vel.set((dx / L) * PLAYER.diveSpeed, 0, (dz / L) * PLAYER.diveSpeed);
   a.recover = (a === me ? PLAYER.diveRecover : CPU.diveRecover) * a.mod.recover;
-  a.dive = { t: 0, side: Math.sign(dx) || 1 };
   // side はキャラから見た左右。CPU は手前を向いているので逆になる
   a.char.act('dive', { side: (Math.sign(dx) || 1) * (a === me ? 1 : -1), dur: a.recover });
   footBurst(a, CONFIG.gear.stepFx.dive);

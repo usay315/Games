@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { sfx } from '../sound.js';
 import { COURTS, WEATHERS, towerLevel, CUPS, ROUNDS } from '../stages.js';
+import { FORMATS } from '../match.js';
 import { newRun, opponentOf, roundOf, playResult, bracketSVG } from '../tournament.js';
 import { icon } from '../icons.js';
 import { cpuGear } from '../gears.js';
@@ -34,7 +35,6 @@ export const cupOf = (id) => CUPS.find((c) => c.id === id) || CUPS[0];
 export const cupWins = (id) => record.cups?.[id] || 0;
 export const cupOpen = (c) => profile.unlockAll || !c.need || cupWins(c.need) > 0;
 const cupFaces = (k) => portraits[k]?.face || '';
-const FORMAT_SHORT = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 function paintCupGo() {
   const run = cupRun;
   const live = run && !run.done;
@@ -75,7 +75,7 @@ function paintCup() {
     const g = cupGear(run);
     preloadGear(g);
     $('cupNext').innerHTML =
-      `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${FORMAT_SHORT[R.format]}</small>${g ? `<small class="gchs">${gearChips(g, true)}</small>` : ''}</div></div>`;
+      `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${FORMATS[R.format].short}</small>${g ? `<small class="gchs">${gearChips(g, true)}</small>` : ''}</div></div>`;
   }
   $('cupMsg').innerHTML = !run
     ? ''

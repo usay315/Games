@@ -30,18 +30,14 @@ function makeActor(role, key, z, yaw) {
     role,
     char: null,
     yaw,
-    twist: 0,
     pos: new THREE.Vector3(0, 0, z),
     vel: new THREE.Vector3(),
     target: new THREE.Vector3(0, 0, z),
-    swing: { t: 1, from: 0, to: 0 },
     pending: null,
     react: 0,
     plan: null,
     planTimer: 0,
-    runPhase: 0,
     recover: 0,
-    dive: null,
     lastD: Infinity,
   };
   // この時点では記録をまだ読んでいないので、なかよしレベル・ギア・色ちがいを付けない

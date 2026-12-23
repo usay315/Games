@@ -9,10 +9,10 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
-import { markTex, wallAlpha } from './practice.js';
+import { markTex } from './practice.js';
+import { fadeUpTexture, labelTexture } from './textures.js';
 import { cssColor } from './util.js';
 
-const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 const rnd = (a, b, rand) => a + rand() * (b - a);
 
 // バトルを始めるときの状態。hp はボスの HP
@@ -65,37 +65,6 @@ function placeBossMark(boss, r, avoid = null, rand = Math.random) {
   return best;
 }
 
-// マトの上に浮かぶ文字。フォントが読みこまれる前にも一度描き、読みこみのあとで描きなおす
-function wordTex(text, color) {
-  const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 128;
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  const draw = () => {
-    const g = cv.getContext('2d');
-    g.clearRect(0, 0, 512, 128);
-    g.font = `400 80px ${FONT}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = 16;
-    g.strokeStyle = 'rgba(15,20,40,.85)';
-    g.strokeText(text, 256, 68);
-    g.fillStyle = cssColor(color);
-    g.fillText(text, 256, 68);
-    g.lineWidth = 0;
-    g.fillStyle = 'rgba(255,255,255,.35)';
-    g.fillText(text, 256, 64);
-    t.needsUpdate = true;
-  };
-  draw();
-  document.fonts
-    ?.load(`400 80px ${FONT}`)
-    .then(draw)
-    .catch(() => {});
-  return t;
-}
 // いかりゾーンの絵。赤い丸に斜めのしまと、黄色い稲妻
 function zoneTex(color) {
   const cv = document.createElement('canvas');
@@ -179,7 +148,7 @@ export function createBossMarks(scene) {
       new THREE.CylinderGeometry(r, r, h, 48, 1, true),
       new THREE.MeshBasicMaterial({
         color,
-        alphaMap: wallAlpha(),
+        alphaMap: fadeUpTexture(),
         transparent: true,
         opacity: 0.75,
         depthWrite: false,
@@ -196,7 +165,7 @@ export function createBossMarks(scene) {
   const mWall = wallOf(M.r, M.color, CONFIG.practice.target.wall * 1.4);
   mark.add(mWall);
   const label = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: wordTex('ねらえ！', M.color), transparent: true, depthWrite: false }),
+    new THREE.SpriteMaterial({ map: labelTexture('ねらえ！', M.color, 512, 80), transparent: true, depthWrite: false }),
   );
   label.scale.set(M.label * 2, M.label / 2, 1);
   const zone = flat(Z.r, zoneTex(Z.color));

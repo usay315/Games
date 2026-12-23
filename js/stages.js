@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { setLookWeather } from './look.js';
 import { assetInfo, loadSky } from './assets.js';
+import { clone, mergeDeep } from './util.js';
 
 // コート。書いていない色と粗さは、js/scene.js の初期値（ハードコート）になる
 //   name, sub, swatch   選ぶ画面の名前、説明、色見本
@@ -354,12 +355,6 @@ export function towerLevel(x, levels = CONFIG.cpuLevels) {
   return out;
 }
 
-const clone = (o) => JSON.parse(JSON.stringify(o));
-const merge = (a, b) => {
-  for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k];
-  return a;
-};
-
 // 足音とはねる音に使う地面の種類（CONFIG.sound.ground）。雨の日は wet。ビーチとうちゅうコートは天気で変わらない
 const groundOf = (court, weather) => {
   const c = COURTS[court] || COURTS.hard;
@@ -477,7 +472,7 @@ export function createStage({
       .then(async () => {
         if (state.weather !== want) return;
         const w = WEATHERS[want];
-        const look = merge(clone(sunny), w.look || {});
+        const look = mergeDeep(clone(sunny), w.look || {});
         const [tex, hdri, day] = await Promise.all([
           w.sky ? (w.sky.make ? space?.skyTex() : skyTex(w.sky.id)) : null,
           w.hdri ? assetInfo(w.hdri) : null,

@@ -10,25 +10,13 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts, single } from './assets.js';
+import { glowTexture } from './textures.js';
 import { clamp01 } from './util.js';
 import { query } from './url-params.js';
 
 const C = CONFIG.capsule;
 const outCubic = (u) => 1 - (1 - u) ** 3;
 
-// カプセルのうしろに重ねる、ふちのぼやけた丸い光の絵
-function glowTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(cv);
-}
 // マシンのてっぺんの星
 function starGeometry(r = 0.16, depth = 0.05) {
   const s = new THREE.Shape();
@@ -230,7 +218,7 @@ export function createMachine({ scene, ped }) {
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), capMat.top, capTop);
   mk(new THREE.TorusGeometry(R * 1.005, 0.018, 8, 40).rotateX(Math.PI / 2), capMat.band, capTop);
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), capMat.bot, capBot);
-  const glowTex = glowTexture();
+  const glowTex = glowTexture(1, 0.35, 0.45);
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,

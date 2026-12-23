@@ -12,7 +12,8 @@
 // 数字は CONFIG.sound。
 import { CONFIG } from './config.js';
 import { clamp01 } from './util.js';
-import { query } from './url-params.js';
+import { readJSON, writeJSON } from './storage.js';
+import { query, VERSION } from './url-params.js';
 const SND = CONFIG.sound;
 // 音の通り道。つなぎ方は initSound にある
 // fxOut と musicOut が「こうかおん」と「おんがく」の音量、duckBus は BGM を一時的に下げるための音量。
@@ -75,17 +76,11 @@ const duckState = { until: 0, depth: 1 };
 // 音量の設定（0〜1）。耳で感じる大きさに近づけるため、2乗して使う（curve）
 const VOL_KEY = 'tennis.volume';
 const in01 = (v, d) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
-const vol = (() => {
-  try {
-    const v = JSON.parse(localStorage.getItem(VOL_KEY) || '{}') || {};
-    return { music: in01(v.music, 1), sfx: in01(v.sfx, 1) };
-  } catch {
-    return { music: 1, sfx: 1 };
-  }
-})();
+const savedVol = readJSON(VOL_KEY, {});
+const vol = { music: in01(savedVol.music, 1), sfx: in01(savedVol.sfx, 1) };
 const curve = (v) => v * v;
 // 音のファイルの URL にも、このファイルと同じ ?v= をつける
-const VER = new URL(import.meta.url).search || '?v=20261207a';
+const VER = VERSION ? `?v=${VERSION}` : '';
 // 聞いている位置の z（m）。手前のコートの後ろにあるカメラのあたり
 const LISTEN_Z = 18;
 // URL はこのファイルの位置から決める。tools/ のページからも同じファイルを読めるようにするため
@@ -534,11 +529,7 @@ export function getVolume() {
 export function setVolume(kind, v) {
   if (!(kind in vol)) return;
   vol[kind] = clamp01(v);
-  try {
-    localStorage.setItem(VOL_KEY, JSON.stringify(vol));
-  } catch {
-    /* 保存できなくても遊べる */
-  }
+  writeJSON(VOL_KEY, vol);
   const node = kind === 'music' ? musicOut : fxOut;
   if (node) node.gain.setTargetAtTime(curve(vol[kind]), ctx.currentTime, 0.05);
 }

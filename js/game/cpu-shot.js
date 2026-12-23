@@ -9,13 +9,12 @@ import { me, cpu } from './actors.js';
 import { HIT_FEEL_ON, SP_SHOW_ON, slowmo, feelTier, hitFeel, spUpStart } from './feel.js';
 import { knockBack, isForehand } from './movement.js';
 import { post, fx, stage, specials } from './scene-setup.js';
-import { onBallStruck, visibleOnCourt, specialOf, cssHex, curveSide, curveOf, startDive } from './shot.js';
+import { onBallStruck, visibleOnCourt, specialOf, cssHex, curveSide, curveOf, startDive, windTo } from './shot.js';
 import { G, play, ball } from './state.js';
 import { snapBall } from './swing-timing.js';
 import { firstHint } from '../ui/hints.js';
 import { showMsg, showTip } from '../ui/hud.js';
 import { coachSay } from '../ui/navigator.js';
-import { windTo } from '../ui/screen-flow.js';
 
 const EFFECTS = CONFIG.fx;
 const HIT_FEEL = CONFIG.hitFeel;

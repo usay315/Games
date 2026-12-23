@@ -1,10 +1,11 @@
 // テニスの得点計算。ポイント、ゲーム、セットの順に数え、6-6 でタイブレークに入る
 
-// 試合の長さ。games は勝つのに必要なゲーム数、set が true なら2ゲーム差とタイブレークの決まりを使う
-const FORMATS = {
-  game1: { label: '1ゲーム', games: 1, set: false },
-  game3: { label: '3ゲーム先取', games: 3, set: false },
-  set1: { label: '1セット（6ゲーム）', games: 6, set: true },
+// 試合の長さ。label は画面に出す名前で、short はせまい所に出す短いほう。
+// games は勝つのに必要なゲーム数、set が true なら2ゲーム差とタイブレークの決まりを使う
+export const FORMATS = {
+  game1: { label: '1ゲーム', short: '1ゲーム', games: 1, set: false },
+  game3: { label: '3ゲーム先取', short: '3ゲーム先取', games: 3, set: false },
+  set1: { label: '1セット（6ゲーム）', short: '1セット', games: 6, set: true },
 };
 const NAMES = ['0', '15', '30', '40'];
 const other = (w) => (w === 'me' ? 'cpu' : 'me');

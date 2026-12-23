@@ -16,6 +16,16 @@ export const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5)
 // リストから1つ選ぶ。種つきの乱数を rng に渡すと、選ばれるものを再現できる
 export const pick = (list, rng = Math.random) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
 
+// JSON にできる値だけのオブジェクトを、丸ごと複製する
+export const clone = (o) => JSON.parse(JSON.stringify(o));
+// b の値を a に上書きする。中のオブジェクトも1段ずつ混ぜ、配列は丸ごと入れかえる。a を直接変えて返す
+export const mergeDeep = (a, b) => {
+  for (const k in b) {
+    a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? mergeDeep(a[k] || {}, b[k]) : b[k];
+  }
+  return a;
+};
+
 // 0xrrggbb を '#rrggbb' に変換する。文字列はそのまま返す
 export const cssColor = (c) => (typeof c === 'string' ? c : `#${c.toString(16).padStart(6, '0')}`);
 

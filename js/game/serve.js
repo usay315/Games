@@ -12,12 +12,11 @@ import { judgeFeedback } from './player-shot.js';
 import { endPoint } from './points.js';
 import { endTutorial } from './practice-match.js';
 import { landMarker, signs, fx, bus, weather, trajectory, specials, bossMarks } from './scene-setup.js';
-import { onBallStruck } from './shot.js';
+import { onBallStruck, windTo } from './shot.js';
 import { G, play, ball } from './state.js';
 import { snapBall } from './swing-timing.js';
 import { toast, updateHud, countServe, showMsg } from '../ui/hud.js';
 import { coachSay } from '../ui/navigator.js';
-import { windTo } from '../ui/screen-flow.js';
 
 const CPU = CONFIG.cpu;
 const SERVE = CONFIG.serve;
@@ -52,7 +51,6 @@ export function resetRally() {
   $('chance').className = '';
   G.cpuStretch = 0;
   G.misses = {};
-  G.tj = null;
   G.cpuMiss = null;
   G.serveMiss = null;
   fx.setSpecial(false);
@@ -65,7 +63,6 @@ export function resetRally() {
   landMarker.visible = false;
   me.pending = null;
   me.recover = cpu.recover = 0;
-  me.dive = cpu.dive = null;
   me.slowT = cpu.slowT = 0;
   bus.emit('reset');
 }

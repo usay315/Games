@@ -4,6 +4,7 @@
 // 端末に残すのは写真（JPEG）と文だけで、新しい順に CONFIG.news.keep 件まで。新聞の絵は、見せるたびに canvas へ描く。
 // 文に入れるのはキャラの名前だけで、子どもの名前を入れない。
 import { CONFIG } from './config.js';
+import { readList } from './storage.js';
 
 const KEY = 'tennis.news';
 const N = CONFIG.news;
@@ -129,12 +130,7 @@ export function headline(e) {
 
 // 保存した新聞を、新しい順に返す
 export function loadNews() {
-  try {
-    const a = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(a) ? a.filter((e) => e && e.photo) : [];
-  } catch {
-    return [];
-  }
+  return readList(KEY).filter((e) => e && e.photo);
 }
 // 先頭に足して保存する。保存できる量を超えるときは、古いものから減らす。返すのは残した一覧
 export function saveNews(entry) {

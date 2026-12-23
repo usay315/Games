@@ -26,8 +26,7 @@ export function slowmo(scale, seconds, then = null) {
 }
 
 // 打った球の強さから、手ごたえの段階を決める。段階ごとの数字は CONFIG.hitFeel.tiers
-export function feelTier({ special, res, power = 0.5, smash, jump, kind, dive }) {
-  if (special) return 'special';
+export function feelTier({ res, power = 0.5, smash, jump, kind, dive }) {
   if (dive) return 'soft';
   if (smash || jump || power >= HIT_FEEL.strongPower) return 'strong';
   if (res === 'just') return 'just';

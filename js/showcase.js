@@ -12,22 +12,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
 import { createFlagMesh } from './flags.js';
+import { glowTexture } from './textures.js';
 
 const S = CONFIG.showcase;
-
-// ふちのぼやけた丸い光の絵。台座の足もとに敷く
-function glowTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(255,255,255,0.9)');
-  gr.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(cv);
-}
 
 // 表彰台の前面の数字。1枚の絵に 2・1・3 を並べ、UV で分けて使う
 function numberTexture() {
@@ -92,7 +79,7 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   const root = new THREE.Group();
   root.name = 'showcase';
   scene.add(root);
-  const glowTex = glowTexture();
+  const glowTex = glowTexture(0.9, 0.45, 0.35);
   const tmp = new THREE.Color();
   let clock = 0;
 
