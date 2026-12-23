@@ -5,28 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>効果音の確認</title>
 <style>
-  body { margin: 0; padding: 16px; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; background: #eef6ff; color: #1d2a3a; }
-  h1 { font-size: 22px; margin: 0 0 6px; } p { margin: 0 0 12px; font-size: 14px; }
-  h2 { font-size: 16px; margin: 16px 0 6px; }
-  .row { display: flex; flex-wrap: wrap; gap: 6px; }
-  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.12); cursor: pointer; }
-  button:active { transform: translateY(2px); }
-  .game button { background: #ffe9d6; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    background: #eef6ff;
+    color: #1d2a3a;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 6px;
+  }
+  p {
+    margin: 0 0 12px;
+    font-size: 14px;
+  }
+  h2 {
+    font-size: 16px;
+    margin: 16px 0 6px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 800;
+    background: #fff;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+  button:active {
+    transform: translateY(2px);
+  }
+  .game button {
+    background: #ffe9d6;
+  }
 </style>
 </head>
 <body>
 <h1>効果音の確認</h1>
-<p>ボタンを押すと鳴ります。気になる音（大きすぎ・変な音・テニスっぽくない）があれば、名前を教えてください。録音は Freesound の CC0、ElevenLabs で作った音は assets/audio（出典：assets/CREDITS.md）。</p>
+<p>ボタンを押すと音が鳴ります。最初の一覧は Freesound の録音（CC0）で、ファイルは assets/sfx、出典は assets/sfx/CREDITS.md にあります。ElevenLabs で作った音の出典は assets/CREDITS.md にあります。</p>
 <div id="raw"></div>
 <h2>ElevenLabs で作った音（assets/audio）</h2>
 <div id="eleven"></div>
-<h2>観客のざわめき（2つから選ぶ）</h2>
-<p>いま：<b id="crowdNow"></b>　<a href="?crowd=0">0 にする</a>　<a href="?crowd=1">1 にする</a>（ゲームでは <code>?crowd=1</code> をつけると 1 になる。決まったら js/config.js の <code>CONFIG.sound.crowd</code>）</p>
-<h2>ゲームでの鳴り方（強さ・場所・球種つき）</h2>
+<h2>観客のざわめきの切りかえ</h2>
+<p>現在：<b id="crowdNow"></b>　<a href="?crowd=0">0 にする</a>　<a href="?crowd=1">1 にする</a>（ゲームでも、URL に <code>?crowd=1</code> を付けると切りかわります。既定値は js/config.js の <code>CONFIG.sound.crowd</code> です）</p>
+<h2>ゲームでの鳴り方（強さ・場所・球種を指定）</h2>
 <div class="row game" id="game"></div>
 <script type="module">
+// 効果音と BGM を1つずつ鳴らして確かめるページ。
+// 録音と ElevenLabs の一覧は、音のファイルをそのまま再生する。音量や高さの調整はかからない。
+// 「ゲームでの鳴り方」の一覧は、ゲームと同じ js/sound.js の関数で鳴らす。
 import { initSound, sfx } from '../js/sound.js';
-const NAMES = { just: 'ジャスト', hit_smash: '球種：スマッシュ', hit_slice: '球種：スライス', hit_lob: '球種：ロブ', hit_drop: '球種：ドロップ', crowd_bed: '観客のざわめき（新）', match: 'BGM：試合', matchpoint: 'BGM：マッチポイント', menu: 'BGM：メニュー', victory: 'BGM：勝ったとき', special_charge: 'ひっさつチャンス', special_hit: 'ひっさつショット', point_jingle: '得点', ui_tap: 'ボタン', hit: '打つ音', hitHard: '強打・スマッシュ', bounce: 'バウンド', bounceSoft: '弱いバウンド', net: 'ネット', squeak: 'シューズ', swing: 'スイング', applause: '拍手', cheer: '大歓声', ooh: 'おぉー', gasp: 'どよめき', ambience: '観客のざわめき（くり返し）' };
+// 音の id と、見出しに出す名前。ここにない音は id のまま表示する
+const NAMES = {
+  // 打球とコート
+  hit: '打つ音', hitHard: '強打・スマッシュ', hit_smash: '球種：スマッシュ', hit_slice: '球種：スライス', hit_lob: '球種：ロブ', hit_drop: '球種：ドロップ',
+  just: 'ジャスト', swing: 'スイング', bounce: 'バウンド', bounceSoft: '弱いバウンド', net: 'ネット', squeak: 'シューズ',
+  bnc_clay: 'バウンド：クレー', bnc_grass: 'バウンド：芝', bnc_sand: 'バウンド：砂', bnc_wet: 'バウンド：ぬれたコート', bnc_space: 'バウンド：宇宙',
+  step_hard: '足音：ハード', step_clay: '足音：クレー', step_grass: '足音：芝', step_sand: '足音：砂', step_wet: '足音：ぬれたコート', step_space: '足音：宇宙',
+  dive_hard: '飛びこみ：ハード', dive_clay: '飛びこみ：クレー', dive_grass: '飛びこみ：芝', dive_sand: '飛びこみ：砂', dive_wet: '飛びこみ：ぬれたコート',
+  // 観客と環境音
+  applause: '拍手', cheer: '大歓声', ooh: 'おぉー', gasp: 'どよめき', ambience: '観客のざわめき（録音・ループ）', crowd_bed: '観客のざわめき',
+  waves: '波', rain: '雨', wind: '風', thunder: '雷', lamp_on: '照明塔が点く音',
+  // 得点と必殺ショット
+  point_jingle: '得点', special_charge: '必殺ショットのチャンス', special_hit: '必殺ショット', miracle: 'ミラクルカウンター', miracle_voice: 'ミラクルカウンターの声',
+  fever_clap: 'フィーバー：手拍子', fever_heat: 'フィーバー：ヒートアップ', fever_start: 'フィーバー：フィーバータイム', fever_voice: 'フィーバー：フィーバータイムの声', fever_bonus: 'フィーバー：リング通過のボーナス',
+  // タワーのボス
+  boss_siren: 'ボス：乱入のサイレン', boss_voice: 'ボス：乱入の声', boss_hurt: 'ボス：ダメージの声', boss_rage: 'ボス：怒りモードの声', boss_down: 'ボス：倒れたときの声', tower_up: 'タワー：上の階へ進む音',
+  // 画面
+  ui_tap: 'ボタン', ui_ok: 'ボタン：決定', ui_back: 'ボタン：戻る', ui_toggle: 'ボタン：切りかえ', ui_text: '大きな文字の表示', ui_wipe: '画面の切りかえ：ボールが横切る', ui_swoosh: '画面の切りかえ：カメラの移動',
+  vs_slash: 'VS 画面：切りこみ', vs_shatter: 'VS 画面：割れて試合へ', capsule_crank: 'カプセル：ハンドル', capsule_drop: 'カプセル：出てくる音', capsule_open: 'カプセル：開く音',
+  // 声
+  navi_nice: 'ロボマル：ほめる', navi_great: 'ロボマル：すごい', navi_chance: 'ロボマル：チャンス', navi_careful: 'ロボマル：相手のゲージがたまった', navi_just: 'ロボマル：ミラクルカウンターのヒント',
+  navi_win: 'ロボマル：勝ち', navi_lose: 'ロボマル：負け', navi_hello: 'ロボマル：練習の始まり', navi_done: 'ロボマル：練習の段階クリア', navi_next: 'ロボマル：練習の次の段階へ', navi_clear: 'ロボマル：練習の終わり',
+  cv_yu: '掛け声：ユウ', cv_gaku: '掛け声：ガク', cv_haru: '掛け声：ハル', cv_rin: '掛け声：リン', cv_kage: '掛け声：シノブ', cv_rex: '掛け声：レックス',
+  cv_rui: '掛け声：ルイ', cv_robo: '掛け声：ロボマル', cv_mio: '掛け声：ミオ', cv_king: '掛け声：キング', cv_dragon: '掛け声：タツ', cv_ghost: '掛け声：フワリ',
+  // BGM
+  menu: 'BGM：メニュー', match: 'BGM：試合', matchpoint: 'BGM：マッチポイント', boss: 'BGM：ボス戦', victory: 'BGM：勝ったとき',
+};
+// ---------- 録音（assets/sfx） ----------
 const m = await (await fetch('../assets/sfx/manifest.json?v=' + Date.now())).json();
 const raw = document.getElementById('raw');
 let cur = null;
@@ -39,7 +102,7 @@ for (const [k, files] of Object.entries(m)) {
     row.appendChild(b);
   }
 }
-// ElevenLabs の音（そのまま鳴らす）
+// ---------- ElevenLabs で作った音（assets/audio） ----------
 const em = await (await fetch('../assets/audio/manifest.json?v=' + Date.now())).json();
 const eleven = document.getElementById('eleven');
 for (const [k, files] of Object.entries(em)) {
@@ -52,8 +115,12 @@ for (const [k, files] of Object.entries(em)) {
   }
   eleven.appendChild(row);
 }
+// ---------- 観客のざわめきの切りかえ ----------
 const q = new URLSearchParams(location.search).get('crowd');
-document.getElementById('crowdNow').textContent = q === null ? '0（CONFIG のまま）' : q;
+document.getElementById('crowdNow').textContent = q === null ? 'CONFIG.sound.crowd の値' : q;
+
+// ---------- ゲームでの鳴り方 ----------
+// 音を鳴らす位置（m）。z が正のほうが自分のコート
 const far = { x: 1, y: 1, z: -12 }, near = { x: 0.5, y: 1, z: 12 }, left = { x: -4, y: 1, z: 10 }, right = { x: 4, y: 1, z: 10 };
 const G = [
   ['自分のスピン（ふつう）', () => sfx.hit(0.5, { pos: near, kind: 'spin' })],
@@ -62,9 +129,9 @@ const G = [
   ['自分のドロップ', () => sfx.hit(0.3, { pos: near, kind: 'drop' })],
   ['自分のロブ', () => sfx.hit(0.35, { pos: near, kind: 'lob' })],
   ['自分のスマッシュ', () => sfx.hit(0.95, { pos: near, kind: 'flat', hard: true, smash: true })],
-  ['ジャスト（打つ音＋きらっ）', () => { sfx.hit(0.6, { pos: near, kind: 'spin' }); sfx.perfect(); }],
-  ['CPUのスピン（遠く）', () => sfx.hit(0.6, { pos: far, kind: 'spin' })],
-  ['CPUのスマッシュ（遠く）', () => sfx.hit(0.9, { pos: far, kind: 'flat', hard: true })],
+  ['ジャスト（打つ音とジャストの音）', () => { sfx.hit(0.6, { pos: near, kind: 'spin' }); sfx.perfect(); }],
+  ['CPU のスピン（遠く）', () => sfx.hit(0.6, { pos: far, kind: 'spin' })],
+  ['CPU のスマッシュ（遠く）', () => sfx.hit(0.9, { pos: far, kind: 'flat', hard: true })],
   ['バウンド（近く・強い）', () => sfx.bounce(near, 9)],
   ['バウンド（遠く）', () => sfx.bounce(far, 8)],
   ['バウンド（弱い）', () => sfx.bounce(near, 2)],
@@ -72,22 +139,23 @@ const G = [
   ['白帯にかする', () => sfx.net({ x: 0, y: 0.9, z: 0 }, true)],
   ['シューズ（左）', () => sfx.squeak(left)], ['シューズ（右）', () => sfx.squeak(right)],
   ['スイング', () => sfx.swing(0.8, near)],
-  ['拍手（ポイント）', () => sfx.crowd(0.8)], ['大歓声（ゲーム・必殺）', () => sfx.crowd(1.4)],
+  ['拍手（ポイント）', () => sfx.crowd(0.8)], ['大歓声（ゲーム・必殺ショット）', () => sfx.crowd(1.4)],
   ['おぉー', () => sfx.ooh()], ['どよめき', () => sfx.gasp()],
-  ['ラリー中（観客しずか）', () => sfx.hush(true)], ['ポイント間（ざわざわ）', () => sfx.hush(false)],
+  ['ラリー中（観客が静まる）', () => sfx.hush(true)], ['ポイント間（ざわめきが戻る）', () => sfx.hush(false)],
   ['審判：Fifteen, love', () => sfx.call('Fifteen, love')], ['審判：Deuce', () => sfx.call('Deuce')],
   ['審判：Advantage, Yu', () => sfx.call('Advantage, Yu')], ['審判：Out!', () => sfx.call('Out!')],
   ['審判：Game, Haru', () => sfx.call('Game, Haru')],
   ['BGM：メニュー', () => sfx.bgm('menu')],
   ['BGM：試合', () => sfx.bgm('match', { vol: 0.6 })],
-  ['BGM：マッチポイントへ（1.5秒）', () => sfx.bgm('matchpoint', { vol: 0.6, fade: 1.5 })],
-  ['BGM：試合へもどる', () => sfx.bgm('match', { vol: 0.6, fade: 1.5 })],
+  ['BGM：マッチポイントへ（1.5秒で切りかえ）', () => sfx.bgm('matchpoint', { vol: 0.6, fade: 1.5 })],
+  ['BGM：試合へ戻る（1.5秒で切りかえ）', () => sfx.bgm('match', { vol: 0.6, fade: 1.5 })],
   ['BGM：勝ったとき', () => sfx.bgm('victory')],
   ['BGM：止める', () => sfx.bgm(null)],
 ];
 const g = document.getElementById('game');
 for (const [label, fn] of G) {
   const b = document.createElement('button'); b.textContent = label;
+  // ブラウザは、画面を操作するまで音を出せない。押したときに音の準備を始め、少し待ってから鳴らす
   b.onclick = () => { initSound(); setTimeout(fn, 60); };
   g.appendChild(b);
 }
