@@ -97,7 +97,7 @@ export const G = {
 
   // 得点のあとのアップとリプレイ
   closeUp: null, // アップで映す人。{ who, t }。t は経過時間
-  overT: 0, // 試合のあとの踊りを始めたら -1
+  overActed: false, // 試合のあとの、喜ぶ動きや踊りを始めたか
   // リプレイの再生の状態。{ frames, time, dir, speed, real }
   rp: null,
   afterReplay: null, // リプレイの次の場面。next と同じ名前

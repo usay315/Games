@@ -418,11 +418,11 @@ function praiseTutorial(all) {
   }, 600);
 }
 
-// 自分をアップで映す。overT を 0 にすると、js/game/render.js が踊りを始める
+// 自分をアップで映す。overActed を false にすると、js/game/render.js が踊りを始める
 function poseWinner() {
   G.phase = 'over';
   G.closeUp = { who: me, t: 1 };
-  G.overT = 0;
+  G.overActed = false;
 }
 
 // コインを渡し、新しく取れたトロフィーなどを知らせる。trophies0 は練習の前に取っていたトロフィー、note は最後に足す行

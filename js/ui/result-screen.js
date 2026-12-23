@@ -42,9 +42,9 @@ export function showOver() {
   const survBoss = !!play.surv?.next?.boss;
 
   G.phase = 'over';
-  // 勝った人をアップで映す。overT を 0 にすると、js/game/render.js が喜ぶ動きを始める
+  // 勝った人をアップで映す。overActed を false にすると、js/game/render.js が喜ぶ動きを始める
   G.closeUp = { who: won ? me : cpu, t: 1 };
-  G.overT = 0;
+  G.overActed = false;
   setOverTitle(won ? (play.tower?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`);
   $('overScore').textContent = `${modeText()}${G.match.f.label}　${scoreText(won)}`;
 

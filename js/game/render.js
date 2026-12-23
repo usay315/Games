@@ -84,9 +84,9 @@ export function render(dt, gdt) {
   targets.update(dt, now());
   // アップのあいだは、カメラの前に大きく映ってしまうので隠す
   bossMarks.update(dt, now(), cutin.blend > 0.05);
-  // 試合のあとは、勝った人が踊る。-1 は踊りはじめた印
-  if (G.phase === 'over' && cutin.who && G.overT !== -1) {
-    G.overT = -1;
+  // 試合のあとは、アップで映している人が1回だけ踊る
+  if (G.phase === 'over' && cutin.who && !G.overActed) {
+    G.overActed = true;
     cutin.who.char.act('dance');
   }
 
