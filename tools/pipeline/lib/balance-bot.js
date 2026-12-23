@@ -58,7 +58,7 @@
     const key = `${G.rally}`;
     if (st.key !== key) { st.key = key; st.done = Math.random() < sk.skip; st.off = gauss() * sk.sd + sk.bias; }
     if (st.done || me.pending) return;
-    let go = false;
+    let go;
     if (G.justAt !== null) go = G.clock >= G.justAt + st.off;
     else { // ジャストに ならない 球（遠い・とびこみ）：とどきそうに なったら 押す
       const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);

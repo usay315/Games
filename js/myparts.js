@@ -153,7 +153,7 @@ export function createMyParts(holder, body = {}) {
   return (holder.userData.myParts = { // 動作確認用（撮る 道具が はかった 値を 見る）
     measure: B,
     set(sel = {}) {
-      for (const [k, g] of made) g.visible = false;
+      for (const g of made.values()) g.visible = false;
       for (const slot of ['head', 'face', 'back', 'hip']) {
         const name = sel[slot];
         if (!name || name === 'none') continue;

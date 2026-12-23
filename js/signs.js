@@ -23,7 +23,7 @@ export function createSigns(scene) {
 
   const boxHi = flat(scene, new THREE.PlaneGeometry(HALF_W, CONFIG.court.serviceLine), 0xffef5a, 0.22, 0.012);
 
-  const lanes = [-1, 0, 1].map((l, i) => {
+  const lanes = [-1, 0, 1].map((l) => {
     const m = flat(scene, new THREE.PlaneGeometry(LANE_X - 0.12, HALF_L - 1), 0xffffff, 0.05, 0.011);
     m.position.set(l * LANE_X, 0.011, -(HALF_L + 1) / 2);
     m.visible = true;

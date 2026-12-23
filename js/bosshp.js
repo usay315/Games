@@ -10,8 +10,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
 import { markTex, wallAlpha } from './practice.js';
+import { cssColor } from './util.js';
 
-const hex = (n) => '#' + new THREE.Color(n).getHexString();
 const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 const rnd = (a, b, rand) => a + rand() * (b - a);
 
@@ -22,7 +22,7 @@ export function newBossHp(hp) {
 }
 
 // ポイントを とった ときの ダメージ：crit（マトに あたった）・special（じぶんの ひっさつで きめた）・miracle（ミラクルカウンター・合体ワザの 球で きめた）
-export function bossDamage({ crit = false, special = false, miracle = false } = {}) {
+function bossDamage({ crit = false, special = false, miracle = false } = {}) {
   const D = CONFIG.bossHp.dmg;
   return D.base + (crit ? D.crit : 0) + (special ? D.special : 0) + (miracle ? D.miracle : 0);
 }
@@ -42,7 +42,7 @@ export function bossPoint(b, winner, hit = {}) {
 
 // マト・ゾーンの 置き場所（ボスの コート：z が マイナス）。boss：ボスの いる 所 { x, z }。avoid：かさならない ように する 丸 { x, z, r }
 //   ボスの すぐ よこ・うしろは さける（minGap）。左右は ボスの いない がわを よく えらぶ
-export function placeBossMark(boss, r, avoid = null, rand = Math.random) {
+function placeBossMark(boss, r, avoid = null, rand = Math.random) {
   const M = CONFIG.bossHp.mark, xMax = HALF_W - r - 0.1, zFar = HALF_L - r - 0.15;
   let best = null, bestGap = -Infinity;
   for (let k = 0; k < 60; k++) {
@@ -66,7 +66,7 @@ function wordTex(text, color) {
     g.clearRect(0, 0, 512, 128);
     g.font = `400 80px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(15,20,40,.85)'; g.strokeText(text, 256, 68);
-    g.fillStyle = hex(color); g.fillText(text, 256, 68);
+    g.fillStyle = cssColor(color); g.fillText(text, 256, 68);
     g.lineWidth = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(text, 256, 64);
     t.needsUpdate = true;
   };
@@ -77,7 +77,7 @@ function wordTex(text, color) {
 // いかりゾーンの 絵：赤い まる・ななめの しま・まん中に きいろい いなずま
 function zoneTex(color) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const g = cv.getContext('2d'), c = hex(color);
+  const g = cv.getContext('2d'), c = cssColor(color);
   g.save();
   g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.clip();
   g.fillStyle = c; g.globalAlpha = 0.42; g.fillRect(0, 0, 256, 256);

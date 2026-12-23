@@ -56,7 +56,7 @@ export async function budget() {
       continue;
     }
     if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
-    let bytes = await dirBytes(out);
+    const bytes = await dirBytes(out);
     // 空：KTX2 が あれば、ゲームは JPG の かわりに それを 読む（GPU には 1画素 1バイト・mipmap で 4/3 倍。JPG なら 4バイト）
     if (a.kind === 'sky') {
       const k = out.replace(/\.\w+$/, '.ktx2');

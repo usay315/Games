@@ -4,10 +4,10 @@
 //   missAim：アウトの ねらい（ぎりぎりが 多い）。ネットは ball.js の solveNetShot で 打つ（depth を わたす）
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
+import { clamp01 } from './util.js';
 
 const M = CONFIG.miss;
 const SL = CONFIG.court.serviceLine;
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const ramp = (x, a, b) => clamp01((x - a) / (b - a));
 const total = (t) => Object.values(t).reduce((a, b) => a + b, 0);
 
@@ -60,8 +60,8 @@ export function rollMiss(r, kind, h, rnd = Math.random) {
   if (kind === 'lob') w[0] = 0;
   else if (kind === 'drop') { w[0] *= 2; w[1] *= 0.2; }
   if (h !== undefined && kind !== 'lob') { if (h < 0.5) w[0] *= 1.8; else if (h > 1.6) w[1] *= 1.5; } // ひくい 打点は ネット・たかい 打点は ながく
-  let x = rnd() * (w[0] + w[1] + w[2]);
-  const type = (x -= w[0]) < 0 ? 'net' : (x -= w[1]) < 0 ? 'long' : 'wide';
+  const x = rnd() * (w[0] + w[1] + w[2]);
+  const type = x < w[0] ? 'net' : x < w[0] + w[1] ? 'long' : 'wide';
   return { type, cause };
 }
 

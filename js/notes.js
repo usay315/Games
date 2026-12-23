@@ -83,8 +83,8 @@ export const NOTE_KEYS = new Set(NOTES.map((n) => n.key));
 // 保存（tennis.notes）：{ key: 1（出会った・NEW）| 2（ノートで 見た）}
 const NOTES_KEY = 'tennis.notes';
 export function loadNotes() {
-  try { const o = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+  try { const o = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; }
 }
 export function saveNotes(o) {
-  try { localStorage.setItem(NOTES_KEY, JSON.stringify(o)); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify(o)); } catch { /* 保存できなくても遊べる */ }
 }

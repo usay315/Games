@@ -1,6 +1,5 @@
 // 決まり（docs/ASSET_CONTRACT.md）に合っているかを、数字で自動チェックする
 // ・見た目の良し悪しは人が見る。ここでは「数字で決まること」だけを判定する
-import path from 'node:path';
 import { getIO, inspectDoc } from './glb.mjs';
 import { abs, rel, log, exists, loadManifest, contractFor, fmtBytes } from './util.mjs';
 import fsp from 'node:fs/promises';

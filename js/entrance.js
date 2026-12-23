@@ -6,8 +6,8 @@
 // ・つつく（poke）：決めポーズか ばんざい＋声。ひとことは キャラの lines を じゅんばんに。つづけて たくさん つつくと くすぐったい
 // ・数字は config.js の entrance
 import { CONFIG } from './config.js';
+import { clamp01 } from './util.js';
 
-const clamp01 = (u) => Math.max(0, Math.min(1, u));
 const out3 = (u) => 1 - (1 - u) ** 3;
 const outBack = (u) => { const c = 1.7; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
 const DUST = [0xe8dcc2, 0xffffff];

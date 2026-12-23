@@ -14,9 +14,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts, single } from './assets.js';
+import { clamp01 } from './util.js';
+import { query } from './url-params.js';
 
 const C = CONFIG.capsule;
-const clamp01 = (u) => Math.max(0, Math.min(1, u));
 const outCubic = (u) => 1 - (1 - u) ** 3;
 
 // まるい ぼんやりした 光の絵（カプセルの うしろ）
@@ -131,8 +132,8 @@ export function createMachine({ scene, ped }) {
   measure(body);
 
   // Tripo の マシン：読めたら 手づくりの 体を かくして 入れかえる。ハンドル・出口の 場所は M.glb に（形に あわせる）
-  //   ?codemachine で 手づくりの マシンの まま（くらべる とき）
-  if (!new URLSearchParams(location.search).has('codemachine')) loadModel('prop.capsule_machine').then((t) => {
+  //   ?nomodels で 手づくりの マシンの まま
+  if (!query.has('nomodels')) loadModel('prop.capsule_machine').then((t) => {
     const parts = t && modelParts(t.gltf, { height: t.info.height });
     if (!parts?.length) return;
     const g = single(parts);
@@ -338,7 +339,7 @@ export function createMachine({ scene, ped }) {
       if (!root.visible) return;
       star.rotation.y += dt * (1.2 + 5 * st.special);
       // スペシャル：金色の 光が ふわっと ついて、どくどく 光る（はなすと ゆっくり きえる）
-      st.special = Math.max(0, Math.min(1, st.special + (st.sp ? dt * 2 : -dt * 1.2)));
+      st.special = clamp01(st.special + (st.sp ? dt * 2 : -dt * 1.2));
       if (st.special > 0) { const p = 0.5 + 0.5 * Math.sin(clock * 5); aura.material.opacity = st.special * (0.45 + 0.35 * p); aura.scale.setScalar(3.2 * (0.95 + 0.1 * p)); }
       else aura.visible = false;
       if (smalls.length) updateSmalls(dt, clock);

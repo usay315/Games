@@ -126,7 +126,7 @@ export function stepBall(b, dt, events) {
 
 // ---------- 狙った場所に打つ ----------
 // 回転のベクトル：トップスピンの軸は「上 × 進む向き」。side は横回転（＋で左へ曲がる）
-export function spinFor(v, spin, side = 0, out = new THREE.Vector3()) {
+function spinFor(v, spin, side = 0, out = new THREE.Vector3()) {
   const h = Math.hypot(v.x, v.z) || 1e-6;
   return out.set((v.z / h) * spin, side, (-v.x / h) * spin);
 }
@@ -174,7 +174,7 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
   for (let tries = 0; tries < 24; tries++, tt += 0.06) {
     // 最初の見当：重力だけの放物線
     v.set((tx - from.x) / tt, (P.ballRadius - from.y + 0.5 * P.gravity * tt * tt) / tt, (tz - from.z) / tt);
-    let r = null;
+    let r;
     for (let it = 0; it < 10; it++) {
       spinFor(v, spin, side, w);
       r = flight(from, v, w, tt + 2.5);

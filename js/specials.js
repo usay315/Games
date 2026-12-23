@@ -8,12 +8,10 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, solveShot, stepBall, createBallState, timeK } from './ball.js';
+import { clamp, smoothstep, rand } from './util.js';
 
 const R = CONFIG.physics.ballRadius;
 const EDGE = HALF_W - CONFIG.shot.edgeMargin;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rand = (a, b) => a + Math.random() * (b - a);
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // まるい点の絵（光のつぶ・けむり・はね）
 function dotTexture() {
@@ -55,8 +53,7 @@ function scorchTexture() {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + Math.random() * 0.4;
     g.beginPath(); g.moveTo(64, 64);
-    let x = 64, y = 64;
-    for (let k = 1; k <= 4; k++) { x = 64 + Math.cos(a + (Math.random() - 0.5) * 0.5) * k * 15; y = 64 + Math.sin(a + (Math.random() - 0.5) * 0.5) * k * 15; g.lineTo(x, y); }
+    for (let k = 1; k <= 4; k++) { const x = 64 + Math.cos(a + (Math.random() - 0.5) * 0.5) * k * 15, y = 64 + Math.sin(a + (Math.random() - 0.5) * 0.5) * k * 15; g.lineTo(x, y); }
     g.stroke();
   }
   const t = new THREE.CanvasTexture(c);
@@ -435,7 +432,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       const V = { scale: 1, alpha: 1, visible: true, trail: true, lift: 0 };
       if (!S) return V;
       const sk = S.sk, t = S.t;
-      if (S.kd === 'giant') V.scale = 1 + (sk.scale - 1) * sstep(0, sk.grow, t);
+      if (S.kd === 'giant') V.scale = 1 + (sk.scale - 1) * smoothstep(0, sk.grow, t);
       else if (S.kd === 'heavy') V.scale = 1.35;
       else if (S.kd === 'meteor') V.scale = S.fallen ? 1.7 : 1.25;
       else if (S.kd === 'charge' && S.held && !S.fired) V.scale = 1.3 + 0.25 * Math.sin(t * 40);
@@ -463,7 +460,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       const sk = S.sk, kd = S.kd, t = S.t;
       // にせもの（ぶんしん）：横に わかれて、ほんものと同じ高さ・前後で とぶ
       if (kd === 'clone' && !S.poofed && !S.bounced) {
-        const g = sstep(0, sk.grow * S.T, t);
+        const g = smoothstep(0, sk.grow * S.T, t);
         fakes.forEach((m, i) => { m.visible = g > 0.02; m.position.set(bp.x + S.offs[i] * sk.spread * g, bp.y, bp.z); m.quaternion.copy(ballView.mesh.quaternion); });
       } else fakes.forEach((m) => { m.visible = false; });
       // まわりの光
@@ -491,7 +488,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       const retOn = (kd === 'pinpoint' && (!S.bounced || S.ret > 0)) || beamOn;
       reticle.visible = retOn;
       if (retOn) {
-        const lock = kd === 'pinpoint' ? sstep(0, 0.3, t) : sstep(S.fireAt - sk.hold, S.fireAt - sk.hold + 0.2, t);
+        const lock = kd === 'pinpoint' ? smoothstep(0, 0.3, t) : smoothstep(S.fireAt - sk.hold, S.fireAt - sk.hold + 0.2, t);
         if (S.bounced) S.ret = Math.max(0, S.ret - gdt * 3);
         reticle.position.set(S.tx, 0.025, S.tz);
         reticle.scale.setScalar((kd === 'pinpoint' ? 1.1 : 0.8) * (1 + (1 - lock) * 2.2) * (S.bounced ? 1 + (1 - S.ret) : 1));

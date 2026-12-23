@@ -7,11 +7,11 @@ import { CONFIG } from './config.js';
 
 const KEY = 'tennis.news';
 const N = CONFIG.news;
-export const PAPER = { w: 1200, h: 900 };
+const PAPER = { w: 1200, h: 900 };
 
 // 点の すごさ：p = { combo, special, miracle, dive, match, rally }（combo・special は 名前）
 //   kind：見出しの 種類。rank：くらべる 数（同じ 種類なら ラリーが 長い ほう）
-export function newsScore(p) {
+function newsScore(p) {
   const S = N.score, long = p.rally >= N.minRally;
   const kind = p.combo ? 'combo' : p.special ? 'special' : p.miracle ? 'miracle' : long ? 'rally' : p.dive ? 'dive' : p.match ? 'match' : 'plain';
   return { kind, rank: S[kind] + (kind === 'rally' || kind === 'special' ? Math.min(p.rally, 40) * 0.5 : 0) };
@@ -46,7 +46,7 @@ export function createReporter() {
 }
 
 // 画面の まん中を 切りとって 小さく（横長は 16:9。たて長は 2:3 で 下より：足まで 入れる）
-export function grabPhoto(cv) {
+function grabPhoto(cv) {
   const P = N.photo, W = cv.width, H = cv.height, tall = H > W, ar = tall ? 2 / 3 : 16 / 9;
   let cw = W, ch = W / ar;
   if (ch > H) { ch = H; cw = H * ar; }
@@ -74,12 +74,12 @@ export function headline(e) {
 
 // 保存（新しい じゅん）。いっぱいで 入らない ときは 古い ものから へらす
 export function loadNews() {
-  try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((e) => e && e.photo) : []; } catch (e) { return []; }
+  try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((e) => e && e.photo) : []; } catch { return []; }
 }
 export function saveNews(entry) {
   const list = [entry, ...loadNews()].slice(0, N.keep);
   for (let n = list.length; n >= 1; n--) {
-    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, n))); return list.slice(0, n); } catch (e) { /* 入らない：1まい へらす */ }
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, n))); return list.slice(0, n); } catch { /* 入らない：1まい へらす */ }
   }
   return [entry];
 }
@@ -87,7 +87,7 @@ export const nextIssue = () => (loadNews()[0]?.no || 0) + 1;
 
 // ---------- 新聞を 描く ----------
 const FONT = { head: "GHead, 'Dela Gothic One', 'Hiragino Maru Gothic ProN', sans-serif", body: "GBody, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif" };
-const INK = '#1d1a16', RED = '#c8202a', PAPER_C = '#f5eedb';
+const INK = '#1d1a16', RED = '#c8202a';
 const WEEK = '日月火水木金土';
 export const paperDate = (t) => { const d = new Date(t); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）`; };
 
@@ -141,7 +141,7 @@ function face(ctx, img, x, y, r, ring = INK) {
 // e：保存した 1まい（reporter：記者＝その ときの ふきだしの 人）。art：{ robo（記者の 顔。canvas か data:）, me, cpu（顔の data:）}
 export async function drawNewspaper(cv, e, art = {}) {
   const sample = `${e.head}${e.praise}${e.sub}${e.place}${e.reporter || ''}フィーバー！ラリー しんぶん第号年月日写真ロボマル記者0123456789`;
-  try { await Promise.all([document.fonts.load(`40px ${FONT.head}`, sample), document.fonts.load(`800 30px ${FONT.body}`, sample), document.fonts.load(`500 30px ${FONT.body}`, sample)]); } catch (err) { /* ふつうの 字で 描く */ }
+  try { await Promise.all([document.fonts.load(`40px ${FONT.head}`, sample), document.fonts.load(`800 30px ${FONT.body}`, sample), document.fonts.load(`500 30px ${FONT.body}`, sample)]); } catch { /* ふつうの 字で 描く */ }
   const [photo, robo, meF, cpuF] = await Promise.all([loadImg(e.photo), loadImg(art.robo), loadImg(art.me), loadImg(art.cpu)]);
   const { w: W, h: H } = PAPER;
   cv.width = W; cv.height = H;

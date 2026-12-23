@@ -7,9 +7,7 @@
 //   カードに出すのは power・speed・tech の3つの星と「とくい」（good）の1行。curve・reach は中だけで使う
 // ・special：ひっさつの型（1人1つ：zigzag・heavy・sonic・feather・clone・meteor・warp・charge・pinpoint・giant・tornado・phase。
 //   数字は js/config.js の specialKinds、飛び方は js/specials.js）と名前。color は軌跡の色（なければ型の色）
-// ・modelId：assets/pipeline.json の id（model・mixamo は、読みこんだモデルを main.js が入れる場所）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
-// ・wip：作りなおし中。キャラ選び・おまかせに出さず、モデルも読まない（?wip で出す）。できたら消す
-//   12/5：ピコ（うちゅうじん）・ミケ（ねこ）は「人の形にすると違和感が強い」→ ルイ（マジシャン）・ミオ（めいたんてい）に変えた
+// ・modelId：assets/pipeline.json の id（読みこんだモデルは main.js が mixamo に入れる。おばけは ghostModel）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
 // ・rarity：なかまカプセル（js/capsule.js）の レア度 1〜3（★ ノーマル・★★ レア・★★★ スーパーレア）。出かたの はでさ だけで、強さは 同じ
 // ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
 // ・entrance：キャラ選び・ずかんの 台座への 登場の 型（js/entrance.js・数字は config.js の entrance）。lines：つつくと 言う ひとこと（じゅんばんに）

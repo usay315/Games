@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { query } from './url-params.js';
 
 // このファイルと同じ ?v= を素材にもつける（古いファイルが使い回されないように）
 const V = new URL(import.meta.url).search;
@@ -29,7 +30,7 @@ const KTX2_OK = (() => {
     ktx2.detectSupport({ extensions: { has: (n) => !!gl.getExtension(n) }, capabilities: { isWebGL2 } });
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return true;
-  } catch (e) { return false; }
+  } catch { return false; }
 })();
 if (KTX2_OK) gltfLoader.setKTX2Loader(ktx2);
 // 道具の ページ（tools/model-sheet.html・lookdev.js）も 同じ 1つを 使う（KTX2Loader は 1つだけに する きまり）
@@ -59,7 +60,7 @@ export async function assetInfo(id) {
 
 // GLB を1回だけ読む（同じファイルは使い回す）
 const cache = new Map();
-export function loadGLTF(path) {
+function loadGLTF(path) {
   if (!cache.has(path)) {
     cache.set(path, gltfLoader.loadAsync(url(path)).catch((e) => {
       console.warn('読みこめなかった：', path, e?.message || e);
@@ -108,7 +109,7 @@ export async function loadSky(id, fallback) {
 // ・どの 絵が KTX2 か は マニフェストで わかる（tools/pipeline/lib/ktx2.mjs の pbrKTX2Maps と 同じ 決まり。skip の 絵は JPG）
 // ・KTX2 は 作るときに 上下を 返して ある（JPG の flipY と 同じ 向き）。読めない ときは JPG
 // ・?ktx2=0 で KTX2 を 使わない（見くらべ用）
-const PBR_OFF = new URLSearchParams(location.search).get('ktx2') === '0';
+const PBR_OFF = query.get('ktx2') === '0';
 function pbrKTX2Maps(m, a) {
   if (PBR_OFF || !KTX2_OK || !m?.ktx2 || !a || a.kind !== 'pbr' || a.ktx2 === false) return [];
   const skip = new Set((typeof a.ktx2 === 'object' && a.ktx2.skip) || []);
@@ -140,20 +141,10 @@ export async function loadPBR(id, map, { color = false } = {}) {
   return loadTexture(`${a?.out || `assets/tex/pbr/${id.split('.').pop()}/`}${a?.name || id.split('.').pop()}_${map}.jpg`, { color });
 }
 
-// 音（fetch → decodeAudioData）。ないときは null
-export async function loadAudio(path, ctx) {
-  manager.itemStart(path);
-  try {
-    const r = await fetch(url(path));
-    if (!r.ok) return null;
-    return await ctx.decodeAudioData(await r.arrayBuffer());
-  } catch { return null; } finally { manager.itemEnd(path); }
-}
-
 // ---------- モデルを置くための道具 ----------
 
 // 念のための補正：足元を y=0、高さを height（m）に。モデルは道具で合わせてあるので、ふつうは何も変わらない
-export function fitModel(obj, height) {
+function fitModel(obj, height) {
   obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj);
   const h = box.max.y - box.min.y;
@@ -167,7 +158,7 @@ export function fitModel(obj, height) {
 // GLB の材質を、軽い材質（Lambert：光の計算が少ない）にかえる。Tripo の材質は金属っぽく出やすく、
 // ゲームには空の映りこみ（環境マップ）がないので黒っぽくなる。色の絵（と凹凸の絵）だけ使う
 const simpleMats = new Map();
-export function simpleMaterial(m, { normal = false } = {}) {
+function simpleMaterial(m, { normal = false } = {}) {
   const k = `${m.uuid}|${normal}`;
   if (!simpleMats.has(k)) {
     const s = new THREE.MeshLambertMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color });

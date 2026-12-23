@@ -713,7 +713,8 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
   // 10回：n こ。さいごは かならず ★ minLast いじょう。1回ずつ ふつうの くじ（まわした 回数・スタンプ）。同じ ギアは 2回 出ない
   const rng = seeded(31);
-  let last = { 1: 0, 2: 0, 3: 0 }, gearN = 0;
+  const last = { 1: 0, 2: 0, 3: 0 };
+  let gearN = 0;
   for (let i = 0; i < 400; i++) {
     const rec = capsuleInit({ coins: 0 }), out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
     assert.equal(out.length, M.n);

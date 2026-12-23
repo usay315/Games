@@ -15,6 +15,7 @@
 //   保存は record.skins（['gold.rin', …]）・つかう 色は record.skinOn（{ rin: 'gold' }。ない キャラは ふつうの 色）
 //   スペシャルは スタンプを 足さない・へらさない（ふつうの カプセルの ための もの）
 import { CHARACTERS, START } from './characters.js';
+import { pick } from './util.js';
 
 const KEYS = Object.keys(CHARACTERS);
 const owns = (rec, k) => (rec.owned || []).includes(k);
@@ -41,7 +42,7 @@ export function capsuleInit(rec) {
 }
 
 // へんしんチケット：名前（'gold.rin'）・分ける・もって いる もの（へんしんの じゅん → キャラの じゅん）・1まい ふやす／つかう
-export const tkKey = (v, k) => `${v}.${k}`;
+const tkKey = (v, k) => `${v}.${k}`;
 export const tkSplit = (key) => { const [v, k] = String(key).split('.'); return { v, k }; };
 export function tkList(rec, order = []) {
   const at = (v) => { const i = order.indexOf(v); return i < 0 ? 99 : i; };
@@ -74,7 +75,6 @@ function drawTickets(C, tier, rng) {
   return out;
 }
 
-const pick = (a, rng) => a[Math.min(a.length - 1, Math.floor(rng() * a.length))];
 
 // レア度ごとの キャラ
 export const byTier = (t) => KEYS.filter((k) => (CHARACTERS[k].rarity || 1) === t);

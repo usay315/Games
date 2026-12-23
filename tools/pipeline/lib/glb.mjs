@@ -4,7 +4,7 @@ import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { NodeIO, Logger } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRDracoMeshCompression, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { dedup, prune, weld, simplify, textureCompress, resample, getBounds, draco, meshopt, unpartition, flatten, join, normals, clearNodeParent, clearNodeTransform } from '@gltf-transform/functions';
+import { dedup, prune, weld, simplify, textureCompress, resample, getBounds, draco, meshopt, unpartition, flatten, join, clearNodeParent, clearNodeTransform } from '@gltf-transform/functions';
 import draco3d from 'draco3dgltf';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';

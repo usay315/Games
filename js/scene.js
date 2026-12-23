@@ -5,7 +5,6 @@ import { HALF_L, HALF_W, netHeight } from './ball.js';
 import { modelParts, instanced, place, manager, loadSky, pbrTexture } from './assets.js';
 
 const C = CONFIG.court;
-const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
 
 // 画像（Poly Haven の CC0：assets/tex/CREDITS.md）。ゲームでも tools のページでも同じ場所を指すように
 const TEX = (f) => new URL(`../assets/tex/${f}`, import.meta.url).href;

@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { assetInfo, loadTexture, loadPBR, loadModel, modelParts, instanced, single, place } from './assets.js';
 import { gradientMap } from './scene.js';
+import { TAU } from './util.js';
 
-const TAU = Math.PI * 2;
 
 // 波の 凹凸の絵（タイルに なる：整数回の 波を 重ねる）→ 法線の絵
 function waveNormal(N = 256, strength = 9) {

@@ -8,6 +8,7 @@ import { CONFIG } from './config.js';
 import { CHARACTERS } from './characters.js';
 import { ROUNDS } from './stages.js';
 import { iconAt } from './icons.js';
+import { escapeHtml } from './util.js';
 
 const power = (k) => Object.values(CHARACTERS[k]?.stats || {}).reduce((a, b) => a + b, 0);
 // CPU どうしの しあい：a が かつ見こみ
@@ -47,7 +48,6 @@ export function playResult(run, won, rnd = Math.random) {
 const W = 720, BOX = { x: 6, w: 150, h: 56 }, YS = [44, 112, 228, 296];
 const R1 = { x: 208, ys: [78, 262], r: 26 }, R2 = { x: 284, y: 170, r: 30 }, CH = { x: 360, y: 150, r: 36 };
 const mx = (x, right) => (right ? W - x : x);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // run：いまの トーナメント（null は「まだ はじめていない」：あなた と ？ 7つ）
 // o：{ face(k)：顔の絵の URL, me：あなたの キャラ, cup：CUPS の1行 }
@@ -86,7 +86,7 @@ export function bracketSVG(run, o) {
     out.push(`<g class="sl ${cls(0, i, k)}"><rect x="${x}" y="${y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="12"/>`
       + face(`c0${i}`, k, x + 30, fy, 24)
       + (k === o.me ? `<text class="you" x="${x + 60}" y="${y - 9}">あなた</text>` : '')
-      + `<text class="nm" x="${x + 60}" y="${y + (k === o.me ? 13 : 7)}">${k ? esc(CHARACTERS[k].name) : '？？？'}</text></g>`);
+      + `<text class="nm" x="${x + 60}" y="${y + (k === o.me ? 13 : 7)}">${k ? escapeHtml(CHARACTERS[k].name) : '？？？'}</text></g>`);
   }
   // じゅんけっしょう・けっしょうの 丸
   for (let j = 0; j < 4; j++) {
@@ -104,6 +104,6 @@ export function bracketSVG(run, o) {
   out.push(`<g class="nd ch ${ck === o.me ? 'me' : ''} ${fresh.has('3:0') ? 'pop' : ''}"><circle cx="${CH.x}" cy="${CH.y}" r="${CH.r}"/>${face('c30', ck, CH.x, CH.y, CH.r)}</g>`
     + (ck ? `<g class="crown${fresh.has('3:0') ? ' pop' : ''}">${iconAt('crown', CH.x - 18, CH.y - CH.r - 34, 36)}</g>` : '')
     + `<g class="cupI">${iconAt(o.cup.icon, CH.x - 30, CH.y + CH.r + 12, 60)}</g>`
-    + `<text class="cupN" x="${CH.x}" y="${CH.y + CH.r + 92}" style="fill:${o.cup.color}">${esc(o.cup.name)}</text>`);
+    + `<text class="cupN" x="${CH.x}" y="${CH.y + CH.r + 92}" style="fill:${o.cup.color}">${escapeHtml(o.cup.name)}</text>`);
   return `<svg viewBox="0 0 ${W} 340" xmlns="http://www.w3.org/2000/svg"><defs>${defs.join('')}</defs>${out.join('')}</svg>`;
 }

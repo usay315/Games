@@ -5,20 +5,21 @@
 //   はじめの warmup 秒は 数えない。そのあと seconds 秒 はかって、けっかを 大きく 出す
 // ・WebGL の 呼び出しを 横で 数えるので、?perf=1・?bench=1 の ときだけ 動く（ふだんは 何も しない）
 // ・main.js より 先に 読む（描き係を 作る 前に 数える 用意を する）
-const Q = new URLSearchParams(location.search);
-export const BENCH = Q.get('bench') === '1';
-export const PERF = BENCH || Q.get('perf') === '1';
+import { query } from './url-params.js';
+
+export const BENCH = query.get('bench') === '1';
+export const PERF = BENCH || query.get('perf') === '1';
 export const BENCH_OPT = {
-  warmup: 3, seconds: Math.max(5, Math.min(120, Number(Q.get('secs')) || 30)), // はかる 秒数（?secs=60 で かえられる）
+  warmup: 3, seconds: Math.max(5, Math.min(120, Number(query.get('secs')) || 30)), // はかる 秒数（?secs=60 で かえられる）
   me: 'yu', cpu: 'gaku', court: 'hard', weather: 'sunny', format: 'set1',
 };
 // 動きの 確かめ用（VS-2）：?bench=1&me=ghost&cpu=dragon で キャラを かえられる（重さを くらべる ときは かえない）
 const KEY_RE = /^[a-z_]{2,12}$/;
-for (const k of ['me', 'cpu']) if (KEY_RE.test(Q.get(k) || '')) BENCH_OPT[k] = Q.get(k);
+for (const k of ['me', 'cpu']) if (KEY_RE.test(query.get(k) || '')) BENCH_OPT[k] = query.get(k);
 // コートの 見え方の 確かめ用（VS-1d）：?bench=1&court=beach&weather=sunset
-for (const k of ['court', 'weather']) if (KEY_RE.test(Q.get(k) || '')) BENCH_OPT[k] = Q.get(k);
+for (const k of ['court', 'weather']) if (KEY_RE.test(query.get(k) || '')) BENCH_OPT[k] = query.get(k);
 const LONG = 50; // これより 長い コマを「長い コマ」と 数える（ms）
-const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v') || '?'; } catch (e) { return '?'; } })();
+const VER = (() => { try { return new URL(import.meta.url).searchParams.get('v') || '?'; } catch { return '?'; } })();
 
 // ---------- WebGL の 呼び出しを 数える（描く 回数・三角形・GPU の 絵の 量）----------
 const gl = { draws: 0, tris: 0, texBytes: 0, rbBytes: 0, peak: 0 };
@@ -154,11 +155,11 @@ function copyNow(text) {
   const ta = el('textarea', `position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;font-size:16px;${SELECTABLE}`);
   ta.value = text; ta.setAttribute('readonly', '');
   document.body.appendChild(ta);
-  let done = false;
+  let done;
   try {
     ta.focus({ preventScroll: true }); ta.select(); ta.setSelectionRange(0, text.length);
     done = document.execCommand('copy');
-  } catch (e) { done = false; }
+  } catch { done = false; }
   ta.remove();
   getSelection?.()?.removeAllRanges?.();
   return done;

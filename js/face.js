@@ -9,11 +9,11 @@
 // ・スイッチ：URL の ?vs=1（いつもは CONFIG.face.on）。?vs=0 で 切る
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { smoothstep } from './util.js';
+import { featureOn } from './url-params.js';
 
-const Q = new URLSearchParams(location.search);
-const VS = Q.get('vs');
 // その ときの CONFIG.face.on を 見る（道具の ページは CONFIG.face.on を 入れてから キャラを 作る）
-export const faceOn = () => (VS === '1' ? true : VS === '0' ? false : !!CONFIG.face?.on);
+const faceOn = () => featureOn(CONFIG.face);
 
 // 正面から とる 係（ゲームの renderer）。main.js・道具の ページが 入れる。ない ときは シールなし
 let R = null;
@@ -21,7 +21,7 @@ let lastBuild = -1e9; // さいごに 絵を 作った 時（何体も いっし
 export function setFaceRenderer(r) { R = r; }
 
 const COLS = 3, ROWS = 2;
-export const EXPRS = ['blink', 'happy', 'effort', 'sad', 'surprised'];
+const EXPRS = ['blink', 'happy', 'effort', 'sad', 'surprised'];
 const TILE = Object.fromEntries(EXPRS.map((e, i) => [e, i]));
 
 // ── モデル ごとの 数（gltf.userData.face に おく）──────────────────────
@@ -163,7 +163,6 @@ function buildAtlas(D) {
   const mc = cfg.mouthCover || C.mouthCover;
   const mouthEl = mouth ? [[mouth.X, mouth.Y, mouth.A * mc[0], Math.max(mouth.B * mc[1], mouth.A * 0.35)]] : [];
   // q：だ円の 中の 近さ（1 が ふち）→ a：かくす こさ
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const qMap = (els) => {
     const q = new Float32Array(T * T).fill(9);
     for (const [X, Y, a, b] of els) for (let y = Math.max(0, Math.floor(Y - b)); y < Math.min(T, Math.ceil(Y + b)); y++) for (let x = Math.max(0, Math.floor(X - a)); x < Math.min(T, Math.ceil(X + a)); x++) {
@@ -183,7 +182,7 @@ function buildAtlas(D) {
     for (let i = 0; i < T * T; i++) { const l = lum(i); src[i] = base[i * 4 + 3] && q[i] >= 1 && l >= lo && l <= hi ? 1 : 0; }
     inpaint(img, unk, src, T);
     const a = new Float32Array(T * T);
-    for (const i of unk) a[i] = 1 - sm(0.86, 1, q[i]);
+    for (const i of unk) a[i] = 1 - smoothstep(0.86, 1, q[i]);
     return { img, a };
   };
   const qE = qMap(eyeEl), qM = mouth ? qMap(mouthEl) : null;
@@ -345,9 +344,6 @@ function patch(m, U) {
   m.customProgramCacheKey = function () { return `${prevKey.call(this)}|face`; };
   m.needsUpdate = true;
 }
-
-// 体の 絵の ほかに GPU に のせる もの（main.js の releaseChars で おろす。mixamo.js の modelTextures が 入れる）
-export function faceTextures(gltf) { const F = gltf?.userData?.face; return [F?.tex, F?.ntex].filter(Boolean); }
 
 // model：{ gltf, info }（js/assets.js）・mix：createMixamoBody の 返り値
 // 返り値：{ set(expr, blink) } か null（シールの ない キャラ・スイッチ OFF）

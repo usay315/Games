@@ -1,5 +1,5 @@
 // 本格スコア：ポイント → ゲーム → セット（6-6 でタイブレーク）
-export const FORMATS = {
+const FORMATS = {
   game1: { label: '1ゲーム', games: 1, set: false },
   game3: { label: '3ゲーム先取', games: 3, set: false },
   set1: { label: '1セット（6ゲーム）', games: 6, set: true },

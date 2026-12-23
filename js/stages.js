@@ -130,7 +130,7 @@ const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'obj
 // beach：createBeach（js/beach.js）、onChange(コートの key)：コートが かわったとき（波の 音など）
 // space：createSpace（js/space.js）
 // onGround(地面)：コート・てんきが かわったとき。地面は hard・clay・grass・sand・space・wet（雨の 日。S-2 の 地面の 音：CONFIG.sound.ground）
-export const groundOf = (court, weather) => { const c = COURTS[court] || COURTS.hard; return c.ground || (WEATHERS[weather]?.wet ? 'wet' : COURTS[court] ? court : 'hard'); };
+const groundOf = (court, weather) => { const c = COURTS[court] || COURTS.hard; return c.ground || (WEATHERS[weather]?.wet ? 'wet' : COURTS[court] ? court : 'hard'); };
 export function createStage({ world, light, fx, stadium, beach = null, space = null, happen = null, onChange = null, onGround = null }) {
   const P = CONFIG.physics, phys0 = { friction: P.friction, restitution: P.restitution, gravity: P.gravity, ballRadius: P.ballRadius, drag: P.drag };
   let mods = {}; // イベント球（js/happenings.js の hapPhys）：setMods で かわる

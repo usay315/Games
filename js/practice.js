@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
+import { cssColor } from './util.js';
 
-const hex = (n) => '#' + new THREE.Color(n).getHexString();
 const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 
 // マトの絵：外から 色・白・色・金（まん中）・白。ふちに うすい かげ（どのコートの色でも 見えるように）
 export function markTex(color) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const g = cv.getContext('2d'), c = hex(color), C = CONFIG.practice.target.center;
+  const g = cv.getContext('2d'), c = cssColor(color), C = CONFIG.practice.target.center;
   const disc = (r, fill) => { g.beginPath(); g.arc(128, 128, r * 126, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
   disc(1, 'rgba(20,24,40,.45)');
   for (const [r, f] of [[0.95, c], [0.78, '#ffffff'], [0.6, c], [C, '#ffd23f'], [C * 0.45, '#ffffff']]) disc(r, f);
@@ -34,7 +34,7 @@ export function wallAlpha() {
   return wallTex;
 }
 // 上に うかぶ てんの数字（太い字が 読みおわったら かきなおす）
-export function labelTex(text, color) {
+function labelTex(text, color) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -43,7 +43,7 @@ export function labelTex(text, color) {
     g.clearRect(0, 0, 256, 128);
     g.font = `400 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(15,20,40,.85)'; g.strokeText(text, 128, 68);
-    g.fillStyle = hex(color); g.fillText(text, 128, 68);
+    g.fillStyle = cssColor(color); g.fillText(text, 128, 68);
     g.lineWidth = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(text, 128, 64);
     t.needsUpdate = true;
   };
@@ -54,7 +54,7 @@ export function labelTex(text, color) {
 
 // マトの置き場所（あいてのコート：z がマイナス）。ほかの マトと かさならない・前の場所から はなれた所
 //   marks：[{ r, deep, x, z }]（x・z は いまの場所。まだなら undefined）、i：置きなおす マト
-export function placeMark(marks, i, rand = Math.random) {
+function placeMark(marks, i, rand = Math.random) {
   const T = CONFIG.practice.target, m = marks[i];
   const xMax = HALF_W - m.r - 0.05, zFar = HALF_L - m.r - 0.1, zNear = m.deep ? T.deepZ : 1.6 + m.r;
   let best = null, bestGap = -Infinity;
@@ -70,7 +70,7 @@ export function placeMark(marks, i, rand = Math.random) {
 }
 
 // あたった マト（なければ null）：{ i, pts, center }
-export function hitMark(marks, x, z) {
+function hitMark(marks, x, z) {
   const T = CONFIG.practice.target;
   let hit = null;
   marks.forEach((m, i) => {

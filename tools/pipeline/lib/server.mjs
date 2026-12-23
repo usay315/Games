@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { REPO, CACHE, ensureDir, exists, log, num } from './util.mjs';
+import { REPO, CACHE, exists, log, num } from './util.mjs';
 
 export const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',

@@ -468,7 +468,7 @@ export function toMarkdown(rep, info) {
 async function openPage(browser, url, bot) {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
   await routeCDN(ctx);
-  await ctx.addInitScript(() => { try { localStorage.setItem('tennis.tutAsked', '1'); localStorage.setItem('tennis.seen', JSON.stringify(['boss', 'bossHp', 'rage', 'combo', 'miracle', 'power', 'lobdrop', 'fever'])); } catch (e) { /* なくても 動く */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tennis.tutAsked', '1'); localStorage.setItem('tennis.seen', JSON.stringify(['boss', 'bossHp', 'rage', 'combo', 'miracle', 'power', 'lobdrop', 'fever'])); } catch { /* なくても 動く */ } });
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -489,7 +489,7 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
   const capN = Math.max(200, Math.round(N.capsule * scale));
   const capsule = suites.includes('coins') ? capsuleRuns(capMod, game.CONFIG.capsule, capN) : null;
   if (capsule && capMod.capsuleMulti) for (const how of ['multi', 'special']) capsule[how] = capsuleRuns(capMod, game.CONFIG.capsule, capN, Math.random, how); // K-1：10回 まとめて・スペシャル
-  let tasks = [], meta = null, pages = [], info;
+  let tasks = [], meta = null, pages;
   const { server, url } = await startServer();
   const browser = await launch();
   try {
@@ -530,7 +530,7 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
   const errors = tasks.filter((t) => t.err), pageErrs = pages.flatMap((p) => p.errs);
   const matches = tasks.reduce((s, t) => s + (!t.r ? 0 : t.fn === 'climb' || t.fn === 'surv' ? t.r.log.length : 1), 0);
   const rep = analyze(tasks, meta, game, capsule);
-  info = { when: new Date().toISOString(), matches, errors: errors.length + pageErrs.length, minutes: (Date.now() - t0) / 60000, jobs, suites, scale, skills: skills.map((k) => ({ key: k, ...meta.skillDefs[k] })) };
+  const info = { when: new Date().toISOString(), matches, errors: errors.length + pageErrs.length, minutes: (Date.now() - t0) / 60000, jobs, suites, scale, skills: skills.map((k) => ({ key: k, ...meta.skillDefs[k] })) };
   await ensureDir(dir);
   await writeJSON(path.join(dir, 'balance.json'), { info, report: rep, errors: errors.slice(0, 20).map((t) => ({ suite: t.suite, o: t.o, err: t.err })), pageErrors: pageErrs.slice(0, 20) });
   await fs.writeFile(path.join(dir, 'balance.md'), toMarkdown(rep, info));

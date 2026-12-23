@@ -32,7 +32,7 @@ export const MY_LOOK = {
   height: [[0.94, 'ひくい'], [1, 'ふつう'], [1.06, 'たかい']],
 };
 // 体が 読めない ときの 手づくりの 体（js/avatar.js）：その 体に 近い 色と かみがた
-export const MY_BODY_LOOK = {
+const MY_BODY_LOOK = {
   bear: { skin: 0xb07a48, hair: 0x7a4f2a, hairStyle: 'short', eye: 0x2a1a10, shirt: 0x3fbf5a, bottoms: 0xffffff, skirt: false, shoes: 0xffffff },
   fox: { skin: 0xffd9b8, hair: 0xff7a2d, hairStyle: 'wolf', eye: 0x5a3a22, shirt: 0x8a4fd8, bottoms: 0x8a4fd8, skirt: true, shoes: 0xffffff },
   space: { skin: 0xc98a5e, hair: 0x26262c, hairStyle: 'perm', eye: 0x3a2618, shirt: 0xffffff, bottoms: 0xffffff, skirt: false, shoes: 0xffffff },
@@ -96,10 +96,10 @@ export function myClean(def, total = 15) {
   out.name = [MY_NAMES.a[nm[0]] ? nm[0] : 0, MY_NAMES.b[nm[1]] ? nm[1] : 0];
   return out;
 }
-export const myName = (nm) => `${MY_NAMES.a[nm[0]] || MY_NAMES.a[0]}${MY_NAMES.b[nm[1]] || MY_NAMES.b[0]}`;
+const myName = (nm) => `${MY_NAMES.a[nm[0]] || MY_NAMES.a[0]}${MY_NAMES.b[nm[1]] || MY_NAMES.b[0]}`;
 
 // えらべる ひっさつ・こえ：いる なかま（はじめの 4人は いつも）。all：ぜんぶ かいほう
-export const myChoices = (owned = [], all = false) => Object.keys(CHARACTERS).filter((k) => k !== MY && !CHARACTERS[k].wip && (all || START.includes(k) || owned.includes(k)));
+export const myChoices = (owned = [], all = false) => Object.keys(CHARACTERS).filter((k) => k !== MY && (all || START.includes(k) || owned.includes(k)));
 
 // CHARACTERS.my に 入れる 形（js/characters.js の 1人と 同じ 形）
 export function myChar(def, total = 15) {

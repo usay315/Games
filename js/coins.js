@@ -1,8 +1,8 @@
 // コイン（docs/gacha-events.md の 2）：遊んだ けっか → もらえる コインの 内わけ。数は CONFIG.coins
 // ・ここは 計算だけ（画面・保存は js/main.js）。どれも [{ label, n }] を かえす（けっかの 画面に 小さく 出す 内わけ）
 // ・ゲームの 中だけの コイン。本物の お金・広告は ない
+import { clamp } from './util.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // しあいの けっか
 //   r.mode：'free'・'tower'・'cup'・'surv'

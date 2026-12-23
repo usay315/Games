@@ -7,9 +7,8 @@
 // ・脚は 2つの 骨（もも・すね）の IK。ひざの 向きは 動きの ままの ひざの 向き。足の 向きは 動きの まま（ついて いる 間は 地面に 平ら）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { clamp, smoothstep } from './util.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _pi = new THREE.Matrix4();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const H = new THREE.Vector3(), K = new THREE.Vector3(), A = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3();
@@ -200,14 +199,14 @@ export function createFeet(mix, root) {
       else if (l.sw) {
         const s = l.sw;
         s.t += dt;
-        const u = Math.min(1, s.t / s.T), k = smooth(s.t / s.T);
+        const u = Math.min(1, s.t / s.T), k = smoothstep(0, 1, s.t / s.T);
         if (s.kind === 'step') {
           // 着く 場所：置きたい 場所 ＋ 着く までに 進む ぶん（足が ついて いる 間に、まん中を 通りすぎる ように）
           const rem = Math.max(0, s.T - s.t) + F.lead;
           if (!s.e || s.t < s.T * F.aim) s.e = [l.anim.x + wish.x * rem, l.anim.z + wish.z * rem]; // 着く 場所は 1歩の aim まで 決めなおし、あとは 動かさない（速さが かわる ときも 着く 足が 止まる）
           const [ex, ez] = s.e;
           // 上げて → 運んで → 下ろす：横へは 1歩の はじめと 終わりの liftLead ぶん 動かさない。高さは はやく 上がって、さいごに まっすぐ 下りる
-          const kx = (s.kx = smooth((u - F.liftLead) / (1 - 2 * F.liftLead)));
+          const kx = (s.kx = smoothstep(0, 1, (u - F.liftLead) / (1 - 2 * F.liftLead)));
           const base = Math.max(g + ankle, l.anim.y); // 足首の 高さの もと（立った ときの 動きの 高さ。置いた 足と 同じ）
           const y0 = Math.max(0, s.from.y - base) * (1 - k); // 上げた 足から はじめる ときの 高さ（だんだん 地面へ）
           const arc = s.h * Math.pow(Math.sin(Math.PI * u), 0.6);
@@ -222,7 +221,7 @@ export function createFeet(mix, root) {
           }
           if (s.t >= s.T) { l.flat = 1; plantAt(l, ex, g + ankle, ez); l.T.copy(l.P); }
         } else if (s.kind === 'toe') { // けりだし：つま先を s.P に 止めて、かかとは 動きの ままに 上げる（足の 向きは 平ら → 動きの 向き）
-          l.flat = s.f0 + (s.f1 - s.f0) * smooth(s.t / F.roll);
+          l.flat = s.f0 + (s.f1 - s.f0) * smoothstep(0, 1, s.t / F.roll);
           TOE.subVectors(l.animT, l.anim); // 動きの 中の 足首 → つま先
           animQ(l); _q.copy(QA).slerp(l.Q, l.flat); // footRot と 同じ 向き
           TOE.applyQuaternion(_q2.copy(QA).invert().premultiply(_q));
@@ -235,12 +234,12 @@ export function createFeet(mix, root) {
       } else l.T.copy(l.anim);
       if (runMode && !l.planted && l.sw?.kind !== 'toe') {
         // 速く 動いて いる 足は 地面から うかせる（足首も つま先も clear m まで。おそく なると 地面へ → そこで 止める）
-        const c = F.clear * size * smooth((Math.max(vA, vT) - F.still * size) / (F.clearV * size));
+        const c = F.clear * size * smoothstep(0, 1, (Math.max(vA, vT) - F.still * size) / (F.clearV * size));
         const lift = Math.max(0, g + ankle + c - l.T.y, g + toeH + c - (l.T.y + l.animT.y - l.anim.y));
         l.T.y += lift;
       }
       l.T.y = Math.max(l.T.y, g + ankle * 0.98); // 地面より 下に しない
-      if (l.planted) { l.pt += dt; l.flat = l.pf0 + (1 - l.pf0) * smooth(l.pt / F.roll); }
+      if (l.planted) { l.pt += dt; l.flat = l.pf0 + (1 - l.pf0) * smoothstep(0, 1, l.pt / F.roll); }
       else if (l.sw?.kind === 'step') { const u = Math.min(1, l.sw.t / l.sw.T); l.flat = (1 - Math.sin(Math.PI * u)) * (u < 0.5 ? l.sw.f0 ?? 1 : 1); } // 上げる 前の 向きから → 空中は 動きの 向き → 平らに 着く
       else if (!l.sw) l.flat = 0;
       l.prev.copy(l.anim); l.prevT.copy(l.animT);

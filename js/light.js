@@ -2,19 +2,19 @@
 // ・計算は tools/lookdev.js と同じ（調整ページで見たとおりの見た目になる）
 // ・three.js 0.160 には scene.environmentIntensity がないので、材質ごとの envMapIntensity で空の光の強さを決める
 // ・空の向きは回さない。太陽の向き（方角・高さ）を HDRI の太陽に合わせる（lookdev の「HDRI の太陽に合わせる」）
-// ・URL：?light=old（Phase 1 の前の光：HDRI なし・トーンマップなし）、?debug=1（調整パネル。値を JSON でコピーできる）
+// ・URL：?debug=1（調整パネル。値を JSON でコピーできる）
 // ・HDRI が読めないときは、空の光なしで描く（ゲームは止まらない）
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { CONFIG } from './config.js';
 import { manager } from './assets.js';
+import { query } from './url-params.js';
 
-const Q = new URLSearchParams(location.search);
 const C = CONFIG.court;
 const ROOT = (p) => new URL(`../${p}`, import.meta.url).href.split('?')[0] + new URL(import.meta.url).search;
 
-// Phase 1 の前の光（default.json がない・読めないとき、?light=old のとき）。形は lookdev.js の DEFAULTS と同じ
-export const OLD_LOOK = {
+// default.json がない・読めないときの光。default.json に無い項目も、ここの値で補う。形は lookdev.js の DEFAULTS と同じ
+const FALLBACK_LOOK = {
   version: 1,
   env: { hdri: 'assets/hdri/sky_day_1k.hdr', on: false, intensity: 0.5, background: 'game', blurriness: 0, bgIntensity: 1 },
   hemi: { on: true, intensity: 1.0, sky: '#d2e6fa', ground: '#5e8a50' }, // sky・ground：空と地面の光の色（js/scene.js と同じ。てんきで変える）
@@ -30,12 +30,11 @@ const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'obj
 let lookP = null;
 export function loadLook() {
   if (!lookP) lookP = (async () => {
-    if (Q.get('light') === 'old') return clone(OLD_LOOK);
     try {
       const r = await fetch(ROOT('assets/lookdev/default.json'));
-      if (r.ok) return merge(clone(OLD_LOOK), await r.json());
+      if (r.ok) return merge(clone(FALLBACK_LOOK), await r.json());
     } catch { /* なければ前の光 */ }
-    return clone(OLD_LOOK);
+    return clone(FALLBACK_LOOK);
   })();
   return lookP;
 }
@@ -193,6 +192,6 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
       return gui;
     },
   };
-  if (Q.get('debug') === '1') api.debug();
+  if (query.get('debug') === '1') api.debug();
   return api;
 }

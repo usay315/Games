@@ -323,7 +323,6 @@ const ICONS = {
     return tbB(t, 4) + tbB(a, 4.6) + tbF(t, 4, K.w) + tbF(a, 4.6, K.g);
   },
 };
-export const ICON_NAMES = Object.keys(ICONS);
 const cache = new Map();
 const body = (name) => {
   if (!cache.has(name)) cache.set(name, ICONS[name] ? ICONS[name]() : '');

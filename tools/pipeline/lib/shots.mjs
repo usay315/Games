@@ -5,7 +5,7 @@
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { abs, rel, log, ensureDir, writeJSON, exists, list, num } from './util.mjs';
+import { abs, rel, log, ensureDir, writeJSON, exists, num } from './util.mjs';
 import { startServer, routeCDN } from './server.mjs';
 
 const require = createRequire(import.meta.url);

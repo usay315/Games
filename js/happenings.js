@@ -15,7 +15,7 @@ export const HAPPENINGS = {
   spin: { name: 'かぜグルグル', icon: 'hapSpin', space: false, say: '1点 ごとに 風が ぐるっと まわる{ロボ}！ 右上の やじるしを 見よう{ロボね}！' },
   hop: { name: 'ぽよんぽよん', icon: 'hapHop', space: true, say: 'ボールが ぽよんと 高く はねる{ロボ}！ 下がって まとう{ロボね}！' },
 };
-export const HAP_KEYS = Object.keys(HAPPENINGS);
+const HAP_KEYS = Object.keys(HAPPENINGS);
 
 // その コートで おきる ハプニング（not：さっきの ハプニングは のぞく。おまつりルールの 2ゲームめ から）
 export function happenList(court, not = null) {

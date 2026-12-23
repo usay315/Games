@@ -1,16 +1,16 @@
 // キャラの顔写真・全身写真をつくる（キャラ選び・VS画面・点数板のアイコン用）
 import * as THREE from 'three';
-import { createAvatar, CHARACTERS, SHOW_POSE } from './avatar.js';
+import { createAvatar, CHARACTERS, STYLE, SHOW_POSE } from './avatar.js';
 import { CONFIG } from './config.js';
 import { modelTextures } from './mixamo.js';
 
 // body：全身の絵（VS 画面）のポーズ。'show'＝ラケットを横で立てて見せる（顔にかからない）・'pose'＝決めポーズ・'ready'＝構え・{…}＝そのポーズ
-export function makePortraits(style, { body = 'show', only = null } = {}) {
+export function makePortraits({ body = 'show', only = null } = {}) {
   const out = {};
   let r;
   try {
     r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  } catch (e) {
+  } catch {
     return out; // 写真が作れなくてもゲームは遊べる
   }
   r.setPixelRatio(1);
@@ -23,7 +23,7 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
   const zero = new THREE.Vector3(), head = new THREE.Vector3(), front = new THREE.Vector3(0, 1.3, -3);
   for (const [key, c] of Object.entries(CHARACTERS)) {
     if (only && !only.includes(key)) continue;
-    const a = createAvatar({ ...c, hand: 'R' }, style, { face: false }); // 右ききで撮る（左ききは画面で左右反転して見せる）。顔の シールは なし（もとの 絵の 顔）
+    const a = createAvatar({ ...c, hand: 'R' }, { face: false }); // 右ききで撮る（左ききは画面で左右反転して見せる）。顔の シールは なし（もとの 絵の 顔）
     scene.add(a.root);
     // 先に立ちポーズ（ラケットを横で立てる）に落ち着かせてから、頭の高さを測る
     // （そのままだと、待つ構えで かがんで、頭が下がる → 顔の下が切れていた）
@@ -32,12 +32,12 @@ export function makePortraits(style, { body = 'show', only = null } = {}) {
     a.root.updateMatrixWorld(true);
     (a.headBone || a.bones.head).getWorldPosition(head);
     // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
-    const rig = (c.model && c.model.rig) || ((c.mixamo || c.ghostModel) && { faceDY: c.faceDY ?? CONFIG.models.faceDY[key] ?? 0.17 });
-    const hy = rig ? head.y + (rig.faceDY ?? 0.17) : head.y + 0.15 * style.head; // faceDY：首の骨から顔の中心までの高さ（モデルごと）
+    const loaded = !!(c.mixamo || c.ghostModel);
+    const hy = head.y + (loaded ? c.faceDY ?? CONFIG.models.faceDY[key] ?? 0.17 : 0.15 * STYLE.head); // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
     const far = c.faceFar ?? CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
     // マイせんしゅ（c.custom）は 手づくりの 体でも 近くから（ほかの キャラの 顔の 写真と 大きさを そろえる）
-    cam.position.set(rig ? 0.1 * far : 0.18, hy + 0.04, rig ? -1.05 * far : c.custom ? -0.75 * style.head - 0.15 : -1.05 * style.head - 0.35);
+    cam.position.set(loaded ? 0.1 * far : 0.18, hy + 0.04, loaded ? -1.05 * far : c.custom ? -0.75 * STYLE.head - 0.15 : -1.05 * STYLE.head - 0.35);
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 0 });
     a.root.updateMatrixWorld(true);
     r.setSize(128, 128);

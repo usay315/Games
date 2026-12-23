@@ -207,7 +207,8 @@ function placeCrowd() {
 // ---------- ポストプロセス（pmndrs/postprocessing ＋ N8AO） ----------
 const TM = { None: THREE.NoToneMapping, Linear: THREE.LinearToneMapping, Reinhard: THREE.ReinhardToneMapping, ACESFilmic: THREE.ACESFilmicToneMapping, AgX: THREE.AgXToneMapping };
 const TM_PP = { None: ToneMappingMode.LINEAR, Linear: ToneMappingMode.LINEAR, Reinhard: ToneMappingMode.REINHARD, ACESFilmic: ToneMappingMode.ACES_FILMIC, AgX: ToneMappingMode.AGX };
-let composer = null, fx = {};
+const fx = {};
+let composer = null;
 function buildComposer() {
   if (composer) composer.dispose();
   composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
@@ -236,7 +237,7 @@ async function applyEnv() {
   const E = S.env;
   envRT = null; hdriTex = null; hdriSun = null;
   if (E.on && E.hdri) {
-    try { const h = await loadHDRI(E.hdri); envRT = h.env; hdriTex = h.tex; hdriSun = h.sun; } catch (e) { toast(`HDRI を読めない：${E.hdri}`); }
+    try { const h = await loadHDRI(E.hdri); envRT = h.env; hdriTex = h.tex; hdriSun = h.sun; } catch { toast(`HDRI を読めない：${E.hdri}`); }
   }
   scene.environment = envRT ? envRT.texture : null;
   // three 0.160 には scene.environmentIntensity（r163〜）がないので、材質ごとに envMapIntensity を変える

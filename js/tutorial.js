@@ -11,8 +11,9 @@
 // ・「ポン」とは 言わない。見える物で 言う（わが かさなったら・トスの いちばん 上で・ジャスト）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { clamp, rand, cssColor } from './util.js';
 
-export const TUT_STEPS = [
+const TUT_STEPS = [
   { id: 'run', name: '走る', icon: 'shoe' },
   { id: 'hit', name: '打つ', icon: 'ball' },
   { id: 'just', name: 'ジャスト', icon: 'ring' },
@@ -39,14 +40,11 @@ const MISS = {
   near: 'ボールの 横に 立つ{ロボ}！', far: 'もっと ボールに 近づく{ロボ}！',
 };
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const hex = (n) => '#' + new THREE.Color(n).getHexString();
 
 // 光る まる の 絵：外から 色・白・色・白（まん中）。ふちに うすい かげ（どのコートの 色でも 見えるように）
 function ringTex(color) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const g = cv.getContext('2d'), c = hex(color);
+  const g = cv.getContext('2d'), c = cssColor(color);
   const disc = (r, fill) => { g.beginPath(); g.arc(128, 128, r * 126, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
   for (const [r, f] of [[1, 'rgba(20,24,40,.45)'], [0.95, c], [0.76, 'rgba(255,255,255,.92)'], [0.58, c], [0.3, '#ffffff']]) disc(r, f);
   const t = new THREE.CanvasTexture(cv);
@@ -83,7 +81,7 @@ function makeSpot(scene, x, z, r, color, wallH) {
   sp.hit = () => { sp.done = true; sp.pop = 0; };
   sp.update = (dt, t) => {
     if (!root.visible) return;
-    let s = 1, a = 1;
+    let s, a = 1;
     if (sp.pop >= 0) {
       sp.pop += dt / 0.4;
       s = 1 + 0.7 * sp.pop; a = Math.max(0, 1 - sp.pop);

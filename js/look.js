@@ -7,13 +7,14 @@
 // ・色の 仕上げ：その場で 作る 3D の 表（LookupTexture）を、トーンマップの あと（画面の 色）に 1回 引く。js/post.js の EffectPass に 入る
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { smoothstep } from './util.js';
+import { query, featureOn } from './url-params.js';
 
-const Q = new URLSearchParams(location.search);
 const L = CONFIG.look;
 // ?look=1 / ?look=0 は 光だけを 切りかえる（?vs=1&look=0 で 光の 前と 後を くらべる）
-export const LOOK_ON = Q.has('look') ? Q.get('look') === '1' : Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!L.on;
+const LOOK_ON = featureOn(L, 'look');
 // ?lookOff=rim,gloss,lut：その 部分だけ 消す（どれが 効いて いるか 見くらべる）
-const OFF = new Set((Q.get('lookOff') || '').split(','));
+const OFF = new Set((query.get('lookOff') || '').split(','));
 export const LOOK_LUT = LOOK_ON && !OFF.has('lut');
 const RIM = OFF.has('rim') ? 0 : 1;
 
@@ -81,7 +82,6 @@ export function lookLUT(LookupTexture) {
   const T = L.lut, n = T.size;
   lut = LookupTexture.createNeutral(n);
   const d = lut.image.data;
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let i = 0; i < d.length; i += 4) {
     let r = d[i], g = d[i + 1], b = d[i + 2];
     // うすい 色だけ あざやかに（もう こい 色は そのまま）
@@ -89,7 +89,7 @@ export function lookLUT(LookupTexture) {
     const sat = Math.max(r, g, b) - Math.min(r, g, b), k = 1 + T.vibrance * (1 - sat);
     r = lum + (r - lum) * k; g = lum + (g - lum) * k; b = lum + (b - lum) * k;
     // 暗い 所は 少し 青く・明るい 所は 少し あたたかく
-    const sh = 1 - sm(0, 0.55, lum), hi = sm(0.5, 1, lum);
+    const sh = 1 - smoothstep(0, 0.55, lum), hi = smoothstep(0.5, 1, lum);
     r += T.shadow[0] * sh + T.high[0] * hi; g += T.shadow[1] * sh + T.high[1] * hi; b += T.shadow[2] * sh + T.high[2] * hi;
     // まっ黒を こい 紺に
     r = T.lift[0] + r * (1 - T.lift[0]); g = T.lift[1] + g * (1 - T.lift[1]); b = T.lift[2] + b * (1 - T.lift[2]);

@@ -31,7 +31,7 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 |---|---|---|
 | `tools/pipeline/` | 素材パイプライン | `tools/pipeline/README.md` |
 | `tools/pipeline/lib/` | 中身（1ファイル＝1つの役目） | 下の表 |
-| `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用）・`tripo-studio`（下書き・予備） |
+| `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用） |
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
@@ -63,9 +63,6 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | 場所 | 何をする | これから |
 |---|---|---|
 | `tools/assets/*.py` | Freesound から CC0 の音を集め、切り出し、効果音にする | 今の効果音（`assets/sfx/`）の元。新しい音は `audio gen` で作る |
-| `tools/tripo/*.py`・`build_yu2.sh` | Tripo のパーツ集を組み立て、自前の骨を入れる（ユウ2回目） | Tripo API の骨入れ（Mixamo 形式）に置きかえる予定（`docs/pipeline-review.md`） |
-| `tools/blender/*.py` | Blender でユウを作る試し | 参考として残す |
-| `tools/yu*.html`・`lineup.html` | キャラの見た目・動きの確認ページ | 参考として残す |
 | `tools/sfx.html` | 音の確認ページ（録音・ElevenLabs の音・ゲームでの鳴り方・BGM の切りかえ・観客のざわめき `?crowd=0/1`） | そのまま使える |
 
 ## 鍵・お金・ログイン

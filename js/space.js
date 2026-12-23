@@ -4,8 +4,8 @@
 // ・描画：地球 2（球・大気の 光）・わの ある 星 2（球・わ）・流れ星 1。木は ぜんぶ かくす（js/scene.js の trees.setSpace）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { TAU, clamp01, ease } from './util.js';
 
-const TAU = Math.PI * 2;
 
 // 毎回 同じ 絵に なる 乱数
 function rng(seed) {
@@ -16,9 +16,8 @@ function rng(seed) {
 function noise2(w, h, seed) {
   const r = rng(seed), g = Float32Array.from({ length: w * h }, r);
   const at = (x, y) => g[((y % h) + h) % h * w + ((x % w) + w) % w];
-  const s = (t) => t * t * (3 - 2 * t);
   return (x, y) => {
-    const x0 = Math.floor(x), y0 = Math.floor(y), fx = s(x - x0), fy = s(y - y0);
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = ease(x - x0), fy = ease(y - y0);
     const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx, b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
     return a + (b - a) * fy;
   };
@@ -84,7 +83,7 @@ function earthTexture() {
       if (lat > 0.86) c = [240, 246, 255];                                   // 氷
       else if (L > 0.56) c = L > 0.66 ? [176, 150, 98] : [86, 168, 82];     // 大陸（さばく・森）
       else { const k = Math.min(1, (0.56 - L) * 4); c = [40 - 22 * k, 130 - 50 * k, 220 - 40 * k]; } // 海（あさい → ふかい）
-      const cl = Math.max(0, Math.min(1, (C - 0.55) * 4)) * 0.85;               // 雲
+      const cl = clamp01((C - 0.55) * 4) * 0.85;               // 雲
       const i = (y * w + x) * 4;
       d[i] = c[0] + (255 - c[0]) * cl; d[i + 1] = c[1] + (255 - c[1]) * cl; d[i + 2] = c[2] + (255 - c[2]) * cl; d[i + 3] = 255;
     }

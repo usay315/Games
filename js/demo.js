@@ -6,11 +6,9 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, isIn, createBallState, copyBall, stepBall, solveShot, timeK, tossSpeed, tossApex } from './ball.js';
+import { clamp, rand, pick } from './util.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rand = (a, b) => a + Math.random() * (b - a);
 const randi = ([a, b]) => Math.floor(rand(a, b + 1));
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // o = { me, cpu, ball, roster()（出られる キャラ）, back()（タイトルを はなれたら もどす キャラ { me, cpu }）,
 //       setChar, isFore, moveActor, toward, startDive, snapBall, specOf, shoot(a, tx, tz, T, kind),

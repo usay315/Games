@@ -23,6 +23,8 @@
 // ・音の大きさ：「おんがく」「こうかおん」（せってい。この端末に覚える）。打つ音・観客の声のときは BGM を少し下げる（ダッキング）
 // ・数字は js/config.js の CONFIG.sound
 import { CONFIG } from './config.js';
+import { clamp01 } from './util.js';
+import { query } from './url-params.js';
 const SND = CONFIG.sound;
 let ctx = null, sfxBus = null, crowdBus = null, uiBus = null, bgmBus = null;
 let musicOut = null, fxOut = null, duckBus = null; // おんがく・こうかおん の大きさ、BGM を下げる所
@@ -52,7 +54,7 @@ const duckState = { until: 0, depth: 1 };
 // 音の大きさ（0〜1）。耳で感じる大きさに近づけるため、2乗して使う
 const VOL_KEY = 'tennis.volume';
 const in01 = (v, d) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
-const vol = (() => { try { const v = JSON.parse(localStorage.getItem(VOL_KEY) || '{}') || {}; return { music: in01(v.music, 1), sfx: in01(v.sfx, 1) }; } catch (e) { return { music: 1, sfx: 1 }; } })();
+const vol = (() => { try { const v = JSON.parse(localStorage.getItem(VOL_KEY) || '{}') || {}; return { music: in01(v.music, 1), sfx: in01(v.sfx, 1) }; } catch { return { music: 1, sfx: 1 }; } })();
 const curve = (v) => v * v;
 const VER = new URL(import.meta.url).search || '?v=20261207a';
 const LISTEN_Z = 18;          // 聞いている位置（自分のうしろのカメラ）
@@ -60,7 +62,7 @@ const SFX = (f) => new URL(`../assets/sfx/${f}`, import.meta.url).href; // ゲ�
 const AUD = (f) => new URL(`../assets/audio/${f}`, import.meta.url).href;
 const BGM_KEYS = new Set(['menu', 'victory', 'match', 'matchpoint', 'boss']);
 // 観客のざわめき：2つのうちどちらか（?crowd=1 で もう1つ）
-const crowdPick = () => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('crowd') : null; return q !== null && q !== '' && !isNaN(+q) ? +q : SND.crowd; };
+const crowdPick = () => { const q = query.get('crowd'); return q !== null && q !== '' && !isNaN(+q) ? +q : SND.crowd; };
 
 export function initSound() {
   if (!ctx) {
@@ -92,7 +94,7 @@ async function load() {
         .then((b) => { if (ATTACK.has(k)) ONSET.set(b, onset(b)); (B[k] = B[k] || []).push(b); })
         .catch(() => {}))));
     startAmbience();
-  } catch (e) { /* 録音がなくても遊べる */ }
+  } catch { /* 録音がなくても遊べる */ }
 }
 
 // ElevenLabs の音：assets/audio/manifest.json → B[キー]。効果音は「平均の大きさ」をそろえる
@@ -110,7 +112,7 @@ function onset(b) {
   const d = b.getChannelData(0), W = Math.max(1, Math.round(b.sampleRate * 0.01)), r = [];
   for (let i = 0; i + W <= d.length; i += W) { let s = 0; for (let j = i; j < i + W; j++) s += d[j] * d[j]; r.push(s); }
   const pk = Math.max(...r), i = r.findIndex((x) => x >= pk * 0.25); // 大きさの 2じょうで 0.25 ＝ 半分
-  return Math.max(0, Math.min(1, i * 0.01 - 0.03));
+  return clamp01(i * 0.01 - 0.03);
 }
 // 録音の はじめの 1回（秒）：[はじまり, ながさ]。10ミリ秒ごとの 大きさで、いちばん 大きい ところより 14dB 小さい 所を こえたら はじまり、
 //   24dB 下まで さがって また こえたら 2回目（その 手前で 切る）。2回目が なければ 30dB 下まで。max 秒より 長く しない
@@ -122,7 +124,7 @@ function firstHit(b, max) {
   const p0 = Math.max(0, r.findIndex(over(-14))), from = Math.max(0, p0 - 2);
   const dip = r.findIndex((x, i) => i > p0 && x < pk * 10 ** -2.4);
   const nx = dip < 0 ? -1 : r.findIndex((x, i) => i > dip && over(-14)(x));
-  let end = nx > 0 ? nx - 2 : r.length - [...r].reverse().findIndex(over(-30));
+  const end = nx > 0 ? nx - 2 : r.length - [...r].reverse().findIndex(over(-30));
   return [from * 0.01, Math.max(0.06, Math.min(max, (end - from) * 0.01))];
 }
 async function loadAudio() {
@@ -141,7 +143,7 @@ async function loadAudio() {
     for (const k of lazyWant) lazyLoad(k);
     if (bgmWant) sfx.bgm(bgmWant, bgmWantOpt);
     for (const k in loopWant) if (loopWant[k]) setLoop(k, loopWant[k]);
-  } catch (e) { /* 音がなくても遊べる */ }
+  } catch { /* 音がなくても遊べる */ }
 }
 
 // えらんだときだけ 読む音：はじめて 使うときに 読む（1回だけ）
@@ -162,7 +164,7 @@ async function setLoop(k, level) {
   if (!ctx) return;
   const cur = loops[k];
   if (!level) {
-    if (cur) { delete loops[k]; cur.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6); setTimeout(() => { try { cur.s.stop(); } catch (e) { /* もう止まっている */ } }, 3000); }
+    if (cur) { delete loops[k]; cur.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6); setTimeout(() => { try { cur.s.stop(); } catch { /* もう止まっている */ } }, 3000); }
     return;
   }
   if (cur) { cur.g.gain.setTargetAtTime(level, ctx.currentTime, 0.8); return; }
@@ -275,7 +277,7 @@ function startAmbience() {
   const s = loopSource(b, g);
   amb = { s, g, b, level: old ? old.level : 0.55 };
   g.gain.setTargetAtTime(amb.level, ctx.currentTime, 1.5);
-  if (old) { old.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8); setTimeout(() => { try { old.s.stop(); } catch (e) { /* もう止まっている */ } }, 4000); }
+  if (old) { old.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8); setTimeout(() => { try { old.s.stop(); } catch { /* もう止まっている */ } }, 4000); }
 }
 // BGM を少し下げる（打つ音・観客の声・審判のコールを聞きやすく）。depth：下げた大きさ（1 ＝ そのまま）、hold：下げておく秒
 function duck(depth, hold) {
@@ -304,8 +306,8 @@ function bgmBuffer(name) {
 export function getVolume() { return { ...vol }; }
 export function setVolume(kind, v) {
   if (!(kind in vol)) return;
-  vol[kind] = Math.max(0, Math.min(1, v));
-  try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) { /* 保存できなくても遊べる */ }
+  vol[kind] = clamp01(v);
+  try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch { /* 保存できなくても遊べる */ }
   const node = kind === 'music' ? musicOut : fxOut;
   if (node) node.gain.setTargetAtTime(curve(vol[kind]), ctx.currentTime, 0.05);
 }
@@ -326,7 +328,7 @@ function primeSpeech() {
   primed = true;
   pickVoice();
   window.speechSynthesis.onvoiceschanged = pickVoice;
-  try { window.speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { /* 読み上げなし */ } // iPhone・iPad は最初の1回をタップの中で
+  try { window.speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* 読み上げなし */ } // iPhone・iPad は最初の1回をタップの中で
 }
 
 export const sfx = {
@@ -335,7 +337,7 @@ export const sfx = {
   hit(power = 0.5, o = {}) {
     const w = where(o.pos);
     const hard = o.hard || power >= 0.85;
-    const sp = o.speed === undefined ? 0.5 : Math.max(0, Math.min(1, (o.speed - 8) / 26));
+    const sp = o.speed === undefined ? 0.5 : clamp01((o.speed - 8) / 26);
     const rate = (o.kind === 'slice' ? 0.94 : o.kind === 'drop' ? 0.9 : o.kind === 'lob' ? 0.96 : 1) * (0.97 + power * 0.07) * (0.96 + sp * 0.08) * jitter(0.04);
     const vol = (0.42 + 0.58 * power) * (0.85 + sp * 0.25) * jitter(0.06) * w.g * (o.kind === 'drop' ? 0.55 : 1);
     const lp = w.lp || (o.kind === 'slice' || o.kind === 'drop' ? 6000 : 0);   // 切る球は、こすれたやわらかい音
@@ -455,7 +457,7 @@ export const sfx = {
         duck(SND.duckCrowd, SND.duckCrowdHold);
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(u);
-      } catch (e) { /* 読み上げなし */ }
+      } catch { /* 読み上げなし */ }
     }, delay * 1000);
   },
   // ---------- 合図の音 ----------
@@ -534,7 +536,7 @@ export const sfx = {
     } else if (clap) {
       const c = clap; clap = null;
       c.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
-      setTimeout(() => { try { c.s.stop(); } catch (e) { /* もう止まっている */ } }, 2000);
+      setTimeout(() => { try { c.s.stop(); } catch { /* もう止まっている */ } }, 2000);
     }
   },
   // BGM の速さ（1 ＝ ふつう）。フィーバーで 少し速く・高く（曲を重ねると 拍が ずれるので、速さで もりあげる）
@@ -598,7 +600,7 @@ export const sfx = {
       if (bgm.vol !== v) { bgm.vol = v; bgm.g.gain.setTargetAtTime(v, ctx.currentTime, fade / 3); }
       return;
     }
-    if (bgm) { const old = bgm; old.g.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3); setTimeout(() => { try { old.s.stop(); } catch (e) { /* もう止まっている */ } }, fade * 1000 + 1500); bgm = null; }
+    if (bgm) { const old = bgm; old.g.gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 3); setTimeout(() => { try { old.s.stop(); } catch { /* もう止まっている */ } }, fade * 1000 + 1500); bgm = null; }
     if (!name) return;
     bgmBuffer(name).then((b) => {
       if (!b || bgmWant !== name || (bgm && bgm.name === name)) return;

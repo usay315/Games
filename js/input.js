@@ -4,11 +4,12 @@
 // 上にスワイプ＝スピン（速いと強打）、下にスワイプ＝スライス
 // onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
 import { CONFIG } from './config.js';
+import { clamp01 } from './util.js';
 
 const S = CONFIG.swipe;
 const JOY_R = 60;
 const DEAD = (S.deadAngle * Math.PI) / 180, MAXA = (S.maxAngle * Math.PI) / 180;
-export const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
+const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
 // コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
 const aimText = (aim) => {
   const a = Math.abs(aim), side = aim > 0 ? '右' : '左';
@@ -69,7 +70,7 @@ export function createInput(el, onShot, onPress) {
     const aim = Math.sign(angle) * Math.min(1, Math.max(0, Math.abs(angle) - DEAD) / (MAXA - DEAD));
     const lane = laneOf(aim);
     const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max((performance.now() - s.t0) / 1000, 0.016);
-    const power = Math.max(0, Math.min(1, (speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed)));
+    const power = clamp01((speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed));
     const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
     drawTrail(s.pts, s.kind ? 'rgba(255,255,255,.9)' : kind === 'slice' ? 'rgba(77,171,255,.95)' : Math.abs(aim) < 0.12 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
     showTag(aim, kind, x, y);

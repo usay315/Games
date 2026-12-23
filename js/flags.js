@@ -11,11 +11,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { iconURL } from './icons.js';
+import { clamp01 } from './util.js';
 
 const F = CONFIG.flags;
 const TC = 6, TR = 4, PX = CONFIG.texSize?.flagPx || 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）。1こまの 点の 数は CONFIG.texSize（VS-1c：128 → 64）
 const COLS = TC * 2, ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
-export const TROPHY_MAX = TC * TR;
+const TROPHY_MAX = TC * TR;
 
 // trophies：js/trophies.js の TROPHIES（24こまで・6×4 に ならべる）
 export function trophyAtlas(trophies) {
@@ -74,7 +75,7 @@ export const tickFlags = (dt) => {
   clock.value = (clock.value + dt * (1 + k * 1.5)) % 1000;
   if (wave) wave.value.x = F.wave.amp * (1 + k);
 };
-export const setFlagWind = (k) => { windWant = Math.max(0, Math.min(1, k || 0)); };
+export const setFlagWind = (k) => { windWant = clamp01(k || 0); };
 
 // 形：ポール（根もと y=0）と 布（ポールの てっぺんから +X へ。表は +Z）。aFlag：布は 1・ポールは 0
 let baseGeo = null;

@@ -1,6 +1,5 @@
-// 3Dキャラクター：骨（スケルトン）入りの人型モデルを作り、骨を動かしてアニメーションさせる。
-// 骨の名前は VRM（VRoid Studio などで作れる3Dモデル）の人型に対応させてあるので（VRM_NAMES）、
-// あとで .vrm のモデルを読みこんでも、同じ動きのプログラムで動かせる。
+// 3Dキャラクター：骨（スケルトン）入りの人型を組み立て、骨を動かしてアニメーションさせる。
+// GLB のモデルがあるキャラは mixamo.js の体に着せかえる。ないキャラは、ここで部品から組み立てる
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createMixamoBody } from './mixamo.js';
@@ -11,49 +10,19 @@ import { createMyParts } from './myparts.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS } from './characters.js';
 import { bodyMaterial } from './look.js';
+import { TAU, clamp, smoothstep } from './util.js';
+import { featureOn } from './url-params.js';
 
 export { CHARACTERS };
 // 足を 地面に 止める（VS-2・js/feet.js）：CONFIG.anim.feet.on か、URL の ?vs=1（見本の スイッチ）。?vs=0 で いつも 止めない
-const VS = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('vs') : null;
-const FEET_ON = VS === '1' ? true : VS === '0' ? false : !!CONFIG.anim.feet?.on;
+const FEET_ON = featureOn(CONFIG.anim.feet);
 // 待つ 間の くせ（VS-3b・CONFIG.quirk）：同じ スイッチ
-const QUIRK_ON = VS === '1' ? true : VS === '0' ? false : !!CONFIG.quirk?.on;
+const QUIRK_ON = featureOn(CONFIG.quirk);
 const FEET_ACTS = new Set(['fore', 'back', 'split', 'quirk']); // 足を 止めて よい 動き（quirk＝待つ 間の くせ も。ほかの 動き：飛びこみ・サーブ・ポーズ などは 動きの まま）
 const LEG_NAMES = ['rUL', 'rLL', 'rF', 'lUL', 'lLL', 'lF'];
 
-// 絵のスタイル（頭の大きさ・体の長さと太さ・目の大きさ・輪郭線の太さ・かげの段数）
-export const STYLES = {
-  sporty: { label: 'A スポーティ', note: 'すらっとした体つき（いまの形）', head: 1.0, len: 1.0, thick: 1.0, eye: 1.0, outline: 0.011, grad: [120, 200, 255] },
-  pop: { label: 'B ポップ', note: '頭と目を大きく、まるっこく', head: 1.28, len: 0.9, thick: 1.18, eye: 1.2, outline: 0.013, grad: [140, 210, 255] },
-  chibi: { label: 'C ちびキャラ', note: '2.5頭身のミニキャラ', head: 1.65, len: 0.7, thick: 1.35, eye: 1.4, outline: 0.015, grad: [150, 215, 255] },
-  anime: { label: 'D アニメ', note: 'くっきり2色のかげ・太い輪郭線', head: 1.12, len: 1.02, thick: 0.95, eye: 1.3, outline: 0.018, grad: [110, 255] },
-  street: { label: 'ストリート', note: '頭は大きく、脚は長めの約4頭身', head: 1.28, len: 0.95, leg: 1.2, thick: 1.1, eye: 1.25, outline: 0.014, grad: [130, 205, 255] },
-};
-
-// キャラクター10人の表は js/characters.js（ここからも export して、道具のページが前と同じに読めるようにする）
-// いまのゲームで使うキャラ（キャラ選びを作るまでの仮）
-export const PRESETS = { player: CHARACTERS.yu, cpu: CHARACTERS.haru };
-
-// ユウの新デザイン2案（ストリート×ポップ、ネオン系＋黒）
-const NEON = { yellow: 0xd7ff1f, pink: 0xff2e88, mint: 0x2affc6, orange: 0xff8a00, black: 0x17171f };
-export const YU_VARIANTS = {
-  A: {
-    ...CHARACTERS.yu, label: 'A クール', note: 'ウルフカット・つり目・パーカー・ヘッドホン',
-    hairStyle: 'wolf', hair: 0x1c2233, hair2: NEON.mint, eye: 0x24406e, eyeShape: 'tsuri', grin: true, boldBrow: true,
-    top: 'hoodie', shirt: NEON.yellow, accent: NEON.black, bottoms: NEON.black, loose: 1.12, sleeve: 'long',
-    socks: 'high', sock: 0xffffff, sockStripe: NEON.mint, shoeStyle: 'hightop', shoes: NEON.black, shoeAccent: NEON.mint, sole: 0xffffff,
-    headphones: { band: NEON.black, cups: NEON.pink }, racket: NEON.black, stickers: [NEON.pink, NEON.mint, NEON.yellow, NEON.orange], band: NEON.pink,
-  },
-  B: {
-    ...CHARACTERS.yu, label: 'B ポップ', note: 'キャップ＋ツンツン・まる目・ジャージ',
-    hairStyle: 'spikyXL', hair: 0x3a2418, hair2: NEON.orange, eye: 0x5a3b1e, eyeShape: 'round', grin: true, boldBrow: true,
-    cap: { color: NEON.pink, brim: NEON.black },
-    top: 'jersey', shirt: NEON.black, accent: NEON.yellow, bottoms: NEON.black, loose: 1.08, sleeve: 'long',
-    socks: 'high', sock: NEON.pink, sockStripe: 0xffffff, shoeStyle: 'hightop', shoes: 0xffffff, shoeAccent: NEON.pink, sole: NEON.black,
-    racket: NEON.yellow, stickers: [NEON.pink, NEON.mint, 0xffffff, NEON.orange], band: NEON.yellow,
-  },
-};
-export const HAIR_SAMPLES = [['wolf', 'ウルフ'], ['spikyXL', 'ツンツン'], ['buns', 'お団子'], ['perm', 'ゆるパーマ']];
+// 絵のスタイル：頭と目が大きめの、まるっこい体つき
+export const STYLE = { head: 1.28, len: 0.9, thick: 1.18, eye: 1.2, outline: 0.013, grad: [140, 210, 255] };
 
 // 骨：名前、親、親からの位置（メートル）。正面は -z、キャラの右手側が +x
 // （体の長さ・太さはスタイルとキャラの体格で、組み立てるときに伸び縮みさせる）
@@ -65,16 +34,9 @@ const DEF = [
   ['rUL', 'hips', 0.09, -0.05, 0], ['rLL', 'rUL', 0, -0.41, 0], ['rF', 'rLL', 0, -0.41, 0],
   ['lUL', 'hips', -0.09, -0.05, 0], ['lLL', 'lUL', 0, -0.41, 0], ['lF', 'lLL', 0, -0.41, 0],
 ];
-export const VRM_NAMES = {
-  hips: 'hips', spine: 'spine', chest: 'chest', neck: 'neck', head: 'head',
-  rUA: 'rightUpperArm', rLA: 'rightLowerArm', rH: 'rightHand', lUA: 'leftUpperArm', lLA: 'leftLowerArm', lH: 'leftHand',
-  rUL: 'rightUpperLeg', rLL: 'rightLowerLeg', rF: 'rightFoot', lUL: 'leftUpperLeg', lLL: 'leftLowerLeg', lF: 'leftFoot',
-};
 const NAMES = DEF.map((d) => d[0]);
 const HEAD_R = 0.19;
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 
 // スタイルごとのアニメ調の陰影（段数）と輪郭線
 const matCache = new Map();
@@ -417,7 +379,6 @@ const legs = (B, ul, toe = 0) => {
   const ll = Math.asin(Math.max(-1, Math.min(1, fwd - Math.sin(ul)))) - ul;
   return { hipY: legY(ul, ll, Math.abs(oR)) + toe * 0.12, rUL: [ul, 0, oR], rLL: [ll, 0, 0], rF: [-(ul + ll) - toe, 0, B.rF[2]], lUL: [ul, 0, oL], lLL: [ll, 0, 0], lF: [-(ul + ll) - toe, 0, B.lF[2]] };
 };
-const TAU = Math.PI * 2;
 const RK_DOWN = { rUA: [0.25, 0, 0.3], rLA: [0.5, 0, 0], rH: [0.3, 0, 0] }; // ラケットの 手を 下へ（顔に かからない）
 const QUIRK = {
   // ラケットを 前で くるくる（手首を 2回 まわす。さいごは 2回ぶん まわした 向き＝もとと 同じ 向き）
@@ -701,13 +662,11 @@ function bakeRigid(root, outlineMat, skip) {
 }
 
 // opts.feet：足を 地面に 止めるか（なし＝FEET_ON。動きスタジオで 前と 後を ならべる）
-export function createAvatar(p, S = STYLES.sporty, opts = {}) {
-  const M = makeMats(S), toon = M.toon;
+export function createAvatar(p, opts = {}) {
+  const S = STYLE, M = makeMats(S), toon = M.toon;
   const L = S.len * (p.height || 1);          // 体の長さ
   const T = S.thick * (p.build || 1);        // 体の太さ・肩はば
   const HS = S.head;                         // 頭の大きさ
-  const LEG = S.leg || 1;                    // 脚の長さ
-  const loose = p.loose || 1;                // 服のゆったり具合
   const H = p.hand === 'L' ? -1 : 1;         // 利き手：左ききは体ごと左右反転して描く（ラケットは左手に。動きも左右反対に）
   const rigid = (parent, geo, mat, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0], line = true) => {
     const m = new THREE.Mesh(geo, mat);
@@ -723,17 +682,13 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   root.rotation.order = 'YXZ'; // 向き → 前後の かたむき → 左右の かたむき（前後に たおさない ときは 前と 同じ）
   const bones = {}, rest = {};
   const ankleH = 0.06 * T;
-  const RIG = p.model && p.model.rig; // 骨の位置を持ってきたモデル（Tripo など）
   const MIX = p.mixamo || null;        // 骨と動きの入ったモデル（Tripo の自動の骨入れ。js/mixamo.js が動かす）
-  const EXT = p.model || MIX;          // 体・髪・服は読みこんだモデルのもの
   const GH = p.body === 'ghost';       // おばけ（フワリ）：頭〜すそは Tripo の動かない体（p.ghostModel）。足・胴・頭・うで・手は作らない（ラケットは念力で うかせて振る）
-  let faceBlink = null, blinkForce = null; // 骨つきモデルのまばたき（顔の絵を「目をとじた絵」に入れかえる）
+  let blinkForce = null; // forceBlink で まばたきを 固定する（撮影・動作確認用）
   for (const [n, parent, x, y, z] of DEF) {
     const b = new THREE.Bone();
     b.name = n;
-    if (RIG) b.position.set(...RIG.rest[n]);
-    else if (n === 'hips') b.position.set(0, (0.05 + 0.82 * LEG) * L + ankleH, 0);
-    else if (['rLL', 'lLL', 'rF', 'lF'].includes(n)) b.position.set(x * T, y * L * LEG, z);
+    if (n === 'hips') b.position.set(0, (0.05 + 0.82) * L + ankleH, 0);
     else b.position.set(x * T, y * L, z);
     (parent ? bones[parent] : root).add(b);
     bones[n] = b;
@@ -751,10 +706,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   const hy = W.hips.y, ry = (y) => hy + (y - 0.93) * L; // いまの形での高さ → この体での高さ
 
   const skeleton = new THREE.Skeleton(NAMES.map((n) => bones[n]));
-  const long = p.sleeve === 'long', armR = long ? loose : 1;
-  if (RIG) addRigged(p.model);
-  else if (p.model) addModel(p.model);
-  else if (MIX) { /* 体はあとで（ラケットを作ってから）createMixamoBody */ }
+  if (MIX) { /* 体はあとで（ラケットを作ってから）createMixamoBody */ }
   else {
   // 体（胴・首・腕・脚）は1つのなめらかなメッシュにして、関節でしなやかに曲がるよう骨に重みをつける
   const acc = { pos: [], nor: [], col: [], si: [], sw: [], idx: [] };
@@ -776,7 +728,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     g.translate(A.x, A.y, A.z);
     const tOf = (v) => v.clone().sub(A).dot(dir) / (len * len);
     add(g, (v) => {
-      const t = tOf(v), wEnd = smooth(0.72, 1.05, t), wStart = iP !== undefined ? smooth(0.2, -0.05, t) * 0.5 : 0;
+      const t = tOf(v), wEnd = smoothstep(0.72, 1.05, t), wStart = iP !== undefined ? smoothstep(0.2, -0.05, t) * 0.5 : 0;
       if (wEnd > 0) return [iA, 1 - wEnd, iB, wEnd];
       if (wStart > 0) return [iA, 1 - wStart, iP, wStart];
       return [iA, 1, 0, 0];
@@ -789,35 +741,30 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   };
   // 胴：腰〜肩（ろくろで回した形を、前後に少しつぶす）。色の境目の前後に点を置いて、色をくっきり分ける
   const prof = [[0.001, 0.8], [0.12, 0.82], [0.15, 0.88], [0.1515, 0.918], [0.1515, 0.922], [0.152, 0.96], [0.142, 1.05], [0.145, 1.14], [0.157, 1.198], [0.157, 1.202], [0.16, 1.243], [0.16, 1.247], [0.168, 1.31], [0.13, 1.38], [0.06, 1.41], [0.001, 1.42]];
-  const torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * T * (y >= 0.96 && y <= 1.36 ? loose : 1), ry(y))), 28);
+  const torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * T, ry(y))), 28);
   torso.scale(1, 1, 0.72);
   const yS = W.spine.y, yC = W.chest.y, yPants = ry(0.92), yLine0 = ry(1.2), yLine1 = ry(1.245);
   if (!GH) add(torso, (v) => {
     const y = v.y;
     if (y < yS - 0.05) return [I.hips, 1, 0, 0];
-    if (y < yS + 0.05) { const w = smooth(yS - 0.05, yS + 0.05, y); return [I.hips, 1 - w, I.spine, w]; }
+    if (y < yS + 0.05) { const w = smoothstep(yS - 0.05, yS + 0.05, y); return [I.hips, 1 - w, I.spine, w]; }
     if (y < yC - 0.04) return [I.spine, 1, 0, 0];
-    if (y < yC + 0.06) { const w = smooth(yC - 0.04, yC + 0.06, y); return [I.spine, 1 - w, I.chest, w]; }
+    if (y < yC + 0.06) { const w = smoothstep(yC - 0.04, yC + 0.06, y); return [I.spine, 1 - w, I.chest, w]; }
     return [I.chest, 1, 0, 0];
   }, (v) => {
     if (v.y < yPants) return bottoms;
-    if (p.top === 'jersey' && Math.abs(v.x) / (Math.hypot(v.x, v.z / 0.72) + 1e-6) > 0.93) return accent; // ジャージの横のライン
-    return v.y > yLine0 && v.y < yLine1 && !p.top ? accent : shirt;
+    return v.y > yLine0 && v.y < yLine1 ? accent : shirt;
   });
   if (!GH) tube(new THREE.Vector3(0, ry(1.37), 0), new THREE.Vector3(0, W.head.y + 0.05 * HS, 0), 0.055, 0.05, I.neck, I.head, I.chest, () => skin);
-  // 腕と脚（長そで・ハイソックス・パンツのすそのラインなど）
-  const stripe = (t, a, b) => p.top === 'jersey' && t > a && t < b;
-  const sleeveU = (t) => (long ? (stripe(t, 0.55, 0.62) ? accent : shirt) : t < 0.38 ? shirt : t < 0.43 ? accent : skin);
-  const sleeveL = (t) => (long ? (t < 0.78 ? (stripe(t, 0.6, 0.67) ? accent : shirt) : t < 0.86 ? accent : skin) : skin);
-  const thigh = (t) => (p.skirt ? skin : t < 0.27 ? bottoms : t < 0.31 && p.top ? accent : t < 0.3 ? bottoms : skin);
-  const sockC = C(p.sock ?? 0xffffff), stripeC = C(p.sockStripe ?? p.accent);
-  const shin = (t) => (p.socks === 'high' ? (t < 0.12 ? skin : (t > 0.16 && t < 0.2) || (t > 0.23 && t < 0.27) ? stripeC : sockC) : t > 0.8 ? sock : skin);
+  // 腕と脚（半そで・そで口のライン・くつした）
+  const upperArm = (t) => (t < 0.38 ? shirt : t < 0.43 ? accent : skin), foreArm = () => skin;
+  const thigh = (t) => (!p.skirt && t < 0.3 ? bottoms : skin), shin = (t) => (t > 0.8 ? sock : skin);
   for (const s of ['r', 'l']) {
     if (GH) continue; // おばけは うで・足なし
-    tube(W[s + 'UA'], W[s + 'LA'], 0.05 * armR, 0.042 * armR, I[s + 'UA'], I[s + 'LA'], I.chest, sleeveU);
-    tube(W[s + 'LA'], W[s + 'H'], 0.041 * armR, 0.033 * (long ? loose * 1.08 : 1), I[s + 'LA'], I[s + 'H'], undefined, sleeveL);
-    joint(W[s + 'UA'], 0.054 * armR, I.chest, I[s + 'UA'], shirt);
-    joint(W[s + 'LA'], 0.042 * armR, I[s + 'UA'], I[s + 'LA'], long ? shirt : skin);
+    tube(W[s + 'UA'], W[s + 'LA'], 0.05, 0.042, I[s + 'UA'], I[s + 'LA'], I.chest, upperArm);
+    tube(W[s + 'LA'], W[s + 'H'], 0.041, 0.033, I[s + 'LA'], I[s + 'H'], undefined, foreArm);
+    joint(W[s + 'UA'], 0.054, I.chest, I[s + 'UA'], shirt);
+    joint(W[s + 'LA'], 0.042, I[s + 'UA'], I[s + 'LA'], skin);
     tube(W[s + 'UL'], W[s + 'LL'], 0.078, 0.058, I[s + 'UL'], I[s + 'LL'], I.hips, thigh);
     tube(W[s + 'LL'], W[s + 'F'], 0.056, 0.038, I[s + 'LL'], I[s + 'F'], undefined, shin);
     joint(W[s + 'LL'], 0.058, I[s + 'UL'], I[s + 'LL'], skin);
@@ -840,19 +787,19 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   }
 
   // 頭・顔・髪（頭まわりはまとめてスタイルの大きさにする）
-  const skinMat = toon(p.skin), hairMat = toon(p.hair), accMat = toon(p.accent);
+  const skinMat = toon(p.skin), accMat = toon(p.accent);
   const head = group(bones.head, HS), hc = [0, 0.15, 0], hs = [1, 1.04, 0.96];
-  if (!EXT && !GH) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
+  if (!MIX && !GH) rigid(head, new THREE.SphereGeometry(HEAD_R, 32, 20), skinMat, hc, hs);
   const FW = 320, FH = 200, cv = document.createElement('canvas');
   cv.width = FW; cv.height = FH;
   const fctx = cv.getContext('2d'), ftex = new THREE.CanvasTexture(cv);
   ftex.colorSpace = THREE.SRGBColorSpace;
-  if (!RIG && !MIX && !GH) { // 顔の絵（表情）。骨つきモデル・おばけは顔がモデルの絵に入っている
+  if (!MIX && !GH) { // 顔の絵（表情）。骨つきモデル・おばけは顔がモデルの絵に入っている
     rigid(head, new THREE.SphereGeometry(HEAD_R * 1.012, 32, 20, Math.PI * 1.13, Math.PI * 0.74, Math.PI * 0.3, Math.PI * 0.45),
       new THREE.MeshToonMaterial({ map: ftex, gradientMap: M.grad, transparent: true, depthWrite: false }), hc, hs, [0, 0, 0], false);
   }
   let tail = null;
-  if (!EXT) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
+  if (!MIX) { // 読みこんだモデルのときは、鼻・耳・髪・服・くつはモデルのものを使う
   if (p.faceSkin) rigid(head, new THREE.SphereGeometry(HEAD_R * 1.006, 32, 20, Math.PI * 1.14, Math.PI * 0.72, Math.PI * 0.33, Math.PI * 0.5), toon(p.faceSkin), hc, hs, [0, 0, 0], false); // 顔のまわりだけ別の色（ゴリラなど）
   if (p.nose !== false) rigid(head, new THREE.SphereGeometry(0.022, 10, 8), typeof p.nose === 'number' ? toon(p.nose) : skinMat, [0, 0.095, -0.176], [1, 0.9, 1], [0, 0, 0], false); // 鼻
   if (p.ears !== false) for (const s of [-1, 1]) rigid(head, new THREE.SphereGeometry(0.042, 12, 8), skinMat, [s * HEAD_R * 0.98, 0.15, 0.01], [0.6, 1, 0.9]); // 耳
@@ -869,8 +816,8 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     return rigid(parent, geo, hairV, pos, scale, rot, line);
   };
   const hairCap = (tl) => piece(new THREE.SphereGeometry(HEAD_R * 1.07, 32, 16, 0, Math.PI * 2, 0, Math.PI * tl), [0, 0.165, 0.012], [1, 1.04, 0.98]);
-  const backHair = (t0, tl) => piece(new THREE.SphereGeometry(HEAD_R * 1.05, 24, 12, 0, Math.PI, Math.PI * t0, Math.PI * tl), [0, 0.15, 0.01], [1, 1.04, 0.98], [0, 0, 0], (v) => smooth(0, -0.12, v.y), false);
-  const coneTip = (h) => (v) => smooth(-0.1 * h, 0.5 * h, v.y);
+  const backHair = (t0, tl) => piece(new THREE.SphereGeometry(HEAD_R * 1.05, 24, 12, 0, Math.PI, Math.PI * t0, Math.PI * tl), [0, 0.15, 0.01], [1, 1.04, 0.98], [0, 0, 0], (v) => smoothstep(0, -0.12, v.y), false);
+  const coneTip = (h) => (v) => smoothstep(-0.1 * h, 0.5 * h, v.y);
   const spikeAt = (dir, r, h, out = 0.95) => { // 頭から外向きに生えるトゲ
     const d = new THREE.Vector3(...dir).normalize();
     const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d));
@@ -880,7 +827,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   const sideburns = () => { for (const s of [-1, 1]) piece(new THREE.SphereGeometry(0.06, 12, 10), [s * 0.172, 0.13, -0.035], [0.55, 1.35, 0.8], [0, 0, 0], () => 0, false); };
   const hs2 = p.hairStyle;
   if (hs2 === 'none') {
-    // 髪なし（恐竜・うちゅうじん・ロボ・ねこ・ゴリラ。頭の小物は下の addExtras）
+    // 髪なし（恐竜・ロボ・ゴリラなど。頭の小物は下の addExtras）
   } else if (hs2 === 'spiky') {
     // つんつん頭（短く立てた髪）
     hairCap(0.47);
@@ -888,16 +835,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       .forEach(([x, y, z, rx, rz]) => piece(new THREE.ConeGeometry(0.05, 0.13, 10), [x, y, z], [1, 1, 1], [rx, 0, rz], coneTip(0.13)));
     piece(new THREE.SphereGeometry(HEAD_R * 1.05, 24, 12, 0, Math.PI, Math.PI * 0.45, Math.PI * 0.28), [0, 0.15, 0.01], [1, 1.04, 0.98], [0, 0, 0], () => 0, false);
   } else if (hs2 === 'spikyXL') {
-    // ツンツン強め：大きなトゲを放射状に（キャップをかぶるときは、上のトゲはなし）
+    // ツンツン強め：大きなトゲを放射状に
     hairCap(0.46);
-    if (p.cap) {
-      [[0, 0.25, 0.97], [0.45, 0.2, 0.87], [-0.45, 0.2, 0.87], [0.8, 0.15, 0.5], [-0.8, 0.15, 0.5]].forEach((d) => spikeAt(d, 0.05, 0.14));
-      [[-0.1, 0.25, 0.4], [0, 0.26, 0], [0.1, 0.25, -0.4]].forEach(([x, y, rz]) => piece(new THREE.ConeGeometry(0.045, 0.12, 10), [x, y, -0.17], [1.3, 1, 0.7], [Math.PI + 0.5, 0, rz], (v) => smooth(0.15 * 0.12, 0.5 * 0.12, v.y), false));
-    } else {
-      [[0, 1, 0.15], [0.42, 0.88, 0.1], [-0.42, 0.88, 0.1], [0.2, 0.8, 0.55], [-0.2, 0.8, 0.55], [0.55, 0.75, 0.35], [-0.55, 0.75, 0.35], [0, 0.55, 0.85], [0.4, 0.45, 0.8], [-0.4, 0.45, 0.8]]
-        .forEach((d) => spikeAt(d, 0.058, 0.18));
-      for (const d of [[0.3, 0.45, -0.85], [-0.3, 0.45, -0.85]]) spikeAt(d, 0.045, 0.12, 1.02); // 前髪
-    }
+    [[0, 1, 0.15], [0.42, 0.88, 0.1], [-0.42, 0.88, 0.1], [0.2, 0.8, 0.55], [-0.2, 0.8, 0.55], [0.55, 0.75, 0.35], [-0.55, 0.75, 0.35], [0, 0.55, 0.85], [0.4, 0.45, 0.8], [-0.4, 0.45, 0.8]]
+      .forEach((d) => spikeAt(d, 0.058, 0.18));
+    for (const d of [[0.3, 0.45, -0.85], [-0.3, 0.45, -0.85]]) spikeAt(d, 0.045, 0.12, 1.02); // 前髪
     backHair(0.45, 0.3);
     sideburns();
   } else if (hs2 === 'wolf') {
@@ -907,15 +849,8 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     [[-0.1, 0.03, 0.15, 0.25], [0, 0.0, 0.17, 0], [0.1, 0.03, 0.15, -0.25], [-0.17, 0.06, 0.05, 0.35], [0.17, 0.06, 0.05, -0.35], [-0.15, 0.04, 0.11, 0.3], [0.15, 0.04, 0.11, -0.3]]
       .forEach(([x, y, z, rz]) => piece(new THREE.ConeGeometry(0.05, 0.17, 10), [x, y, z], [1, 1, 1], [Math.PI - (z > 0.12 ? 0.35 : 0), 0, rz], coneTip(0.17)));
     [[-0.11, 0.255, 0.35], [-0.04, 0.265, 0.12], [0.04, 0.262, -0.1], [0.11, 0.25, -0.35]]
-      .forEach(([x, y, rz]) => piece(new THREE.ConeGeometry(0.045, 0.14, 10), [x, y, -0.165], [1.35, 1, 0.6], [Math.PI + 0.3, 0, rz], (v) => smooth(0.25 * 0.14, 0.5 * 0.14, v.y), false));
+      .forEach(([x, y, rz]) => piece(new THREE.ConeGeometry(0.045, 0.14, 10), [x, y, -0.165], [1.35, 1, 0.6], [Math.PI + 0.3, 0, rz], (v) => smoothstep(0.25 * 0.14, 0.5 * 0.14, v.y), false));
     sideburns();
-  } else if (hs2 === 'buns') {
-    // お団子2つ
-    hairCap(0.52); backHair(0.45, 0.33); bangs(0.275, 0.35); sideburns();
-    for (const s of [-1, 1]) {
-      piece(new THREE.SphereGeometry(0.082, 18, 12), [s * 0.115, 0.31, 0.12], [1, 1, 1], [0, 0, 0], (v) => smooth(0.02, 0.08, v.y));
-      rigid(head, new THREE.TorusGeometry(0.05, 0.014, 8, 16), accMat, [s * 0.105, 0.26, 0.1], [1, 1, 1], [Math.PI / 2 - 0.6, 0, s * 0.5], false);
-    }
   } else if (hs2 === 'perm') {
     // ゆるパーマ：ふわふわの玉を頭のまわりに
     hairCap(0.5);
@@ -924,7 +859,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       const d = [Math.cos(a) * r, yv, Math.sin(a) * r];
       if (d[1] < -0.25 || (d[2] < -0.35 && d[1] < 0.55)) continue; // 顔の前と下はあけておく
       const pos = [d[0] * HEAD_R * 1.08, 0.15 + d[1] * HEAD_R * 1.1, d[2] * HEAD_R * 1.05];
-      piece(new THREE.SphereGeometry(0.058, 12, 9), pos, [1, 1, 1], [0, 0, 0], () => smooth(0.22, 0.02, pos[1]));
+      piece(new THREE.SphereGeometry(0.058, 12, 9), pos, [1, 1, 1], [0, 0, 0], () => smoothstep(0.22, 0.02, pos[1]));
     }
     bangs(0.28, 0.3);
   } else if (hs2 === 'bob') {
@@ -954,14 +889,6 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     rigid(head, new THREE.TorusGeometry(HEAD_R * (bald ? 0.99 : 1.08), bald ? 0.02 : 0.014, 8, 32), vm, [0, bald ? 0.21 : 0.235, 0], [1, 1, 0.95], [Math.PI / 2 - 0.15, 0, 0], false);
     rigid(head, new THREE.CylinderGeometry(0.13, 0.13, 0.012, 24, 1, false, Math.PI / 2, Math.PI), vm, [0, 0.27, -0.15], [1, 1, 0.75], [-0.25, 0, 0]);
   }
-  if (p.cap) {
-    // うしろ向きのキャップ
-    const cm = toon(p.cap.color), bm = toon(p.cap.brim);
-    rigid(head, new THREE.SphereGeometry(HEAD_R * 1.1, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), cm, [0, 0.175, 0.005], [1, 0.98, 1.02]);
-    rigid(head, new THREE.CylinderGeometry(0.15, 0.15, 0.014, 24, 1, false, -Math.PI / 2, Math.PI), bm, [0, 0.24, 0.16], [1, 1, 0.9], [0.18, 0, 0]);
-    rigid(head, new THREE.SphereGeometry(0.018, 8, 6), bm, [0, 0.385, 0], [1, 1, 1], [0, 0, 0], false);
-  }
-
   // 手・くつ・リストバンド・えり・スカート・服の小物
   for (const s of ['r', 'l']) {
     if (GH) continue; // おばけは 手・くつなし
@@ -969,49 +896,17 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     rigid(hand, new THREE.SphereGeometry(0.046, 14, 10), skinMat, [0, -0.045, 0], [0.75, 1.1, 0.55]);
     rigid(hand, new THREE.SphereGeometry(0.018, 8, 6), skinMat, [-sx * 0.028, -0.03, -0.022], [1, 1.4, 1], [0, 0, 0], false);
     const foot = group(bones[s + 'F'], T), shoeMat = toon(p.shoes), acc2 = toon(p.shoeAccent);
-    if (p.shoeStyle === 'hightop') {
-      // ハイカットの厚底スニーカー
-      rigid(foot, new THREE.CapsuleGeometry(0.056, 0.15, 4, 12), shoeMat, [0, -0.008, -0.05], [1.1, 0.85, 1], [Math.PI / 2, 0, 0]);
-      rigid(foot, new THREE.CapsuleGeometry(0.06, 0.15, 4, 12), toon(p.sole ?? 0xffffff), [0, -0.048, -0.05], [1.15, 0.4, 1.06], [Math.PI / 2, 0, 0]);
-      rigid(foot, new THREE.CylinderGeometry(0.05, 0.057, 0.1, 14), shoeMat, [0, 0.03, 0.005]);
-      rigid(foot, new THREE.CapsuleGeometry(0.013, 0.1, 4, 8), acc2, [sx * 0.06, -0.005, -0.045], [1, 1, 1], [Math.PI / 2, 0, 0], false);
-      rigid(foot, new THREE.TorusGeometry(0.052, 0.01, 6, 16), acc2, [0, 0.078, 0.005], [1, 1, 1], [Math.PI / 2, 0, 0], false);
-    } else {
       rigid(foot, new THREE.CapsuleGeometry(0.046, 0.13, 4, 12), shoeMat, [0, -0.012, -0.045], [1.05, 0.75, 1], [Math.PI / 2, 0, 0]);
       rigid(foot, new THREE.CapsuleGeometry(0.044, 0.13, 4, 12), toon(0x3a3f4a), [0, -0.04, -0.045], [1.1, 0.3, 1.04], [Math.PI / 2, 0, 0], false);
       rigid(foot, new THREE.CapsuleGeometry(0.012, 0.08, 4, 8), acc2, [sx * 0.046, -0.005, -0.04], [1, 1, 1], [Math.PI / 2, 0, 0], false);
-    }
   }
-  if (!GH) rigid(group(bones.rLA, T), new THREE.TorusGeometry(0.039 * (long ? 1.15 : 1), 0.014, 8, 18), toon(p.band), [0, -0.2 * L / T, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
-  const chestG = group(bones.chest, T), yN = 0.2 * L / T, front = -0.168 * 0.72 * loose - 0.004;
-  if (!p.top && !GH) rigid(chestG, new THREE.TorusGeometry(0.068, 0.016, 8, 20), accMat, [0, yN, 0], [1, 0.8, 1], [Math.PI / 2, 0, 0], false);
+  if (!GH) rigid(group(bones.rLA, T), new THREE.TorusGeometry(0.039, 0.014, 8, 18), toon(p.band), [0, -0.2 * L / T, 0], [1, 1, 1], [Math.PI / 2, 0, 0], false);
+  const chestG = group(bones.chest, T), yN = 0.2 * L / T, front = -0.168 * 0.72 - 0.004;
+  if (!GH) rigid(chestG, new THREE.TorusGeometry(0.068, 0.016, 8, 20), accMat, [0, yN, 0], [1, 0.8, 1], [Math.PI / 2, 0, 0], false);
   if (p.skirt) rigid(bones.hips, new THREE.CylinderGeometry(0.155 * T, 0.23 * T, 0.2 * L, 24, 1, true), toon(p.bottoms, { side: THREE.DoubleSide }), [0, -0.09 * L, 0], [1, 1, 0.8]);
-  if (p.top === 'hoodie') {
-    // 大きめのパーカー：フード・ひも・ポケット・すそのリブ
-    const hood = toon(p.shirt), dark = toon(p.accent);
-    rigid(chestG, new THREE.TorusGeometry(0.1, 0.05, 10, 18, Math.PI), hood, [0, yN - 0.02, 0.06], [1.05, 1, 1], [Math.PI / 2 - 0.5, 0, 0]);
-    for (const s of [-1, 1]) rigid(chestG, new THREE.CylinderGeometry(0.007, 0.007, 0.13, 6), dark, [s * 0.035, yN - 0.1, front - 0.004], [1, 1, 1], [0, 0, 0], false);
-    rigid(group(bones.spine, T), new THREE.BoxGeometry(0.2, 0.09, 0.02), hood, [0, 0, -0.142 * 0.72 * loose - 0.012]);
-    rigid(group(bones.hips, T), new THREE.TorusGeometry(0.158, 0.02, 8, 28), dark, [0, (ry(0.925) - hy) / T, 0], [1, 1, 0.72], [Math.PI / 2, 0, 0], false);
-  }
-  if (p.top === 'jersey') {
-    // ジャージ：立ちえり・ファスナー
-    rigid(chestG, new THREE.CylinderGeometry(0.072, 0.08, 0.06, 18, 1, true), toon(p.shirt, { side: THREE.DoubleSide }), [0, yN, 0], [1, 1, 0.85]);
-    rigid(chestG, new THREE.BoxGeometry(0.008, 0.2, 0.006), toon(0x55555f), [0, yN - 0.12, front], [1, 1, 1], [0, 0, 0], false);
-    rigid(chestG, new THREE.BoxGeometry(0.022, 0.03, 0.01), toon(p.accent), [0.008, yN - 0.03, front - 0.004], [1, 1, 1], [0, 0, 0], false);
-  }
-  if (p.headphones) {
-    // 首にかけたヘッドホン
-    const hb = toon(p.headphones.band), hcup = toon(p.headphones.cups);
-    rigid(chestG, new THREE.TorusGeometry(0.1, 0.017, 8, 20, Math.PI), hb, [0, yN + 0.01, 0], [1.05, 1, 1], [Math.PI / 2 + 0.25, 0, 0]);
-    for (const s of [-1, 1]) {
-      rigid(chestG, new THREE.CylinderGeometry(0.052, 0.052, 0.04, 18), hcup, [s * 0.085, yN - 0.035, -0.075], [1, 1, 1], [Math.PI / 2 - 0.5, 0, s * 0.35]);
-      rigid(chestG, new THREE.CylinderGeometry(0.034, 0.034, 0.044, 14), hb, [s * 0.085, yN - 0.035, -0.075], [1, 1, 1], [Math.PI / 2 - 0.5, 0, s * 0.35], false);
-    }
-  }
   addExtras();
 
-  // 小物（新しいキャラの仮の見た目。js/characters.js の extras）：はちまきの帯・マフラー・しっぽ・背中のトゲ・アンテナ・ロボの耳・ねこ耳・三毛のもよう・ぼうし・胸の星
+  // 小物（js/characters.js の extras）：はちまきの帯・マフラー・しっぽ・背中のトゲ・ロボの耳・胸の星
   // 頭の小物は head（頭の大きさのグループ。頭のまん中は hc＝[0, 0.15, 0]、半径 HEAD_R）、体の小物は骨のグループに
   function addExtras() {
     const ex = new Set(p.extras || []);
@@ -1054,15 +949,6 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       const cg = group(bones.chest, T), sg = group(bones.spine, T);
       for (const [g, y, z] of [[cg, yN * 0.72, 0.13], [cg, yN * 0.3, 0.15], [sg, 0.06, 0.15]]) rigid(g, new THREE.ConeGeometry(0.04, 0.08, 10), km, [0, y, z], [1, 1, 0.55], [Math.PI / 2 - 0.25, 0, 0]);
     }
-    if (ex.has('antennas')) { // うちゅうじんの アンテナ（先が光る）
-      const am = toon(p.skin), glow = new THREE.MeshBasicMaterial({ color: p.antenna ?? 0x7dff6a });
-      for (const s of [-1, 1]) {
-        const dir = new THREE.Vector3(s * 0.34, 0.94, 0.05).normalize(), base = new THREE.Vector3(s * 0.05, 0.336, 0);
-        const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir));
-        rigid(head, new THREE.CylinderGeometry(0.009, 0.013, 0.15, 8), am, base.clone().addScaledVector(dir, 0.075).toArray(), [1, 1, 1], [e.x, e.y, e.z]);
-        rigid(head, new THREE.SphereGeometry(0.034, 14, 10), glow, base.clone().addScaledVector(dir, 0.16).toArray());
-      }
-    }
     if (ex.has('robotHead')) { // ロボの耳（まるい円ばん）と、頭の上の小さなアンテナ
       const em = toon(p.accent), lm = toon(0xffffff);
       for (const s of [-1, 1]) {
@@ -1071,25 +957,6 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       }
       rigid(head, new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6), em, [0, 0.39, 0.02], [1, 1, 1], [0, 0, 0], false);
       rigid(head, new THREE.SphereGeometry(0.026, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff5a6a }), [0, 0.445, 0.02]);
-    }
-    if (ex.has('catEars')) { // ねこ耳（右は髪の色・左は2つめの色。内がわはピンク）
-      const pink = toon(0xffb3c8);
-      for (const s of [-1, 1]) {
-        const [pos, rot] = onHead([s * 0.62, 0.78, 0.02], 1.02);
-        rigid(head, new THREE.ConeGeometry(0.085, 0.17, 4), toon(s > 0 ? p.hair : p.hair2 ?? p.hair), pos, [1, 1, 0.5], [rot[0], rot[1] + Math.PI / 4, rot[2]]);
-        const [pin] = onHead([s * 0.62, 0.78, -0.12], 1.03);
-        rigid(head, new THREE.ConeGeometry(0.05, 0.11, 4), pink, pin, [1, 1, 0.4], [rot[0], rot[1] + Math.PI / 4, rot[2]], false);
-      }
-    }
-    if (ex.has('calico')) { // 三毛のもよう（頭の右うしろ＝髪の色・左うしろ＝2つめの色。顔にはかけない）
-      rigid(head, new THREE.SphereGeometry(HEAD_R * 1.02, 20, 12, Math.PI * 0.55, Math.PI * 0.5, Math.PI * 0.06, Math.PI * 0.42), toon(p.hair), hc, hs, [0, 0, 0], false);
-      rigid(head, new THREE.SphereGeometry(HEAD_R * 1.02, 20, 12, Math.PI * 1.92, Math.PI * 0.42, Math.PI * 0.12, Math.PI * 0.34), toon(p.hair2 ?? p.hair), hc, hs, [0, 0, 0], false);
-    }
-    if (ex.has('wizardHat') && p.hat) { // 小さな とんがりぼうし（ねこ耳の あいだ）と星
-      const hm = toon(p.hat.color);
-      rigid(head, new THREE.CylinderGeometry(0.1, 0.1, 0.014, 24), hm, [-0.01, 0.345, 0.03], [1, 1, 1], [0.12, 0, 0.08]);
-      rigid(head, new THREE.ConeGeometry(0.072, 0.2, 18), hm, [-0.02, 0.45, 0.05], [1, 1, 1], [0.3, 0, 0.18]);
-      rigid(head, starGeo(0.03, 0.013), toon(p.hat.star ?? 0xffd23f, { side: THREE.DoubleSide }), [-0.012, 0.43, -0.02], [1, 1, 1], [0.3, Math.PI, -0.18], false);
     }
     if (ex.has('chestStar')) rigid(chestG, starGeo(0.075, 0.032), toon(p.accent, { side: THREE.DoubleSide }), [0, yN - 0.13, front - 0.012], [1, 1, 1], [0, Math.PI, 0], false); // 胸の大きな星
   }
@@ -1103,7 +970,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   const rkTint = []; // キャラの 色を かけた ラケットの 材質（ギアの ラケットで 色を かえる）
   let rkHead = { cy: -0.46, b: 0.143 }; // 頭のまん中の y と、高さの半分（手づくりのラケット）
   const stringMat = () => new THREE.MeshBasicMaterial({ map: racketStrings(), transparent: true, side: THREE.DoubleSide, depthWrite: false });
-  if (RACKET_GLB && !p.stickers) {
+  if (RACKET_GLB) {
     // Tripo のラケット：白いフレームにキャラの色をかける（グリップの黒はそのまま）。ガットは透ける格子の絵
     const g = RACKET_GLB.clone(true);
     let head = null;
@@ -1120,12 +987,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     rkHead = h;
     rigid(racket, new THREE.CircleGeometry(1, 28), stringMat(), [0, h.cy, 0], [h.a * h.k, h.b * h.k, 1], [0, 0, 0], false);
   } else {
-    // 手づくりのラケット（Tripo のラケットがないとき・ステッカーつきのデザイン案）
+    // 手づくりのラケット（Tripo のラケットがないとき）
     rigid(racket, new THREE.CylinderGeometry(0.017, 0.016, 0.2, 10), toon(0x2b2b33), [0, -0.12, 0]);
     const rkM = toon(p.racket); rkTint.push(rkM);
     for (const s of [-1, 1]) rigid(racket, new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), rkM, [s * 0.03, -0.27, 0], [1, 1, 1], [0, 0, s * 0.3], false);
     rigid(racket, new THREE.TorusGeometry(0.112, 0.012, 8, 32), rkM, [0, -0.46, 0], [1, 1.28, 1]);
-    (p.stickers || []).forEach((c, i) => { const a = 0.5 + i * 1.5; rigid(racket, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 12), toon(c), [Math.cos(a) * 0.112, -0.46 + Math.sin(a) * 0.112 * 1.28, 0.013], [1, 1, 1], [Math.PI / 2, 0, 0], false); }); // ステッカー
     rigid(racket, new THREE.CircleGeometry(0.108, 28), stringMat(), [0, -0.46, 0], [1, 1.28, 1], [0, 0, 0], false);
   }
 
@@ -1138,10 +1004,10 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   racket.scale.setScalar(CONFIG.anim.racketScale);
 
   // 手づくりのキャラ：動かない部品を体に焼きこみ、のこりも まとめて、描画の回数を減らす（新しい6人の仮の見た目は部品が多い）
-  if (!EXT) { bakeRigid(root, M.outline, new Set([racket, tail].filter(Boolean))); mergeRigid(root, racket); }
+  if (!MIX) { bakeRigid(root, M.outline, new Set([racket, tail].filter(Boolean))); mergeRigid(root, racket); }
 
   // おばけ：体（頭〜すそ）を胸の骨につける。すそは 地面から うく（CONFIG.models.ghost）。体は ゆっくり上下にゆれる（update）
-  //   Tripo の体がない（?classic・読めなかった）ときは、手づくりの シーツおばけ
+  //   Tripo の体がない（読めなかった）ときは、手づくりの シーツおばけ
   let ghostBody = null, ghostY = 0, ghostT = 0, ghostEye = 0;
   const ghostMats = [];
   if (GH) {
@@ -1281,96 +1147,6 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
   // ラケットを持たない手（待つ構えで、ラケットののどにそえる）
   const offChain = mix?.offChain || [bones.lUA, bones.lLA, bones.lH], offEff = mix?.offEff || bones.lH, offSaved = offChain.map(() => new THREE.Quaternion());
 
-  // 読みこんだ3Dモデル（Blender で作ったもの）を骨にくっつける。
-  // パーツ名の「グループ__」で使う骨を決め、骨までの近さで、関節のなめらかな曲がり方（重み）を計算する
-  function addModel(parts) {
-    const RIG = {
-      torso: ['hips', 'spine', 'chest', 'neck'], neck: ['chest', 'neck', 'head'], head: ['head'], chest: ['chest'],
-      armR: ['chest', 'rUA', 'rLA', 'rH'], armL: ['chest', 'lUA', 'lLA', 'lH'], legR: ['hips', 'rUL', 'rLL', 'rF'], legL: ['hips', 'lUL', 'lLL', 'lF'],
-      handR: ['rH'], handL: ['lH'], footR: ['rF'], footL: ['lF'], rLA: ['rLA'], lLA: ['lLA'],
-    };
-    const CHILD = { hips: 'spine', spine: 'chest', chest: 'neck', neck: 'head', rUA: 'rLA', rLA: 'rH', lUA: 'lLA', lLA: 'lH', rUL: 'rLL', rLL: 'rF', lUL: 'lLL', lLL: 'lF' };
-    const END = { head: [0, 0.3 * HS, 0], rH: [0, -0.08, 0], lH: [0, -0.08, 0], rF: [0, -0.05, -0.12], lF: [0, -0.05, -0.12] };
-    const segOf = (n) => [W[n], CHILD[n] ? W[CHILD[n]] : W[n].clone().add(new THREE.Vector3(...END[n]))];
-    const v = new THREE.Vector3(), ab = new THREE.Vector3(), q = new THREE.Vector3();
-    const dist = ([a, b]) => { ab.copy(b).sub(a); const t = clamp(q.copy(v).sub(a).dot(ab) / ab.lengthSq(), 0, 1); return v.distanceTo(q.copy(a).addScaledVector(ab, t)); };
-    for (const { group, geometry } of parts) {
-      const use = (RIG[group] || ['hips']).map((n) => [I[n], segOf(n)]);
-      const pa = geometry.attributes.position, si = new Uint16Array(pa.count * 4), sw = new Float32Array(pa.count * 4);
-      for (let i = 0; i < pa.count; i++) {
-        v.fromBufferAttribute(pa, i);
-        const ws = use.map(([bi, sg]) => [bi, 1 / Math.pow(dist(sg) + 0.015, 5)]).sort((x, y) => y[1] - x[1]).slice(0, 4);
-        const sum = ws.reduce((acc2, x) => acc2 + x[1], 0);
-        ws.forEach(([bi, w], k) => { si[i * 4 + k] = bi; sw[i * 4 + k] = w / sum; });
-      }
-      geometry.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
-      geometry.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-      if (!geometry.attributes.normal) geometry.computeVertexNormals();
-      const mesh = new THREE.SkinnedMesh(geometry, toon(0xffffff, { vertexColors: !!geometry.attributes.color }));
-      mesh.castShadow = true;
-      mesh.frustumCulled = false;
-      root.add(mesh);
-      mesh.bind(skeleton);
-      addOutline(mesh, M.outline, skeleton);
-    }
-  }
-
-  // 骨の情報つきの1かたまりのモデル：モデルの「Aポーズ」に骨を合わせて固定し、そこから動かす。
-  // （ゲームの休みの姿勢は「腕・脚がまっすぐ下」なので、Aポーズとの差を固定のときに覚えさせる）
-  function addRigged(m) {
-    const meshes = m.parts.map((pt) => {
-      // 服（前の開いたジャケットなど）は内がわも見えるので、裏の面も描く
-      const cloth = /jacket|shirt|shorts/.test(pt.name);
-      const mesh = new THREE.SkinnedMesh(pt.geometry, bodyMaterial({ map: pt.map, normalMap: pt.normalMap || null, side: cloth ? THREE.DoubleSide : THREE.FrontSide }, p.modelId));
-      mesh.name = pt.name;
-      mesh.castShadow = true;
-      mesh.frustumCulled = false;
-      root.add(mesh);
-      return mesh;
-    });
-    for (const [n, q] of Object.entries(m.rig.bind)) bones[n].quaternion.set(...q);
-    root.updateMatrixWorld(true);
-    for (const mesh of meshes) mesh.bind(skeleton);
-    for (const n of NAMES) bones[n].quaternion.identity();
-    root.updateMatrixWorld(true);
-    const fm = meshes.find((x) => x.name === 'yu_face');
-    if (fm && m.rig.face && fm.material.map) faceBlink = { mesh: fm, open: fm.material.map, closed: closedEyes(fm.material.map, m.rig.face.eyes) };
-    // 輪郭線はつけない（絵の細かいしわまで黒くなぞってしまい、ごちゃごちゃして見えるため）
-  }
-
-  // 顔の絵から「目をとじた絵」を作る：目のまわりを肌の色でおおい、とじた目の線を引く
-  // eyes：[[u, v, rx, ry], ...]（絵の左上が 0,0。find_eyes.py で調べたもの）
-  function closedEyes(tex, eyes) {
-    if (tex.userData.closed) return tex.userData.closed; // 同じモデルの2人目は作りおきを使う
-    const img = tex.image, W = img.width, H = img.height;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0);
-    for (const [u, v, rx, ry] of eyes) {
-      // まつげの線・目のりんかくまでおおうよう、白目より広く（上下はまゆにかからない程度）
-      const cx = u * W, cy = (v - ry * 0.1) * H, ex = rx * W * 1.32, ey = ry * H * 1.5;
-      // 肌の色：おおう所のすぐ下（ほっぺの上）の平均
-      const d = g.getImageData(Math.round(cx - ex * 0.3), Math.round(cy + ey * 1.1), Math.max(1, Math.round(ex * 0.6)), Math.max(1, Math.round(ey * 0.25))).data;
-      let r = 0, gg = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
-      const n = d.length / 4, skin = `${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)}`;
-      g.save();
-      g.translate(cx, cy); g.scale(ex, ey);
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      gr.addColorStop(0, `rgba(${skin},1)`); gr.addColorStop(0.9, `rgba(${skin},1)`); gr.addColorStop(1, `rgba(${skin},0)`);
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
-      g.restore();
-      // とじた目：下にふくらむまつげの線
-      g.strokeStyle = '#2a1a14'; g.lineCap = 'round'; g.lineWidth = Math.max(2, ry * H * 0.18);
-      g.beginPath(); g.moveTo(cx - ex * 0.7, cy + ey * 0.1); g.quadraticCurveTo(cx, cy + ey * 0.48, cx + ex * 0.7, cy + ey * 0.1); g.stroke();
-    }
-    const t = new THREE.CanvasTexture(cv);
-    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    tex.userData.closed = t;
-    return t;
-  }
-
   // ---------- 動き ----------
   const loco = { a: 0, back: false, speed: 0, step: 0 }; // 走る速さ・横歩きとうしろ歩きの強さ（js/mixamo.js の動きの切りかえに使う）
   let runPhase = 0, stepPhase = 0, act = null, blinkT = 2, blinkOn = 0, faceOverride = null, faceTimer = 0, jumpT = 9, jumpH = 0;
@@ -1407,8 +1183,8 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     // 横歩き（サイドステップ）：ネットを向いたまま、足を交差させずに横へ。速すぎるときは走る（下半身をひねる）
     // うしろ歩き（バックペダル）：ゆっくり下がるときは、小またで後ろへ
     const lat = speed > 0.3 ? Math.abs(lx) / speed : 0;
-    let shW = smooth(0.55, 0.8, lat) * smooth(0.3, 0.9, speed) * (1 - smooth(AN.shuffleMax - 0.8, AN.shuffleMax, speed));
-    let bpW = back ? smooth(0.3, 0.9, speed) * (1 - smooth(AN.backpedalMax - 0.6, AN.backpedalMax, speed)) * (1 - shW) : 0;
+    let shW = smoothstep(0.55, 0.8, lat) * smoothstep(0.3, 0.9, speed) * (1 - smoothstep(AN.shuffleMax - 0.8, AN.shuffleMax, speed));
+    let bpW = back ? smoothstep(0.3, 0.9, speed) * (1 - smoothstep(AN.backpedalMax - 0.6, AN.backpedalMax, speed)) * (1 - shW) : 0;
     if (FEET) { // VS-2：歩き方の 切りかえを なめらかに（急に 止まる ときも、体の ひねりが 1コマで もどらない）
       const k = dt > 0 ? 1 - Math.exp(-dt / FT.gaitT) : 1;
       gait.sh += (shW - gait.sh) * k; gait.bp += (bpW - gait.bp) * k; shW = gait.sh; bpW = gait.bp;
@@ -1419,7 +1195,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     let tw = th * 0.5; // 上半身を ネットの 向きへ もどす ぶん（背骨・胸 それぞれ）
     if (FEET) {
       // VS-2：走る 動き（モデル）に するのは runFrom〜runTo m/s。おそい 間は 足を 1歩ずつ 置く（js/feet.js）
-      gait.rw += (smooth(FT.runFrom, FT.runTo, speed) * (1 - shW - bpW) - gait.rw) * (dt > 0 ? 1 - Math.exp(-dt / FT.gaitT) : 1);
+      gait.rw += (smoothstep(FT.runFrom, FT.runTo, speed) * (1 - shW - bpW) - gait.rw) * (dt > 0 ? 1 - Math.exp(-dt / FT.gaitT) : 1);
       const rw = gait.rw;
       // 前へ 走るか、うしろ向きに 走るか（ななめ うしろは 腰を 大きく ひねって 前へ 走る。とても うしろ だけ うしろ向き）
       const phi = Math.atan2(lx, -lz); // 進む 向き（0＝前・＋π/2＝右・±π＝うしろ）
@@ -1448,7 +1224,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     if (FEET) { // 脚は 待つ 構えの まま（1歩ずつ 置くのは js/feet.js。走る ときは モデルの 走る 動き）。動いて いる 間は 少し 腰を 下げる
       Object.assign(pose, { rUL: [R.rUL[0] + kb, 0, R.rUL[2]], rLL: [R.rLL[0] - 2 * kb, 0, 0], rF: [R.rF[0] + kb, 0, R.rF[2]],
         lUL: [R.lUL[0] + kb, 0, R.lUL[2]], lLL: [R.lLL[0] - 2 * kb, 0, 0], lF: [R.lF[0] + kb, 0, R.lF[2]] });
-      pose.hipY = R.hipY - 0.44 * kb - FT.moveDip * smooth(0.3, 2, speed) * (1 - loco.a);
+      pose.hipY = R.hipY - 0.44 * kb - FT.moveDip * smoothstep(0.3, 2, speed) * (1 - loco.a);
     }
     if (shW > 0.001 || bpW > 0.001) {
       // 足の動き：w＝足のひらき（0〜1、両足いっしょにひらいて・とじる）、上げる足は半周ずつ交代（横歩きは進む側の足が先）
@@ -1474,11 +1250,11 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     const at = (n) => (n === 'c' && a.aimOn ? root.worldToLocal(_rkBall.copy(a.aim)).toArray() : R[n].map((v) => v * sc));
     if (a.cAt == null) { // ため
       out.fromArray(at('tb'));
-      ikWeight = AN.path * smooth(0.03, d.pre[d.pre.length - 1][0] + 0.06, a.t);
+      ikWeight = AN.path * smoothstep(0.03, d.pre[d.pre.length - 1][0] + 0.06, a.t);
     } else {
       const keys = [[a.s0, { v: a.rk0 }], ...d.rkT.filter((k) => k[0] > a.s0 + 0.004).map(([t, n]) => [t, { v: at(n) }])];
       out.fromArray(sample(keys, a.s ?? 0, RK_BASE).v);
-      ikWeight = Math.max(AN.path * (1 - smooth(0.28, 0.48, a.s ?? 0)), a.ikW);
+      ikWeight = Math.max(AN.path * (1 - smoothstep(0.28, 0.48, a.s ?? 0)), a.ikW);
     }
     root.localToWorld(out);
   }
@@ -1529,14 +1305,14 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
       let pose, w = 1;
       if (act.cAt == null) {
         pose = sampleLag(d.pre, act.t, base, AN.lag);
-        w = smooth(0, 0.07, act.t);
+        w = smoothstep(0, 0.07, act.t);
         if (act.t > d.pre[d.pre.length - 1][0] + d.hold) api.hit(); // 当たらなくても振りきる
       } else {
         let s = act.t - act.cAt; // 当たる瞬間を 0 とした時間
         if (!act.hitAt) { if (s > AN.swingWait) api.hit(); s = Math.min(s, -0.008); } // 振りはじめたのに当たらない：直前で少し待つ
         act.s = s;
         pose = sampleLag(act.keys, s, base, AN.lag);
-        if (act.aimOn) act.ikW = AN.ik * smooth(AN.ikFrom, AN.ikFrom * 0.15, s) * (1 - smooth(0.02, AN.ikTo, s));
+        if (act.aimOn) act.ikW = AN.ik * smoothstep(AN.ikFrom, AN.ikFrom * 0.15, s) * (1 - smoothstep(0.02, AN.ikTo, s));
         if (s >= act.keys[act.keys.length - 1][0]) { act = null; return base; }
       }
       return (act.last = mixPose(base, pose, w, base));
@@ -1544,7 +1320,7 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
     const keys = d.keys, end = keys[keys.length - 1][0];
     if (d.loop && act.t >= end) { act.t -= d.loop; act.looped = true; }
     const pose = sample(keys, act.t, base);
-    const w = act.looped || d.noFade ? 1 : smooth(0, 0.07, act.t);
+    const w = act.looped || d.noFade ? 1 : smoothstep(0, 0.07, act.t);
     if (!d.loop && act.t >= end) {
       act = d.after || null; // くせの あと：台座の 立ちポーズへ もどる
       if (act) { act.t = Math.max(act.t, 1); return actionPose(base, 0); }
@@ -1840,7 +1616,6 @@ export function createAvatar(p, S = STYLES.sporty, opts = {}) {
         const hb = mix.headBone;
         if (hb) for (const c of hb.children) if (c.userData.faceEye) c.visible = !faceS.eyesShut;
       }
-      if (faceBlink) faceBlink.mesh.material.map = face.blink ? faceBlink.closed : faceBlink.open;
       face.gx = Math.round(clamp(-tmp.x / 4, -1, 1) * 4) / 4;
       face.gy = Math.round(clamp(-tmp.y / 3, -1, 1) * 4) / 4;
       const key = `${face.expr}|${face.blink}|${face.gx}|${face.gy}`;

@@ -45,7 +45,7 @@
 //   ついている 間に 動いた 横の 長さ（足首と つま先の うち 小さい 方。かかとから つま先へ ころがる ぶんは 数えない）を、ふみ1回ごとに 足す
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, STYLES, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
+import { createAvatar, CHARACTERS, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 
@@ -99,7 +99,7 @@ const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
 // 1人ぶん：キャラ・速さ・足の 点・足あと
 class Runner {
   constructor(info, feet, scene) {
-    this.c = createAvatar(info, STYLES.pop, { feet });
+    this.c = createAvatar(info, { feet });
     this.c.forceBlink(false);
     this.scene = scene;
     if (scene) scene.add(this.c.root);

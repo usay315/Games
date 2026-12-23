@@ -7,7 +7,7 @@ import { rateMe, rateServe, rateCpu, rollMiss, missAim } from './miss.js';
 import { createWorld, createBall, createRing } from './scene.js';
 import { createLight } from './light.js';
 import { setLookTier, setLookStudio } from './look.js';
-import { createAvatar, STYLES, SHOW_POSE, setRacketModel } from './avatar.js';
+import { createAvatar, SHOW_POSE, setRacketModel } from './avatar.js';
 import { setFaceRenderer } from './face.js';
 import { preloadShoes } from './shoes.js';
 import { CHARACTERS, TYPE_COLOR } from './characters.js';
@@ -20,7 +20,6 @@ import { createMatch, pointWon, currentServer, isDeuceCourt, pointLabels, status
 import { createSigns, LANE_X } from './signs.js';
 import { createEffects, createSwoosh, awayFrom } from './effects.js';
 import { createSpecials } from './specials.js';
-import { loadRiggedModel } from './model-loader.js';
 import { modelTextures } from './mixamo.js';
 import { createTrajectory } from './trajectory.js';
 import { onProgress, loadModels, loadModel, preloadPBR } from './assets.js';
@@ -58,14 +57,15 @@ import { HAPPENINGS, happenFor, happenList, hapPhys } from './happenings.js';
 import { createReporter, headline, saveNews, loadNews, nextIssue, drawNewspaper, paperBlob, savePaper, paperDate } from './newspaper.js';
 import { NOTES, NOTE_KEYS, loadNotes, saveNotes } from './notes.js';
 import { GEAR_SLOTS, gearIds, gearDef, gearInit, gearList, gearOn, gearHas, gearMods, gearFx, gearMove, gearKey, gearSplit, gearHow, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, cpuGear } from './gears.js';
+import { clamp, lerp, rand, gauss, cssColor, escapeHtml } from './util.js';
+import { query, featureOn } from './url-params.js';
 
 // ---------- 素材の読みこみ（タイトルの「じゅんび中」のバー） ----------
 // Tripo（AIで絵→3D）で作った木・小物・観客・ユウ（assets/models。一覧は assets/pipeline.json）
 // ない・読めないものは、いままでの形で描く。URL に ?nomodels をつけると、ぜんぶいままでの形
-const Q = new URLSearchParams(location.search);
 // ?sim=1：自動バランス監査（tools/pipeline の balance・docs/gacha-events.md の 6）。描かない・音なし・VS／リプレイ／ルーレットを とばして、
 //   道具が window.__game.advance で 試合を 早送りする。ふだんの ゲームは 何も かわらない
-const SIM = Q.get('sim') === '1';
+const SIM = query.get('sim') === '1';
 document.getElementById('logo').innerHTML = logoSVG({ ...CONFIG.ui, mode: 'title', parts: true }); // タイトルのロゴ（名前は CONFIG.ui.title）。1文字ずつ つつける（音階の ロゴ）
 const uifx = createUiFx({ sfx, initSound }); // UI-3 さわって 楽しい 4つ（js/uifx.js）
 uifx.logoNotes(document.getElementById('logo'));
@@ -79,19 +79,13 @@ uifx.logoNotes(document.getElementById('logo'));
   });
 }
 // キャラ：ふだんは骨と動きの入ったモデル（js/characters.js の modelId。いまは10人とも）。ないキャラは手づくりの仮の見た目
-// ユウだけ：?yu=2 で前の版（パーツ集から組み立てた版）、?yu=1 でその前の版（顔くっきり版）
-// ?classic で、ぜんぶ手づくりのキャラ
-const YU = Q.has('classic') ? 'classic' : Q.get('yu') === '1' ? 'hd' : Q.get('yu') === '2' ? 'v2' : 'rigged';
 const MODEL_IDS = ['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch', 'tree.shrub', 'prop.umpire_chair', 'prop.bench', 'prop.light_tower',
   'prop.scoreboard', 'prop.ball_basket', 'prop.racket', 'crowd.kid', 'crowd.woman', 'crowd.man', 'crowd.grandpa', 'crowd.flag'];
-// wip（作りなおし中）のキャラ：出さないので、モデルも読まない（?wip で読む）
-const SHOW_WIP = Q.has('wip');
-const CHAR_IDS = YU === 'classic' ? [] : Object.keys(CHARACTERS).filter((k) => (k !== 'yu' || YU === 'rigged') && (!CHARACTERS[k].wip || SHOW_WIP)).map((k) => CHARACTERS[k].modelId).filter(Boolean);
-const [MODELS] = await Promise.all([Q.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]), preloadPBR(['tex.court', 'tex.apron', 'tex.grass'])]); // 質感の KTX2（VS-1d）も いっしょに
+const CHAR_IDS = Object.values(CHARACTERS).map((c) => c.modelId).filter(Boolean);
+const [MODELS] = await Promise.all([query.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]), preloadPBR(['tex.court', 'tex.apron', 'tex.grass'])]); // 質感の KTX2（VS-1d）も いっしょに
 for (const c of Object.values(CHARACTERS)) if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
-// キャラ選びに出すキャラ：wip（作りなおし中）は出さない。?wip で全員（作る人の確かめ用）
-const ROSTER = Object.keys(CHARACTERS).filter((k) => !CHARACTERS[k].wip || SHOW_WIP);
-if (!Q.has('classic')) setRacketModel(MODELS['prop.racket']); // Tripo のラケット（?classic・読めなかったときは手づくり）
+const ROSTER = Object.keys(CHARACTERS); // キャラ選びに出すキャラ
+setRacketModel(MODELS['prop.racket']); // Tripo のラケット（読めなかったときは手づくり）
 // 利き手：自分のキャラ・CPU のキャラで別々に、キャラごとに決める（タイトルのカードで切りかえ、ブラウザに覚える）。'R'＝右きき、'L'＝左きき
 // 保存の形：{ me: { gaku: 'L' }, cpu: { rin: 'L' } }。前の形（{ gaku: 'L' }：自分・CPU 共通）は、両方に入れる
 const HAND_KEY = 'tennis.hand';
@@ -100,29 +94,19 @@ try {
   const h = JSON.parse(localStorage.getItem(HAND_KEY) || '{}') || {};
   if (h.me || h.cpu) Object.assign(hands, { me: h.me || {}, cpu: h.cpu || {} });
   else for (const [k, v] of Object.entries(h)) hands.me[k] = hands.cpu[k] = v;
-} catch (e) { /* 保存できなくても遊べる */ }
+} catch { /* 保存できなくても遊べる */ }
 const handOf = (role, key) => (hands[role][key] === 'L' ? 'L' : 'R');
-// ユウの骨入りモデルがない（?yu=1・?yu=2・読めなかった）ときは、前の版のユウ
-if (!CHARACTERS.yu.mixamo && YU !== 'classic') {
-  try { CHARACTERS.yu.model = await loadRiggedModel(YU === 'hd' ? 'models/tripo_yu_hd.glb?v=20261208d' : 'models/tripo_yu2.glb?v=20261209c'); }
-  catch (e) { console.warn('Tripoのユウを読みこめませんでした', e); }
-}
 
 const FX = CONFIG.fx;
 // VS-4a 打った 感じ（CONFIG.hitFeel）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.hitFeel.on
-const HF = CONFIG.hitFeel, HF_ON = Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!HF.on;
+const HF = CONFIG.hitFeel, HF_ON = featureOn(HF);
 // VS-4b ひっさつの 見せ場（CONFIG.spShow）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.spShow.on
-const SPS = CONFIG.spShow, SPS_ON = Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!SPS.on;
+const SPS = CONFIG.spShow, SPS_ON = featureOn(SPS);
 const PL = CONFIG.player, SH = CONFIG.shot, CP = CONFIG.cpu, SV = CONFIG.serve, SG = CONFIG.signs, SP = CONFIG.special;
 const SL = CONFIG.court.serviceLine;
 const BACK = CONFIG.court.backRoom; // ベースラインの後ろに下がれる距離
 // トスが いちばん上に 来るまでの 時間：tossApex()（うちゅうコートでは 重力が かわる。js/ball.js）
-const lerp = (a, b, t) => a + (b - a) * t;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rand = (a, b) => a + Math.random() * (b - a);
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 const $ = (id) => document.getElementById(id);
-const escH = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); // 文字を HTML に 入れる（属性には つかわない）
 fillIcons(); // UI-2：index.html の <i data-ic="…"> に アイコンを 入れる（js/icons.js）
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
@@ -130,10 +114,10 @@ const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向き
 // ---------- 描画の準備 ----------
 // ジャギー消し：ポストプロセスを使うときは SMAA（js/post.js）。画質「なし」で始めるときだけ、描画のアンチエイリアス
 let savedQ = null;
-try { savedQ = localStorage.getItem('tennis.quality'); } catch (e) { /* 保存できなくても遊べる */ }
+try { savedQ = localStorage.getItem('tennis.quality'); } catch { /* 保存できなくても遊べる */ }
 // 描画のアンチエイリアス（MSAA）は、ふつうの細かさの画面（パソコンの画面など）だけ。Retina の画面では、細かいのでいらない
 //   （iPad で MSAA を使うと、画素が4倍になったのと同じくらい重い。古い iPad mini がカクカクした原因の1つ）
-const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(Q.get('quality') || savedQ) || Q.get('post') === '0') });
+const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(query.get('quality') || savedQ) || query.get('post') === '0') });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 setFaceRenderer(renderer); // 顔の シール（VS-3）：顔を 正面から とる 係
 renderer.shadowMap.enabled = true;
@@ -143,10 +127,9 @@ $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 // 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
-const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: Q.get('post') === '0' ? 'off' : Q.get('quality') });
+const post = await createPost(renderer, scene, camera, { touch: TOUCH || navigator.maxTouchPoints > 1, force: query.get('post') === '0' ? 'off' : query.get('quality') });
 const world = createWorld(scene, MODELS);
 
-const STYLE = STYLES.pop; // キャラの絵のスタイル（B ポップ）
 const avatars = new Map(); // 作ったキャラ（setChar）。'me.yu.R' → キャラ
 const onStage = new Map(); // いま画面に出ているキャラ：'me' → 'yu'（setChar）
 const stadium = createStadium(scene, MODELS);
@@ -259,7 +242,7 @@ function setChar(a, key, variant = null, lv = null, gear = null, skin = undefine
   a.char = avatars.get(ck);
   if (a.char) a.char.holdPose(null); // 前の動き（勝利ダンスなど）を止める
   else {
-    a.char = createAvatar({ ...a.info, hand: a.hand }, STYLE);
+    a.char = createAvatar({ ...a.info, hand: a.hand });
     avatars.set(ck, a.char);
     patchTransparent(a.char.root);
     light?.patch(a.char.root);
@@ -334,7 +317,7 @@ const G = {
   coach: true,      // コーチ：ON は「チャンス！」「いま！」・みじかい コツを出す。OFF は ひっさつチャンス だけ（せってい で えらぶ・この端末に覚える）
 };
 const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
-try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch (e) { /* 保存できなくても遊べる */ }
+try { G.coach = localStorage.getItem('tennis.coach') !== 'off'; } catch { /* 保存できなくても遊べる */ }
 window.__game = { G, me, cpu, ball, ballView, scene, camera, renderer, post, fx, sfx, spx, traj, light, shootTo, events: bus, fever, world, hitFeel: HF_ON ? hitFeel : null, spShow: SPS_ON ? { up: spUpStart } : null }; // 動作確認用（tools の画面撮りでも使う）
 // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
 bus.on('feverBonus', ({ pos }) => {
@@ -482,7 +465,7 @@ function showWarn(done) {
 // ・G.hap：いまの ハプニング（null は ふだん）。点数板の 下に 小さな しるし（#hapRow）
 const HC = CONFIG.happen, FESTA_KEY = 'tennis.festa';
 let festa = false, hapTok = 0;
-try { festa = localStorage.getItem(FESTA_KEY) === 'on'; } catch (e) { /* 保存できなくても遊べる */ }
+try { festa = localStorage.getItem(FESTA_KEY) === 'on'; } catch { /* 保存できなくても遊べる */ }
 function setHap(key) {
   const k = HAPPENINGS[key] ? key : null, H = HAPPENINGS[k];
   G.hap = k;
@@ -541,14 +524,14 @@ function paintFesta() {
 }
 $('festaBtn').onclick = () => {
   festa = !festa;
-  try { localStorage.setItem(FESTA_KEY, festa ? 'on' : 'off'); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(FESTA_KEY, festa ? 'on' : 'off'); } catch { /* 保存できなくても遊べる */ }
   paintFesta();
   if (festa) sfx.chance();
 };
 window.__game.hap = { set: setHap, band: hapBand, next: hapNext, point: (w, text = 'ナイス！') => endPoint(w, text), get festa() { return festa; }, set festa(v) { festa = !!v; paintFesta(); } }; // 動作確認用（point：その 点を おわらせる）
 
 // ---------- キャラ選び・VS画面 ----------
-const portraits = makePortraits(STYLE, { only: ROSTER });
+const portraits = makePortraits({ only: ROSTER });
 window.__game.portraits = portraits; // 動作確認用
 // ④ ロボマルの ふきだし（左の はし・点数板の 下）：コーチ ON の コツ・あいての ★・はじめての ひっさつ。けっかの ひとことは いつも
 const navi = createNavi({ el: $('navi'), sfx, portraits });
@@ -573,8 +556,8 @@ window.__game.tutorial = tutorial; // 動作確認用
 const coachSay = (text, mood = 'normal', delay = 0, voice = null) => { if (G.coach) navi.say(text, { mood, delay, voice }); };
 // 勝ち・負けの数・コイン・なかま（なかまカプセル）と、おうちの人の「ぜんぶ かいほう」（タイトルのすみを長押し）
 const REC_KEY = 'tennis.record', UNLOCK_KEY = 'tennis.unlockAll';
-const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch (e) { return {}; } })();
-const saveRecord = () => { if (BENCH) return; try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) { /* 保存できなくても遊べる */ } }; // ?bench=1：子どもの きろくを かえない
+const record = (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch { return {}; } })();
+const saveRecord = () => { if (BENCH) return; try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch { /* 保存できなくても遊べる */ } }; // ?bench=1：子どもの きろくを かえない
 // コイン（js/coins.js・docs/gacha-events.md の 2）：record.coins（もっている）・record.coinsTotal（ぜんぶで もらった）
 //   ゲームの 中だけの コイン（本物の お金・広告は ない）。つかう のは なかまカプセル（次の だんかい）
 const CC = CONFIG.coins;
@@ -593,7 +576,7 @@ if (record.coinBonus === undefined) {
 capsuleInit(record); saveRecord();
 const CAP = CONFIG.capsule;
 let unlockAll = false;
-try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
+try { unlockAll = localStorage.getItem(UNLOCK_KEY) === '1'; } catch { /* 保存できなくても遊べる */ }
 const owned = (k) => record.owned.includes(k);
 // マイせんしゅ（K-3・js/mychar.js・docs/kids-wishes.md）：record.my が あれば CHARACTERS.my を 作る
 //   ROSTER（12人）を 決めた あとで 足すので、CPU（相手）・なかまカプセル・ずかんの 12人 には 出ない。自分 だけ 使える
@@ -601,7 +584,7 @@ const owned = (k) => record.owned.includes(k);
 const MYC = CONFIG.my;
 const myOn = () => !!record.my;
 const myModels = {}; // char.my_* → { gltf, info } | null（読んだ 体）
-const myNoModel = Q.has('nomodels') || YU === 'classic';
+const myNoModel = query.has('nomodels');
 // 体と パーツを 読む（読みおわったら、applyMy で つける）
 function myLoad(def) {
   const L = myClean(def, MYC.total).look, id = `char.my_${L.body}`, jobs = [];
@@ -616,7 +599,7 @@ function applyMy(def = record.my) {
   CHARACTERS[MY] = c;
 }
 if (record.my) { record.my = myClean(record.my, MYC.total); await myLoad(record.my); applyMy(); }
-if (record.my) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
+if (record.my) Object.assign(portraits, makePortraits({ only: [MY] }));
 const meRoster = () => (myOn() ? [MY, ...ROSTER] : ROSTER); // 自分が えらぶ ならび（マイせんしゅ は いちばん 前）
 const canUse = (k) => (k === MY ? myOn() : ROSTER.includes(k) && (unlockAll || owned(k)));
 const lvOf = (k) => lvIn(record, k) || 1; // いない キャラ（ぜんぶ かいほう）は Lv1
@@ -672,10 +655,10 @@ try {
   const s0 = JSON.parse(localStorage.getItem('tennis.sel') || '{}') || {}; // 前に えらんだ キャラ
   if (CHARACTERS[s0.me]) sel.me = s0.me;
   if (s0.cpu === 'random' || CHARACTERS[s0.cpu]) sel.cpu = s0.cpu;
-} catch (e) { /* 保存できなくても遊べる */ }
+} catch { /* 保存できなくても遊べる */ }
 if (!canUse(sel.me)) sel.me = 'yu';
 if (sel.cpu !== 'random' && !ROSTER.includes(sel.cpu)) sel.cpu = 'random';
-const saveSel = () => { try { localStorage.setItem('tennis.sel', JSON.stringify({ me: sel.me, cpu: sel.cpu })); } catch (e) { /* 保存できなくても遊べる */ } };
+const saveSel = () => { try { localStorage.setItem('tennis.sel', JSON.stringify({ me: sel.me, cpu: sel.cpu })); } catch { /* 保存できなくても遊べる */ } };
 let LV = CONFIG.cpuLevels[sel.level]; // CPUのつよさ
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 // キャラ選び（フリーたいせん）：10人の顔のカード（5×2）・えらんだキャラの くわしい（星3つ・とくい・ひっさつ）・あいて・つよさ
@@ -736,7 +719,7 @@ function buildPicker() {
     const b = e.target.closest('[data-level]');
     if (!b) return;
     sel.level = b.dataset.level;
-    try { localStorage.setItem('tennis.level', sel.level); } catch (err) { /* 保存できなくても遊べる */ }
+    try { localStorage.setItem('tennis.level', sel.level); } catch { /* 保存できなくても遊べる */ }
     mark();
   };
   // 利き手のボタン（くわしい の行）：そのキャラの利き手を切りかえる。自分・CPU で別々
@@ -745,7 +728,7 @@ function buildPicker() {
     if (!h) return false;
     const { role, hand: k } = h.dataset;
     hands[role][k] = handOf(role, k) === 'L' ? 'R' : 'L';
-    try { localStorage.setItem(HAND_KEY, JSON.stringify(hands)); } catch (err) { /* 保存できなくても遊べる */ }
+    try { localStorage.setItem(HAND_KEY, JSON.stringify(hands)); } catch { /* 保存できなくても遊べる */ }
     if (role === 'me') preview.show(sel.me, true);
     cards();
     return true;
@@ -878,8 +861,7 @@ try {
   const s0 = JSON.parse(localStorage.getItem(STAGE_KEY) || '{}') || {};
   if (COURTS[s0.court]) stageSel.court = s0.court;
   if (WEATHERS[s0.weather] && !WEATHERS[s0.weather].only) stageSel.weather = s0.weather;
-} catch (e) { /* 保存できなくても遊べる */ }
-const hex = (n) => '#' + new THREE.Color(n).getHexString();
+} catch { /* 保存できなくても遊べる */ }
 let stageLoading = 0;
 function paintStage() {
   for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
@@ -892,13 +874,13 @@ function paintStage() {
   paintFesta();
 }
 function applyStage() {
-  try { localStorage.setItem(STAGE_KEY, JSON.stringify(stageSel)); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(STAGE_KEY, JSON.stringify(stageSel)); } catch { /* 保存できなくても遊べる */ }
   stageLoading++; paintStage();
   return stage.set(stageSel).finally(() => { stageLoading--; paintStage(); });
 }
 function enterStage() {
   if (G.match || G.phase !== 'title') clearCourt();
-  $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${hex(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
+  $('pickCourt').innerHTML = Object.entries(COURTS).map(([k, c]) => `<button class="tile" data-court="${k}"><i class="sw" style="--sw:${cssColor(c.swatch)}"></i><b>${c.name}</b><small>${c.sub}</small></button>`).join('');
   $('pickWeather').innerHTML = pickWeathers().map((k) => [k, WEATHERS[k]]).map(([k, w]) => `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`).join(''); // 2だんめは ハプニング天気（ひとこと つき）
   applyStage();
 }
@@ -918,11 +900,11 @@ window.__game.stage = stage; window.__game.weather = weather; window.__game.spac
 // 保存（この端末）：いまの階・ゆうしょうの数（まけても つよさは かわらない。前の 版の「階ごとの 負けの 数」は 読んだら すてる）
 const TOWER_KEY = 'tennis.tower';
 const tower = { floor: 1, clears: 0 };
-try { Object.assign(tower, JSON.parse(localStorage.getItem(TOWER_KEY) || '{}') || {}); } catch (e) { /* 保存できなくても遊べる */ }
+try { Object.assign(tower, JSON.parse(localStorage.getItem(TOWER_KEY) || '{}') || {}); } catch { /* 保存できなくても遊べる */ }
 tower.floor = Math.min(TOWER.length, Math.max(1, Math.floor(tower.floor) || 1));
 delete tower.lose;
 tower.top = Math.max(tower.top || 0, tower.floor - 1, tower.clears ? TOWER.length : 0); // 勝った いちばん上の かい（ずかんの ボス・トロフィー）
-const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch (e) { /* 保存できなくても遊べる */ } };
+const saveTower = () => { try { localStorage.setItem(TOWER_KEY, JSON.stringify(tower)); } catch { /* 保存できなくても遊べる */ } };
 const towerFloor = () => TOWER[tower.floor - 1];
 const bossWord = (f) => (f.mid ? '中ボス' : 'ボス'); // ちゅうボス：きょだい・ぼうそう（1ゲーム）
 const towerLV = (f) => ({ ...towerLevel(f.level), label: `${f.floor}階`, vs: f.boss ? bossWord(f) : `タワー ${f.floor}階` });
@@ -940,7 +922,7 @@ function paintTower({ climb = false } = {}) {
     const sub = f.final ? `フィーバーカップ 決勝 ${icon('cup')}` : f.hp ? `${bossWord(f)}・HP バトル` : f.boss ? bossWord(f) : '';
     return `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>`
       + `<span class="gr">${hide ? '' : gearChips(f.gear)}</span>` // CPU の ギア（G-2b）
-      + `<i class="sw" style="--sw:${hex(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>`
+      + `<i class="sw" style="--sw:${cssColor(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>`
       + `<span class="st">${f.floor < cur ? icon('check') : f.floor === cur ? '今' : ''}</span></div>`;
   }).join('');
   // つぎの あいて
@@ -1295,7 +1277,6 @@ const tkOk = (key) => !!key && record.tickets?.[key] > 0 && !!CONFIG.variants[tk
 const meNow = () => (tkOk(sel.tk) ? tkSplit(sel.tk).k : sel.me); // えらんで いる 自分の キャラ（チケットなら その キャラ）
 const tkName = (key) => { const { v, k } = tkSplit(key); return `${CONFIG.variants[v].name}${CHARACTERS[k].name}`; };
 const tkFace = (key) => { const { v, k } = tkSplit(key); return `<img src="${portraits[k]?.face || ''}" alt="" class="v-${v}">`; };
-const tkHas = () => tkList(record).some((t) => tkOk(t.key));
 // 「自分の キャラ」の ならび（タワー・トーナメント・サバイバル）
 function meBtns() {
   if (sel.tk && !tkOk(sel.tk)) sel.tk = null;
@@ -1657,10 +1638,10 @@ $('tutSkip').addEventListener('click', (e) => {
 //   できた／もう 出さない ものは tennis.seen、出した 回数は tennis.hintN。せっていの「もう一度 出す」で わすれる
 //   出会った しくみは ひみつノート（ずかん）に 1ページ ふえる：meetNote
 const SEEN_KEY = 'tennis.seen', HINTN_KEY = 'tennis.hintN';
-const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } })();
-const hintN = (() => { try { const o = JSON.parse(localStorage.getItem(HINTN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch { return new Set(); } })();
+const hintN = (() => { try { const o = JSON.parse(localStorage.getItem(HINTN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } })();
 function saveSeen() {
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); localStorage.setItem(HINTN_KEY, JSON.stringify(hintN)); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); localStorage.setItem(HINTN_KEY, JSON.stringify(hintN)); } catch { /* 保存できなくても遊べる */ }
 }
 const NOTE_OF = { power: 'special', full: 'special' }; // ひとことの 名前 → ノートの ページ（同じ 名前は そのまま）
 function firstHint(key, text, o = {}) {
@@ -1744,13 +1725,13 @@ const noteText = (t) => t.replace(/\{(\w+)\}/g, (m, k) => ({ cost: CONFIG.capsul
 const trophiesNow = (rec = record) => earnedTrophies(trophyStats(rec, tower, ROSTER));
 // 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
 const TSEEN_KEY = 'tennis.trophySeen';
-const trophySeen = (() => { try { const a = JSON.parse(localStorage.getItem(TSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const trophySeen = (() => { try { const a = JSON.parse(localStorage.getItem(TSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } })();
 const trophyFresh = () => trophiesNow().filter((id) => !trophySeen.includes(id));
 function markTrophiesSeen() {
   const f = trophyFresh();
   if (!f.length) return;
   trophySeen.push(...f);
-  try { localStorage.setItem(TSEEN_KEY, JSON.stringify(trophySeen)); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(TSEEN_KEY, JSON.stringify(trophySeen)); } catch { /* 保存できなくても遊べる */ }
 }
 // 観客席の 旗：とった トロフィー 1こに 1本。見た じゅん → まだ 見ていない もの（ふえた 旗が いつも うしろに つく）。pop：ふえた 旗を 生やす
 function growStadium(pop = true) {
@@ -1784,13 +1765,13 @@ const capsuleNews = (coins0) => (!capsuleDone(record, CAP, gearLeft(record)) && 
 const comboNews = (found = []) => (found.length ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>` : '');
 // 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
 const CSEEN_KEY = 'tennis.comboSeen';
-const comboSeen = (() => { try { const a = JSON.parse(localStorage.getItem(CSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const comboSeen = (() => { try { const a = JSON.parse(localStorage.getItem(CSEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } })();
 const comboFresh = () => (record.combos || []).filter((k) => !comboSeen.includes(k));
 function markCombosSeen() {
   const f = comboFresh();
   if (!f.length) return;
   comboSeen.push(...f);
-  try { localStorage.setItem(CSEEN_KEY, JSON.stringify(comboSeen)); } catch (e) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem(CSEEN_KEY, JSON.stringify(comboSeen)); } catch { /* 保存できなくても遊べる */ }
 }
 const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({ key: f.cpu, variant: f.variant, floor: f.floor, mid: !!f.mid }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
@@ -1812,7 +1793,7 @@ function paintZukan() {
     + `${!V ? `<span class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</span>` : ''}${!V && owned(zk.k) && lvOf(zk.k) > 1 ? `<span class="lvb">なかよし Lv${lvOf(zk.k)}</span>` : ''}</div>`
     + `<div class="tl">${boss ? `チャンピオン・タワー ${boss.floor}階の ${boss.mid ? '中ボス' : 'ボス'}${V.desc ? `<small>${V.desc}</small>` : ''}` : c.tagline}</div>`
     + `<div class="st5">${Object.entries(STAT_NAME).map(([s, n]) => `<span>${n} <i>${stars(c.stats[s])}</i></span>`).join('')}</div>`
-    + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${hex(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
+    + `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${cssColor(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>`
     + `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>`
     + `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで 勝ち ${r.w}・負け ${r.l}` : 'まだ しあいに 出ていない'}</div>`;
   // きろく・トロフィー
@@ -2070,7 +2051,7 @@ function paintMy() {
   $('myName').innerHTML = c.nameParts.join('<wbr>'); // ことばの 切れ目で おりかえす（ことばは 決まった 表から。字は 打たない）
   for (const b of $('myTabs').children) b.classList.toggle('on', b.dataset.mytab === myEd.tab);
   const face = (k) => `<img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}>`;
-  let h = '';
+  let h;
   if (myEd.tab === 'stats') {
     const left = MYC.total - mySum(d.stats);
     h = `<div class="myLeft">のこり <b>${left}</b> ポイント<small>${MYC.total}ポイントを 5つに わけよう</small></div>`
@@ -2152,7 +2133,7 @@ function enterMy() {
   myEd.dirty = false; myEd.painted = null;
   if (!record.my) { myEd.tab = 'look'; myEd.def.name = [Math.floor(Math.random() * MY_NAMES.a.length), Math.floor(Math.random() * MY_NAMES.b.length)]; }
   applyMy(myEd.def); // まだ つくって いない ときは 下書き（保存は まだ）
-  if (!portraits[MY]) Object.assign(portraits, makePortraits(STYLE, { only: [MY] }));
+  if (!portraits[MY]) Object.assign(portraits, makePortraits({ only: [MY] }));
   preview.start(MY);
   paintMy();
   // 下書きの 体（いつもの いなずま）が まだ 読めて いない とき：読んでから 着がえる
@@ -2161,7 +2142,7 @@ function enterMy() {
 function exitMy() {
   preview.stop();
   if (!record.my) applyMy(null); // なにも 変えずに もどった：つくらない
-  else if (myEd.dirty) Object.assign(portraits, makePortraits(STYLE, { only: [MY] })); // 顔の 写真を 新しく
+  else if (myEd.dirty) Object.assign(portraits, makePortraits({ only: [MY] })); // 顔の 写真を 新しく
   if (!myOn()) { delete portraits[MY]; if (me.key === MY) setChar(me, canUse(sel.me) ? sel.me : 'yu'); }
   else if (me.key === MY && sel.me !== MY) setChar(me, sel.me);
   refreshPicker();
@@ -2385,7 +2366,7 @@ function capResult() {
   if (tks.length) meetNote('ticket');
   $('capResult').innerHTML = `<div class="cr t${r.tier} k-${r.kind}${r.special ? ' sp' : ''}"><div class="kd">${head}</div>`
     + `<div class="who" style="--tc:${T.top}"><img src="${portraits[r.key]?.face || ''}" alt=""${skinFor(r.key) ? ` class="v-${skinFor(r.key)}"` : ''}><div><span class="rar r${r.tier}">${'★'.repeat(r.tier)}</span> <small style="display:inline">${T.name}</small><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${lvTag(r.key) ? `<span class="lvb">なかよし Lv${lvOf(r.key)}</span>` : ''}</div></div>`
-    + `<div class="sub">${sub}</div>${skin}${tkHtml}<div class="nv"><div class="face"></div><p>${escH(navi.fmt(line))}</p></div>${capButtons()}</div>`;
+    + `<div class="sub">${sub}</div>${skin}${tkHtml}<div class="nv"><div class="face"></div><p>${escapeHtml(navi.fmt(line))}</p></div>${capButtons()}</div>`;
   $('capResult').querySelector('.face').replaceChildren(navi.faceFor('happy'));
   $('capsule').classList.add('res');
   paintCapsule();
@@ -2404,7 +2385,7 @@ function capResultMulti() {
   const line = n('new') ? `あたらしい なかまが ${n('new')}人 来た{ロボ}！` : best.tier >= 3 ? 'スーパーレアが 出た{ロボ}！' : 'みんな もっと なかよしに なった{ロボ}！';
   $('capResult').innerHTML = `<div class="cr multi t${r.tier}"><div class="kd">10回 けっか！</div><div class="mres">${cards}</div>`
     + `<div class="sub">${sum}<br>カードを タップすると 台の キャラが かわるよ</div>${capGearHtml(gears)}${tk}`
-    + `<div class="nv"><div class="face"></div><p>${escH(navi.fmt(line))}</p></div>${capButtons()}</div>`;
+    + `<div class="nv"><div class="face"></div><p>${escapeHtml(navi.fmt(line))}</p></div>${capButtons()}</div>`;
   $('capResult').querySelector('.face').replaceChildren(navi.faceFor('happy'));
   $('capsule').classList.add('res');
   paintCapsule();
@@ -2541,7 +2522,7 @@ $('pickCoach').onclick = (e) => {
   const b = e.target.closest('[data-c]');
   if (!b) return;
   G.coach = b.dataset.c === 'on';
-  try { localStorage.setItem('tennis.coach', G.coach ? 'on' : 'off'); } catch (err) { /* 保存できなくても遊べる */ }
+  try { localStorage.setItem('tennis.coach', G.coach ? 'on' : 'off'); } catch { /* 保存できなくても遊べる */ }
   buildSettings();
 };
 // 遊び方（12/13）：しくみ ごとの カード。上の ボタンで きりかえ（さいごに 見た カードを 覚えて おく）。数は js/config.js から
@@ -2561,7 +2542,7 @@ $('help').addEventListener('click', (e) => {
 $('seenReset').onclick = () => {
   seen.clear();
   for (const k of Object.keys(hintN)) delete hintN[k];
-  try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(HINTN_KEY); } catch (err) { /* 保存できなくても遊べる */ }
+  try { localStorage.removeItem(SEEN_KEY); localStorage.removeItem(HINTN_KEY); } catch { /* 保存できなくても遊べる */ }
   toast('はじめての ひとことを もう一度 出すよ');
 };
 // 画質ごとの細かさ（影・低い木・観客の動き）。「いちばん軽い」は古いタブレット用
@@ -2649,7 +2630,7 @@ function paintBand() {
   const el = $('mBand'), c = tour.cards[tour.i];
   if (!c) { el.innerHTML = ''; return; }
   const art = c.img ? `<span class="bArt"><img src="${c.img}" alt=""${c.imgCls ? ` class="${c.imgCls}"` : ''}></span>` : c.ic ? `<span class="bArt ic">${icon(c.ic)}</span>` : '';
-  el.innerHTML = `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escH(c.t)}</b><small>${escH(c.s)}</small></span><span class="bGo">いく！</span></button>`
+  el.innerHTML = `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escapeHtml(c.t)}</b><small>${escapeHtml(c.s)}</small></span><span class="bGo">いく！</span></button>`
     + (tour.cards.length > 1 ? `<span class="bDots">${tour.cards.map((_, i) => `<i${i === tour.i ? ' class="on"' : ''}></i>`).join('')}</span>` : '');
 }
 // いま 帯に 出して いる 遊びの タイルを 光らせる
@@ -2734,7 +2715,7 @@ const screens = createScreens({
 });
 let toastTimer = 0;
 function toast(text, ic = '') { // ic：前に つける アイコン（js/icons.js）
-  $('toast').innerHTML = `${ic ? `${icon(ic)} ` : ''}${escH(text)}`;
+  $('toast').innerHTML = `${ic ? `${icon(ic)} ` : ''}${escapeHtml(text)}`;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
@@ -2759,7 +2740,7 @@ function showCoins(items) {
   const el = $('overCoins'), n = coinAdd(items);
   el._count = (el._count || 0) + 1; // 前の 数え上げを 止める
   if (!n) { el.innerHTML = ''; return; }
-  el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escH(x.label)} ${x.n}`).join('・')}<br>もっている ${record.coins}</small>`;
+  el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escapeHtml(x.label)} ${x.n}`).join('・')}<br>もっている ${record.coins}</small>`;
   const cn = el.querySelector('.cn'), b = cn.querySelector('b');
   setTimeout(() => {
     if (G.phase !== 'over' || !cn.isConnected) return;
@@ -2878,13 +2859,13 @@ const startGame = () => {
   screens.go('menu');
   // はじめて ひらいた（保存が ない）：「はじめて？ れんしゅう してみる？」を 1回だけ
   let asked = true;
-  try { asked = localStorage.getItem(TUT_ASKED) === '1'; } catch (e) { /* 保存できなくても遊べる */ }
+  try { asked = localStorage.getItem(TUT_ASKED) === '1'; } catch { /* 保存できなくても遊べる */ }
   const fresh = !record.tutDone && !record.wins && !record.losses && !record.target && !record.rally && !(tower.top > 0);
   if (!asked && fresh) {
     const ask = () => {
       if (screens.busy) return void setTimeout(ask, 150);
       if (screens.current !== 'menu') return;
-      try { localStorage.setItem(TUT_ASKED, '1'); } catch (e) { /* 保存できなくても遊べる */ }
+      try { localStorage.setItem(TUT_ASKED, '1'); } catch { /* 保存できなくても遊べる */ }
       askTut('first');
     };
     setTimeout(ask, 500);
@@ -2904,7 +2885,7 @@ $('title').addEventListener('click', startGame); // がめんの どこを タ�
     b.classList.add('hold');
     t = setTimeout(() => {
       unlockAll = !unlockAll;
-      try { localStorage.setItem(UNLOCK_KEY, unlockAll ? '1' : '0'); } catch (err) { /* 保存できなくても遊べる */ }
+      try { localStorage.setItem(UNLOCK_KEY, unlockAll ? '1' : '0'); } catch { /* 保存できなくても遊べる */ }
       if (!canUse(sel.me)) sel.me = 'yu';
       paint(); cancel(); refreshPicker();
       sfx.charge();
@@ -3015,7 +2996,7 @@ function vsShoot(a) {
   const ch = a.char, R = ch.root, par = R.parent, pos = R.position.clone(), rot = R.rotation.y, sc = R.scale.clone(), k = Math.abs(sc.y) || 1;
   par?.remove(R); vsScene.add(R);
   R.position.set(0, 0, 0); R.rotation.y = 0; R.scale.set(Math.sign(sc.x) || 1, 1, 1); // 左ききは 鏡うつしの まま（絵は 反転しない）
-  let url = null;
+  let url;
   try {
     ch.setSize?.(1); ch.holdPose(SHOW_POSE); ch.setFace?.('happy', 0.9); // きょだいでも 絵は ふつうの 大きさ（わくに 入る ように）
     for (let i = 0; i < 50; i++) ch.update(1 / 60, { vel: vsZero, ball: vsCam.position, rally: false, time: i / 60 }); // ポーズまで すすめる
@@ -3111,7 +3092,7 @@ function updateHud() {
   if (P?.kind === 'tut') {
     // はじめての れんしゅう：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
     const h = tutorial.hud();
-    $('pBig').textContent = h.big; $('pSub').innerHTML = `${icon(h.ic)} ${escH(h.sub)}`;
+    $('pBig').textContent = h.big; $('pSub').innerHTML = `${icon(h.ic)} ${escapeHtml(h.sub)}`;
     stadium.setScore([[me.name, h.n, '-'], [cpu.name, '-', '-']]);
   } else if (P) {
     // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
@@ -3161,7 +3142,7 @@ function showMsg(text, cls = '', sub = '', vars = null, kt = '') {
   m.style.cssText = '';
   if (vars) for (const [k, v] of Object.entries(vars)) m.style.setProperty(k, v);
   if (!kt) m.append(text);
-  if (sub) { const s = document.createElement('small'); if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escH(sub.text)}`; else s.textContent = sub; m.append(s); } // sub：文字 か { ic, text }
+  if (sub) { const s = document.createElement('small'); if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escapeHtml(sub.text)}`; else s.textContent = sub; m.append(s); } // sub：文字 か { ic, text }
   m.className = '';
   void m.offsetWidth;
   m.className = `show ${cls}`;
@@ -4832,7 +4813,7 @@ function updateSigns(dt) {
 
 // ---------- 見た目の更新 ----------
 // ひっさつの 決めポーズ（VS-7）の 重さ 0〜1：自分の ひっさつの アップの 間（ほんとうの 時間で すすむ s.t）。0 より 大きい 間は リプレイに 記録しない
-const KIME_ON = SPS_ON && (Q.has('kime') ? Q.get('kime') === '1' : Q.get('vs') === '1' ? true : Q.get('vs') === '0' ? false : !!CONFIG.kime.on); // ?kime=0：決めポーズ だけ 消す（見くらべ）
+const KIME_ON = SPS_ON && featureOn(CONFIG.kime, 'kime'); // ?kime=0：決めポーズ だけ 消す（見くらべ）
 function kimeW(a) {
   const s = G.spUp, K = CONFIG.kime;
   if (!KIME_ON || !s || s.who !== a || a !== me || !(s.first || K.next)) return 0;
@@ -5297,12 +5278,12 @@ async function checkUpdate() {
     const html = await (await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' })).text();
     const v = html.match(/js\/main\.js\?v=([\w-]+)/)?.[1];
     if (v && v !== newVer.now && sessionStorage.getItem('tennis.update') !== v) newVer.next = v;
-  } catch (e) { /* つながらない ときは そのまま 遊ぶ */ }
+  } catch { /* つながらない ときは そのまま 遊ぶ */ }
 }
 function stepUpdate(dt) {
   if ((newVer.t -= dt) <= 0) { newVer.t = CONFIG.update.every; checkUpdate(); }
   if (!newVer.next || G.phase !== 'title' || G.match || screens.current !== 'title' || screens.busy) return;
-  try { sessionStorage.setItem('tennis.update', newVer.next); } catch (e) { /* 保存できなくても 1回は 読みなおす */ }
+  try { sessionStorage.setItem('tennis.update', newVer.next); } catch { /* 保存できなくても 1回は 読みなおす */ }
   const u = new URL(location.href);
   u.searchParams.set('u', newVer.next);
   newVer.now = newVer.next = null;
