@@ -98,5 +98,5 @@ export function learn(id) { const f = get('feat', {}); if (f[id]) return false; 
 
 // すすむ はやさ（pace：ぜんぶの 番）・CPUの 番（cpu）・えんしゅつ（scene）・遊びの 曲（tune）。まえの 版の cpuSpeed も 読める
 const OLD = { 1: 'same', 2: 'fast', 4: 'fast', 12: 'skip' };
-export const settings = () => { const v = get('settings', {}); const r = { pace: v.cpuSpeed === 4 && v.pace == null ? 1.6 : 1, cpu: OLD[v.cpuSpeed] || 'fast', scene: 'full', guide: false, tune: 'area', voice: 'off', ...v }; if (!(r.pace > 0)) r.pace = 1; return r; };
+export const settings = () => { const v = get('settings', {}); const r = { pace: v.cpuSpeed === 4 && v.pace == null ? 1.6 : 1, cpu: OLD[v.cpuSpeed] || 'fast', scene: 'full', guide: false, tune: 'area', voice: 'off', gfx: 'auto', ...v }; if (!(r.pace > 0)) r.pace = 1; return r; };
 export const setSetting = (k, v) => set('settings', { ...settings(), [k]: v });

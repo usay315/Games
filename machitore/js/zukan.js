@@ -9,6 +9,7 @@ import { seg, onSeg, markCard, loadGeo } from './panels.js';
 import { localBody, friendBody, trioBody, areaN, townN } from './cards.js';
 import { whyOf, whyBody } from './why.js';
 import { tripList, openTrip, openBlank, nearTown } from './shiori.js';
+import { openNote } from './note.js';
 import { realDay, realN, setReal, holdHTML, onHold } from './real.js';
 import { trips, checkMedals, store, zukan, records, medals, MEDALS, quizLog } from './profile.js';
 
@@ -43,7 +44,7 @@ export async function zukanScr(go, { load, show, top }, map = store.get('zmap', 
       + `<h3>🏆 さいこうの そうしさん</h3>${best.length ? `<div class="recL">${best.map(([k, v]) => { const [m, y] = k.split(':'); return `<div>${who(v)}<b>${money(v.w)}</b><small>${m === 'world' ? R('{世界|せかい}') : '日本'}・${y}年　${v.name}　${v.d}</small></div>`; }).join('')}</div>` : '<p class="sub">さいごまで 遊ぶと ここに のこるよ。</p>'.replace('遊', '<ruby>遊<rt>あそ</rt></ruby>')}`
       + `<h3>⭐ 1回の いちばん</h3><div class="recL">${Object.entries(TOP).map(([k, [i, t, u]]) => { const v = r.top[k]; return `<div class="${v ? '' : 'no'}"><i>${i}</i><b>${v ? `${v.v}${R(u)}` : 'まだ'}</b><small>${R(t)}${v ? `　${v.name}` : ''}</small></div>`; }).join('')}</div>`
       + (fav.length ? `<h3>💗 よく 行った まち（${map === 'world' ? R('{世界|せかい}') : '日本'}）</h3><div class="recL">${fav.map(([t, v]) => `<div><i>📍</i><b>${nm(t)}</b><small>${v}回</small></div>`).join('')}</div>` : '')
-      + (trips().length ? `<h3>🖨️ ${R('{旅|たび}の しおり')}</h3><p class="sub">${R('さいきんの 5回。A4の 紙に {印刷|いんさつ} できるよ')}</p><div class="svL">${R(tripList())}</div>` : '') + (r.log.length ? `<h3>📜 さいきんの たび</h3><div class="logL">${r.log.map((g) => `<div><small>${g.d}　${g.map === 'world' ? R('🌍 {世界|せかい}') : '🗾 日本'}${g.part ? '（ちほう）' : ''}・${g.years}年${g.coop ? `　🤝 ${g.ok ? 'めあて たっせい！' : 'あと 少し'}` : ''}</small><div>${g.rank.map((x, i) => `<span class="${x.h ? 'me' : ''}">${i + 1}${R('{位|い}')} ${CHARS[x.c] ? fimg(x.c) : ''}${money(x.w)}</span>`).join('')}</div></div>`).join('')}</div>` : '');
+      + (trips().length ? `<h3>🖨️ ${R('{旅|たび}の しおり')}</h3><p class="sub">${R('さいきんの 5回。A4の 紙に {印刷|いんさつ} できるよ')}</p><div class="svL">${R(tripList())}</div><div class="row"><button class="btn sun" data-note>${R('📚 {自由研究|じゆうけんきゅう} ノートを 作る')}<small class="b">${R('しおりと 白{地図|ちず}を、ひょうし つきの 1さつに')}</small></button></div>` : '') + (r.log.length ? `<h3>📜 さいきんの たび</h3><div class="logL">${r.log.map((g) => `<div><small>${g.d}　${g.map === 'world' ? R('🌍 {世界|せかい}') : '🗾 日本'}${g.part ? '（ちほう）' : ''}・${g.years}年${g.coop ? `　🤝 ${g.ok ? 'めあて たっせい！' : 'あと 少し'}` : ''}</small><div>${g.rank.map((x, i) => `<span class="${x.h ? 'me' : ''}">${i + 1}${R('{位|い}')} ${CHARS[x.c] ? fimg(x.c) : ''}${money(x.w)}</span>`).join('')}</div></div>`).join('')}</div>` : '');
   }
   // 本当に 行った！：2びょう おすと 金色に（もう一度で とりけし）
   function realPop(t) {
@@ -58,7 +59,7 @@ export async function zukanScr(go, { load, show, top }, map = store.get('zmap', 
       if (!on) { zm.classList.add('on'); const W = map === 'world', k = W ? 1 : 0.81, l = D.towns.filter((t) => A[t.area].region === zm.dataset.zm && nearTown(t)).map((t) => [(W && t.lon < -30 ? t.lon + 360 : t.lon) * k, -t.lat]), X = l.map((q) => q[0]), Y = l.map((q) => q[1]), m = W ? 7 : 0.9, x = Math.min(...X) - m, y = Math.min(...Y) - m; v = [x, y, Math.max(...X) - x + m, Math.max(...Y) - y + m].map((q) => q.toFixed(2)).join(' '); }
       sv.setAttribute('viewBox', v); $('g', sv).setAttribute('stroke-width', +v.split(' ')[2] * 0.0016); return;
     }
-    if (e.target.closest('[data-blank]')) return openBlank(D); const tp = e.target.closest('[data-trip]'); if (tp) { const t = trips()[+tp.dataset.trip]; return load(t.map).then((d) => openTrip(d, t)); }
+    if (e.target.closest('[data-blank]')) return openBlank(D); if (e.target.closest('[data-note]')) return openNote(load); const tp = e.target.closest('[data-trip]'); if (tp) { const t = trips()[+tp.dataset.trip]; return load(t.map).then((d) => openTrip(d, t)); }
     const wy = e.target.closest('[data-wy]'); if (wy) { const [ti, i] = wy.dataset.wy.split(':'), x = T[ti].shops[+i]; return pop(`<h2 class="ctr">${x[0]} ${R(x[1])}</h2><p class="ctr sub">📍 ${nm(T[ti])}</p>${R(whyBody(whyOf(D, ti, x[1])))}`, 'evs'); }
     const re = e.target.closest('[data-re]'); if (re) return realPop(T[re.dataset.re]);
     const wa = e.target.closest('.wMap [data-a]'); if (wa) { const a = A[wa.dataset.a], v = been(a.id); s.querySelectorAll('.wMap .on').forEach((x) => x.classList.remove('on')); wa.classList.add('on'); wa.parentNode.append(wa); $('.wI', s).innerHTML = v ? `<b>${nm(a)}</b>　${R(a.famous.slice(0, 3).map((f) => `${f.icon} ${f.name}`).join('・'))}` : R(`<b>？？？</b>　ヒント：${a.famous[0].icon} ${a.famous[0].name}で {有名|ゆうめい}`); return; }

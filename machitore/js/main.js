@@ -8,6 +8,7 @@ import { saves, freeSlot, myTowns } from './profile.js';
 import { CONFIG } from './config.js';
 import * as Scr from './screens.js';
 import { LESSON } from './lesson.js';
+import { measure, keep } from './speed.js';
 
 const canvas = $('#view'), V = new URL(import.meta.url).search;
 let cur = null, demo = null;
@@ -30,7 +31,13 @@ async function start({ map, opts, slot = 0, lesson = false }) {
 const fromState = (S) => ({ ...S.opts, regions: S.regions, custom: S.custom, players: S.players.map((p) => ({ char: p.char, name: p.name, human: p.human, level: p.level, quizLv: p.quizLv, weak: p.weak, skin: p.skin })) });
 // 日本の つづきで 世界へ：そうしさんの 一部と カプセルを もって いく
 const abroad = (g) => ({ regions: null, custom: myTowns().filter((t) => t.map === 'world'), leg: { map: 'japan', worth: g.S.players.map((p) => g.worth(p.i)) }, carry: g.S.players.map((p) => ({ money: Math.min(CONFIG.carry.max, Math.max(0, Math.round((g.worth(p.i) * CONFIG.carry.rate) / 10) * 10)), items: p.items.slice(0, 4) })) });
+// はやさ しらべ：タイトルの 地球を かたづけて、はかる ための 舞台に 入れかえる → せっていに もどって けっかを 見せる
+async function speed(map) {
+  let r = null; await wipe(async () => { stopDemo(); $('#panel').innerHTML = ''; }); const part = Scr.speedBar(), D = await Scr.loadData(map); r = await measure({ createStage, canvas, D, url: V, font: "'MT Head', sans-serif", onPart: part }); keep(r);
+  await wipe(async () => { await startDemo(); Scr.options(go); }); Scr.speedPop(go, r);
+}
 async function go(to, arg) {
+  if (to === 'speed') return cur ? null : speed(arg || 'japan').catch(fail);
   if (to === 'start') return start(arg).catch(fail); if (to === 'lesson') return start({ ...LESSON, slot: -1, lesson: true }).catch(fail);
   if (to === 'resume') { const x = saves()[arg ?? 0] || saves().find(Boolean); return x ? start({ map: x.s.map, opts: x.s, slot: x.slot }).catch(fail) : null; }
   if (cur) { await wipe(async () => { cur.dispose(); cur = null; window.__mt.play = null; await startDemo(); if (to === 'title') Scr.title(go); else if (to === 'mode') Scr.mode(go); }); if (to === 'title' || to === 'mode') return null; }

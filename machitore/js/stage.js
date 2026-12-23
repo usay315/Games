@@ -10,7 +10,7 @@ import { SHOP_GEO, PLOT_GEO, BAG_GEO, buildVehicle, buildPest, buildDie, buildFl
 import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from './sights3d.js';
 import { landmarkGeo, landmarkMat, SMOKE } from './landmarks3d.js';
 import { CHARS, COLORS } from './chars.js';
-import { SKINS } from './profile.js';
+import { SKINS, settings } from './profile.js';
 
 const col = (c) => new THREE.Color(c), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2), back = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -22,7 +22,7 @@ function getShared(canvas) {
   if (shared) return shared;
   const low = Q.get('q') === 'low';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  renderer.autoClear = false; renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.autoClear = false; renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; // 影は 2コマに 1回だけ かく（とまって いる ものが ほとんど）・描く 量は 影と さいころも 入れて 1コマぶんを 数える
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/';
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`));
   // 使うのは 色の 絵だけ。でこぼこ・つやの 絵は 読まない（KTX2 の 解凍プログラムも いらなくなる）
@@ -247,19 +247,20 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
 
   // ---------- 毎コマ ----------
-  let lastT = 0, raf = 0, dead = false, dpr = Math.min(devicePixelRatio || 1, 2), slowN = 0, fast = 0; const stat = { fps: 60, t: 0 };
+  const q0 = shared.q ||= { dpr: Math.min(devicePixelRatio || 1, 2), shadow: true }, light = () => settings().gfx === 'light'; let lastT = 0, raf = 0, dead = false, dpr = light() ? 1 : q0.dpr, slowN = 0; const stat = { fps: 60, t: 0, log: null }; // q0：この 回に 軽く した ところまでは、つぎの 遊びでも おぼえて おく（はじめの カクカクを くり返さない）
+  function setGfx() { slowN = 0; dpr = light() ? 1 : q0.dpr; if (!low) sun.castShadow = !light() && q0.shadow; resize(); } // せってい：画質（おまかせ・かるい）
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(low ? 1 : dpr); renderer.setSize(w, h, false); camera.aspect = dc.aspect = w / h; camera.fov = w / h < 0.8 ? 46 : 38; dc.position.z = w / h < 0.8 ? 19 : 13; camera.updateProjectionMatrix(); dc.updateProjectionMatrix(); }
-  offs.push(on(window, 'resize', resize)); resize();
+  offs.push(on(window, 'resize', resize)); setGfx();
   const q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), s1 = new THREE.Vector3();
   // ?turbo=1：道具（tools/machitore/pace.mjs）用。絵を ほとんど かかずに、1コマ 1/60秒で できるだけ 早く 回す（ゲームの 中の 秒は 同じ）
   const TURBO = new URLSearchParams(location.search).has('turbo'), mc = TURBO && new MessageChannel(); let turn = 0; if (mc) mc.port1.onmessage = () => frame(performance.now());
-  let calmT = 0; const camWas = new THREE.Vector3();
+  let shN = 0; let calmT = 0; const camWas = new THREE.Vector3();
   function frame(now) {
     if (dead) return; if (mc) mc.port2.postMessage(0); else raf = requestAnimationFrame(frame);
-    if (!mc && calmT > 0.8 && now - lastT < 29) return; // しずかな とき（人が 考えて いる 間）は 1びょう 30回に：電池と 熱の ため
-    const real = mc ? 1 / 60 : Math.min(0.1, (now - lastT) / 1000 || 0.016), dt = Math.min(0.05, real); lastT = now; T += dt; stat.t = T;
+    if (!mc && !stat.log && calmT > 0.8 && now - lastT < 29) return; // しずかな とき（人が 考えて いる 間）は 1びょう 30回に：電池と 熱の ため
+    const real = mc ? 1 / 60 : Math.min(0.1, (now - lastT) / 1000 || 0.016), dt = Math.min(0.05, real); if (stat.log && lastT) stat.log.push(now - lastT); lastT = now; T += dt; stat.t = T;
     stat.fps += ((1 / Math.max(0.001, real)) - stat.fps) * 0.05;
-    if (!low && document.visibilityState === 'visible') { if (calmT > 0.8) slowN = 0; else if (real > 0.027) slowN++; else slowN = Math.max(0, slowN - 0.6); if (slowN > 70) { slowN = 0; fast++; if (dpr > 1.05) { dpr = Math.max(1, dpr - 0.35); resize(); } else if (renderer.shadowMap.enabled && sun.castShadow) { sun.castShadow = false; } } } // 重い 端末では 自動で 軽く
+    if (!low && document.visibilityState === 'visible') { if (calmT > 0.8) slowN = 0; else if (real > 0.027) slowN++; else slowN = Math.max(0, slowN - 0.6); if (slowN > 70 && !light()) { slowN = 0; if (dpr > 1.05) { dpr = q0.dpr = Math.max(1, dpr - 0.35); resize(); } else if (sun.castShadow) sun.castShadow = q0.shadow = false; } } // 重い 端末では 自動で 軽く
     for (const a of anims) { a.t += dt * speed; const k = Math.min(1, a.t / a.d); a.f(a.e(k)); if (k >= 1) { anims.delete(a); a.ok(); } }
     for (const f of ticks) f(dt);
     for (const t of tokens) {
@@ -276,7 +277,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     placeCam(dt); calmT = anims.size || ptr.size || diceOn || camera.position.distanceToSquared(camWas) > (cam.dist * 0.0006) ** 2 ? 0 : calmT + real; camWas.copy(camera.position);
     if (fallK) { const d = cam.dist, w = d * 1.5; fl.forEach((f, i) => { const y = ((f[1] * 30 - T * fallK.v * (0.7 + f[3] * 0.08)) % 30 + 30) % 30, x = cam.p.x + (((f[0] + Math.sin(T * 0.5 + f[3]) * 0.03) % 1) - 0.5) * w, z = cam.p.z + (f[2] - 0.5) * w; e1.set(T * 1.3 + f[3], T + f[3], 0); q1.setFromEuler(e1); m4.compose(_v.set(x, y * d * 0.028, z), q1, s1.setScalar(fallK.s * d * 0.016)); fall.setMatrixAt(i, m4); }); fall.instanceMatrix.needsUpdate = true; }
     map.update(dt, cam.p, cam.dist); map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
-    if (mc && turn++ % 60) { ui.onFrame?.(T); return; } pack(); renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
+    if (mc && turn++ % 60) { ui.onFrame?.(T); return; } pack(); renderer.info.reset(); if (!low && !(shN++ % 2)) renderer.shadowMap.needsUpdate = true; renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
     ui.onFrame?.(T);
   }
   bits.count = PN; for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);
@@ -284,7 +285,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
 
   function dispose() { dead = true; cancelAnimationFrame(raf); offs.forEach((f) => f()); for (const a of anims) { a.f(1); a.ok(); } anims.clear(); scene.traverse((o) => { if (o.isMesh || o.isPoints) { if (!o.isSkinnedMesh) { o.geometry?.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose?.(); } } } }); renderer.renderLists.dispose(); }
   return {
-    map, geo, camera, renderer, ui, look, fit, project, nearest, wait, tween, roll, hideDice, travel, fly, popShop, setShop, markOf, markAt, bounce, lms, syncStars, repaint, rest, settleAll, hop, pestTo, setPest, pest, setGoal, setRainbow, rainbow, rbAt: () => (rb.on ? rb.n : -1), openLine, roulette, setMarks, setPath, syncBags, spray, sync, weather, dispose, tokens, stat, CONF,
+    map, geo, camera, renderer, ui, look, fit, project, nearest, wait, tween, roll, hideDice, travel, fly, popShop, setShop, markOf, markAt, bounce, lms, syncStars, repaint, rest, settleAll, hop, pestTo, setPest, pest, setGoal, setRainbow, rainbow, rbAt: () => (rb.on ? rb.n : -1), openLine, roulette, setMarks, setPath, syncBags, spray, sync, weather, dispose, tokens, stat, CONF, setGfx, gfx: () => ({ dpr: low ? 1 : dpr, shadow: !low && sun.castShadow, low }),
     at: (p) => ({ p: tokens[p].pos.clone(), up: tokens[p].up, east: f0.east, north: f0.north }), lookP: (p, o) => look(tokens[p].pos.clone(), { dist: V.start, pitch: V.pitch, ...o }), V,
     get speed() { return speed; }, set speed(v) { speed = v; }, setOff(v) { cam.toff = v; }, shift(x = 0, y = 0) { cam.tx = x; cam.ty = y; }, // shift：紙の 画面に かくれない ように、まん中を ずらす
     season: (m) => { map.season(m); weather(m); }, slotOf: (i) => slot[i], distFrom: (n) => distFrom(B, n),
