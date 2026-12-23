@@ -404,6 +404,7 @@ body:not(.lite) .screen .card::before {
 }
 .vol b {
   width: 3.2em;
+  white-space: nowrap;
   text-align: left;
   font-weight: 900;
 }

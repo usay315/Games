@@ -24,7 +24,7 @@ function paintPractice() {
     `${partner}の ボールを 打って マトに 当てよう（${CONFIG.practice.target.balls}球）`;
   $('practiceRallySub').textContent = `${partner}と いっしょに 長く つづけよう`;
   $('practiceTutSub').textContent =
-    record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${partner}が 1つずつ 教えるよ（4〜5分）`;
+    record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${partner}が 1つずつ 教えるよ（5分 くらい）`;
   $('bestTut').innerHTML = record.tutDone ? `${icon('beginner')} クリア！` : '';
   $('practiceMe').innerHTML = charButtons(sel.me) + gearBtn();
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);

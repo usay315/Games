@@ -74,7 +74,7 @@ function cupButton(c) {
   const wins = cupWins(c.id);
   const note = open
     ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${wins ? `　${icon(c.icon)}×${wins}` : ''}`
-    : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょうしたら`;
+    : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう<wbr>したら`;
   return (
     `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${icon(open ? c.icon : 'lock')}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>` +
     `<small>${note}</small></button>`
