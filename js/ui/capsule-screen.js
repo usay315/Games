@@ -98,7 +98,7 @@ function capHideMe(h) {
 
 // 画面の文字とボタンを、今の状態に合わせて描きなおす
 function paintCapsule() {
-  paintCoins();
+  paintCoinCount();
   $('capRates').innerHTML =
     `出やすさ ${[1, 2, 3].map((t) => `<span class="r r${t}"><i>${'★'.repeat(t)}</i> ${CAPSULE.rates[t]}%</span>`).join('')}`;
   // 記録にはもう結果が入っている。先に描くと、カプセルを開ける前に何が出たかわかってしまう
@@ -113,7 +113,7 @@ function paintCapsule() {
 }
 
 // コインの枚数。払ったときに数え下げる途中（countUp）で描きなおさないように、枚数が変わったときだけ描く
-function paintCoins() {
+function paintCoinCount() {
   const coins = record.coins || 0;
   if (cap.coins === coins) return;
   cap.coins = coins;

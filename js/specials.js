@@ -12,26 +12,22 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, solveShot, stepBall, createBallState, timeK } from './ball.js';
+import { softDotTexture } from './textures.js';
 import { clamp, smoothstep, rand } from './util.js';
 
 const R = CONFIG.physics.ballRadius;
 const EDGE = HALF_W - CONFIG.shot.edgeMargin;
 
-// 縁がぼけた丸い点の絵。光・煙・羽の粒に使う
-function dotTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)');
-  r.addColorStop(0.4, 'rgba(255,255,255,.6)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+// 光・煙・羽の粒の絵
+const dotTexture = () =>
+  softDotTexture(
+    [
+      [0, 1],
+      [0.4, 0.6],
+      [1, 0],
+    ],
+    { srgb: true },
+  );
 // ねらいの印の絵。二重の輪と十字（pinpoint と charge で使う）
 function reticleTexture() {
   const c = document.createElement('canvas');

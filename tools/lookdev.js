@@ -613,7 +613,7 @@ function buildGUI(hdris) {
       {
         async cp() {
           await navigator.clipboard.writeText(JSON.stringify(S, null, 2));
-          toast('コピーした。Claude に貼りつけて「これを決定版に」と伝える');
+          toast('コピーした。採用する値は assets/lookdev/default.json に書く');
         },
       },
       'cp',

@@ -11,21 +11,16 @@
 // 足の速さや届く距離などの強さは、ここでは変えない。CONFIG.variants の mods を、js/game/actors.js の setChar が掛ける。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { softDotTexture } from './textures.js';
 
 // 光のつぶと目に使う、ぼかした丸の絵
 let glowTex = null;
 function glow() {
-  if (glowTex) return glowTex;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 64;
-  const g = cv.getContext('2d');
-  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.3, 'rgba(255,255,255,0.75)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(cv);
+  glowTex ??= softDotTexture([
+    [0, 1],
+    [0.3, 0.75],
+    [1, 0],
+  ]);
   return glowTex;
 }
 

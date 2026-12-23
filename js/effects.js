@@ -4,6 +4,7 @@
 // 色と数は CONFIG.fx と CONFIG.traj。必殺ショットの飛んでいる途中の粒や光は js/specials.js が作る。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { softDotTexture } from './textures.js';
 
 const FX = CONFIG.fx;
 const SPECIAL_COLOR = 0xffb020;
@@ -13,21 +14,16 @@ const GLOW = 2.4;
 // 紙ふぶきと、にじ色の軌跡の色
 const COLORS = [0xff7a3d, 0xffd23f, 0x3dff8a, 0x4dd6ff, 0xff4d9a, 0xffffff];
 
-// 縁がぼけた丸い点の絵。砂ぼこりの粒に使う
-function dotTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)');
-  r.addColorStop(0.45, 'rgba(255,255,255,.55)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+// 砂ぼこりの粒の絵
+const dotTexture = () =>
+  softDotTexture(
+    [
+      [0, 1],
+      [0.45, 0.55],
+      [1, 0],
+    ],
+    { srgb: true },
+  );
 
 // コートと色あいが近い色を明るくして返す。必殺ショットの帯と輪が、コートの上で見えるようにするため
 // color と ground は 0xrrggbb。色あいの差が A.hue 度より小さいときだけ、色あいを変えずに明るさを A.light まで上げる。

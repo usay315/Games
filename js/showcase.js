@@ -12,7 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
 import { createFlagMesh } from './flags.js';
-import { glowTexture } from './textures.js';
+import { softDotTexture } from './textures.js';
 
 const S = CONFIG.showcase;
 
@@ -79,7 +79,14 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   const root = new THREE.Group();
   root.name = 'showcase';
   scene.add(root);
-  const glowTex = glowTexture(0.9, 0.45, 0.35);
+  const glowTex = softDotTexture(
+    [
+      [0, 0.9],
+      [0.45, 0.35],
+      [1, 0],
+    ],
+    { size: 128 },
+  );
   const tmp = new THREE.Color();
   let clock = 0;
 

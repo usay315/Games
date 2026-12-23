@@ -61,10 +61,16 @@ function dropTree(root) {
   });
 }
 
+// マイせんしゅの作りおきの 3D を avatars から外して返す。次に表示するときに、今の見た目で作りなおされる
+function takeMyAvatars() {
+  const old = [...avatars].filter(([k]) => k.split('.')[1] === MY);
+  for (const [k] of old) avatars.delete(k);
+  return old.map(([, char]) => char);
+}
+
 // 編集中の内容を、キャラの一覧と台座の 3D に反映する。kind は変えた項目（myChange と同じ）
 function myRefresh(kind) {
-  const old = kind === 'look' ? [...avatars].filter(([k]) => k.split('.')[1] === MY) : [];
-  for (const [k] of old) avatars.delete(k);
+  const old = kind === 'look' ? takeMyAvatars() : [];
   applyMy(myEditor.def);
   if (kind === 'look') preview.show(MY, true);
   else if (kind === 'cv') {
@@ -80,7 +86,7 @@ function myRefresh(kind) {
     specials.sparkle(new THREE.Vector3(p.x, p.y + 1, p.z), specialColor(CHARACTERS[MY].special), 22, 2.4);
     sfx.spx('sparkle', 0.5);
   }
-  for (const [, c] of old) if (c !== me.char) dropTree(c.root);
+  for (const c of old) if (c !== me.char) dropTree(c.root);
 }
 
 // 変えた内容を保存して、画面と 3D に反映する。
@@ -101,8 +107,22 @@ function changeClothes() {
   const look = JSON.stringify(myEditor.def.look);
   myEditor.loadingLook = look;
   myLoad(myEditor.def).then(() => {
-    if (myEditor.loadingLook === look && screens.current === 'my') myRefresh('look');
+    if (myEditor.loadingLook !== look) return;
+    if (screens.current === 'my') myRefresh('look');
+    else applyLateLook();
   });
+}
+
+// 読みこみが終わる前に画面を出ていたときの反映。顔写真も撮りなおす。
+// 台座に立っていればすぐ着がえ、試合中なら次に表示するときから変わる
+function applyLateLook() {
+  if (!record.my) return;
+  const old = takeMyAvatars();
+  applyMy();
+  Object.assign(portraits, makePortraits({ only: [MY] }));
+  if (preview.on && me.key === MY) preview.show(MY, true);
+  for (const c of old) if (c !== me.char) dropTree(c.root);
+  refreshPicker();
 }
 
 // 名前とタブと、今のタブの中身を描く

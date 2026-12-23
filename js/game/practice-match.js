@@ -379,7 +379,7 @@ function bestNote(kind, old) {
   return `<small>${text}${old ? `（前は ${old}）` : ''}</small>`;
 }
 
-// はじめての練習の結果の画面。「しあいを してみる」を押すと startFirstMatch へ進む
+// はじめての練習の結果の画面。「しあいを して みる」を押すと startFirstMatch へ進む
 function showTutOver() {
   const trophies0 = trophiesNow();
   const result = tutorial.result();

@@ -30,6 +30,7 @@ import { query } from '../url-params.js';
 import { readText } from '../storage.js';
 import { initActors } from './actors.js';
 import { $, TOUCH } from '../dom.js';
+import { softDotTexture } from '../textures.js';
 import { MODELS } from './roster.js';
 import { ball } from './state.js';
 
@@ -107,17 +108,16 @@ function resize() {
 
 // 足元の丸い影を2人分作る。中心から外へ薄くなる絵を、地面すれすれに置く。材質は2人で共通
 function createFootShadows() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const g = canvas.getContext('2d');
-  const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(10,20,30,0.55)');
-  gradient.addColorStop(0.55, 'rgba(10,20,30,0.3)');
-  gradient.addColorStop(1, 'rgba(10,20,30,0)');
-  g.fillStyle = gradient;
-  g.fillRect(0, 0, 64, 64);
+  const map = softDotTexture(
+    [
+      [0, 0.55],
+      [0.55, 0.3],
+      [1, 0],
+    ],
+    { rgb: '10,20,30' },
+  );
   const material = new THREE.MeshBasicMaterial({
-    map: new THREE.CanvasTexture(canvas),
+    map,
     transparent: true,
     depthWrite: false,
     polygonOffset: true,

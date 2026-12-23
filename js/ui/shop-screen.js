@@ -82,7 +82,7 @@ function gearInfo(slot, id, worn) {
   );
 }
 
-// 「そうび する」か「買う」のボタン。お店で買えないギアにはつけない
+// 「そうびする」か「買う」のボタン。お店で買えないギアにはつけない
 function gearButton(slot, id, worn) {
   if (hasGear(slot, id)) {
     return id === worn

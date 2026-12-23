@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts, single } from './assets.js';
-import { glowTexture } from './textures.js';
+import { softDotTexture } from './textures.js';
 import { clamp01 } from './util.js';
 import { query } from './url-params.js';
 
@@ -218,7 +218,14 @@ export function createMachine({ scene, ped }) {
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), capMat.top, capTop);
   mk(new THREE.TorusGeometry(R * 1.005, 0.018, 8, 40).rotateX(Math.PI / 2), capMat.band, capTop);
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), capMat.bot, capBot);
-  const glowTex = glowTexture(1, 0.35, 0.45);
+  const glowTex = softDotTexture(
+    [
+      [0, 1],
+      [0.35, 0.45],
+      [1, 0],
+    ],
+    { size: 128 },
+  );
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,

@@ -12,16 +12,19 @@ function drawTexture(width, height, draw) {
   return new THREE.CanvasTexture(canvas);
 }
 
-// ふちのぼやけた、白く丸い光。center は中心の濃さ、mid は中心から midAt（0〜1）離れた所の濃さ
-export function glowTexture(center, midAt, mid) {
-  return drawTexture(128, 128, (g) => {
-    const fill = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    fill.addColorStop(0, `rgba(255,255,255,${center})`);
-    fill.addColorStop(midAt, `rgba(255,255,255,${mid})`);
-    fill.addColorStop(1, 'rgba(255,255,255,0)');
+// ふちのぼやけた丸の絵。光、粒、影に使う。
+// stops は [中心からの割合（0〜1）, 濃さ（0〜1）] を中心から順に並べる。rgb は色、size は1辺の画素数。
+// srgb を true にすると、色の絵として扱う（明るさが少し変わる）
+export function softDotTexture(stops, { size = 64, rgb = '255,255,255', srgb = false } = {}) {
+  const half = size / 2;
+  const texture = drawTexture(size, size, (g) => {
+    const fill = g.createRadialGradient(half, half, 0, half, half, half);
+    for (const [at, alpha] of stops) fill.addColorStop(at, `rgba(${rgb},${alpha})`);
     g.fillStyle = fill;
-    g.fillRect(0, 0, 128, 128);
+    g.fillRect(0, 0, size, size);
   });
+  if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 // コートに置く印の、色ちがいの輪が重なった丸。rings は外側から [半径（0〜1）, 色] を並べる。
