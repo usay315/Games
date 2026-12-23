@@ -75,7 +75,7 @@ export function startPractice(kind) {
     // 途中（サーブの段階の前）で試合に進んだ人は、続きから始める
     document.body.classList.add('tutoring');
     tutorial.start(record.tutAt && !record.tutDone ? record.tutAt : 0);
-    showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やってみよう`);
+    showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やって みよう`);
     return;
   }
   setupFeed(PRACTICE.feed.delay + 0.8);
@@ -398,10 +398,10 @@ function showTutOver() {
   giveRewards(
     practiceCoins(COINS, 'tut', 0, first),
     trophies0,
-    '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>',
+    '<small>次は しあいで ジャストと ひっさつを ためして みよう！</small>',
   );
   praiseTutorial(all);
-  openResult({ again: 'しあいを してみる', menu: 'メニューへ', confetti: 3 });
+  openResult({ again: 'しあいを して みる', menu: 'メニューへ', confetti: 3 });
 }
 
 // 案内役が、結果の画面で最後までやったことをほめる

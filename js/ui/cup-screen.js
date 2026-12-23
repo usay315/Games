@@ -18,7 +18,7 @@ import { G, play } from '../game/state.js';
 import { faceImg } from './char-select.js';
 import { gearChips, preloadGear } from './gear-popup.js';
 import { toast } from './hud.js';
-import { meButtons, pickMe, holdTicket, returnTicket } from './me-picker.js';
+import { chosenChar, meButtons, pickMe, holdTicket, returnTicket } from './me-picker.js';
 import { paintShowcase } from './menu-tour.js';
 import { screens, clearCourt } from './screen-flow.js';
 
@@ -55,7 +55,7 @@ function paintCup() {
   const run = cupRun;
   const live = liveCupRun();
   const cup = cupOf(run ? run.cup : cupSel);
-  $('cupBracket').innerHTML = bracketSVG(run, { face: faceUrl, me: run ? run.me : sel.me, cup });
+  $('cupBracket').innerHTML = bracketSVG(run, { face: faceUrl, me: run ? run.me : chosenChar(), cup });
   // 変わった所を強調するのは1回だけ
   if (run) run.fresh = [];
   $('cupPick').style.display = live ? 'none' : '';
@@ -74,7 +74,7 @@ function cupButton(c) {
   const wins = cupWins(c.id);
   const note = open
     ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${wins ? `　${icon(c.icon)}×${wins}` : ''}`
-    : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`;
+    : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょうしたら`;
   return (
     `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${icon(open ? c.icon : 'lock')}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>` +
     `<small>${note}</small></button>`
@@ -146,7 +146,7 @@ function drawCup() {
     }
     if (performance.now() - t0 < CONFIG.tournament.shuffle * 1000) {
       for (let i = 1; i < 8; i++) fake.list[0][i] = pool[Math.floor(Math.random() * pool.length)];
-      $('cupBracket').innerHTML = bracketSVG(fake, { face: faceUrl, me: sel.me, cup });
+      $('cupBracket').innerHTML = bracketSVG(fake, { face: faceUrl, me: meKey, cup });
       if (n++ % 2 === 0) sfx.tap();
       setTimeout(step, 90);
       return;
@@ -190,7 +190,7 @@ export function cupResult(won) {
     return `${icon(cup.icon)} ${cup.name} ゆうしょう！<small>${opened ? `${opened.name}が 遊べるように なったよ` : 'おめでとう！'}</small>`;
   }
   if (won) return `<span class="tw">▲ 次は ${roundOf(run).name}！</span>`;
-  return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょう したよ</small>`;
+  return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょうしたよ</small>`;
 }
 
 // 画面をはなれたら、組み合わせを決める動きを止める
@@ -203,7 +203,7 @@ function onCupClick(e) {
   if (!b || isDrawing) return;
   const c = cupOf(b.dataset.cup);
   if (!cupOpen(c)) {
-    toast(`${cupOf(c.need).name}で ゆうしょう すると 遊べるよ！`);
+    toast(`${cupOf(c.need).name}で ゆうしょうすると 遊べるよ！`);
     return;
   }
   cupSel = c.id;

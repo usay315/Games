@@ -43,7 +43,7 @@ export function meButtons() {
   if (sel.tk && !hasTicket(sel.tk)) sel.tk = null;
   const tickets = tkList(record, TICKETS.order).filter((t) => hasTicket(t.key));
   const info = sel.tk
-    ? `<div class="tkInfo"><b>${ticketName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。つかうと なくなるよ</small></div>`
+    ? `<div class="tkInfo"><b>${ticketName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。使うと なくなるよ</small></div>`
     : '';
   if (ticketPanel.open && tickets.length) {
     return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>${tickets.map(ticketButton).join('')}${info}`;

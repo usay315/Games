@@ -21,7 +21,7 @@ export function saveRecord() {
 }
 
 export const profile = {
-  // 「ぜんぶ かいほう」。タイトルの鍵の長押しで切りかえる。ON のあいだは、すべてのキャラとギアを使える
+  // 保護者用の全解放。タイトルの鍵の長押しで切りかえる。ON のあいだは、すべてのキャラとギアを使える
   unlockAll: readText(UNLOCK_KEY) === '1',
   // お店で試着しているギア { racket, shoes }。していないときは null
   gearTry: null,

@@ -400,8 +400,8 @@ export function createEffects(scene) {
     return m;
   });
   const hist = [];
-  // 紙ふぶき。80枚を1つの InstancedMesh にまとめ、描画を1回ですませる
-  const CN = 80;
+  // 紙ふぶき。120枚を1つの InstancedMesh にまとめ、描画を1回ですませる
+  const CN = 120;
   const confMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(0.18, 0.11),
     new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
@@ -496,7 +496,7 @@ export function createEffects(scene) {
       void flashEl.offsetWidth;
       flashEl.className = 'show';
     },
-    // 紙ふぶきを n 枚出す。80枚を使い回すので、それを超えた分は出ない。colors は紙の色
+    // 紙ふぶきを n 枚出す。120枚を使い回すので、それを超えた分は出ない。colors は紙の色
     burst(pos, n = 50, speed = 1, colors = COLORS) {
       for (let i = 0; i < n; i++) {
         const c = conf[ci++ % conf.length];

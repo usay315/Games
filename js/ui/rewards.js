@@ -49,7 +49,7 @@ export function grantGears() {
     const { slot, id } = gearSplit(key);
     return `<span style="white-space:nowrap">${gearDef(slot, id).name}</span>`;
   });
-  return `${icon('racket')} ごほうび！ ${names.join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうび できるよ</small>`;
+  return `${icon('racket')} ごほうび！ ${names.join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうびできるよ</small>`;
 }
 
 // 試合で新しく取ったトロフィー。before は試合前に取っていた id

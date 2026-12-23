@@ -156,11 +156,6 @@
   padding: 2px 5px;
   animation: nwPulse 1s ease-in-out infinite alternate;
 }
-@media (prefers-reduced-motion: reduce) {
-  .gnw {
-    animation: none;
-  }
-}
 
 /* ---------- どうぐのお店 ---------- */
 /* 板を右に置き、左の台座のキャラにギアを着けて見せる */

@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { SHOW_POSE } from '../avatar.js';
+import { MY } from '../mychar.js';
 import { sfx } from '../sound.js';
 import { shatter, vsLayout } from '../transitions.js';
 import { $ } from '../dom.js';
 import { me, cpu } from '../game/actors.js';
 import { director } from '../game/camera.js';
+import { record } from '../game/profile.js';
 import { portraits } from '../game/roster.js';
 import { renderer } from '../game/scene-setup.js';
 import { G, play } from '../game/state.js';
@@ -37,7 +39,9 @@ function keepArt(key, url) {
 function gearArt(a, put) {
   const gear = a.gear;
   if (!gear || (gear.racket === 'std' && gear.shoes === 'std') || !a.char) return;
-  const key = `${a.key}.${a.hand}.${a.variant || a.skin || ''}.${gear.racket}.${gear.shoes}`;
+  // マイせんしゅは作りなおすと見た目が変わるので、見た目も名前に入れる
+  const myLook = a.key === MY ? JSON.stringify(record.my.look) : '';
+  const key = `${a.key}.${a.hand}.${a.variant || a.skin || ''}.${gear.racket}.${gear.shoes}.${myLook}`;
   if (artCache.has(key)) {
     put(artCache.get(key));
     return;

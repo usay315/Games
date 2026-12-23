@@ -37,7 +37,7 @@ export const HAPPENINGS = {
     name: 'ぽよんぽよん',
     icon: 'hapHop',
     space: true,
-    say: 'ボールが ぽよんと 高く はねる{ロボ}！ 下がって まとう{ロボね}！',
+    say: 'ボールが ぽよんと 高く はねる{ロボ}！ 下がって 待とう{ロボね}！',
   },
 };
 const HAP_KEYS = Object.keys(HAPPENINGS);

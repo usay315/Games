@@ -487,7 +487,7 @@ export function createStage({
           tex && w.sky ? THREE.MathUtils.degToRad(w.sky.az) - 2 * Math.PI * w.sky.u + Math.PI / 2 : dayRot;
         stadium.setNight(!!w.lights);
       })
-      .catch((e) => console.warn('てんきを変えられなかった', e?.message || e));
+      .catch((e) => console.warn('天気を変えられなかった', e?.message || e));
     return chain;
   }
 

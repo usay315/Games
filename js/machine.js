@@ -449,6 +449,7 @@ export function createMachine({ scene, ped }) {
       const n = tiers.length;
       const out = new THREE.Vector3();
       root.localToWorld(from.copy(P.chute));
+      const mid = root.localToWorld(P.chute.clone().addScaledVector(P.out, 0.3)).setY(rs);
       tiers.forEach((t, i) => {
         const g = new THREE.Group();
         const top = new THREE.Group();
@@ -477,7 +478,6 @@ export function createMachine({ scene, ped }) {
         g.add(top, bot, light);
         g.visible = false;
         scene.add(g);
-        const mid = from.clone().addScaledVector(P.out, 0.3).setY(rs);
         smalls.push({
           i,
           g,
@@ -489,7 +489,7 @@ export function createMachine({ scene, ped }) {
           t: 0,
           delay: i * 0.13,
           from: from.clone(),
-          mid,
+          mid: mid.clone(),
           to: slot(i, n, out).clone(),
           onLand: i === n - 1 ? onLand : null,
         });

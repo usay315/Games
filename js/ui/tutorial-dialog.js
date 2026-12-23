@@ -22,7 +22,7 @@ export function askTutorial(kind) {
   $('tutAskH').textContent = mid ? 'ここまで できた！' : 'はじめて？';
   $('tutAskP').textContent = mid
     ? '次は サーブと ミラクル カウンター。つづける？'
-    : `${CHARACTERS[partnerKey()].name}と 練習 してみる？（4〜5分）`;
+    : `${CHARACTERS[partnerKey()].name}と 練習して みる？（4〜5分）`;
   $('tutYes').textContent = mid ? 'つづける' : 'やる';
   $('tutNo').textContent = mid ? 'しあいへ' : 'あとで';
   $('tutAskFace').replaceChildren(navi.faceFor('happy'));

@@ -543,7 +543,7 @@ export function createAvatar(p, opts = {}) {
     // ギアの見た目をつける。gear は { racket, shoes }（それぞれ CONFIG.gear の1項目）か null。
     // ラケットは色と大きさが変わり、靴ははきかえる。返す Promise は、靴を読みこんではき終わると終わる
     setGear(gear) {
-      for (const m of racket.tint) m.color.set(gear?.racket?.color ?? p.racket ?? 0xffffff);
+      racket.setColor(gear?.racket?.color);
       racket.group.scale.setScalar(racketScale * (gear?.racket?.size ?? 1));
       const pair = gear?.shoes?.deco ? gear.shoes : null;
       if (ghost) return ghost.setShoes(pair);

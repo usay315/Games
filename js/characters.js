@@ -150,7 +150,7 @@ export const CHARACTERS = {
     name: 'シノブ',
     type: 'スピード',
     good: 'すばやく 切り返す',
-    tagline: '速さと 切り返し なら 負けない！',
+    tagline: '速さと 切り返しなら 負けない！',
     stats: { power: 1, speed: 5, tech: 3, curve: 3, reach: 3 },
     special: { kind: 'clone', name: '分身ショット', color: 0x9b5cff },
     modelId: 'char.kage',

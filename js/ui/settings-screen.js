@@ -91,8 +91,8 @@ export function initSettingsScreen() {
   post.onChange((st, why) => {
     buildQuality();
     applyDetail();
-    if (why === 'auto') showTip(`がしつ「${st.label}」に しました`, 'miss');
-    if (why === 'broken') showTip(`画面が 暗いので がしつ「${st.label}」に しました`, 'miss');
+    if (why === 'auto') showTip(`がしつ「${st.label}」にしました`, 'miss');
+    if (why === 'broken') showTip(`画面が 暗いので がしつ「${st.label}」にしました`, 'miss');
   });
   buildQuality();
   applyDetail();

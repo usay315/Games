@@ -40,7 +40,7 @@ export function menuTab(tab) {
 
 const NEW_TAG = ' <em class="nw">NEW</em>';
 
-// 「あそぶ」のタブのタイル。タワー、練習、サバイバル、トーナメント
+// 「遊ぶ」のタブのタイル。タワー、練習、サバイバル、トーナメント
 function paintPlayTiles() {
   $('towerProg').innerHTML = `${tower.clears ? `${icon('cup')}×${tower.clears}　` : ''}今 ${tower.floor}階`;
   $('practiceProg').innerHTML = practiceProgress();

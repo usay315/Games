@@ -46,6 +46,8 @@ export function clearCourt() {
   G.festa = false;
 
   G.boss = null;
+  G.bossCrit = false;
+  G.bossZone = false;
   bossMarks.show(false);
   document.body.classList.remove('bossing', 'bossShow');
 

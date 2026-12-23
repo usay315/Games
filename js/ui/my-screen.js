@@ -90,13 +90,14 @@ function myChange(kind) {
   record.my = myEditor.def;
   saveRecord();
   myEditor.dirty = true;
-  paintMy();
-  if (kind === 'look') loadLook();
+  if (kind === 'look') changeClothes();
   else myRefresh(kind);
+  // 名前とタイプは一覧（CHARACTERS）から読むので、反映してから描く
+  paintMy();
 }
 
 // 体とパーツを読んでから着がえる。読んでいるあいだに見た目がまた変わったら、最後のものだけを使う
-function loadLook() {
+function changeClothes() {
   const look = JSON.stringify(myEditor.def.look);
   myEditor.loadingLook = look;
   myLoad(myEditor.def).then(() => {
@@ -154,12 +155,12 @@ function specialHtml() {
   );
   const note =
     keys.length < ROSTER.length
-      ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと こえも ふえるよ</p>`
+      ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと 声も ふえるよ</p>`
       : '';
   return (
     `<div class="myH">ひっさつ</div><div class="myGrid sp">${specialCards.join('')}</div>` +
     `<div class="sd">${CONFIG.specialKinds[CHARACTERS[from].special.kind].desc}</div>` +
-    `<div class="myH">こえ と 登場</div><div class="myGrid cv">${voiceCards.join('')}</div>${note}`
+    `<div class="myH">声と 登場</div><div class="myGrid cv">${voiceCards.join('')}</div>${note}`
   );
 }
 
@@ -203,7 +204,7 @@ function nameHtml() {
       .join('')}</div>`;
   return (
     `<div class="myNm">${CHARACTERS[MY].name}</div>${diceButton('name')}` +
-    `<div class="myH">まえ</div>${options(0, MY_NAMES.a)}<div class="myH">うしろ</div>${options(1, MY_NAMES.b)}`
+    `<div class="myH">前</div>${options(0, MY_NAMES.a)}<div class="myH">後ろ</div>${options(1, MY_NAMES.b)}`
   );
 }
 
@@ -222,7 +223,7 @@ export function enterMy() {
   preview.start(MY);
   paintMy();
   // 下書きの体のモデルをまだ読んでいなければ、読んでから着がえる
-  if (!CHARACTERS[MY].mixamo && !NO_MODELS) loadLook();
+  if (!CHARACTERS[MY].mixamo && !NO_MODELS) changeClothes();
 }
 
 export function exitMy() {

@@ -147,7 +147,7 @@ export function paintZukanNews() {
       `<button class="np" data-n="${i}"><img src="${article.photo}" alt=""><b>${paperDate(article.t).replace(/^[0-9]+年/, '')}</b></button>`,
   );
   $('zkNews').innerHTML = list.length
-    ? `<div class="setH">${icon('news')} しんぶん</div><div class="nps">${items.join('')}</div>`
+    ? `<div class="setH">${icon('news')} 新聞</div><div class="nps">${items.join('')}</div>`
     : '';
 }
 
