@@ -8720,7 +8720,7 @@ function frame(now) {
 }
 // ---------- タイトルの デモ試合（js/demo.js・docs/screens-3d.md の D）----------
 // ?demo=0 で 出さない（動作確認用）
-const DEMO = new URLSearchParams(location.search).get('demo') !== '0';
+const DEMO = query.get('demo') !== '0';
 function demoCast(a, b, text) {
   const el = $('demoCast'),
     face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
