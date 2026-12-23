@@ -181,7 +181,7 @@ function pullButtonState() {
   if (cap.phase === 'mopen') {
     return { label: '早く あける', hint: `${cap.opened}/${cap.res.list.length} こ あけたよ`, disabled: cap.fast };
   }
-  if (capBusy()) return { label: '出てくるよ…', disabled: true };
+  if (capBusy()) return { label: '出て くるよ…', disabled: true };
   if (!capLeft()) {
     return {
       label: 'コンプリート！',

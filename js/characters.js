@@ -39,7 +39,7 @@ export const CHARACTERS = {
     rarity: 1,
     pose: 'balance',
     entrance: 'jumpIn',
-    lines: ['いっしょに がんばろう！', 'テニスって 楽しいね！', 'サンダーショット、見せてあげる！'],
+    lines: ['いっしょに がんばろう！', 'テニスって 楽しいね！', 'サンダーショット、見せて あげる！'],
     build: 1.0,
     height: 1.0,
     voice: 1.0,
