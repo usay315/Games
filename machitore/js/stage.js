@@ -254,6 +254,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   const q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), s1 = new THREE.Vector3();
   // ?turbo=1：道具（tools/machitore/pace.mjs）用。絵を ほとんど かかずに、1コマ 1/60秒で できるだけ 早く 回す（ゲームの 中の 秒は 同じ）
   const TURBO = new URLSearchParams(location.search).has('turbo'), mc = TURBO && new MessageChannel(); let turn = 0; if (mc) mc.port1.onmessage = () => frame(performance.now());
+  const tiny = []; scene.traverse((o) => { if (o.castShadow && (o.isInstancedMesh || o.material === lmMat || o.material === pMat)) tiny.push(o); }); let far = false; const farShadow = () => { const on = cam.dist > V.all * (far ? 0.6 : 0.68); if (on !== far) { far = on; for (const m of tiny) m.castShadow = !far; } }; // 地図 ぜんぶの とき、小さい もの（木・お店・名所）の 影は 見えないので かかない
   let shN = 0; let calmT = 0; const camWas = new THREE.Vector3();
   function frame(now) {
     if (dead) return; if (mc) mc.port2.postMessage(0); else raf = requestAnimationFrame(frame);
@@ -277,7 +278,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     placeCam(dt); calmT = anims.size || ptr.size || diceOn || camera.position.distanceToSquared(camWas) > (cam.dist * 0.0006) ** 2 ? 0 : calmT + real; camWas.copy(camera.position);
     if (fallK) { const d = cam.dist, w = d * 1.5; fl.forEach((f, i) => { const y = ((f[1] * 30 - T * fallK.v * (0.7 + f[3] * 0.08)) % 30 + 30) % 30, x = cam.p.x + (((f[0] + Math.sin(T * 0.5 + f[3]) * 0.03) % 1) - 0.5) * w, z = cam.p.z + (f[2] - 0.5) * w; e1.set(T * 1.3 + f[3], T + f[3], 0); q1.setFromEuler(e1); m4.compose(_v.set(x, y * d * 0.028, z), q1, s1.setScalar(fallK.s * d * 0.016)); fall.setMatrixAt(i, m4); }); fall.instanceMatrix.needsUpdate = true; }
     map.update(dt, cam.p, cam.dist); map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
-    if (mc && turn++ % 60) { ui.onFrame?.(T); return; } pack(); renderer.info.reset(); if (!low && !(shN++ % 2)) renderer.shadowMap.needsUpdate = true; renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
+    if (mc && turn++ % 60) { ui.onFrame?.(T); return; } pack(); renderer.info.reset(); farShadow(); if (!low && !(shN++ % 2)) renderer.shadowMap.needsUpdate = true; renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
     ui.onFrame?.(T);
   }
   bits.count = PN; for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);
