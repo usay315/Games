@@ -1,5 +1,6 @@
 // 新しく手に入れたトロフィー・ギア・合体ワザのお知らせと、ずかんの「NEW」の印
-// 名前が News で終わる関数は、結果の画面に出す HTML を返す。知らせることがなければ空の文字列を返す
+// grantGears・celebrateTrophies・capsuleNews・comboNews は、結果の画面に出す HTML を返す
+// 知らせることがなければ空の文字列を返す
 import { readList, writeJSON } from '../storage.js';
 import { sfx } from '../sound.js';
 import { TROPHIES, trophyStats, earnedTrophies } from '../trophies.js';
@@ -22,9 +23,9 @@ const TROPHY_SEEN_KEY = 'tennis.trophySeen';
 const trophySeen = readList(TROPHY_SEEN_KEY);
 export const trophyFresh = () => trophiesNow().filter((id) => !trophySeen.includes(id));
 export function markTrophiesSeen() {
-  const f = trophyFresh();
-  if (!f.length) return;
-  trophySeen.push(...f);
+  const fresh = trophyFresh();
+  if (!fresh.length) return;
+  trophySeen.push(...fresh);
   writeJSON(TROPHY_SEEN_KEY, trophySeen);
 }
 
@@ -39,36 +40,47 @@ export function growStadium(pop = true) {
   );
 }
 
-// 条件を満たしたギアを渡し、そのお知らせを返す
-export function gearNews() {
+// 条件を満たしたギアを渡して保存し、そのお知らせを返す
+export function grantGears() {
   const got = gearRewards(record, new Set(trophiesNow()));
   if (!got.length) return '';
   saveRecord();
-  return `${icon('racket')} ごほうび！ ${got
-    .map((k) => {
-      const g = gearSplit(k);
-      return `<span style="white-space:nowrap">${gearDef(g.slot, g.id).name}</span>`;
-    })
-    .join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうび できるよ</small>`;
+  const names = got.map((key) => {
+    const { slot, id } = gearSplit(key);
+    return `<span style="white-space:nowrap">${gearDef(slot, id).name}</span>`;
+  });
+  return `${icon('racket')} ごほうび！ ${names.join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうび できるよ</small>`;
 }
 
-// 新しく取ったトロフィーのお知らせ。観客席の旗も増やす。before は試合前の id
-export function trophyNews(before) {
-  const fresh = trophiesNow()
+// 試合で新しく取ったトロフィー。before は試合前に取っていた id
+const newTrophies = (before) =>
+  trophiesNow()
     .filter((id) => !before.includes(id))
     .map((id) => TROPHIES.find((t) => t.id === id));
+
+// 新しく取ったトロフィーの分だけ観客席の旗を増やし、音を鳴らして、そのお知らせを返す
+export function celebrateTrophies(before) {
+  const fresh = newTrophies(before);
   if (!fresh.length) return '';
   setTimeout(() => sfx.charge(), 600);
   growStadium(true);
-  return `${icon('medal')} トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
+  const names = fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`);
+  return `${icon('medal')} トロフィー ゲット！ ${names.join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
 
-// カプセルを回せる回数が増えたときのお知らせ。coins0 は試合前のコイン
-export const capsuleNews = (coins0) =>
-  !capsuleDone(record, CAPSULE, gearLeft(record)) &&
-  Math.floor(coins0 / CAPSULE.cost) < Math.floor((record.coins || 0) / CAPSULE.cost)
-    ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかま」の「なかまカプセル」（1回 コイン ${CAPSULE.cost}）</small>`
-    : '';
+// 新しく取ったトロフィーのランク（tier）。コインのおまけの計算に使う
+export const freshTiers = (before) =>
+  newTrophies(before)
+    .map((t) => t.tier)
+    .filter(Boolean);
+
+// カプセルを回せる回数が増えたときのお知らせ。coinsBefore は試合前のコイン
+export function capsuleNews(coinsBefore) {
+  const turns = (coins) => Math.floor(coins / CAPSULE.cost);
+  if (capsuleDone(record, CAPSULE, gearLeft(record)) || turns(record.coins || 0) <= turns(coinsBefore)) return '';
+  return `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかま」の「なかまカプセル」（1回 コイン ${CAPSULE.cost}）</small>`;
+}
+
 // この試合で見つけた合体ワザのお知らせ
 export const comboNews = (found = []) =>
   found.length
@@ -79,18 +91,11 @@ const COMBO_SEEN_KEY = 'tennis.comboSeen';
 const comboSeen = readList(COMBO_SEEN_KEY);
 export const comboFresh = () => (record.combos || []).filter((k) => !comboSeen.includes(k));
 export function markCombosSeen() {
-  const f = comboFresh();
-  if (!f.length) return;
-  comboSeen.push(...f);
+  const fresh = comboFresh();
+  if (!fresh.length) return;
+  comboSeen.push(...fresh);
   writeJSON(COMBO_SEEN_KEY, comboSeen);
 }
-
-// 新しく取ったトロフィーのランク（tier）。コインのおまけの計算に使う
-export const freshTiers = (before) =>
-  trophiesNow()
-    .filter((id) => !before.includes(id))
-    .map((id) => TROPHIES.find((t) => t.id === id)?.tier)
-    .filter(Boolean);
 
 export function initRewards() {
   growStadium(false);

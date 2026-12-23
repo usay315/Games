@@ -132,6 +132,9 @@ export const CONFIG = {
     smashHeight: 2.3, // これより高い球はスマッシュになる
     // これより高い球は、跳んでスマッシュする
     jumpHeight: 3.0,
+    // 振りの強さ（0〜1）がこれ以上なら強打。スワイプの球種、ジャンプショット、掛け声、手ごたえ、
+    // ギアの「強打」の効き目に使う
+    strongPower: 0.75,
     // 強いショット（速いスワイプか U・I・O キー）で、これより高い球はジャンプショットになる
     jumpShotHeight: 1.45,
     reachHigh: 4.0, // 届くいちばん高い打点
@@ -171,6 +174,8 @@ export const CONFIG = {
     minTime: 1.05,
     maxTime: 1.5,
     homeZ: 12.3, // 待つ位置。ネットからの距離
+    // ネットからこれより近くにいるときは、はねる前の球をボレーする
+    volleyZ: 7,
     serveDelay: 1.2, // サーブを打つまでの間
     dive: 0.7, // 飛びこみで伸びる距離
     diveRecover: 1.0, // 飛びこんだあと動けない時間
@@ -763,7 +768,7 @@ export const CONFIG = {
     // 腰と脚が先に動き、腕とラケットが遅れる強さ。0ならずれない
     lag: 1,
     ik: 1, // 腕をボールへ伸ばす強さ（0〜1）
-    // ラケットの中心を、js/avatar.js の RACKET_PATH に沿わせる強さ（0〜1）
+    // ラケットの中心を、js/avatar/poses.js の RACKET_PATH に沿わせる強さ（0〜1）
     path: 0.85,
     // 腕をボールへ向けはじめる時刻。当たる瞬間が0
     ikFrom: -0.1,
@@ -928,7 +933,7 @@ export const CONFIG = {
   },
 
   // ---------- 待つ間のくせ ----------
-  // キャラ選びとずかんの台座のキャラと、試合でサーブを受ける側が、待つ間にするしぐさ（js/avatar.js の QUIRK）
+  // キャラ選びとずかんの台座のキャラと、試合でサーブを受ける側が、待つ間にするしぐさ（js/avatar/quirks.js の QUIRK）
   quirk: {
     // false の間は、URL に ?vs=1 を付けたときだけ有効
     on: false,
@@ -2118,7 +2123,7 @@ export const CONFIG = {
     offGrade: { saturation: 0.04, contrast: 0.03 },
     // 画質。設定の画面で選ぶ
     //   pixelRatio：画面の細かさの上限。高精細の画面を2で全部描くと重いので、軽い画質では下げる
-    //   shadowSize：影の絵の大きさの上限（px）
+    //   shadowSize：シャドウマップの大きさの上限（px）
     //   bloomScale：Bloom の絵の倍率
     //   aa：'fxaa' なら1回の描画で済む方法でぎざぎざを消す
     //   lite：古いタブレット用に、低い木を隠し、観客の動きを減らす
@@ -2220,8 +2225,7 @@ export const CONFIG = {
       strong: { squash: 1.35, sqTime: 0.14, stop: 0.065, shake: 0.06, roll: 0.018, flex: 0.18, thump: 0.3 },
       special: { squash: 1.6, sqTime: 0.16, stop: 0, shake: 0, roll: 0.035, flex: 0.24, thump: 0.5 },
     },
-    strongPower: 0.75, // これ以上強く振ると strong
-    softPower: 0.4, // これより弱いと soft
+    softPower: 0.4, // これより弱いと soft。shot.strongPower 以上は strong
     // 揺れが消えるまでの時間。スローの間も実際の時間で数える
     shakeTime: 0.22,
     // CPU が打つときの、揺れと低い音の倍率。遠いので小さくする。止めるのは strong のときだけ
@@ -2281,7 +2285,7 @@ export const CONFIG = {
     replay: { first: [2.2, 0.5], next: [1.5, 0.7], wait: [1.2, 0.8], skipAfter: 0.3, lock: 0.45 },
   },
 
-  // 必殺ショットのアップの間にとる、キャラごとの決めポーズ（js/avatar.js の KIME）
+  // 必殺ショットのアップの間にとる、キャラごとの決めポーズ（js/avatar/kime-poses.js の KIME）
   // on が false の間は、URL に ?vs=1 を付けたときだけ有効。?kime=0 で決めポーズだけを消せる
   //   in、out：ポーズになる時間と、戻る時間
   //   tail：アップが終わるより、この時間だけ早く戻りおわる

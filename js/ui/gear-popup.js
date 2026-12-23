@@ -1,17 +1,16 @@
 // ギア（ラケット、くつ）を選ぶ窓（#gearPop）と、ギアの表示に使う部品
-import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { preloadShoes } from '../shoes.js';
 import { icon } from '../icons.js';
 import { GEAR_SLOTS, gearDef, gearList, gearOn, gearKey, gearSeen } from '../gears.js';
+import { cssColor } from '../util.js';
 import { $ } from '../dom.js';
 import { footBurst } from '../game/actor-view.js';
 import { me } from '../game/actors.js';
 import { record, saveRecord, gearAll } from '../game/profile.js';
 import { preview } from './preview.js';
 
-export const gearCssColor = (d) =>
-  d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)';
+export const gearCssColor = (d) => (d.color != null ? cssColor(d.color) : 'rgba(255,255,255,.18)');
 export const gearIcon = (s) => icon(s === 'racket' ? 'racket' : 'shoe');
 export const gearNewTag = (fresh, s, id) => (fresh.includes(gearKey(s, id)) ? '<i class="gnw">NEW</i>' : '');
 // 身につけているギアの印。色の丸に、ラケットかくつの絵を入れる。names が true なら名前も出す。「いつもの」は出さない

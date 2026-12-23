@@ -86,7 +86,7 @@ export const TROPHIES = [
     icon: 'cup',
     name: 'フィーバーカップ ゆうしょう',
     hint: 'タワーの 10階で 勝つ',
-    ok: (s) => s.cups >= 1,
+    ok: (s) => s.towerClears >= 1,
   },
   {
     id: 'cup1',
@@ -191,7 +191,7 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
     charTotal: roster.length,
     nakama: roster.filter((k) => (record.owned || []).includes(k)).length,
     towerTop: Math.max(tower.top || 0, tower.clears ? 10 : 0),
-    cups: tower.clears || 0,
+    towerClears: tower.clears || 0,
     cupWins: Object.values(record.cups || {}).reduce((a, n) => a + (n || 0), 0),
     legend: record.cups?.legend || 0,
     target: record.target || 0,

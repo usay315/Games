@@ -60,7 +60,7 @@ function addRim(m, gloss) {
   return m;
 }
 
-// キャラの体の材質を作る（js/mixamo.js、js/avatar.js のおばけ、マイせんしゅのパーツ）。
+// キャラの体の材質を作る（js/mixamo.js、js/avatar/ghost.js、マイせんしゅのパーツ）。
 // opts は map・normalMap・side など。key は素材 id（char.robo など）で、キャラごとのつやの強さを選ぶ
 export function bodyMaterial(opts, key) {
   if (!LOOK_ON) return new THREE.MeshLambertMaterial(opts);
@@ -73,10 +73,10 @@ export function bodyMaterial(opts, key) {
 // js/assets.js が作った Lambert の材質を、ふちの光とつやのある材質に置きかえる。マイせんしゅのパーツとくつに使う。
 // 同じ材質からは1回だけ作る
 const conv = new WeakMap();
-export function lookOf(m, key) {
+export function lookOf(m) {
   if (!LOOK_ON || !m?.isMeshLambertMaterial) return m;
   if (!conv.has(m)) {
-    conv.set(m, bodyMaterial({ map: m.map, normalMap: m.normalMap, color: m.color, side: m.side }, key));
+    conv.set(m, bodyMaterial({ map: m.map, normalMap: m.normalMap, color: m.color, side: m.side }));
   }
   return conv.get(m);
 }

@@ -14,8 +14,5 @@ export function createReplay(maxFrames = 400) {
       const end = frames[frames.length - 1].t;
       return frames.filter((f) => f.t >= end - seconds);
     },
-    clear() {
-      frames.length = 0;
-    },
   };
 }

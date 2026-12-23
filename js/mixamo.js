@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 // 骨の名前の先頭にある「mixamorig」や「mixamorig:」を取りのぞく。モデルによってつき方が違うため
 const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
 
-// Mixamo の骨に対応する、手づくりの骨（js/avatar.js の DEF）の名前
+// Mixamo の骨に対応する、手づくりの骨（js/avatar/skeleton.js の DEF）の名前
 const MAP = {
   Hips: 'hips',
   Spine: 'spine',
@@ -81,7 +81,7 @@ export function modelTextures(gltf) {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture) out.add(v);
   });
-  // 表情の絵と法線の絵（js/face.js）
+  // 表情の絵と法線マップ（js/face.js）
   for (const t of [gltf?.userData?.face?.tex, gltf?.userData?.face?.ntex]) if (t) out.add(t);
   return out;
 }
@@ -312,7 +312,7 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   // root から見た、手づくりの骨の向き。基準の姿勢では回転なし
   const PQ = {};
   for (const n of Object.keys(bones)) PQ[n] = new THREE.Quaternion();
-  const procNames = Object.keys(bones); // avatar.js の DEF の順。親が先
+  const procNames = Object.keys(bones); // skeleton.js の DEF の順。親が先
   const RQ = new Map(order.map((b) => [b, new THREE.Quaternion()]));
   const want = new THREE.Quaternion();
   const parentInv = new THREE.Quaternion();
@@ -425,6 +425,5 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     armChain,
     offChain,
     offEff,
-    legK,
   };
 }

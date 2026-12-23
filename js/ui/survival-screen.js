@@ -10,6 +10,7 @@ import { COURTS, WEATHERS, towerLevel, pickWeathers, weatherFor } from '../stage
 import { icon } from '../icons.js';
 import { HAPPENINGS, happenFor } from '../happenings.js';
 import { cpuGear } from '../gears.js';
+import { rouletteTimes } from '../roulette-times.js';
 import { pick } from '../util.js';
 import { $ } from '../dom.js';
 import { record, saveRecord } from '../game/profile.js';
@@ -38,8 +39,8 @@ export let survRun = null;
 export function setSurvRun(run) {
   survRun = run;
 }
-// ルーレットが回っている間は 1
-let survSpinning = 0;
+// ルーレットが回っているか
+let survSpinning = false;
 // 読みこみ中のコートの数
 let survLoading = 0;
 export const survBest = () => record.survBest || 0;
@@ -57,15 +58,9 @@ const newSurvRun = (me) => ({
 // 最初の calm 試合は、ハプニング天気もハプニングも出さない
 export function survPickNext(run) {
   const n = run.wins + 1;
-  const B = SURVIVAL.boss;
-  const boss = n % B.every === 0;
-  if (!run.bag.length) {
-    run.bag = ROSTER.filter((k) => k !== run.me);
-    for (let i = run.bag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [run.bag[i], run.bag[j]] = [run.bag[j], run.bag[i]];
-    }
-  }
+  const { every, variants } = SURVIVAL.boss;
+  const boss = n % every === 0;
+  if (!run.bag.length) run.bag = shuffle(ROSTER.filter((k) => k !== run.me));
   const weathers = pickWeathers().filter((w) => n > SURVIVAL.calm || !WEATHERS[w].happen);
   const court = pick(Object.keys(COURTS));
   // ハプニングは、ときどき起きる。ボスの試合では起きない
@@ -78,84 +73,102 @@ export function survPickNext(run) {
     cpu,
     gear,
     boss,
-    variant: boss ? B.variants[(n / B.every - 1) % B.variants.length] : null,
+    variant: boss ? variants[(n / every - 1) % variants.length] : null,
     court,
     weather: weatherFor(court, pick(weathers)),
     happen,
   };
 }
 
+// 並びをまぜる。list を直接変えて返す
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
 // CPU の強さ。1人勝つごとに上がり、上限で止まる。ボスは少し強くする
 export const survCpuLevel = (nx) => {
-  const L = SURVIVAL.level;
-  const x = Math.min(L[2], L[0] + L[1] * (nx.n - 1)) + (nx.boss ? SURVIVAL.boss.level : 0);
-  return { ...towerLevel(x), label: `${nx.n}人目`, vs: nx.boss ? 'サバイバル ボス' : `サバイバル ${nx.n}人目` };
+  const [first, step, max] = SURVIVAL.level;
+  const level = Math.min(max, first + step * (nx.n - 1)) + (nx.boss ? SURVIVAL.boss.level : 0);
+  return { ...towerLevel(level), label: `${nx.n}人目`, vs: nx.boss ? 'サバイバル ボス' : `サバイバル ${nx.n}人目` };
 };
-// 次の相手のカード。fake は、ルーレットの途中で見せる仮の相手
-function paintSurvNext(fake = null) {
-  const nx = fake || survRun?.next;
+// 次の相手のカード。decoy は、ルーレットの途中で見せる仮の相手
+function paintSurvNext(decoy = null) {
+  const nx = decoy || survRun?.next;
   const el = $('survNext');
   if (!nx) {
     el.className = '';
     el.innerHTML = `<i class="q">？</i><b>？？？</b><div class="sp"><span>コート ？</span><span>天気 ？</span></div>`;
     return;
   }
-  const V = !fake && CONFIG.variants[nx.variant];
-  const c = CHARACTERS[nx.cpu];
-  const W = WEATHERS[nx.weather];
-  if (!fake) preloadGear(nx.gear);
-  el.className = fake ? 'spin' : nx.boss ? 'boss' : '';
+  const look = nx.variant ? CONFIG.variants[nx.variant] : null; // ボスの姿
+  const weather = WEATHERS[nx.weather];
+  const happening = HAPPENINGS[nx.happen];
+  if (!decoy) preloadGear(nx.gear);
+  el.className = decoy ? 'spin' : nx.boss ? 'boss' : '';
   el.innerHTML =
-    `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${V ? `v-${nx.variant}` : ''}">` +
-    `<b>${nx.n}人目：${V ? `${V.name}${c.name}` : c.name}</b>` +
-    `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(W.icon)} ${W.name}</span>${V ? `<span>${icon('crown')} ボス</span>` : ''}${nx.happen ? `<span class="hap">${icon(HAPPENINGS[nx.happen].icon)} ${HAPPENINGS[nx.happen].name}</span>` : ''}` +
-    `${!fake && nx.gear ? `<span class="gr">${gearChips(nx.gear, true)}</span>` : ''}</div>`;
+    `<img src="${portraits[nx.cpu]?.face || ''}" alt="" class="${look ? `v-${nx.variant}` : ''}">` +
+    `<b>${nx.n}人目：${look ? look.name : ''}${CHARACTERS[nx.cpu].name}</b>` +
+    `<div class="sp"><span>${COURTS[nx.court].name}</span><span>${icon(weather.icon)} ${weather.name}</span>` +
+    `${look ? `<span>${icon('crown')} ボス</span>` : ''}` +
+    `${happening ? `<span class="hap">${icon(happening.icon)} ${happening.name}</span>` : ''}` +
+    `${nx.gear ? `<span class="gr">${gearChips(nx.gear, true)}</span>` : ''}</div>`;
 }
 
 function paintSurvGo() {
-  const run = survRun;
-  const live = !!run && !run.over;
-  $('survGo').classList.toggle('wait', survSpinning > 0 || survLoading > 0);
-  $('survGo').textContent = survSpinning
-    ? 'ルーレット…'
-    : survLoading
-      ? 'じゅんび中…'
-      : live
-        ? run.next
-          ? 'しあい スタート！'
-          : '次の 相手を きめる！'
-        : run
-          ? 'もう一度 ちょうせん！'
-          : 'スタート！';
+  $('survGo').classList.toggle('wait', survSpinning || survLoading > 0);
+  $('survGo').textContent = goLabel();
+}
+
+function goLabel() {
+  if (survSpinning) return 'ルーレット…';
+  if (survLoading) return 'じゅんび中…';
+  if (!survRun) return 'スタート！';
+  if (survRun.over) return 'もう一度 ちょうせん！';
+  return survRun.next ? 'しあい スタート！' : '次の 相手を きめる！';
 }
 
 function paintSurv() {
   const run = survRun;
   const live = !!run && !run.over;
-  const S = SURVIVAL;
   $('survBest').textContent = survBest() ? `ベスト ${survBest()}人` : '';
-  const hearts = run ? run.hearts : S.hearts;
-  $('survHearts').innerHTML = Array.from(
-    { length: S.hearts },
-    (_, i) =>
-      `<i class="${i < hearts ? 'on' : ''}${run?.fx === 'lost' && i === hearts ? ' lost' : run?.fx === 'gain' && i === hearts - 1 ? ' gain' : ''}">♥</i>`,
-  ).join('');
+  paintHearts(run);
   $('survWins').innerHTML = `${run ? run.wins : 0}人<small>勝ちぬき</small>`;
   $('survPick').style.display = live ? 'none' : '';
-  $('survQuit').style.display = live && (run.wins > 0 || run.hearts < S.hearts) ? '' : 'none';
+  $('survQuit').style.display = live && (run.wins > 0 || run.hearts < SURVIVAL.hearts) ? '' : 'none';
   $('survMe').innerHTML = meButtons();
   paintSurvNext();
   $('survNext').style.display = $('survNextL').style.display = run?.over ? 'none' : '';
-  $('survMsg').innerHTML = !run
-    ? `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SURVIVAL.boss.every}人ごとに ボスが 来るよ</small>`
-    : run.over
-      ? `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせん してみよう</small>`
-      : run.next?.boss
-        ? 'ボスが 来た！ 勝つと ハートが 1つ もどる'
-        : run.next?.happen
-          ? `ハプニング！ 勝つと コイン ＋${COINS.happen}`
-          : '';
+  $('survMsg').innerHTML = survMessage(run);
   paintSurvGo();
+}
+
+// 残りのハート。減ったハートと増えたハートには、動きをつける
+function paintHearts(run) {
+  const hearts = run ? run.hearts : SURVIVAL.hearts;
+  const heart = (i) => {
+    let motion = '';
+    if (run?.fx === 'lost' && i === hearts) motion = ' lost';
+    if (run?.fx === 'gain' && i === hearts - 1) motion = ' gain';
+    return `<i class="${i < hearts ? 'on' : ''}${motion}">♥</i>`;
+  };
+  $('survHearts').innerHTML = Array.from({ length: SURVIVAL.hearts }, (_, i) => heart(i)).join('');
+}
+
+// 相手のカードの下に出す文
+function survMessage(run) {
+  if (!run) {
+    return `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SURVIVAL.boss.every}人ごとに ボスが 来るよ</small>`;
+  }
+  if (run.over) {
+    return `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせん してみよう</small>`;
+  }
+  if (run.next?.boss) return 'ボスが 来た！ 勝つと ハートが 1つ もどる';
+  if (run.next?.happen) return `ハプニング！ 勝つと コイン ＋${COINS.happen}`;
+  return '';
 }
 
 // 次の試合のコートと天気を読みこむ。終わるまで、スタートのボタンは待ちの表示になる
@@ -175,54 +188,58 @@ export function survSpin() {
   const run = survRun;
   if (!run || run.over || run.next || survSpinning) return;
   initSound();
-  const nx = survPickNext(run);
-  const R = SURVIVAL.spin;
-  const pool = ROSTER.filter((k) => k !== run.me);
-  const courts = Object.keys(COURTS);
-  const weathers = pickWeathers();
-  // k 回目に表示を変える時刻。端末が重くて遅れても time 秒で決まるように、時計に合わせて進める
-  const at = [0];
-  for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
-  const scale = R.time / at[R.steps];
-  const t0 = performance.now();
+  const next = survPickNext(run);
+  const { steps } = SURVIVAL.spin;
+  const times = rouletteTimes(SURVIVAL.spin, steps);
+  const startedAt = performance.now();
   let k = 0;
-  survSpinning = 1;
+  survSpinning = true;
   paintSurv();
   const step = () => {
     if (screens.current !== 'surv' || survRun !== run) {
       // 途中でほかの画面へ移ったら、相手を bag にもどしてやめる。画面にもどると、もう一度回る
-      survSpinning = 0;
-      run.bag.push(nx.cpu);
+      survSpinning = false;
+      run.bag.push(next.cpu);
       return;
     }
-    const now = (performance.now() - t0) / 1000;
-    const k0 = k;
-    while (k < R.steps && at[k] * scale <= now) k++;
-    if (k < R.steps) {
-      if (k !== k0) {
-        const c = pick(courts);
-        paintSurvNext({
-          n: nx.n,
-          cpu: pick(pool),
-          court: c,
-          weather: weatherFor(c, pick(weathers)),
-          // ハプニングが起きない試合では、ハプニングの欄を出さない
-          happen: nx.happen ? happenFor(c) : null,
-        });
-        sfx.tick();
-      }
-      setTimeout(step, Math.max(0, at[k] * scale - now) * 1000);
+    const now = (performance.now() - startedAt) / 1000;
+    const before = k;
+    while (k < steps && times[k] <= now) k++;
+    if (k >= steps) {
+      landSpin(run, next);
       return;
     }
-    survSpinning = 0;
-    run.next = nx;
-    paintSurv();
-    $('survNext').classList.add('land');
-    if (nx.boss || nx.happen) sfx.charge();
-    else sfx.chance();
-    loadSurvStage();
+    if (k !== before) {
+      paintSurvNext(randomDecoy(run, next));
+      sfx.tick();
+    }
+    setTimeout(step, Math.max(0, times[k] - now) * 1000);
   };
   step();
+}
+
+// ルーレットの途中で見せる仮の相手
+function randomDecoy(run, next) {
+  const court = pick(Object.keys(COURTS));
+  return {
+    n: next.n,
+    cpu: pick(ROSTER.filter((k) => k !== run.me)),
+    court,
+    weather: weatherFor(court, pick(pickWeathers())),
+    // ハプニングが起きない試合では、ハプニングの欄を出さない
+    happen: next.happen ? happenFor(court) : null,
+  };
+}
+
+// ルーレットを止めて、決まった相手を見せる
+function landSpin(run, next) {
+  survSpinning = false;
+  run.next = next;
+  paintSurv();
+  $('survNext').classList.add('land');
+  if (next.boss || next.happen) sfx.charge();
+  else sfx.chance();
+  loadSurvStage();
 }
 
 export function enterSurv(params = {}) {
@@ -271,12 +288,11 @@ export function startSurv() {
 // 試合の結果を反映し、結果の画面に出す HTML を返す
 export function survResult(won) {
   const run = play.surv;
-  const nx = run.next;
-  const S = SURVIVAL;
+  const { boss } = run.next;
   run.next = null;
   if (won) {
     run.wins++;
-    const heal = nx.boss ? Math.min(S.boss.heal, S.hearts - run.hearts) : 0;
+    const heal = boss ? Math.min(SURVIVAL.boss.heal, SURVIVAL.hearts - run.hearts) : 0;
     run.hearts += heal;
     run.fx = heal ? 'gain' : null;
     if (run.wins > survBest()) {
@@ -291,7 +307,28 @@ export function survResult(won) {
   run.fx = 'lost';
   if (run.hearts > 0) return `<small>ハートが へった… のこり ${run.hearts}つ</small>`;
   run.over = true;
-  return `サバイバル おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '<small>ベスト きろく！ おめでとう！</small>' : survBest() ? `<small>ベストは ${survBest()}人</small>` : ''}`;
+  let best = survBest() ? `<small>ベストは ${survBest()}人</small>` : '';
+  if (run.newBest) best = '<small>ベスト きろく！ おめでとう！</small>';
+  return `サバイバル おしまい！ ${run.wins}人 勝ちぬき${best}`;
+}
+
+// スタートのボタン。挑戦を始める、次の相手を決める、試合を始める、の3つを兼ねる
+async function tapGo() {
+  if (screens.current !== 'surv' || survSpinning) return;
+  if (!survRun || survRun.over) {
+    // へんしんチケットは、この挑戦が終わるまで効く
+    const tk = holdTicket();
+    survRun = newSurvRun(tk ? tk.k : sel.me);
+    survRun.tk = tk;
+    survSpin();
+    return;
+  }
+  if (!survRun.next) {
+    survSpin();
+    return;
+  }
+  await stage.ready;
+  if (screens.current === 'surv' && !survSpinning && survRun?.next) startSurv();
 }
 
 export function initSurvivalScreen() {
@@ -304,27 +341,10 @@ export function initSurvivalScreen() {
     paintSurv();
   };
   $('survQuit').onclick = () => {
-    if (!survSpinning) {
-      returnTicket(survRun?.tk);
-      survRun = null;
-      paintSurv();
-    }
+    if (survSpinning) return;
+    returnTicket(survRun?.tk);
+    survRun = null;
+    paintSurv();
   };
-  $('survGo').addEventListener('click', async () => {
-    if (screens.current !== 'surv' || survSpinning) return;
-    if (!survRun || survRun.over) {
-      // へんしんチケットは、この挑戦が終わるまで効く
-      const tk = holdTicket();
-      survRun = newSurvRun(tk ? tk.k : sel.me);
-      survRun.tk = tk;
-      survSpin();
-      return;
-    }
-    if (!survRun.next) {
-      survSpin();
-      return;
-    }
-    await stage.ready;
-    if (screens.current === 'surv' && !survSpinning && survRun?.next) startSurv();
-  });
+  $('survGo').addEventListener('click', tapGo);
 }

@@ -2,25 +2,25 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
-const C = CONFIG.court;
-const P = CONFIG.physics;
-const K = CONFIG.kinds;
+const COURT = CONFIG.court;
+const PHYSICS = CONFIG.physics;
+const KINDS = CONFIG.kinds;
 // コートの長さと幅の半分（m）。原点はコートの中央で、自分のコートは +z、CPU のコートは -z の側
-export const HALF_L = C.length / 2;
-export const HALF_W = C.singlesWidth / 2;
+export const HALF_L = COURT.length / 2;
+export const HALF_W = COURT.singlesWidth / 2;
 // ネットの中央からポストまでの距離（m）。ポストはダブルスのサイドラインの 0.914m 外に立つ
-const NET_HALF = C.doublesWidth / 2 + 0.914;
+const NET_HALF = COURT.doublesWidth / 2 + 0.914;
 
 // 球が届くまでの時間と、先読みする時間にかける倍率。重力を下げる宇宙コートなどで 1 より大きくなる（js/stages.js）
-export const timeK = () => P.timeK || 1;
+export const timeK = () => PHYSICS.timeK || 1;
 // トスの初速と、最高点に着くまでの秒数。重力が変わっても、同じ高さまで上がるようにする
-const G0 = P.gravity;
-export const tossSpeed = () => CONFIG.serve.tossSpeed * Math.sqrt(P.gravity / G0);
-export const tossApex = () => tossSpeed() / P.gravity;
+const G0 = PHYSICS.gravity;
+export const tossSpeed = () => CONFIG.serve.tossSpeed * Math.sqrt(PHYSICS.gravity / G0);
+export const tossApex = () => tossSpeed() / PHYSICS.gravity;
 
 export function netHeight(x) {
   const t = Math.min(Math.abs(x) / NET_HALF, 1);
-  return C.netCenter + (C.netPost - C.netCenter) * t * t;
+  return COURT.netCenter + (COURT.netPost - COURT.netCenter) * t * t;
 }
 
 // ボールがコートに入ったか。side が 1 なら自分のコート（手前）、-1 なら CPU のコート（奥）を調べる。
@@ -60,10 +60,10 @@ export function copyBall(dst, src) {
 
 // ---------- 空気 ----------
 
-const R = P.realRadius;
+const RADIUS = PHYSICS.realRadius;
 // 重力、空気抵抗、回転で曲がる力（マグヌス効果）を dt 秒ぶん加える。
 // 曲がる力の係数は CL = S / (1 + 2S)。S は「回転の速さ×半径÷球の速さ」。
-// 風（P.wind。js/weather.js が変える）があるときは、空気に対する相対速度で抵抗を計算する。
+// 風（PHYSICS.wind。js/weather.js が変える）があるときは、空気に対する相対速度で抵抗を計算する。
 // 横の速さが 2m/s 以下なら流さず、5m/s までに少しずつ効かせる。トスが風でずれないようにするため。
 // ショットの計算（flight）も予測（predict）もこの関数を通るので、風があっても狙った場所に落ちる
 function air(b, dt) {
@@ -71,23 +71,23 @@ function air(b, dt) {
   const w = b.w;
   const sp = v.length();
   let ax = 0;
-  let ay = -P.gravity;
+  let ay = -PHYSICS.gravity;
   let az = 0;
   if (sp > 0.05) {
-    const W = P.wind;
+    const W = PHYSICS.wind;
     // windK は、いま飛んでいる球が風で曲がる量の倍率。受ける側のギア「ウインドフェザー」で小さくなる
-    const wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) * (P.windK ?? 1) : 0;
+    const wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) * (PHYSICS.windK ?? 1) : 0;
     const ux = v.x - (wk && W.x * wk);
     const uz = v.z - (wk && W.z * wk);
     const sa = wk ? Math.hypot(ux, v.y, uz) : sp;
-    ax -= P.drag * sa * ux;
-    ay -= P.drag * sa * v.y;
-    az -= P.drag * sa * uz;
+    ax -= PHYSICS.drag * sa * ux;
+    ay -= PHYSICS.drag * sa * v.y;
+    az -= PHYSICS.drag * sa * uz;
     const wl = w.length();
     if (wl > 1) {
-      const S = (R * wl) / sp;
+      const S = (RADIUS * wl) / sp;
       // マグヌス力 (ŵ×v̂)×K×CL×v² を、正規化していない w×v にかける係数の形にしたもの
-      const k = (P.magnus * P.magnusScale * (S / (1 + 2 * S)) * sp) / wl;
+      const k = (PHYSICS.magnus * PHYSICS.magnusScale * (S / (1 + 2 * S)) * sp) / wl;
       ax += k * (w.y * v.z - w.z * v.y);
       ay += k * (w.z * v.x - w.x * v.z);
       az += k * (w.x * v.y - w.y * v.x);
@@ -96,7 +96,7 @@ function air(b, dt) {
   v.x += ax * dt;
   v.y += ay * dt;
   v.z += az * dt;
-  w.multiplyScalar(Math.exp(-dt / P.spinDecay));
+  w.multiplyScalar(Math.exp(-dt / PHYSICS.spinDecay));
   b.p.addScaledVector(v, dt);
 }
 
@@ -113,21 +113,24 @@ function bounce(b) {
   const dx = v.x / vh;
   const dz = v.z / vh;
   const top = w.x * dz - w.z * dx; // ＋ならトップスピン、−ならバックスピン
-  const ratio = (R * top) / vh;
+  const ratio = (RADIUS * top) / vh;
   // 上下の跳ね返り。トップスピンは高く、バックスピンは低くする。違いが見てわかるように、実物より強めにしている
   const ey = Math.min(
     0.88,
-    Math.max(0.45, P.restitution + 0.08 * Math.min(1, Math.max(0, ratio)) - 0.25 * Math.min(1, Math.max(0, -ratio))),
+    Math.max(
+      0.45,
+      PHYSICS.restitution + 0.08 * Math.min(1, Math.max(0, ratio)) - 0.25 * Math.min(1, Math.max(0, -ratio)),
+    ),
   );
   const N = (1 + ey) * vin; // 上下の力積（重さ1あたり）
   // 接地点がコートの面をすべる速さ
-  const ux = v.x + R * w.z;
-  const uz = v.z - R * w.x;
+  const ux = v.x + RADIUS * w.z;
+  const uz = v.z - RADIUS * w.x;
   // すべりが止まって転がりに変わるときの力積。係数 α/(1+α) は、空洞の球（α = 2/3）では 0.4
   let jx = -0.4 * ux;
   let jz = -0.4 * uz;
   const jl = Math.hypot(jx, jz);
-  const lim = P.friction * N;
+  const lim = PHYSICS.friction * N;
   // 摩擦の限界をこえたら、すべったままはねる
   if (jl > lim) {
     jx *= lim / jl;
@@ -135,8 +138,8 @@ function bounce(b) {
   }
   v.x += jx;
   v.z += jz;
-  w.x -= jz / ((2 / 3) * R);
-  w.z += jx / ((2 / 3) * R);
+  w.x -= jz / ((2 / 3) * RADIUS);
+  w.z += jx / ((2 / 3) * RADIUS);
   v.y = ey * vin;
   if (v.y < 0.4) v.y = 0;
   return vin;
@@ -158,9 +161,9 @@ export function stepBall(b, dt, events) {
     const t = pz / (pz - b.p.z);
     const xAt = px + (b.p.x - px) * t;
     const yAt = py + (b.p.y - py) * t;
-    if (Math.abs(xAt) < NET_HALF && yAt > netHeight(xAt) - 0.07 && yAt < netHeight(xAt) + P.ballRadius * 0.5) {
+    if (Math.abs(xAt) < NET_HALF && yAt > netHeight(xAt) - 0.07 && yAt < netHeight(xAt) + PHYSICS.ballRadius * 0.5) {
       // 白帯にかすって、向こう側にぽとりと落ちる。サーブならレットになる
-      b.p.set(xAt, netHeight(xAt) + P.ballRadius, -Math.sign(pz) * 0.06);
+      b.p.set(xAt, netHeight(xAt) + PHYSICS.ballRadius, -Math.sign(pz) * 0.06);
       b.v.set(b.v.x * 0.6, Math.abs(b.v.y) * 0.3 + 1.2, b.v.z * 0.4);
       b.w.multiplyScalar(0.3);
       events?.push({ type: 'cord', x: xAt, dir: -Math.sign(pz) });
@@ -174,8 +177,8 @@ export function stepBall(b, dt, events) {
     }
   }
 
-  if (b.p.y < P.ballRadius && b.v.y < 0) {
-    b.p.y = P.ballRadius;
+  if (b.p.y < PHYSICS.ballRadius && b.v.y < 0) {
+    b.p.y = PHYSICS.ballRadius;
     const vin = bounce(b);
     // 必殺ショットの弾み方。1回目のバウンドだけ、上向きの速さに h、水平の速さに v をかける
     if (b.bounceK) {
@@ -184,8 +187,8 @@ export function stepBall(b, dt, events) {
       b.v.z *= b.bounceK.v ?? 1;
       b.bounceK = null;
     }
-    // ハプニング「ぽよんぽよん」。P.hop は跳ねる高さの倍率。高さは速さの2乗に比例するので、平方根をかける
-    if (P.hop > 0 && P.hop !== 1) b.v.y *= Math.sqrt(P.hop);
+    // ハプニング「ぽよんぽよん」。PHYSICS.hop は跳ねる高さの倍率。高さは速さの2乗に比例するので、平方根をかける
+    if (PHYSICS.hop > 0 && PHYSICS.hop !== 1) b.v.y *= Math.sqrt(PHYSICS.hop);
     events?.push({ type: 'bounce', x: b.p.x, z: b.p.z, vy: vin });
   }
 }
@@ -219,8 +222,8 @@ function flight(from, v, w, maxT) {
       netY = y0 + (fly.p.y - y0) * k;
       netX = x0 + (fly.p.x - x0) * k;
     }
-    if (fly.p.y <= P.ballRadius && fly.v.y < 0) {
-      const k = (y0 - P.ballRadius) / Math.max(1e-6, y0 - fly.p.y); // 地面の高さまで戻す割合
+    if (fly.p.y <= PHYSICS.ballRadius && fly.v.y < 0) {
+      const k = (y0 - PHYSICS.ballRadius) / Math.max(1e-6, y0 - fly.p.y); // 地面の高さまで戻す割合
       return { x: x0 + (fly.p.x - x0) * k, z: z0 + (fly.p.z - z0) * k, t: t - dt + dt * k, netY, netX };
     }
   }
@@ -242,49 +245,54 @@ function solve3(A, b) {
   }
   return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
 }
+// 初速 v を x・y・z の向きに少しずつ変えたとき、落ちる場所と時刻がどれだけ変わるか（ヤコビ行列）。
+// landing は、変える前の初速で落ちる場所と時刻
+const nudgedV = new THREE.Vector3();
+const nudgedW = new THREE.Vector3();
+function landingSlopes(from, v, spin, side, landing, maxT) {
+  const J = [[], [], []];
+  const h = 0.04;
+  for (let c = 0; c < 3; c++) {
+    nudgedV.copy(v);
+    nudgedV.setComponent(c, nudgedV.getComponent(c) + h);
+    const nudged = flight(from, nudgedV, spinFor(nudgedV, spin, side, nudgedW), maxT);
+    J[0][c] = (nudged.x - landing.x) / h;
+    J[1][c] = (nudged.z - landing.z) / h;
+    J[2][c] = (nudged.t - landing.t) / h;
+  }
+  return J;
+}
 // from から (tx, tz) に約 T 秒で落ちる初速を求める。返すベクトルの .w に回転が入る。
 // kind は球種（回転の量は CONFIG.kinds の spin）、side は横回転の量。
 // ネットを越えられないときは、T を 0.06 秒ずつのばして計算しなおす。
 // throughNet が true なら越えなくてよい（すりぬけボールと、ネットにかかるミス）
 export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet = false) {
-  const spin = (K[kind] || K.flat).spin;
+  const spin = (KINDS[kind] || KINDS.flat).spin;
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
-  const vv = new THREE.Vector3();
-  const ww = new THREE.Vector3();
-  let tt = T;
-  for (let tries = 0; tries < 24; tries++, tt += 0.06) {
+  let time = T;
+  for (let tries = 0; tries < 24; tries++, time += 0.06) {
     // 最初の見当は、重力だけの放物線で求める
-    v.set((tx - from.x) / tt, (P.ballRadius - from.y + 0.5 * P.gravity * tt * tt) / tt, (tz - from.z) / tt);
+    v.set(
+      (tx - from.x) / time,
+      (PHYSICS.ballRadius - from.y + 0.5 * PHYSICS.gravity * time * time) / time,
+      (tz - from.z) / time,
+    );
     let r;
     for (let it = 0; it < 10; it++) {
       spinFor(v, spin, side, w);
-      r = flight(from, v, w, tt + 2.5);
-      const e = [r.x - tx, r.z - tz, r.t - tt];
+      r = flight(from, v, w, time + 2.5);
+      const e = [r.x - tx, r.z - tz, r.t - time];
       if (Math.abs(e[0]) < 0.02 && Math.abs(e[1]) < 0.02 && Math.abs(e[2]) < 0.008) break;
-      // 落ちる場所と時刻のずれがなくなるように、初速を少しずつ直す（ニュートン法。J はヤコビ行列）
-      const J = [
-        [0, 0, 0],
-        [0, 0, 0],
-        [0, 0, 0],
-      ];
-      const h = 0.04;
-      for (let c = 0; c < 3; c++) {
-        vv.copy(v);
-        vv.setComponent(c, vv.getComponent(c) + h);
-        const q = flight(from, vv, spinFor(vv, spin, side, ww), tt + 2.5);
-        J[0][c] = (q.x - r.x) / h;
-        J[1][c] = (q.z - r.z) / h;
-        J[2][c] = (q.t - r.t) / h;
-      }
-      const d = solve3(J, e);
+      // 落ちる場所と時刻のずれがなくなるように、初速を少しずつ直す（ニュートン法）
+      const d = solve3(landingSlopes(from, v, spin, side, r, time + 2.5), e);
       if (!d) break;
       v.x -= d[0];
       v.y -= d[1];
       v.z -= d[2];
     }
     spinFor(v, spin, side, w);
-    r = flight(from, v, w, tt + 2.5);
+    r = flight(from, v, w, time + 2.5);
     // ネットを越えるか。打つ人と落ちる場所がネットの同じ側なら netY が null になり、調べなくてよい
     if (throughNet || r.netY === null || r.netY >= netHeight(r.netX) + CONFIG.shot.netMargin) {
       const out = v.clone();
@@ -293,7 +301,7 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
     }
   }
   // どうしても越えられないときは、高く山なりに上げる
-  const out = new THREE.Vector3((tx - from.x) / tt, 6, (tz - from.z) / tt);
+  const out = new THREE.Vector3((tx - from.x) / time, 6, (tz - from.z) / time);
   out.w = spinFor(out, spin, side);
   return out;
 }
@@ -302,7 +310,7 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
 // ネットの向こう depth m を低く狙い、ネットの高さより下を通るまで、狙いを近く、球を速くしていく。
 // side は狙う側（-1 は CPU のコート、1 は自分のコート）
 export function solveNetShot(from, tx, side, kind = 'flat', depth = 0.6) {
-  const spin = (K[kind] || K.flat).spin;
+  const spin = (KINDS[kind] || KINDS.flat).spin;
   const dist = Math.abs(from.z);
   const under = (v) => {
     const r = flight(from, v, v.w, 3);
@@ -326,28 +334,72 @@ export function solveNetShot(from, tx, side, kind = 'flat', depth = 0.6) {
 // この先ボールがバウンドする場所と、打ちごろになる場所を予測する。side は受ける側（1 は自分、-1 は CPU）、t は今からの秒数。
 // 打ちごろは、バウンドのあと 1.1m より低く落ちてきたとき。
 // ネットにかかる球と、打った側のコートに落ちる球は null を返す
-const sim = createBallState();
+const landSim = createBallState();
 export function predict(b, side) {
-  copyBall(sim, b);
-  const ev = [];
+  copyBall(landSim, b);
+  const events = [];
   const dt = 1 / 60;
   let bounce = null;
+  const resultAt = (t) => ({ bounce, hit: { x: landSim.p.x, y: landSim.p.y, z: landSim.p.z, t } });
   for (let t = 0, end = 4 * timeK(); t < end; t += dt) {
-    ev.length = 0;
-    stepBall(sim, dt, ev);
-    if (sim.netHit) return null;
-    for (const e of ev) {
+    events.length = 0;
+    stepBall(landSim, dt, events);
+    if (landSim.netHit) return null;
+    for (const e of events) {
       if (e.type !== 'bounce') continue;
-      if (bounce) return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
+      if (bounce) return resultAt(t);
       bounce = { x: e.x, z: e.z, t };
       if (e.z * side < 0) return null;
     }
-    if (bounce && t > bounce.t + 0.12 && sim.v.y < 0 && sim.p.y < 1.1) {
-      return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
+    if (!bounce) continue;
+    const hittable = t > bounce.t + 0.12 && landSim.v.y < 0 && landSim.p.y < 1.1;
+    if (hittable || Math.abs(landSim.p.z) > HALF_L + COURT.backRoom) return resultAt(t);
+  }
+  return bounce ? resultAt(4 * timeK()) : null;
+}
+
+const hitSim = createBallState();
+const hitEvents = [];
+// ボール src が2回弾む前に、pos にいる人が走って間に合う打点を選び、そのときに立つ場所 { x, z, t } を返す。
+// ネットにかかる球なら null。打ちやすい高さ（0.45〜1.5m）で間に合う点があれば、その中から選ぶ。
+// なければ間に合ういちばん早い点、それもなければ2回目のバウンドの直前にする。
+// side は受ける側（1 は手前、-1 は奥）、speed は走る速さ、offset は打点から体を横に離す距離（m）、
+// bounced は受ける側のコートで、もう1回弾んでいるか
+export function findHitSpot(src, pos, { side, speed, offset, bounced }) {
+  copyBall(hitSim, src);
+  let reach = null;
+  let last = null;
+  let best = null;
+  let bestScore = Infinity;
+  for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
+    hitEvents.length = 0;
+    stepBall(hitSim, 1 / 60, hitEvents);
+    if (hitSim.netHit) return null;
+    let second = false;
+    for (const e of hitEvents) {
+      if (e.type === 'bounce' && e.z * side > 0) {
+        if (bounced) second = true;
+        bounced = true;
+      }
     }
-    if (bounce && Math.abs(sim.p.z) > HALF_L + C.backRoom) {
-      return { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t } };
+    if (second) break;
+    const { p, v } = hitSim;
+    if (!bounced || p.z * side < 0.3) continue;
+    if (p.y < 0.22 || p.y > CONFIG.shot.reachHigh - 0.5) continue;
+    const dir = Math.sign(p.x - pos.x) || 1;
+    const spot = { x: p.x - dir * offset, z: p.z, t };
+    last = spot;
+    if (Math.hypot(spot.x - pos.x, spot.z - pos.z) / speed > t) continue;
+    reach = reach || spot;
+    // 小さいほど良い点数。落ちてくる球を最もよいとし、上がりぎわの球は減点する。
+    // ベースラインの 1.5m より後ろは、下がるほど減点する。深い球を追って下がりすぎず、上がりぎわで打つようにするため
+    if (p.y >= 0.45 && p.y <= 1.5) {
+      const score = (v.y < 0.8 ? 0 : 0.6) + Math.max(0, Math.abs(p.z) - (HALF_L + 1.5)) * 0.5;
+      if (score < bestScore - 1e-6) {
+        bestScore = score;
+        best = spot;
+      }
     }
   }
-  return bounce ? { bounce, hit: { x: sim.p.x, y: sim.p.y, z: sim.p.z, t: 4 * timeK() } } : null;
+  return best || reach || last;
 }

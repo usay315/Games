@@ -6,7 +6,7 @@ import { featureOn, SIM } from '../url-params.js';
 import { $ } from '../dom.js';
 import { me, cpu } from './actors.js';
 import { post, fx, specials } from './scene-setup.js';
-import { cssHex } from './shot.js';
+import { cssHex, visibleOnCourt } from './shot.js';
 import { G, ball } from './state.js';
 
 const EFFECTS = CONFIG.fx;
@@ -28,7 +28,7 @@ export function slowmo(scale, seconds, then = null) {
 // 打った球の強さから、手ごたえの段階を決める。段階ごとの数字は CONFIG.hitFeel.tiers
 export function feelTier({ res, power = 0.5, smash, jump, kind, dive }) {
   if (dive) return 'soft';
-  if (smash || jump || power >= HIT_FEEL.strongPower) return 'strong';
+  if (smash || jump || power >= CONFIG.shot.strongPower) return 'strong';
   if (res === 'just') return 'just';
   if (kind === 'lob' || kind === 'drop' || power < HIT_FEEL.softPower) return 'soft';
   return 'normal';
@@ -48,12 +48,26 @@ export function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
   if (T.thump) sfx.thump(T.thump * far, pos);
 }
 
+// 必殺ショットを打った瞬間の演出。球の帯と輪、画面の光、揺れ、停止。CPU は遠いので揺れを小さくする
+export function specialShotFx(who, sk) {
+  const mine = who === me;
+  fx.setSpecial(visibleOnCourt(sk));
+  fx.specialHit(ball.p);
+  post.pulse(EFFECTS.bloomSpecial, 0.9);
+  fx.flash(cssHex(sk.color));
+  fx.shake(mine ? sk.shake : Math.min(0.25, sk.shake));
+  if (HIT_FEEL_ON) hitFeel('special', who, ball.p);
+  const roll = HIT_FEEL.tiers.special.roll * (mine ? 1 : HIT_FEEL.cpuK);
+  fx.kick(EFFECTS.specialKick, EFFECTS.specialKickTime, HIT_FEEL_ON ? roll : 0);
+  spUpStart(who, sk);
+}
+
 // 必殺ショットを打った瞬間のアップ。時間をほぼ止めて打った人にカメラを寄せ、そのあとスローに移る。
 // その試合で最初の自分の必殺ショットだけは長く見せ、続けてカメラがボールを追う（js/game/camera.js）。
 // 止まっているあいだは球も相手も動かないので、返せるかどうかには影響しない
 export function spUpStart(who, sk) {
-  // 試合だけを早送りするときは、アップを省く
-  if (SIM) {
+  // 見せ場の演出が OFF のときと、試合だけを早送りするときは、アップを省いてすぐスローに移る
+  if (!SP_SHOW_ON || SIM) {
     slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
     return;
   }

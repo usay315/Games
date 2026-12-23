@@ -311,7 +311,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       else check.dark = 0;
     } else check.dark = 0;
     if (check.dark >= PC.blackCheck.times) {
-      console.warn(`画質「${PC.quality[tier].label}」の画面が黒い（${now.toFixed(3)}）：この きかい では使わない`);
+      console.warn(`画質「${PC.quality[tier].label}」の画面が黒い（${now.toFixed(3)}）。この端末では使わない`);
       broken.add(tier);
       writeJSON(BROKEN_KEY, [...broken]);
       if (choice !== 'auto') {
@@ -348,7 +348,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     scale = Math.max(DR.min, Math.min(1, Math.round(s * 100) / 100));
     if (scale === prev) return false;
     api.setSize(size.w, size.h);
-    console.info(`画面の 細かさ：×${prev} → ×${scale}（${why}）`);
+    console.info(`描画の細かさ：×${prev} → ×${scale}（${why}）`);
     // 大きさを変えた直後のフレームは数えない
     watch = { t: -1, n: 0, sum: 0, slow: 0 };
     dr = { ...dr, t: -1, n: 0, sum: 0, slow: 0, good: 0 };

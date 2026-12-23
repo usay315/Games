@@ -88,7 +88,7 @@ export function createInput(el, onShot, onPress) {
     const speed = Math.hypot(dx, dy) / window.innerHeight / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = clamp01((speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed));
     // ロブ・ドロップのボタンから始まったスワイプは、向きや速さによらず、その球種にする
-    const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
+    const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= CONFIG.shot.strongPower ? 'flat' : 'spin');
     drawTrail(
       s.pts,
       s.kind

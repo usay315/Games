@@ -10,7 +10,7 @@ import { record, gearAll, hasMy, owned } from '../game/profile.js';
 import { tower } from './tower-screen.js';
 import { icon } from '../icons.js';
 import { survRun, survBest } from './survival-screen.js';
-import { cupRun, cupWins } from './cup-screen.js';
+import { liveCupRun, cupWins } from './cup-screen.js';
 import { roundOf } from '../tournament.js';
 import { CUPS } from '../stages.js';
 import { capsuleDone } from '../capsule.js';
@@ -38,55 +38,82 @@ export function menuTab(tab) {
   for (const p of $('menu').querySelectorAll('[data-mpane]')) p.hidden = p.dataset.mpane !== tab;
 }
 
-export function enterMenu() {
-  if (G.match || G.phase !== 'title') clearCourt();
-  $('record').textContent = record.wins ? `しょうり ${record.wins}回` : '';
+const NEW_TAG = ' <em class="nw">NEW</em>';
+
+// 「あそぶ」のタブのタイル。タワー、練習、サバイバル、トーナメント
+function paintPlayTiles() {
   $('towerProg').innerHTML = `${tower.clears ? `${icon('cup')}×${tower.clears}　` : ''}今 ${tower.floor}階`;
-  $('practiceProg').innerHTML =
-    record.target || record.rally
-      ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}`
-      : record.tutDone
-        ? 'NEW'
-        : 'はじめて';
-  $('survProg').textContent =
-    survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
-  $('cupProg').innerHTML =
-    cupRun && !cupRun.done
-      ? `${roundOf(cupRun).name}から`
-      : CUPS.some((c) => cupWins(c.id))
-        ? CUPS.filter((c) => cupWins(c.id))
-            .map((c) => `${icon(c.icon)}×${cupWins(c.id)}`)
-            .join(' ')
-        : 'NEW';
-  {
-    const done = capsuleDone(record, CAPSULE, gearLeft(record));
-    // 1回まわせるコインがあれば、タイルを光らせる
-    const ready = capCanPull();
-    $('capProg').innerHTML = done ? 'コンプリート' : ready ? 'まわせる！' : `${icon('coin')} ${CAPSULE.cost}`;
-    $('menu').querySelector('.mode.capsule').classList.toggle('ready', ready);
+  $('practiceProg').innerHTML = practiceProgress();
+  $('survProg').textContent = survivalProgress();
+  $('cupProg').innerHTML = cupProgress();
+}
+
+function practiceProgress() {
+  if (record.target || record.rally) {
+    return `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}`;
   }
-  const NW = ' <em class="nw">NEW</em>';
-  for (const s of GEAR_SLOTS) {
-    // ギアの枠ごとの、持っている数。「いつもの」は数えない
-    const ids = gearIds(s).filter((id) => id !== 'std');
-    const own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
-    $(s === 'shoes' ? 'shoeProg' : 'shopProg').innerHTML =
-      `${own}/${ids.length}${record.gearNew.some((k) => gearSplit(k).slot === s) ? NW : ''}`;
+  return record.tutDone ? 'NEW' : 'はじめて';
+}
+
+function survivalProgress() {
+  if (survRun && !survRun.over) return `今 ${survRun.wins}人 勝ちぬき`;
+  return survBest() ? `ベスト ${survBest()}人` : 'NEW';
+}
+
+function cupProgress() {
+  const run = liveCupRun();
+  if (run) return `${roundOf(run).name}から`;
+  const won = CUPS.filter((c) => cupWins(c.id));
+  return won.length ? won.map((c) => `${icon(c.icon)}×${cupWins(c.id)}`).join(' ') : 'NEW';
+}
+
+function paintCapsuleTile() {
+  const done = capsuleDone(record, CAPSULE, gearLeft(record));
+  // 1回まわせるコインがあれば、タイルを光らせる
+  const ready = capCanPull();
+  $('capProg').innerHTML = done ? 'コンプリート' : ready ? 'まわせる！' : `${icon('coin')} ${CAPSULE.cost}`;
+  $('menu').querySelector('.mode.capsule').classList.toggle('ready', ready);
+}
+
+// ギアの枠ごとの、持っている数。「いつもの」は数えない
+function paintShopTiles() {
+  for (const slot of GEAR_SLOTS) {
+    const ids = gearIds(slot).filter((id) => id !== 'std');
+    const own = ids.filter((id) => gearHas(record, slot, id, gearAll())).length;
+    const isNew = record.gearNew.some((k) => gearSplit(k).slot === slot);
+    $(slot === 'shoes' ? 'shoeProg' : 'shopProg').innerHTML = `${own}/${ids.length}${isNew ? NEW_TAG : ''}`;
   }
-  $('myProg').textContent = hasMy() ? CHARACTERS[MY].name : 'NEW';
-  $('charProg').textContent = `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
+}
+
+// 「きろく」のタブのタイル。ずかん、合体ワザ、ひみつノート
+function paintRecordTiles() {
   $('zukanProg').innerHTML =
-    `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length ? NW : ''}`;
-  $('comboProg').innerHTML = `${comboCount(record.combos)}/${COMBO_TOTAL}${comboFresh().length ? NW : ''}`;
+    `${icon('medal')} ${trophiesNow().length}/${TROPHIES.length}${trophyFresh().length ? NEW_TAG : ''}`;
+  $('comboProg').innerHTML = `${comboCount(record.combos)}/${COMBO_TOTAL}${comboFresh().length ? NEW_TAG : ''}`;
   $('noteProg').innerHTML =
-    `${NOTES.filter((n) => notes[n.key]).length}/${NOTES.length}${noteFresh().length ? NW : ''}`;
-  // 新しい物や、できることが中にあるタブに、点を付ける
+    `${NOTES.filter((n) => notes[n.key]).length}/${NOTES.length}${noteFresh().length ? NEW_TAG : ''}`;
+}
+
+// 新しい物や、できることが中にあるタブに、点を付ける
+function paintTabDots() {
   const dot = {
     team: capCanPull() || !hasMy(),
     shop: record.gearNew.length > 0,
     rec: trophyFresh().length + comboFresh().length + noteFresh().length > 0,
   };
   for (const b of $('menu').querySelectorAll('[data-mtab]')) b.classList.toggle('nw', !!dot[b.dataset.mtab]);
+}
+
+export function enterMenu() {
+  if (G.match || G.phase !== 'title') clearCourt();
+  $('record').textContent = record.wins ? `しょうり ${record.wins}回` : '';
+  paintPlayTiles();
+  paintCapsuleTile();
+  paintShopTiles();
+  $('myProg').textContent = hasMy() ? CHARACTERS[MY].name : 'NEW';
+  $('charProg').textContent = `なかま ${ROSTER.filter(owned).length}/${ROSTER.length}`;
+  paintRecordTiles();
+  paintTabDots();
   menuTab(menu.tab);
   paintCoins();
   setTimeout(coinGift, 300);
@@ -101,16 +128,17 @@ export function initMenuScreen() {
       if (t.dataset.mtab !== menu.tab) menuTab(t.dataset.mtab);
       return;
     }
-    const bc = e.target.closest('[data-band]'); // おすすめの帯のカード
-    if (bc) {
-      const c = tour.cards[+bc.dataset.band];
-      if (c) screens.go(c.go, c.opt || {});
+    const band = e.target.closest('[data-band]'); // おすすめの帯のカード
+    if (band) {
+      const card = tour.cards[+band.dataset.band];
+      if (card) screens.go(card.go, card.params || {});
       return;
     }
     // タイル。ずかんは開くタブ（data-zt）、お店は開く売り場（data-ss）も指定できる
-    const m = e.target.closest('[data-mode]');
-    if (m) {
-      screens.go(m.dataset.mode, m.dataset.zt ? { tab: m.dataset.zt } : m.dataset.ss ? { slot: m.dataset.ss } : {});
+    const tile = e.target.closest('[data-mode]');
+    if (tile) {
+      const { mode, zt, ss } = tile.dataset;
+      screens.go(mode, { tab: zt, slot: ss });
       return;
     }
     const g = e.target.closest('[data-go]');

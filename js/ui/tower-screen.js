@@ -43,58 +43,79 @@ const towerCpuLevel = (f) => ({
 export const isHiddenFloor = (f) => f.boss && f.floor >= tower.floor;
 // 読みこみ中のコートの数。0 になるまで、挑戦のボタンを待ちの表示にする
 let towerLoading = 0;
+// その階の相手の名前。隠してあるボスは「？？？」にする
+function cpuName(f, key) {
+  if (isHiddenFloor(f)) return '？？？';
+  return `${f.variant ? CONFIG.variants[f.variant].name : ''}${CHARACTERS[key].name}`;
+}
+
+// 名前の下に書く、ボスの階の種類
+function bossNote(f) {
+  if (f.final) return `フィーバーカップ 決勝 ${icon('cup')}`;
+  if (f.hp) return `${bossWord(f)}・HP バトル`;
+  return f.boss ? bossWord(f) : '';
+}
+
 // 地図は上が10階。climb なら、いまの階へのぼってきた動きを見せる
 function paintTower({ climb = false } = {}) {
-  const cur = tower.floor;
   $('towerCups').innerHTML = tower.clears ? `${icon('cup')}×${tower.clears}` : '';
   $('towerList').innerHTML = TOWER.slice()
     .reverse()
-    .map((f) => {
-      const key = towerCpu(f, chosenChar());
-      const c = CHARACTERS[key];
-      const V = CONFIG.variants[f.variant];
-      const hide = isHiddenFloor(f);
-      const cls = [
-        'fl',
-        f.boss ? `boss ${f.variant}` : '',
-        f.floor < cur ? 'done' : '',
-        f.floor === cur ? 'now' : '',
-        climb && f.floor === cur - 1 ? 'justDone' : '',
-        climb && f.floor === cur ? 'arrive' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-      const img = `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : f.variant ? `v-${f.variant}` : ''}">`;
-      const sub = f.final
-        ? `フィーバーカップ 決勝 ${icon('cup')}`
-        : f.hp
-          ? `${bossWord(f)}・HP バトル`
-          : f.boss
-            ? bossWord(f)
-            : '';
-      return (
-        `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>${img}<span class="nm">${hide ? '？？？' : V ? `${V.name}${c.name}` : c.name}${sub ? `<small>${sub}</small>` : ''}</span>` +
-        `<span class="gr">${hide ? '' : gearChips(f.gear)}</span>` +
-        `<i class="sw" style="--sw:${cssColor(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>` +
-        `<span class="st">${f.floor < cur ? icon('check') : f.floor === cur ? '今' : ''}</span></div>`
-      );
-    })
+    .map((f) => floorRow(f, climb))
     .join('');
-  // 次の相手
-  const f = towerFloor();
-  const key = towerCpu(f, chosenChar());
-  const hide = isHiddenFloor(f);
-  const V = CONFIG.variants[f.variant];
-  preloadGear(f.gear);
-  $('towerNext').innerHTML =
-    `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">` +
-    `<div><b>${f.floor}階：${hide ? '？？？' : V ? `${V.name}${CHARACTERS[key].name}` : CHARACTERS[key].name}</b>` +
-    `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : FORMATS[f.format]?.short || ''}</small>` +
-    `${hide ? `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>` : f.gear ? `<small class="gchs">${gearChips(f.gear, true)}</small>` : ''}</div>`;
+  const next = towerFloor();
+  preloadGear(next.gear);
+  $('towerNext').innerHTML = nextFloorCard(next);
   // 自分のキャラと、へんしんチケット
   $('towerMe').innerHTML = meButtons();
   $('towerGo').classList.toggle('wait', towerLoading > 0);
-  $('towerGo').textContent = towerLoading > 0 ? 'じゅんび中…' : `${f.floor}階に ちょうせん！`;
+  $('towerGo').textContent = towerLoading > 0 ? 'じゅんび中…' : `${next.floor}階に ちょうせん！`;
+}
+
+// 地図の1階分
+function floorRow(f, climb) {
+  const cur = tower.floor;
+  const done = f.floor < cur;
+  const now = f.floor === cur;
+  const key = towerCpu(f, chosenChar());
+  const hide = isHiddenFloor(f);
+  const cls = [
+    'fl',
+    f.boss ? `boss ${f.variant}` : '',
+    done ? 'done' : '',
+    now ? 'now' : '',
+    climb && f.floor === cur - 1 ? 'justDone' : '',
+    climb && now ? 'arrive' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  let look = f.variant ? `v-${f.variant}` : '';
+  if (hide) look = 'hide';
+  let mark = now ? '今' : '';
+  if (done) mark = icon('check');
+  const note = bossNote(f);
+  return (
+    `<div class="${cls}"><b class="no">${f.floor}<small>階</small></b>` +
+    `<img src="${portraits[key]?.face || ''}" alt="" class="${look}">` +
+    `<span class="nm">${cpuName(f, key)}${note ? `<small>${note}</small>` : ''}</span>` +
+    `<span class="gr">${hide ? '' : gearChips(f.gear)}</span>` +
+    `<i class="sw" style="--sw:${cssColor(COURTS[f.court].swatch)}"></i><i class="wi">${icon(WEATHERS[f.weather].icon)}</i>` +
+    `<span class="st">${mark}</span></div>`
+  );
+}
+
+// 次に挑戦する階の説明。隠してあるボスの階では、ギアの代わりにひとことを出す
+function nextFloorCard(f) {
+  const key = towerCpu(f, chosenChar());
+  const hide = isHiddenFloor(f);
+  let note = f.gear ? `<small class="gchs">${gearChips(f.gear, true)}</small>` : '';
+  if (hide) note = `<small class="bossNote">${bossWord(f)}の 階！ だれが 来るかな？</small>`;
+  return (
+    `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">` +
+    `<div><b>${f.floor}階：${cpuName(f, key)}</b>` +
+    `<small>${COURTS[f.court].name}・${WEATHERS[f.weather].name}・${f.hp ? 'ボス HP バトル' : FORMATS[f.format]?.short || ''}</small>` +
+    `${note}</div>`
+  );
 }
 
 export function enterTower(params = {}) {

@@ -426,7 +426,6 @@ export function createShoes(holder) {
       return M.toLeg ? [s, c] : [s];
     });
   return {
-    cut: U.cut.value,
     set(d) {
       const id = d?.deco ? d.name : null; // 飾りのない std はもとのくつ
       if (id === cur) return Promise.resolve(built.get(id));

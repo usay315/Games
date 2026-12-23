@@ -192,8 +192,8 @@ function updateBallView(dt, gdt, ballAt) {
   const look = specials.view(gdt, ballAt);
 
   // 打った瞬間だけつぶれる
-  G.squash = Math.max(0, (G.squash || 0) - dt);
-  const squash = (G.squash / (G.squashT || 0.12)) * (G.squashK ?? 1);
+  G.squash = Math.max(0, G.squash - dt);
+  const squash = (G.squash / G.squashT) * G.squashK;
   // ハプニングの「でかボール」では、CONFIG.physics.ballRadius が大きくなる
   const size = CONFIG.physics.ballRadius / BALL_RADIUS;
   mesh.scale.set((1 + 0.6 * squash) * size, Math.max(0.3, 1 - 0.45 * squash) * size, (1 + 0.6 * squash) * size);

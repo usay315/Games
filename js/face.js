@@ -4,7 +4,7 @@
 // まばたきや笑顔の絵を、正面から顔に投影する。投影の座標には骨で動かす前の頂点の位置を使うので、絵は顔についてくる。
 //
 // 絵は実行時に作る。もとの顔を GPU で正面から描いて読み出し、目と口を周りの肌の色で塗りつぶして、その上に線で描く。
-// モデル1つにつき、表情を並べた絵（576×384）と、塗りつぶした所の凹凸をならす法線の絵（192×192）ができる。
+// モデル1つにつき、表情を並べた絵（576×384）と、塗りつぶした所の凹凸をならす法線マップ（192×192）ができる。
 //
 // 目と口の位置は、キャラごとに CONFIG.face.chars で決める。調整には tools/face-sheet.html を使う。
 // 有効にするかどうかは CONFIG.face.on で決まり、URL の ?vs=1 と ?vs=0 で切りかえられる。
@@ -286,7 +286,7 @@ function inpaint(img, unk, src, T) {
 }
 
 // ---------- 表情の絵を作る ----------
-// EXPRS の表情を並べたテクスチャを返す。法線の絵は D.ntex に入れる
+// EXPRS の表情を並べたテクスチャを返す。法線マップは D.ntex に入れる
 function buildAtlas(D) {
   const C = CONFIG.face;
   const cfg = D.cfg;
@@ -647,7 +647,6 @@ export function createFace(model, mix) {
   let curOn = 0;
   const hasMouth = !!D.cfg.mouth;
   return {
-    key,
     // 表情（expr）とまばたき（blink）に合うシールを出す。毎フレーム呼ぶ
     set(expr, blink) {
       // 絵は、キャラを出してすぐに作る。必要になってから作ると、試合の途中で画面が止まるため。
@@ -657,7 +656,7 @@ export function createFace(model, mix) {
           D.tex = buildAtlas(D);
         } catch (e) {
           D.failed = true;
-          console.warn('顔の シールを 作れなかった', key, e?.message || e);
+          console.warn('顔のシールを作れなかった', key, e?.message || e);
         }
         lastBuild = performance.now();
       }
@@ -677,10 +676,6 @@ export function createFace(model, mix) {
         on,
         D.cfg.flat ?? CONFIG.face.flat ?? 0,
       );
-    },
-    // 今のシールの番号（EXPRS の順）。出していなければ -1
-    get tile() {
-      return cur;
     },
     // 目を閉じたシールを出しているか。「びっくり」だけは目を隠さない
     get eyesShut() {

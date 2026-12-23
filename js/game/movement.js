@@ -7,6 +7,7 @@ import { currentServer } from '../match.js';
 import { gearMove } from '../gears.js';
 import { clamp } from '../util.js';
 import { me, cpu } from './actors.js';
+import { CPU_REACH_HIGH, cpuAtNet } from './hit-range.js';
 import { input } from './player-shot.js';
 import { interceptSpot, crossAt, airSpot, standSpot, recoverSpot } from './prediction.js';
 import { fx, fever, stage, specials } from './scene-setup.js';
@@ -100,25 +101,35 @@ export function updatePlayer(dt) {
   } else me.plan = null;
   let wish = new THREE.Vector3(m.x, 0, m.z);
   let speed = PLAYER.speed * me.mod.speed;
-  // ロブならスマッシュできる場所へ、ほかの球なら打ちやすい場所へ走る
-  if (G.assist && wish.lengthSq() < 0.01 && me.plan) {
-    const sp = interceptSpot(me, 1, speed * PLAYER.assistSpeedRate, 0, PLAYER.sweetSpot);
-    wish = toward(
-      me,
-      (ball.kind === 'lob' && airSpot()) || (sp ? { x: sp.x, z: Math.max(sp.z, 1.5) } : standSpot(me.plan)),
-    );
-    speed *= PLAYER.assistSpeedRate;
-  } else if (G.assist && wish.lengthSq() < 0.01 && G.live && G.hitter === 'me') {
+  if (G.assist && wish.lengthSq() < 0.01) {
+    const assistSpeed = speed * PLAYER.assistSpeedRate;
+    const assistWish = findAssistWish(assistSpeed, dt);
+    if (assistWish) {
+      wish = assistWish;
+      speed = assistSpeed;
+    }
+  }
+  moveActor(me, wish, speed, PLAYER.accel, dt, 1.0, HALF_L + BACK_ROOM);
+}
+
+// 移動アシストが向かう向き。行き先がなければ null
+function findAssistWish(speed, dt) {
+  if (me.plan) {
+    // ロブならスマッシュできる場所へ、ほかの球なら打ちやすい場所へ走る
+    const spot = interceptSpot(me, 1, speed, PLAYER.sweetSpot);
+    const smashSpot = ball.kind === 'lob' ? airSpot() : null;
+    return toward(me, smashSpot || (spot ? { x: spot.x, z: Math.max(spot.z, 1.5) } : standSpot(me.plan)));
+  }
+  if (G.live && G.hitter === 'me') {
     // 打ったあとは、次の球に備えて戻る
     me.homeTimer = (me.homeTimer ?? 0) - dt;
     if (me.homeTimer <= 0 || !me.home) {
       me.home = recoverSpot();
       me.homeTimer = 0.25;
     }
-    wish = toward(me, me.home, 0.35);
-    speed *= PLAYER.assistSpeedRate;
+    return toward(me, me.home, 0.35);
   }
-  moveActor(me, wish, speed, PLAYER.accel, dt, 1.0, HALF_L + BACK_ROOM);
+  return null;
 }
 
 // CPU を動かす。球を追うか、ネットでボレーを待つか、いつ振りの構えに入るかを決める
@@ -126,58 +137,60 @@ export function updateCpu(dt) {
   if (G.phase === 'serve' || G.phase === 'toss') return;
   // マト当てとはじめての練習では、球を出す位置にいる
   if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') {
-    moveActor(cpu, toward(cpu, cpu.target), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
+    moveCpu(toward(cpu, cpu.target), CPU.accel, dt);
     return;
   }
-  // 球が近づいたら、振りの構えに入る
-  if (
-    G.live &&
-    G.hitter === 'me' &&
-    !cpu.swung &&
-    cpu.recover <= 0 &&
-    ball.p.z < 0 &&
-    Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) < 3.2
-  ) {
-    cpu.swung = true;
-    const f = foreseeHit(cpu, 0.8); // 高い球ならスマッシュの構え
-    cpu.char.act(f && f.p.y > SHOT.smashHeight ? 'smash' : isForehand(cpu, ball.p.x) ? 'fore' : 'back', {
-      volley: G.bounces === 0,
-    });
-  }
+  const myBall = G.live && G.hitter === 'me'; // 自分が打った球が飛んでいる
+  if (myBall && !cpu.swung && cpu.recover <= 0 && ball.p.z < 0) readyCpuSwing();
   if (cpu.recover > 0) {
     cpu.recover -= dt;
-    moveActor(cpu, new THREE.Vector3(), CPU.speed * cpu.mod.speed, CPU.accel * 0.6, dt, -HALF_L - BACK_ROOM, -1);
+    moveCpu(new THREE.Vector3(), CPU.accel * 0.6, dt);
     return;
   }
-  if (G.live && G.hitter === 'me' && !ball.netHit) {
+  if (myBall && !ball.netHit) {
     // 打たれてから反応するまでは動かない
     if (cpu.react > 0) {
       cpu.react -= dt;
-      moveActor(cpu, new THREE.Vector3(), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
+      moveCpu(new THREE.Vector3(), CPU.accel, dt);
       return;
     }
     cpu.planTimer -= dt;
     if (cpu.planTimer <= 0) {
-      // だます必殺ショットでも、最後に落ちる軌道で考える。返せる確率が型によって変わらないようにするため
-      const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z, specials.planBall()) : null;
-      // ネットの近くでは、球の通り道の横でボレーを待つ
-      if (cr && cr.y < SHOT.reachHigh - 0.4) {
-        cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z);
-      } else {
-        const sp = interceptSpot(
-          cpu,
-          -1,
-          CPU.speed * cpu.mod.speed,
-          Math.max(0, cpu.react),
-          CPU.sweet * 0.65,
-          specials.planBall(),
-        );
-        if (sp) cpu.target.set(sp.x, 0, Math.min(sp.z, -1.5));
-      }
+      setCpuTarget();
       cpu.planTimer = 0.2;
     }
   }
-  moveActor(cpu, toward(cpu, cpu.target), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
+  moveCpu(toward(cpu, cpu.target), CPU.accel, dt);
+}
+
+const moveCpu = (wish, accel, dt) =>
+  moveActor(cpu, wish, CPU.speed * cpu.mod.speed, accel, dt, -HALF_L - BACK_ROOM, -1);
+
+// 球が近づいたら、振りの構えに入る
+function readyCpuSwing() {
+  if (Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) >= 3.2) return;
+  cpu.swung = true;
+  cpu.char.act(swingKind(foreseeHit(cpu, 0.8), isForehand(cpu, ball.p.x)), { volley: G.bounces === 0 });
+}
+
+// 振りの種類。hit は当たりそうな時刻と場所（foreseeHit の返り値）で、高い球ならスマッシュにする
+function swingKind(hit, forehand) {
+  if (hit && hit.p.y > SHOT.smashHeight) return 'smash';
+  return forehand ? 'fore' : 'back';
+}
+
+// CPU の行き先を決める。
+// だます必殺ショットでも、最後に落ちる軌道で考える。返せる確率が型によって変わらないようにするため
+function setCpuTarget() {
+  const planBall = specials.planBall();
+  const cross = cpuAtNet() ? crossAt(cpu.pos.z, planBall) : null;
+  // ネットの近くでは、球の通り道の横でボレーを待つ
+  if (cross && cross.y < CPU_REACH_HIGH) {
+    cpu.target.set(cross.x + (cross.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z);
+    return;
+  }
+  const spot = interceptSpot(cpu, -1, CPU.speed * cpu.mod.speed, CPU.sweet * 0.65, planBall);
+  if (spot) cpu.target.set(spot.x, 0, Math.min(spot.z, -1.5));
 }
 
 // ボールの x（bx）が、ラケットを持つ手の側（フォア）にあるか。
@@ -189,8 +202,8 @@ export function isForehand(a, bx) {
 // 振りの構えに入る。当たった瞬間に char.hit() で振りぬく。
 // lane は打つ方向（-1 左、0 中央、1 右）で、そちらへ体を少しひねる
 export function startSwing(a, forehand, lane) {
-  const f = a === me && G.live ? foreseeHit(me, 0.8) : null; // 高い球ならスマッシュの構え
-  a.char.act(f && f.p.y > SHOT.smashHeight ? 'smash' : forehand ? 'fore' : 'back', {
+  const hit = a === me && G.live ? foreseeHit(me, 0.8) : null;
+  a.char.act(swingKind(hit, forehand), {
     lane: lane || 0,
     volley: G.live && G.bounces === 0 && !G.serveFlight,
   });

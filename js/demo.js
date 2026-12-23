@@ -6,18 +6,7 @@
 // 試合の状態（G）、出来事の通知、記録とトロフィーには触れない。数字は CONFIG.demo。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import {
-  HALF_L,
-  HALF_W,
-  isIn,
-  createBallState,
-  copyBall,
-  stepBall,
-  solveShot,
-  timeK,
-  tossSpeed,
-  tossApex,
-} from './ball.js';
+import { HALF_L, HALF_W, isIn, findHitSpot, stepBall, solveShot, timeK, tossSpeed, tossApex } from './ball.js';
 import { clamp, rand, pick } from './util.js';
 
 // [a, b] の範囲の整数。b も含む
@@ -44,8 +33,6 @@ export function createDemo(o) {
   const homeZ = (a) => side(a) * (HALF_L + 0.6);
   const zLim = (a) => (a === me ? [0.5, HALF_L + BACK] : [-HALF_L - BACK, -0.5]);
   const zero = new THREE.Vector3();
-  const sim = createBallState();
-  const ev = [];
   const events = [];
   // phase は off、ready（位置につく）、toss、rally、after（次のラリーまでの待ち）の順に進む。
   // len はこのラリーで打つ回数で、その回数目が決め球になる。finisher が true なら、決め球を必殺ショットにする。
@@ -71,48 +58,14 @@ export function createDemo(o) {
     cam: 0,
   };
 
-  // 打てる場所。ボールを先まで動かして、自分のコートで1回弾んだあと、打ちやすい高さ（0.45〜1.5m）になる所を探す。
-  // js/game/prediction.js の interceptSpot と同じ考え方。speed は走る速さ、delay は動きだすまでの秒数。
-  function plan(a, speed, delay) {
-    copyBall(sim, ball);
-    sim.netHit = ball.netHit;
-    const s = side(a);
-    const off = CP.sweet * 0.65;
-    let bounced = S.bounces > 0 && ball.p.z * s > 0;
-    let best = null;
-    let bestScore = Infinity;
-    let reach = null;
-    let last = null;
-    for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
-      ev.length = 0;
-      stepBall(sim, 1 / 60, ev);
-      if (sim.netHit) return null;
-      let second = false;
-      for (const e of ev) {
-        if (e.type === 'bounce' && e.z * s > 0) {
-          if (bounced) second = true;
-          bounced = true;
-        }
-      }
-      if (second) break;
-      if (!bounced || sim.p.z * s < 0.3) continue;
-      const y = sim.p.y;
-      if (y < 0.22 || y > SH.reachHigh - 0.5) continue;
-      const dir = Math.sign(sim.p.x - a.pos.x) || 1;
-      const spot = { x: sim.p.x - dir * off, z: sim.p.z, t };
-      last = spot;
-      if (Math.hypot(spot.x - a.pos.x, spot.z - a.pos.z) / speed + delay > t) continue;
-      reach = reach || spot;
-      if (y >= 0.45 && y <= 1.5) {
-        const score = (sim.v.y < 0.8 ? 0 : 0.6) + Math.max(0, Math.abs(sim.p.z) - (HALF_L + 1.5)) * 0.5;
-        if (score < bestScore - 1e-6) {
-          bestScore = score;
-          best = spot;
-        }
-      }
-    }
-    return best || reach || last;
-  }
+  // 走って間に合う打点。speed は走る速さ
+  const hitSpot = (a, speed) =>
+    findHitSpot(ball, a.pos, {
+      side: side(a),
+      speed,
+      offset: CP.sweet * 0.65,
+      bounced: S.bounces > 0 && ball.p.z * side(a) > 0,
+    });
 
   // ---------- 2人の選び方と入れかえ ----------
   // 前の2人とはちがう2人を選ぶ。puff が true なら、入れかわるときに煙を出す
@@ -400,7 +353,7 @@ export function createDemo(o) {
         a.planT = 0.2;
         // 決め球を追う速さは落として、届かないようにする
         const k = a.giveUp ? 0.72 : 1;
-        const sp = plan(a, CP.speed * a.mod.speed * k, 0);
+        const sp = hitSpot(a, CP.speed * a.mod.speed * k);
         if (sp) a.target.set(sp.x, 0, clamp(sp.z, z0, z1));
         else a.target.set(clamp(ball.p.x, -HALF_W - 1, HALF_W + 1), 0, a.target.z);
       }
@@ -453,15 +406,6 @@ export function createDemo(o) {
     },
     get special() {
       return !!S.special;
-    },
-    get phase() {
-      return S.phase;
-    },
-    get keys() {
-      return S.keys.slice();
-    },
-    get rallies() {
-      return S.rallies;
     },
     serving(a) {
       return S.on && S.phase === 'ready' && a === S.server;

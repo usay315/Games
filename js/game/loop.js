@@ -22,13 +22,14 @@ import { showOver } from '../ui/result-screen.js';
 const SERVE = CONFIG.serve;
 
 export const STEP = 1 / 120;
-let acc = 0;
-let last = 0;
+let acc = 0; // まだ進めていない試合の時間
+let last = 0; // 前の描画の時刻（ミリ秒）
+
 // 試合を1刻み進める。場面（G.phase）ごとの待ち時間もここで減らし、0 になったら次の場面へ移る
 export function tick(dt) {
   if (['title', 'over', 'vs', 'replay'].includes(G.phase)) return;
   G.clock += dt;
-  const srvMe = currentServer(G.match) === 'me';
+  const myServe = currentServer(G.match) === 'me';
   if (BENCH) benchBot(dt);
   updatePlayer(dt);
   updateCpu(dt);
@@ -39,26 +40,29 @@ export function tick(dt) {
   // はじめての練習では、説明のあいだ G.timer が Infinity になり、球を出さずに待つ
   if (G.phase === 'feed') {
     if ((G.timer -= dt) <= 0) practiceFeed();
-  } else if (G.phase === 'serve' && !srvMe && (G.timer -= dt) <= 0) toss();
+  } else if (G.phase === 'serve' && !myServe && (G.timer -= dt) <= 0) toss();
   else if (G.phase === 'toss') {
     G.tossT += dt;
-    if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
+    if (!myServe && G.tossT >= G.cpuServeAt) cpuServe();
     // トスを打たずに落とした。フォルトにはせず、もう一度トスからやりなおす
-    else if (srvMe && ball.v.y < 0 && ball.p.y < SERVE.tossHand - 0.3) {
+    else if (myServe && ball.v.y < 0 && ball.p.y < SERVE.tossHand - 0.3) {
       G.phase = 'serve';
       showTip('もう一度 トス', 'miss');
       sfx.hush(false);
     }
-  } else if (G.phase === 'point' && (G.timer -= dt) <= 0) {
-    if (G.next === 'over') {
-      if (SIM) G.phase = 'over';
-      else showOver();
-    } else if (G.next === 'replay') startReplay();
-    else if (G.next === 'feed') setupFeed();
-    else if (G.next === 'tut') tutorial.begin();
-    else if (G.next === 'hap') startNextHap();
-    else setupServe();
-  }
+  } else if (G.phase === 'point' && (G.timer -= dt) <= 0) goNext();
+}
+
+// ポイントのあとの待ち時間が終わったので、G.next の場面へ移る
+function goNext() {
+  if (G.next === 'over') {
+    if (SIM) G.phase = 'over';
+    else showOver();
+  } else if (G.next === 'replay') startReplay();
+  else if (G.next === 'feed') setupFeed();
+  else if (G.next === 'tut') tutorial.begin();
+  else if (G.next === 'hap') startNextHap();
+  else setupServe();
 }
 
 function frame(now) {

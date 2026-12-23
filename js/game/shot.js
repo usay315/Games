@@ -15,7 +15,7 @@ import { clamp, lerp, rand, gauss } from '../util.js';
 import { TOUCH } from '../dom.js';
 import { footBurst } from './actor-view.js';
 import { me, cpu } from './actors.js';
-import { HIT_FEEL_ON, SP_SHOW_ON, slowmo, hitFeel, spUpStart } from './feel.js';
+import { HIT_FEEL_ON, slowmo, specialShotFx } from './feel.js';
 import { addCharge, judgeFeedback } from './player-shot.js';
 import { practiceStruck } from './practice-match.js';
 import { predictPath } from './prediction.js';
@@ -28,7 +28,6 @@ import { updateHud, showMsg, showCombo } from '../ui/hud.js';
 import { meetNote } from '../ui/notes-view.js';
 
 const EFFECTS = CONFIG.fx;
-const HIT_FEEL = CONFIG.hitFeel;
 const PLAYER = CONFIG.player;
 const SHOT = CONFIG.shot;
 const CPU = CONFIG.cpu;
@@ -72,7 +71,7 @@ function setLandMarker() {
 
 // 必殺ショットが途中で向きを変えたときに呼ぶ。軌道の線と落ちる場所を出し直し、2人とも動きを考え直す
 export function onReaim() {
-  trajectory.update2(kindColor(ball.kind), specials.hidePath() ? null : predictPath());
+  trajectory.redirect(kindColor(ball.kind), specials.hidePath() ? null : predictPath());
   if (G.hitter === 'cpu') setLandMarker();
   cpu.planTimer = 0;
   me.planTimer = 0;
@@ -112,6 +111,31 @@ export function curveSide(from, tx, tz, amount) {
 // スライスとドロップだけ、キャラのステータス「カーブ」に応じて曲げる
 export const curveOf = (a, kind) => (kind === 'slice' || kind === 'drop' ? a.mod.curve * SHOT.curveSpin : 0);
 
+// (x, z) へ T 秒で届く初速を求める。a は打つ人。
+// miss があれば、狙いをミスの場所に変える（js/miss.js）。box は、サーブのミスのときのサービスボックスの範囲
+export function aimShot(a, kind, x, z, T, miss = null, box = null) {
+  const side = a === me ? -1 : 1; // 落とす側
+  if (miss) {
+    const aim = missAim(miss.type, x, z, side, box);
+    if (miss.type === 'net') return solveNetShot(ball.p, aim.tx, side, kind, aim.depth);
+    x = aim.tx;
+    z = aim.tz;
+  }
+  return solveShot(ball.p, x, z, T, kind, curveSide(ball.p, x, z, curveOf(a, kind)));
+}
+
+// 初速 v でボールを打ち出す。v は aimShot か specials.launch の返り値で、回転や必殺ショットの弾み方も持っている
+export function launchBall(v, kind) {
+  ball.v.copy(v);
+  ball.w.copy(v.w);
+  ball.kind = kind;
+  ball.bounceK = v.bounceK ?? null;
+  ball.ghost = !!v.ghost;
+  ball.hold = 0;
+}
+
+// ---------- 自分の球 ----------
+
 // 自分の球を飛ばす。ボールの今の位置から、コース・強さ・球種・当たりの良さで初速を決める。
 //
 // o の中身
@@ -127,28 +151,54 @@ export const curveOf = (a, kind) => (kind === 'slice' || kind === 'drop' ? a.mod
 //   noMiss              true ならミスを起こさない
 //   inSpeed, hitY       来た球の速さ（m/s）と打点の高さ（m）
 //
-// 返り値の want は狙ったレーン、lane は実際に飛んだレーン、aim と tx は実際のコース、kind は実際の球種、
+// 返り値の want は狙ったレーン、lane は実際に飛んだレーン、kind は実際の球種、
 // lob は意図しないロブになったか、slip はコースがずれたか、miss はミスの種類と原因（なければ null）
 export function shootTo(o) {
   windTo(cpu);
   const ch = o.chance;
-  let aim = o.aim ?? o.lane ?? 0;
-  const want = laneAt(courseX(aim)); // ずれる前の、狙ったレーン
+  const aimed = o.aim ?? o.lane ?? 0;
+  const want = laneAt(courseX(aimed)); // ずれる前の、狙ったレーン
   // 必殺ショットになるのは、ゲージが満タンで、光ったレーンへジャストで打ったとき
   const special =
     o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane && !o.heavy && !o.counter;
+  const sk = special ? specialOf(me) : null;
+  const { aim, lob, slip, kind: swungKind } = swingResult(o, aimed, special);
+  const tx = courseX(aim);
+  const { kind, x, z, T, err, spreadX = 0.6 } = planShot({ ...o, aim, tx, lob, kind: swungKind }, sk);
+  const landX = x + gauss() * err * spreadX;
+  const landZ = z + gauss() * err;
+  // ミス（ネットとアウト）を起こすか決める（js/miss.js）。必殺ショット、ミラクルカウンター、練習では起こさない
+  const miss =
+    special || o.counter || o.heavy || o.noMiss || G.practice
+      ? null
+      : rollMiss(rateMe(o, o.inSpeed, me.mod.shaky), kind, o.hitY);
+  // 宇宙コートやでかボールでは、ゆっくり届くように時間をのばす。打ち直しでは、最初に打ってからの時間を差し引く
+  const flightTime = Math.max(0.35, T * timeK() - (o.elapsed || 0));
+  const v = special
+    ? specials.launch(sk, { from: ball.p, tx: landX, tz: landZ, T: flightTime, side: -1, recv: cpu.pos })
+    : aimShot(me, kind, landX, landZ, flightTime, miss);
+  // 当たりが悪いほど、高さもばらつかせる
+  if (!special && !miss && !o.smash && !o.jump && !o.counter && kind !== 'lob') {
+    v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
+  }
+  launchBall(v, kind);
+  return { special, lane: laneAt(o.counter ? x : tx), want, kind, lob, slip, miss };
+}
+
+// 振った結果の、実際のコースと球種。
+// ジャストでないときと飛びこんだときは、コースがずれたり（slip）、浮いてロブになったり（lob）する
+function swingResult(o, aim, special) {
+  if (o.smash || o.jump || o.counter) return { aim, kind: 'flat', lob: false, slip: false };
   let kind = o.kind || 'spin';
   let lob = false;
   let slip = false;
-  if (o.smash || o.jump || o.counter) kind = 'flat';
-  else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
-    // ジャストでないときと飛びこんだときは、コースがずれたり、浮いてロブになったりする
+  if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
     const bad = (1 - o.q + (o.dive ? SHOT.diveShaky : 0)) * me.mod.shaky;
     if (Math.random() < SHOT.slipRate * bad) {
       // 左右に大きくずれる。端を狙っていたら内側へ寄る
-      const d = rand(0.7, 1.1);
+      const shift = rand(0.7, 1.1);
       const dir = Math.abs(aim) > 0.6 ? -Math.sign(aim) : Math.random() < 0.5 ? -1 : 1;
-      aim = clamp(aim + dir * d, -1, 1);
+      aim = clamp(aim + dir * shift, -1, 1);
       slip = true;
     }
     if (Math.random() < SHOT.lobRate * bad) {
@@ -156,130 +206,93 @@ export function shootTo(o) {
       kind = 'lob';
     }
   }
-  const tx = courseX(aim);
-  const lane = laneAt(tx);
+  return { aim, kind, lob, slip };
+}
+
+// 球種ごとの、落とす場所 (x, z)、届くまでの秒数 T、落ちる場所のばらつき err（m）を決める。
+// o は shootTo の o の aim と kind を実際の値に変え、tx（狙う x）と lob を足したもの。sk は打つ必殺ショット（なければ null）。
+// spreadX は、横のばらつきにかける倍率
+function planShot(o, sk) {
+  const { kind, tx } = o;
+  const offTiming = 1 - o.q; // タイミングのずれ（0〜1）
+  const gearT = gearTime(o);
+  const softErr = me.gR.softErr || 1;
+  if (sk) {
+    // 飛び方は js/specials.js が決める。ここでは、型ごとの速さと狙いだけを渡す
+    return { kind: sk.phys, x: tx, z: -SPECIAL.depth, T: SPECIAL.time * sk.time * me.mod.special, err: 0.08 };
+  }
+  if (o.counter) {
+    // ミラクルカウンター。スワイプした側の深い隅へ速く返す。ほぼ正面なら、CPU のいない側を選ぶ
+    const M = CONFIG.miracle.shot;
+    const side = Math.abs(o.aim) > 0.15 ? Math.sign(o.aim) : cpu.pos.x > 0 ? -1 : 1;
+    return { kind, x: side * rand(...M.side), z: -rand(...M.depth), T: M.time * me.mod.shotT, err: M.err, spreadX: 1 };
+  }
+  if (o.heavy) {
+    // CPU の「ファイアショット」を返した。はじかれて、CPU のチャンスになる弱い球が上がる
+    const { side, depth, time } = o.heavy;
+    return { kind: 'spin', x: clamp(tx, -side, side), z: -rand(...depth), T: time, err: 0.3, spreadX: 1 };
+  }
+  if (o.smash) return { kind, x: tx, z: -rand(9, 10.5), T: 0.65 * gearT, err: offTiming * 1.2 + 0.1 };
+  if (o.jump) {
+    // ジャンプショット。高い打点から速く打ちこむ
+    const T = SHOT.fastTime * 0.85 * me.mod.shotT * gearT + offTiming * 0.2;
+    return { kind, x: tx, z: -lerp(9.5, 10.8, o.power), T, err: offTiming * 1.2 + 0.15 };
+  }
+  // 意図しないロブ。浅く浮いて、CPU のチャンスになる
+  if (o.lob) return { kind, x: tx, z: -rand(6.5, 9.5), T: rand(2.1, 2.6), err: 0.6 };
+  // 狙って打つロブ。相手の頭を越えて深く落とす
+  if (kind === 'lob') {
+    return { kind, x: tx, z: -rand(10, 11), T: rand(1.9, 2.2), err: (0.35 + offTiming * 1.5) * softErr };
+  }
+  if (kind === 'drop') {
+    return { kind, x: tx, z: -rand(1.6, 3.0), T: rand(1.25, 1.45), err: (0.3 + offTiming * 1.2) * softErr };
+  }
+  return planStroke(o, gearT);
+}
+
+// ふつうの球。弱く振るとサービスラインのあたり、強く振ると奥に落ちる
+function planStroke({ kind, aim, tx, power, res, q }, gearT) {
+  const slice = kind === 'slice';
   // 角度の鋭さ（0〜1）。横に大きく動かす球は手前に落とし、相手をコートの外へ走らせる
   const angle =
     clamp(Math.abs(tx - clamp(ball.p.x, -EDGE, EDGE)) / SHOT.angleSpan, 0, 1) *
     THREE.MathUtils.smoothstep(Math.abs(aim), SHOT.angleFrom, 1);
-  let tz;
-  let T;
-  let err;
-  const sk = special ? specialOf(me) : null;
-  let cx = null;
-  // ギアのラケットの効き目（js/gears.js）。gk は届くまでの時間の倍率で、小さいほど速い。
-  // hardT は強打とスマッシュ、rhythm はジャストの連続、offJustT はジャストでない球に効く。softErr はロブとドロップのずれの倍率
-  const R = me.gR;
-  const hardShot = o.smash || o.jump || o.power >= 0.75;
-  let gk = R.hardT && hardShot ? R.hardT : 1;
-  // G.streak はこのあと judgeFeedback で増えるので、いまの1回を足して数える
-  if (R.rhythm) gk *= o.res === 'just' ? 1 - R.rhythm * Math.min(R.rhythmMax, G.streak + 1) : R.offJustT;
-  // コスモブーツは、宇宙コートで打つ球が速い
-  if (me.gS?.spaceT && stage.state.court === 'space') gk *= me.gS.spaceT;
-  if (special) {
-    // 飛び方は js/specials.js が決める。ここでは、型ごとの速さと狙いだけを渡す
-    kind = sk.phys;
-    tz = -SPECIAL.depth;
-    T = SPECIAL.time * sk.time * me.mod.special;
-    err = 0.08;
-  } else if (o.counter) {
-    // ミラクルカウンター。スワイプした側の深い隅へ速く返す。ほぼ正面なら、CPU のいない側を選ぶ
-    const MS = CONFIG.miracle.shot;
-    const sd = Math.abs(aim) > 0.15 ? Math.sign(aim) : cpu.pos.x > 0 ? -1 : 1;
-    cx = sd * rand(...MS.side);
-    tz = -rand(...MS.depth);
-    T = MS.time * me.mod.shotT;
-    err = MS.err;
-  } else if (o.heavy) {
-    // CPU の「ファイアショット」を返した。はじかれて、CPU のチャンスになる弱い球が上がる
-    kind = 'spin';
-    tz = -rand(...o.heavy.depth);
-    T = o.heavy.time;
-    err = 0.3;
-  } else if (o.smash) {
-    tz = -rand(9, 10.5);
-    T = 0.65 * gk;
-    err = (1 - o.q) * 1.2 + 0.1;
-  } else if (o.jump) {
-    // ジャンプショット。高い打点から速く打ちこむ
-    tz = -lerp(9.5, 10.8, o.power);
-    T = SHOT.fastTime * 0.85 * me.mod.shotT * gk + (1 - o.q) * 0.2;
-    err = (1 - o.q) * 1.2 + 0.15;
-  } else if (kind === 'lob') {
-    if (lob) {
-      // 意図しないロブ。浅く浮いて、CPU のチャンスになる
-      tz = -rand(6.5, 9.5);
-      T = rand(2.1, 2.6);
-      err = 0.6;
-    } else {
-      // 狙って打つロブ。相手の頭を越えて深く落とす
-      tz = -rand(10, 11);
-      T = rand(1.9, 2.2);
-      err = (0.35 + (1 - o.q) * 1.5) * (R.softErr || 1);
-    }
-  } else if (kind === 'drop') {
-    tz = -rand(1.6, 3.0);
-    T = rand(1.25, 1.45);
-    err = (0.3 + (1 - o.q) * 1.2) * (R.softErr || 1);
-  } else {
-    // 弱く振るとサービスラインのあたり、強く振ると奥に落ちる。角度をつけた球は手前に寄せる
-    tz =
-      -Math.max(SHOT.depthMin, lerp(SHOT.depthSlow, SHOT.depthFast, o.power) - angle * SHOT.angleShort) +
-      (kind === 'slice' ? 0.6 : 0);
-    T =
-      (lerp(SHOT.slowTime, SHOT.fastTime, o.power) + (kind === 'slice' ? 0.15 : 0)) * me.mod.shotT * gk +
-      (1 - o.q) * 0.3;
-    err = (1 - o.q) * lerp(SHOT.errorBase, SHOT.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
-  }
-  let ax =
-    cx !== null
-      ? cx + gauss() * err
-      : o.heavy
-        ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3
-        : tx + gauss() * err * 0.6;
-  let az = tz + gauss() * err;
-  // ミス（ネットとアウト）を起こすか決める（js/miss.js）。必殺ショット、ミラクルカウンター、練習では起こさない
-  const miss =
-    special || o.counter || o.heavy || o.noMiss || G.practice
-      ? null
-      : rollMiss(rateMe(o, o.inSpeed, me.mod.shaky), kind, o.hitY);
-  let netD = null;
-  if (miss) {
-    const a = missAim(miss.type, ax, az, -1);
-    ax = a.tx;
-    if (miss.type === 'net') netD = a.depth;
-    else az = a.tz;
-  }
-  // 宇宙コートやでかボールでは、ゆっくり届くように時間をのばす
-  T *= timeK();
-  // 打ち直しでは、最初に打ってからの時間を差し引く
-  const Tl = Math.max(0.35, T - (o.elapsed || 0));
-  const v = special
-    ? specials.launch(sk, { from: ball.p, tx: ax, tz: az, T: Tl, side: -1, recv: cpu.pos })
-    : netD !== null
-      ? solveNetShot(ball.p, ax, -1, kind, netD)
-      : solveShot(ball.p, ax, az, Tl, kind, curveSide(ball.p, ax, az, curveOf(me, kind)));
-  // 当たりが悪いほど、高さもばらつかせる
-  if (!special && !miss && !o.smash && !o.jump && !o.counter && kind !== 'lob') {
-    v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
-  }
-  ball.v.copy(v);
-  ball.w.copy(v.w);
-  ball.kind = kind;
-  ball.bounceK = special ? v.bounceK : null;
-  ball.ghost = special && !!v.ghost;
-  ball.hold = 0;
-  return { special, lane: cx !== null ? laneAt(cx) : lane, want, aim, tx: cx ?? tx, kind, lob, slip, miss };
+  const depth = Math.max(SHOT.depthMin, lerp(SHOT.depthSlow, SHOT.depthFast, power) - angle * SHOT.angleShort);
+  return {
+    kind,
+    x: tx,
+    z: -depth + (slice ? 0.6 : 0),
+    T: (lerp(SHOT.slowTime, SHOT.fastTime, power) + (slice ? 0.15 : 0)) * me.mod.shotT * gearT + (1 - q) * 0.3,
+    err: (1 - q) * lerp(SHOT.errorBase, SHOT.errorPower, power) + power * (res === 'just' ? 0.1 : 0.25),
+  };
 }
+
+// ギアの効き目による、届くまでの時間の倍率（js/gears.js）。小さいほど速い。
+// hardT は強打とスマッシュ、rhythm はジャストの連続、offJustT はジャストでない球に効く
+function gearTime(o) {
+  const racket = me.gR;
+  let k = racket.hardT && isHardHit(o) ? racket.hardT : 1;
+  // G.streak はこのあと judgeFeedback で増えるので、いまの1回を足して数える
+  if (racket.rhythm) {
+    k *= o.res === 'just' ? 1 - racket.rhythm * Math.min(racket.rhythmMax, G.streak + 1) : racket.offJustT;
+  }
+  // コスモブーツは、宇宙コートで打つ球が速い
+  if (me.gS?.spaceT && stage.state.court === 'space') k *= me.gS.spaceT;
+  return k;
+}
+
+// 強打か、スマッシュ・ジャンプショットか
+const isHardHit = (o) => o.smash || o.jump || o.power >= SHOT.strongPower;
+
+// ---------- 打った結果の表示 ----------
 
 // 打った結果の表示と記録。o は shootTo に渡した値、r はその返り値
 export function finishShot(o, r) {
   const ch = o.chance;
   // 得点のあとのアドバイス（js/game/points.js）に使う。line は、コートの端から同じ側へまっすぐ打ったか（ストレート）
-  const side = Math.sign(me.pos.x);
   G.lastShot = {
     pinch: ch?.type === 'pinch' || ch?.why === 'defense' || !!o.dive,
-    line: Math.abs(me.pos.x) > 1 && r.lane === side,
+    line: Math.abs(me.pos.x) > 1 && r.lane === Math.sign(me.pos.x),
     kind: r.kind,
     z: me.pos.z,
     chance: ch?.why || ch?.type || null,
@@ -296,60 +309,12 @@ export function finishShot(o, r) {
     G.squash = G.squashT = 0.12;
     G.squashK = 1;
   }
-  if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.cv, me.pos);
+  const hard = isHardHit(o);
+  if (r.special || hard) sfx.voice(me.info.voice, me.cv, me.pos);
   // ヒットストップ。強い当たりで一瞬止める
-  if (!HIT_FEEL_ON && !r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) {
-    slowmo(EFFECTS.hitstopScale, EFFECTS.hitstop);
-  }
-  if (r.special) {
-    const sk = specialOf(me);
-    G.sk = sk;
-    G.charge = 0;
-    meetNote('special');
-    // 必殺ショットを打てたので、打ち方のヒントはもう出さない
-    hintDone('power');
-    hintDone('full');
-    updateHud();
-    sfx.special();
-    fx.setSpecial(visibleOnCourt(sk));
-    fx.specialHit(ball.p);
-    post.pulse(EFFECTS.bloomSpecial, 0.9);
-    fx.flash(cssHex(sk.color));
-    fx.shake(sk.shake);
-    if (HIT_FEEL_ON) hitFeel('special', me, ball.p);
-    fx.kick(EFFECTS.specialKick, EFFECTS.specialKickTime, HIT_FEEL_ON ? HIT_FEEL.tiers.special.roll : 0);
-    // 見せ場の演出では、止めてアップにしてからスローへ移る。なければ、一瞬止めてすぐスローへ
-    if (SP_SHOW_ON) {
-      spUpStart(me, sk);
-    } else slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
-    showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
-  } else if (o.smash) {
-    showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
-  } else if (o.jump) {
-    showCombo('ジャンプショット！', 'just');
-  } else if (ch && ch.type === 'pinch') {
-    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) {
-      showCombo('ナイス 立て直し！', 'just');
-    }
-  } else if (ch && ch.type !== 'lane') {
-    // ロブかドロップのチャンス。その球種を、ジャストで打てたかを伝える
-    const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
-    if (r.kind !== ch.type) {
-      showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
-    } else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
-    if (r.kind === ch.type && o.good && G.ms && !G.practice) {
-      G.ms.lobdrop++;
-      hintDone('lobdrop');
-    }
-  } else if (ch && ch.type === 'lane' && ch.power) {
-    showCombo(r.want !== ch.lane ? 'おしい！ 金色へ' : 'おしい！ タイミング', 'miss');
-  } else if (r.lob) {
-    showCombo('ロブに なった', 'miss');
-  } else if (r.slip) {
-    showCombo('コースが ずれた', 'miss');
-  } else if (o.dive) {
-    showCombo('とびこみ！', 'miss');
-  }
+  if (!HIT_FEEL_ON && !r.special && (o.res === 'just' || hard)) slowmo(EFFECTS.hitstopScale, EFFECTS.hitstop);
+  if (r.special) mySpecialFx();
+  else showShotResult(o, r);
   // はじめての練習が、できた回数を数えるのに使う（js/tutorial.js）
   bus.emit('shot', {
     res: o.res,
@@ -359,6 +324,57 @@ export function finishShot(o, r) {
     counter: !!o.counter,
     practice: !!G.practice,
   });
+}
+
+// 自分の必殺ショットの演出
+function mySpecialFx() {
+  const sk = specialOf(me);
+  G.sk = sk;
+  G.charge = 0;
+  meetNote('special');
+  // 必殺ショットを打てたので、打ち方のヒントはもう出さない
+  hintDone('power');
+  hintDone('full');
+  updateHud();
+  sfx.special();
+  specialShotFx(me, sk);
+  showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
+}
+
+// 打った結果のひとことを、頭の上に出す
+function showShotResult(o, r) {
+  const ch = o.chance;
+  if (o.smash) showCombo(o.jump ? 'ジャンプスマッシュ！' : 'スマッシュ！', 'just');
+  else if (o.jump) showCombo('ジャンプショット！', 'just');
+  else if (ch?.type === 'pinch') {
+    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) {
+      showCombo('ナイス 立て直し！', 'just');
+    }
+  } else if (ch?.type === 'lob' || ch?.type === 'drop') showLobDropResult(o, r);
+  else if (ch?.power) showCombo(r.want !== ch.lane ? 'おしい！ 金色へ' : 'おしい！ タイミング', 'miss');
+  else if (r.lob) showCombo('ロブに なった', 'miss');
+  else if (r.slip) showCombo('コースが ずれた', 'miss');
+  else if (o.dive) showCombo('とびこみ！', 'miss');
+}
+
+// ロブかドロップのチャンスで、その球種をジャストで打てたかを伝える
+function showLobDropResult(o, r) {
+  const { type } = o.chance;
+  const name = type === 'lob' ? 'ロブ' : 'ドロップ';
+  if (r.kind !== type) {
+    const button = TOUCH ? 'ボタン' : `（${type === 'lob' ? 'Q' : 'E'}）`;
+    showCombo(`おしい！ ${name}${button}`, 'miss');
+    return;
+  }
+  if (!o.good) {
+    showCombo('おしい！ タイミング', 'miss');
+    return;
+  }
+  showCombo(`ナイス ${name}！`, 'just');
+  if (G.ms && !G.practice) {
+    G.ms.lobdrop++;
+    hintDone('lobdrop');
+  }
 }
 
 // 飛びこむ。ボールの方へすべりこみ、起き上がるまで動けない
@@ -375,14 +391,15 @@ export function startDive(a, tp) {
   sfx.gasp(0.5);
 }
 
-// ミラクルカウンターの演出。sk は返した CPU の必殺ショット。
+// ---------- ミラクルカウンターと合体ワザ ----------
+
+// ミラクルカウンターの演出と記録。sk は返した CPU の必殺ショット。
 // 時間を止めてからスローにし、カメラでボールを追い、ゲージを CONFIG.miracle.stars だけ増やす。
 // 相手と違うキャラなら、2人の必殺ショットを合わせた「合体ワザ」になる（js/combos.js）。
 // 初めて出した合体ワザは保存する。練習では合体ワザにしない
 export function miracleCounter(sk) {
   const M = CONFIG.miracle;
-  const col = new THREE.Color(M.color);
-  const cb = G.practice ? null : comboOf(me.info.from || me.key, cpu.key);
+  const combo = G.practice ? null : comboOf(me.info.from || me.key, cpu.key);
   const mine = specialOf(me);
   const theirs = sk || specialOf(cpu);
   // スワイプの向きが決まる前でも、すぐに光の軌跡を出す
@@ -390,9 +407,9 @@ export function miracleCounter(sk) {
   // 帯と軌跡の色。ミラクルカウンターは水色、合体ワザは2人の色。CPU が返すか、ポイントが終わると消える
   fx.setSpecial(
     visibleOnCourt(
-      cb
+      combo
         ? { kind: 'combo', trail: 'combo', color: mine.color, color2: theirs.color, stripe: CONFIG.combo.stripe }
-        : { kind: 'miracle', trail: 'plain', color: col.getHex() },
+        : { kind: 'miracle', trail: 'plain', color: new THREE.Color(M.color).getHex() },
     ),
   );
   addCharge(M.stars);
@@ -401,56 +418,68 @@ export function miracleCounter(sk) {
   hintDone('miracle');
   slowmo(EFFECTS.hitstopScale, M.stop, [M.slowScale, M.slow]);
   G.ccam = { t: 0 };
-  const found = cb ? findCombo(cb) : false;
-  if (cb) {
-    showMsg(
-      `${cb.name}！`,
-      'miracle combo',
-      `合体ワザ　★+${M.stars}`,
-      { '--ca': cssHex(mine.color), '--cb': cssHex(theirs.color) },
-      'wave rainbow',
-    );
-    showCombo(found ? `発見！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで 返した！', 'just');
-  } else {
-    showMsg('ミラクル カウンター！', 'miracle', `★+${M.stars}`, null, 'wave rainbow');
-    showCombo('ひっさつを ジャストで 返した！', 'just');
-  }
-  sfx.miracle();
-  if (cb) comboSfx(theirs.kind, mine.kind);
-  sfx.voice(me.info.voice, me.cv, me.pos);
-  sfx.crowd(1.4);
-  fx.flash(cb ? cssHex(mine.color) : M.color);
-  fx.ring(ball.p, cb ? mine.color : col.getHex(), 1.6);
-  if (cb) fx.ring(ball.p, theirs.color, 1.25);
-  fx.burst(ball.p, cb ? CONFIG.combo.burst : 40, 0.9, cb ? [mine.color, theirs.color, 0xffffff] : undefined);
-  fx.specialHit(ball.p);
-  post.pulse(EFFECTS.bloomSpecial, 0.9);
-  fx.shake(0.18);
-  fx.kick();
+  const found = combo ? saveCombo(combo) : false;
+  showMiracleText(combo, found, mine, theirs);
+  miracleFx(combo, mine, theirs);
   if (G.ms && !G.practice) G.ms.miracles++;
   if (G.pt) {
     G.pt.miracle = true;
-    if (cb) G.pt.combo = cb.name;
+    if (combo) G.pt.combo = combo.name;
   }
   if (found) {
     firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2, once: true });
   }
-  bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
+  bus.emit('miracle', { sk, pos: ball.p.clone(), combo, found });
+}
+
+function showMiracleText(combo, found, mine, theirs) {
+  const { stars } = CONFIG.miracle;
+  if (!combo) {
+    showMsg('ミラクル カウンター！', 'miracle', `★+${stars}`, null, 'wave rainbow');
+    showCombo('ひっさつを ジャストで 返した！', 'just');
+    return;
+  }
+  const colors = { '--ca': cssHex(mine.color), '--cb': cssHex(theirs.color) };
+  showMsg(`${combo.name}！`, 'miracle combo', `合体ワザ　★+${stars}`, colors, 'wave rainbow');
+  showCombo(found ? `発見！ ${comboCount(record.combos)}/${COMBO_TOTAL}` : 'ひっさつを ジャストで 返した！', 'just');
+}
+
+// ミラクルカウンターの音・光・揺れ。合体ワザなら、2人の必殺ショットの音と色を使う
+function miracleFx(combo, mine, theirs) {
+  const { color } = CONFIG.miracle;
+  sfx.miracle();
+  if (combo) comboSfx(theirs.kind, mine.kind);
+  sfx.voice(me.info.voice, me.cv, me.pos);
+  sfx.crowd(1.4);
+  if (combo) {
+    fx.flash(cssHex(mine.color));
+    fx.ring(ball.p, mine.color, 1.6);
+    fx.ring(ball.p, theirs.color, 1.25);
+    fx.burst(ball.p, CONFIG.combo.burst, 0.9, [mine.color, theirs.color, 0xffffff]);
+  } else {
+    fx.flash(color);
+    fx.ring(ball.p, new THREE.Color(color).getHex(), 1.6);
+    fx.burst(ball.p, 40, 0.9);
+  }
+  fx.specialHit(ball.p);
+  post.pulse(EFFECTS.bloomSpecial, 0.9);
+  fx.shake(0.18);
+  fx.kick();
 }
 
 // 合体ワザの音。相手の必殺ショットの音に、少し遅れて自分の必殺ショットの音を重ねる
 export function comboSfx(a, b) {
-  const S = CONFIG.combo.spx;
-  if (S[a]) sfx.spx(S[a], 0.8);
-  if (S[b] && S[b] !== S[a]) setTimeout(() => sfx.spx(S[b], 0.8), CONFIG.combo.gap * 1000);
+  const sounds = CONFIG.combo.spx;
+  if (sounds[a]) sfx.spx(sounds[a], 0.8);
+  if (sounds[b] && sounds[b] !== sounds[a]) setTimeout(() => sfx.spx(sounds[b], 0.8), CONFIG.combo.gap * 1000);
 }
 
 // 初めての合体ワザなら、保存して true を返す。この試合で見つけた分（G.ms.found）は、試合の結果に出す
-function findCombo(cb) {
+function saveCombo(combo) {
   if (!Array.isArray(record.combos)) record.combos = [];
-  if (record.combos.includes(cb.key)) return false;
-  record.combos.push(cb.key);
+  if (record.combos.includes(combo.key)) return false;
+  record.combos.push(combo.key);
   saveRecord();
-  G.ms?.found.push(cb);
+  G.ms?.found.push(combo);
   return true;
 }

@@ -1,7 +1,7 @@
 // サーブ。ポイントの初めの準備、トス、自分と CPU の打球、フォルト、レット
 import { CONFIG } from '../config.js';
-import { HALF_L, HALF_W, solveShot, solveNetShot, timeK, tossSpeed, tossApex } from '../ball.js';
-import { rateServe, rollMiss, missAim } from '../miss.js';
+import { HALF_L, HALF_W, solveShot, timeK, tossSpeed, tossApex } from '../ball.js';
+import { rateServe, rollMiss } from '../miss.js';
 import { sfx } from '../sound.js';
 import { currentServer, isDeuceCourt } from '../match.js';
 import { clamp, lerp, rand, gauss } from '../util.js';
@@ -12,7 +12,7 @@ import { judgeFeedback } from './player-shot.js';
 import { endPoint } from './points.js';
 import { endTutorial } from './practice-match.js';
 import { landMarker, signs, fx, bus, weather, trajectory, specials, bossMarks } from './scene-setup.js';
-import { onBallStruck, windTo } from './shot.js';
+import { aimShot, onBallStruck, windTo } from './shot.js';
 import { G, play, ball } from './state.js';
 import { snapBall } from './swing-timing.js';
 import { toast, updateHud, countServe, showMsg } from '../ui/hud.js';
@@ -72,22 +72,21 @@ export function setupServe() {
   resetRally();
   countServe();
   // 風が変わるのは2ポイントごと。ハプニング「かぜグルグル」では1ポイントごとに向きが回る。セカンドサーブと練習では変えない
-  const wp = G.match && !G.practice && !G.match.faults && weather.point();
-  if (wp) {
-    toast(wp === 'turn' ? '風が ぐるっと まわった！' : '風が かわった！', 'wind');
+  const windChange = G.match && !G.practice && !G.match.faults && weather.point();
+  if (windChange) {
+    toast(windChange === 'turn' ? '風が ぐるっと まわった！' : '風が かわった！', 'wind');
     sfx.swoosh();
   }
   const { server, sx } = serveSide();
   G.phase = 'serve';
-  const zs = server === 'me' ? 1 : -1;
-  const srv = server === 'me' ? me : cpu;
-  const rcv = server === 'me' ? cpu : me;
-  srv.pos.set(sx * 0.9, 0, zs * (HALF_L + 0.35));
-  rcv.pos.set(-sx * 2.0, 0, -zs * (HALF_L + 0.5));
+  const sz = server === 'me' ? 1 : -1; // サーブする側の z の向き
+  const [serving, receiving] = server === 'me' ? [me, cpu] : [cpu, me];
+  serving.pos.set(sx * 0.9, 0, sz * (HALF_L + 0.35));
+  receiving.pos.set(-sx * 2.0, 0, -sz * (HALF_L + 0.5));
   me.vel.set(0, 0, 0);
   cpu.vel.set(0, 0, 0);
   cpu.target.copy(cpu.pos);
-  signs.boxHi.position.set((-sx * HALF_W) / 2, 0.012, (-zs * SERVICE_LINE) / 2);
+  signs.boxHi.position.set((-sx * HALF_W) / 2, 0.012, (-sz * SERVICE_LINE) / 2);
   // ボスのコートに、マトといかりゾーンを置きなおす
   if (G.boss) {
     G.bossCrit = false;
@@ -157,19 +156,17 @@ export function playerServe(shot) {
   const T = (lerp(SERVE.slowTime, SERVE.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT * timeK();
   windTo(cpu);
   // フォルトにするか決める（js/miss.js）。強く打ったときと、最高点からずれたときに起きやすく、セカンドサーブでは起きにくい
-  const sm = G.practice
+  const miss = G.practice
     ? null
     : rollMiss(rateServe({ q, off, just, power: shot.power, second: G.match.faults === 1 }), 'flat');
-  G.serveMiss = sm?.cause ?? null;
+  G.serveMiss = miss?.cause ?? null;
   let v;
-  if (sm) {
-    const a = missAim(sm.type, tx, tz, -1, box);
-    v = sm.type === 'net' ? solveNetShot(ball.p, a.tx, -1, 'flat', a.depth) : solveShot(ball.p, a.tx, a.tz, T);
-  } else {
+  if (miss) v = aimShot(me, 'flat', tx, tz, T, miss, box);
+  else {
     v = solveShot(ball.p, tx + gauss() * err * 0.6, tz + gauss() * err, T);
     v.y += (Math.random() - 0.6) * (1 - q) * 2.5;
   }
-  sfx.hit(shot.power, { pos: ball.p, hard: shot.power >= 0.75 });
+  sfx.hit(shot.power, { pos: ball.p, hard: shot.power >= CONFIG.shot.strongPower });
   if (HIT_FEEL_ON) hitFeel(feelTier({ res: just ? 'just' : null, power: shot.power }), me);
   me.lastHitZ = me.pos.z;
   me.home = null;
@@ -185,15 +182,14 @@ export function cpuServe() {
   const T = (second ? CPU.serveTimes[1] + 0.1 : rand(CPU.serveTimes[0], CPU.serveTimes[1])) * cpu.mod.shotT * timeK();
   windTo(me);
   const tx = lerp(box[0] + 0.35, box[1] - 0.35, Math.random());
+  const tz = SERVICE_LINE - SERVE.boxDepth;
   // フォルトにするか決める。確率は CONFIG.miss.cpu.serve で、CPU の強さとテクニックでも変わる。
   // セカンドサーブでも起きるので、ダブルフォルトもある
-  const fp = CONFIG.miss.cpu.serve[second ? 1 : 0] * cpu.mod.cpuErr * (play.cpuLevel.miss ?? 1);
-  const sm = G.practice ? null : rollMiss({ p: fp, t: { base: fp } }, 'flat');
-  let v;
-  if (sm) {
-    const a = missAim(sm.type, tx, SERVICE_LINE - SERVE.boxDepth, 1, box);
-    v = sm.type === 'net' ? solveNetShot(ball.p, a.tx, 1, 'flat', a.depth) : solveShot(ball.p, a.tx, a.tz, T);
-  } else v = solveShot(ball.p, tx + gauss() * err, SERVICE_LINE - SERVE.boxDepth + gauss() * err, T);
+  const faultRate = CONFIG.miss.cpu.serve[second ? 1 : 0] * cpu.mod.cpuErr * (play.cpuLevel.miss ?? 1);
+  const miss = G.practice ? null : rollMiss({ p: faultRate, t: { base: faultRate } }, 'flat');
+  const v = miss
+    ? aimShot(cpu, 'flat', tx, tz, T, miss, box)
+    : solveShot(ball.p, tx + gauss() * err, tz + gauss() * err, T);
   sfx.hit(second ? 0.45 : 0.8, { pos: ball.p, hard: !second });
   if (HIT_FEEL_ON) hitFeel(second ? 'normal' : 'strong', cpu, ball.p, { stop: false });
   // ファーストサーブは強打として扱う（ギア「アイスクリスタル」が、ジャストの幅を広げる）
@@ -223,7 +219,7 @@ export function fault(text) {
     updateHud();
   } else {
     sfx.call('Double fault');
-    endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ダブルフォルト');
+    endPoint(G.hitter === 'me' ? 'cpu' : 'me', 'ダブルフォルト', 'miss');
   }
 }
 

@@ -60,7 +60,6 @@ export let fx;
 // 打球や得点などの出来事を、演出や画面に知らせる（js/events.js）
 export let bus;
 export let fever;
-let beach;
 // 風、雨、雷（js/weather.js）
 export let weather;
 // 宇宙コートの星空と地面（js/space.js）。ビーチと同じく、最初に選んだときに中身を作る
@@ -77,8 +76,6 @@ export let entrance;
 export let targets;
 // ボス HP バトルのマトといかりゾーン（js/bosshp.js）
 export let bossMarks;
-// トロフィーの絵。観客席の旗と、ずかんの棚の両方で使う
-let trophyArt;
 // 取ったトロフィーの数だけ、観客席に旗が立つ（js/flags.js）
 export let standFlags;
 // メニューの背景に置く台座、タワー、表彰台、トロフィーの棚（js/showcase.js）。試合中は隠す
@@ -139,19 +136,7 @@ function createFootShadows() {
 
 // 描画の準備。キャラのモデル（loadRoster）を読んだあとに、js/main.js から1回だけ呼ぶ
 export async function initScene() {
-  const startQuality = query.get('quality') || readText('tennis.quality');
-  // ジャギー消しは、ふつうは js/post.js が行う。描画側のアンチエイリアスは、ポストプロセスを使わない画質で始め、
-  // かつ画面の画素が粗いときだけ使う。iPad のような細かい画面では、効果が小さいのに重い
-  renderer = new THREE.WebGLRenderer({
-    antialias:
-      (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(startQuality) || query.get('post') === '0'),
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  // キャラの顔の絵を、このレンダラーで描いて作る（js/face.js）
-  setFaceRenderer(renderer);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  $('app').appendChild(renderer.domElement);
+  createRenderer();
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
   post = await createPost(renderer, scene, camera, {
@@ -165,6 +150,37 @@ export async function initScene() {
   initActors();
   light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
   dayLight = { hemi: { ...light.look.hemi }, sun: { ...light.look.sun } };
+  createMatchParts();
+  createMenuPlaces();
+  // 夜のコートで照明塔が点く音。k は何番目の塔か
+  stadium.onLamp = (k) => sfx.lampOn(k);
+  racketTrails = [createSwoosh(scene), createSwoosh(scene)];
+  footShadows = createFootShadows();
+  // 半透明の物の重なり方を、ポストプロセスの有無でそろえる
+  patchTransparent(scene);
+  window.addEventListener('resize', resize);
+  resize();
+}
+
+function createRenderer() {
+  const startQuality = query.get('quality') || readText('tennis.quality');
+  // ジャギー消しは、ふつうは js/post.js が行う。描画側のアンチエイリアスは、ポストプロセスを使わない画質で始め、
+  // かつ画面の画素が粗いときだけ使う。iPad のような細かい画面では、効果が小さいのに重い
+  renderer = new THREE.WebGLRenderer({
+    antialias:
+      (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(startQuality) || query.get('post') === '0'),
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // キャラの顔の絵を、このレンダラーで描いて作る（js/face.js）
+  setFaceRenderer(renderer);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  $('app').appendChild(renderer.domElement);
+}
+
+// 試合で使う物。ボール、コートの案内、演出、天気とコートの切りかえ、練習とボスのマト。
+// 先に作った物をあとの物に渡すので、順番を変えない
+function createMatchParts() {
   ballView = createBall(scene);
   landMarker = createRing(scene, 0xffef5a, 0.4);
   marks = Array.from({ length: 6 }, () => createRing(scene, 0xffffff, 0.22));
@@ -181,7 +197,7 @@ export async function initScene() {
     rallyEl: $('rally'),
     bannerEl: $('feverBanner'),
   });
-  beach = createBeach({ scene, world });
+  const beach = createBeach({ scene, world });
   weather = createWeather({ scene, camera, renderer, world, fx, sfx });
   space = createSpace({ scene, world });
   stage = createStage({
@@ -201,7 +217,12 @@ export async function initScene() {
   entrance.init(new THREE.Vector3());
   targets = createTargets(scene);
   bossMarks = createBossMarks(scene);
-  trophyArt = trophyAtlas(TROPHIES);
+}
+
+// メニューの背景に置く物と、観客席の旗
+function createMenuPlaces() {
+  // トロフィーの絵。観客席の旗と、ずかんの棚の両方で使う
+  const trophyArt = trophyAtlas(TROPHIES);
   standFlags = createStadiumFlags({ scene, art: trophyArt });
   light.patch(standFlags.mesh);
   showcase = createShowcase({
@@ -213,12 +234,4 @@ export async function initScene() {
   machine = createMachine({ scene, ped: new THREE.Vector3(0, showcase.pedTop, HALF_L + 0.6) });
   patchTransparent(showcase.root);
   light.patch(showcase.root);
-  // 夜のコートで照明塔が点く音。k は何番目の塔か
-  stadium.onLamp = (k) => sfx.lampOn(k);
-  racketTrails = [createSwoosh(scene), createSwoosh(scene)];
-  footShadows = createFootShadows();
-  // 半透明の物の重なり方を、ポストプロセスの有無でそろえる
-  patchTransparent(scene);
-  window.addEventListener('resize', resize);
-  resize();
 }

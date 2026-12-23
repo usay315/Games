@@ -525,9 +525,5 @@ export function createFeet(mix, root) {
     snapshot,
     apply,
     SNAP,
-    get weight() {
-      return W;
-    },
-    legs,
   };
 }

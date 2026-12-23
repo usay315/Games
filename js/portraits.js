@@ -1,13 +1,12 @@
 // キャラの顔写真と全身写真を作る。キャラ選び、VS の画面、点数板のアイコンに使う
 import * as THREE from 'three';
-import { createAvatar, CHARACTERS, STYLE, SHOW_POSE } from './avatar.js';
+import { createAvatar, STYLE, SHOW_POSE } from './avatar.js';
+import { CHARACTERS } from './characters.js';
 import { CONFIG } from './config.js';
 import { modelTextures } from './mixamo.js';
 
 // キャラのキーごとに { face, body }（どちらも画像の data URL）を返す。only にキーの配列を渡すと、そのキャラだけを作る。
-// body は全身写真のポーズ。'show' はラケットを体の横で立てて顔にかからないようにする。'pose' は決めポーズ、
-// オブジェクトならそのポーズ
-export function makePortraits({ body = 'show', only = null } = {}) {
+export function makePortraits({ only = null } = {}) {
   const out = {};
   let r;
   try {
@@ -62,8 +61,7 @@ export function makePortraits({ body = 'show', only = null } = {}) {
     cam.updateProjectionMatrix();
     cam.position.set(0.7, 1.05, -4.4);
     cam.lookAt(0, 0.88, 0);
-    if (body === 'pose') a.act('pose');
-    else if (body === 'show' || typeof body === 'object') a.holdPose(body === 'show' ? SHOW_POSE : body);
+    a.holdPose(SHOW_POSE);
     a.setFace('happy', 9);
     // ポーズが決まるまで進める
     for (let i = 0; i < 50; i++) a.update(1 / 60, { vel: zero, ball: cam.position, rally: false, time: i / 60 });

@@ -8,20 +8,26 @@ import { renderer, scene, post, stadium, light } from '../game/scene-setup.js';
 import { G } from '../game/state.js';
 import { showTip } from './hud.js';
 
+// 音量のつまみの id と、音の種類
+const VOLUMES = [
+  ['volMusic', 'music'],
+  ['volSfx', 'sfx'],
+];
+
 // 画質のボタン。「自動」は、動きが遅いと1段ずつ下がる（js/post.js）
 function buildQuality() {
   const st = post.state();
-  const opts = [
-    ['auto', st.choice === 'auto' ? `自動（${CONFIG.post.quality[st.tier].label}）` : '自動'],
-    ...Object.entries(CONFIG.post.quality).map(([k, v]) => [k, v.label]),
-  ];
-  // この端末で画面が暗くなった画質には「暗くなる」と書く。押せば、もう一度試せる
-  $('pickQuality').innerHTML = opts
-    .map(
-      ([k, l]) =>
-        `<button data-q="${k}" class="${st.choice === k ? 'on' : ''}"${!st.available && CONFIG.post.quality[k]?.post ? ' disabled' : ''}>${l}${st.broken.includes(k) ? '<small>（暗くなる）</small>' : ''}</button>`,
-    )
-    .join('');
+  const { quality } = CONFIG.post;
+  const button = (key, label) => {
+    const disabled = !st.available && quality[key]?.post ? ' disabled' : '';
+    // この端末で画面が暗くなった画質には「暗くなる」と書く。押せば、もう一度試せる
+    const broken = st.broken.includes(key) ? '<small>（暗くなる）</small>' : '';
+    return `<button data-q="${key}" class="${st.choice === key ? 'on' : ''}"${disabled}>${label}${broken}</button>`;
+  };
+  $('pickQuality').innerHTML = [
+    button('auto', st.choice === 'auto' ? `自動（${quality[st.tier].label}）` : '自動'),
+    ...Object.entries(quality).map(([key, q]) => button(key, q.label)),
+  ].join('');
 }
 
 // 設定の画面に、いまの値を表示する
@@ -30,13 +36,11 @@ export function buildSettings() {
   for (const b of $('pickCoach').querySelectorAll('[data-c]')) {
     b.classList.toggle('on', (b.dataset.c === 'on') === G.coach);
   }
-  const v = getVolume();
-  for (const [id, k] of [
-    ['volMusic', 'music'],
-    ['volSfx', 'sfx'],
-  ]) {
-    $(id).value = Math.round(v[k] * 100);
-    $(`${id}N`).textContent = `${Math.round(v[k] * 100)}%`;
+  const volume = getVolume();
+  for (const [id, kind] of VOLUMES) {
+    const percent = Math.round(volume[kind] * 100);
+    $(id).value = percent;
+    $(`${id}N`).textContent = `${percent}%`;
   }
 }
 
@@ -44,10 +48,10 @@ export function buildSettings() {
 let shadowsOn = true;
 function applyDetail() {
   const q = CONFIG.post.quality[post.tier];
-  const sh = q.shadows !== false;
-  if (sh !== shadowsOn) {
-    shadowsOn = sh;
-    renderer.shadowMap.enabled = sh;
+  const shadows = q.shadows !== false;
+  if (shadows !== shadowsOn) {
+    shadowsOn = shadows;
+    renderer.shadowMap.enabled = shadows;
     // 影のあり・なしはシェーダーに組みこまれるので、材質を作り直させる
     scene.traverse((o) => {
       for (const m of [].concat(o.material || [])) m.needsUpdate = true;
@@ -68,17 +72,14 @@ export function initSettingsScreen() {
     if (b && !b.disabled) post.choose(b.dataset.q);
   };
   // 音量（0〜100%）。この端末に保存する。効果音は、つまみを離したときに打つ音を鳴らして確かめられる
-  for (const [id, k] of [
-    ['volMusic', 'music'],
-    ['volSfx', 'sfx'],
-  ]) {
+  for (const [id, kind] of VOLUMES) {
     $(id).step = CONFIG.sound.volumeStep;
     $(id).addEventListener('input', () => {
       initSound();
-      setVolume(k, Number($(id).value) / 100);
+      setVolume(kind, Number($(id).value) / 100);
       $(`${id}N`).textContent = `${$(id).value}%`;
     });
-    if (k === 'sfx') $(id).addEventListener('change', () => sfx.hit(0.6, { kind: 'spin' }));
+    if (kind === 'sfx') $(id).addEventListener('change', () => sfx.hit(0.6, { kind: 'spin' }));
   }
   $('pickCoach').onclick = (e) => {
     const b = e.target.closest('[data-c]');

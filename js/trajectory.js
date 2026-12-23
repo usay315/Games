@@ -98,7 +98,7 @@ export function createTrajectory(scene) {
       p.alpha = 1;
     },
     // 飛んでいる途中で向きや球種が変わったとき、色と予想の点線だけを差しかえる
-    update2(color, future) {
+    redirect(color, future) {
       if (cur < 0) return;
       const p = paths[cur];
       p.done.mat.color.setHex(color);

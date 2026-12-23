@@ -122,7 +122,7 @@ export async function loadSky(id, fallback) {
   if (!path) return null;
   if (KTX2_OK && m?.ktx2 && a && a.ktx2 !== false) {
     const t = await ktx2.loadAsync(url(path.replace(/\.\w+$/, '.ktx2'))).catch((e) => {
-      console.warn('KTX2 の 空を 読めなかった：', path, e?.message || e);
+      console.warn('KTX2 の空を読めなかった：', path, e?.message || e);
       return null;
     });
     if (t) return t;
@@ -130,7 +130,7 @@ export async function loadSky(id, fallback) {
   return loadTexture(path);
 }
 
-// コートの質感（kind: 'pbr'）の KTX2。凹凸、粗さ、陰の絵を、圧縮したまま GPU に載せる。
+// コートの質感（kind: 'pbr'）の KTX2。凹凸、粗さ、陰のテクスチャを、圧縮したまま GPU に載せる。
 // どの絵が KTX2 かの判断は、tools/pipeline/lib/ktx2.mjs の pbrKTX2Maps とそろえる。skip に書いた絵は JPG のまま読む。
 // ?ktx2=0 なら KTX2 を使わない
 const PBR_OFF = query.get('ktx2') === '0';
@@ -143,7 +143,7 @@ async function pbrKTX2(id, map) {
   const [m, a] = await Promise.all([manifest(), assetInfo(id)]);
   if (!pbrKTX2Maps(m, a).includes(map)) return null;
   return ktx2.loadAsync(url(`${a.out}${a.name || a.id}_${map}.ktx2`)).catch((e) => {
-    console.warn('KTX2 の 質感を 読めなかった：', id, map, e?.message || e);
+    console.warn('KTX2 の質感を読めなかった：', id, map, e?.message || e);
     return null;
   });
 }
@@ -170,7 +170,7 @@ export function pbrTexture(f) {
   pbrReady.delete(f);
   return t;
 }
-// 質感の絵を1枚読む。KTX2 がなければ JPG を使う。js/beach.js の砂が使う
+// 質感のテクスチャを1枚読む。KTX2 がなければ JPG を使う。js/beach.js の砂が使う
 export async function loadPBR(id, map, { color = false } = {}) {
   const a = await assetInfo(id);
   const t = await pbrKTX2(id, map);
@@ -199,7 +199,7 @@ function fitModel(obj, height) {
 }
 
 // GLB の材質を、光の計算が少ない Lambert に置きかえる。Tripo の材質は金属のように出やすいので、
-// 使うのは色の絵（normal が true なら凹凸の絵も）だけにする
+// 使うのは色のテクスチャ（normal が true なら法線マップも）だけにする
 const simpleMats = new Map();
 function simpleMaterial(m, { normal = false } = {}) {
   const k = `${m.uuid}|${normal}`;

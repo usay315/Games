@@ -41,7 +41,7 @@ import { navi, tutorial } from './ui/navigator.js';
 import { newsNow, openNews, reporter } from './ui/news-view.js';
 import { preview, bubble } from './ui/preview.js';
 import { showOver } from './ui/result-screen.js';
-import { gearNews, growStadium, trophiesNow } from './ui/rewards.js';
+import { grantGears, growStadium, trophiesNow } from './ui/rewards.js';
 import { screens } from './ui/screen-flow.js';
 import { survRun, setSurvRun, startSurv, survSpin, survCpuLevel, survPickNext } from './ui/survival-screen.js';
 import { tower, startTower, saveTower } from './ui/tower-screen.js';
@@ -114,7 +114,7 @@ export function exposeDebugApi() {
     tutorial,
     showOver,
     vsShoot: (who = 'me') => vsShoot(who === 'cpu' ? cpu : me),
-    gearNews,
+    gearNews: grantGears,
     newVer: newVersion,
     // モードごとの進み具合と操作
     tower: { state: tower, TOWER, start: startTower, save: saveTower },

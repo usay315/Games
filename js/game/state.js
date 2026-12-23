@@ -6,7 +6,7 @@ import { createBallState } from '../ball.js';
 const PLAYER = CONFIG.player;
 
 // 1試合のあいだの状態。時間の単位は、書いていなければ秒。
-// ここにない項目（boss・closeUp・paused・ms・pt・hinted など）は、startMatch や resetRally が代入して増やす
+// 試合の始めは js/game/start-match.js、ポイントの始めは js/game/serve.js の resetRally が、値を入れなおす
 export const G = {
   // 試合の進行
   // phase は title → vs → serve → toss → rally → point → serve … → over と進む。
@@ -14,6 +14,7 @@ export const G = {
   phase: 'title',
   timer: 0, // 次の場面までの残り時間
   next: 'serve', // point の次の場面
+  paused: false, // 「やめる？」などの確認を出して止めているか
   live: false, // ボールがインプレー中か
   hitter: null, // 最後に打った人。'me' か 'cpu'
   bounces: 0, // 打たれてからのバウンド数
@@ -24,18 +25,39 @@ export const G = {
   match: null, // 点数（js/match.js）
   rally: 0, // ラリーで打った数。サーブも1
 
+  // 記録
+  // この試合の記録。結果の画面のひとことに使う。lobdrop はチャンスで決めたロブとドロップの数、
+  // found は発見した合体ワザ、crits はボスのマトに当てた数
+  // { just, maxRally, specials, miracles, lobdrop, found, crits }
+  ms: null,
+  // このポイントであったこと。新聞の記事に使う。{ miracle, combo, dive }
+  pt: null,
+
   // 打球の評価と補助
   streak: 0, // ジャストが続いた数
   assist: PLAYER.assistDefault, // 移動アシストの ON/OFF
   misses: {}, // このポイントのミスの理由と回数
   beep: 0, // 合図の音の段階（0〜3）
+  // 自分が最後に打った球の向きや種類。ミスの理由を説明するときに使う
+  lastShot: null,
+  inHard: false, // CPU の球が、強打か1本目のサーブか
   cpuStretch: 0, // CPU が打ったときの体勢の崩れ
-  special: false, // 必殺ショットの球が飛んでいるか
+  // ミスの理由（js/miss.js の cause）。ミスでなければ null
+  cpuMiss: null, // CPU の球
+  serveMiss: null, // 自分のサーブ
 
   // スロー
   timeScale: 1, // 時間の進む速さ。1 が等速
   slowTimer: 0, // いまのスローの残り時間
   slowNext: null, // 次に続けるスロー。[速さ, 秒]
+
+  // 必殺ショット
+  special: false, // 必殺ショットの球が飛んでいるか
+  specialBy: null, // それを打った人。'me' か 'cpu'
+  // 飛んでいる必殺ショットの種類と見た目。CONFIG.specialKinds の1つに、キャラごとの名前などを足したもの
+  sk: null,
+  // CPU が自分の必殺ショットを返せるかの抽選の結果。まだ抽選していなければ undefined
+  specialRoll: undefined,
 
   // 必殺ショットの演出
   spUp: null, // 発動時のアップ（js/game/feel.js）
@@ -54,6 +76,11 @@ export const G = {
   prov: null,
   burstT: 9, // ジャストの輪の経過時間。0.5 で消える
 
+  // 打った瞬間のボールのつぶれ
+  squash: 0, // 残り時間
+  squashT: 0.12, // つぶれている長さ
+  squashK: 1, // つぶれる量の倍率
+
   // チャンスの表示
   chanceSeen: false, // このポイントでチャンスが出たか
   chanceWas: null, // 表示中のチャンスの種類
@@ -62,8 +89,25 @@ export const G = {
 
   // ゲージとミラクルカウンター
   charge: 0, // 自分のゲージ（★の数）
+  cpuCharge: 0, // CPU のゲージ
+  cpuWarned: false, // CPU の必殺ショットが近いと知らせたか
+  cpuSpecials: 0, // CPU がこの試合で打った必殺ショットの数
   counter: false, // ミラクルカウンターの球が飛んでいるか
   ccam: null, // ボールを追うカメラ。{ t, cfg }
+
+  // 得点のあとのアップとリプレイ
+  closeUp: null, // アップで映す人。{ who, t }。t は経過時間
+  overT: 0, // 試合のあとの踊りを始めたら -1
+  // リプレイの再生の状態。{ frames, time, dir, speed, real }
+  rp: null,
+  afterReplay: null, // リプレイの次の場面。next と同じ名前
+
+  // ボス HP バトル
+  // ボスの HP と自分のハート（js/bosshp.js）。ほかの試合では null
+  boss: null,
+  bossCrit: false, // このポイントでマトに当てたか
+  bossZone: false, // いかりゾーンに打ったか
+  bossBgm: false, // 試合中にボスの曲を流すか
 
   // ハプニング
   hap: null, // いまのハプニングのキー。null ならなし
@@ -75,6 +119,9 @@ export const G = {
   practice: null,
   // コーチの ON/OFF。OFF のときは、必殺ショットのチャンスだけを知らせ、「いま！」やヒントは出さない
   coach: readText('tennis.coach') !== 'off',
+  // この試合で見せたヒントの名前（Set）。同じヒントは1試合に1回だけ出す（js/ui/hints.js）
+  hinted: null,
+  ringTag: false, // フィーバーリングの説明を出しているか
 };
 // 試合や練習が進んでいる場面。「やめる」ボタンは、このあいだだけ使える
 export const PLAYING = ['serve', 'toss', 'rally', 'point', 'feed'];

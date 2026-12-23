@@ -440,10 +440,10 @@ export function createEffects(scene) {
   const tc2 = new THREE.Color();
 
   return {
-    // 帯・輪・小さな玉の軌跡を、必殺ショットの見た目にする。null か false で、ふつうの球の見た目に戻す
-    // sk = { kind, trail（軌跡の形）, color, color2（合体ワザの2つめの色）, stripe（2色が入れかわる速さ） }。true なら金色。
+    // 帯・輪・小さな玉の軌跡を、必殺ショットの見た目にする。null か false で、ふつうの球の見た目に戻す。
+    // sk = { kind, trail（軌跡の形）, color, color2（合体ワザの2つめの色）, stripe（2色が入れかわる速さ） }
     setSpecial(sk) {
-      special = sk === true ? { kind: 'gold', color: SPECIAL_COLOR } : sk || null;
+      special = sk || null;
     },
     // 打った瞬間に、打点の輪を出して帯を新しく始める。power は球の速さから決めた輪の大きさ（0〜1）
     hit(pos, color, power = 0.5) {

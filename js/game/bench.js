@@ -29,8 +29,8 @@ export function benchBot(dt) {
     bot.n++;
     return { aim: lane * 0.7, lane, power: 0.5, kind: 'spin' };
   };
-  const srvMe = currentServer(G.match) === 'me';
-  if (G.phase === 'serve' && srvMe) {
+  const myServe = currentServer(G.match) === 'me';
+  if (G.phase === 'serve' && myServe) {
     if ((bot.t += dt) > 0.8) {
       bot.t = 0;
       onShot(shot());
@@ -38,7 +38,7 @@ export function benchBot(dt) {
     return;
   }
   bot.t = 0;
-  if (G.phase === 'toss' && srvMe) {
+  if (G.phase === 'toss' && myServe) {
     if (G.clock - G.tossAt >= tossApex()) onShot(shot());
     return;
   }
@@ -48,18 +48,19 @@ export function benchBot(dt) {
   }
 }
 
+// 今の場面の名前。重さの記録は、場面ごとに分けて集計される
+function sceneName() {
+  if (G.match && PLAYING.includes(G.phase)) return '試合';
+  if (G.phase === 'replay') return 'リプレイ';
+  return screens.current || (G.match ? '試合の あいだ' : 'その他');
+}
+
 export function initBench() {
-  // scene は今の場面の名前。記録は場面ごとに分けて集計される
   if (PERF) {
-    const dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
-    const gpu = dbg ? renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
+    const debugInfo = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+    const gpu = debugInfo ? renderer.getContext().getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : '';
     startPerf({
-      scene: () =>
-        G.match && PLAYING.includes(G.phase)
-          ? '試合'
-          : G.phase === 'replay'
-            ? 'リプレイ'
-            : screens.current || (G.match ? '試合の あいだ' : 'その他'),
+      scene: sceneName,
       info: () => {
         const q = post.state();
         return {

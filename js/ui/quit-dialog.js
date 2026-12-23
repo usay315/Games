@@ -5,6 +5,14 @@ import { G, play, PLAYING } from '../game/state.js';
 import { returnTicket } from './me-picker.js';
 import { screens, clearCourt } from './screen-flow.js';
 
+// 遊んでいたモードの画面。トーナメントとサバイバルは、もどってから同じ相手と続けられる
+function modeScreen() {
+  if (play.tower) return 'tower';
+  if (play.cup) return 'cup';
+  if (play.surv) return 'surv';
+  return play.practice ? 'practice' : 'menu';
+}
+
 export function initQuitDialog() {
   $('quitBtn').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -30,7 +38,6 @@ export function initQuitDialog() {
     clearCourt();
     $('warn').className = '';
     sfx.bgm('menu');
-    // 遊んでいたモードの画面へもどる。トーナメントとサバイバルは、同じ相手から続けられる
-    screens.go(play.tower ? 'tower' : play.cup ? 'cup' : play.surv ? 'surv' : play.practice ? 'practice' : 'menu');
+    screens.go(modeScreen());
   });
 }

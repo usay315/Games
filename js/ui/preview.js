@@ -54,22 +54,20 @@ export const preview = {
     if (!me.char.actName() && !entrance.busy) me.char.holdPose(SHOW_POSE, true);
   },
 };
-// 計算に使い回すベクトル
-const pv1 = new THREE.Vector3();
-const pv2 = new THREE.Vector3();
+// 画面での足元と頭の位置。計算に使い回す
+const footAt = new THREE.Vector3();
+const headAt = new THREE.Vector3();
 // 画面の点 (x, y) が、台座のキャラの上にあるか。小さい子の指でも当たるように、見た目より広くとる
 export function overChar(x, y) {
-  const r = me.char.root.position;
-  const h = 1.8 * (me.size || 1) * (me.info.height || 1);
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  pv1.set(r.x, r.y, r.z).project(camera);
-  pv2.set(r.x, r.y + h, r.z).project(camera);
-  const bot = ((1 - pv1.y) / 2) * H;
-  const top = ((1 - pv2.y) / 2) * H;
-  const cx = ((pv1.x + 1) / 2) * W;
-  const w = (bot - top) * 0.32 + 24;
-  return y > top - 24 && y < bot + 12 && Math.abs(x - cx) < w;
+  const at = me.char.root.position;
+  const height = 1.8 * (me.size || 1) * (me.info.height || 1);
+  footAt.set(at.x, at.y, at.z).project(camera);
+  headAt.set(at.x, at.y + height, at.z).project(camera);
+  const bottom = ((1 - footAt.y) / 2) * window.innerHeight;
+  const top = ((1 - headAt.y) / 2) * window.innerHeight;
+  const centerX = ((footAt.x + 1) / 2) * window.innerWidth;
+  const halfWidth = (bottom - top) * 0.32 + 24;
+  return y > top - 24 && y < bottom + 12 && Math.abs(x - centerX) < halfWidth;
 }
 
 // つついたときに頭の上に出るふきだし。CONFIG.entrance.poke.bubble 秒で消える
@@ -103,31 +101,34 @@ export const bubble = {
   },
 };
 
-export function initPreview() {
-  $('free').addEventListener('pointerdown', (e) => {
-    if (e.target === $('free')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() };
+// 画面 el の何もない所を横になぞると、台座のキャラが回るようにする。上に載った板やボタンを押したときは回さない
+export function dragToSpin(el) {
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target !== el) return;
+    preview.drag = { x: e.clientX, y: e.clientY, spin: preview.spin, at: performance.now() };
   });
+}
+
+// つついたとみなすのは、指がほとんど動かず（10px 未満）、すぐ離したとき（0.45秒未満）だけ
+// なぞって回す操作と区別するため
+const isPoke = (drag, e) =>
+  Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10 &&
+  performance.now() - drag.at < 450 &&
+  overChar(e.clientX, e.clientY);
+
+export function initPreview() {
+  dragToSpin($('free'));
   window.addEventListener('pointermove', (e) => {
-    if (preview.drag) preview.spin = preview.drag.s + (e.clientX - preview.drag.x) * 0.012;
+    if (preview.drag) preview.spin = preview.drag.spin + (e.clientX - preview.drag.x) * 0.012;
   });
   window.addEventListener('pointerup', (e) => {
-    const d = preview.drag;
+    const drag = preview.drag;
     preview.drag = null;
-    // つついたとみなすのは、指がほとんど動かず（10px 未満）、すぐ離したとき（0.45秒未満）だけ
-    // なぞって回す操作と区別するため
-    if (
-      d &&
-      preview.on &&
-      Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10 &&
-      performance.now() - d.at < 450 &&
-      overChar(e.clientX, e.clientY)
-    ) {
-      preview.spin = d.s;
-      const text = entrance.poke(me, performance.now() / 1000);
-      if (text) {
-        bubble.show(text);
-        bus.emit('poke', { key: me.key });
-      }
-    }
+    if (!drag || !preview.on || !isPoke(drag, e)) return;
+    preview.spin = drag.spin;
+    const text = entrance.poke(me, performance.now() / 1000);
+    if (!text) return;
+    bubble.show(text);
+    bus.emit('poke', { key: me.key });
   });
 }
