@@ -1,4 +1,5 @@
-// スイングの見た目を、当たる瞬間に合わせる
+// 振りの見た目を、球に当たる瞬間に合わせる。
+// 打つかどうかとジャストの判定は js/game/player-shot.js と js/game/cpu-shot.js が行い、ここの処理は判定に影響しない
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { createBallState, copyBall, stepBall } from '../ball.js';
@@ -9,11 +10,11 @@ const PLAYER = CONFIG.player;
 const SHOT = CONFIG.shot;
 const CPU = CONFIG.cpu;
 
-// 打つかどうか・ジャストの判定は今までどおり（tryPlayerHit・tryCpuHit）。ここは「あと何秒で・どこで当たりそうか」を
-// キャラに知らせるだけ（js/avatar.js の expect。腕をそこへのばし、当たる瞬間に振りが「当たる姿勢」になる）
-// ボールを 1/120秒ずつ進めて、打つ条件（届く距離・高さ・バウンド）になる時を探す
 const predBall = createBallState();
 const predEv = [];
+// ボールの写しを 1/120 秒ずつ進めて、horizon 秒以内に a が打てる位置へ来る時刻 t と場所 p を返す。来なければ null。
+// 打てる条件は tryPlayerHit・tryCpuHit と合わせてある（飛びこみは除く）。
+// p は使い回しなので、あとまで残すときは写しておく
 export function foreseeHit(a, horizon = 0.25) {
   const isMe = a === me;
   copyBall(predBall, ball);
@@ -39,6 +40,8 @@ export function foreseeHit(a, horizon = 0.25) {
   return null;
 }
 
+// 構えている人に、何秒後にどこで当たりそうかを知らせる。
+// キャラは腕を球のほうへ伸ばし、当たる瞬間に振りを合わせる（js/avatar.js の expect）
 export function foresee() {
   if (!G.live || G.phase !== 'rally') return;
   if (me.pending && G.hitter === 'cpu') {
@@ -51,10 +54,11 @@ export function foresee() {
   }
 }
 
-// 打った瞬間のボールの絵：ラケットの芯から飛び出すように見せる（計算のボールはそのまま。見た目だけ、snapTime 秒で本当の位置へ）
-// 振りが当たる姿勢に追いつく前（サーブ・押したときもう届いていた球）は、打った場所で待たせる
+// 打った瞬間のボールを、ラケットの中心から飛び出すように描く。
+// 計算上のボールは動かさず、描く位置だけをラケットの側へ寄せ、CONFIG.anim.snapTime 秒で本当の位置に戻す
 const snap = { a: null, p0: new THREE.Vector3(), anchor: new THREE.Vector3(), t: 0, t0: -1, u0: 0 };
 const drawBall = new THREE.Vector3();
+// a が打った直後に呼ぶ。p0 は打った位置、t は打ってからの秒数、t0 は戻しはじめた時刻（負なら、まだ振りを待っている）
 export function snapBall(a) {
   snap.a = a;
   snap.p0.copy(ball.p);
@@ -63,6 +67,7 @@ export function snapBall(a) {
   snap.u0 = 0;
 }
 
+// このフレームでボールを描く位置を返す
 export function ballDrawPos(gdt) {
   drawBall.copy(ball.p);
   const a = snap.a;
@@ -73,8 +78,8 @@ export function ballDrawPos(gdt) {
   if (snap.t0 < 0) {
     const until = a.char.contactIn();
     if (until != null && until > 0.001 && snap.t < 0.2) {
-      // 当たるまで待つあいだ（サーブ・スマッシュは数コマ）：ボールの絵を、ラケットの芯のほうへ少しずつ寄せる
-      // （サーブのトスは子どもの手が届く高さより上なので、当たる瞬間にパッと飛ばないように）
+      // 振りが当たる姿勢に追いつくまでは、打った位置からラケットの側へ少しずつ寄せて待たせる。
+      // サーブのトスは手が届く高さより上にあるので、寄せないと当たる瞬間に球が飛んで見える
       snap.u0 = Math.max(snap.u0, until);
       snap.t += gdt;
       const k = 1 - until / snap.u0;

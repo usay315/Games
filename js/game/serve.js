@@ -1,4 +1,4 @@
-// サーブ
+// サーブ。ポイントの初めの準備、トス、自分と CPU の打球、フォルト、レット
 import { CONFIG } from '../config.js';
 import { HALF_L, HALF_W, solveShot, solveNetShot, timeK, tossSpeed, tossApex } from '../ball.js';
 import { rateServe, rollMiss, missAim } from '../miss.js';
@@ -23,14 +23,15 @@ const CPU = CONFIG.cpu;
 const SERVE = CONFIG.serve;
 const SERVICE_LINE = CONFIG.court.serviceLine;
 
-// sx：サーバーが立つ側（xの向き）。ねらうサービスボックスは対角の -sx 側
+// いまのサーブ。server は打つ人、sx は立つ側の x の向き（±1）、box は入れるサービスボックスの x（[小, 大]）。
+// ボックスは、立つ側の斜め向かいにある
 export function serveSide() {
   const server = currentServer(G.match);
   const sx = (isDeuceCourt(G.match) ? 1 : -1) * (server === 'me' ? 1 : -1);
   return { server, sx, box: -sx > 0 ? [0, HALF_W] : [-HALF_W, 0] };
 }
 
-// 1ポイントの はじめ：ラリーの数・ひっさつ・チャンス・ボールを もとにもどす（サーブ・れんしゅうの 球出し）
+// ポイントの初めに、ラリーの状態とボールをもとに戻す。サーブの前と、練習で球を出す前に呼ぶ
 export function resetRally() {
   trajectory.clear();
   G.live = false;
@@ -46,7 +47,8 @@ export function resetRally() {
   G.myLanes = [];
   G.counter = false;
   G.ccam = null;
-  G.pt = { miracle: false, combo: null, dive: false }; // ミラクル新聞：この 1点で 自分が した すごい こと
+  // このポイントで自分が決めた見せ場。ミラクル新聞の写真を選ぶのに使う
+  G.pt = { miracle: false, combo: null, dive: false };
   $('chance').className = '';
   G.cpuStretch = 0;
   G.misses = {};
@@ -59,7 +61,7 @@ export function resetRally() {
   ball.v.set(0, 0, 0);
   ball.w.set(0, 0, 0);
   ball.bounceK = null;
-  specials.clear(); // ボールの「止まる」「すりぬけ」・にせもの・光も もとに
+  specials.clear();
   landMarker.visible = false;
   me.pending = null;
   me.recover = cpu.recover = 0;
@@ -68,15 +70,16 @@ export function resetRally() {
   bus.emit('reset');
 }
 
+// サーブを待つ状態にする。2人をサーブの位置に立たせ、天気が「かぜ」なら風を変える
 export function setupServe() {
   resetRally();
   countServe();
-  // ハプニング天気の かぜ：2点ごとに 向き・強さが かわる（セカンドサーブ・れんしゅうは 数えない）
+  // 風が変わるのは2ポイントごと。ハプニング「かぜグルグル」では1ポイントごとに向きが回る。セカンドサーブと練習では変えない
   const wp = G.match && !G.practice && !G.match.faults && weather.point();
   if (wp) {
     toast(wp === 'turn' ? '風が ぐるっと まわった！' : '風が かわった！', 'wind');
     sfx.swoosh();
-  } // かぜグルグル（イベント球）は 1点 ごと
+  }
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
@@ -88,16 +91,18 @@ export function setupServe() {
   cpu.vel.set(0, 0, 0);
   cpu.target.copy(cpu.pos);
   signs.boxHi.position.set((-sx * HALF_W) / 2, 0.012, (-zs * SERVICE_LINE) / 2);
+  // ボスのコートに、マトといかりゾーンを置きなおす
   if (G.boss) {
     G.bossCrit = false;
     G.bossZone = false;
     bossMarks.place(cpu.pos, G.boss.rage);
     document.body.classList.remove('bossShow');
-  } // ⑤ ボス HP バトル
+  }
   G.timer = CPU.serveDelay;
   updateHud();
 }
 
+// サーブの前のボールを、ラケットを持たない手に置く
 export function holdBallInHand() {
   const srvMe = currentServer(G.match) === 'me';
   const s = srvMe ? me : cpu;
@@ -105,23 +110,26 @@ export function holdBallInHand() {
     s.pos.x + (srvMe ? -0.3 : 0.3) * (s.hand === 'L' ? -1 : 1),
     SERVE.tossHand,
     s.pos.z + (srvMe ? -0.3 : 0.3),
-  ); // トスはラケットを持たない手から
+  );
 }
 
 export function toss() {
   holdBallInHand();
   ball.v.set(0, tossSpeed(), 0);
-  ball.w.set(0, 0, 0); // トスは回転なし
+  ball.w.set(0, 0, 0);
   ball.kind = 'flat';
   G.phase = 'toss';
   (currentServer(G.match) === 'me' ? me : cpu).char.act('serve');
   G.tossT = 0;
   G.tossAt = G.clock;
   G.beep = 0;
+  // CPU は、トスが最高点に来る時刻の前後 0.06 秒で打つ
   G.cpuServeAt = tossApex() + rand(-0.06, 0.06);
-  sfx.hush('toss', tossApex() + 0.4); // S-1：トスの「しーん」（打つと hush(true)）
+  // トスのあいだは観客を静かにする。打つと hush(true) で、ラリー中の大きさに戻る
+  sfx.hush('toss', tossApex() + 0.4);
 }
 
+// サーブを打ち出し、ラリーを始める。v の .w に回転を入れて渡す（なければ回転なし）
 function launchServe(v, hitter) {
   ball.v.copy(v);
   if (v.w) ball.w.copy(v.w);
@@ -140,17 +148,18 @@ function launchServe(v, hitter) {
   onBallStruck();
 }
 
+// 自分のサーブ。トスの最高点に近いタイミングで打つほど、狙いどおりに入る
 export function playerServe(shot) {
-  const off = shot.pressAt - (G.tossAt + tossApex()); // マイナス＝はやい、プラス＝おそい
+  const off = shot.pressAt - (G.tossAt + tossApex()); // 最高点からのずれ（秒）。負なら早い
   const just = Math.abs(off) <= SERVE.apexWindow;
   const q = clamp(1 - Math.max(0, Math.abs(off) - SERVE.apexWindow) / 0.35, 0.15, 1);
   const { box } = serveSide();
   const tx = lerp(box[0] + 0.4, box[1] - 0.4, ((shot.aim ?? shot.lane) + 1) / 2);
   const tz = -(SERVICE_LINE - SERVE.boxDepth);
   const err = (1 - q) * lerp(SERVE.errorBase, SERVE.errorPower, shot.power) + shot.power * (just ? 0.08 : 0.2);
-  const T = (lerp(SERVE.slowTime, SERVE.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT * timeK(); // うちゅうコートでは ゆっくり
+  const T = (lerp(SERVE.slowTime, SERVE.fastTime, shot.power) + (1 - q) * 0.2) * me.mod.shotT * timeK();
   windTo(cpu);
-  // フォルト：強い サーブ・トスの いちばん上から ずれた ときに おきやすい（セカンドは ていねい。js/miss.js）
+  // フォルトにするか決める（js/miss.js）。強く打ったときと、最高点からずれたときに起きやすく、セカンドサーブでは起きにくい
   const sm = G.practice
     ? null
     : rollMiss(rateServe({ q, off, just, power: shot.power, second: G.match.faults === 1 }), 'flat');
@@ -179,7 +188,8 @@ export function cpuServe() {
   const T = (second ? CPU.serveTimes[1] + 0.1 : rand(CPU.serveTimes[0], CPU.serveTimes[1])) * cpu.mod.shotT * timeK();
   windTo(me);
   const tx = lerp(box[0] + 0.35, box[1] - 0.35, Math.random());
-  // フォルト：ファーストは ときどき・セカンドは たまに（つよさ・テクニックで かわる。ダブルフォルトも ある）
+  // フォルトにするか決める。確率は CONFIG.miss.cpu.serve で、CPU の強さとテクニックでも変わる。
+  // セカンドサーブでも起きるので、ダブルフォルトもある
   const fp = CONFIG.miss.cpu.serve[second ? 1 : 0] * cpu.mod.cpuErr * (play.cpuLevel.miss ?? 1);
   const sm = G.practice ? null : rollMiss({ p: fp, t: { base: fp } }, 'flat');
   let v;
@@ -189,13 +199,16 @@ export function cpuServe() {
   } else v = solveShot(ball.p, tx + gauss() * err, SERVICE_LINE - SERVE.boxDepth + gauss() * err, T);
   sfx.hit(second ? 0.45 : 0.8, { pos: ball.p, hard: !second });
   if (HIT_FEEL_ON) hitFeel(second ? 'normal' : 'strong', cpu, ball.p, { stop: false });
-  G.inHard = !second; // ファーストサーブは 強打（ギアの アイスクリスタル）
+  // ファーストサーブは強打として扱う（ギア「アイスクリスタル」が、ジャストの幅を広げる）
+  G.inHard = !second;
   cpu.target.set(0, 0, -CPU.homeZ);
   launchServe(v, 'cpu');
 }
 
+// フォルト。1回目ならセカンドサーブに進み、2回目なら相手の得点にする。text は画面に出す文
 export function fault(text) {
-  if (G.practice?.kind === 'tut') return endTutorial({ ok: false, why: text }); // はじめての れんしゅう：セカンドサーブに しない（何回でも）
+  // はじめての練習では、セカンドサーブにせず、何回でもやり直せる
+  if (G.practice?.kind === 'tut') return endTutorial({ ok: false, why: text });
   if (G.match.faults === 0) {
     G.live = false;
     G.serveFlight = false;
@@ -217,6 +230,7 @@ export function fault(text) {
   }
 }
 
+// サーブが白帯にかすって入ったので、打ち直す
 export function letServe() {
   G.live = false;
   G.serveFlight = false;

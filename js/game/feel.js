@@ -1,4 +1,4 @@
-// 打球の手ごたえと、必殺ショットの見せ場（スロー・ゆれ・光・アップ）
+// 打球の手ごたえと、必殺ショットの見せ場。スロー、揺れ、光、アップを扱う
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
@@ -14,18 +14,18 @@ const HIT_FEEL = CONFIG.hitFeel;
 const SP_SHOW = CONFIG.spShow;
 const SPECIAL = CONFIG.special;
 
-// VS-4a 打った 感じ（CONFIG.hitFeel）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.hitFeel.on
+// 打球の手ごたえを出すか。?vs=1 で ON、?vs=0 で OFF にできる（js/url-params.js）
 export const HIT_FEEL_ON = featureOn(HIT_FEEL);
-// VS-4b ひっさつの 見せ場（CONFIG.spShow）：?vs=1 で ON・?vs=0 で OFF。ない ときは CONFIG.spShow.on
+// 必殺ショットの見せ場の演出を出すか
 export const SP_SHOW_ON = featureOn(SP_SHOW);
-// then：[scale, seconds] があれば、終わったあと続けてそのスローに（ひっさつ：止まる → スロー）
+// 時間の進み方を scale 倍にして、seconds 秒続ける。then に [scale, seconds] を渡すと、続けてそのスローに移る
 export function slowmo(scale, seconds, then = null) {
   G.timeScale = scale;
   G.slowTimer = seconds;
   G.slowNext = then;
 }
 
-// 強さの 段：special（ひっさつ）・strong（強打・スマッシュ・ジャンプ）・just（ジャスト）・soft（ロブ・ドロップ・よわい・飛びこみ）・normal
+// 打った球の強さから、手ごたえの段階を決める。段階ごとの数字は CONFIG.hitFeel.tiers
 export function feelTier({ special, res, power = 0.5, smash, jump, kind, dive }) {
   if (special) return 'special';
   if (dive) return 'soft';
@@ -35,8 +35,9 @@ export function feelTier({ special, res, power = 0.5, smash, jump, kind, dive })
   return 'normal';
 }
 
-// 段の 打った 感じ：ボールの つぶれ・止まる・カメラの ゆれと 回る ゆれ・ラケットの しなり・低い「ドン」
-//   who：打った 人（CPU は 遠いので ゆれ・音を 小さく、スマッシュ いがいは 止めない）。special の 止まる・ゆれは ひっさつの 演出（いまの まま）に まかせる
+// 打った手ごたえを出す。ボールのつぶれ、一瞬の停止、カメラの揺れ、ラケットのしなり、低い音。
+// CPU は遠いので揺れと音を小さくし、強打のときだけ止める。
+// 必殺ショットの停止と揺れは、必殺ショットの演出のほうで出す
 export function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
   const T = HIT_FEEL.tiers[tier];
   const far = who === cpu ? HIT_FEEL.cpuK : 1;
@@ -48,20 +49,22 @@ export function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
   if (T.thump) sfx.thump(T.thump * far, pos);
 }
 
-// ② 発動の アップ：時間を 止めて、打った 人に カメラが よる → もとの スローへ。はじめての 自分の ひっさつは 長く・ボールを 追う カメラも
-//   当たりの 計算は かえない（時間が 止まる だけ。止まって いる 間は 球も 相手も 動かない）
+// 必殺ショットを打った瞬間のアップ。時間をほぼ止めて打った人にカメラを寄せ、そのあとスローに移る。
+// その試合で最初の自分の必殺ショットだけは長く見せ、続けてカメラがボールを追う（js/game/camera.js）。
+// 止まっているあいだは球も相手も動かないので、返せるかどうかには影響しない
 export function spUpStart(who, sk) {
+  // 試合だけを早送りするときは、アップを省く
   if (SIM) {
     slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
     return;
-  } // バランス監査：いまの まま
+  }
   const U = SP_SHOW.up;
   const mine = who === me;
   const first = mine && G.spShowN === 0;
   if (mine) G.spShowN++;
   const dur = mine ? (first ? U.first : U.next) : U.cpu;
   G.spUp = { who, t: 0, dur, first };
-  slowmo(U.scale, dur, [SPECIAL.slowmo, SPECIAL.slowmoTime]); // 止める → いまの ひっさつの スロー
+  slowmo(U.scale, dur, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
   const ln = $('spLines');
   ln.style.setProperty('--spc', cssHex(sk.color));
   ln.style.animationDuration = `${dur + U.out}s`;
@@ -74,13 +77,15 @@ export function spUpStart(who, sk) {
   }
 }
 
-// ① ためる：金色の レーン（ひっさつチャンス）が 出て、球が 自分へ 来る 間、足元から 金の つぶが のぼる（球が 近いほど 多い）
+// 必殺ショットのチャンスで球が来るあいだ、足元から金色のつぶを上げる。球が近いほど多い。
+// gdt はゲーム内の経過秒、ch はチャンス、coming は CPU の球が飛んできているか
 export function chargeFx(gdt, ch, coming) {
   if (!(ch && ch.type === 'lane' && ch.power && coming && G.phase === 'rally') || gdt <= 0) {
     G.chargeAcc = 0;
     return;
   }
   const C = SP_SHOW.charge;
+  // 球が自分に届くまでの秒数
   const t = ball.v.z > 0.5 ? (me.pos.z - ball.p.z) / ball.v.z : C.far;
   const k = THREE.MathUtils.clamp((C.far - t) / (C.far - C.near), 0.25, 1);
   G.chargeAcc += C.rate * k * gdt;
@@ -105,18 +110,22 @@ export function chargeFx(gdt, ch, coming) {
   }
 }
 
+// つぶを出す位置の計算に使い回すベクトル
 export const chargeAt = new THREE.Vector3();
-// ④ 当たる：ひっさつの 1回めの バウンドで 止まる・ゆれ・回る ゆれ・低い「ドン」・光
+// 必殺ショットの1回目のバウンドで、一瞬止めて、揺れ・低い音・光を出す
 export function spImpact(pos) {
   const H = SP_SHOW.hit;
-  if (G.slowTimer <= 0 || G.timeScale >= 0.5) slowmo(EFFECTS.hitstopScale, H.stop); // スローの とちゅうなら そのまま
+  // スローの途中なら、止めずにそのまま続ける
+  if (G.slowTimer <= 0 || G.timeScale >= 0.5) slowmo(EFFECTS.hitstopScale, H.stop);
   fx.kick(H.shake, H.time, H.roll);
   sfx.thump(H.thump, pos);
   post.pulse(EFFECTS.bloomSpecial * 0.7, 0.5);
 }
 
-// ひっさつの 決めポーズ（VS-7）の 重さ 0〜1：自分の ひっさつの アップの 間（ほんとうの 時間で すすむ s.t）。0 より 大きい 間は リプレイに 記録しない
-const KIME_ON = SP_SHOW_ON && featureOn(CONFIG.kime, 'kime'); // ?kime=0：決めポーズ だけ 消す（見くらべ）
+// 必殺ショットを打つときの決めポーズを出すか。?kime=0 で、これだけを OFF にできる
+const KIME_ON = SP_SHOW_ON && featureOn(CONFIG.kime, 'kime');
+// 決めポーズの強さ（0〜1）。自分の必殺ショットをアップにしているあいだだけ、0 より大きくなる。
+// その間は試合の時間が止まっているので、リプレイには記録しない（js/game/render.js）
 export function kimeWeight(a) {
   const s = G.spUp;
   const K = CONFIG.kime;

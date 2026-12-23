@@ -1,4 +1,4 @@
-// CPU のショット
+// CPU の球。打てるかどうかの判断、コースと球種の選び方、必殺ショットの演出
 import { CONFIG } from '../config.js';
 import { HALF_L, HALF_W, solveShot, solveNetShot, timeK } from '../ball.js';
 import { rateCpu, rollMiss, missAim } from '../miss.js';
@@ -24,13 +24,15 @@ const CPU = CONFIG.cpu;
 const SPECIAL = CONFIG.special;
 const HAPPEN = CONFIG.happen;
 
+// CPU の届く所に球が来ていたら打ち返す。1/120 秒ごとに呼ぶ（js/game/loop.js）
 export function tryCpuHit() {
   if (!G.live || G.hitter !== 'me' || ball.netHit || G.serveFlight || ball.p.z > 0) return;
-  if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') return; // マトあて・はじめての れんしゅう：ロボマルは 打ちかえさない
-  if (G.bossCrit) return; // ⑤ ボス HP バトル：マトに あたって のけぞっている
-  const coop = G.practice?.kind === 'rally'; // 100かいラリー：あなたの近くへ やさしく かえす
+  // マト当てとはじめての練習では、ロボマルは打ち返さない
+  if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') return;
+  if (G.bossCrit) return; // クリティカルを受けて、のけぞっている
+  const coop = G.practice?.kind === 'rally'; // 100回ラリーでは、返しやすい球を打つ
   const atNet = cpu.pos.z > -7;
-  // ふつうはバウンドしてから。ネットに出ているときはボレーもする
+  // ふつうはバウンドしてから打つ。ネットに出ているときは、はねる前のボレーもする
   const volley = G.bounces === 0 && atNet && ball.p.z < -0.5;
   if (G.bounces !== 1 && !volley) return;
   const d = Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z);
@@ -38,16 +40,18 @@ export function tryCpuHit() {
   cpu.lastD = d;
   if (ball.p.y > SHOT.reachHigh - 0.4 || cpu.recover > 0) return;
   const cSmash = ball.p.y > SHOT.smashHeight;
-  // ちょうどいい距離まで引きつけて打つ。そこまで来ずに離れていく球は、届けば打つ（くずされた）／届かなければ飛びこむ
+  // 打ちやすい距離（cSweet）まで引きつけて打つ。
+  // その前に離れていく球は、届けば体勢をくずして打ち、届かなければ飛びこむ
   const leaving = d > lastD;
-  const dying = G.bounces === 1 && ball.v.y < 0 && ball.p.y < 0.45; // もうすぐ2回目のバウンド
+  const dying = G.bounces === 1 && ball.v.y < 0 && ball.p.y < 0.45; // 2回目のバウンドの直前
   const rk = CONFIG.physics.reachK;
   const cReach = CPU.reach * cpu.mod.reach * rk;
   const cSweet = CPU.sweet * cpu.mod.reach * rk;
   const dive = (leaving || dying) && d >= cReach && d < cReach + CPU.dive + cpu.mod.dive + cpu.mod.diveR;
   if (!(d <= cSweet || ((leaving || dying) && d < cReach) || dive)) return;
   if (G.special) {
-    // 必殺ショットは、ときどきしか返せない（返せないときも飛びつきはする）
+    // 必殺ショットは returnRate の確率でしか返せない。返せるかは1球につき1回だけ決める。
+    // 返せないときも、近ければ飛びこむ
     if (G.specialRoll === undefined) G.specialRoll = Math.random() < play.cpuLevel.returnRate;
     if (!G.specialRoll) {
       if (dive) startDive(cpu, ball.p);
@@ -57,7 +61,7 @@ export function tryCpuHit() {
     fx.setSpecial(false);
     showTip('返された！', 'miss');
   } else if (G.counter) {
-    // ミラクルカウンターの 球：ひっさつより 少し 返しやすい（config.js の miracle.returnAdd）
+    // ミラクルカウンターの球は、必殺ショットより少し返しやすい
     if (G.specialRoll === undefined) {
       G.specialRoll = Math.random() < Math.min(0.9, play.cpuLevel.returnRate + CONFIG.miracle.returnAdd);
     }
@@ -68,21 +72,24 @@ export function tryCpuHit() {
     G.counter = false;
     fx.setSpecial(false);
   }
-  const heavy = specials.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれて よわい球に
+  // 飛んでいた必殺ショットはここで終わる。「ファイアショット」を返したときは heavy に設定が入り、押されて弱い球になる
+  const heavy = specials.struck();
   if (heavy) knockBack(cpu, heavy.push);
+  // 体勢をくずされた度合い（0〜1.4）。遠いほど、走らされているほど大きい
   const stretch =
     dive || G.specialRoll
       ? 1
       : clamp((d - cSweet) / (cReach - cSweet), 0, 1) + clamp(cpu.vel.length() / CPU.speed - 0.6, 0, 0.4);
-  // 一流の考え方：ラリーはクロス（ななめ）が基本、向きを変えるのは余裕があるとき、みじかい球は攻める、
-  // ドロップは「相手が深く・自分がコートの中」、ロブは「相手がネットにとても近い」か「自分がピンチ」
+  // コースの選び方。ラリーはクロス（斜め）が基本で、向きを変えるのは余裕があるときだけ。短い球は攻める。
+  // ドロップは、me が深く下がっていて CPU がコートの中にいるとき。
+  // ロブは、me がネットのすぐ前にいるときか、CPU がピンチのとき
   const TC = CONFIG.tactics;
   const meNet = me.pos.z < TC.netZ + 0.5;
   const meClose = me.pos.z < TC.closeNetZ;
   const meDeep = me.pos.z > TC.deepZ;
-  const cross = cpu.pos.x > 0.6 ? -1 : cpu.pos.x < -0.6 ? 1 : me.pos.x > 0 ? -1 : 1; // クロスの向き（自分と反対側）
-  const open = me.pos.x > 0 ? -1 : 1; // 相手（あなた）のいない側
-  const inside = cpu.pos.z > -(HALF_L - 1.2); // コートの中で打てる＝みじかい球
+  const cross = cpu.pos.x > 0.6 ? -1 : cpu.pos.x < -0.6 ? 1 : me.pos.x > 0 ? -1 : 1; // クロスの向き
+  const open = me.pos.x > 0 ? -1 : 1; // me のいない側
+  const inside = cpu.pos.z > -(HALF_L - 1.2); // コートの中で打てる短い球
   const comfy = stretch < 0.3; // 余裕をもって打てる
   const A = CPU.aggression * play.cpuLevel.aggression;
   let tx;
@@ -90,9 +97,9 @@ export function tryCpuHit() {
   let T;
   let kind = 'spin';
   let attack = false;
-  // 必殺ショット：ゲージがたまっていて、くずされていないとき。あなたのいない側の深いところへ、速く
+  // 必殺ショットを打つのは、ゲージがたまっていて、体勢をくずされていないとき
   const CS = CONFIG.cpuSpecial;
-  // ⑤ ボス HP バトル：いかりゾーンに はねた 球は、かならず ひっさつで かえす（ジャストで かえせば ミラクルカウンター）
+  // ボス戦では、いかりゾーンに入った球を必ず必殺ショットで返す
   const zoneFire = G.bossZone && !coop && !heavy && !cSmash && !G.specialRoll && !!cpu.info.special;
   G.bossZone = false;
   const fire =
@@ -112,25 +119,26 @@ export function tryCpuHit() {
     tz = rand(...R.z);
     T = rand(...R.time);
   } else if (heavy) {
-    // あなたの「おもい」ひっさつを返した：はじかれて、みじかく ふわっとした球（あなたの チャンス）
+    // 「ファイアショット」を返した。はじかれて、me のチャンスになる短く浮いた球が上がる
     tx = rand(-heavy.side, heavy.side);
     tz = rand(...heavy.depth);
     T = heavy.time / cpu.mod.shotT;
     kind = 'spin';
   } else if (fire) {
-    // 型ごとの速さは cpuTime（子どもが返せるよう 1 に近く）。返せるかは、どの型でも同じくらい
+    // me のいない側の深い所へ打つ。型ごとの速さは cpuTime で、子どもでも返せるように、自分用の time とは別に決めてある。
+    // specialT はギアのラケット「ドラゴンフレイム」の効き目
     tx = open * rand(...CS.side);
     tz = rand(...CS.depth);
     T = (CS.time * csk.cpuTime * play.cpuLevel.shotTime * (cpu.gR.specialT || 1)) / cpu.mod.shotT;
     kind = csk.phys;
-    attack = true; // ギアの ラケット（ドラゴン）：ひっさつが 速い
+    attack = true;
   } else if (cSmash) {
     tx = open * rand(1.5, 3.4);
     tz = rand(8.5, 10.5);
     T = 0.72;
-    kind = 'flat'; // スマッシュ
+    kind = 'flat';
   } else if (stretch > 0.6) {
-    // ピンチ：むりに向きを変えず、高く深く。相手がネットなら、高いロブで立て直す
+    // ピンチ。無理に向きを変えず、高く深く返す。me がネットにいるときは、高いロブで立て直す
     if (meNet || Math.random() < 0.3) {
       tx = rand(-2, 2);
       tz = rand(9, 10.8);
@@ -146,9 +154,9 @@ export function tryCpuHit() {
     tx = open * rand(1.5, 3.4);
     tz = rand(5, 9);
     T = rand(0.8, 1.0);
-    kind = 'flat'; // ボレー：相手のいない側へ
+    kind = 'flat';
   } else if (meNet) {
-    // 相手がネット：とても近ければ攻めのロブ、そうでなければ相手のいない側へ低く速く（パッシング）
+    // me がネットにいる。とても近ければロブで頭を越し、そうでなければ空いた側へ速く打って抜く
     if (meClose && Math.random() < 0.5) {
       tx = rand(-2, 2);
       tz = rand(9.5, 11);
@@ -162,7 +170,7 @@ export function tryCpuHit() {
       attack = true;
     }
   } else if (inside && comfy) {
-    // みじかい球：前に入って攻める。相手が深く下がっていれば、ときどきサイドへドロップ
+    // 短い球は前に入って攻める。me が深く下がっていれば、ときどきドロップを打つ
     if (meDeep && Math.random() < 0.35 * play.cpuLevel.aggression) {
       tx = open * rand(1.6, 3.0);
       tz = rand(1.6, 2.6);
@@ -176,14 +184,14 @@ export function tryCpuHit() {
       attack = true;
     }
   } else if (comfy && Math.abs(me.pos.x) > 2.2 && Math.random() < A) {
-    // ふつうのラリーでも、余裕があって相手が外に出ていたら、空いた方へ（向きを変える）
+    // ふつうのラリーでも、余裕があって me が外に出ていれば、空いた側へ打つ
     tx = open * rand(2.2, 3.6);
     tz = rand(8.5, 10.5);
     T = rand(CPU.minTime, (CPU.minTime + CPU.maxTime) / 2);
     kind = Math.random() < 0.5 ? 'flat' : 'spin';
     attack = true;
   } else {
-    // ふつうのラリー：クロスに深く。余裕があるときだけ、ときどきストレートへ
+    // ふつうのラリー。クロスに深く返し、余裕があるときだけ、ときどきストレートに打つ
     const line = comfy && Math.random() < 0.18 * play.cpuLevel.aggression;
     tx = (line ? -cross : cross) * rand(1.0, 3.0);
     tz = rand(8.3, 10.5);
@@ -193,8 +201,8 @@ export function tryCpuHit() {
       T += 0.15;
     }
   }
-  // ギアの ラケット（G-2b・自分と 同じ 効き目）：強打・スマッシュ・ボレー（hardT）・うちゅうで ふみこむ（コスモブーツ spaceT）の 速さ・ロブ・ドロップの ずれ（softErr）
-  //   CPU は ジャストが ないので、ジャストの 効き目（rhythm・justAdd・miracleWin・hardWin）は 効かない
+  // ギアの効き目は自分と同じ。hardT は攻める球・ボレー・スマッシュ、spaceT は宇宙コートで打つ球、softErr はロブとドロップにかかる。
+  // CPU の打球にはジャストの判定がないので、ジャストに関わる効き目（rhythm・justAdd・miracleWin・hardWin）は使わない
   const cR = cpu.gR;
   const cHard = !coop && !fire && !heavy && (cSmash || volley || attack);
   if (cR.hardT && cHard) T *= cR.hardT;
@@ -213,9 +221,9 @@ export function tryCpuHit() {
       (cR.softErr && (kind === 'lob' || kind === 'drop') ? cR.softErr : 1);
   let cx = tx + gauss() * err;
   let cz = tz + gauss() * err;
-  const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ・はやい球の ミス）
-  // CPU の ミス（ネット・アウト）：くずされた・はやい球・さげられた・せめた・ラリーが ながい・とびこみ・ひっさつを かえした（js/miss.js）
-  //   つよさ・テクニックで かわる（cpu.mod.cpuErr）。ひっさつ・れんしゅうの ラリー・「おもい」で はじかれた 球は ミスしない
+  const inSpeed = ball.v.length(); // 来た球の速さ（m/s）
+  // ミス（ネットとアウト）を起こすか決める（js/miss.js）。
+  // 必殺ショット、100回ラリー、はじかれた弱い球では起こさない
   const cm =
     coop || fire || heavy
       ? null
@@ -255,13 +263,12 @@ export function tryCpuHit() {
   G.hitter = 'cpu';
   G.bounces = 0;
   G.cpuStretch = stretch;
-  G.inHard = cSmash || (attack && !fire && kind === 'flat'); // 強打・スマッシュ（ギアの アイスクリスタル）
+  // 強打かスマッシュか。me のギア「アイスクリスタル」が、ジャストの幅を広げるのに使う
+  G.inHard = cSmash || (attack && !fire && kind === 'flat');
   if (fire) {
     cpuSpecialFx(csk);
-    // コーチ ON：試合で 1回めの ひっさつは、ロボマルが「ジャストで かえすと ミラクル カウンターだロボ！」（知らないと 気づけないので）
-    //   ゲームの 文字では「ポン」と 言わない（音と 輪で 合わせられる。ことばは 見える物：輪・トスの いちばん上・ジャスト）
-    //   まん中の 小さい 文字は、いつも 型の ヒント
-    //   コーチ OFF でも、その 端末で はじめての ときは 1回だけ（はじめての ひとこと）
+    // その試合で最初の必殺ショットのとき、ミラクルカウンターのやり方を教える。
+    // コーチ OFF のときは、まだ覚えていない人にだけ出す（firstHint）
     if (!G.cpuSpecials) {
       if (G.coach) coachSay('ジャストで 返すと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just');
       else {
@@ -271,8 +278,8 @@ export function tryCpuHit() {
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
     showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？', null, KT[csk.kind]);
   } else if (comfy && !G.specialRoll && !coop) {
-    // 余裕をもって打てたら、ゲージがたまる。たまったら知らせる
-    G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + (G.hap === 'gold' ? HAPPEN.gold.cpu : 1)); // ゴールデンタイム：CPU も はやく たまる
+    // 余裕をもって打てた球で、ゲージがたまる。満タンになったら1回だけ知らせる
+    G.cpuCharge = Math.min(cpuSpecialNeed(), (G.cpuCharge || 0) + (G.hap === 'gold' ? HAPPEN.gold.cpu : 1));
     if (G.cpuCharge >= cpuSpecialNeed() && !G.cpuWarned) {
       G.cpuWarned = true;
       sfx.charge();
@@ -287,7 +294,7 @@ export function tryCpuHit() {
   }
   cpu.char.hit(ball.p);
   snapBall(cpu);
-  if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]); // CPU の ギアの ラケット：打った ときの つぶ
+  if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]);
   sfx.hit(kind === 'flat' ? 0.85 : kind === 'lob' || kind === 'drop' ? 0.35 : 0.6, {
     pos: ball.p,
     kind,
@@ -308,25 +315,23 @@ export function tryCpuHit() {
       slowmo(EFFECTS.hitstopScale, EFFECTS.hitstop);
     }
   }
-  // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
+  // 次に待つ位置。攻めたあとと短い球を打ったあとは、ネットに出ることがある。深く下げられたら、しばらくその場で待つ
   const hz = cpu.pos.z;
   if (coop) {
     cpu.target.set(ball.p.x * 0.25, 0, -CPU.homeZ);
-  } // ラリーは うしろで まつ
-  else if (
+  } else if (
     atNet ||
     (hz > -9 && Math.random() < CPU.netRush) ||
     (attack && Math.random() < (inside ? 0.6 : CPU.approachRate))
   ) {
     cpu.target.set(ball.p.x * 0.3, 0, -3.8);
-  } // 攻めたら（とくにコートの中から）ネットに出る
-  else if (hz < -(SPECIAL.deepZ + 0.2)) cpu.target.set(ball.p.x * 0.25, 0, hz);
+  } else if (hz < -(SPECIAL.deepZ + 0.2)) cpu.target.set(ball.p.x * 0.25, 0, hz);
   else cpu.target.set(ball.p.x * 0.25, 0, -CPU.homeZ);
   if (dive) startDive(cpu, ball.p);
   onBallStruck();
 }
 
-// CPU の必殺ショット：金色の帯・光・スロー（自分の必殺ショットと同じ演出。光の色は CPU の紫）。はじめての れんしゅうの ゆっくり ひっさつも
+// CPU の必殺ショットの演出（帯・光・スロー）。はじめての練習で見せる必殺ショットにも使う
 export function cpuSpecialFx(csk) {
   G.cpuCharge = 0;
   G.cpuWarned = false;
@@ -340,16 +345,16 @@ export function cpuSpecialFx(csk) {
   post.pulse(EFFECTS.bloomSpecial, 0.9);
   fx.flash(cssHex(csk.color));
   fx.shake(Math.min(0.25, csk.shake));
-  if (HIT_FEEL_ON) hitFeel('special', cpu, ball.p); // VS-4a
+  if (HIT_FEEL_ON) hitFeel('special', cpu, ball.p);
   fx.kick(EFFECTS.specialKick, EFFECTS.specialKickTime, HIT_FEEL_ON ? HIT_FEEL.tiers.special.roll * HIT_FEEL.cpuK : 0);
   if (SP_SHOW_ON) {
     spUpStart(cpu, csk);
-  } // VS-4b：CPU も 短く アップ（何が 来るか 見える）
-  else slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
+  } else slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
 }
 
-// CPU の必殺ショットに要るゲージの数（キャラのテクニック・CPU のつよさで変わる）
-// CPU の ひっさつに いる ★：テクニック 5 でも へらさない（12/14：CPU の リン・ミオが 強すぎた。自分で 使う ときは ★2つで いっぱいの まま）
+// CPU が必殺ショットを打つのに要るゲージの数。キャラのテクニック、CPU の強さ、ボスの種類で変わる。
+// テクニックが高くても減らさない。減らすと、テクニックの高い CPU が強くなりすぎる。
+// cpuNeed は、me がへんしんチケット「ダーク」を使ったときに増える分
 export function cpuSpecialNeed() {
   return clamp(
     CONFIG.cpuSpecial.need +
@@ -359,5 +364,5 @@ export function cpuSpecialNeed() {
       (CONFIG.variants[me.variant]?.me?.cpuNeed || 0),
     2,
     9,
-  ); // 自分が ダークに へんしん：相手の ★が たまりにくい
+  );
 }

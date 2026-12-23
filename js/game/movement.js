@@ -1,4 +1,4 @@
-// 自分と CPU の移動
+// 自分と CPU の移動。移動アシスト、よろけ、振りの構えもここで扱う
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L, HALF_W, predict } from '../ball.js';
@@ -20,14 +20,16 @@ const SHOT = CONFIG.shot;
 const CPU = CONFIG.cpu;
 const BACK_ROOM = CONFIG.court.backRoom;
 
+// a を wish（行きたい向き。長さは 0〜1）へ動かす。speed は走る速さ、accel は加速度、zMin と zMax は動ける範囲
 export function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
+  // よろけているあいだは遅くなる
   if (a.slowT > 0) {
     a.slowT -= dt;
     speed *= a.slowK;
-  } // よろけている（ひっさつ「ジャイアントスマッシュ」）
+  }
   const wet = CONFIG.physics.grip < 1;
   if (a.gear) {
-    // ギアの くつ（js/gears.js）：前・後ろ・コート・フィーバー・走りだし・止まり
+    // ギアのくつは、走る向き・コート・フィーバー・加速と減速に応じて効く（js/gears.js）
     const gm = gearMove(a.gS, Math.sign(a.pos.z) || 1, wish, a.vel, {
       court: stage.state.court,
       fever: fever.level,
@@ -37,7 +39,8 @@ export function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
     accel *= gm.accel;
   }
   const dv = wish.clone().multiplyScalar(speed).sub(a.vel);
-  if (!(wet && a.gS?.noSlip)) accel *= CONFIG.physics.grip; // あめ：走りだし・止まりが すべる（自分も CPU も。js/stages.js）。クレースパイクは すべらない
+  // 雨では走りだしと止まりが滑る。くつ「クレースパイク」をはいていれば滑らない
+  if (!(wet && a.gS?.noSlip)) accel *= CONFIG.physics.grip;
   if (dv.length() > accel * dt) dv.setLength(accel * dt);
   a.vel.add(dv);
   a.pos.addScaledVector(a.vel, dt);
@@ -45,7 +48,7 @@ export function moveActor(a, wish, speed, accel, dt, zMin, zMax) {
   a.pos.z = clamp(a.pos.z, zMin, zMax);
 }
 
-// はじかれる（ひっさつ「ファイアショット」を返した）：うしろへ よろけて、砂ぼこり
+// 後ろへはじかれる。「ファイアショット」を返したときと、ボスにクリティカルが決まったときに使う
 export function knockBack(a, push) {
   a.vel.z += Math.sign(a.pos.z) * push * 7;
   fx.bounce(a.pos.x, a.pos.z, 8);
@@ -53,13 +56,14 @@ export function knockBack(a, push) {
   sfx.spx('thud', 0.8);
 }
 
-// よろける（ひっさつ「ジャイアントスマッシュ」が はねた）：少しのあいだ 足が おそい
+// 「ジャイアントスマッシュ」がはねたときによろける。s.t 秒のあいだ、走る速さが s.k 倍になる
 export function stun(a, s) {
   a.slowT = s.t;
   a.slowK = s.k;
   if (a === me) showCombo('よろけた！', 'miss');
 }
 
+// a から target への向き。残りが slow（m）より近くなったら、行き過ぎないように長さを縮める
 export function toward(a, target, slow = 0.6) {
   const d = new THREE.Vector3(target.x - a.pos.x, 0, target.z - a.pos.z);
   const len = d.length();
@@ -67,6 +71,7 @@ export function toward(a, target, slow = 0.6) {
   return d.multiplyScalar(Math.min(1, len / slow) / len);
 }
 
+// 自分を動かす。操作がなく移動アシストが ON なら、球を打てる場所へ走り、打ったあとは戻る
 export function updatePlayer(dt) {
   const m = input.read();
   const srvMe = G.match && currentServer(G.match) === 'me';
@@ -75,7 +80,7 @@ export function updatePlayer(dt) {
     return;
   }
   if (G.phase === 'serve' && srvMe) {
-    // サーブ前は、ベースラインの後ろで左右だけ動ける
+    // 自分のサーブでは、トスを上げるまで、ベースラインの後ろを左右にだけ動ける
     const { sx } = serveSide();
     const x = me.pos.x + m.x * PLAYER.speed * 0.6 * dt;
     me.pos.x = sx > 0 ? clamp(x, 0.2, HALF_W - 0.1) : clamp(x, -HALF_W + 0.1, -0.2);
@@ -95,15 +100,16 @@ export function updatePlayer(dt) {
   } else me.plan = null;
   let wish = new THREE.Vector3(m.x, 0, m.z);
   let speed = PLAYER.speed * me.mod.speed;
+  // ロブならスマッシュできる場所へ、ほかの球なら打ちやすい場所へ走る
   if (G.assist && wish.lengthSq() < 0.01 && me.plan) {
     const sp = interceptSpot(me, 1, speed * PLAYER.assistSpeedRate, 0, PLAYER.sweetSpot);
     wish = toward(
       me,
       (ball.kind === 'lob' && airSpot()) || (sp ? { x: sp.x, z: Math.max(sp.z, 1.5) } : standSpot(me.plan)),
-    ); // ロブならスマッシュできる場所へ
+    );
     speed *= PLAYER.assistSpeedRate;
   } else if (G.assist && wish.lengthSq() < 0.01 && G.live && G.hitter === 'me') {
-    // 打ったら、次の球にそなえて戻る（リカバリー）
+    // 打ったあとは、次の球に備えて戻る
     me.homeTimer = (me.homeTimer ?? 0) - dt;
     if (me.homeTimer <= 0 || !me.home) {
       me.home = recoverSpot();
@@ -115,13 +121,15 @@ export function updatePlayer(dt) {
   moveActor(me, wish, speed, PLAYER.accel, dt, 1.0, HALF_L + BACK_ROOM);
 }
 
+// CPU を動かす。球を追うか、ネットでボレーを待つか、いつ振りの構えに入るかを決める
 export function updateCpu(dt) {
   if (G.phase === 'serve' || G.phase === 'toss') return;
+  // マト当てとはじめての練習では、球を出す位置にいる
   if (G.practice?.kind === 'target' || G.practice?.kind === 'tut') {
     moveActor(cpu, toward(cpu, cpu.target), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
     return;
-  } // マトあて：球出しの 場所に いる
-  // ボールが近づいたらテイクバックを始める
+  }
+  // 球が近づいたら、振りの構えに入る
   if (
     G.live &&
     G.hitter === 'me' &&
@@ -131,7 +139,7 @@ export function updateCpu(dt) {
     Math.hypot(ball.p.x - cpu.pos.x, ball.p.z - cpu.pos.z) < 3.2
   ) {
     cpu.swung = true;
-    const f = foreseeHit(cpu, 0.8); // 高い球なら、はじめからスマッシュの構え
+    const f = foreseeHit(cpu, 0.8); // 高い球ならスマッシュの構え
     cpu.char.act(f && f.p.y > SHOT.smashHeight ? 'smash' : isForehand(cpu, ball.p.x) ? 'fore' : 'back', {
       volley: G.bounces === 0,
     });
@@ -142,6 +150,7 @@ export function updateCpu(dt) {
     return;
   }
   if (G.live && G.hitter === 'me' && !ball.netHit) {
+    // 打たれてから反応するまでは動かない
     if (cpu.react > 0) {
       cpu.react -= dt;
       moveActor(cpu, new THREE.Vector3(), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
@@ -149,11 +158,12 @@ export function updateCpu(dt) {
     }
     cpu.planTimer -= dt;
     if (cpu.planTimer <= 0) {
-      const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z, specials.planBall()) : null; // だます ひっさつは、ほんとうの道すじで考える（返せる確率を どの型でも同じに）
+      // だます必殺ショットでも、最後に落ちる軌道で考える。返せる確率が型によって変わらないようにするため
+      const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z, specials.planBall()) : null;
+      // ネットの近くでは、球の通り道の横でボレーを待つ
       if (cr && cr.y < SHOT.reachHigh - 0.4) {
         cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z);
-      } // ネットでボレーを待つ
-      else {
+      } else {
         const sp = interceptSpot(
           cpu,
           -1,
@@ -170,15 +180,16 @@ export function updateCpu(dt) {
   moveActor(cpu, toward(cpu, cpu.target), CPU.speed * cpu.mod.speed, CPU.accel, dt, -HALF_L - BACK_ROOM, -1);
 }
 
-// lane：打つ方向に体を少しひねる（-1 左 / 0 まん中 / 1 右）
-// ボールがラケットを持つ手の側（フォア）か。自分は奥（-Z）、CPU は手前を向いているので、右手の側が反対。左ききはさらに反対
+// ボールの x（bx）が、ラケットを持つ手の側（フォア）にあるか。
+// 自分は奥、CPU は手前を向いているので左右が逆になり、左ききではさらに逆になる
 export function isForehand(a, bx) {
   return (bx - a.pos.x) * (a === me ? 1 : -1) * (a.hand === 'L' ? -1 : 1) >= 0;
 }
 
-// テイクバックを始める（当たった瞬間に char.hit() で振りぬく）
+// 振りの構えに入る。当たった瞬間に char.hit() で振りぬく。
+// lane は打つ方向（-1 左、0 中央、1 右）で、そちらへ体を少しひねる
 export function startSwing(a, forehand, lane) {
-  const f = a === me && G.live ? foreseeHit(me, 0.8) : null; // 高い球なら、はじめからスマッシュの構え
+  const f = a === me && G.live ? foreseeHit(me, 0.8) : null; // 高い球ならスマッシュの構え
   a.char.act(f && f.p.y > SHOT.smashHeight ? 'smash' : forehand ? 'fore' : 'back', {
     lane: lane || 0,
     volley: G.live && G.bounces === 0 && !G.serveFlight,

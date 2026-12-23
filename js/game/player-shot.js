@@ -1,4 +1,9 @@
-// 自分のショット：入力の受けつけ、タイミングの判定、打つ処理
+// 自分の打球の入力。スワイプやキーを受けつけ、タイミングを判定して打つ。
+// 球の飛び方は js/game/shot.js の shootTo が決める。
+//
+// タッチでは、指がふれた瞬間に打つ構えに入り、スワイプの向きはあとから決まる。
+// 向きが決まる前に球が届いたら、まっすぐ打っておき、REAIM 秒以内に決まれば打ち直す。
+// 打ち直せるように、仮に打った内容を G.prov に残す
 import { CONFIG } from '../config.js';
 import { predict } from '../ball.js';
 import { createInput } from '../input.js';
@@ -26,9 +31,10 @@ const PLAYER = CONFIG.player;
 const SHOT = CONFIG.shot;
 const SPECIAL = CONFIG.special;
 
-const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向きで打ち直せる時間
+// 仮に打った球を、スワイプの向きに合わせて打ち直せる秒数
+const REAIM = 0.45;
 export let input;
-// ★を たす（ジャスト・フィーバーリング・ミラクルカウンター）。はじめて いっぱいに なったら、ひっさつの 打ち方を 教える
+// ゲージを n だけ増やす。初めて満タンになったら、必殺ショットの打ち方を教える
 export function addCharge(n) {
   const was = G.charge;
   const full = me.mod.charge;
@@ -42,14 +48,17 @@ export function addCharge(n) {
   }
 }
 
+// 打ち方が決まったときに呼ばれる（引数は js/input.js を参照）。場面によって、トス、サーブ、ラリーの打球になる
 export function onShot(shot) {
   if (!G.match || G.phase === 'title' || G.phase === 'over' || G.paused) return;
+  // リプレイ中の操作は、リプレイを飛ばすだけにする
   if (SP_SHOW_ON && G.phase === 'replay') {
     skipCutin();
     return;
-  } // VS-4b：ボタンで リプレイを とばす（打つ 動きに しない）
-  if (SP_SHOW_ON && performance.now() < G.skipLock) return; // VS-4b：とばした 指を はなした とき（スワイプの おわり）で トスしない
-  // タッチは指がふれた瞬間をタイミングにする（スワイプの向きが決まるまでの遅れを取りのぞく）
+  }
+  // リプレイを飛ばした指を離したときに、トスを上げてしまわないようにする
+  if (SP_SHOW_ON && performance.now() < G.skipLock) return;
+  // タッチでは、指がふれた瞬間を打ったタイミングにする。スワイプの向きが決まるまでの遅れを除くため
   shot.pressAt = shot.touch && G.clock - me.pressAt < 0.5 ? me.pressAt : G.clock;
   const srvMe = currentServer(G.match) === 'me';
   if (G.phase === 'serve' && srvMe) {
@@ -62,7 +71,7 @@ export function onShot(shot) {
   }
   if (me.recover > 0.25 && !G.prov) return; // 飛びこんだあとは、起き上がるまで打てない
   if (shot.touch && me.pending && me.pending.lane === null) {
-    // 指がふれた時点で構えていた → 向きだけ決める
+    // 指がふれたときに構えていて、まだ打っていない。向きと強さだけを決める
     me.pending.lane = shot.lane;
     me.pending.aim = shot.aim;
     me.pending.power = shot.power;
@@ -70,7 +79,7 @@ export function onShot(shot) {
     return;
   }
   if (shot.touch && G.prov && G.clock - G.prov.at < REAIM) {
-    // 指がふれた瞬間にもう打っていた → スワイプの向きに打ち直す
+    // 指がふれたときの構えで、もう打っていた。スワイプの向きに打ち直す
     const o = {
       ...G.prov.o,
       lane: shot.lane,
@@ -79,7 +88,7 @@ export function onShot(shot) {
       kind: shot.kind,
       elapsed: G.clock - G.prov.at,
     };
-    // 強いスワイプで高めの球だった → ジャンプショット
+    // 高めの球を強くスワイプしていたら、ジャンプショットにする
     if (!o.smash && !o.jump && shot.power >= 0.75 && G.prov.hitY > SHOT.jumpShotHeight) {
       o.jump = true;
       me.char.jump(0.4);
@@ -94,9 +103,9 @@ export function onShot(shot) {
   me.pending = { ...shot, window: PLAYER.swingWindow };
 }
 
-// 指が右側にふれた瞬間：ボールが来ているなら、すぐ構えて打てる状態にする
+// 画面の右側に指がふれた瞬間に呼ばれる。球が来ていれば、向きが決まっていなくても構えに入る
 function onPress() {
-  if (G.paused) return; // 「やめる？」をたしかめているあいだは打たない
+  if (G.paused) return;
   me.pressAt = G.clock;
   if (G.phase === 'rally' && G.live && G.hitter === 'cpu' && !me.pending) {
     startSwing(me, isForehand(me, ball.p.x), 0);
@@ -104,13 +113,15 @@ function onPress() {
   }
 }
 
-// ジャストかどうか、ずれたなら理由（はやい・おそい・ちかい・とおい）
+// 立っている位置と球の距離から、ジャストか、ずれた理由（早い・遅い・近い・遠い）を返す。
+// bp は球の位置、bv は速度、d は球との水平距離
 export function judge(bp, bv, d) {
   const L = Math.hypot(bv.x, bv.z) || 1;
   const wx = me.pos.x - bp.x;
   const wz = me.pos.z - bp.z;
-  const lateral = Math.abs(wx * bv.z - wz * bv.x) / L; // ボールの通り道と自分の横の距離
-  const along = (wx * bv.x + wz * bv.z) / L; // プラス＝まだ近づいてくる途中
+  // 自分から球の通り道までの横の距離
+  const lateral = Math.abs(wx * bv.z - wz * bv.x) / L;
+  const along = (wx * bv.x + wz * bv.z) / L; // 正なら、まだ近づいてくる途中
   if (lateral < PLAYER.jamDist) return 'near';
   if (Math.abs(d - PLAYER.sweetSpot) <= PLAYER.justTol) return 'just';
   if (d < PLAYER.sweetSpot) return 'late';
@@ -118,17 +129,18 @@ export function judge(bp, bv, d) {
   return along > 0 ? 'early' : 'late';
 }
 
-// ジャストは頭の上に小さく。ずれはポイントの合間にまとめて伝える
+// 判定の結果を記録する。ジャストは頭の上に小さく出し、ずれた理由は数えておいて、得点のあとにアドバイスで伝える
 export function judgeFeedback(res) {
   if (res === 'just') {
     G.streak++;
     meetNote('just');
-    if (!G.practice || tutorial.allow('charge')) addCharge(G.hap === 'gold' ? me.mod.charge : 1); // れんしゅうでは ひっさつは ためない（はじめての れんしゅう 5 は ためる）。ゴールデンタイム：1回で まんタン
+    // 練習ではゲージをためない（はじめての練習の、必殺ショットの段階を除く）。ゴールデンタイムでは1回で満タンになる
+    if (!G.practice || tutorial.allow('charge')) addCharge(G.hap === 'gold' ? me.mod.charge : 1);
     updateHud();
     showCombo(G.streak >= 2 ? `ジャスト×${G.streak}！` : 'ジャスト！');
     G.burstT = 0;
     sfx.perfect();
-    sfx.justNote(G.streak); // S-1：ジャストが 続くと 音階が 上がる
+    sfx.justNote(G.streak); // 続くほど音が上がる
     if (G.ms && !G.practice) G.ms.just++;
   } else {
     G.streak = 0;
@@ -136,7 +148,7 @@ export function judgeFeedback(res) {
   }
 }
 
-// いまの ジャストの はば（秒）：ギアの ラケットで、相手の ひっさつ（miracleWin）・強打・スマッシュ（hardWin）を 返す ときだけ 広く
+// いまジャストと判定する幅（秒）。ギアのラケットを使うと、CPU の必殺ショット（miracleWin）や強打（hardWin）を返すときに広がる
 export function justWindowNow() {
   const R = me.gR;
   return (
@@ -146,31 +158,34 @@ export function justWindowNow() {
   );
 }
 
+// 球が打てる状態にあるか（距離は見ない）
 const hittable = () =>
   G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveFlight && ball.p.z > 0.2 && ball.p.y < SHOT.reachHigh;
+// 構えているあいだに球が届いたら打つ。1/120 秒ごとに呼ぶ（js/game/loop.js）
 export function tryPlayerHit(dt) {
   if (G.prov && G.clock - G.prov.at >= REAIM) {
-    // 向きが決まらないまま時間がたった → まん中に打ったことにする
+    // 向きが決まらないまま時間がたったので、まっすぐ打ったことにする
     finishShot({ ...G.prov.o, lane: 0, aim: 0 }, G.prov.r);
     G.prov = null;
   }
   const p = me.pending;
   if (!p) return;
+  // 構えは一定の時間で終わる。それまでに球が届かなければ空振りになる
   p.window -= dt;
   const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
   const lastD = p.lastD ?? Infinity;
   p.lastD = d;
   const ok = hittable();
-  const smash = ball.p.y > SHOT.smashHeight; // 高い球は自動でスマッシュ
-  // もっと高い球はジャンプしてスマッシュ。強いショットで高めの球はジャンプショット
+  const smash = ball.p.y > SHOT.smashHeight; // 高い球はスマッシュになる
+  // もっと高い球には、ジャンプしてスマッシュする。強く振ったときは、少し高いだけの球もジャンプショットになる
   const jump = ball.p.y > SHOT.jumpHeight || (!smash && p.power >= 0.75 && ball.p.y > SHOT.jumpShotHeight);
-  // 届く範囲なら打つ。届かなくても、遠ざかっていく球には飛びこんで打つ
-  const reach = PLAYER.reach * me.mod.reach * CONFIG.physics.reachK; // reachK：イベント球の でかボール
+  // 届く範囲なら打つ。少し届かなくても、遠ざかっていく球には飛びこむ
+  const reach = PLAYER.reach * me.mod.reach * CONFIG.physics.reachK;
   const dive = ok && d >= reach && d < reach + PLAYER.diveReach + me.mod.dive + me.mod.diveR && d > lastD;
   if (ok && (d < reach || dive)) {
     me.pending = null;
     const chance = G.chance;
-    // タイミングは「押した（指がふれた）瞬間」と「ポン」のずれで判定する
+    // タイミングは、押した瞬間とジャストの時刻（G.justAt）のずれで判定する。時刻を予測できなかったときは、距離で判定する
     let res;
     let q;
     let good = false;
@@ -189,27 +204,29 @@ export function tryPlayerHit(dt) {
     }
     if (res === 'near') q = Math.min(q, 0.45);
     const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
-    const miracle = backSpecial && res === 'just' && (!G.practice || tutorial.allow('miracle')); // ミラクルカウンター：ひっさつを「ポン」で 返した（はじめての れんしゅう 7 も）
+    // ミラクルカウンターは、CPU の必殺ショットをジャストで返したとき
+    const miracle = backSpecial && res === 'just' && (!G.practice || tutorial.allow('miracle'));
     const csk = backSpecial ? G.sk : null;
     if (backSpecial) {
       G.special = false;
       G.specialBy = null;
       fx.setSpecial(false);
     }
-    const struck = specials.struck(); // 飛んでいた ひっさつは おわり。「おもい」を返すと はじかれる（ミラクルカウンターなら はじかれない）
+    // 飛んでいた必殺ショットはここで終わる。「ファイアショット」を返すとはじかれるが、ミラクルカウンターならはじかれない
+    const struck = specials.struck();
     const heavy = miracle ? null : struck;
     if (heavy) knockBack(me, heavy.push);
     G.hitter = 'me';
     me.lastHitZ = me.pos.z;
     me.home = null;
     G.bounces = 0;
-    const inSpeed = ball.v.length(); // 来た球の 速さ（打つ音・はやい球の ミス）
+    const inSpeed = ball.v.length(); // 来た球の速さ（m/s）
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
     sfx.swing(p.power, me.pos);
     if (HIT_FEEL_ON) {
       hitFeel(feelTier({ res, power: p.power, smash, jump, kind: p.kind, dive }), me, ball.p, { stop: !miracle });
-    } // 打った しゅんかんに（ひっさつは あとで 上のせ）
-    if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]); // ギアの ラケット：打った ときの つぶ
+    }
+    if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]);
     if (dive) {
       startDive(me, ball.p);
       if (G.pt) G.pt.dive = true;
@@ -218,7 +235,8 @@ export function tryPlayerHit(dt) {
       me.char.hit(ball.p);
       if (jump) me.char.jump();
     } else {
-      if (me.char.actName() === 'smash') me.char.act(isForehand(me, ball.p.x) ? 'fore' : 'back'); // 高いと思って構えたが、ふつうの高さだった
+      // スマッシュの構えで待っていたが、球がふつうの高さだったときは振りを変える
+      if (me.char.actName() === 'smash') me.char.act(isForehand(me, ball.p.x) ? 'fore' : 'back');
       me.char.hit(ball.p);
       if (jump) me.char.jump(0.4);
     }
@@ -243,7 +261,7 @@ export function tryPlayerHit(dt) {
       hitY: ball.p.y,
     };
     if (p.lane === null) {
-      // スワイプの向きがまだ決まっていない：いったんまっすぐ打ち出し、決まったら打ち直す（ミスは 打ち直す ときに きめる）
+      // スワイプの向きがまだ決まっていないので、いったんまっすぐ打つ。ミスも、向きが決まって打ち直すときに決める
       const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false, noMiss: true });
       G.special = false;
       G.prov = { o, r, at: G.clock, hitY: ball.p.y };
@@ -261,18 +279,23 @@ export function tryPlayerHit(dt) {
   }
 }
 
-// チャンス：{ type: 'lane'（空いたレーン）| 'lob'（相手がネット）| 'drop'（相手が後ろ）, lane, power（ひっさつゲージ満タン） }
-// why：'open'（振って空いた）／'attack'（みじかい球を攻める）／'pass'（ネットの相手を抜く）
-//      'offense'・'defense'（ロブ：攻め・立て直し）／'drop'（深い相手に、コートの中から）／'pinch'（ピンチ：高く深くクロスへ）
-// 優先順：ピンチ → 相手がネット → みじかい球 → 振って空いた。ふつうのラリーはクロスが基本なので、チャンスは出さない
+// 打つ前に見せるチャンスを決める。なければ null。{ type, why, lane, power } を返す。
+// type  'lane'（空いたレーンへ打つ）、'lob'、'drop'、'pinch'（高く深く、クロスへ返す）
+// why   'open'（左右に振って空いた）、'attack'（短い球を攻める）、'pass'（ネットの CPU の横を抜く）、
+//       'offense'・'defense'（攻めのロブ・立て直しのロブ）、'drop'（深く下がった CPU に、手前へ落とす）
+// power ゲージが満タンで、必殺ショットを打てる
+//
+// ピンチ、CPU がネットにいる、短い球、左右に振った、の順に調べる。
+// ふつうのラリーではクロスに返すのが基本なので、チャンスを出さない
 export function computeChance() {
-  if (G.practice) return tutChance(); // れんしゅうでは「チャンス！」を出さない（ラリーを つづける・マトを ねらう）。はじめての れんしゅう 5 だけ ひっさつチャンス
+  if (G.practice) return tutChance();
   if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2 && ball.p.z > 0)) return null;
   const TC = CONFIG.tactics;
   const pr = predict(ball, 1);
   if (!pr) return null;
+  // CPU からいちばん遠いレーンと、その距離
   let best = 0;
-  let gap = -1; // 相手からいちばん遠いレーン
+  let gap = -1;
   for (const l of [-1, 0, 1]) {
     const g = Math.abs(l * LANE_X - cpu.pos.x);
     if (g > gap) {
@@ -283,7 +306,8 @@ export function computeChance() {
   const power = G.charge >= me.mod.charge;
   const sp = interceptSpot(me, 1, PLAYER.speed * me.mod.speed, 0, PLAYER.sweetSpot);
   const pinch = !!sp && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > TC.pinchDist;
-  const oppZ = Math.max(cpu.pos.z, cpu.target.z); // ネットに向かって走っているときは、行き先で考える
+  // ネットへ走っているときは、いまの位置ではなく行き先で考える
+  const oppZ = Math.max(cpu.pos.z, cpu.target.z);
   const atNet = oppZ > -TC.netZ;
   const closeNet = oppZ > -TC.closeNetZ;
   if (pinch) return atNet ? { type: 'lob', why: 'defense', lane: 0 } : { type: 'pinch', lane: 0 };
@@ -294,7 +318,7 @@ export function computeChance() {
     if (cpu.pos.z < -TC.deepZ && cpu.recover <= 0) return { type: 'drop', why: 'drop', lane: 0 };
     return { type: 'lane', why: 'attack', lane: best, power };
   }
-  // 「振った」：直前の2球が別のレーンで、最後が左右のどちらか
+  // 直前の2球を違うレーンに打ち、最後が左右どちらかなら、CPU を振ったとみなす
   const h = G.myLanes;
   const swung = h.length >= 2 && h[0] !== h[1] && Math.abs(h[1]) === 1;
   if ((swung && gap >= SPECIAL.gap) || G.cpuStretch > SPECIAL.weakStretch) {
@@ -303,7 +327,7 @@ export function computeChance() {
   return null;
 }
 
-// はじめての れんしゅう 5：★が いっぱいなら、ロボマルから 遠い がわの レーンが 金色（ラリーの 数・ふった かは 見ない）
+// はじめての練習でのチャンス。必殺ショットの段階だけ、ゲージが満タンなら、CPU から遠い側のレーンを光らせる
 function tutChance() {
   if (
     !tutorial.allow('special') ||

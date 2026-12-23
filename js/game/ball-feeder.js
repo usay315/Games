@@ -1,4 +1,5 @@
-// メニューの背景で続ける球出し
+// 「練習」のメニューの背景で、ロボマルが球を出し続ける。
+// メニューでは試合の時計が止まっているので、ここで stepBall を呼んでボールを進める
 import { CONFIG } from '../config.js';
 import { HALF_L, stepBall, solveShot, timeK } from '../ball.js';
 import { sfx } from '../sound.js';
@@ -12,7 +13,7 @@ import { G, ball } from './state.js';
 import { tour } from '../ui/menu-tour.js';
 import { screens } from '../ui/screen-flow.js';
 
-// ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：ほんとうの ボールの 動き（stepBall）で
+// t は次の球を出すまでの秒数、bounces ははねた回数、after は2回はねてからの秒数
 export const feed = { t: 0.6, live: false, bounces: 0, after: 0 };
 export const feedEvents = [];
 export function updateFeed(dt) {
