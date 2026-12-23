@@ -7,9 +7,9 @@
 // 型を ぜんぶ ならべて、赤・青・きいろ・みどりの 持ち主の 色で 見せる（光・見る 角度は ゲームの 舞台 stage.js と 同じ）
 // ほかの 道具から：await window.ready のあと window.info（三角形・大きさ・持ち主の 色の 広さ・店の 数）、window.shot({ ids, pitch, turn, cell })（PNG の data URL）
 import * as THREE from 'three';
-import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from '../../machitore/js/sights3d.js';
-import { SHOP_GEO } from '../../machitore/js/models3d.js';
-import { COLORS } from '../../machitore/js/chars.js';
+import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from '../../machitore/js/scene/sights.js';
+import { SHOP_GEO } from '../../machitore/js/scene/models.js';
+import { COLORS } from '../../machitore/js/characters.js';
 import J from '../../machitore/data/japan.js';
 import W from '../../machitore/data/world.js';
 const $ = (i) => document.getElementById(i), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false;

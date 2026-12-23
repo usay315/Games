@@ -1,25 +1,16 @@
 // 版1〜5で 足した ものの テスト：少しずつ ふえる 遊び・カプセル屋・天気・線路の 開通・なかま・三大めぐり・みんなで・じぶんの えき・入れかえ・記録
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../../../machitore/js/engine.js';
-import { choose } from '../../../machitore/js/cpu.js';
-import { distFrom } from '../../../machitore/js/board.js';
+import { storage } from './fake-storage.mjs';
+import * as pf from '../../../machitore/js/save/profile.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import { distFrom } from '../../../machitore/js/rules/board.js';
 import { CONFIG } from '../../../machitore/js/config.js';
-import { ITEMS, SHOWN } from '../../../machitore/js/items.js';
-import { TUNES, compose } from '../../../machitore/js/tunes.js';
+import { ITEMS, SHOWN } from '../../../machitore/js/rules/items.js';
+import { TUNES, compose } from '../../../machitore/js/sound/tunes.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
-const box = {};
-globalThis.localStorage = {
-  getItem: (k) => box[k] ?? null,
-  setItem: (k, v) => {
-    box[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete box[k];
-  },
-};
-const pf = await import('../../../machitore/js/profile.js');
 
 const rng = (s) => () => {
   s = (s * 1103515245 + 12345) & 0x7fffffff;
@@ -275,7 +266,7 @@ test('まえの 版の つづき（新しい 欄が ない）も 読める', () 
 });
 
 test('記録・メダル・つづき 3つ・汽車の 色', () => {
-  for (const k of Object.keys(box)) delete box[k];
+  for (const k of Object.keys(storage)) delete storage[k];
   const g = run(japan, { players: players(3, { human: true }) });
   assert.deepEqual(pf.saves(), [null, null, null]);
   pf.saveGame(0, { ...g.S, phase: 'roll' });

@@ -1,24 +1,15 @@
 // 長い たびの 楽しみ：よりみちミッション・県スタンプ・半分 こえた・走った きょり・おたすけ・れんしゅう・読み上げの 文
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './fake-storage.mjs';
+import { CONFIG } from '../../../machitore/js/config.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import { MS, kmText } from '../../../machitore/js/rules/trip.js';
+import { LESSON, createCoach, MAX } from '../../../machitore/js/play/lesson.js';
+import { speech } from '../../../machitore/js/sound/voice.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
-const box = {};
-globalThis.localStorage ??= {
-  getItem: (k) => box[k] ?? null,
-  setItem: (k, v) => {
-    box[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete box[k];
-  },
-};
-const { CONFIG } = await import('../../../machitore/js/config.js');
-const { createGame } = await import('../../../machitore/js/engine.js');
-const { choose } = await import('../../../machitore/js/cpu.js');
-const { MS, kmText } = await import('../../../machitore/js/trip.js');
-const { LESSON, createCoach, MAX } = await import('../../../machitore/js/lesson.js');
-const { speech } = await import('../../../machitore/js/voice.js');
 const rng = (s) => () => {
   s = (s * 1103515245 + 12345) & 0x7fffffff;
   return s / 0x7fffffff;
@@ -149,7 +140,7 @@ test('れんしゅう：九州で、10マス いじょう 先の もくてきち
     const said = [];
     all.push(...g.apply({ type: 'start' }));
     assert.ok(g.S.goalFrom >= 8);
-    let end = null;
+    let end;
     let n = 0;
     while (!(end = c.watch(all)) && n++ < 400) {
       if (g.S.players[g.S.turn].human) {

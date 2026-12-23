@@ -1,31 +1,19 @@
 // 自由研究ノート・はやさ しらべの 計算・遊びの ようす（子どもテストの 数）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-const box = {};
-globalThis.localStorage = {
-  getItem: (k) => box[k] ?? null,
-  setItem: (k, v) => {
-    box[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete box[k];
-  },
-};
-globalThis.document ??= { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
-const J = new URL('../../../machitore/', import.meta.url);
-const js = (f) => import(new URL(`js/${f}`, J).href);
-const data = async (f) => (await import(new URL(`data/${f}.js`, J).href)).default;
-const { CONFIG } = await js('config.js');
-const { createGame } = await js('engine.js');
-const { choose } = await js('cpu.js');
-const pf = await js('profile.js');
-const sp = await js('speed.js');
-const wt = await js('watch.js');
-const D = { japan: await data('japan'), world: await data('world') };
-const geo = Object.fromEntries(
-  ['japan', 'world'].map((m) => [m, JSON.parse(fs.readFileSync(new URL(`data/geo-${m}.json`, J)))]),
-);
+import './fake-storage.mjs';
+import { CONFIG } from '../../../machitore/js/config.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import * as pf from '../../../machitore/js/save/profile.js';
+import * as sp from '../../../machitore/js/scene/speed-test.js';
+import * as wt from '../../../machitore/js/play/play-log.js';
+import { notePapers, seeds, sumMap } from '../../../machitore/js/ui/study-note.js';
+import japan from '../../../machitore/data/japan.js';
+import world from '../../../machitore/data/world.js';
+import { readGame } from '../lib/files.mjs';
+const D = { japan, world };
+const geo = Object.fromEntries(['japan', 'world'].map((m) => [m, JSON.parse(readGame(`data/geo-${m}.json`))]));
 const game = (m, seed, n = 2) => {
   const g = createGame(D[m], {
     seed,
@@ -140,12 +128,11 @@ test('遊びの ようす：数え方・読まずに とじた 数・さいき�
   assert.ok(CONFIG.watch.goal[0] < CONFIG.watch.goal[1]);
 });
 test('遊びの ようす・はやさ しらべは、どこにも 送らない', () => {
-  for (const f of ['speed.js', 'watch.js', 'note.js']) {
-    assert.ok(!/fetch\(|XMLHttp|sendBeacon|WebSocket|https?:/.test(fs.readFileSync(new URL(`js/${f}`, J), 'utf8')), f);
+  for (const f of ['js/scene/speed-test.js', 'js/play/play-log.js', 'js/ui/study-note.js']) {
+    assert.ok(!/fetch\(|XMLHttp|sendBeacon|WebSocket|https?:/.test(readGame(f)), f);
   }
 });
 test('自由研究ノート：5つの しおり・白地図・たしかめる 紙が 1さつに なる・ページの 数が 合う', async () => {
-  const { notePapers, seeds, sumMap } = await js('note.js');
   const L = [game('japan', 1), game('world', 2, 4), game('japan', 3), game('world', 4), game('japan', 5)].map((g) =>
     pf.tripOf(g, new Date(2026, 7, 1)),
   );

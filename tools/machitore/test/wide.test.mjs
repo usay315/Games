@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
-import { createGame } from '../../../machitore/js/engine.js';
-import { choose } from '../../../machitore/js/cpu.js';
-import { buildBoard } from '../../../machitore/js/board.js';
-import { compose, SEASON, seasonOf, TUNES } from '../../../machitore/js/tunes.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import { buildBoard } from '../../../machitore/js/rules/board.js';
+import { compose, SEASON, seasonOf, TUNES } from '../../../machitore/js/sound/tunes.js';
 import { CONFIG } from '../../../machitore/js/config.js';
 
 const players = (n) =>
@@ -200,7 +200,7 @@ test('白地図：地図の 形が 47都道府県・ぜんぶの 国に ある�
 });
 
 test('画面の 文の 数（まち・国）は データと 同じ', () => {
-  const s = fs.readFileSync(new URL('../../../machitore/js/screens.js', import.meta.url), 'utf8');
+  const s = fs.readFileSync(new URL('../../../machitore/js/ui/screens.js', import.meta.url), 'utf8');
   assert.ok(s.includes(`${japan.towns.length}の まち`));
   assert.ok(s.includes(`${world.areas.length}の 国`));
   assert.ok(s.includes(`${world.towns.length}の まち`));

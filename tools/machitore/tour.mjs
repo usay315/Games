@@ -242,12 +242,12 @@ async function visit(b, url, vp, map, part) {
       // 自由研究ノート・遊びの ようす・はやさ しらべ・画質
       await p.evaluate(async () => {
         const [{ createGame }, { choose }, J, W, pf, { createWatch }] = await Promise.all([
-          import('./js/engine.js'),
-          import('./js/cpu.js'),
+          import('./js/rules/engine.js'),
+          import('./js/rules/cpu.js'),
           import('./data/japan.js'),
           import('./data/world.js'),
-          import('./js/profile.js'),
-          import('./js/watch.js'),
+          import('./js/save/profile.js'),
+          import('./js/play/play-log.js'),
         ]);
         const N = [
           ['yu', 'ユウ'],
@@ -383,8 +383,8 @@ async function visit(b, url, vp, map, part) {
       const ids = await p.evaluate(
         async ([map, part]) => {
           const [{ createGame }, { choose }, D] = await Promise.all([
-            import('./js/engine.js'),
-            import('./js/cpu.js'),
+            import('./js/rules/engine.js'),
+            import('./js/rules/cpu.js'),
             import(`./data/${map}.js`),
           ]);
           const mk = (o) =>
@@ -619,11 +619,11 @@ async function visit(b, url, vp, map, part) {
         // なぜ ここ？・旅の しおり・白地図の 紙・本当に 行った！・はじめての 人
         const w = await p.evaluate(async (map) => {
           const [{ createGame }, { choose }, D, pf, { whyShop }] = await Promise.all([
-            import('./js/engine.js'),
-            import('./js/cpu.js'),
+            import('./js/rules/engine.js'),
+            import('./js/rules/cpu.js'),
             import(`./data/${map}.js`),
-            import('./js/profile.js'),
-            import('./js/why.js'),
+            import('./js/save/profile.js'),
+            import('./js/rules/shop-stories.js'),
           ]);
           const who = [
             { char: 'yu', name: 'ユウ', human: true, quizLv: 1 },
@@ -1024,8 +1024,8 @@ async function visit(b, url, vp, map, part) {
     // けっさんの 直前まで 頭脳だけで 進めて、「つづきから」で 入る（保存と 再開も 確かめる）
     await p.evaluate(async (map) => {
       const [{ createGame }, { choose }, D] = await Promise.all([
-        import('./js/engine.js'),
-        import('./js/cpu.js'),
+        import('./js/rules/engine.js'),
+        import('./js/rules/cpu.js'),
         import(`./data/${map}.js`),
       ]);
       const g = createGame(D.default, {

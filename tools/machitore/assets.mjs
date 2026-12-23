@@ -7,6 +7,7 @@ import { REPO, abs, addCredit, loadManifest, log } from '../pipeline/lib/util.mj
 import { buildFont } from '../pipeline/lib/fonts.mjs';
 import { launch } from '../pipeline/lib/shots.mjs';
 import { startServer, routeCDN } from '../pipeline/lib/server.mjs';
+import { scriptFiles } from './lib/files.mjs';
 
 const M = 'machitore';
 const pipe = await loadManifest();
@@ -14,12 +15,12 @@ const src = (id) => {
   return pipe.assets.find((a) => a.id === id);
 };
 async function fonts() {
-  const all = [`${M}/index.html`, `${M}/js/*.js`, `${M}/data/*.js`];
+  const all = [`${M}/index.html`, ...[...scriptFiles('js'), ...scriptFiles('data')].map((f) => `${M}/${f}`)];
   for (const [out, id, from, extra] of [
     [
       'display',
       'font.display',
-      [`${M}/js/config.js`, `${M}/js/play.js`, `${M}/js/screens.js`, `${M}/data/*.js`],
+      [`${M}/js/config.js`, `${M}/js/play/play.js`, `${M}/js/ui/screens.js`, `${M}/data/*.js`],
       '0123456789＋−×％',
     ],
     ['head', 'font.head', all, '①②③④'],

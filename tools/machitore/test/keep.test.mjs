@@ -1,30 +1,19 @@
 // お店の「なぜ ここ？」・旅の しおり・「本当に 行った！」・はじめの 1年の 出しかた
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-const box = {};
-const sent = 0;
-globalThis.localStorage = {
-  getItem: (k) => box[k] ?? null,
-  setItem: (k, v) => {
-    box[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete box[k];
-  },
-};
-const J = new URL('../../../machitore/', import.meta.url);
-const js = (f) => import(new URL(`js/${f}`, J).href);
-const data = async (f) => (await import(new URL(`data/${f}.js`, J).href)).default;
-const { CONFIG } = await js('config.js');
-const { createGame } = await js('engine.js');
-const { makeQuiz } = await js('quiz.js');
-const { whyOf, whyShop, whyKey, WHY } = await js('why.js');
-const pf = await js('profile.js');
-const real = await js('real.js');
-const { lines } = await js('trip.js');
-const { play } = await import('../balance.mjs');
-const D = { japan: await data('japan'), world: await data('world') };
+import { storage } from './fake-storage.mjs';
+import { CONFIG } from '../../../machitore/js/config.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { makeQuiz } from '../../../machitore/js/rules/quiz.js';
+import { whyOf, whyShop, whyKey, WHY } from '../../../machitore/js/rules/shop-stories.js';
+import * as pf from '../../../machitore/js/save/profile.js';
+import * as real from '../../../machitore/js/ui/real-visits.js';
+import { lines } from '../../../machitore/js/rules/trip.js';
+import { play } from '../balance.mjs';
+import japan from '../../../machitore/data/japan.js';
+import world from '../../../machitore/data/world.js';
+import { readGame, scriptFiles } from '../lib/files.mjs';
+const D = { japan, world };
 
 test('なぜ ここ？：文は ぜんぶ 本当に ある お店を さす・わけの 種類は 6つ・ちがう わけは 2つ', () => {
   for (const d of Object.values(D)) {
@@ -83,7 +72,7 @@ test('なぜ ここ？：聞いた 話からだけ クイズが 出る・買う�
   assert.ok(hit > 0, 'まちがえた 話が また 出る');
 });
 test('旅の しおり：道が のこる・さいきんの 5つ・4万字より 小さい・線は 地図の はしで 分かれる', () => {
-  for (const k of Object.keys(box)) delete box[k];
+  for (const k of Object.keys(storage)) delete storage[k];
   const { g } = play(D.world, { seed: 5, years: 3 });
   const day = new Date(2026, 11, 22);
   for (const p of g.S.players) {
@@ -141,20 +130,20 @@ test('古い つづき（道の 記録が ない）も 読めて、しおりが 
   assert.ok(pf.tripOf(h).p[0].t);
 });
 test('本当に 行った！：日づけが のこる・とりけせる・鍵は 1つだけ・外に 送る コードが ない', () => {
-  for (const k of Object.keys(box)) delete box[k];
+  for (const k of Object.keys(storage)) delete storage[k];
   const day = new Date(2026, 7, 3);
   real.setReal('japan', 'aomori', true, day);
   real.setReal('world', 'paris', true, day);
   assert.equal(real.realDay('japan', 'aomori'), '2026/8/3');
   assert.equal(real.realN(), 2);
   assert.equal(real.realN('japan:'), 1);
-  assert.deepEqual(Object.keys(box), ['machitore.real']);
+  assert.deepEqual(Object.keys(storage), ['machitore.real']);
   real.setReal('japan', 'aomori', true, new Date(2027, 0, 1));
   assert.equal(real.realDay('japan', 'aomori'), '2026/8/3', '日づけは はじめの まま');
   real.setReal('japan', 'aomori', false);
   assert.equal(real.realN(), 1);
-  for (const f of fs.readdirSync(new URL('js/', J))) {
-    const s = fs.readFileSync(new URL(`js/${f}`, J), 'utf8');
+  for (const f of scriptFiles('js')) {
+    const s = readGame(f);
     assert.ok(
       !/sendBeacon|XMLHttpRequest|WebSocket|EventSource|geolocation|getUserMedia|method:\s*['"]POST/.test(s),
       f,
@@ -182,7 +171,7 @@ test('はじめの 1年は 新しい 遊びが 2つだけ・3年目に ぜんぶ
   assert.deepEqual(at(0, 2), C.slice(0, 5));
   assert.deepEqual(at(0, 3), C);
   assert.deepEqual(at('all', 1), C);
-  for (const k of Object.keys(box)) delete box[k];
+  for (const k of Object.keys(storage)) delete storage[k];
   assert.equal(pf.known(), 0);
   for (const f of ['store', 'rainbow', 'cat']) pf.learn(f);
   pf.addPlay(false);

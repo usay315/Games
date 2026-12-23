@@ -1,23 +1,14 @@
 // 家族で もりあがる：じゃんけん・クイズ大会・ノリノリ・ふしぎな 石・大きな バッグ・お店を 売る・けっせん・きっぷ
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './fake-storage.mjs';
+import { CONFIG } from '../../../machitore/js/config.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import { janWin } from '../../../machitore/js/rules/party.js';
+import * as Tk from '../../../machitore/js/save/tickets.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
-const box = {};
-globalThis.localStorage ??= {
-  getItem: (k) => box[k] ?? null,
-  setItem: (k, v) => {
-    box[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete box[k];
-  },
-};
-const { CONFIG } = await import('../../../machitore/js/config.js');
-const { createGame } = await import('../../../machitore/js/engine.js');
-const { choose } = await import('../../../machitore/js/cpu.js');
-const { janWin } = await import('../../../machitore/js/party.js');
-const Tk = await import('../../../machitore/js/tickets.js');
 const C = CONFIG.party;
 const rng = (s) => () => {
   s = (s * 1103515245 + 12345) & 0x7fffffff;

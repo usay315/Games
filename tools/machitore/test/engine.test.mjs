@@ -1,9 +1,9 @@
 // 頭脳（ルール）の テスト：最後まで 遊べる・同じ たねなら 同じ・とちゅうで 保存して 再開しても 同じ・お金の 決まり
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../../../machitore/js/engine.js';
-import { choose } from '../../../machitore/js/cpu.js';
-import { CONFIG, yen } from '../../../machitore/js/config.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { choose } from '../../../machitore/js/rules/cpu.js';
+import { yen } from '../../../machitore/js/config.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
 import { mock } from './mock.mjs';
@@ -118,7 +118,7 @@ test('移動：出た 目ちょうどの マスか、目より 近い まちだ�
 });
 
 test('カプセルは 決まった 数まで。いたずら なしの ときは、相手を じゃまする カプセルが 出ない', async () => {
-  const { ITEMS } = await import('../../../machitore/js/items.js');
+  const { ITEMS } = await import('../../../machitore/js/rules/items.js');
   run(japan, { years: 3, tricks: false }, (g) => {
     for (const p of g.S.players) {
       if (g.S.phase === 'roll') assert.ok(p.items.length <= p.bag && p.bag <= 10);

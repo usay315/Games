@@ -1,13 +1,12 @@
-# まちトレ！（別のゲーム）
-machitore/
-tools/machitore/
-
 # 道具が書き出すもの・素材
 assets/
 models/
 manifest.webmanifest
 tools/pipeline/.cache/
 tools/pipeline/test/fixtures/
+machitore/data/geo-*.json
+machitore/fonts/
+machitore/img/
 
 # 手で書式をそろえるもの
 *.md

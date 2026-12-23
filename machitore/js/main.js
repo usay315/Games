@@ -1,14 +1,14 @@
 // 入り口：画面の 行き来・タイトルの うしろで 回る 地球・音の じゅんび・エラーの 受け皿
-import { initSound, playBgm } from './sound.js';
-import { $, wipe } from './ui.js';
-import { startPlay } from './play.js';
-import { createGame } from './engine.js';
-import { createStage } from './stage.js';
-import { saves, freeSlot, myTowns } from './profile.js';
+import { initSound, playBgm } from './sound/sound.js';
+import { $, wipe } from './ui/dom.js';
+import { startPlay } from './play/play.js';
+import { createGame } from './rules/engine.js';
+import { createStage } from './scene/stage.js';
+import { saves, freeSlot, myTowns } from './save/profile.js';
 import { CONFIG } from './config.js';
-import * as Scr from './screens.js';
-import { LESSON } from './lesson.js';
-import { measure, keep } from './speed.js';
+import * as Scr from './ui/screens.js';
+import { LESSON } from './play/lesson.js';
+import { measure, keep } from './scene/speed-test.js';
 
 const canvas = $('#view');
 const V = new URL(import.meta.url).search;

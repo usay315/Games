@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const imp = (f) => import(pathToFileURL(path.join(ROOT, 'machitore', f)).href);
-const { createGame } = await imp('js/engine.js');
-const { choose } = await imp('js/cpu.js');
+const { createGame } = await imp('js/rules/engine.js');
+const { choose } = await imp('js/rules/cpu.js');
 const { yen } = await imp('js/config.js');
 
 const CH = ['yu', 'gaku', 'rin', 'rex'];

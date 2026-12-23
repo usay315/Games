@@ -1,8 +1,8 @@
 // クイズの テスト：答えが 1つだけ・えらぶ 文が 重ならない・レベルごとの 数。本物の データで たくさん 作る
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../../../machitore/js/engine.js';
-import { makeQuiz, QUIZ_KINDS } from '../../../machitore/js/quiz.js';
+import { createGame } from '../../../machitore/js/rules/engine.js';
+import { makeQuiz, QUIZ_KINDS } from '../../../machitore/js/rules/quiz.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
 

@@ -40,7 +40,7 @@ html = swap(
 put('index.html', html);
 
 // 音：使う 分だけ
-const snd = read(path.join(G, 'js/sound.js'));
+const snd = read(path.join(G, 'js/sound/sound.js'));
 const names = (re) => [...snd.match(re)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const man = JSON.parse(read(path.join(ROOT, 'assets/audio/manifest.json')));
 const use = {};
@@ -51,14 +51,14 @@ for (const f of new Set([...Object.values(use).flat(), ...names(/BGM = \{([^}]*)
   else console.warn('音が ない', f);
 }
 put('assets/audio/manifest.json', JSON.stringify(use));
-put('js/sound.js', swap(snd, '../../assets/audio/', '../assets/audio/'));
-let st = swap(read(path.join(G, 'js/stage.js')), '../../assets/models/chars/', '../assets/models/chars/');
+put('js/sound/sound.js', swap(snd, '../../../assets/audio/', '../../assets/audio/'));
+let st = swap(read(path.join(G, 'js/scene/stage.js')), '../../../assets/models/chars/', '../../assets/models/chars/');
 st = swap(
   st,
   'loader.register(({ json }) => {',
   'loader.register((parser) => { const { json } = parser; parser.textureLoader = new THREE.TextureLoader(parser.options.manager);',
 );
-put('js/stage.js', st);
+put('js/scene/stage.js', st);
 
 // モデル：Draco を ほどき、色の 絵だけ のこす
 const r = createRequire(path.join(ROOT, 'tools/pipeline/package.json'));
@@ -68,7 +68,7 @@ const { prune, quantize } = r('@gltf-transform/functions');
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'draco3d.decoder': await r('draco3dgltf').createDecoderModule() });
-const { CHARS } = await import(path.join(G, 'js/chars.js'));
+const { CHARS } = await import(path.join(G, 'js/characters.js'));
 for (const f of new Set(Object.values(CHARS).map((c) => c.file))) {
   const d = await io.read(path.join(ROOT, `assets/models/chars/${f}.glb`));
   d.setLogger(new Logger(Verbosity.ERROR));

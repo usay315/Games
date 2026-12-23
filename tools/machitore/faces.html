@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { CHARS } from '../../machitore/js/chars.js';
+import { CHARS } from '../../machitore/js/characters.js';
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/', S = 512, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(S, S); const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`)).setKTX2Loader(new KTX2Loader().setTranscoderPath(`${CDN}basis/`).detectSupport(r));
 const ZOOM = { rex: [0.72, 0.62], dragon: [0.72, 0.62], ghost: [0.6, 0.85], king: [0.74, 0.55], robo: [0.76, 0.55] };
