@@ -21,7 +21,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: var(--num);
   font-size: 20px;
   color: #ffe27a;
   vertical-align: middle;

@@ -52,7 +52,6 @@
   border-radius: 999px;
   background: rgba(255, 210, 63, 0.16);
   border: 2px solid rgba(255, 210, 63, 0.55);
-  font-family: var(--num);
   font-size: 26px;
   color: #ffe27a;
 }
@@ -236,4 +235,26 @@
   font-size: 17px;
   margin-bottom: 12px;
   color: #fff;
+}
+
+/* ---------- 新しく手に入れたものと、次の知らせ ---------- */
+#overUnlock {
+  font-weight: 900;
+  color: var(--good);
+  margin: 2px 0 6px;
+}
+#overUnlock:empty {
+  display: none;
+}
+#overUnlock small {
+  display: block;
+  color: var(--fg2);
+  font-weight: 800;
+}
+/* 「▲ 次は 2階！」など、タワー、トーナメント、サバイバルの知らせ */
+#overUnlock .tw {
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
 }

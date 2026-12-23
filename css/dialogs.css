@@ -45,7 +45,6 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 14px;
-  font-family: var(--num);
   font-size: 40px;
   color: #ffe27a;
 }

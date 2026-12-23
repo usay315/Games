@@ -7,30 +7,30 @@
    Dela Gothic One（--shout）：ロゴと、必殺ショットの名前や「けいこく！」などの大きな演出の文字 */
 @font-face {
   font-family: 'Dela Gothic One';
-  src: url('../assets/fonts/display.woff2?v=20261273c') format('woff2');
+  src: url('../assets/fonts/display.woff2?v=20261273d') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'GHead';
-  src: url('../assets/fonts/head.woff2?v=20261273c') format('woff2');
+  src: url('../assets/fonts/head.woff2?v=20261273d') format('woff2');
   unicode-range: U+0000-0020, U+007F-10FFFF;
   font-display: swap;
 }
 @font-face {
   font-family: 'GHead';
-  src: url('../assets/fonts/num.woff2?v=20261273c') format('woff2');
+  src: url('../assets/fonts/num.woff2?v=20261273d') format('woff2');
   unicode-range: U+0021-007E;
   font-display: swap;
 }
 @font-face {
   font-family: 'GBody';
-  src: url('../assets/fonts/body.woff2?v=20261273c') format('woff2');
+  src: url('../assets/fonts/body.woff2?v=20261273d') format('woff2');
   font-weight: 100 750;
   font-display: swap;
 }
 @font-face {
   font-family: 'GBody';
-  src: url('../assets/fonts/body-x.woff2?v=20261273c') format('woff2');
+  src: url('../assets/fonts/body-x.woff2?v=20261273d') format('woff2');
   font-weight: 751 1000;
   font-display: swap;
 }
@@ -38,8 +38,6 @@
 /* ---------- 色と共通の値 ---------- */
 :root {
   --ink: #1d2a3a;
-  --accent: #ff7a3d;
-  --cpu: #7b5cff;
   --good: #ffd23f;
   --bad: #8fb8ff;
   --just: #3dff8a;
@@ -60,8 +58,21 @@
   /* ボタンの表面に重ねる模様。--gloss は上側のつや、--stripe は斜めのしま */
   --gloss: linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0) 41%);
   --stripe: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.1) 0 5px, rgba(255, 255, 255, 0) 5px 11px);
+  /* 台座のキャラを見せる画面（キャラ選び、どうぐのお店、マイせんしゅ）の背景。
+     キャラのまわりだけを明るく残して、板の側を暗くする */
+  --pedShade:
+    radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.42)),
+    linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
   /* 少し行きすぎてから戻る動き */
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* 縦長の画面では、キャラが上、板が下になる */
+@media (orientation: portrait) {
+  :root {
+    --pedShade:
+      radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.4)),
+      linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
 }
 
 /* ---------- 土台 ---------- */
@@ -268,6 +279,12 @@ body:not(.lite) .screen .card::before {
   font-family: var(--display);
   font-size: 16px;
 }
+/* 縦長の画面では、左上の「もどる」と見出しが重ならないように、上をあける */
+@media (orientation: portrait) {
+  .screen:not(#title) {
+    padding-top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  }
+}
 #quitBtn {
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 40px);
@@ -428,4 +445,37 @@ body:not(.lite) .screen .card::before {
     inset 0 2px 0 rgba(255, 255, 255, 0.55),
     inset 0 -3px 0 rgba(0, 0, 0, 0.16);
   transition-duration: 0.04s;
+}
+
+/* ---------- いくつかの画面で使う動き ---------- */
+/* NEW の印 */
+@keyframes nwPulse {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+/* 小さく下から跳ねて出る */
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.9);
+  }
+}
+/* コインの枚数が変わったとき */
+@keyframes coinPop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+/* カプセルが光る */
+@keyframes capGlow {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.18);
+  }
 }
