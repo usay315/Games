@@ -1,5 +1,5 @@
 // まちトレ！の 画面の 自動巡回：タイトル → マップ → じゅんび → ずかん → クイズ → 遊ぶ → けっさん → けっか を、画面の 大きさ 6つで じっさいに さわって 撮る
-//   node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan|world] [--part a|b|c|d|e|f|g] [--out フォルダ]
+//   node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan|world] [--part a|b|c|d|e|f|g|h] [--out フォルダ]
 // ・a ＝ はじめから けっかまでの 流れ、b ＝ つづき・ずかんの タブ・えき作り・じゅんび、c ＝ カプセル屋・天気・新しい カプセル・出来事の カード・みんなで、d ＝ れんしゅう、e ＝ じゃんけん・クイズ大会・スタンプ・きっぷ・けっせん、f ＝ 白地図・空港・温泉、g ＝ なぜ ここ？・旅の しおり・白地図の 紙・本当に 行った！・はじめての 人の ひとこと（言わなければ ぜんぶ）
 // ・見る こと：ボタンが 画面の 外・重なり・上に 物・小さい ボタン・文字の 切れ・ふりがなの ない むずかしい 漢字・エラー・描く 回数と 三角形
 // ・検査の 中身（audit）は テニスの 巡回（tools/pipeline/lib/tour.mjs）と 同じ もの。6つを 2つずつ 同時に 進めて、1分ほど
@@ -52,6 +52,23 @@ async function visit(b, url, vp, map, part) {
       await p.waitForSelector('.sheet.les', { timeout: 2000 }); await shot('d03-lesson-end'); await tap('.sheet.les [data-r="mode"]'); await p.waitForSelector('.mode', { timeout: 20000 });
       errors.push(...(await p.evaluate('window.__mt?.errors || []').catch(() => []))); await ctx.close(); return { vp, part, rows, errors: [...new Set(errors)] };
     }
+    if (part === 'h') { // 自由研究ノート・遊びの ようす・はやさ しらべ・画質
+      await p.evaluate(async () => {
+        const [{ createGame }, { choose }, J, W, pf, { createWatch }] = await Promise.all([import('./js/engine.js'), import('./js/cpu.js'), import('./data/japan.js'), import('./data/world.js'), import('./js/profile.js'), import('./js/watch.js')]), N = [['yu', 'ユウ'], ['rin', 'リン'], ['gaku', 'ガク'], ['king', 'キング']];
+        [[J, 1, 2], [W, 1, 4], [J, 3, 4], [W, 1, 2], [J, 1, 3]].forEach(([D, years, n], i) => {
+          const g = createGame(D.default, { seed: 30 + i, years, players: N.slice(0, n).map(([char, name], k) => ({ char, name, human: k < 2 })) }), w = createWatch(g.S, { day: new Date(2026, 6, 20 + i) }); let t = 0;
+          while (g.S.phase !== 'over') { const p = g.S.turn, mv = g.S.phase === 'move'; if (p < 2 && ['roll', 'move'].includes(g.S.phase)) w.act(p, i === 4 && !p ? 40000 : 6000); if (mv && p < 2) w.end(); for (const e of g.apply(choose(g))) { if (e.e === 'turn') w.turn(e.p, g.S); if (e.e === 'money' && e.why === 'goal') w.goal(); if (e.e === 'buy' && e.p < 2) { g.hear(e.p, e.shop); w.hear(e.p, t); w.shut((t += i === 4 ? 900 : 5000)); } } w.time(9000); } w.note(true); w.note(i !== 4); w.over(); pf.addTrip(g, new Date(2026, 6, 20 + i));
+        }); localStorage.setItem('machitore.ztab', '"rec"');
+      });
+      await go('zukan'); await p.waitForSelector('[data-note]'); await shot('h01-rec'); await tap('[data-note]'); await p.waitForSelector('.shi .paper.pE'); await shot('h02-note'); const bad = () => p.evaluate(() => [...document.querySelectorAll('.shi .paper')].flatMap((q, i) => (q.scrollHeight - q.clientHeight > 1 || q.scrollWidth - q.clientWidth > 1 ? [i + 1] : []))), pages = () => p.evaluate(() => document.querySelectorAll('#paper > .paper').length);
+      for (const [m, n] of [['no', 7], ['japan', 8], ['world', 8], ['both', 9]]) { await tap(`.shi [data-seg="map"] [data-v="${m}"]`); const l = await bad(), k = await pages(); if (l.length) errors.push(`ノートが A4に 入らない（${m}）：${l}ページ`); if (k !== n) errors.push(`ノートの まい数が ちがう（${m}）：${k}／${n}`); }
+      await p.evaluate(() => { const q = document.querySelector('.shi .paper.pE').closest('.pBox'); q.scrollIntoView({ block: 'start' }); }); await shot('h03-note-end'); for (const i of [0, 2, 3, 4]) await tap(`[data-pick] [data-p="${i}"]`); if ((await pages()) !== 5) errors.push('ノートの まい数が へらない'); if ((await bad()).length) errors.push('ノート（1つだけ）が A4に 入らない'); await p.evaluate(() => { document.querySelector('.shi').scrollTop = 0; }); await shot('h04-note-one'); await tap('.shi [data-x]');
+      await go('opt'); await p.waitForSelector('[data-spd]'); await p.evaluate(() => document.querySelector('[data-del]').scrollIntoView({ block: 'end' })); await shot('h05-option'); await tap('[data-wat]'); await p.waitForSelector('.wtP'); await shot('h06-watch'); await tap('.wtC [data-i="1"]'); await shot('h07-watch-ok'); await x(); await tap('[data-spd]'); await p.waitForSelector('[data-m="japan"]'); await shot('h08-speed-pick');
+      if (['ipad-land', 'phone-port'].includes(vp.id)) { await tap(`.sheet [data-m="${map}"]`); await p.waitForSelector('.spdN'); await wait(2500); await shot('h09-speed-run'); await p.waitForSelector('.spdP', { timeout: 90000 }); await wait(500); }
+      else { const z = (fps, low) => ({ fps, low, n: 99 }); await x(); await p.evaluate((r) => localStorage.setItem('machitore.speed', JSON.stringify(r)), { d: '2026-12-23', map, res: { dice: z(59, 52), go: z(41, 28), map: z(24, 15) }, gfx: { dpr: 1.65, shadow: true, low: false }, draw: [166, 514581], size: [vp.width, vp.height], dpr: 2 }); await tap('[data-spd]'); await tap('[data-old]'); await p.waitForSelector('.spdP'); }
+      await shot('h10-speed'); await tap('[data-cp]'); await wait(200); if (!/うつしました|えらんで/.test(await p.textContent('.sheet [data-cp]'))) errors.push('コピーが できない'); await tap('[data-li]'); if ((await p.evaluate(() => JSON.parse(localStorage.getItem('machitore.settings')).gfx)) !== 'light') errors.push('画質が かわらない');
+      errors.push(...(await p.evaluate('window.__mt?.errors || []').catch(() => []))); await ctx.close(); return { vp, part, rows, errors: [...new Set(errors)] };
+    }
     if (part !== 'a') {
       // つづき 3つ：① お店の 画面（カプセル屋の まち） ② さいころの 前（天気・わける・新しい カプセル） ③ 「みんなで」の おわる 直前
       const ids = await p.evaluate(async ([map, part]) => {
@@ -59,7 +76,7 @@ async function visit(b, url, vp, map, part) {
         const F = D.default.friends.map((f) => f.town), T = D.default.trios[0], roll = (g, m) => { while (!(g.S.month === m && g.S.turn === 0 && g.S.phase === 'roll')) g.apply(choose(g)); }, put = (k, g) => localStorage.setItem(`machitore.${k}`, JSON.stringify({ ...g.S, savedAt: Date.now() }));
         const a = mk({}); roll(a, 6); { const p = a.S.players[0], n = [...a.B.stores].find((k) => a.B.nodes[k].dream == null && F.includes(a.B.nodes[k].town)) ?? [...a.B.stores][0]; Object.assign(p, { at: n, money: 5200, items: ['dice2', 'air', 'phone'] }); for (const i of a.B.nodes[n].shops.slice(0, 1)) a.S.shops[i] = { o: 0, l: 1 }; a.S.phase = 'shop'; a.S.pend = { grown: [], bought: 0, stock: a.H.stock(n) }; put('save', a); }
         const c = mk({}); roll(c, 8); { const p = c.S.players[0], i = c.B.shops.findIndex((s) => s.cat === 'farm'); Object.assign(p, { money: 9000, items: ['air', 'phone', 'mirror', 'bell'], friends: F.slice(0, 3), bank: 500 }); c.S.shops[i].o = 0; c.S.shops[i].l = 2; c.S.fc = { kind: 'typhoon', region: c.B.towns[c.B.shops[i].town].region, m: 9, odds: 7, safe: [] }; c.S.players[2].items = ['dice3']; put('save2', c); }
-        const d = mk({ years: 1, coop: 1 }); while (!(d.S.month === 3 && d.S.turn === 0 && d.S.phase === 'roll')) d.apply(choose(d)); put('save3', d);
+        const d = mk({ years: 1, coop: 1 }); while (!(d.S.month === 3 && d.S.turn === 0 && d.S.phase === 'roll')) d.apply(choose(d)); d.S.players[0].money = Math.max(1500, d.S.players[0].money); put('save3', d); // 持ち金が 少ないと「わける」ボタンが 出ない
         if (part === 'e') { // クイズ大会の とちゅう・じゃんけんの とちゅう
           const h = mk({ seed: 8 }), r = Math.random; for (let i = 0; i < 9000 && h.S.phase !== 'cup'; i++) h.apply(choose(h)); void r; if (h.S.phase === 'cup') put('save', h); const j = mk({ seed: 9 }); roll(j, 7); j.S.players[2].at = j.S.players[0].at; j.S.players[0].money = 3000; j.S.phase = 'janken'; j.S.pend = { q: 2, exact: false }; put('save3', j);
           c.S.players[0].items = ['rock', 'dice2']; c.S.players[0].fx.nori = 3; put('save2', c);
@@ -147,7 +164,7 @@ async function visit(b, url, vp, map, part) {
 }
 
 const { url, server } = await startServer(), t0 = Date.now(); fs.mkdirSync(OUT, { recursive: true });
-const list = VIEWPORTS.filter((v) => !only.length || only.includes(v.id)), res = [], b = await launch(), P = arg('part', '') ? [arg('part')] : ['a', 'b', 'c', 'd', 'e', 'f', 'g'], jobs = P.flatMap((k) => list.map((v) => ({ v, k, m: arg('map', VIEWPORTS.indexOf(v) % 2 ? 'world' : 'japan') }))), q = [...jobs];
+const list = VIEWPORTS.filter((v) => !only.length || only.includes(v.id)), res = [], b = await launch(), P = arg('part', '') ? [arg('part')] : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], jobs = P.flatMap((k) => list.map((v) => ({ v, k, m: arg('map', VIEWPORTS.indexOf(v) % 2 ? 'world' : 'japan') }))), q = [...jobs];
 await Promise.all([0, 1].map(async () => { while (q.length) { const j = q.shift(); res.push(await visit(b, url, j.v, j.m, j.k)); } })); await b.close(); server.close();
 let bad = 0; const md = ['# まちトレ！ 画面の 巡回', ''];
 for (const r of jobs.map((j) => res.find((x) => x.vp === j.v && x.part === j.k))) {

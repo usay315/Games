@@ -47,9 +47,9 @@ export function blankPaper(D, geo, part = '', ans = false) {
 
 // ---------- 見る・印刷する（いまの 画面の 上に かさねる） ----------
 const app = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-function open(title, draw, tools = '') {
-  const s = el(`<section class="scr solid shi"><div class="topBar"><button class="btn" data-x data-snd="back">◀ もどる</button><h1>${title}</h1><button class="btn sun" data-pr>🖨️ {印刷|いんさつ}</button></div>${tools}<div class="pBox"></div><p class="sub ctr">A4の 1まいに 入ります。${app() ? 'この {画面|がめん}から {印刷|いんさつ} できない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。' : '{印刷|いんさつ}の {画面|がめん}が 出ない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。'}</p></section>`), box = $('.pBox', s);
-  const put = () => { box.innerHTML = R(draw()); $('#paper')?.remove(); const p = document.createElement('div'); p.id = 'paper'; p.append(box.firstElementChild.cloneNode(true)); document.body.append(p); };
+export function open(title, draw, tools = '') { // draw：紙（.paper）を 1まい いじょう かえす
+  const s = el(`<section class="scr solid shi"><div class="topBar"><button class="btn" data-x data-snd="back">◀ もどる</button><h1>${title}</h1><button class="btn sun" data-pr>🖨️ {印刷|いんさつ}</button></div>${tools}<div class="pBs"></div><p class="sub ctr">A4の <b class="pNum">1</b>まいに 入ります。${app() ? 'この {画面|がめん}から {印刷|いんさつ} できない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。' : '{印刷|いんさつ}の {画面|がめん}が 出ない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。'}</p></section>`), box = $('.pBs', s);
+  const put = () => { const t = document.createElement('template'); t.innerHTML = R(draw()); const L = [...t.content.children]; $('#paper')?.remove(); const p = document.createElement('div'); p.id = 'paper'; p.append(...L.map((x) => x.cloneNode(true))); document.body.append(p); box.replaceChildren(...L.map((x) => { const b = document.createElement('div'); b.className = 'pBox'; b.append(x); return b; })); $('.pNum', s).textContent = L.length; };
   const close = () => { $('#paper')?.remove(); s.remove(); };
   s.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); else if (e.target.closest('[data-pr]')) print(); }); $('#screen').append(s); put(); return { s, put, close };
 }

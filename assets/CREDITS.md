@@ -266,7 +266,7 @@
 | assets/tex/sky_sunset.ktx2 | [Poly Haven: Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Greg Zaal, Dimitrios Savva, Jarod Guest | CC0 | assets/tex/sky_sunset.jpg を KTX2（Basis ETC1S）に |
 | assets/tex/sky.jpg | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | 色調整ずみの JPG の上 50%・4096px・色を調整 |
 | assets/tex/sky.ktx2 | [Poly Haven: Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 | assets/tex/sky.jpg を KTX2（Basis ETC1S）に |
-| machitore/fonts/body.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（1992文字・woff2） |
-| machitore/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（1905文字・woff2） |
-| machitore/fonts/head.woff2 | [Google Fonts：Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) | FONTDASU | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（1992文字・woff2） |
+| machitore/fonts/body.woff2 | [Google Fonts：M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | Coji Morishita, M+ Fonts Project | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（2011文字・woff2） |
+| machitore/fonts/display.woff2 | [Google Fonts：Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) | artakana（The Dela Gothic Project Authors） | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（1921文字・woff2） |
+| machitore/fonts/head.woff2 | [Google Fonts：Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) | FONTDASU | SIL Open Font License 1.1 | ゲームで使う文字だけにしぼった（2011文字・woff2） |
 | machitore/img/flags/ | [flag-icons 7.9.0](https://github.com/lipis/flag-icons) | Panayiotis Lipiridis | MIT | 国旗 68まい（SVG・そのまま） |

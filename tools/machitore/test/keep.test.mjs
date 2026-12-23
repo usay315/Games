@@ -10,6 +10,10 @@ const D = { japan: await data('japan'), world: await data('world') };
 test('なぜ ここ？：文は ぜんぶ 本当に ある お店を さす・わけの 種類は 6つ・ちがう わけは 2つ', () => {
   for (const d of Object.values(D)) { assert.ok(d.whys.length > 0, d.id); const seen = new Set(); for (const [t, n, k, text, right, ...wrong] of d.whys) { const T = d.towns.find((x) => x.id === t); assert.ok(T?.shops.some((s) => s[1] === n), `${t} ${n}`); assert.ok(WHY[k], k); assert.ok(text && right && wrong.length === 2, n); assert.ok(!wrong.includes(right)); assert.ok(!seen.has(t + n), n); seen.add(t + n); assert.equal(whyOf(d, t, n).text, text); } }
 });
+test('なぜ ここ？：後から 話を 消しても、前に 聞いた 人の セーブで クイズが 止まらない', () => {
+  const d = D.japan, id = 'nikko', k = d.towns.find((t) => t.id === id).shops.findIndex((s) => s[1].includes('かき{氷|')); assert.ok(k >= 0); assert.equal(whyOf(d, id, d.towns.find((t) => t.id === id).shops[k][1]), null, 'わけの 本文が ないので 消した');
+  const g = createGame(d, { seed: 3, players: [{ char: 'yu', name: 'a', human: true, quizLv: 2 }] }), pl = g.S.players[0]; pl.why = [`${id}:${k}`]; assert.equal(whyKey(g.B, pl.why[0]), null); for (let i = 0; i < 200; i++) assert.notEqual(makeQuiz(g.B, g.S, pl).kind, 'why');
+});
 test('なぜ ここ？：聞いた 話からだけ クイズが 出る・買うと 聞いた ことに なる・まちがえた 話は あとで また 出る', () => {
   const d = D.japan, g = createGame(d, { seed: 3, players: [{ char: 'yu', name: 'a', human: true, quizLv: 2 }] }), pl = g.S.players[0], B = g.B; for (let i = 0; i < 200; i++) assert.notEqual(makeQuiz(B, g.S, pl).kind, 'why', '聞いて いない 話は 出ない');
   const i = B.shops.findIndex((_, k) => whyShop(B, k)); assert.ok(g.hear(0, i)); g.hear(0, i); assert.equal(pl.why.length, 1); assert.equal(whyKey(B, pl.why[0]).i, i);

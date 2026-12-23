@@ -12,7 +12,8 @@ description: まちトレ！（machitore/ の旅すごろく）を変えたあ�
 | `js/config.js`・`engine.js`・`cpu.js`・`items.js`・`board.js`・まちや店 | `balance.mjs` |
 | 画面の文・まちや店の名前 | `assets.mjs fonts`（しないと、字だけちがう書体になる） |
 | `play.js`・`stage.js` の時間（見せる長さ） | `pace.mjs`（`--why` で、何に何秒かかったか） |
-| `shiori.js`（印刷） | `tour.mjs --part g`（A4に入るかも見る） |
+| `shiori.js`・`note.js`（印刷） | `tour.mjs --part g` と `--part h`（A4に入るかも見る） |
+| `why-*.js`（店の話） | 出典の本文を読む → `docs/machitore/research/why-*.md` の行も直す → `assets.mjs fonts` |
 | `css/`・`ui.js`・`panels.js`・`play.js`・`screens.js`・`stage.js`・`map3d.js` | `tour.mjs` と、撮った画面を見る |
 
 ## 2. 重いものは分けて同時に（それぞれ2分以内）
@@ -28,7 +29,7 @@ node tools/machitore/balance.mjs --map japan --games 200 & node tools/machitore/
 - 順番の差：どれも20〜30%（30回では大きくゆれる。400回で見る）
 - だれかがマイナスになった回：20%まで／カラッポンの害：目的地の収入の1割以下
 
-直すたびに全部は回さない。変えた画面の部分（a〜g の中身は `tools/machitore/README.md`）を1〜2サイズ、終わりに6サイズ全部。
+直すたびに全部は回さない。変えた画面の部分（a〜h の中身は `tools/machitore/README.md`）を1〜2サイズ、終わりに6サイズ全部。
 
 ## 4. 目で見る（数字に出ない）
 `tour` の 14-roll・18-move・19-town・21-rank を開いて見る。
