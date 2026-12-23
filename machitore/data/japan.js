@@ -1,11 +1,13 @@
-// まちトレ！日本マップのデータ（型と決まりは SCHEMA.md、検査は node tools/machitore/check-data.mjs japan）
-// {漢字|かな} はふりがな。1・2年生の漢字だけそのまま書く
-// famous の top（1位）は、年つきで確かめられたものだけ。src の〔〕は数字を見た集計サイト（2026-12-22 の調査メモから）。
-//   〔〕のないお茶・真珠は、農林水産省の資料で確かめた。〔〕のあるものは、公的な統計表との突き合わせがまだ。公開の前に 1回確かめる
-import local from './local-japan.js'; // その土地だけの出来事・なかま・三大めぐり
-import whyE from './why-east.js'; // お店の「なぜここ？」
-import whyW from './why-west.js';
-import more from './more-japan.js'; // 2回目に足したまち（add: 2）
+// 日本の地図のデータ（県、まち、店、名物、線路）。型と書き方の決まりは SCHEMA.md
+// 直したら node tools/machitore/check-data.mjs japan で確かめる
+//
+// famous の top: true（全国1位）は、統計の名前と年を src に書けるものだけに付ける。
+// src の〔〕は、数字を見た集計サイト。農林水産省の統計表そのものとは、まだ照らし合わせていない。
+import { buildMap } from './build-map.js';
+import local from './local-japan.js';
+import storiesEast from './why-east.js';
+import storiesWest from './why-west.js';
+import added from './more-japan.js';
 
 const base = {
   ...local,
@@ -720,7 +722,7 @@ const base = {
   ],
 
   towns: [
-    // ---- 北海道 ----
+    // ---------- 北海道 ----------
     {
       id: 'sapporo',
       area: 'hokkaido',
@@ -851,7 +853,7 @@ const base = {
       ],
     },
 
-    // ---- 東北 ----
+    // ---------- 東北 ----------
     {
       id: 'aomori',
       area: 'aomori',
@@ -1063,7 +1065,7 @@ const base = {
       ],
     },
 
-    // ---- 関東 ----
+    // ---------- 関東 ----------
     {
       id: 'mito',
       area: 'ibaraki',
@@ -1292,7 +1294,7 @@ const base = {
       ],
     },
 
-    // ---- 中部 ----
+    // ---------- 中部 ----------
     {
       id: 'niigata',
       area: 'niigata',
@@ -1591,7 +1593,7 @@ const base = {
       ],
     },
 
-    // ---- 近畿 ----
+    // ---------- 近畿 ----------
     {
       id: 'tsu',
       area: 'mie',
@@ -1838,7 +1840,7 @@ const base = {
       ],
     },
 
-    // ---- 中国 ----
+    // ---------- 中国 ----------
     {
       id: 'tottori',
       area: 'tottori',
@@ -2015,7 +2017,7 @@ const base = {
       ],
     },
 
-    // ---- 四国 ----
+    // ---------- 四国 ----------
     {
       id: 'tokushima',
       area: 'tokushima',
@@ -2146,7 +2148,7 @@ const base = {
       ],
     },
 
-    // ---- 九州・沖縄 ----
+    // ---------- 九州・沖縄 ----------
     {
       id: 'fukuoka',
       area: 'fukuoka',
@@ -2428,7 +2430,7 @@ const base = {
     },
   ],
 
-  // 専用の 3D があるランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから東・北へどれだけはなすか・on：陸か海か・shop：つながるお店（何ばん目）
+  // 専用の3Dがある名所。形は js/scene/landmarks/、写真は img/lm_<まちのid>.webp。項目の意味は SCHEMA.md
   landmarks: [
     {
       town: 'hakodate',
@@ -2597,7 +2599,7 @@ const base = {
   ],
 
   links: [
-    // 北海道
+    // ---------- 北海道 ----------
     ['wakkanai', 'asahikawa'],
     ['asahikawa', 'sapporo'],
     ['asahikawa', 'abashiri'],
@@ -2608,7 +2610,7 @@ const base = {
     ['otaru', 'hakodate'],
     ['sapporo', 'hakodate'],
     ['hakodate', 'aomori'], // 青函トンネル
-    // 東北
+    // ---------- 東北 ----------
     ['aomori', 'hachinohe'],
     ['aomori', 'akita'],
     ['hachinohe', 'morioka'],
@@ -2633,7 +2635,7 @@ const base = {
     ['aizuwakamatsu', 'nikko'],
     ['fukushima', 'utsunomiya'],
     ['iwaki', 'mito'],
-    // 関東
+    // ---------- 関東 ----------
     ['utsunomiya', 'nikko'],
     ['utsunomiya', 'mito'],
     ['utsunomiya', 'maebashi'],
@@ -2657,7 +2659,7 @@ const base = {
     ['odawara', 'shizuoka'],
     ['hachioji', 'kofu'],
     ['hachioji', 'fujiyoshida'],
-    // 中部
+    // ---------- 中部 ----------
     ['fujiyoshida', 'kofu'],
     ['kofu', 'shizuoka'],
     ['kofu', 'matsumoto'],
@@ -2682,7 +2684,7 @@ const base = {
     ['gifu', 'nagahama'],
     ['tsuruga', 'nagahama'],
     ['tsuruga', 'maizuru'],
-    // 近畿
+    // ---------- 近畿 ----------
     ['nagahama', 'otsu'],
     ['otsu', 'kyoto'],
     ['kyoto', 'maizuru'],
@@ -2704,7 +2706,7 @@ const base = {
     ['toyooka', 'tottori'],
     ['himeji', 'tottori'],
     ['himeji', 'okayama'],
-    // 中国
+    // ---------- 中国 ----------
     ['tottori', 'yonago'],
     ['yonago', 'matsue'],
     ['matsue', 'izumo'],
@@ -2719,7 +2721,7 @@ const base = {
     ['yamaguchi', 'shimonoseki'],
     ['okayama', 'marugame'], // 瀬戸大橋
     ['shimonoseki', 'kitakyushu'], // 関門トンネル
-    // 四国
+    // ---------- 四国 ----------
     ['marugame', 'takamatsu'],
     ['takamatsu', 'tokushima'],
     ['tokushima', 'miyoshi'],
@@ -2729,7 +2731,7 @@ const base = {
     ['kochi', 'shimanto'],
     ['shimanto', 'uwajima'],
     ['uwajima', 'matsuyama'],
-    // 九州
+    // ---------- 九州 ----------
     ['kitakyushu', 'fukuoka'],
     ['kitakyushu', 'beppu'],
     ['fukuoka', 'saga'],
@@ -2746,7 +2748,7 @@ const base = {
     ['nobeoka', 'miyazaki'],
     ['miyazaki', 'kagoshima'],
     ['kumamoto', 'kagoshima'],
-    // フェリー
+    // ---------- 船 ----------
     ['niigata', 'otaru', 'ship'],
     ['maizuru', 'otaru', 'ship'],
     ['toyohashi', 'ise', 'ship'],
@@ -2769,7 +2771,7 @@ const base = {
     ['kagoshima', 'tanegashima', 'ship'],
     ['kagoshima', 'amami', 'ship'],
     ['amami', 'naha', 'ship'],
-    // ひこうき
+    // ---------- 飛行機 ----------
     ['tokyo', 'sapporo', 'air'],
     ['osaka', 'sapporo', 'air'],
     ['tokyo', 'naha', 'air'],
@@ -2779,50 +2781,43 @@ const base = {
   ],
 };
 
-// あとから足したまち：うしろに足して、add の番号をつける。まえのセーブは、まえのまちと線路（links1）の盤のままつづけられる
-const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
-export default {
-  ...base,
-  areas: [...base.areas, ...more.areas],
-  towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
-  spots: {
-    onsen: [
-      'noboribetsu',
-      'osaki',
-      'fukushima',
-      'iwaki',
-      'kusatsu',
-      'nasu',
-      'minakami',
-      'odawara',
-      'toyooka',
-      'yonago',
-      'shirahama',
-      'totsukawa',
-      'matsuyama',
-      'beppu',
-      'hitoyoshi',
-    ],
-    airport: [
-      'sapporo',
-      'kushiro',
-      'aomori',
-      'akita',
-      'sendai',
-      'niigata',
-      'tokyo',
-      'nagoya',
-      'osaka',
-      'hiroshima',
-      'takamatsu',
-      'kochi',
-      'fukuoka',
-      'nagasaki',
-      'kagoshima',
-      'naha',
-    ],
-  }, // とくべつなマス：このまちのとなりに出る（js/spots.js）
-  whys: [...whyE, ...whyW],
-  links1: base.links,
-  links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
+// 温泉と空港のマスを、となりに置くまち（js/rules/spots.js）
+const spots = {
+  onsen: [
+    'noboribetsu',
+    'osaki',
+    'fukushima',
+    'iwaki',
+    'kusatsu',
+    'nasu',
+    'minakami',
+    'odawara',
+    'toyooka',
+    'yonago',
+    'shirahama',
+    'totsukawa',
+    'matsuyama',
+    'beppu',
+    'hitoyoshi',
+  ],
+  airport: [
+    'sapporo',
+    'kushiro',
+    'aomori',
+    'akita',
+    'sendai',
+    'niigata',
+    'tokyo',
+    'nagoya',
+    'osaka',
+    'hiroshima',
+    'takamatsu',
+    'kochi',
+    'fukuoka',
+    'nagasaki',
+    'kagoshima',
+    'naha',
+  ],
 };
+
+export default buildMap({ base, added, spots, whys: [...storiesEast, ...storiesWest] });

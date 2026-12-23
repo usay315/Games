@@ -1,11 +1,13 @@
-// まちトレ！世界のマップ（国・まち・お店・線路）。型と決まりは SCHEMA.md
-// 直したら node tools/machitore/check-data.mjs world
-// top（1位）の src は統計の名前だけ。何年の数字かをまだ確かめていないので、年は書かない
-const FAO = 'FAO（FAOSTAT）';
+// 世界の地図のデータ（国、まち、店、名物、線路）。型と書き方の決まりは SCHEMA.md
+// 直したら node tools/machitore/check-data.mjs world で確かめる
+//
+// famous の top: true（世界1位）の src は、統計の名前だけ。何年の数字かを確かめていないので、年は書いていない。
+import { buildMap } from './build-map.js';
+import local from './local-world.js';
+import whys from './why-world.js';
+import added from './more-world.js';
 
-import local from './local-world.js'; // その土地だけの出来事・なかま・三大めぐり
-import whys from './why-world.js'; // お店の「なぜここ？」
-import more from './more-world.js'; // 2回目に足したまち（add: 2）
+const FAO = 'FAO（FAOSTAT）';
 
 const base = {
   ...local,
@@ -22,7 +24,7 @@ const base = {
   ],
 
   areas: [
-    // ---- アジア ----
+    // ---------- アジア ----------
     {
       id: 'japan',
       geo: 392,
@@ -286,7 +288,7 @@ const base = {
       ],
     },
 
-    // ---- ヨーロッパ ----
+    // ---------- ヨーロッパ ----------
     {
       id: 'france',
       geo: 250,
@@ -535,7 +537,7 @@ const base = {
       ],
     },
 
-    // ---- アフリカ ----
+    // ---------- アフリカ ----------
     {
       id: 'egypt',
       geo: 818,
@@ -698,7 +700,7 @@ const base = {
       ],
     },
 
-    // ---- 北アメリカ ----
+    // ---------- 北アメリカ ----------
     {
       id: 'usa',
       geo: 840,
@@ -814,7 +816,7 @@ const base = {
       ],
     },
 
-    // ---- 南アメリカ ----
+    // ---------- 南アメリカ ----------
     {
       id: 'brazil',
       geo: 76,
@@ -931,7 +933,7 @@ const base = {
       ],
     },
 
-    // ---- オセアニア ----
+    // ---------- オセアニア ----------
     {
       id: 'australia',
       geo: 36,
@@ -1017,7 +1019,7 @@ const base = {
   ],
 
   towns: [
-    // ==== アジア ====
+    // ---------- アジア ----------
     {
       id: 'tokyo',
       area: 'japan',
@@ -1416,7 +1418,7 @@ const base = {
       ],
     },
 
-    // ==== ヨーロッパ ====
+    // ---------- ヨーロッパ ----------
     {
       id: 'paris',
       area: 'france',
@@ -1740,7 +1742,7 @@ const base = {
       ],
     },
 
-    // ==== アフリカ ====
+    // ---------- アフリカ ----------
     {
       id: 'cairo',
       area: 'egypt',
@@ -1932,7 +1934,7 @@ const base = {
       ],
     },
 
-    // ==== 北アメリカ ====
+    // ---------- 北アメリカ ----------
     {
       id: 'newyork',
       area: 'usa',
@@ -2172,7 +2174,7 @@ const base = {
       ],
     },
 
-    // ==== 南アメリカ ====
+    // ---------- 南アメリカ ----------
     {
       id: 'riodejaneiro',
       area: 'brazil',
@@ -2366,7 +2368,7 @@ const base = {
       ],
     },
 
-    // ==== オセアニア ====
+    // ---------- オセアニア ----------
     {
       id: 'sydney',
       area: 'australia',
@@ -2497,7 +2499,7 @@ const base = {
     },
   ],
 
-  // 専用の 3D があるランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから東・北へどれだけはなすか・on：陸か海か・shop：つながるお店（何ばん目）
+  // 専用の3Dがある名所。形は js/scene/landmarks/、写真は img/lm_<まちのid>.webp。項目の意味は SCHEMA.md
   landmarks: [
     {
       town: 'beijing',
@@ -2666,7 +2668,7 @@ const base = {
   ],
 
   links: [
-    // ---- アジア ----
+    // ---------- アジア ----------
     ['tokyo', 'osaka'],
     ['tokyo', 'sapporo'],
     ['osaka', 'shanghai', 'ship'],
@@ -2707,7 +2709,7 @@ const base = {
     ['istanbul', 'vienna'],
     ['istanbul', 'athens', 'ship'],
     ['cappadocia', 'cairo', 'air'],
-    // ---- ヨーロッパ ----
+    // ---------- ヨーロッパ ----------
     ['vladivostok', 'irkutsk'],
     ['irkutsk', 'moscow'],
     ['samarkand', 'moscow'],
@@ -2737,7 +2739,7 @@ const base = {
     ['madrid', 'lisbon'],
     ['athens', 'cairo', 'ship'],
     ['lisbon', 'casablanca', 'ship'],
-    // ---- アフリカ ----
+    // ---------- アフリカ ----------
     ['cairo', 'luxor'],
     ['luxor', 'addisababa', 'air'],
     ['addisababa', 'nairobi'],
@@ -2751,10 +2753,10 @@ const base = {
     ['accra', 'lagos'],
     ['lagos', 'addisababa', 'air'],
     ['lagos', 'capetown', 'ship'],
-    // ---- 南極 ----
+    // ---------- 南極 ----------
     ['showa', 'capetown', 'air'],
     ['showa', 'perth', 'ship'],
-    // ---- 北アメリカ ----
+    // ---------- 北アメリカ ----------
     ['newyork', 'washington'],
     ['newyork', 'chicago'],
     ['newyork', 'toronto'],
@@ -2777,7 +2779,7 @@ const base = {
     ['havana', 'kingston', 'ship'],
     ['kingston', 'panamacity', 'ship'],
     ['kingston', 'washington', 'air'],
-    // ---- 南アメリカ ----
+    // ---------- 南アメリカ ----------
     ['panamacity', 'bogota', 'air'],
     ['panamacity', 'galapagos', 'ship'],
     ['bogota', 'quito'],
@@ -2795,7 +2797,7 @@ const base = {
     ['manaus', 'riodejaneiro', 'ship'],
     ['brasilia', 'riodejaneiro'],
     ['riodejaneiro', 'buenosaires', 'ship'],
-    // ---- 太平洋・大西洋・インド洋をこえる線 ----
+    // ---------- 海をわたる長い線 ----------
     ['tokyo', 'honolulu', 'air'],
     ['honolulu', 'losangeles', 'air'],
     ['honolulu', 'anchorage', 'air'],
@@ -2813,7 +2815,7 @@ const base = {
     ['perth', 'johannesburg', 'air'],
     ['mumbai', 'nairobi', 'air'],
     ['colombo', 'antananarivo', 'ship'],
-    // ---- オセアニア ----
+    // ---------- オセアニア ----------
     ['sydney', 'melbourne'],
     ['sydney', 'cairns'],
     ['sydney', 'perth'],
@@ -2826,37 +2828,30 @@ const base = {
   ],
 };
 
-// あとから足したまち：うしろに足して、add の番号をつける。まえのセーブは、まえのまちと線路（links1）の盤のままつづけられる
-const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
-export default {
-  ...base,
-  areas: [...base.areas, ...more.areas],
-  towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
-  spots: {
-    onsen: ['reykjavik', 'xian', 'bali', 'calgary', 'auckland'],
-    airport: [
-      'tokyo',
-      'seoul',
-      'singapore',
-      'newdelhi',
-      'dubai',
-      'istanbul',
-      'london',
-      'paris',
-      'cairo',
-      'nairobi',
-      'johannesburg',
-      'newyork',
-      'losangeles',
-      'honolulu',
-      'mexicocity',
-      'riodejaneiro',
-      'buenosaires',
-      'sydney',
-      'auckland',
-    ],
-  }, // とくべつなマス：このまちのとなりに出る（js/spots.js）
-  whys,
-  links1: base.links,
-  links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
+// 温泉と空港のマスを、となりに置くまち（js/rules/spots.js）
+const spots = {
+  onsen: ['reykjavik', 'xian', 'bali', 'calgary', 'auckland'],
+  airport: [
+    'tokyo',
+    'seoul',
+    'singapore',
+    'newdelhi',
+    'dubai',
+    'istanbul',
+    'london',
+    'paris',
+    'cairo',
+    'nairobi',
+    'johannesburg',
+    'newyork',
+    'losangeles',
+    'honolulu',
+    'mexicocity',
+    'riodejaneiro',
+    'buenosaires',
+    'sydney',
+    'auckland',
+  ],
 };
+
+export default buildMap({ base, added, spots, whys });

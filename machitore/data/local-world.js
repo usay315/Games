@@ -1,4 +1,5 @@
-// 世界：その県（国）だけの出来事・まちのなかま・三大めぐり・ゆめのタワー。型は SCHEMA.md、出典は docs/machitore/data-check.md
+// 世界の土地の話：ご当地の出来事、まちのなかま、三大めぐり、ゆめのタワーの場所
+// 型は SCHEMA.md、出典は docs/machitore/research/local-*.md
 export default {
   events: [
     {
@@ -503,7 +504,7 @@ export default {
     },
   ],
   friends: [
-    // そのまちのお店をぜんぶ集めるとなかまになる
+    // まちの店を全部買うと、なかまになる
     {
       town: 'ulaanbaatar',
       icon: '🐎',

@@ -1,8 +1,9 @@
-// まちトレ！世界に足すまち 34（92 → 126）・新しい国 8つ。型は machitore/data/SCHEMA.md。出典は world.md
-// 使い方：areas・towns はうしろに足す。cut は links から消し、links を足す
+// 世界の地図に、あとから足した国とまち。world.js が build-map.js を使って1つにまとめる
+// 新しいまちは、このファイルの towns の最後に足す。前からあるまちの間には入れない（セーブが、まちを並び順の番号で覚えているため）
+// 型は SCHEMA.md、出典は docs/machitore/research/towns-world-2.md
 export default {
   areas: [
-    // ---- アジア ----
+    // ---------- アジア ----------
     {
       id: 'kazakhstan',
       geo: 398,
@@ -19,7 +20,7 @@ export default {
         { icon: '🚀', name: 'ロケットの {発射場|はっしゃじょう}' },
       ],
     },
-    // ---- ヨーロッパ ----
+    // ---------- ヨーロッパ ----------
     {
       id: 'sweden',
       geo: 752,
@@ -52,7 +53,7 @@ export default {
         { icon: '🥛', name: 'ヨーグルト' },
       ],
     },
-    // ---- アフリカ ----
+    // ---------- アフリカ ----------
     {
       id: 'senegal',
       geo: 686,
@@ -117,7 +118,7 @@ export default {
         { icon: '🎋', name: 'さとうきび' },
       ],
     },
-    // ---- オセアニア ----
+    // ---------- オセアニア ----------
     {
       id: 'samoa',
       geo: 882,
@@ -137,7 +138,7 @@ export default {
   ],
 
   towns: [
-    // ==== アジア ====
+    // ---------- アジア ----------
     {
       id: 'xian',
       area: 'china',
@@ -279,7 +280,7 @@ export default {
       ],
     },
 
-    // ==== ヨーロッパ ====
+    // ---------- ヨーロッパ ----------
     {
       id: 'edinburgh',
       area: 'uk',
@@ -344,7 +345,7 @@ export default {
       ],
     },
 
-    // ==== アフリカ ====
+    // ---------- アフリカ ----------
     {
       id: 'dakar',
       area: 'senegal',
@@ -408,7 +409,7 @@ export default {
       ],
     },
 
-    // ==== 北アメリカ ====
+    // ---------- 北アメリカ ----------
     {
       id: 'sanfrancisco',
       area: 'usa',
@@ -504,7 +505,7 @@ export default {
       ],
     },
 
-    // ==== 南アメリカ ====
+    // ---------- 南アメリカ ----------
     {
       id: 'cartagena',
       area: 'colombia',
@@ -596,7 +597,7 @@ export default {
       ],
     },
 
-    // ==== オセアニア ====
+    // ---------- オセアニア ----------
     {
       id: 'adelaide',
       area: 'australia',
@@ -677,7 +678,7 @@ export default {
     },
   ],
 
-  // いまの線路のうち、間に新しいまちが入るので消すもの
+  // 消す線路。間に新しいまちが入ったものや、別の道ができたもの
   cut: [
     ['beijing', 'chengdu'],
     ['chengdu', 'hanoi'],
@@ -714,7 +715,7 @@ export default {
   ],
 
   links: [
-    // ---- アジア ----
+    // ---------- アジア ----------
     ['beijing', 'xian', 'rail'],
     ['xian', 'chengdu', 'rail'],
     ['xian', 'dunhuang', 'rail'],
@@ -742,7 +743,7 @@ export default {
         [117.8, 13.2],
       ],
     ],
-    // ---- ヨーロッパ ----
+    // ---------- ヨーロッパ ----------
     ['london', 'edinburgh', 'rail'],
     ['edinburgh', 'reykjavik', 'air'],
     ['helsinki', 'stockholm', 'ship'],
@@ -752,7 +753,7 @@ export default {
     ['marseille', 'barcelona', 'rail'],
     ['istanbul', 'sofia', 'rail'],
     ['sofia', 'vienna', 'rail'],
-    // ---- アフリカ ----
+    // ---------- アフリカ ----------
     [
       'casablanca',
       'dakar',
@@ -797,7 +798,7 @@ export default {
     ['portlouis', 'johannesburg', 'air'],
     ['colombo', 'portlouis', 'ship'],
     ['portlouis', 'antananarivo', 'air'],
-    // ---- 北アメリカ ----
+    // ---------- 北アメリカ ----------
     ['chicago', 'denver', 'rail'],
     ['denver', 'sanfrancisco', 'rail'],
     ['sanfrancisco', 'losangeles', 'rail'],
@@ -810,7 +811,7 @@ export default {
     ['winnipeg', 'calgary', 'rail'],
     ['calgary', 'vancouver', 'rail'],
     ['calgary', 'yellowknife', 'air'],
-    // ---- 南アメリカ ----
+    // ---------- 南アメリカ ----------
     [
       'panamacity',
       'cartagena',
@@ -844,7 +845,7 @@ export default {
     ['fozdoiguacu', 'buenosaires', 'air'],
     ['brasilia', 'cuiaba', 'air'],
     ['cuiaba', 'manaus', 'air'],
-    // ---- オセアニア ----
+    // ---------- オセアニア ----------
     ['melbourne', 'adelaide', 'rail'],
     ['adelaide', 'perth', 'rail'],
     ['adelaide', 'alicesprings', 'rail'],

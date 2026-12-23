@@ -1,10 +1,11 @@
-// まちトレ！日本に足すまち 51（104 → 155）。型は machitore/data/SCHEMA.md。出典は japan.md
-// 使い方：towns はうしろに足す。cut は links から消し、links を足す（areas はなし）
+// 日本の地図に、あとから足したまち。japan.js が build-map.js を使って1つにまとめる
+// 新しいまちは、このファイルの towns の最後に足す。前からあるまちの間には入れない（セーブが、まちを並び順の番号で覚えているため）
+// 型は SCHEMA.md、出典は docs/machitore/research/towns-japan-2.md
 export default {
   areas: [],
 
   towns: [
-    // ---- 北海道 ----
+    // ---------- 北海道 ----------
     {
       id: 'nemuro',
       area: 'hokkaido',
@@ -86,7 +87,7 @@ export default {
         ['🐚', '{貝|かい}の {浜焼|はまや}き{屋|や}', 'food', 1],
       ],
     },
-    // ---- 東北 ----
+    // ---------- 東北 ----------
     {
       id: 'mutsu',
       area: 'aomori',
@@ -169,7 +170,7 @@ export default {
         ['🍎', 'りんご{園|えん}', 'farm', 2, [9, 10, 11]],
       ],
     },
-    // ---- 関東 ----
+    // ---------- 関東 ----------
     {
       id: 'daigo',
       area: 'ibaraki',
@@ -283,7 +284,7 @@ export default {
         ['🍣', 'マグロどんぶり{屋|や}', 'food', 2],
       ],
     },
-    // ---- 中部 ----
+    // ---------- 中部 ----------
     {
       id: 'sado',
       area: 'niigata',
@@ -450,7 +451,7 @@ export default {
         ['🌿', 'のりの {養殖|ようしょく}', 'fish', 2, [12, 1, 2]],
       ],
     },
-    // ---- 近畿 ----
+    // ---------- 近畿 ----------
     {
       id: 'owase',
       area: 'mie',
@@ -549,7 +550,7 @@ export default {
         ['🍲', 'クエなべの 店', 'food', 2],
       ],
     },
-    // ---- 中国 ----
+    // ---------- 中国 ----------
     {
       id: 'kurayoshi',
       area: 'tottori',
@@ -633,7 +634,7 @@ export default {
         ['🍓', 'いちご{園|えん}', 'farm', 2, [1, 2, 3, 4]],
       ],
     },
-    // ---- 四国 ----
+    // ---------- 四国 ----------
     {
       id: 'kaiyo',
       area: 'tokushima',
@@ -702,7 +703,7 @@ export default {
         ['🍚', '魚の どんぶり{屋|や}', 'food', 1],
       ],
     },
-    // ---- 九州・沖縄 ----
+    // ---------- 九州・沖縄 ----------
     {
       id: 'ukiha',
       area: 'fukuoka',
@@ -856,7 +857,7 @@ export default {
     },
   ],
 
-  // 間に新しいまちが入る・ほかの道ができるので消す
+  // 消す線路。間に新しいまちが入ったものや、別の道ができたもの
   cut: [
     ['wakkanai', 'asahikawa'],
     ['abashiri', 'kushiro'],
@@ -887,7 +888,7 @@ export default {
     ['naha', 'ishigaki'],
   ],
 
-  // 足す（3つめがないものは線路。4つめは通り道の [経度, 緯度]）
+  // 足す線路。3つ目がなければ鉄道、4つ目は途中で通る点の [経度, 緯度]
   links: [
     ['wakkanai', 'nayoro'],
     ['nayoro', 'asahikawa'],

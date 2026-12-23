@@ -1,4 +1,5 @@
-// お店の「なぜここ？」。型は SCHEMA.md、出典は docs/machitore/research/why-world.md
+// 店の話「なぜここ？」（世界）。その店が、なぜそのまちにあるのかを説明する文と、3択クイズの答え
+// 1行の並びは [まちのid, 店の名前, わけの種類, 文, 正しい答え, 違う答え, 違う答え]。決まりは SCHEMA.md、出典は docs/machitore/research/why-world.md
 export default [
   [
     'stockholm',
