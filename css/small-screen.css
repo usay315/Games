@@ -1,0 +1,1025 @@
+/* 小さい画面での上書き。前に読んだ CSS の指定を変えるので、このファイルはあとに読む。
+   対象は、幅600px 以下の縦長の画面（スマホの縦）と、高さ520px 以下の画面（スマホの横など） */
+
+/* ---------- スマホの縦画面 ---------- */
+@media (max-width: 600px) and (orientation: portrait) {
+  /* 練習の点数は、右上のボタンの下に出す */
+  #pHud {
+    top: calc(max(10px, env(safe-area-inset-top)) + 80px);
+  }
+  /* 相手のカードは13枚ある。1段では小さすぎるので、7枚ずつ2段にする */
+  #pickCpu {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  #pickCpu .chr {
+    width: auto;
+  }
+  /* キャラのカードは4列にする。もとの列の数では、はみ出す */
+  #zkGrid,
+  #pickMe {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #zkInfo .st5 {
+    grid-template-columns: repeat(2, auto);
+  }
+  #zkcFaces {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #zkcList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #zukan .zTabs button {
+    font-size: 13px;
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+  #zkTrophies {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  #zkTrophies .tr {
+    padding: 4px 2px;
+  }
+  #zkTrophies .tr i {
+    font-size: 22px;
+  }
+  #zkTrophies .tr b {
+    font-size: 9.5px;
+  }
+  /* トロフィーの取り方は書かない。押すと見られる */
+  #zkTrophies .tr small {
+    display: none;
+  }
+  /* 5種類のコートを1段に収める */
+  #pickCourt {
+    gap: 4px;
+  }
+  #pickCourt .tile {
+    padding: 4px 1px;
+  }
+  #pickCourt .tile b {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #pickCourt .tile small {
+    font-size: 9px;
+  }
+  #pickCourt .tile .sw {
+    width: 42px;
+    height: 22px;
+  }
+}
+
+/* ---------- 高さの低い画面 ---------- */
+/* 文字とボタンを小さくして端へ寄せ、コートとボールが見えるようにする */
+@media (max-height: 520px) {
+  /* 練習 */
+  #practice .card {
+    padding: 6px 12px 8px;
+    max-width: min(540px, 66vw);
+  }
+  #practice .card h1 {
+    font-size: 18px;
+  }
+  .pModes {
+    gap: 6px;
+  }
+  .pMode {
+    padding: 5px 10px;
+    grid-template-columns: 38px 1fr;
+  }
+  .pMode i {
+    font-size: 26px;
+  }
+  .pMode b {
+    font-size: 16px;
+  }
+  .pMode small,
+  .pMode .best {
+    font-size: 10px;
+  }
+  #practiceMe {
+    gap: 3px;
+  }
+  #practiceMe .chr {
+    flex-basis: 40px;
+    width: 40px;
+  }
+  #practiceMe .chr img {
+    width: 28px;
+    height: 28px;
+  }
+  #pHud {
+    top: 4px;
+    padding: 2px 12px;
+  }
+  #pBig {
+    font-size: 17px;
+  }
+  #pSub {
+    font-size: 10px;
+  }
+  #pPop {
+    font-size: 26px;
+  }
+  /* ずかんとなかまカプセル */
+  #zukan .card.zk {
+    max-width: 58vw;
+    padding: 6px 10px;
+    margin: 0;
+  }
+  #zukan .card h1 {
+    font-size: 16px;
+  }
+  .zTabs {
+    margin: 1px 0 3px;
+  }
+  #capsule .card.cap {
+    max-width: 54vw;
+    padding: 6px 10px 8px;
+    margin: 0;
+  }
+  #capsule .card h1 {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  #capCoins {
+    font-size: 15px;
+  }
+  #capCoins .ico {
+    width: 18px;
+    height: 18px;
+  }
+  #capRates {
+    font-size: 10px;
+    margin-bottom: 3px;
+    gap: 2px 4px;
+  }
+  #capRates .r {
+    padding: 0 6px;
+  }
+  #capFaces .chr {
+    padding: 1px;
+  }
+  #capFaces .chr img {
+    width: 26px;
+    height: 26px;
+  }
+  #capFaces .chr .rar {
+    font-size: 7px;
+  }
+  .chr .lv {
+    font-size: 8px;
+    padding: 1px 3px;
+  }
+  #capStamps {
+    margin: 3px 0 4px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  #capStamps .st i {
+    width: 16px;
+    height: 16px;
+  }
+  #capStamps small {
+    font-size: 9px;
+  }
+  #capTk {
+    margin: 0 0 4px;
+    font-size: 11px;
+  }
+  #capTk b {
+    font-size: 12px;
+  }
+  #capTk .ico {
+    width: 16px;
+    height: 16px;
+  }
+  #capTk small {
+    font-size: 9px;
+  }
+  .cr .tks {
+    padding: 3px 6px;
+    margin-bottom: 4px;
+  }
+  .cr .tkH {
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  .cr .tkC {
+    grid-template-columns: 28px 1fr;
+    column-gap: 6px;
+    padding: 1px 0;
+  }
+  .cr .tkC img,
+  .cr .tkC .sw {
+    width: 28px;
+    height: 28px;
+  }
+  .cr .tkC .sw .ico {
+    width: 20px;
+    height: 20px;
+  }
+  .cr .tkC b {
+    font-size: 12px;
+  }
+  .cr .tkC small {
+    font-size: 9px;
+  }
+  .chars .chr .tkI {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  .chars .chr .tkI .ico {
+    width: 24px;
+    height: 24px;
+  }
+  .chars .tkInfo {
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+  .chars .tkInfo small {
+    font-size: 8px;
+  }
+  #capGo {
+    min-width: 0;
+    padding: 6px 16px;
+    font-size: 15px;
+  }
+  #capGo .ico {
+    width: 20px;
+    height: 20px;
+  }
+  #capHint {
+    font-size: 10px;
+    margin-top: 3px;
+  }
+  #capMore {
+    gap: 6px;
+    margin-top: 5px;
+  }
+  #capMore .cm {
+    padding: 3px 6px 4px;
+    border-width: 2px;
+    border-radius: 11px;
+  }
+  #capMore .cm b {
+    font-size: 13px;
+    -webkit-text-stroke-width: 2px;
+  }
+  #capMore .cm span {
+    font-size: 11px;
+  }
+  #capMore .cm span .ico {
+    width: 14px;
+    height: 14px;
+  }
+  #capMore .cm small {
+    font-size: 9px;
+  }
+  #capRun {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  #capRun i {
+    width: 22px;
+    height: 22px;
+  }
+  #capAsk .q {
+    font-size: 17px;
+    margin: 2px 0 4px;
+  }
+  #capAsk .note {
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+  .cr .mres {
+    gap: 3px;
+    margin: 2px auto;
+  }
+  .cr .mc {
+    padding: 2px 1px;
+    border-radius: 9px;
+  }
+  .cr .mc img {
+    width: 28px;
+    height: 28px;
+  }
+  .cr .mc b {
+    font-size: 9px;
+  }
+  .cr .mc .rar {
+    font-size: 7px;
+  }
+  .cr .tkRow img {
+    width: 24px;
+    height: 24px;
+  }
+  .cr .kd {
+    font-size: 22px;
+    -webkit-text-stroke-width: 4px;
+  }
+  .cr .who {
+    margin: 2px 0;
+    gap: 8px;
+  }
+  .cr .who img {
+    width: 44px;
+    height: 44px;
+  }
+  .cr .who b {
+    font-size: 18px;
+  }
+  .cr .who small {
+    font-size: 10px;
+  }
+  .cr .who .rar {
+    font-size: 13px;
+  }
+  .cr .sub {
+    font-size: 11px;
+    margin: 0 0 4px;
+  }
+  .cr .nv {
+    margin-bottom: 4px;
+  }
+  .cr .nv .face {
+    width: 30px;
+    height: 30px;
+  }
+  .cr .nv p {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  #zkInfo {
+    padding: 3px 8px;
+  }
+  #zkInfo .pi b {
+    font-size: 15px;
+  }
+  #zkInfo .st5,
+  #zkInfo .gd,
+  #zkInfo .tl,
+  #zkInfo .rc {
+    font-size: 10px;
+  }
+  #zkInfo .tl {
+    margin: 0;
+  }
+  #zkStats {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  #zkStats div {
+    padding: 2px 4px;
+  }
+  #zkStats span {
+    font-size: 9px;
+  }
+  #zkStats b {
+    font-size: 11px;
+  }
+  #zkcHead {
+    font-size: 12px;
+    margin: 0 0 2px;
+  }
+  #zkcHead b {
+    font-size: 15px;
+  }
+  #zkcHead small {
+    font-size: 9px;
+  }
+  #zkcFaces {
+    gap: 2px;
+    margin-bottom: 3px;
+  }
+  #zkcFaces .cf {
+    padding: 1px 0 0;
+    border-radius: 8px;
+  }
+  #zkcFaces .cf img {
+    max-width: 26px;
+  }
+  #zkcFaces .cf i {
+    font-size: 8px;
+  }
+  #zkcList {
+    gap: 3px;
+  }
+  #zkcList .cb {
+    padding: 2px 4px;
+    gap: 3px;
+    border-radius: 9px;
+  }
+  #zkcList .cb img {
+    width: 20px;
+    height: 20px;
+  }
+  #zkcList .cb b {
+    font-size: 9.5px;
+  }
+  #zkcList .cb b.lg {
+    font-size: 8.5px;
+  }
+  #zkTrophies {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  #zkTrophies .tr {
+    padding: 3px 2px;
+  }
+  #zkTrophies .tr i {
+    font-size: 18px;
+  }
+  #zkTrophies .tr b {
+    font-size: 8.5px;
+  }
+  #zkTrophies .tr small {
+    display: none;
+  }
+  /* タワー */
+  #tower .card {
+    padding: 6px 12px 8px;
+  }
+  #tower .card h1 {
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+  .tBody {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 8px;
+  }
+  #towerList {
+    gap: 2px;
+    max-height: calc(100vh - 70px);
+  }
+  .fl {
+    min-height: 27px;
+    grid-template-columns: 42px 24px minmax(0, 1fr) 32px 18px 18px 30px;
+    padding: 1px 5px;
+    border-radius: 8px;
+  }
+  .fl img {
+    width: 24px;
+    height: 24px;
+  }
+  .fl .no {
+    font-size: 14px;
+  }
+  .fl .nm {
+    font-size: 12px;
+  }
+  .fl .nm small {
+    font-size: 8px;
+  }
+  .fl .wi {
+    font-size: 13px;
+  }
+  .fl .gdot {
+    width: 14px;
+    height: 14px;
+    border-width: 1px;
+  }
+  .fl .gdot .ico {
+    width: 10px;
+    height: 10px;
+  }
+  #towerNext img {
+    width: 40px;
+    height: 40px;
+  }
+  #towerNext b {
+    font-size: 14px;
+  }
+  #towerGo {
+    padding: 8px;
+    font-size: 17px;
+  }
+  #towerMe .chr {
+    flex-basis: 42px;
+    width: 42px;
+  }
+  #towerMe .chr img {
+    width: 28px;
+    height: 28px;
+  }
+  #towerMe .chr .nm {
+    font-size: 9px;
+  }
+  /* 試合中の表示 */
+  #board {
+    padding: 4px 8px;
+  }
+  #board .row {
+    grid-template-columns: 9px 20px 40px 20px 26px;
+    line-height: 1.3;
+    font-size: 12px;
+  }
+  #board .ic {
+    width: 17px;
+    height: 17px;
+  }
+  #board .srv {
+    font-size: 8px;
+  }
+  #board .p {
+    font-size: 13px;
+  }
+  #board .g {
+    border-radius: 4px;
+  }
+  #board .charge {
+    font-size: 10px;
+    margin-top: 0;
+  }
+  #kindLegend {
+    max-width: 130px;
+    gap: 0 5px;
+    font-size: 8px;
+    margin-top: 1px;
+  }
+  #kindLegend i {
+    width: 8px;
+    height: 3px;
+  }
+  #assistBtn {
+    font-size: 10px;
+    padding: 4px 8px;
+    min-height: 32px;
+  }
+  #top {
+    top: 4px;
+  }
+  #status {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  #rally {
+    font-size: 11px;
+  }
+  #chance {
+    top: max(30px, calc(env(safe-area-inset-top) + 26px));
+    font-size: 12px;
+    padding: 3px 10px;
+    box-shadow: 0 2px 0 #b37400;
+  }
+  #msg {
+    top: 30%;
+    font-size: clamp(20px, 7vh, 30px);
+  }
+  #msg.special,
+  #msg.miracle {
+    font-size: clamp(22px, 8vh, 34px);
+  }
+  #msg.combo {
+    font-size: clamp(20px, 7vh, 30px);
+  }
+  #tip {
+    top: 20%;
+    font-size: clamp(13px, 4.5vh, 18px);
+  }
+  #msg,
+  #tip,
+  #now,
+  #combo {
+    -webkit-text-stroke-width: 3px;
+  }
+  #combo {
+    font-size: 17px;
+  }
+  #combo.miss {
+    font-size: 13px;
+  }
+  #now {
+    font-size: 22px;
+  }
+  #laneTag {
+    font-size: 12px;
+    padding: 2px 8px;
+  }
+  .shotBtn {
+    width: 54px;
+    height: 54px;
+    font-size: 11px;
+    border-width: 2px;
+  }
+  .shotBtn.lob {
+    bottom: 96px;
+  }
+  .shotBtn.drop {
+    right: max(80px, calc(env(safe-area-inset-right) + 70px));
+    bottom: 40px;
+  }
+  #guide {
+    font-size: 10px;
+    padding: 3px 10px;
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  #rotateHint {
+    font-size: 11px;
+  }
+  #joyBase {
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+  }
+  #joyKnob {
+    width: 42px;
+    height: 42px;
+  }
+  /* 画面とパネル。上からはみ出しても読めるように、スクロールできるようにする */
+  .overlay {
+    padding: 6px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+  .overlay .card {
+    padding: 8px 14px;
+    margin: auto;
+  }
+  .card h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+    padding: 0 10px 1px;
+    border-width: 2px;
+    box-shadow:
+      0 3px 0 var(--line),
+      inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    -webkit-text-stroke-width: 4px;
+  }
+  .card .setH {
+    margin: 4px 0 2px;
+    font-size: 13px;
+  }
+  .mode small {
+    font-size: 11px;
+  }
+  .mode .prog {
+    top: 5px;
+    font-size: 11px;
+    padding: 1px 9px;
+  }
+  /* メニュー。タブ、帯、2段のタイル、下のボタンを、スクロールなしで1画面に収める */
+  #menu {
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) 10px;
+    overflow: hidden;
+    align-items: stretch;
+  }
+  #menu .menuWrap {
+    gap: 6px;
+  }
+  #menu .mBody {
+    gap: 8px;
+  }
+  .mTabs {
+    gap: 6px;
+    margin-right: 104px;
+  }
+  .mTab {
+    min-height: 34px;
+    font-size: 14px;
+    -webkit-text-stroke-width: 3px;
+    border-radius: 10px;
+  }
+  .mTab .ico {
+    width: 20px;
+    height: 20px;
+  }
+  .mBand {
+    height: 92px;
+    margin-top: 14px;
+  }
+  .bCard {
+    padding-left: 16px;
+    border-radius: 14px;
+  }
+  .bTxt b {
+    font-size: 20px;
+    -webkit-text-stroke-width: 5px;
+    text-shadow: 0 3px 0 var(--line);
+  }
+  .bTxt small {
+    font-size: 11px;
+  }
+  .bTxt em {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .bGo {
+    font-size: 13px;
+    padding: 1px 10px;
+    bottom: 6px;
+  }
+  .bDots {
+    bottom: 6px;
+    left: 20px;
+  }
+  .bDots i {
+    width: 7px;
+    height: 7px;
+  }
+  /* 1段に3つ並ぶタイルは、説明がバッジと重なるので名前だけにする */
+  #menu [data-mpane='play'] .mode:is(.cup, .surv, .practice) small {
+    display: none;
+  }
+  #menu .modes {
+    --tH: 62px;
+    gap: 8px;
+  }
+  #menu .modes .mode {
+    padding: 20px 10px 6px;
+    border-radius: 13px;
+  }
+  #menu .modes .mode b {
+    font-size: 16px;
+    -webkit-text-stroke-width: 4px;
+  }
+  .mode .tIc {
+    width: 30px;
+    height: 30px;
+  }
+  [data-mpane='shop'] .mode .tIc {
+    width: 56px;
+    height: 56px;
+  }
+  .menuFoot button {
+    padding: 4px 14px;
+    font-size: 13px;
+    min-height: 32px;
+  }
+  #record {
+    font-size: 12px;
+    padding: 2px 10px;
+  }
+  /* タイトル */
+  #title {
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+  .big.start {
+    font-size: 20px;
+    padding: 9px 36px;
+  }
+  /* 結果。勝ったキャラの顔にかからないように、下に薄く置く */
+  #over {
+    align-items: flex-end;
+  }
+  #over .card {
+    margin: 0 auto;
+    padding: 4px 14px 8px;
+  }
+  #overTitle {
+    font-size: 22px;
+  }
+  #overScore {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  #overCoins {
+    margin-bottom: 4px;
+  }
+  #overCoins .cn {
+    font-size: 20px;
+    padding: 2px 12px 2px 6px;
+  }
+  #overCoins .cn .ico {
+    width: 24px;
+    height: 24px;
+  }
+  #overCoins small {
+    font-size: 10px;
+  }
+  #coinPill {
+    font-size: 17px;
+    min-height: 34px;
+    padding: 3px 10px 3px 6px;
+  }
+  #coinPill .ico {
+    width: 22px;
+    height: 22px;
+  }
+  #overNavi {
+    margin-bottom: 4px;
+    gap: 10px;
+  }
+  #overNavi .face {
+    width: 38px;
+    height: 38px;
+  }
+  #overNavi p {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+  /* ロボマルのふきだし */
+  #navi .face {
+    width: 42px;
+    height: 42px;
+  }
+  #navi.robo .face {
+    width: 50px;
+    height: 50px;
+  }
+  #navi .say {
+    font-size: 15px;
+    padding: 5px 10px;
+  }
+  details {
+    margin: 0 0 2px;
+    font-size: 12px;
+  }
+  /* 「おまかせ」は float で右に置いてある。flow-root でその高さを見出しの行に含めないと、下のカードに重なる */
+  .pickLabel {
+    font-size: 12px;
+    margin-top: 2px;
+    display: flow-root;
+  }
+  .dice {
+    font-size: 11px;
+    min-height: 32px;
+    padding: 3px 11px 3px 8px;
+    margin: -6px 0 0;
+    border-width: 1px;
+  }
+  /* キャラのカード */
+  .chars {
+    gap: 5px;
+    margin: 2px 0 4px;
+  }
+  .chr {
+    padding: 2px 4px;
+    border-width: 2px;
+  }
+  /* フリー対戦。板を右半分に収める */
+  #free .card.pick {
+    max-width: 56vw;
+    padding: 6px 10px;
+    margin: 0;
+  }
+  #free .card.pick h1 {
+    display: none;
+  }
+  .chars.grid {
+    gap: 3px;
+  }
+  .chars.grid .chr img {
+    width: 30px;
+    height: 30px;
+  }
+  .chars.grid .chr .nm {
+    font-size: 10px;
+  }
+  .chars.grid .chr .ty {
+    display: none;
+  }
+  /* 能力の★は隠し、とくいと必殺ショットだけを見せる */
+  #pickInfo .st {
+    display: none;
+  }
+  .chr .lk {
+    font-size: 8px;
+  }
+  #pickInfo {
+    padding: 3px 8px;
+    margin: 1px 0 2px;
+  }
+  #pickInfo .pi b {
+    font-size: 15px;
+  }
+  #pickInfo .st {
+    font-size: 10px;
+  }
+  #pickInfo .gd {
+    font-size: 11px;
+  }
+  #pickInfo .hand,
+  #cpuInfo .hand {
+    font-size: 10px;
+    padding: 0 6px;
+  }
+  #cpuInfo {
+    font-size: 11px;
+  }
+  .chars.small {
+    gap: 2px;
+  }
+  .chars.small .chr {
+    width: 36px;
+    padding: 1px;
+  }
+  .chars.small img {
+    width: 24px;
+    height: 24px;
+  }
+  .chars.small .chr .nm {
+    font-size: 8px;
+  }
+  .chars.small .chr .any {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    font-size: 14px;
+  }
+  /* 相手のカード13枚は、指で押せる幅（40px）のまま、横にスクロールさせる */
+  #pickCpu {
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 2px 2px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #pickCpu::-webkit-scrollbar {
+    display: none;
+  }
+  /* カードが少ないときに中央へ寄せる。justify-content: center だと、あふれたときに左の端が見えなくなる */
+  #pickCpu > :first-child {
+    margin-left: auto;
+  }
+  #pickCpu > :last-child {
+    margin-right: auto;
+  }
+  #pickCpu .chr {
+    flex: 0 0 40px;
+    width: 40px;
+  }
+  #pickCpu .chr img,
+  #pickCpu .chr .any {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+  }
+  #free .levels {
+    margin: 1px 0 3px;
+  }
+  #free .formats {
+    gap: 6px;
+  }
+  /* コートと天気 */
+  #stage .card {
+    padding: 4px 12px 8px;
+  }
+  #stage .card h1 {
+    display: none;
+  }
+  .tiles {
+    gap: 5px;
+    margin: 2px 0 4px;
+  }
+  .tile {
+    padding: 2px;
+  }
+  .tile b {
+    font-size: 13px;
+  }
+  .tile small {
+    font-size: 9px;
+  }
+  .tile .ic {
+    font-size: 18px;
+  }
+  .tile .sw {
+    width: 40px;
+    height: 18px;
+  }
+  /* 天気6種類を1段に収める */
+  #pickWeather {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  #wxNote {
+    font-size: 14px;
+    -webkit-text-stroke-width: 3px;
+  }
+  /* 選択ボタンと音量 */
+  .levels {
+    margin: 2px 0 6px;
+  }
+  .levels button {
+    padding: 3px 12px;
+    font-size: 12px;
+    /* 指で押せる高さにする */
+    min-height: 32px;
+  }
+  .vol {
+    margin: 1px 0 2px;
+    font-size: 12px;
+  }
+  .vol input {
+    height: 22px;
+  }
+  .big {
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+  /* VS の画面 */
+  .vsBox img {
+    height: 58vh;
+  }
+  .vsBox .vsName {
+    font-size: 22px;
+  }
+}

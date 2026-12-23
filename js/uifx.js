@@ -1,10 +1,8 @@
-// UI-3 さわって 楽しい 4つ（docs/ui-look.md の「UI-3」）。数字は config.js の uifx・sound.ui
-//   1. ガット反発：大きい ボタンを 押すと、表面に ラケットの あみ目が 光って たわみ、はなすと バネで もどる。指の 所から 小さい ボールが ポンッ
-//   2. スマッシュで スタート：ロゴと スタートの 写しが、ワイプの 上で 手前に はねて、回りながら 奥へ とぶ（本物は すぐ かくす。ワイプは おそく しない）
-//   3. 生きている 文字：kinetic() が 文字を 1文字ずつ <i> に 分ける。動きは index.html の .kt-〇〇（CSS の アニメ）
-//   4. 音階の ロゴ：ロゴの 1文字ずつ（js/logo.js の parts）を つつくと はねて ドレミ。ぜんぶ つつくと 紙ふぶき。ロゴを つついても はじまらない
-//   ・ボタンの 音を 4つに 分ける（soundOf：決める・もどる・切りかえ・そのほか）
-// 動きを へらす 設定の 端末（prefers-reduced-motion）では、とぶ つぶ・スマッシュ・紙ふぶきは 出さない
+// ボタンと文字をさわったときの演出
+//
+// 押すとガットがたわむボタン、スタートで奥へ飛ぶロゴ、1文字ずつ動く文字、つつくと音階が鳴るロゴを作る。
+// 端末の「視差効果を減らす」設定（prefers-reduced-motion）では、小さいボール・飛ぶロゴ・紙ふぶきを出さない。
+// 数字は CONFIG.uifx。
 import { CONFIG } from './config.js';
 
 const U = CONFIG.uifx;
@@ -13,7 +11,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 const CONF_COLORS = ['#ff4f9a', '#ffd23f', '#6ff7ff', '#8fe04a', '#ff7a3d', '#b89cff'];
 
-// ひっさつの 種類（characters.js の special.kind）→ 文字の 動き（index.html の .kt-〇〇）
+// 必殺ショットの型（characters.js の special.kind）と、名前の文字の動き（css/effects.css の .kt-〇〇）の対応
 export const KT = {
   zigzag: 'zap',
   heavy: 'fire',
@@ -29,7 +27,8 @@ export const KT = {
   tornado: 'spin',
 };
 
-// 文字を 1文字ずつ <i style="--i:番号"> に 分けた HTML。kind：'fire'・'wave rainbow' など（空白は 分けない）
+// 文字を1文字ずつ <i style="--i:番号"> に分けた HTML を返す。空白は分けない
+// kind は動きの名前で、'fire' や 'wave rainbow' のように複数でもよい。動きは css/effects.css の .kt-〇〇 にある。
 export function kinetic(text, kind) {
   let n = 0;
   const body = [...String(text)].map((c) => (c.trim() ? `<i style="--i:${n++}">${ESC[c] || c}</i>` : c)).join('');
@@ -41,23 +40,24 @@ export function kinetic(text, kind) {
   return `<span class="kt${cls}" style="--n:${n}">${body}</span>`;
 }
 
-// ボタンの 音の 種類（main.js の ボタンの 音で 使う）
+// ボタンを押したときの音の種類。ok は決定、back はもどる、toggle は切りかえ、tap はそのほか（js/ui/buttons.js で使う）
 const SND_BACK = '#backBtn, .big.sub, #quitYes, #survQuit, #cupQuit';
 const SND_TOGGLE = '.levels button, .mTab, [data-c], [data-ztab], .chr, .tile, .dice, .cf, summary';
 const SND_OK = '.big, .mode, .bCard, .pMode, .cupT, [data-go], [data-mode], [data-format]';
 export const soundOf = (el) =>
   el.matches(SND_BACK) ? 'back' : el.matches(SND_TOGGLE) ? 'toggle' : el.matches(SND_OK) ? 'ok' : 'tap';
 
-// ガットが 出る ボタン（押せない ボタンは のぞく）
+// 押したときにガットを出すボタン
 const NET = '.big, .mode, .bCard, .pMode, .cupT';
 
 export function createUiFx({ sfx, initSound }) {
-  // 画面の いちばん 上の 層（ワイプより 上）：とぶ ボール・スマッシュの 写し・紙ふぶき
+  // 画面のいちばん上の層。画面切りかえのワイプより上に、飛ぶボール・ロゴの写し・紙ふぶきを出す
   const layer = document.createElement('div');
   layer.id = 'uifx';
   document.body.append(layer);
 
-  // ---- 1. ガット反発 ----
+  // ---------- ボタンのガット ----------
+  // 押すと表面にラケットの網目が光ってたわみ、はなすとばねのように戻る。指の位置からは小さいボールが飛び散る。
   const balls = Array.from({ length: U.ballMax }, () => {
     const b = document.createElement('i');
     b.className = 'tb';
@@ -71,17 +71,17 @@ export function createUiFx({ sfx, initSound }) {
     for (let i = 0; i < n; i++) {
       const b = balls[nextBall++ % balls.length];
       b.getAnimations().forEach((a) => a.cancel());
-      const ang = (rnd(-150, -30) * Math.PI) / 180,
-        sp = rnd(U.ballSpeed[0], U.ballSpeed[1]),
-        life = U.ballLife * rnd(0.8, 1.1);
-      const vx = Math.cos(ang) * sp,
-        vy = Math.sin(ang) * sp,
-        spin = rnd(-420, 420),
-        kf = [];
+      const ang = (rnd(-150, -30) * Math.PI) / 180;
+      const sp = rnd(U.ballSpeed[0], U.ballSpeed[1]);
+      const life = U.ballLife * rnd(0.8, 1.1);
+      const vx = Math.cos(ang) * sp;
+      const vy = Math.sin(ang) * sp;
+      const spin = rnd(-420, 420);
+      const kf = [];
       for (let s = 0; s <= 10; s++) {
-        // 放物線を 10に 分けて キーフレームに
-        const k = s / 10,
-          t = k * life;
+        // 放物線を10に分けて、キーフレームにする
+        const k = s / 10;
+        const t = k * life;
         kf.push({
           transform: `translate(${vx * t}px, ${vy * t + 0.5 * U.ballGravity * t * t}px) rotate(${spin * k}deg) scale(${k < 0.15 ? 0.4 + 4 * k : 1 - 0.3 * k})`,
           opacity: k < 0.7 ? 1 : (1 - k) / 0.3,
@@ -92,18 +92,20 @@ export function createUiFx({ sfx, initSound }) {
       b.animate(kf, { duration: life * 1000, fill: 'forwards' });
     }
   }
-  let held = null; // 押している ボタン { el, net, id }
+  // 押しているボタン { el, net, id（ポインターの番号） }
+  let held = null;
   addEventListener(
     'pointerdown',
     (e) => {
       if (e.button > 0) return;
       const el = e.target.closest?.(NET);
       if (!el || el.disabled || el.matches('.lock, .wait')) return;
+      // ボタンの中身が作り直されるとガットも消えるので、なければ作る
       let net = el.querySelector(':scope > gut-net');
       if (!net) {
         net = document.createElement('gut-net');
         el.append(net);
-      } // ボタンの 中身が 作り直されたら、また 作る
+      }
       const r = el.getBoundingClientRect();
       net.style.setProperty('--gx', `${((e.clientX - r.left) / r.width) * 100}%`);
       net.style.setProperty('--gy', `${((e.clientY - r.top) / r.height) * 100}%`);
@@ -118,32 +120,36 @@ export function createUiFx({ sfx, initSound }) {
     const { el, net } = held;
     held = null;
     net.classList.remove('on');
-    void net.offsetWidth; // もう一度 はじめから 動かす
+    void net.offsetWidth; // アニメーションを最初からやりなおす
     net.classList.add('boing');
     if (e.type !== 'pointerup' || !el.isConnected) return;
     const r = el.getBoundingClientRect();
-    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
       popBalls(e.clientX, e.clientY);
+    }
   };
   addEventListener('pointerup', release, true);
   addEventListener('pointercancel', release, true);
 
-  // ---- 2. スマッシュで スタート ----
-  // els：とばす 要素（ロゴ・スタート）。写しを 作って とばし、本物は かくす（ワイプの あとで もどす）
+  // ---------- スタートで奥へ飛ぶロゴ ----------
+  // ロゴとスタートボタンの写しが、手前にはねてから、回りながら奥へ飛ぶ。
+  // els は飛ばす要素。本物はすぐに隠し、画面が切りかわったあとで戻す。
   function smash(els) {
     if (calm()) return;
-    const W = innerWidth,
-      H = innerHeight,
-      gx = W * 0.62,
-      gy = H * 0.3; // とんで いく 先（奥）
+    const W = innerWidth;
+    const H = innerHeight;
+    // 飛んでいく先の画面上の位置
+    const gx = W * 0.62;
+    const gy = H * 0.3;
     els.forEach((el, i) => {
       if (!el?.offsetWidth) return;
-      const r = el.getBoundingClientRect(),
-        w = el.offsetWidth,
-        h = el.offsetHeight,
-        s = r.height / h; // s：デモ中は 小さく して ある
-      const cx = r.left + r.width / 2,
-        cy = r.top + r.height / 2;
+      const r = el.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      // 今の表示の倍率。デモ中はロゴが縮小されている
+      const s = r.height / h;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
       const box = document.createElement('div');
       box.className = 'smashBox';
       box.style.cssText = `left:${cx - w / 2}px; top:${cy - h / 2}px; width:${w}px; height:${h}px;`;
@@ -151,7 +157,8 @@ export function createUiFx({ sfx, initSound }) {
       c.removeAttribute('id');
       c.classList.remove('pop');
       for (const n of c.querySelectorAll('gut-net')) n.remove();
-      for (const n of c.querySelectorAll('[id]')) n.id = `x${n.id}`; // ロゴの 色の id を 本物と 分ける（本物は すぐ かくれる）
+      // ロゴの中のグラデーションの id を、本物と重ならない名前にする。同じ id のままだと、本物を隠したときに写しの色も消える
+      for (const n of c.querySelectorAll('[id]')) n.id = `x${n.id}`;
       for (const n of c.querySelectorAll('*')) {
         for (const a of ['fill', 'stroke']) {
           const v = n.getAttribute(a);
@@ -176,27 +183,28 @@ export function createUiFx({ sfx, initSound }) {
     setTimeout(() => els.forEach((el) => el?.classList.remove('smashed')), U.smash * 1000 + 400);
   }
 
-  // ---- 4. 音階の ロゴ ----
+  // ---------- 音階が鳴るロゴ ----------
   function confetti(r) {
     if (calm()) return;
-    const cx = r.left + r.width / 2,
-      cy = r.top + r.height * 0.45;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height * 0.45;
     for (let i = 0; i < U.confetti; i++) {
       const p = document.createElement('i');
       p.className = 'conf';
       p.style.cssText = `left:${cx}px; top:${cy}px; background:${CONF_COLORS[i % CONF_COLORS.length]};`;
       layer.append(p);
-      const ang = rnd(0, Math.PI * 2),
-        sp = rnd(220, 560),
-        life = rnd(1.2, 1.9),
-        spin = rnd(-900, 900);
-      const vx = Math.cos(ang) * sp,
-        vy = Math.sin(ang) * sp - 320,
-        kf = [];
+      const ang = rnd(0, Math.PI * 2);
+      const sp = rnd(220, 560);
+      const life = rnd(1.2, 1.9);
+      const spin = rnd(-900, 900);
+      const vx = Math.cos(ang) * sp;
+      const vy = Math.sin(ang) * sp - 320;
+      const kf = [];
       for (let s = 0; s <= 12; s++) {
-        const k = s / 12,
-          t = k * life,
-          d = (1 - Math.exp(-2.2 * t)) / 2.2; // 空気で だんだん おそく
+        const k = s / 12;
+        const t = k * life;
+        // 空気抵抗でだんだん遅くなる
+        const d = (1 - Math.exp(-2.2 * t)) / 2.2;
         kf.push({
           transform: `translate(${vx * d}px, ${vy * d + 260 * t * t}px) rotate3d(1, .6, .2, ${spin * k}deg)`,
           opacity: k < 0.75 ? 1 : (1 - k) / 0.25,
@@ -205,18 +213,21 @@ export function createUiFx({ sfx, initSound }) {
       p.animate(kf, { duration: life * 1000, fill: 'forwards' }).onfinish = () => p.remove();
     }
   }
-  // root：ロゴの 入れ物（中に .lgc[data-k] の 文字）
+  // ロゴの文字をつつくと、はねて音階が鳴る。全部の文字をつつくと紙ふぶきが出る
+  // root はロゴの入れ物。中に、文字ごとの .lgc[data-k] がある（js/logo.js の parts）。
   function logoNotes(root) {
     const hit = new Set();
     root.addEventListener('click', (e) => {
-      e.stopPropagation(); // ロゴを つついても ゲームは はじまらない
+      // ロゴをつついてもゲームを始めない
+      e.stopPropagation();
       const g = e.target.closest?.('.lgc');
       if (!g) return;
       initSound();
       const k = Number(g.dataset.k);
       sfx.note(k);
       g.classList.remove('pop');
-      g.getBoundingClientRect(); // もう一度 はじめから はねる
+      // アニメーションを最初からやりなおす
+      g.getBoundingClientRect();
       g.classList.add('pop');
       hit.add(k);
       if (hit.size >= root.querySelectorAll('.lgc').length) {

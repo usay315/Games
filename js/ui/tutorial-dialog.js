@@ -1,4 +1,4 @@
-// 「はじめての練習」をするかどうかの確認
+// 「はじめての練習」を始めるか、続けるかの確認
 import { CHARACTERS } from '../characters.js';
 import { initSound, sfx } from '../sound.js';
 import { $ } from '../dom.js';
@@ -10,12 +10,15 @@ import { navi, tutorial } from './navigator.js';
 import { partnerKey, practiceLoading } from './practice-screen.js';
 import { screens } from './screen-flow.js';
 
-// 「つづける？」の まど：mid（はじめての れんしゅう 5 の あと。そのあいだ 止める）・first（はじめて ひらいた とき：「れんしゅう してみる？」）
+// 出している確認の種類。'first' は初めて遊ぶ人へのすすめ、'mid' は練習の5段階目を終えたとき
 let askKind = null;
+// 「はい」と「いいえ」を押したときの処理
 let askFn = null;
+// 確認を出す。'mid' のときは、答えるまで練習を止める
 export function askTutorial(kind) {
   const mid = kind === 'mid';
-  if (!mid) navi.setCast([sel.me]); // 顔：ロボマル（じぶんが ロボマルなら ハル）
+  // 顔はロボマル。自分がロボマルを使っているときは、別のキャラにする
+  if (!mid) navi.setCast([sel.me]);
   $('tutAskH').textContent = mid ? 'ここまで できた！' : 'はじめて？';
   $('tutAskP').textContent = mid
     ? '次は サーブと ミラクル カウンター。つづける？'
@@ -40,7 +43,7 @@ export function askTutorial(kind) {
   $('tutAsk').classList.add('show');
 }
 
-// れんしゅうの 画面へ 行って、じゅんびが できたら はじめての れんしゅう
+// 練習の画面へ移り、読みこみが終わったら「はじめての練習」を始める
 function goTutorial() {
   screens.go('practice');
   const go = () => {
@@ -50,7 +53,7 @@ function goTutorial() {
   setTimeout(go, 150);
 }
 
-// 練習のとちゅうに出した確認（つづける？）を閉じる
+// 練習の途中に出した確認を閉じる。コートを片づけるとき（clearCourt）に呼ぶ
 export function closeMidPracticePrompt() {
   if (askKind !== 'mid') return;
   $('tutAsk').classList.remove('show');
@@ -74,7 +77,7 @@ export function initTutorialDialog() {
       f?.();
     });
   }
-  // 「つぎへ ▶」：いまの だんかいを とばす
+  // 「次へ」のボタン。いまの段階をとばす
   $('tutSkip').addEventListener('click', (e) => {
     e.stopPropagation();
     if (G.paused || !tutorial.on) return;

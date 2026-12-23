@@ -1,9 +1,7 @@
-// ブラウザの自動操作（API がない・API を使わないサービス用）
-// ・ログインは人が1回だけ（2段階認証などがあるため）。その状態をファイルに保存し、次からは自動で使う
-// ・手順（レシピ）は tools/pipeline/recipes/<名前>.mjs。ダウンロードは「素材id」の名前で assets/_inbox に受け取り、
-//   そのあと build（軽量化・検査）まで自動で進める
-// ・ログイン状態のファイルはリポジトリの外（~/.tennis-pipeline/）に置く。git に入れない・人に渡さない
-// ・使う前に各サービスの利用規約を確かめる。公式 API があるものは API を使う（Tripo・ElevenLabs・Poly Haven）
+// ブラウザの自動操作。API がないサービスで素材を作るときに使う
+// ログインは人が1回だけし、その状態を ~/.tennis-pipeline/ に保存して使い回す。リポジトリの外に置き、git に入れない。
+// 操作の手順（レシピ）は tools/pipeline/recipes/<名前>.mjs に書く。ダウンロードは素材 id の名前で assets/_inbox に受け取り、続けて build する。
+// 使う前に、サービスの利用規約が自動操作を認めているかを確かめる。公式 API があるサービスは API を使う
 import path from 'node:path';
 import os from 'node:os';
 import fsp from 'node:fs/promises';
@@ -23,7 +21,7 @@ async function loadRecipe(name) {
   return import(pathToFileURL(f).href);
 }
 
-// 1回だけ人がログインする。ウィンドウを閉じたら、ログイン状態を保存する
+// 人がログインするためのブラウザを開く。ウィンドウを閉じたら、ログイン状態を保存する
 export async function login(name) {
   const r = await loadRecipe(name);
   await ensureDir(HOME);
@@ -31,7 +29,7 @@ export async function login(name) {
   const ctx = await browser.newContext(exists(stateFile(name)) ? { storageState: stateFile(name) } : {});
   const page = await ctx.newPage();
   await page.goto(r.meta.loginUrl || r.meta.url);
-  log.info(`ブラウザでログインしてください。終わったらウィンドウを閉じる（${r.meta.title}）`);
+  log.info(`ブラウザでログインし、終わったらウィンドウを閉じる（${r.meta.title}）`);
   await new Promise((res) => {
     page.on('close', res);
     browser.on('disconnected', res);
@@ -40,12 +38,12 @@ export async function login(name) {
     await ctx.storageState({ path: stateFile(name) });
     log.ok(`ログイン状態を保存：${stateFile(name)}`);
   } catch {
-    log.warn('保存できなかった（ウィンドウを閉じる前にログインが終わっていたか確認）');
+    log.warn('保存できなかった（ウィンドウを閉じる前にログインが終わっていたかを確かめる）');
   }
   await browser.close().catch(() => {});
 }
 
-// 手順の記録：人が1回操作すると、Playwright がその操作をコードにする（Claude がそれをレシピに直す）
+// 人の操作を記録して、レシピの下書きにする。Playwright がコードにするので、それをレシピの形に直して使う
 export function record(name, url) {
   const out = path.join(RECIPES, `${name}.recorded.js`);
   const args = ['playwright', 'codegen', '--target', 'javascript', '-o', out];
@@ -57,7 +55,7 @@ export function record(name, url) {
   spawnSync('npx', args, { stdio: 'inherit', cwd: PIPE_DIR });
 }
 
-// レシピを動かす：素材ごとに run() を呼び、ダウンロードを assets/_inbox/<素材id>.<拡張子> に受け取る
+// レシピを素材ごとに動かし、ダウンロードを assets/_inbox/<素材id>.<拡張子> に受け取る
 export async function run(name, ids, { headed = false, noBuild = false } = {}) {
   const r = await loadRecipe(name);
   const m = await loadManifest();
@@ -77,7 +75,7 @@ export async function run(name, ids, { headed = false, noBuild = false } = {}) {
     for (const a of assets) {
       const page = await ctx.newPage();
       log.step(`${name}：${a.id}`);
-      // trigger（クリックなど）でダウンロードが始まるのを待ち、素材idの名前で保存する
+      // trigger（クリックなど）で始まるダウンロードを待ち、素材 id の名前で保存する
       const saveDownload = async (trigger, { ext, timeout = r.meta.downloadTimeout || 15 * 60e3 } = {}) => {
         const [dl] = await Promise.all([page.waitForEvent('download', { timeout }), trigger()]);
         const e = ext || path.extname(dl.suggestedFilename()) || '.glb';
@@ -99,7 +97,7 @@ export async function run(name, ids, { headed = false, noBuild = false } = {}) {
         await page.close();
       }
     }
-    await ctx.storageState({ path: stateFile(name) }).catch(() => {}); // ログインの延長を保存
+    await ctx.storageState({ path: stateFile(name) }).catch(() => {}); // 延びたログインの期限を保存する
   } finally {
     await browser.close();
   }
@@ -120,6 +118,6 @@ export async function cli(args) {
     return;
   }
   throw new Error(
-    '使い方：pipe browser list | login <レシピ> | record <レシピ> [url] | run <レシピ> [素材id…] [--headed]',
+    '使い方：pipe browser list | login <レシピ> | record <レシピ> [url] | run <レシピ> [素材id…] [--headed] [--no-build]',
   );
 }

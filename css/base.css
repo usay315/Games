@@ -1,0 +1,431 @@
+/* 全画面に共通の見た目。フォント、色、パネル、見出し、ボタン */
+
+/* ---------- フォント ---------- */
+/* どのフォントも、ゲームで使う文字だけに絞ってある（tools/pipeline の font.*）。画面に新しい文字を足したら作り直す。
+   GHead（--display）：見出しとボタン。日本語は Mochiy Pop One、英数字は Titan One で、unicode-range で分ける
+   GBody（--body）：説明とセリフ。M PLUS Rounded 1c の 700 と 800
+   Dela Gothic One（--shout）：ロゴと、必殺ショットの名前や「けいこく！」などの大きな演出の文字 */
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('../assets/fonts/display.woff2?v=20261273c') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GHead';
+  src: url('../assets/fonts/head.woff2?v=20261273c') format('woff2');
+  unicode-range: U+0000-0020, U+007F-10FFFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GHead';
+  src: url('../assets/fonts/num.woff2?v=20261273c') format('woff2');
+  unicode-range: U+0021-007E;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GBody';
+  src: url('../assets/fonts/body.woff2?v=20261273c') format('woff2');
+  font-weight: 100 750;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GBody';
+  src: url('../assets/fonts/body-x.woff2?v=20261273c') format('woff2');
+  font-weight: 751 1000;
+  font-display: swap;
+}
+
+/* ---------- 色と共通の値 ---------- */
+:root {
+  --ink: #1d2a3a;
+  --accent: #ff7a3d;
+  --cpu: #7b5cff;
+  --good: #ffd23f;
+  --bad: #8fb8ff;
+  --just: #3dff8a;
+  --hot: #ff4f9a;
+  --glass: rgba(15, 23, 42, 0.72);
+  --glassS: rgba(15, 23, 42, 0.66);
+  --edge: rgba(255, 255, 255, 0.18);
+  --fg: #f4f7ff;
+  --fg2: #c3cfe4;
+  --meC: #ff9a5c;
+  --cpuC: #b9a4ff;
+  /* 太いふち、ぼかさない影、袋文字のふちに使う紺 */
+  --line: #131c31;
+  --display:
+    'GHead', 'Dela Gothic One', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  --shout: 'Dela Gothic One', 'GHead', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', system-ui, sans-serif;
+  --body: 'GBody', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  /* ボタンの表面に重ねる模様。--gloss は上側のつや、--stripe は斜めのしま */
+  --gloss: linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0) 41%);
+  --stripe: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.1) 0 5px, rgba(255, 255, 255, 0) 5px 11px);
+  /* 少し行きすぎてから戻る動き */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- 土台 ---------- */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #9fd8ff;
+  color: var(--ink);
+  font-family: var(--body);
+  /* M PLUS Rounded 1c は標準の行の高さ（1.49）が大きすぎるので、決めておく */
+  line-height: 1.35;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+button {
+  touch-action: manipulation;
+  font: inherit;
+  cursor: pointer;
+}
+/* 試合中に出す小さな板とボタン。古い iPad で重くなるので、背景のぼかしは使わない */
+.pill {
+  background: var(--gloss), rgba(30, 42, 72, 0.9);
+  color: var(--fg);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 4px 0 2px var(--line);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s var(--spring);
+}
+button.pill:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 1px 0 2px var(--line);
+  transition-duration: 0.04s;
+}
+
+/* ---------- 画面とパネル ---------- */
+/* 画面全体をおおう層。タイトル、メニュー、結果、確認の小窓で使う */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 12, 24, 0.45);
+}
+/* 中身をのせる板。後ろのガラス（::before）だけを少し傾け、文字は傾けない */
+.card {
+  position: relative;
+  isolation: isolate;
+  color: var(--fg);
+  padding: 20px 26px;
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+  max-height: 100%;
+  overflow: auto;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 18px;
+  transform: skewX(-4deg);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Cdefs%3E%3Cpattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='5' cy='5' r='1.7' fill='white'/%3E%3C/pattern%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='white' stop-opacity='.2'/%3E%3Cstop offset='.75' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='180' height='120' fill='url(%23g)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='180' height='120' fill='url(%23p)' mask='url(%23m)'/%3E%3C/svg%3E")
+      right top / 180px 120px no-repeat,
+    linear-gradient(160deg, rgba(34, 48, 84, 0.9), rgba(17, 25, 46, 0.84));
+  border: 3px solid var(--line);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.1),
+    0 7px 0 rgba(19, 28, 49, 0.85),
+    0 14px 30px rgba(0, 0, 0, 0.3);
+}
+/* ぼかしは試合の外の画面だけにつける。画質が「一番軽い」のとき（body.lite）はつけない */
+body:not(.lite) .screen .card::before {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* 見出しの帯。色は、下の --band で画面ごとに変える */
+.card h1 {
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(24px, 5.5vw, 36px);
+  color: #fff;
+  letter-spacing: 1px;
+  line-height: 1.25;
+  padding: 3px 14px 4px;
+  border: 3px solid var(--line);
+  border-radius: 10px;
+  transform: skewX(-8deg);
+  background: var(--gloss), var(--stripe), var(--band, linear-gradient(100deg, #ff4f9a, #ff7a3d));
+  box-shadow:
+    0 4px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  -webkit-text-stroke: 5px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--line);
+}
+/* 見出しの中に並べる小さな表示（ベスト記録やトロフィーの数）は、ふちどりを消す */
+.card h1 > * {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+#free,
+#stage {
+  --band: linear-gradient(100deg, #ff9a3d, #ff5a3d);
+}
+#tower {
+  --band: linear-gradient(100deg, #8a6cff, #5b3cd8);
+}
+#cup {
+  --band: linear-gradient(100deg, #ff6fb1, #d6337a);
+}
+#surv {
+  --band: linear-gradient(100deg, #ff6a4d, #b3123d);
+}
+#practice {
+  --band: linear-gradient(100deg, #2fc4a0, #138a8a);
+}
+#zukan {
+  --band: linear-gradient(100deg, #3da0ff, #2160c8);
+}
+#capsule {
+  --band: linear-gradient(100deg, #ffcf3d, #f08a12);
+}
+#over,
+#quitAsk,
+#tutAsk,
+#coinGift {
+  --band: linear-gradient(100deg, #ffc93d, #ff8a1f);
+}
+.card ul {
+  text-align: left;
+  margin: 6px 0 12px;
+  padding-left: 1.2em;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.card ul b {
+  color: #ffe9a8;
+}
+/* 操作の説明は、タッチの端末とマウスの端末で片方だけを出す */
+.card .pc,
+.card .touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .card .touch {
+    display: block;
+  }
+}
+@media (pointer: fine) {
+  .card .pc {
+    display: block;
+  }
+}
+.formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.screen {
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0.05), rgba(8, 12, 24, 0.5));
+}
+/* JS が動く前は、タイトルだけを見せる。ほかの画面が重なって見えないように、js/screens.js が出すまで隠しておく。
+   得点板などの試合中の表示は、最初から <body class="menuing"> をつけて隠してある */
+.screen:not(#title) {
+  display: none;
+}
+
+/* ---------- もどる、やめる、短い知らせ ---------- */
+#backBtn {
+  position: fixed;
+  z-index: 30;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: none;
+  padding: 8px 16px;
+  font-family: var(--display);
+  font-size: 16px;
+}
+#quitBtn {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 40px);
+  right: max(10px, env(safe-area-inset-right));
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--fg2);
+}
+#quitAsk {
+  display: none;
+  z-index: 40;
+}
+.big.sub {
+  --face: linear-gradient(#6177b0, #3c4d80 55%, #33426f);
+}
+#toast {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: 18%;
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.25s;
+  background: var(--glassS);
+  border: 1px solid var(--edge);
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* js/icons.js が作る SVG のアイコン。大きさは文字に合わせる */
+.ico {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.3em;
+  flex: none;
+  overflow: visible;
+}
+#unlockBtn .ico {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+
+/* ---------- 説明文、小見出し、選択ボタン、音量 ---------- */
+.card .note {
+  font-size: 13px;
+  color: var(--fg2);
+  margin: 6px 0 0;
+}
+.card .setH {
+  margin: 12px 0 4px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--hot);
+  letter-spacing: 1px;
+}
+.levels {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+.levels button {
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font: inherit;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--fg);
+  cursor: pointer;
+  box-shadow:
+    0 3px 0 var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 0.3s var(--spring);
+}
+.levels button:active {
+  transform: translateY(2px);
+  transition-duration: 0.04s;
+}
+.levels button.on {
+  background: var(--gloss), linear-gradient(#ffb066, #ff6a2b);
+  color: #fff;
+  box-shadow:
+    0 3px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+.levels button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin: 4px 0 6px;
+  font-weight: 900;
+}
+.vol span {
+  width: 6.5em;
+  text-align: right;
+}
+.vol b {
+  width: 3.2em;
+  text-align: left;
+  font-weight: 900;
+}
+.vol input {
+  width: min(46vw, 260px);
+  height: 28px;
+  accent-color: #ff6a2b;
+}
+#pickQuality {
+  flex-wrap: wrap;
+}
+
+/* ---------- 大きなボタン ---------- */
+/* ふちの影の分だけ、押すと沈む。面の色は --face で変える */
+.big {
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 24px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: 1px;
+  --face: linear-gradient(#ffb066, #ff6a2b 55%, #f2501a);
+  background: var(--gloss), var(--stripe), var(--face);
+  color: #fff;
+  -webkit-text-stroke: 5px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--line);
+  box-shadow:
+    0 6px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+  transform: skewX(-8deg);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s var(--spring);
+}
+.big:active {
+  transform: skewX(-8deg) translateY(5px);
+  box-shadow:
+    0 1px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+  transition-duration: 0.04s;
+}

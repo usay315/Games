@@ -1,8 +1,9 @@
-// タイトルの デモ試合（docs/screens-3d.md の D）
-// タイトルの 間だけ、ランダムな 2人が 打ちあう。点は 数えない・ときどき ひっさつで きめる・2ラリーごとに 2人を 入れかえる（12人の しょうかい）
-// 試合の 作り（G・できごと係・きろく・トロフィー）は さわらない。ボールは ほんとうの 動き（stepBall）・ひっさつは js/specials.js を そのまま
-// 自分（me）・CPU（cpu）の 役を かりて 動かし、タイトルを はなれたら 前の キャラ・場所に もどす
-// 数字は config.js の demo
+// タイトルの後ろで流れるデモ試合
+//
+// ランダムに選んだ2人が打ちあう。点は数えず、数ラリーごとに2人を入れかえて、多くのキャラを見せる。
+// 試合用の自分（me）と CPU（cpu）をそのまま動かし、タイトルを離れたら、もとのキャラと場所にもどす。
+// ボールの動き（stepBall）と必殺ショット（js/specials.js）は試合と同じものを使うが、
+// 試合の状態（G）、出来事の通知、記録とトロフィーには触れない。数字は CONFIG.demo。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import {
@@ -19,28 +20,36 @@ import {
 } from './ball.js';
 import { clamp, rand, pick } from './util.js';
 
+// [a, b] の範囲の整数。b も含む
 const randi = ([a, b]) => Math.floor(rand(a, b + 1));
 
-// o = { me, cpu, ball, roster()（出られる キャラ）, back()（タイトルを はなれたら もどす キャラ { me, cpu }）,
-//       setChar, isFore, moveActor, toward, startDive, snapBall, specOf, shoot(a, tx, tz, T, kind),
-//       spx, fx, sfx, traj, kindColor, specialFx(a, sk), cast(meKey, cpuKey, text)（ふだ。text：{ who, say }＝ひっさつの 名前）, onToggle(on) }
+// o は js/game/demo-match.js が渡す。部品と関数のほかに、次のものを使う。
+//   roster()                  出場できるキャラの一覧
+//   back()                    終えたあとに出すキャラ { me, cpu }。省いた側は、デモを始める前のキャラ
+//   specialFx(a, sk)          必殺ショットの光と音
+//   cast(meKey, cpuKey, text) 2人の名札。text は { who, say } で、必殺ショットの名前を出すときに渡す
+//   onToggle(on)              デモを始めたときと終えたときに呼ばれる
 export function createDemo(o) {
   const { me, cpu, ball, spx, fx, sfx, traj } = o;
-  const D = CONFIG.demo,
-    CP = CONFIG.cpu,
-    SV = CONFIG.serve,
-    SH = CONFIG.shot,
-    CS = CONFIG.cpuSpecial;
-  const BACK = CONFIG.court.backRoom,
-    SL = CONFIG.court.serviceLine;
-  const side = (a) => (a === me ? 1 : -1); // その人の コート（手前 +1・おく -1）
+  const D = CONFIG.demo;
+  const CP = CONFIG.cpu;
+  const SV = CONFIG.serve;
+  const SH = CONFIG.shot;
+  const CS = CONFIG.cpuSpecial;
+  const BACK = CONFIG.court.backRoom;
+  const SL = CONFIG.court.serviceLine;
+  // その人のコート。手前（自分）が +1、奥（CPU）が -1
+  const side = (a) => (a === me ? 1 : -1);
   const other = (a) => (a === me ? cpu : me);
   const homeZ = (a) => side(a) * (HALF_L + 0.6);
   const zLim = (a) => (a === me ? [0.5, HALF_L + BACK] : [-HALF_L - BACK, -0.5]);
   const zero = new THREE.Vector3();
-  const sim = createBallState(),
-    ev = [],
-    events = [];
+  const sim = createBallState();
+  const ev = [];
+  const events = [];
+  // phase は off、ready（位置につく）、toss、rally、after（次のラリーまでの待ち）の順に進む。
+  // len はこのラリーで打つ回数で、その回数目が決め球になる。finisher が true なら、決め球を必殺ショットにする。
+  // since は最後に打ってからの秒数、stop は必殺ショットで時間を遅くする残り秒数。
   const S = {
     on: false,
     wait: 0,
@@ -62,27 +71,29 @@ export function createDemo(o) {
     cam: 0,
   };
 
-  // 打てる 所：ボールを 先に 進めて、自分の コートで 1回 はねたあと 打ちごろの 高さ（0.45〜1.5m）に なる 所（main.js の interceptSpot と 同じ 考え）
+  // 打てる場所。ボールを先まで動かして、自分のコートで1回弾んだあと、打ちやすい高さ（0.45〜1.5m）になる所を探す。
+  // js/game/prediction.js の interceptSpot と同じ考え方。speed は走る速さ、delay は動きだすまでの秒数。
   function plan(a, speed, delay) {
     copyBall(sim, ball);
     sim.netHit = ball.netHit;
-    const s = side(a),
-      off = CP.sweet * 0.65;
-    let bounced = S.bounces > 0 && ball.p.z * s > 0,
-      best = null,
-      bestScore = Infinity,
-      reach = null,
-      last = null;
+    const s = side(a);
+    const off = CP.sweet * 0.65;
+    let bounced = S.bounces > 0 && ball.p.z * s > 0;
+    let best = null;
+    let bestScore = Infinity;
+    let reach = null;
+    let last = null;
     for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
       ev.length = 0;
       stepBall(sim, 1 / 60, ev);
       if (sim.netHit) return null;
       let second = false;
-      for (const e of ev)
+      for (const e of ev) {
         if (e.type === 'bounce' && e.z * s > 0) {
           if (bounced) second = true;
           bounced = true;
         }
+      }
       if (second) break;
       if (!bounced || sim.p.z * s < 0.3) continue;
       const y = sim.p.y;
@@ -103,18 +114,22 @@ export function createDemo(o) {
     return best || reach || last;
   }
 
-  // ---------- 2人を えらぶ・入れかえる ----------
+  // ---------- 2人の選び方と入れかえ ----------
+  // 前の2人とはちがう2人を選ぶ。puff が true なら、入れかわるときに煙を出す
   function newPair(puff) {
     const keys = o.roster();
     const fresh = keys.filter((k) => !S.keys.includes(k));
     const a = pick(fresh.length >= 2 ? fresh : keys);
     const rest = (fresh.length >= 2 ? fresh : keys).filter((k) => k !== a);
     const b = pick(rest.length ? rest : keys);
-    if (puff)
-      for (const p of [me, cpu])
+    if (puff) {
+      for (const p of [me, cpu]) {
         fx.burst(new THREE.Vector3(p.pos.x, 1, p.pos.z), 22, 0.7, [0xffffff, 0xfff1b8, 0xd6ecff]);
+      }
+    }
     o.setChar(me, a, null, null, false);
-    o.setChar(cpu, b); // デモは ギアなし（自分の そうびは 見せない）
+    // 最後の false は、ギアを着けないという指定
+    o.setChar(cpu, b);
     for (const p of [me, cpu]) {
       p.char.holdPose(null);
       p.lookAt = null;
@@ -130,7 +145,6 @@ export function createDemo(o) {
     a.vel.set(0, 0, 0);
     a.target.set(x, 0, z);
     a.recover = 0;
-    a.dive = null;
     a.swung = false;
     a.lastD = Infinity;
     a.react = 0;
@@ -153,14 +167,15 @@ export function createDemo(o) {
     S.special = null;
   }
 
-  // ---------- 1ラリーの ながれ：ready（位置へ）→ toss → rally → after ----------
+  // ---------- 1ラリーの流れ ----------
   function ready() {
     S.phase = 'ready';
     S.t = D.ready;
-    S.server = S.rallies % 2 ? cpu : me; // かわりばんこに サーブ
+    // サーブは1ラリーごとに交代する
+    S.server = S.rallies % 2 ? cpu : me;
     S.deuce = Math.floor(S.rallies / 2) % 2 === 0;
-    const s = side(S.server),
-      sx = (S.deuce ? 1 : -1) * s * 0.9;
+    const s = side(S.server);
+    const sx = (S.deuce ? 1 : -1) * s * 0.9;
     S.server.target.set(sx, 0, s * (HALF_L + 0.3));
     const r = other(S.server);
     r.target.set(-Math.sign(sx) * 2.3, 0, homeZ(r));
@@ -170,6 +185,7 @@ export function createDemo(o) {
     S.hitter = null;
     S.bounces = 0;
   }
+  // トスする手の位置。ラケットを持たない側の手から上げる
   function handPos(a) {
     const s = side(a);
     return new THREE.Vector3(a.pos.x - s * 0.3 * (a.hand === 'L' ? -1 : 1), SV.tossHand, a.pos.z - s * 0.3);
@@ -184,11 +200,11 @@ export function createDemo(o) {
     S.server.char.act('serve');
   }
   function serve() {
-    const a = S.server,
-      s = side(a),
-      r = other(a);
-    const tx = -Math.sign(a.pos.x || s) * rand(0.7, 3.0),
-      tz = -s * rand(SL - 2.6, SL - 0.7);
+    const a = S.server;
+    const s = side(a);
+    const r = other(a);
+    const tx = -Math.sign(a.pos.x || s) * rand(0.7, 3.0);
+    const tz = -s * rand(SL - 2.6, SL - 0.7);
     const T = rand(...CP.serveTimes) * a.mod.shotT * 1.08 * timeK();
     const v = solveShot(ball.p, tx, tz, T);
     ball.v.copy(v);
@@ -209,31 +225,34 @@ export function createDemo(o) {
     a.target.set(a.pos.x * 0.3, 0, s * CP.homeZ);
     incoming(r);
   }
-  // 打たれた：うける人は 少し おくれて 動きだし、打てる 所へ
+  // 打たれた側は、少し遅れて動きだし、打てる場所へ向かう
   function incoming(r) {
     r.react = CP.reaction;
     r.planT = 0;
     r.swung = false;
     r.lastD = Infinity;
-    r.giveUp = S.shots >= S.len; // きめの 球：とどかない（とびこむ）
+    // 決め球には追いつけず、飛びこむ
+    r.giveUp = S.shots >= S.len;
   }
 
-  // 打つ：ふつうは クロスに 深く。きめる 球は あいての いない 方へ 速く（ときどき ひっさつ）
+  // ふつうはクロスへ深く打つ。決め球は相手のいない方へ速く打ち、ときどき必殺ショットにする
   function hit(a) {
-    const heavy = spx.struck(); // 飛んでいた ひっさつは おわり
+    // 飛んでいた必殺ショットはここで終わる。「おもい」を返すときは、弱い球にするための数字（ねらいと時間）が返る
+    const heavy = spx.struck();
     fx.setSpecial(false);
     S.special = null;
     S.shots++;
-    const s = side(a),
-      opp = other(a);
-    const open = opp.pos.x > 0 ? -1 : 1; // あいての いない 方
-    const cross = a.pos.x > 0.6 ? -1 : a.pos.x < -0.6 ? 1 : open; // クロス
+    const s = side(a);
+    const opp = other(a);
+    // 相手のいない方
+    const open = opp.pos.x > 0 ? -1 : 1;
+    const cross = a.pos.x > 0.6 ? -1 : a.pos.x < -0.6 ? 1 : open;
     const last = S.shots >= S.len;
     const sk = last && S.finisher ? o.specOf(a) : null;
-    let tx,
-      tz,
-      T,
-      kind = 'spin';
+    let tx;
+    let tz;
+    let T;
+    let kind = 'spin';
     if (sk) {
       tx = open * rand(...CS.side);
       tz = -s * rand(...CS.depth);
@@ -264,7 +283,8 @@ export function createDemo(o) {
         } else if (r < 0.45) kind = 'flat';
       }
     }
-    T *= a.mod.shotT * timeK(); // うちゅうコートでは ゆっくり
+    // うちゅうコートでは球がゆっくり飛ぶ
+    T *= a.mod.shotT * timeK();
     let v;
     if (sk) {
       v = spx.launch(sk, { from: ball.p, tx, tz, T, side: -s, recv: opp.pos, cpu: a === cpu });
@@ -303,10 +323,11 @@ export function createDemo(o) {
     for (const a of [me, cpu]) a.target.set(a.pos.x * 0.5, 0, homeZ(a));
   }
 
-  // ラリーの 間：ボールを 動かして、はねた・ネット・外を しらべる。うける人は 打てる 距離で 打つ
+  // ラリー中の1コマ。ボールを動かして、弾んだか、ネットやコートの外かを調べる。受ける側は、球が届く距離に来たら打つ
   function stepRally(dt) {
     events.length = 0;
-    if (spx.step(dt)) for (const a of [me, cpu]) a.planT = 0; // ひっさつが 向きを 変えた：打てる 所を 考えなおす
+    // 必殺ショットの向きが変わったら、打つ場所を考えなおす
+    if (spx.step(dt)) for (const a of [me, cpu]) a.planT = 0;
     stepBall(ball, dt, events);
     for (const e of events) {
       if (e.type === 'cord') sfx.net(ball.p, true);
@@ -327,7 +348,8 @@ export function createDemo(o) {
             continue;
           }
           S.bounces = 1;
-        } else endRally(); // 2回 はねた：きまった
+          // 2回目に弾んだので、ラリーは終わり
+        } else endRally();
       }
     }
     if (S.phase !== 'rally') return;
@@ -336,22 +358,22 @@ export function createDemo(o) {
       endRally();
       return;
     }
-    // うける人
+    // 受ける側
     const r = other(S.hitter);
     if (ball.p.z * side(r) <= 0 || r.recover > 0) return;
-    const d = Math.hypot(ball.p.x - r.pos.x, ball.p.z - r.pos.z),
-      leaving = d > r.lastD;
+    const d = Math.hypot(ball.p.x - r.pos.x, ball.p.z - r.pos.z);
+    const leaving = d > r.lastD;
     r.lastD = d;
     if (!r.swung && d < 3.2 && S.bounces === 1 && !r.giveUp) {
       r.swung = true;
       r.char.act(o.isFore(r, ball.p.x) ? 'fore' : 'back');
     }
     if (S.bounces !== 1 || ball.p.y > SH.reachHigh - 0.4) return;
-    const reach = CP.reach * r.mod.reach,
-      sweet = CP.sweet * r.mod.reach;
+    const reach = CP.reach * r.mod.reach;
+    const sweet = CP.sweet * r.mod.reach;
     const dying = ball.v.y < 0 && ball.p.y < 0.45;
     if (r.giveUp) {
-      // きめの 球：とどきそうで とどかない（とびこむ）
+      // 決め球。届きそうで届かない距離で飛びこむ
       if ((leaving || dying) && d >= reach * 0.6 && d < reach + CP.dive + 0.6 && !r.dive) {
         r.dive = true;
         o.startDive(r, ball.p);
@@ -376,7 +398,8 @@ export function createDemo(o) {
       }
       if ((a.planT -= dt) <= 0) {
         a.planT = 0.2;
-        const k = a.giveUp ? 0.72 : 1; // きめの 球は おそく（とどかない）
+        // 決め球を追う速さは落として、届かないようにする
+        const k = a.giveUp ? 0.72 : 1;
         const sp = plan(a, CP.speed * a.mod.speed * k, 0);
         if (sp) a.target.set(sp.x, 0, clamp(sp.z, z0, z1));
         else a.target.set(clamp(ball.p.x, -HALF_W - 1, HALF_W + 1), 0, a.target.z);
@@ -424,9 +447,10 @@ export function createDemo(o) {
     get on() {
       return S.on;
     },
+    // ボールの光の帯と軌道の線を出してよいか
     get live() {
       return S.on && (S.phase === 'rally' || S.phase === 'after');
-    }, // ボールの 帯・軌跡を 出す
+    },
     get special() {
       return !!S.special;
     },
@@ -442,7 +466,7 @@ export function createDemo(o) {
     serving(a) {
       return S.on && S.phase === 'ready' && a === S.server;
     },
-    // 毎フレーム（ゲームの 時間）。want：デモを 見せて よいか（タイトルの 画面）
+    // 毎フレーム呼ぶ。dt はゲーム内の時間、want はタイトルの画面を出していてデモを見せてよいか
     update(dt, want) {
       if (!want) {
         S.wait = 0;
@@ -453,10 +477,11 @@ export function createDemo(o) {
         if ((S.wait += dt) >= D.delay) begin();
         return;
       }
+      // 必殺ショットを打った瞬間は、時間を遅くする
       if (S.stop > 0) {
         S.stop -= dt;
         dt *= 0.1;
-      } // ひっさつの 止まる 一瞬
+      }
       if (S.phase === 'ready') {
         S.t -= dt;
         ball.p.copy(handPos(S.server));
@@ -466,7 +491,8 @@ export function createDemo(o) {
       } else if (S.phase === 'toss') {
         S.t += dt;
         stepBall(ball, dt, null);
-        if (S.t >= tossApex()) serve(); // トスが いちばん 上に 来たら（うちゅうコートでは ゆっくり）
+        // トスがいちばん高い所に来たら打つ
+        if (S.t >= tossApex()) serve();
       } else if (S.phase === 'rally') stepRally(dt);
       else if (S.phase === 'after') {
         S.t -= dt;
@@ -483,7 +509,6 @@ export function createDemo(o) {
           else o.cast(S.keys[0], S.keys[1]);
           for (const a of [me, cpu]) {
             a.recover = 0;
-            a.dive = null;
             a.giveUp = false;
           }
           ready();
@@ -491,15 +516,16 @@ export function createDemo(o) {
       }
       for (const a of [me, cpu]) move(a, dt);
     },
-    // カメラ：手前の はしの うしろ・高い所から、左右に ゆっくり ゆれる（見る所は 少し ボールへ・少し 手前へ＝コートが ロゴの 下に おさまる）
-    //   横長は cam・たて長は port（config.js の demo）
+    // デモ用のカメラ。手前の高い所から、左右にゆっくり揺れながら見下ろす。横長の画面は cam、縦長は port の数字を使う。
+    // 見る所を手前へずらして、コートがタイトルのロゴの下におさまるようにする。
     camera(dt, portrait, camN, lookN) {
       S.cam += dt;
-      const C = portrait ? D.port : D.cam,
-        a = C.a0 + Math.sin(S.cam * C.speed) * C.sway;
-      const bx = ball.p.y > -5 ? ball.p.x : 0; // 見る所は ボールの 左右にだけ よる（前後に よると、手前の 選手が スタートの 下に かくれる）
-      const sx = Math.sin(a),
-        cz = Math.cos(a);
+      const C = portrait ? D.port : D.cam;
+      const a = C.a0 + Math.sin(S.cam * C.speed) * C.sway;
+      // ボールを追うのは左右だけ。前後にも追うと、手前のキャラがスタートのボタンに隠れる
+      const bx = ball.p.y > -5 ? ball.p.x : 0;
+      const sx = Math.sin(a);
+      const cz = Math.cos(a);
       camN.set(sx * C.dist, C.y, cz * C.dist);
       lookN.set(bx * C.follow + sx * C.near, C.ly, cz * C.near);
     },

@@ -1,4 +1,4 @@
-// パイプラインの自動テスト：node --test tools/pipeline/test/
+// パイプラインとゲームの計算のテスト。node --test tools/pipeline/test/ で動かす
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
 import { levelsLUT, makeSky } from '../lib/polyhaven.mjs';
 import sharp from 'sharp';
-import { staleCredits } from '../lib/util.mjs';
+import { parseArgs, staleCredits } from '../lib/util.mjs';
 import { ktx2Info, encodeImage, ktx2Options, pbrKTX2Maps } from '../lib/ktx2.mjs';
 import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
@@ -56,10 +56,10 @@ const MANIFEST = JSON.parse(fs.readFileSync(new URL('../../../assets/pipeline.js
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
-// 箱（幅1・高さ1・奥1、中心が原点）を作る
+// 箱の形。1辺が scale（m）で、中心が原点
 function boxDoc(doc, name = 'box', scale = 1) {
-  const p = [],
-    idx = [];
+  const p = [];
+  const idx = [];
   const v = [
     [-1, -1, -1],
     [1, -1, -1],
@@ -78,8 +78,9 @@ function boxDoc(doc, name = 'box', scale = 1) {
     [3, 2, 6, 3, 6, 7],
     [1, 5, 6, 1, 6, 2],
     [0, 3, 7, 0, 7, 4],
-  ])
+  ]) {
     idx.push(...f);
+  }
   const buf = doc.getRoot().listBuffers()[0] || doc.createBuffer();
   const prim = doc
     .createPrimitive()
@@ -89,7 +90,7 @@ function boxDoc(doc, name = 'box', scale = 1) {
   return doc.createMesh(name).addPrimitive(prim);
 }
 
-// Mixamo 形式の骨と動き（Idle・Run）を持つ、正面 +Z の人形
+// Mixamo 形式の骨と動き（Idle・Run）を持ち、正面が +Z の人形
 async function riggedFixture(file, { flip = false, side = false } = {}) {
   const doc = new Document();
   doc.createBuffer();
@@ -118,13 +119,15 @@ async function riggedFixture(file, { flip = false, side = false } = {}) {
   };
   const sgn = flip ? -1 : 1;
   const joints = {};
-  // side：正面が +X を向いた形（Tripo のキャラで実際にあった。左腕が -Z 側）
-  for (const [n, p] of Object.entries(pos))
+  // side は正面が +X を向いた形。Tripo のキャラの出力で起きる
+  for (const [n, p] of Object.entries(pos)) {
     joints[n] = doc
       .createNode(`mixamorig:${n}`)
       .setTranslation(side ? [p[2], p[1], -p[0] * sgn] : [p[0] * sgn, p[1], p[2]]);
+  }
   const root = doc.createNode('Armature');
-  for (const j of Object.values(joints)) root.addChild(j); // 平らな階層で十分（位置の検査用）
+  // 位置を調べるだけなので、骨を入れ子にしない
+  for (const j of Object.values(joints)) root.addChild(j);
   const skin = doc.createSkin('skin');
   for (const j of Object.values(joints)) skin.addJoint(j);
   const body = doc
@@ -157,6 +160,35 @@ async function riggedFixture(file, { flip = false, side = false } = {}) {
   await (await getIO()).write(file, doc);
 }
 
+test('parseArgs：値を取らないスイッチは次の語を飲みこまず、値のある引数は = でも空白でも読む', () => {
+  const p = (line) => parseArgs(line.split(' '));
+  // id が --force の値になると、id なしとみなされて全部の素材を作ってしまう
+  assert.deepEqual(p('build --force char.yu'), { _: ['build', 'char.yu'], force: true });
+  assert.deepEqual(p('audio gen --dry-run --force sfx.just'), {
+    _: ['audio', 'gen', 'sfx.just'],
+    'dry-run': true,
+    force: true,
+  });
+  assert.deepEqual(p('build char.yu --max-spend 2 --only fetch,optimize'), {
+    _: ['build', 'char.yu'],
+    'max-spend': '2',
+    only: 'fetch,optimize',
+  });
+  assert.deepEqual(p('perf --query=ktx2=0 --secs=5'), { _: ['perf'], query: 'ktx2=0', secs: '5' });
+  // 値を省ける引数は、値の形に合う語だけを取る
+  assert.deepEqual(p('audio post --loop in.wav out.mp3'), { _: ['audio', 'post', 'in.wav', 'out.mp3'], loop: true });
+  assert.deepEqual(p('audio post in.wav out.mp3 --loop best --robot 1.1'), {
+    _: ['audio', 'post', 'in.wav', 'out.mp3'],
+    loop: 'best',
+    robot: '1.1',
+  });
+  assert.deepEqual(p('glb optimize --ktx2 in.glb out.glb'), {
+    _: ['glb', 'optimize', 'in.glb', 'out.glb'],
+    ktx2: true,
+  });
+  assert.equal(p('glb optimize in.glb out.glb --ktx2 200').ktx2, '200');
+});
+
 test('骨の名前の頭（mixamorig: など）を無視して比べる', () => {
   assert.equal(boneCore('mixamorig:Hips'), 'Hips');
   assert.equal(boneCore('mixamorig_LeftArm'), 'LeftArm');
@@ -164,7 +196,7 @@ test('骨の名前の頭（mixamorig: など）を無視して比べる', () => 
   assert.equal(boneCore('Spine2'), 'Spine2');
 });
 
-test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、圧縮する', async () => {
+test('optimize：高さ・足元・中心をそろえ、つやを抑え、圧縮する', async () => {
   const doc = new Document();
   doc.createBuffer();
   const n = doc
@@ -172,25 +204,25 @@ test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、
     .setMesh(boxDoc(doc, 'b', 3))
     .setTranslation([5, 7, -2]);
   doc.createScene('s').addChild(n);
-  const raw = path.join(tmp, 'box.glb'),
-    out = path.join(tmp, 'box_opt.glb');
+  const raw = path.join(tmp, 'box.glb');
+  const out = path.join(tmp, 'box_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 2.2, roughMin: 0.6, metalMax: 0.2, compress: 'draco' });
   const st = await inspect(out);
   assert.ok(Math.abs(st.bounds.size[1] - 2.2) < 1e-3, `高さ ${st.bounds.size[1]}`);
   assert.ok(Math.abs(st.bounds.min[1]) < 1e-4, `足元 ${st.bounds.min[1]}`);
-  assert.ok(Math.abs(st.bounds.min[0] + st.bounds.max[0]) < 1e-3, 'x のまん中');
+  assert.ok(Math.abs(st.bounds.min[0] + st.bounds.max[0]) < 1e-3, 'x の中心');
   assert.ok(st.extensions.includes('KHR_draco_mesh_compression'));
   assert.ok(st.materials[0].rough >= 0.6 - 1e-6 && st.materials[0].metal <= 0.2 + 1e-6);
   assert.ok(r.steps.some((s) => s.startsWith('normalize')));
 });
 
-test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金属・影の 絵を 外して つや なしに する', async () => {
+test('optimize の colorOnly：色のテクスチャだけを残し、法線・粗さと金属・陰（AO）のテクスチャを外してつやなしにする', async () => {
   const doc = new Document();
   doc.createBuffer();
   let k = 0;
   const tex = async (n) => {
-    // 絵は 1まいずつ ちがう もよう（同じだと 1まいに まとめられ、1色だけだと 色の 数に おきかえられる）
+    // 絵ごとに模様を変える。同じ絵は1枚にまとめられ、1色だけの絵は係数に置きかえられるため
     const px = Buffer.alloc(8 * 8 * 4).map((_, i) => (i * 37 * ++k) % 256);
     return doc
       .createTexture(n)
@@ -204,7 +236,8 @@ test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金�
       );
   };
   const mesh = boxDoc(doc, 'b', 1);
-  const prim = mesh.listPrimitives()[0]; // 絵の 位置（UV）が ないと 絵は 使われて いない ことに なる
+  // UV がないと、絵は使われていないとみなされる
+  const prim = mesh.listPrimitives()[0];
   prim.setAttribute(
     'TEXCOORD_0',
     doc
@@ -220,22 +253,22 @@ test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金�
     .setMetallicRoughnessTexture(await tex('mr'))
     .setOcclusionTexture(await tex('ao'));
   doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
-  const raw = path.join(tmp, 'tex.glb'),
-    out = path.join(tmp, 'tex_opt.glb');
+  const raw = path.join(tmp, 'tex.glb');
+  const out = path.join(tmp, 'tex_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 1, compress: 'none', format: 'keep', colorOnly: true });
   const st = await inspect(out);
-  assert.equal(st.textures.length, 1, '色の 絵 1まいだけ');
-  assert.ok(st.materials[0].metal === 0 && st.materials[0].rough === 1, `つや なし ${JSON.stringify(st.materials[0])}`);
-  assert.ok(r.steps.some((x) => x.startsWith('色の絵だけ（3')));
+  assert.equal(st.textures.length, 1, '色のテクスチャ1枚だけが残る');
+  assert.ok(st.materials[0].metal === 0 && st.materials[0].rough === 1, `つやなし ${JSON.stringify(st.materials[0])}`);
+  assert.ok(r.steps.some((x) => x.startsWith('色のテクスチャだけ（3')));
 });
 
-test('optimize の ktx2：色と 凹凸の 絵だけ KTX2 に（粗さと 金属の 絵は WebP の まま）・大きさは KTX2 の 頭から 読む・GPU は 1画素 1バイトで 数える', async () => {
+test('optimize の ktx2：色と法線のテクスチャだけを KTX2 にし、GPU の量を1画素1バイトで数える', async () => {
   const doc = new Document();
   doc.createBuffer();
   let k = 0;
   const tex = async (n, w = 16) => {
-    // 絵ごとに ちがう もよう（同じだと dedup で 1まいに まとめられる）
+    // 絵ごとに模様を変える。同じ絵は dedup で1枚にまとめられるため
     const s = ++k;
     const px = Buffer.alloc(w * w * 4).map((_, i) => (i * (29 + 2 * s) + s * 53 + (i >> 5) * s) % 256);
     return doc
@@ -265,36 +298,40 @@ test('optimize の ktx2：色と 凹凸の 絵だけ KTX2 に（粗さと 金属
     .setNormalTexture(await tex('nrm', 32))
     .setMetallicRoughnessTexture(await tex('mr', 32));
   doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
-  const raw = path.join(tmp, 'ktx.glb'),
-    out = path.join(tmp, 'ktx_opt.glb');
+  const raw = path.join(tmp, 'ktx.glb');
+  const out = path.join(tmp, 'ktx_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 1, compress: 'none', tex: 16, ktx2: { quality: 64 } });
   const st = await inspect(out);
   const by = (m) => st.textures.filter((t) => t.mime === m);
-  assert.equal(by('image/ktx2').length, 2, `KTX2 は 色と 凹凸の 2まい ${JSON.stringify(st.textures)}`);
-  assert.equal(by('image/webp').length, 1, '粗さと 金属は WebP');
-  for (const t of st.textures) assert.ok(t.w === 16 && t.h === 16, `大きさ（tex: 16 に 縮めてから）${t.w}x${t.h}`);
+  assert.equal(by('image/ktx2').length, 2, `KTX2 は色と凹凸の2枚 ${JSON.stringify(st.textures)}`);
+  assert.equal(by('image/webp').length, 1, '粗さと金属のテクスチャは WebP のまま');
+  for (const t of st.textures) assert.ok(t.w === 16 && t.h === 16, `tex: 16 に縮めた大きさ ${t.w}x${t.h}`);
   assert.ok(Math.abs(st.texGPU - ((2 * 16 * 16 * 1 + 16 * 16 * 4) * 4) / 3) < 1, `GPU ${st.texGPU}`);
   assert.ok(st.extensions.includes('KHR_texture_basisu'));
   assert.ok(
-    r.steps.some((x) => x.startsWith('KTX2 2まい（q64）')),
+    r.steps.some((x) => x.startsWith('KTX2 2枚（q64）')),
     r.steps.join(' / '),
   );
 });
 
-test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上下を 返す）・マニフェストの 決まりの 重ね方', async () => {
+test('KTX2：絵の変換（上下の反転）、ヘッダーの読みとり、マニフェストの設定の重ね方', async () => {
   const png = await sharp(Buffer.alloc(8 * 4 * 3, 200), { raw: { width: 8, height: 4, channels: 3 } })
     .png()
     .toBuffer();
   const k = await encodeImage(png, { color: true, quality: 32, flipY: true });
   assert.deepEqual(ktx2Info(k), { w: 8, h: 4, levels: 4 });
-  assert.equal(ktx2Info(png), null, 'KTX2 で ない 絵は null');
+  assert.equal(ktx2Info(png), null, 'KTX2 でない絵は null');
   const m = { ktx2: { _note: 'x', quality: 128, slots: 'baseColorTexture' } };
-  assert.deepEqual(ktx2Options(m, undefined), { quality: 128, slots: 'baseColorTexture' }, '説明の 欄（_）は 落とす');
-  assert.deepEqual(ktx2Options(m, { quality: 200 }), { quality: 200, slots: 'baseColorTexture' }, '素材ごとに 上書き');
-  assert.equal(ktx2Options(m, false), undefined, 'false で その素材だけ やめる');
-  assert.equal(ktx2Options({}, undefined), undefined, '決まりが なければ KTX2 に しない');
-  assert.deepEqual(ktx2Options({}, true), {}, '決まりが なくても 素材に true なら 既定の 値で');
+  assert.deepEqual(ktx2Options(m, undefined), { quality: 128, slots: 'baseColorTexture' }, '_ で始まる説明の欄は外す');
+  assert.deepEqual(
+    ktx2Options(m, { quality: 200 }),
+    { quality: 200, slots: 'baseColorTexture' },
+    '素材の設定で上書きする',
+  );
+  assert.equal(ktx2Options(m, false), undefined, 'false の素材は KTX2 にしない');
+  assert.equal(ktx2Options({}, undefined), undefined, 'マニフェストに設定がなければ KTX2 にしない');
+  assert.deepEqual(ktx2Options({}, true), {}, 'マニフェストに設定がなくても、素材が true なら既定の値を使う');
   const mc = {
     ktx2: {
       quality: 128,
@@ -305,34 +342,38 @@ test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上
   assert.deepEqual(
     ktx2Options(mc, undefined, 'character'),
     { quality: 128, slots: 'normalTexture' },
-    '種類ごとの 上書き（contracts は 結果に 入れない）',
+    '種類ごとの設定で上書きし、contracts は結果に入れない',
   );
   assert.deepEqual(
     ktx2Options(mc, undefined, 'prop'),
     { quality: 128, slots: 'baseColorTexture|normalTexture' },
-    '上書きの ない 種類は そのまま',
+    '上書きのない種類は全体の設定のまま',
   );
   assert.deepEqual(
     ktx2Options(mc, { slots: 'baseColorTexture' }, 'character'),
     { quality: 128, slots: 'baseColorTexture' },
-    '素材ごとの 設定が いちばん 強い',
+    '素材ごとの設定が最も優先される',
   );
 });
 
-test('KTX2 の 質感（pbr・VS-1d）：source.maps から skip を のぞく・pbr で ない 素材や false は なし', () => {
+test('質感の素材（pbr）の KTX2：source.maps から skip を除く。pbr でない素材や false は空になる', () => {
   const m = { ktx2: { quality: 128 } };
   const pbr = (ktx2) => ({ kind: 'pbr', source: { maps: ['diff', 'nor_gl', 'rough'] }, ktx2 });
-  assert.deepEqual(pbrKTX2Maps(m, pbr(undefined)), ['diff', 'nor_gl', 'rough'], 'ふだんは ぜんぶ');
-  assert.deepEqual(pbrKTX2Maps(m, pbr({ skip: ['diff'] })), ['nor_gl', 'rough'], '画素を ぬりかえる 色の 絵は のぞく');
-  assert.deepEqual(pbrKTX2Maps(m, pbr(false)), [], 'false で やめる');
-  assert.deepEqual(pbrKTX2Maps({}, pbr(undefined)), [], '決まりが なければ なし');
-  assert.deepEqual(pbrKTX2Maps(m, { kind: 'sky', source: { maps: ['diff'] } }), [], 'pbr だけ');
+  assert.deepEqual(pbrKTX2Maps(m, pbr(undefined)), ['diff', 'nor_gl', 'rough'], 'skip がなければ全部');
+  assert.deepEqual(
+    pbrKTX2Maps(m, pbr({ skip: ['diff'] })),
+    ['nor_gl', 'rough'],
+    'skip に書いた絵（画素を塗りかえる色のテクスチャ）は除く',
+  );
+  assert.deepEqual(pbrKTX2Maps(m, pbr(false)), [], 'false なら空');
+  assert.deepEqual(pbrKTX2Maps({}, pbr(undefined)), [], 'マニフェストに設定がなければ空');
+  assert.deepEqual(pbrKTX2Maps(m, { kind: 'sky', source: { maps: ['diff'] } }), [], 'pbr 以外は空');
 });
 
-test('optimize の align: long：ななめのラケットを、頭が -Y・面が Z・グリップの端が y=top にそろえる', () => {
+test('optimize の align: long：斜めのラケットを、頭が -Y、面が Z、グリップの端が y = top の向きにそろえる', () => {
   const doc = new Document();
   const scene = doc.createScene('s');
-  // ラケットのかわり：細い柄（0.05×0.3×0.03）と、広い頭（0.26×0.32×0.03）。頭が +X 側で、ななめに置く
+  // ラケットの代わり。細い柄と広い頭を、頭が +X 側になるように並べて斜めに置く
   const holder = doc.createNode('holder').setRotation([0.2, 0.35, 0.1, 0.91]).setTranslation([3, 1, -2]);
   holder.addChild(
     doc.createNode('grip').setMesh(boxDoc(doc, 'grip')).setScale([0.3, 0.05, 0.03]).setTranslation([0.15, 0, 0]),
@@ -346,16 +387,16 @@ test('optimize の align: long：ななめのラケットを、頭が -Y・面�
   const b = getBounds(scene);
   assert.ok(Math.abs(b.max[1] - 0.01) < 1e-4, `細い端は y=0.01（${b.max[1]}）`);
   assert.ok(Math.abs(b.max[1] - b.min[1] - 0.6) < 1e-4, '長さ 0.6');
-  assert.ok(Math.abs(b.max[0] - (0.13 * n.scale) / 1) < 0.02, 'はば（X）は頭のはば');
-  assert.ok(b.max[2] - b.min[2] < 0.05, 'あつみ（Z）がいちばん薄い');
-  // 頭（はばの広いほう）が -Y：y の小さい半分のほうが、X に広い
+  assert.ok(Math.abs(b.max[0] - (0.13 * n.scale) / 1) < 0.02, '幅（X）は頭の幅');
+  assert.ok(b.max[2] - b.min[2] < 0.05, '厚み（Z）が最も薄い');
+  // 頭が -Y 側なら、y の小さい半分のほうが X の幅が広い
   const pts = [];
   scene.traverse((node) => {
     const mesh = node.getMesh();
     if (!mesh) return;
-    const m = node.getWorldMatrix(),
-      pos = mesh.listPrimitives()[0].getAttribute('POSITION'),
-      v = [0, 0, 0];
+    const m = node.getWorldMatrix();
+    const pos = mesh.listPrimitives()[0].getAttribute('POSITION');
+    const v = [0, 0, 0];
     for (let i = 0; i < pos.getCount(); i++) {
       pos.getElement(i, v);
       pts.push([m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]]);
@@ -366,8 +407,8 @@ test('optimize の align: long：ななめのラケットを、頭が -Y・面�
 });
 
 test('validate：骨・動き・正面の向き・高さを判定する', async () => {
-  const good = path.join(tmp, 'rig.glb'),
-    bad = path.join(tmp, 'rig_flip.glb');
+  const good = path.join(tmp, 'rig.glb');
+  const bad = path.join(tmp, 'rig_flip.glb');
   await riggedFixture(good);
   await riggedFixture(bad, { flip: true });
   const c = { skinned: true, bones: 'mixamo', clips: ['idle', 'run', 'forehand'], clipsRequired: true, maxTris: 100 };
@@ -380,16 +421,16 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   assert.match(by.clips.msg, /forehand/);
   const r2 = await validateFile(bad, c, {});
   assert.equal(r2.checks.find((x) => x.name === 'facing').level, 'fail');
-  // 横向き（正面が +X）：左右の腕の X の差がわずかでも、見逃さずに yaw -90 を出す。回せば通る
-  const side = path.join(tmp, 'rig_side.glb'),
-    fixed = path.join(tmp, 'rig_side_fixed.glb');
+  // 横向き（正面が +X）の人形。左右の腕の X の差が小さくても見つけ、yaw -90 で直せる
+  const side = path.join(tmp, 'rig_side.glb');
+  const fixed = path.join(tmp, 'rig_side_fixed.glb');
   await riggedFixture(side, { side: true });
   const f3 = (await validateFile(side, c, {})).checks.find((x) => x.name === 'facing');
   assert.equal(f3.level, 'fail');
   assert.match(f3.msg, /yaw: -90/);
-  // 回す処理（optimize の yaw）だけを通す。テスト用の人形は骨が形につながっていないので、optimize 全体だと骨ごと消える
-  const io = await getIO(),
-    sd = await io.read(side);
+  // テスト用の人形は骨が形につながっておらず、optimize を通すと骨ごと消える。そこで、回す処理だけを試す
+  const io = await getIO();
+  const sd = await io.read(side);
   normalizeDoc(sd, { yaw: -90 });
   await io.write(fixed, sd);
   assert.equal(
@@ -400,7 +441,7 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   assert.equal(MIXAMO_CORE.length, 20);
 });
 
-test('budget：同時に画面に出る数（onScreen）の組は、重い順にその数だけ数える。ダウンロードは はじめに読む ぶんと えらぶと読む ぶんを べつに', () => {
+test('budget：onScreen の組は、重い順に同時に出る数だけ数える。ダウンロードは、最初に読む分と選ぶと読む分を分ける', () => {
   const rows = [
     { id: 'tree.round', tris: 1000, draws: 1, texGPU: 10, bytes: 100 },
     { id: 'char.yu', tris: 14000, draws: 1, texGPU: 64, bytes: 1000 },
@@ -408,8 +449,10 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
     { id: 'char.rex', tris: 15000, draws: 1, texGPU: 16, bytes: 900 },
     { id: 'char.kage', missing: true },
     { id: 'bgm.menu', bytes: 50 },
-    { id: 'sky.night', bytes: 300, select: true }, // えらんだときだけ読む：download（はじめに読む）に入れず、select に 数える
-    { id: 'char.my_cat', tris: 15000, draws: 1, texGPU: 8, bytes: 700, select: true }, // えらぶと読む 体：絵・三角形は onScreen の組で 数える
+    // 選んだときだけ読む素材は、download ではなく select に数える
+    { id: 'sky.night', bytes: 300, select: true },
+    // 絵と三角形は、onScreen の組で数える
+    { id: 'char.my_cat', tris: 15000, draws: 1, texGPU: 8, bytes: 700, select: true },
   ];
   const all = totals(rows);
   assert.deepEqual(all, { tris: 58000, draws: 6, texGPU: 114, download: 2850, select: 1000 });
@@ -425,27 +468,28 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
   assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
 });
 
-test('空の絵（kind: sky）：レベル補正の表は 黒より下が 0・白で 255・ガンマで暗い所がより暗い', () => {
+test('空の絵（kind: sky）：レベル補正の表は、黒以下が 0、白以上が 255 になり、ガンマで暗い所がより暗くなる', () => {
   const [r, g, b] = levelsLUT({ black: [60, 60, 40], white: 255, gamma: 2 });
   assert.equal(r[60], 0);
   assert.equal(r[0], 0);
   assert.equal(r[255], 255);
-  assert.ok(b[60] > 0, '色ごとに黒の位置が変えられる');
-  assert.equal(levelsLUT({ black: 60 })[0][158], 128, 'ガンマ 1：黒と白のまん中は 128');
-  assert.equal(r[158], 64, 'ガンマ 2：まん中は 1/4 の明るさ（暗い所がより暗い）');
-  for (let i = 1; i < 256; i++) assert.ok(g[i] >= g[i - 1], '明るさの順はかわらない');
-  assert.deepEqual([...levelsLUT()[0]], [...Array(256).keys()], 'なにも書かなければ そのまま');
+  assert.ok(b[60] > 0, '色ごとに黒の位置を変えられる');
+  assert.equal(levelsLUT({ black: 60 })[0][158], 128, 'ガンマ 1 なら、黒と白の中間は 128');
+  assert.equal(r[158], 64, 'ガンマ 2 なら、中間は 1/4 の明るさ');
+  for (let i = 1; i < 256; i++) assert.ok(g[i] >= g[i - 1], '明るさの順は変わらない');
+  assert.deepEqual([...levelsLUT()[0]], [...Array(256).keys()], '何も渡さなければ、そのままの表');
 });
 
-test('空の絵（kind: sky）：上半分を切り出して はばを合わせ、色を整える', async () => {
-  const src = path.join(tmp, 'sky_src.png'),
-    dst = path.join(tmp, 'sky', 'sky_out.jpg');
-  // 上半分＝空（明るい青）、下半分＝地面（茶色）の 2:1 の絵
-  const W = 64,
-    H = 32,
-    px = Buffer.alloc(W * H * 3);
-  for (let y = 0; y < H; y++)
+test('空の絵（kind: sky）：上半分を切り出して幅を合わせ、色を整える', async () => {
+  const src = path.join(tmp, 'sky_src.png');
+  const dst = path.join(tmp, 'sky', 'sky_out.jpg');
+  // 上半分が空（明るい青）、下半分が地面（茶色）の 2:1 の絵
+  const W = 64;
+  const H = 32;
+  const px = Buffer.alloc(W * H * 3);
+  for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) px.set(y < H / 2 ? [120, 160, 220] : [110, 80, 40], (y * W + x) * 3);
+  }
   await sharp(px, { raw: { width: W, height: H, channels: 3 } })
     .png()
     .toFile(src);
@@ -453,7 +497,7 @@ test('空の絵（kind: sky）：上半分を切り出して はばを合わせ�
   assert.ok(size > 0);
   const { data, info } = await sharp(dst).raw().toBuffer({ resolveWithObject: true });
   assert.equal(info.width, 32);
-  assert.equal(info.height, 8, '上半分（2:1 の絵なら はば÷4）');
+  assert.equal(info.height, 8, '上半分だけになる（2:1 の絵なら高さは幅の 1/4）');
   const mid = ((info.height / 2) * info.width + info.width / 2) * info.channels;
   assert.ok(
     data[mid + 2] > 150 && data[mid] < 70,
@@ -463,10 +507,11 @@ test('空の絵（kind: sky）：上半分を切り出して はばを合わせ�
 
 test('credits：マニフェストから消して、ファイルもない素材の出典だけ消す', () => {
   const all = [
-    { file: 'assets/models/chars/pico.glb' }, // マニフェストから消した・ファイルもない → 消す
-    { file: 'assets/models/chars/rui.glb' }, // マニフェストにある → 残す
-    { file: 'models/tripo_yu_design.png' }, // マニフェストの外だが、ファイルがある → 残す
-    { file: 'assets/_raw/models/pico.glb' }, // 元データ → 残す
+    // 消えるのは、マニフェストになく、ファイルもないこの1つだけ
+    { file: 'assets/models/chars/pico.glb' },
+    { file: 'assets/models/chars/rui.glb' }, // マニフェストにある
+    { file: 'models/tripo_yu_design.png' }, // ファイルがある
+    { file: 'assets/_raw/models/pico.glb' }, // 元データ
   ];
   const outs = new Set(['assets/models/chars/rui.glb']);
   const has = new Set(['models/tripo_yu_design.png']);
@@ -503,7 +548,7 @@ test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャ
   assert.equal(img.payload.model, 'P2-20260801');
 });
 
-test('tripo：T ポーズの絵（1枚の絵＋テンプレート／いくつかの絵＋指示）', () => {
+test('tripo：T ポーズの絵のリクエスト（1枚の絵とテンプレート、または複数の絵と指示）', () => {
   const one = tposePayload({ tpose: { from: 'a.png' } });
   assert.deepEqual(one, { input: '@file:a.png', template: 't_pose' });
   const many = tposePayload({ tpose: { inputs: ['style.png', 'ref.png'], prompt: 'draw it' } });
@@ -545,10 +590,16 @@ test('fonts：使う文字を集める（コメントの文字は入れない・
   const cs = collectChars([js, html], '★');
   for (const ch of 'しあい画質スタート★AZ09!') assert.ok(cs.includes(ch), ch);
   for (const ch of '注釈漢字説明見色') assert.ok(!cs.includes(ch), ch);
-  assert.equal(new Set(cs).size, cs.length); // 同じ文字は1つ
+  assert.equal(new Set(cs).size, cs.length); // 重複がない
 });
 
-test('icons：ロゴの SVG（名前を2行に分ける・アイコンは正方形）と、大きさごとの出す場所', () => {
+test('fonts：CSS は content の文字だけを集め、コメントの文字は入れない', () => {
+  const css =
+    "/* 見出しの字 */\n.a::after { content: 'いかり'; } /* it's 余白 */\n.b { background: url(https://x.y/z.png); }";
+  assert.equal(collectChars([css]), `${collectChars([])}いかり`.split('').sort().join(''));
+});
+
+test('icons：ロゴの SVG（名前を2行に分ける・アイコンは正方形）と、大きさごとの書き出し先', () => {
   assert.deepEqual(splitTitle('フィーバー！ラリーカップ'), ['フィーバー！', 'ラリーカップ']);
   assert.deepEqual(splitTitle('テニスカップ'), ['テニスカップ', '']);
   const t = logoSVG({ title: 'フィーバー！ラリーカップ', titleEn: 'FEVER RALLY CUP' });
@@ -559,9 +610,9 @@ test('icons：ロゴの SVG（名前を2行に分ける・アイコンは正方�
 });
 
 test('audio post：前後の無音を切り、ピークをそろえる', () => {
-  const src = path.join(tmp, 'tone.wav'),
-    out = path.join(tmp, 'tone.mp3');
-  // 0.3秒の無音 → 0.5秒の小さい音 → 0.3秒の無音
+  const src = path.join(tmp, 'tone.wav');
+  const out = path.join(tmp, 'tone.mp3');
+  // 0.3秒の無音、0.5秒の小さい音、0.3秒の無音
   spawnSync('ffmpeg', [
     '-v',
     'error',
@@ -588,18 +639,35 @@ test('audio post：前後の無音を切り、ピークをそろえる', () => {
   });
 });
 
-test('audio post robot：ロボットの声（高さを上げて 少し 短く・ひびきを 重ねる）', () => {
+test('audio post の fadeOut：終わりだけが小さくなり、初めの大きさは変わらない', async () => {
+  const src = path.join(tmp, 'long.wav');
+  const out = path.join(tmp, 'long-fade.wav');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=2', src]);
+  const r = await audioPost(src, out, { fadeOut: 0.5 });
+  assert.ok(Math.abs(r.duration - 2) < 0.02, `長さ ${r.duration}`);
+  // 書いた音の from 秒から 0.1秒だけを切り出して、ピーク（dBFS）を測る
+  const peakAt = (file, from) => {
+    const part = path.join(tmp, 'part.wav');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(from), '-t', '0.1', '-i', file, part]);
+    return levels(part).max;
+  };
+  assert.ok(Math.abs(peakAt(out, 0) - peakAt(src, 0)) < 0.2, '初めは元の大きさ');
+  assert.ok(Math.abs(peakAt(out, 1.3) - peakAt(src, 1.3)) < 0.2, '小さくし始める前は元の大きさ');
+  assert.ok(peakAt(out, 1.88) < peakAt(src, 1.88) - 10, '終わりは小さい');
+});
+
+test('audio post robot：ロボットの声（高さを上げて少し短くし、反響を重ねる）', () => {
   assert.deepEqual(robotFilters(1.1).slice(0, 2), ['asetrate=44100*1.1', 'aresample=44100']);
-  const src = path.join(tmp, 'say.wav'),
-    out = path.join(tmp, 'say.mp3');
+  const src = path.join(tmp, 'say.wav');
+  const out = path.join(tmp, 'say.mp3');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1.0:sample_rate=44100', src]);
   return audioPost(src, out, { robot: 1.25, peak: -1, mono: true }).then((r) => {
-    assert.ok(r.duration < 0.95 && r.duration > 0.7, `長さ ${r.duration}（1秒 ÷ 1.25 ＋ ひびき）`);
+    assert.ok(r.duration < 0.95 && r.duration > 0.7, `長さ ${r.duration}（1秒 ÷ 1.25 ＋ 反響）`);
     assert.ok(Math.abs(levels(out).max - -1) < 1.0, `ピーク ${levels(out).max}`);
   });
 });
 
-test('audio outFiles：いくつか作る音は 0・1・2 … の名前（budget・status が数える）', () => {
+test('audio outFiles：複数作る音は、名前に 0・1・2 … が付く（budget と status が数える）', () => {
   const many = outFiles({ out: 'assets/audio/sfx/just.mp3', source: { elevenlabs: { variations: 3 } } }).map((f) =>
     path.basename(f),
   );
@@ -609,11 +677,11 @@ test('audio outFiles：いくつか作る音は 0・1・2 … の名前（budget
 });
 
 test('audio findLoop：拍のある曲で、1小節の長さの倍数の所でつなぐ', () => {
-  // 1小節 1.7秒（4拍。拍ごとに強さと音の高さがちがう）をくり返す 24秒の「曲」。はじめの 0.8秒は前奏（ちがう音）
-  const sr = 11025,
-    bar = 1.7,
-    n = Math.round(24 * sr),
-    x = new Float32Array(n);
+  // 1小節 1.7秒（4拍、拍ごとに強さと高さが違う）をくり返す 24秒の曲。初めの 0.8秒は、別の音の前奏
+  const sr = 11025;
+  const bar = 1.7;
+  const n = Math.round(24 * sr);
+  const x = new Float32Array(n);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   for (let i = 0; i < n; i++) {
@@ -622,11 +690,11 @@ test('audio findLoop：拍のある曲で、1小節の長さの倍数の所で�
       x[i] = 0.3 * rnd();
       continue;
     }
-    const tb = (t - 0.8) % bar,
-      beat = Math.floor(tb / (bar / 4)),
-      tt = tb - beat * (bar / 4);
-    const amp = [1, 0.4, 0.7, 0.4][beat],
-      f = [220, 330, 262, 392][beat];
+    const tb = (t - 0.8) % bar;
+    const beat = Math.floor(tb / (bar / 4));
+    const tt = tb - beat * (bar / 4);
+    const amp = [1, 0.4, 0.7, 0.4][beat];
+    const f = [220, 330, 262, 392][beat];
     x[i] = amp * Math.exp(-tt * 18) * (0.6 * rnd() + Math.sin(2 * Math.PI * f * t));
   }
   const L = findLoop(x, sr);
@@ -639,7 +707,7 @@ test('audio findLoop：拍のある曲で、1小節の長さの倍数の所で�
   assert.ok(L.score > 0.9, `似ている度合い ${L.score}`);
 });
 
-test('browser：にせの生成サイトを操作し、ダウンロードを「素材id」の名前で受け取る', async (t) => {
+test('browser：偽の生成サイトを操作し、ダウンロードを素材 id の名前で受け取る', async (t) => {
   const { startServer } = await import('../lib/server.mjs');
   const { run } = await import('../lib/browser.mjs');
   const { abs } = await import('../lib/util.mjs');
@@ -664,22 +732,22 @@ test('browser：にせの生成サイトを操作し、ダウンロードを「�
   }
 });
 
-test('tripo：にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない', async () => {
+test('tripo：偽の API で、生成とダウンロード、使った量の記録、上限での停止、二重に送らないことを確かめる', async () => {
   const http = await import('node:http');
   const tripo = await import('../lib/tripo.mjs');
   const glb = fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url));
   const sharp = (await import('sharp')).default;
   const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#88ccff' } })
     .jpeg()
-    .toBuffer(); // T ポーズの絵（わざと JPEG で返す）
-  let bal = 1000,
-    n = 0,
-    up = 0,
-    usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
-  const auth = [],
-    sent = [],
-    posted = [],
-    kind = {};
+    .toBuffer(); // わざと JPEG で返す
+  let bal = 1000;
+  let n = 0;
+  let up = 0;
+  let usd = false; // true なら残高を USD で返す
+  const auth = [];
+  const sent = [];
+  const posted = [];
+  const kind = {};
   const server = http.createServer((req, res) => {
     const ok = (data) => {
       res.setHeader('Content-Type', 'application/json');
@@ -687,12 +755,13 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     };
     const files = `http://127.0.0.1:${server.address().port}/files`;
     auth.push([req.url, req.headers.authorization]);
-    if (req.url === '/v3/account/balance')
+    if (req.url === '/v3/account/balance') {
       return ok(
         usd
           ? { balance: bal, currency: 'USD', frozen: 0, balance_amount: (bal / 100).toFixed(2), frozen_amount: '0.00' }
           : { balance: bal, frozen: 0 },
       );
+    }
     if (req.method === 'POST' && req.url === '/v3/generation/text-to-model') {
       let body = '';
       req.on('data', (c) => (body += c));
@@ -764,14 +833,14 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     assert.equal(rec.a.generate, 't1');
     assert.equal(rec.a.generate_cost, 30, '残高の差で使った量を記録する');
     assert.equal(rec.a.cost_unit, 'credits');
-    // 30 使った＋次も 30 かかるかもしれない → 上限 50 をこえるので、送らずに止まる
+    // 30 使ったので、次も 30 かかると上限 50 を超える。送らずに止まる
     await assert.rejects(tripo.generateAsset(m, asset('b')), (e) => e.budget === true);
     assert.equal(n, 1, '上限のときは送らない');
-    // 同じ素材をもう一度：前の仕事を使い回し、新しく送らない（お金を使わない）
+    // 同じ素材をもう一度頼むと、前の仕事を使い回して送らない
     tripo.setBudget({ caps: { credits: 1000 } });
     await tripo.generateAsset(m, asset('a'));
     assert.equal(n, 1, '二重に送らない');
-    // 残高が USD のアカウント：上限も USD で数える（30 クレジット＝$0.30 ずつ減る）
+    // 残高が USD のアカウントでは、上限も USD で数える。偽の API では1回に $0.30 減る
     usd = true;
     tripo.setBudget({ caps: { credits: 1000 } });
     await assert.rejects(
@@ -788,7 +857,7 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     await assert.rejects(
       tripo.generateAsset(m, asset('d')),
       (e) => e.budget === true,
-      '$0.30＋$0.30 は上限 $0.50 をこえるので止まる',
+      '$0.30＋$0.30 は上限 $0.50 を超えるので止まる',
     );
     assert.equal(n, 2);
     assert.deepEqual(tripo.money({ balance: 0, currency: 'USD', balance_amount: '12.34' }), {
@@ -796,7 +865,7 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
       unit: 'USD',
     });
 
-    // キャラ：T ポーズの絵がなければ、元の絵から先に作って止まる → 2回目で 3D・骨・動き
+    // キャラは、先に T ポーズの絵を作って止まる。2回目の実行で 3D・骨・動きを作る
     const design = path.join(tmp, 'design.png');
     fs.writeFileSync(
       design,
@@ -843,15 +912,15 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
       ['/v3/generation/image-to-model', '/v3/animations/rig', '/v3/animations/retarget'],
     );
     assert.equal(posted.filter((p) => p[0].endsWith('image-to-image')).length, 1, 'T ポーズの絵は二度作らない');
-    const [, gen, genId] = posted.at(-3),
-      [, rig, rigId] = posted.at(-2),
-      [, ret] = posted.at(-1);
+    const [, gen, genId] = posted.at(-3);
+    const [, rig, rigId] = posted.at(-2);
+    const [, ret] = posted.at(-1);
     assert.match(gen.input, /^ft\d+$/, 'T ポーズの絵から 3D を作る');
     assert.deepEqual(rig, { input: genId, rig_type: 'biped', spec: 'mixamo' });
     assert.deepEqual(
       ret,
       { input: rigId, animations: ['preset:idle', 'preset:run'], export_with_geometry: true, animate_in_place: true },
-      '動きは形つき・その場で。メモ（_note）は送らない',
+      '動きは形つきで、その場で動く。メモ（_note）は送らない',
     );
     const ry = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8')).yu;
     assert.equal(ry.tpose_cost, 0.05);
@@ -865,27 +934,27 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
   }
 });
 
-test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・まとめ', () => {
-  assert.equal(KANJI_OK.size, 440, '小学1〜3年の 440字');
+test('全画面の自動巡回：漢字の表、重なり、増え続けの判定、まとめ', () => {
+  assert.equal(KANJI_OK.size, 440, '小学1〜3年の440字');
   assert.deepEqual(
     kanjiOver('練習で 強い 相手と 試合・優勝・試合'),
     ['試', '優'],
-    '3年生 までの 字は 通す。同じ 字は 1回',
+    '3年生までの字は通し、同じ字は1回だけ返す',
   );
   assert.deepEqual(kanjiOver('ゆうしょう！ ABC 123'), []);
   const r = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
-  assert.equal(overlapFrac(r(0, 0, 10, 10), r(20, 0, 10, 10)), 0, 'はなれて いる');
-  assert.equal(overlapFrac(r(0, 0, 10, 10), r(5, 0, 10, 10)), 0.5, '半分 重なる');
-  assert.equal(overlapFrac(r(0, 0, 100, 100), r(10, 10, 10, 10)), 1, '小さい ほうが ぜんぶ 入る');
-  assert.equal(growing([100, 120, 130, 140, 150]), true, '2回め から ふえ続け');
+  assert.equal(overlapFrac(r(0, 0, 10, 10), r(20, 0, 10, 10)), 0, '離れている');
+  assert.equal(overlapFrac(r(0, 0, 10, 10), r(5, 0, 10, 10)), 0.5, '半分重なる');
+  assert.equal(overlapFrac(r(0, 0, 100, 100), r(10, 10, 10, 10)), 1, '小さいほうが全部入る');
+  assert.equal(growing([100, 120, 130, 140, 150]), true, '2回目から増え続ける');
   assert.equal(
     growing([112, 119, 118, 123, 126, 131, 132, 133, 133]),
     false,
-    'はじめて 出る 形で ふえて、さいごは 止まった（12/10 の 試し）',
+    '初めて出る形で増えたあと、最後は止まった',
   );
-  assert.equal(growing([100, 130, 130, 130, 130]), false, '読みこみの あとは 同じ');
-  assert.equal(growing([100, 130, 140, 135, 150]), false, 'とちゅうで へった');
-  assert.equal(growing([100, 130, 131, 131.5]), false, 'ふえかたが 小さい');
+  assert.equal(growing([100, 130, 130, 130, 130]), false, '読みこみのあとは同じ');
+  assert.equal(growing([100, 130, 140, 135, 150]), false, '途中で減った');
+  assert.equal(growing([100, 130, 131, 131.5]), false, '増え方が小さい');
   assert.equal(VIEWPORTS.length, 6);
   const a = (o = {}) => ({
     outside: [],
@@ -916,14 +985,14 @@ test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・ま
   );
 });
 
-test('自動バランス監査：勝率の はば・まとめ・コイン・カプセル・気になる所・表', () => {
-  // ウィルソンの はば
+test('自動バランス監査：勝率の信頼区間、集計、コイン、カプセル、気になる所、報告書', () => {
+  // 信頼区間
   assert.deepEqual(wilson(0, 0), { p: 0, lo: 0, hi: 0 });
   const w = wilson(5, 10);
   assert.equal(w.p, 0.5);
   assert.ok(Math.abs(w.lo - 0.237) < 0.002 && Math.abs(w.hi - 0.763) < 0.002);
   assert.ok(wilson(10, 10).hi === 1 && wilson(10, 10).lo > 0.6);
-  // 試合の まとめ・本物の 秒
+  // 試合の集計と、演出を含めた長さ
   const g = (won, o = {}) => ({
     won,
     done: true,
@@ -942,7 +1011,7 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(st.won, 2);
   assert.equal(realSecs(g(true)), 60 + REAL.match + REAL.special);
   assert.equal(realSecs(g(true, { happen: 'hop', mySpecials: 0 })), 60 + REAL.match + REAL.happen);
-  // コイン（js/coins.js の 計算を そのまま）
+  // コイン
   const CC = GAME_CONFIG.coins;
   assert.equal(coinsOf(matchCoins, CC, { won: false }, { mode: 'free' }), CC.lose);
   assert.equal(
@@ -950,18 +1019,19 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
     CC.tower.base + CC.tower.perFloor * 3 + CC.tower.boss,
   );
   assert.equal(coinsOf(matchCoins, CC, { won: true, happen: 'big' }, { mode: 'surv' }), CC.surv.win + CC.happen);
-  // カプセル：はじめの 4人 → 全員（あと 8人）・全員 Lv5（12人 × 4回 あげる）より 少なくは ならない。同じ たねなら 同じ けっか
+  // カプセルの回数。最初の4人のほかに8人を当て、12人をレベル5まで4回ずつ上げる回数より少なくならない。同じ乱数なら結果も同じ
   const seeded = (n) => () => {
     n = (n * 16807) % 2147483647;
     return n / 2147483647;
   };
-  const a = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7)),
-    b = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
+  const a = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
+  const b = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
   assert.deepEqual(a, b);
   assert.ok(a.all.mean >= 8 && a.done.mean >= 8 + 12 * 4 && a.all.p90 >= a.all.mean * 0.9);
-  const full = a.all.mean * GAME_CONFIG.capsule.cost; // はじめの 4人は そろう 前に Lv5 に なる ことが ある → その かぶりは 半分 もどる
+  // 最初の4人は全員がそろう前にレベル5になることがあり、そのあとに当たるとコインが半分戻る
+  const full = a.all.mean * GAME_CONFIG.capsule.cost;
   assert.ok(a.all.coins <= full && a.all.coins > full * 0.8);
-  // 仕事の 数
+  // 作られる試合の数
   const meta = {
     roster: ['yu', 'gaku', 'haru'],
     start: ['yu', 'gaku'],
@@ -973,13 +1043,13 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(T.filter((t) => t.suite === 'chars').length, 3 * 2 * 4);
   assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
   assert.equal(T.filter((t) => t.suite === 'happen').length, 2 * 15);
-  // floor：階ごと だけ（のぼる climb は なし）
+  // floor は階ごとの試合だけで、1階から登る試合（climb）を含まない
   const TF = buildTasks(['floor'], meta, 0.25, ['normal']);
   assert.equal(TF.filter((t) => t.suite === 'floor').length, 2 * 8);
   assert.equal(TF.filter((t) => t.suite === 'climb').length, 0);
   assert.ok(T.filter((t) => t.suite === 'climb').length > 0);
   assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
-  // ギア：ハード・晴れで みんな（いつもの ＋ 1つずつ）・効く 場所（クレー・雨）は その ギアと いつもの だけ
+  // ギア。ハードコート・晴れでは全部のギアを、得意な場所（クレー、雨）ではそのギアと標準のギアだけを試す
   const TG = buildTasks(
     ['gear'],
     { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } },
@@ -995,7 +1065,7 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.equal(TG.length, 4 * (4 + 2 + 2));
   assert.deepEqual(TG.find((t) => t.tag === 'shoes.spike').o.gear, { racket: 'std', shoes: 'spike' });
   assert.ok(TG.every((t) => t.o.me !== t.o.cpu && t.o.skill === 'normal'));
-  // 気になる所：はばが 物さしを ふくむ（たまたま かも）ときは 出さない
+  // 信頼区間が平均を含むとき（偶然かもしれないとき）は、気になる所に出さない
   const S = (p, n) => ({ ...wilson(Math.round(p * n), n), n });
   const rep = (me, n) => ({
     chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] },
@@ -1010,8 +1080,8 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
       ],
     },
   };
-  assert.match(flagsOf(tower)[0].text, /2階で かべ/);
-  // まとめ → 表（ブラウザの 結果の 形を まねる）
+  assert.match(flagsOf(tower)[0].text, /2階で急に難しくなる/);
+  // 集計から報告書まで。tasks は、ブラウザで試合をした結果と同じ形
   const tasks = [
     { suite: 'chars', o: { me: 'yu', cpu: 'gaku' }, r: g(true) },
     { suite: 'chars', o: { me: 'gaku', cpu: 'yu' }, r: g(false) },
@@ -1052,9 +1122,10 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
     jobs: 1,
     skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
   });
-  for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル'])
+  for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインとカプセル']) {
     assert.ok(md.includes(h), h);
-  // ギア：いつもの と くらべた 差・気になる所（差が 大きく、はばが いつもの を ふくまない とき）
+  }
+  // ギアは、標準のギアとの差が大きく、信頼区間が標準の勝率を含まないときだけ、気になる所に出す
   const gt = [...Array(40)]
     .map((_, i) => ({ suite: 'gear', tag: 'std', cond: 'hard.sunny', o: {}, r: g(i < 20) }))
     .concat(
@@ -1063,7 +1134,7 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
     );
   const rg = analyze(
     gt,
-    { ...m2, gearName: { std: 'いつもの', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } },
+    { ...m2, gearName: { std: '標準', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } },
     { CONFIG: GAME_CONFIG, matchCoins },
     null,
   );
@@ -1082,7 +1153,7 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
       skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
     }).includes('## ギア'),
   );
-  // トーナメント（G-2b）：カップ × 回 × うでまえ。相手は 自分 いがい・回ごとの ギアの 枠・回の かべ
+  // トーナメント。カップ・回・腕前ごとに試合をし、自分を相手に選ばない。前の回から勝率が急に下がれば、気になる所に出す
   const cm = {
     ...meta,
     cups: [{ id: 'rookie', name: 'ルーキーカップ', levels: [0, 0.35, 0.7], gear: [0, 0, 1] }],
@@ -1113,7 +1184,7 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   );
   const cf = rc.flags.filter((f) => f.kind === 'cup');
   assert.equal(cf.length, 1);
-  assert.match(cf[0].text, /ルーキーカップの 決勝で かべ/);
+  assert.match(cf[0].text, /ルーキーカップの決勝で急に難しくなる/);
   const cmd = toMarkdown(rc, {
     when: 'x',
     matches: 120,
@@ -1125,15 +1196,15 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.ok(cmd.includes('## トーナメント') && cmd.includes('| ルーキーカップ | 決勝 | 0.7 | ラケット |'));
 });
 
-test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {
+test('へんしんチケット：カプセルのおまけ（js/capsule.js の tk…）', () => {
   const { capsuleInit, capsuleDraw, tkList, tkCount, tkGive, tkUse, tkSplit } = capsuleMod;
-  const C = GAME_CONFIG.capsule,
-    T = C.tickets;
+  const C = GAME_CONFIG.capsule;
+  const T = C.tickets;
   const seeded = (n) => () => {
     n = (n * 16807) % 2147483647;
     return n / 2147483647;
   };
-  // へんな もの（ない キャラ・0 まい・数で ない）は けす
+  // 存在しないキャラ、0枚、数でない値は消す
   const rec = capsuleInit({ coins: 0, tickets: { 'gold.rin': 2, 'gold.zzz': 1, 'dark.yu': 0, 'giant.gaku': 'x' } });
   assert.deepEqual(rec.tickets, { 'gold.rin': 2 });
   tkGive(rec, 'dark.yu');
@@ -1147,13 +1218,13 @@ test('へんしんチケット：カプセルの おまけ（js/capsule.js の t
   assert.equal(tkUse(rec, 'gold.rin'), false);
   assert.equal(rec.tickets['gold.rin'], undefined);
   assert.deepEqual(tkSplit('rampage.mio'), { v: 'rampage', k: 'mio' });
-  // くじ：レアごとの 出る 数・へんしんの 種類・もっている 数に 足す
-  const r2 = capsuleInit({ coins: 0 }),
-    rng = seeded(11),
-    by = { 1: [], 2: [], 3: [] };
+  // くじ。レア度ごとの枚数、へんしんの種類、持っている枚数への加算
+  const r2 = capsuleInit({ coins: 0 });
+  const rng = seeded(11);
+  const by = { 1: [], 2: [], 3: [] };
   for (let i = 0; i < 3000; i++) {
-    const before = tkCount(r2),
-      d = capsuleDraw(r2, C, rng);
+    const before = tkCount(r2);
+    const d = capsuleDraw(r2, C, rng);
     if (!d) break;
     by[d.tier].push(d.tickets.length);
     assert.equal(tkCount(r2), before + d.tickets.length);
@@ -1164,33 +1235,34 @@ test('へんしんチケット：カプセルの おまけ（js/capsule.js の t
     }
     if (capsuleMod.capsuleDone(r2, C)) break;
   }
-  assert.ok(by[3].length && by[3].every((n) => n >= 1), '★★★ は かならず 1まい 以上');
+  assert.ok(by[3].length && by[3].every((n) => n >= 1), '★★★には必ず1枚以上付く');
   assert.ok(
     by[1].every((n) => n <= 1),
-    '★ は 1まい まで',
+    '★は1枚まで',
   );
   const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-  assert.ok(Math.abs(avg(by[1]) - T.drop[1][0] / 100) < 0.08, `★ の へいきん ${avg(by[1])}`);
+  assert.ok(Math.abs(avg(by[1]) - T.drop[1][0] / 100) < 0.08, `★の平均 ${avg(by[1])}`);
 });
 
-test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつな ギア・NEW（js/gears.js・js/capsule.js）', () => {
+test('ギアの入手：お店、ごほうび、カプセルの特別なギア、NEW の印（js/gears.js・js/capsule.js）', () => {
   const { gearInit, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, gearHow, gearIds, GEAR_SLOTS } =
     gearsMod;
-  const G = GAME_CONFIG.gear,
-    C = GAME_CONFIG.capsule;
-  // どの ギアも 手に 入れ方が 1つ だけ（いつもの いがい）
-  for (const s of GEAR_SLOTS)
+  const G = GAME_CONFIG.gear;
+  const C = GAME_CONFIG.capsule;
+  // 標準のギア以外は、手に入れ方がちょうど1つある
+  for (const s of GEAR_SLOTS) {
     for (const id of gearIds(s)) {
-      const d = G[s][id],
-        n = ['shop', 'reward', 'capsule'].filter((k) => d[k]).length;
+      const d = G[s][id];
+      const n = ['shop', 'reward', 'capsule'].filter((k) => d[k]).length;
       assert.equal(n, id === 'std' ? 0 : 1, `${s}.${id}`);
-      if (d.shop) assert.ok(Number.isInteger(d.shop) && d.shop > 0, `${s}.${id} の ねだん`);
+      if (d.shop) assert.ok(Number.isInteger(d.shop) && d.shop > 0, `${s}.${id} の値段`);
     }
+  }
   assert.equal(gearHow('racket', 'magma'), 'shop');
   assert.equal(gearHow('shoes', 'cosmo'), 'reward');
   assert.equal(gearHow('racket', 'dragon'), 'capsule');
   assert.equal(gearHow('racket', 'std'), 'std');
-  // 保存を そろえる：へんな NEW（ない ギア・もって いない・いつもの・かさなり）は けす
+  // 壊れた保存を直す。NEW の印のうち、存在しないギア、持っていないギア、標準のギア、重複は消す
   const rec = {
     coins: 1000,
     gearOwn: { racket: ['std', 'big'] },
@@ -1202,7 +1274,7 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   assert.ok(gearSeen(rec));
   assert.deepEqual(rec.gearNew, []);
   assert.equal(gearSeen(rec), false);
-  // おみせ：コインが へって もつ。NEW は つかない。もう もって いる・おみせに ない・コインが たりない は 買えない
+  // お店。コインが減って手に入り、NEW の印は付かない。持っているギア、売っていないギア、コインが足りないギアは買えない
   assert.ok(gearBuy(rec, 'racket', 'magma'));
   assert.equal(rec.coins, 1000 - G.racket.magma.shop);
   assert.ok(rec.gearOwn.racket.includes('magma'));
@@ -1212,7 +1284,7 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   rec.coins = G.shoes.spike.shop - 1;
   assert.equal(gearBuy(rec, 'shoes', 'spike'), false);
   assert.equal(rec.coins, G.shoes.spike.shop - 1);
-  // ごほうび：トロフィーと うちゅうコート。1回 だけ もらえて NEW が つく
+  // ごほうび。トロフィーと宇宙コートの分を1回だけもらい、NEW の印が付く
   assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), ['racket.shield']);
   assert.deepEqual(rec.gearNew, ['racket.shield']);
   assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), []);
@@ -1220,53 +1292,54 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   assert.deepEqual(gearRewards(rec, new Set(['rally30'])), ['shoes.cosmo', 'shoes.robo']);
   gearSeen(rec, ['shoes.cosmo']);
   assert.deepEqual(rec.gearNew, ['racket.shield', 'shoes.robo']);
-  // 数：いつもの いがい
+  // 持っている数。標準のギアは数えない
   const all = GEAR_SLOTS.reduce((n, s) => n + gearIds(s).length - 1, 0);
   assert.deepEqual(gearCount(rec), { own: 5, total: all });
   assert.deepEqual(gearCount(rec, true), { own: all, total: all });
-  // カプセルの とくべつな ギア：まだ ない ものだけ。ぜんぶ もつと もう 出ない
+  // カプセルの特別なギア。まだ持っていないものだけが出る
   const left = gearLeft(rec);
   assert.deepEqual(left, ['racket.dragon', 'racket.ice', 'shoes.thunder', 'shoes.pegasus']);
   gearGive(rec, 'racket', 'ice');
   assert.deepEqual(gearLeft(rec), ['racket.dragon', 'shoes.thunder', 'shoes.pegasus']);
   assert.equal(gearGive(rec, 'racket', 'ice'), false);
-  // くじ：レアごとの 出る わりあい（gearLeft を わたさない ときは 出ない・くじの 数も 前と 同じ）
+  // くじのギアが出る割合。4つ目の引数（出せるギア）が空ならギアの抽選をせず、省いたときとくじの結果も同じになる
   const seeded = (n) => () => {
     n = (n * 16807) % 2147483647;
     return n / 2147483647;
   };
   const { capsuleInit, capsuleDraw, capsuleDone } = capsuleMod;
-  const a = capsuleInit({ coins: 0 }),
-    b = capsuleInit({ coins: 0 }),
-    ra = seeded(5),
-    rb = seeded(5);
+  const a = capsuleInit({ coins: 0 });
+  const b = capsuleInit({ coins: 0 });
+  const ra = seeded(5);
+  const rb = seeded(5);
   for (let i = 0; i < 40; i++) {
-    const x = capsuleDraw(a, C, ra),
-      y = capsuleDraw(b, C, rb, []);
+    const x = capsuleDraw(a, C, ra);
+    const y = capsuleDraw(b, C, rb, []);
     assert.equal(x.key, y.key);
     assert.equal(x.gear, null);
   }
-  const by = { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
-    rng = seeded(23);
+  const by = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
+  const rng = seeded(23);
   for (let i = 0; i < 6000; i++) {
-    const c = capsuleInit({ coins: 0 }),
-      d = capsuleDraw(c, C, rng, ['racket.dragon', 'shoes.thunder']);
+    const c = capsuleInit({ coins: 0 });
+    const d = capsuleDraw(c, C, rng, ['racket.dragon', 'shoes.thunder']);
     by[d.tier][0]++;
     if (d.gear) {
       by[d.tier][1]++;
       assert.ok(['racket.dragon', 'shoes.thunder'].includes(d.gear));
     }
   }
-  for (const t of [1, 2, 3])
+  for (const t of [1, 2, 3]) {
     assert.ok(Math.abs(by[t][1] / by[t][0] - C.gear[t] / 100) < 0.05, `★${t} ${by[t][1]}/${by[t][0]}`);
-  // ぜんいん Lv5 でも とくべつな ギアが のこって いれば まだ おわらない
+  }
+  // 全員がレベル5でも、特別なギアが残っていれば終わりにならない
   const done = capsuleInit({ coins: 0 });
   for (let i = 0; i < 5000 && !capsuleDone(done, C); i++) capsuleDraw(done, C, rng);
   assert.ok(capsuleDone(done, C));
   assert.equal(capsuleDone(done, C, ['racket.dragon']), false);
 });
 
-test('10回 まとめて・スペシャルカプセル・いろちがい（K-1・js/capsule.js）', () => {
+test('10回まとめて、スペシャルカプセル、色ちがい（js/capsule.js）', () => {
   const {
     capsuleInit,
     capsuleDraw,
@@ -1279,24 +1352,24 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
     byTier,
     lvOf,
   } = capsuleMod;
-  const C = GAME_CONFIG.capsule,
-    M = C.multi,
-    S = C.special,
-    KEYS = Object.keys(CHARACTERS).filter((k) => k !== 'my');
+  const C = GAME_CONFIG.capsule;
+  const M = C.multi;
+  const S = C.special;
+  const KEYS = Object.keys(CHARACTERS).filter((k) => k !== 'my');
   const seeded = (n) => () => {
     n = (n * 16807) % 2147483647;
     return n / 2147483647;
   };
-  // 10回：n こ。さいごは かならず ★ minLast いじょう。1回ずつ ふつうの くじ（まわした 回数・スタンプ）。同じ ギアは 2回 出ない
+  // 10回まとめて。最後の1回は必ず★minLast 以上で、同じギアは2回出ない
   const rng = seeded(31);
   const last = { 1: 0, 2: 0, 3: 0 };
   let gearN = 0;
   for (let i = 0; i < 400; i++) {
-    const rec = capsuleInit({ coins: 0 }),
-      out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
+    const rec = capsuleInit({ coins: 0 });
+    const out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
     assert.equal(out.length, M.n);
     assert.equal(rec.pulls, M.n);
-    assert.ok(out[M.n - 1].tier >= M.minLast, `さいごが ★${out[M.n - 1].tier}`);
+    assert.ok(out[M.n - 1].tier >= M.minLast, `最後が ★${out[M.n - 1].tier}`);
     last[out[M.n - 1].tier]++;
     const g = out.map((d) => d.gear).filter(Boolean);
     assert.equal(new Set(g).size, g.length);
@@ -1304,9 +1377,9 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
     for (const d of out) assert.ok(['new', 'up', 'max'].includes(d.kind));
   }
   assert.equal(last[1], 0);
-  assert.ok(last[3] > 0 && last[2] > last[3], 'さいごの ★★★ は ★★ より 少ない（rates の わりあい）');
+  assert.ok(last[3] > 0 && last[2] > last[3], '最後の1回の★★★は★★より少ない（rates の割合）');
   assert.ok(gearN > 0);
-  // さいごの 1回：スタンプが たまって いても、★★ いじょうに 新しい なかまが いない ときは スタンプを つぎに のこす
+  // スタンプがたまっていても、最後の1回で★★以上の新しいキャラが残っていなければ、スタンプは次に残す
   const p = capsuleInit({
     coins: 0,
     owned: KEYS.filter((k) => CHARACTERS[k].rarity >= 2 || ['yu', 'gaku', 'haru', 'rin'].includes(k)),
@@ -1316,11 +1389,11 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   assert.ok(pd.tier >= 2 && pd.pity === false && p.stamps === C.stamp.need);
   const pd2 = capsuleDraw(p, C, seeded(3));
   assert.ok(pd2.pity && pd2.kind === 'new' && p.stamps === 0);
-  // スペシャル：★★★ かくてい。まだ いない ★★★ から → みんな いれば Lv が 上がる キャラ。スタンプは かわらない
-  const sp = capsuleInit({ coins: 0, stamps: 3 }),
-    top = byTier(S.tier),
-    got = new Set(),
-    r2 = seeded(9);
+  // スペシャルカプセル。必ず★★★が出る。持っていない★★★が先で、そろったあとはレベルが上がる。スタンプは変わらない
+  const sp = capsuleInit({ coins: 0, stamps: 3 });
+  const top = byTier(S.tier);
+  const got = new Set();
+  const r2 = seeded(9);
   for (let i = 0; i < top.length; i++) {
     const d = capsuleSpecial(sp, C, r2);
     assert.equal(d.kind, 'new');
@@ -1331,7 +1404,7 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   assert.equal(sp.stamps, 3);
   const d4 = capsuleSpecial(sp, C, r2);
   assert.ok(d4.kind === 'up' && d4.lv === 2);
-  // いろちがい：まいかい 1つ。まだ もって いない もの。色 × 12人 ＝ ぜんぶで 24。ぜんぶ もつと null（★★★ と おまけ だけ）
+  // 色ちがい。毎回1つ、持っていないものが出る。全部そろうと null になる
   assert.equal(skinLeft(capsuleInit({}), C).length, S.skins.length * KEYS.length);
   assert.equal(sp.skins.length, top.length + 1);
   for (let i = 0; i < 40; i++) capsuleSpecial(sp, C, r2);
@@ -1340,12 +1413,12 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   assert.deepEqual(skinLeft(sp, C), []);
   const d5 = capsuleSpecial(sp, C, r2);
   assert.equal(d5.skin, null);
-  assert.ok(d5.tickets.length >= 1, '★★★ の おまけ（チケット 1まい いじょう）');
-  // ★★★ が みんな Lv max で、いろちがいも ぜんぶ もったら おしまい
+  assert.ok(d5.tickets.length >= 1, '★★★のおまけ（チケット1枚以上）');
+  // ★★★が全員最大のレベルで、色ちがいもそろえば終わり
   for (const k of top) sp.lv[k] = C.lv.max;
   assert.ok(specialDone(sp, C));
   assert.equal(specialDone(capsuleInit({}), C), false);
-  // つかう 色：もって いる 色だけ。保存が こわれて いたら はずす
+  // 使う色は、持っている色だけ選べる。壊れた保存は直す
   const sk = capsuleInit({
     skins: ['gold.rin', 'gold.zzz', 'dark.rin', 'gold.rin', 7],
     skinOn: { rin: 'dark', yu: 'gold' },
@@ -1363,10 +1436,10 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   assert.ok(lvOf(sk, 'yu') === 1);
 });
 
-test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', () => {
+test('CPU のギア（js/gears.js の cpuGear、CONFIG.gear.cpuFav）', () => {
   const { cpuGear } = gearsMod;
   const G = GAME_CONFIG.gear;
-  // にあう ギアは ある もの だけ。ジャストの 効き目（CPU には 効かない）だけの ギアは もたせない（効き目 なしの 見た目だけ：ゴールドは よい）
+  // CPU に似合うギアは、存在するものだけ。ジャストにだけ効くギアは CPU には意味がないので持たせない。効果のない見た目だけのギアは持たせてよい
   const justOnly = (d) => {
     const ks = Object.keys(d.fx || {});
     return (
@@ -1375,33 +1448,35 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
     );
   };
   for (const [k, [r, sh]] of Object.entries(G.cpuFav)) {
-    assert.ok(G.racket[r] && r !== 'std' && !justOnly(G.racket[r]), `${k} の ラケット ${r}`);
-    if (sh !== null) assert.ok(G.shoes[sh] && sh !== 'std', `${k} の くつ ${sh}`);
+    assert.ok(G.racket[r] && r !== 'std' && !justOnly(G.racket[r]), `${k} のラケット ${r}`);
+    if (sh !== null) assert.ok(G.shoes[sh] && sh !== 'std', `${k} のくつ ${sh}`);
   }
-  // 枠：0 なし・1 ラケット・2 ラケットと くつ。くつが null の キャラは ラケットだけ
+  // slots が 0 ならなし、1 ならラケット、2 ならラケットとくつ。くつが null のキャラはラケットだけ
   assert.equal(cpuGear('gaku', 0), null);
   assert.deepEqual(cpuGear('gaku', 1), { racket: G.cpuFav.gaku[0], shoes: 'std' });
   assert.deepEqual(cpuGear('gaku', 2), { racket: G.cpuFav.gaku[0], shoes: G.cpuFav.gaku[1] });
-  assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: G.cpuFav.ghost[1] || 'std' }); // フワリ：くつは すその 下に 浮く（G-3）
-  // 足元の つぶ（G-3）：かざりの ある くつは みな step（kind・色）を もつ
+  assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: G.cpuFav.ghost[1] || 'std' });
+  // 標準以外のくつは、足元の粒（step の種類と色）を持つ
   const KINDS = ['dirt', 'wind', 'boing', 'star', 'jet', 'spark', 'feather'];
-  for (const [id, d] of Object.entries(G.shoes))
-    if (id !== 'std')
-      assert.ok(d.step && KINDS.includes(d.step.kind) && Number.isFinite(d.step.c), `${id} の 足元の つぶ`);
+  for (const [id, d] of Object.entries(G.shoes)) {
+    if (id !== 'std') {
+      assert.ok(d.step && KINDS.includes(d.step.kind) && Number.isFinite(d.step.c), `${id} の足元の粒`);
+    }
+  }
   assert.equal(cpuGear('nobody', 2), null);
-  // サバイバル：ラケットの 人目より くつの 人目が あと
+  // サバイバルの相手は、ラケットのあとで、くつも着ける
   assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);
 });
 
-test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわれた 保存・キャラの 形・監査の 組み合わせ', () => {
+test('マイせんしゅ（js/mychar.js）：強さの分け方、壊れた保存、キャラの形、監査の組み合わせ', () => {
   const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES, MY_LOOK, MY_SLOTS } =
     myMod;
-  const T = GAME_CONFIG.my.total,
-    d = myDefault();
+  const T = GAME_CONFIG.my.total;
+  const d = myDefault();
   assert.equal(mySum(d.stats), T);
   assert.deepEqual(myClean(d, T), d);
   assert.deepEqual(myClean(null, T), d);
-  // 1つ 2〜5（カーブ 3〜5）。はみ出しは 中へ・合計を こえたら はじめに もどす
+  // 強さは1つ 2〜5、カーブだけ 3〜5。外れた値は範囲に収め、合計を超えたら初期値に戻す
   assert.deepEqual(myRange('power'), [2, 5]);
   assert.deepEqual(myRange('curve'), [3, 5]);
   assert.deepEqual(myClean({ stats: { power: 0, speed: 9, tech: 2, curve: 1, reach: 2 } }, T).stats, {
@@ -1412,7 +1487,7 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
     reach: 2,
   });
   assert.deepEqual(myClean({ stats: { power: 5, speed: 5, tech: 5, curve: 5, reach: 5 } }, T).stats, d.stats);
-  // こわれた 保存：ない キャラ・自分・ない 部品・ない ことば は はじめの もの
+  // 壊れた保存（存在しないキャラ、自分自身、部品、言葉）は、初期値に戻す
   const bad = myClean(
     { from: MY, cv: 'nobody', look: { hair: '#123456', hairStyle: 'xx', height: 2 }, name: [99, -1] },
     T,
@@ -1421,7 +1496,7 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   assert.equal(bad.cv, 'yu');
   assert.deepEqual(bad.look, d.look);
   assert.deepEqual(bad.name, [0, 0]);
-  // K-3b：体と パーツ。ない パーツは なし・前の 見た目（K-3）は 近い 体に（スカート・長い かみ → ツインテール。ぼうし・ヘッドホンは パーツ）
+  // 存在しないパーツは「なし」にする。髪型・服・ぼうしで保存した古い形の見た目は、近い体とパーツに移す
   assert.deepEqual(
     myClean(
       { look: { body: 'fox', head: 'crown', face: 'xx', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 } },
@@ -1447,17 +1522,17 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   );
   assert.equal(myClean({ look: { hairStyle: 'spiky', bottom: 'skirt', hat: 'cap' } }, T).look.body, 'girl');
   assert.equal(myClean({ look: { hairStyle: 'spiky', hat: 'cap' } }, T).look.head, 'cap');
-  // ＋：のこりが ない・上が ない ときは おせない
+  // 「＋」は、残りのポイントがないときと、上限のときは押せない
   assert.equal(myCanUp(d.stats, 'power', T), false);
   const s14 = { power: 5, speed: 2, tech: 2, curve: 3, reach: 2 };
   assert.equal(myCanUp(s14, 'power', T), false);
   assert.equal(myCanUp(s14, 'speed', T), true);
-  // タイプ：いちばん 大きい 強さ（カーブは 1 引いて くらべる）。どれも 3 まで・3つ いじょう 同じ ならば バランス
+  // タイプは最も大きい強さで決める。カーブは 1 引いて比べる。どれも 3 以下か、同じ値が3つ以上ならバランス
   assert.equal(myType(d.stats), 'バランス');
   assert.equal(myType({ power: 5, speed: 2, tech: 3, curve: 3, reach: 2 }), 'パワー');
   assert.equal(myType({ power: 2, speed: 2, tech: 3, curve: 5, reach: 3 }), 'トリッキー');
   assert.equal(myType({ power: 2, speed: 4, tech: 4, curve: 3, reach: 2 }), 'スピード');
-  // キャラの 形：ひっさつは from（合体ワザも）・声と 登場は cv・名前は ことばの 組み合わせ
+  // 必殺ショットは from、声と登場は cv、名前は言葉の組み合わせで決まる
   const c = myChar(
     { ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, body: 'bear', head: 'cap', back: 'wings' } },
     T,
@@ -1469,32 +1544,34 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   assert.equal(c.entrance, CHARACTERS.rin.entrance);
   assert.equal(c.name, MY_NAMES.a[1] + MY_NAMES.b[2]);
   assert.deepEqual(c.nameParts, [MY_NAMES.a[1], MY_NAMES.b[2]]);
-  assert.ok(c.custom && c.rarity === 0 && typeof c.skin === 'number' && typeof c.racket === 'number'); // skin など：体が 読めない ときの 手づくりの 体
+  // skin などの色は、体のモデルが読めないときに作る体で使う
+  assert.ok(c.custom && c.rarity === 0 && typeof c.skin === 'number' && typeof c.racket === 'number');
   assert.equal(c.modelId, 'char.my_bear');
   assert.equal(c.myBody, 'bear');
   assert.deepEqual(c.myParts, { head: 'cap', face: 'none', back: 'wings', hip: 'none' });
-  // 体と パーツは マニフェストに あって、えらんだ ときだけ 読む（"load": "select"）・パーツの 置き方（CONFIG.my.parts）が ある
+  // 体とパーツはマニフェストにあり、選んだときだけ読む（"load": "select"）。パーツには置き方の設定（CONFIG.my.parts）がある
   for (const [b] of MY_LOOK.body) {
     const a = MANIFEST.assets.find((x) => x.id === `char.my_${b}`);
     assert.ok(a && a.load === 'select', b);
     assert.ok(GAME_CONFIG.my.bodies[b], b);
   }
-  for (const k of MY_SLOTS)
+  for (const k of MY_SLOTS) {
     for (const [p] of MY_LOOK[k].slice(1)) {
       const a = MANIFEST.assets.find((x) => x.id === `prop.my_${p}`);
       assert.ok(a && a.load === 'select', p);
       assert.equal(GAME_CONFIG.my.parts[p]?.slot, k, p);
     }
-  // えらべる なかま：はじめの 4人 ＋ いる なかま。マイせんしゅ 自身・つくりかけは 入らない
+  }
+  // 選べるのは、最初の4人と持っているキャラ。マイせんしゅ自身は入らない
   assert.deepEqual(myChoices([], false), START);
   assert.ok(myChoices(['king'], false).includes('king'));
   assert.ok(!myChoices([], true).includes(MY));
-  // 監査（--suite my）の 組み合わせは みな 決まりの 中
+  // 監査（--suite my）で試す組み合わせは、どれも強さの決まりを守る
   for (const b of MY_BUILDS) {
     assert.equal(mySum(b.stats), T, b.key);
     assert.deepEqual(myClean(myDef(b), T).stats, b.stats, b.key);
   }
-  // 監査：仕事の 数・まとめ・気になる所
+  // 監査の試合の数、集計、気になる所
   const meta = { roster: ['yu', 'gaku', 'haru'], start: ['yu', 'gaku'], skills: ['normal'] };
   const TM = buildTasks(['my'], meta, 0.5, ['normal']);
   assert.equal(TM.filter((t) => t.tag !== 'base').length, MY_BUILDS.length * 3 * 3);
@@ -1536,7 +1613,7 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   );
 });
 
-test('index.html：js のモジュールはすべて importmap にあり、?v= がそろっている', () => {
+test('index.html と CSS：js と css のファイルがすべて書いてあり、?v= がそろっている', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
@@ -1549,11 +1626,30 @@ test('index.html：js のモジュールはすべて importmap にあり、?v= �
     .filter((f) => f.endsWith('.js'))
     .map((f) => `./js/${f.split(path.sep).join('/')}`);
   for (const m of modules) assert.equal(map[m], `${m}?v=${v}`, `${m} が importmap にない`);
-  for (const m of Object.keys(map).filter((k) => k.startsWith('./js/')))
+  for (const m of Object.keys(map).filter((k) => k.startsWith('./js/'))) {
     assert.ok(modules.includes(m), `importmap の ${m} はもうないファイル`);
+  }
+
+  // CSS のファイルを読む <link> と、CSS から読むファイル（フォント）。?v= のない URL も、ちがう ?v= もここで落ちる
+  const sheets = fs.readdirSync(path.join(root, 'css')).filter((f) => f.endsWith('.css'));
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links.toSorted(), sheets.map((f) => `css/${f}?v=${v}`).toSorted(), 'CSS の <link>');
+  // 引用符の中をまとめて読む。data: の SVG の中にも url(…) があるので、途中から拾わないようにする
+  const urls = sheets.flatMap((f) =>
+    [...fs.readFileSync(path.join(root, 'css', f), 'utf8').matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')]*))\s*\)/g)]
+      .map((m) => m[1] ?? m[2] ?? m[3])
+      .filter((u) => !u.startsWith('data:'))
+      .map((u) => ({ f, u })),
+  );
+  assert.ok(urls.length > 0, 'CSS にフォントの URL がない');
+  for (const { f, u } of urls) {
+    const [file, query] = u.split('?');
+    assert.equal(query, `v=${v}`, `css/${f} の ${file} の ?v= が index.html とちがう`);
+    assert.ok(fs.existsSync(path.join(root, 'css', file)), `css/${f} の ${file} がない`);
+  }
 });
 
-test('動きスタジオの 表（VS-2・shots --preset studio）：めやす 2cm を こえた ものを 出す', () => {
+test('動きスタジオの足すべりの表（shots --preset studio）：基準の 2cm を超えた場面を出す', () => {
   const m = (median, steps = 4) => ({ steps, median, p90: median, max: median, sink: 0 });
   const res = {
     yu: { wait: { before: m(2.4), after: m(0) }, cut: { before: m(66), after: m(2.5) } },
@@ -1564,11 +1660,11 @@ test('動きスタジオの 表（VS-2・shots --preset studio）：めやす 2c
   assert.deepEqual(
     sum.over.map((r) => `${r.key}/${r.scn}`),
     ['yu/cut'],
-    'ふみが ない 場面は 数えない',
+    '接地がない場面は数えない',
   );
-  assert.equal(sum.worst, 2.5, 'いちばん 大きい まん中も ふみが ある 場面だけ');
+  assert.equal(sum.worst, 2.5, '中央値の最大も、接地がある場面だけで求める');
   const md = studioMarkdown(sum);
-  assert.match(md, /こえた もの 1こ/);
+  assert.match(md, /基準を超えた場面 1件/);
   assert.match(md, /\| yu \| cut \| 4 \| 66 → \*\*2.5\*\* \|/);
   assert.equal(studioSummary({ yu: { wait: { before: m(1), after: m(0.5) } } }).over.length, 0);
 });

@@ -1,12 +1,11 @@
-// UI-2 アイコン（docs/ui-look.md）：OS の 絵文字を やめて、ゲーム 自前の 絵に そろえる
-// ・きまり：48 ますの 絵。ふちは 紺（#131c31）で 外に 3。色は 2つ（明るい・かげ）＋ 白い 光
-//   ふち（bk）を ぜんぶ 先に 描いてから 色（fc）を のせるので、つながった 部品は 1まいの シールのように 見える
-// ・icon(name)：HTML に そのまま 入れる <svg>（大きさは 文字に あわせる：CSS の .ico）
-// ・iconAt(name, x, y, size)：<svg> の 中に 入れる（トーナメント表）
-// ・iconURL(name, px)：canvas に 描く ための 絵（スタジアムの 旗・ずかんの 名札）
-// ・fillIcons(root)：index.html の <i data-ic="名前"></i> に 絵を 入れる
-// ★☆♥●○▲ は 文字の まま（フォントの ふちどりが きく）
+// 画面で使うアイコン。絵文字は端末ごとに見た目が違うので、代わりに SVG の絵を使う
+//
+// 絵は 48×48 の座標で描く。縁は紺で、形の外側に3の太さで付く。
+// 縁（bk）を全部描いてから色（fc）を重ねるので、いくつかの形を組み合わせても輪郭は1つにつながる。
+// ★や♥などの記号は、文字の縁取りがそのまま使えるので、アイコンにせず文字で出す。
+// 縁の色
 const L = '#131c31';
+// 塗りの色。末尾に S が付くものは、同じ色の影
 const K = {
   y: '#ffd23f',
   yS: '#f0a416',
@@ -39,14 +38,15 @@ const K = {
   sandS: '#e9ad4f',
 };
 const n1 = (v) => +v.toFixed(2);
-// 形（path の d）
+// 形を path の d で返す関数。O は円、E は楕円、RR は角丸の四角、spark は四方に尖った光、drop はしずく
 const O = (cx, cy, r) => `M${n1(cx - r)} ${cy}a${r} ${r} 0 1 0 ${n1(2 * r)} 0a${r} ${r} 0 1 0 ${n1(-2 * r)} 0z`;
 const E = (cx, cy, rx, ry) =>
   `M${n1(cx - rx)} ${cy}a${rx} ${ry} 0 1 0 ${n1(2 * rx)} 0a${rx} ${ry} 0 1 0 ${n1(-2 * rx)} 0z`;
 const RR = (x, y, w, h, r) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+// 円の下側の影
 const low = (cx, cy, r, k = 0.55) =>
-  `M${n1(cx - r)} ${cy}a${r} ${r} 0 0 0 ${n1(2 * r)} 0a${r} ${n1(r * k)} 0 0 1 ${n1(-2 * r)} 0z`; // 丸の 下の かげ
+  `M${n1(cx - r)} ${cy}a${r} ${r} 0 0 0 ${n1(2 * r)} 0a${r} ${n1(r * k)} 0 0 1 ${n1(-2 * r)} 0z`;
 const pt = (cx, cy, r, deg) => {
   const a = (deg * Math.PI) / 180;
   return `${n1(cx + r * Math.cos(a))} ${n1(cy + r * Math.sin(a))}`;
@@ -56,24 +56,27 @@ const star = (cx, cy, R, r, n = 5, rot = -90) =>
   `M${Array.from({ length: n * 2 }, (_, i) => pt(cx, cy, i % 2 ? r : R, rot + (i * 180) / n)).join('L')}z`;
 const spark = (cx, cy, s) =>
   `M${cx} ${cy - s}Q${cx} ${cy} ${cx + s} ${cy}Q${cx} ${cy} ${cx} ${cy + s}Q${cx} ${cy} ${cx - s} ${cy}Q${cx} ${cy} ${cx} ${cy - s}z`;
+// 星の腕の片側だけを塗って、立体に見せる
 const bevel = (cx, cy, R, r, c) =>
   Array.from({ length: 5 }, (_, i) =>
     fc(`M${cx} ${cy}L${pt(cx, cy, R, -90 + i * 72)}L${pt(cx, cy, r, -54 + i * 72)}Z`, c),
-  ).join(''); // 星の うでの 半分を かげに
+  ).join('');
 const drop = (x, y) =>
   `M${x} ${y - 5}C${x + 4} ${y} ${x + 3.2} ${y + 4} ${x} ${y + 4}C${x - 3.2} ${y + 4} ${x - 4} ${y} ${x} ${y - 5}z`;
-// 描きかた
-const bk = (d) => `<path d="${d}" fill="${L}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`; // ふち（外に 3）
+// SVG の要素を返す関数。bk は縁、fc は塗り、ln は線、hl は白い光、dotO は縁つきの小さい円。
+// 太い線は、縁の tbB と色の tbF を重ねる。hiC は円の左上の光
+const bk = (d) => `<path d="${d}" fill="${L}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`;
 const fc = (d, c) => `<path d="${d}" fill="${c}"/>`;
 const ln = (d, w = 2.6, c = L, cap = 'round') =>
   `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
 const hl = (d, w = 2.6) => ln(d, w, '#fff');
-const tbB = (d, w) => ln(d, w + 6, L); // 太い 線の ふち
+const tbB = (d, w) => ln(d, w + 6, L);
 const tbF = (d, w, c) => ln(d, w, c);
 const dotO = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" stroke="${L}" stroke-width="2"/>`;
-const hiC = (cx, cy, r) => hl(arc(cx, cy, r * 0.7, 196, 248)); // 丸の 左上の 光
+const hiC = (cx, cy, r) => hl(arc(cx, cy, r * 0.7, 196, 248));
 
-// ---- 部品（いくつかの 絵で つかう） ----
+// ---------- いくつかの絵で使う部品 ----------
+// 縁（b）と色（f）を分けて返す。ほかの形と組み合わせるときに、縁だけを先に描くため。canopy も同じ
 const ballArt = (cx, cy, r) => ({
   b: bk(O(cx, cy, r)),
   f:
@@ -93,15 +96,16 @@ const ballArt = (cx, cy, r) => ({
     ) +
     hiC(cx, cy, r),
 });
+// メダルに描く 1・2・3 の線
 const NUM = {
   1: 'M21.6 26.6L25 24.4V35.6',
   2: 'M20.6 27.2Q21 24 24.6 24Q28.2 24 28.2 27Q28.2 29.6 20.6 35.6H28.6',
   3: 'M20.8 24.6H27.8L23.8 29Q28.8 29 28.8 32.4Q28.8 35.8 24.6 35.8Q21.6 35.8 20.6 33.6',
 };
 const medal = (c, cS, mark) => {
-  const sL = 'M11 4H20.5L27 20H17.5Z',
-    sR = 'M37 4H27.5L21 20H30.5Z',
-    disc = O(24, 30.5, 13);
+  const sL = 'M11 4H20.5L27 20H17.5Z';
+  const sR = 'M37 4H27.5L21 20H30.5Z';
+  const disc = O(24, 30.5, 13);
   return (
     bk(sL) +
     bk(sR) +
@@ -118,10 +122,10 @@ const medal = (c, cS, mark) => {
 };
 const cupArt = (c, cS) => {
   const bowl = 'M12.5 7H35.5V16.5Q35.5 29.5 24 29.5Q12.5 29.5 12.5 16.5Z';
-  const hL = 'M13 11.5H10Q6.5 11.5 6.8 16Q7.2 21.5 14 22.5',
-    hR = 'M35 11.5H38Q41.5 11.5 41.2 16Q40.8 21.5 34 22.5';
-  const stem = 'M21 28H27L26.4 34.5H21.6Z',
-    base = RR(13.5, 34, 21, 8, 3);
+  const hL = 'M13 11.5H10Q6.5 11.5 6.8 16Q7.2 21.5 14 22.5';
+  const hR = 'M35 11.5H38Q41.5 11.5 41.2 16Q40.8 21.5 34 22.5';
+  const stem = 'M21 28H27L26.4 34.5H21.6Z';
+  const base = RR(13.5, 34, 21, 8, 3);
   return (
     tbB(hL, 3.4) +
     tbB(hR, 3.4) +
@@ -143,17 +147,18 @@ const cupArt = (c, cS) => {
 const lockArt = (open, body) => {
   const sh = open ? 'M32 21V12.5A8 8 0 0 0 16 12.5V14.5' : 'M16 21V16A8 8 0 0 1 32 16V21';
   const b = RR(9, 20, 30, 23, 5);
-  return (
+  return `${
     tbB(sh, 4.6) +
     bk(b) +
     tbF(sh, 4.6, K.sv) +
     fc(b, body[0]) +
-    fc('M9 36H39V38A5 5 0 0 1 34 43H14A5 5 0 0 1 9 38Z', body[1]) +
-    `<circle cx="24" cy="29.5" r="3.3" fill="${L}"/>` +
-    fc(RR(22.5, 30, 3, 7.5, 1.4), L) +
-    hl('M13 32V25.5Q13 24 14.5 24')
-  );
+    fc('M9 36H39V38A5 5 0 0 1 34 43H14A5 5 0 0 1 9 38Z', body[1])
+  }<circle cx="24" cy="29.5" r="3.3" fill="${L}"/>${fc(
+    RR(22.5, 30, 3, 7.5, 1.4),
+    L,
+  )}${hl('M13 32V25.5Q13 24 14.5 24')}`;
 };
+// パラソルと傘の布
 const canopy = (c, stripe) => {
   const d = 'M6 22Q7 6 24 6Q41 6 42 22Q37.5 18.5 33 22Q28.5 18.5 24 22Q19.5 18.5 15 22Q10.5 18.5 6 22Z';
   return {
@@ -166,16 +171,16 @@ const canopy = (c, stripe) => {
   };
 };
 
-// ---- 絵（名前 → 中身） ----
+// ---------- アイコン（名前と、絵を返す関数） ----------
 const ICONS = {
-  // ボール・テニス
+  // ボールとラケット
   ball: () => {
     const a = ballArt(24, 24, 16.5);
     return a.b + a.f;
   },
   racket: () => {
-    const head = E(0, 0, 9.5, 12),
-      g = (s) => `<g transform="translate(21 19) rotate(-28)">${s}</g>`;
+    const head = E(0, 0, 9.5, 12);
+    const g = (s) => `<g transform="translate(21 19) rotate(-28)">${s}</g>`;
     const strings =
       [-5, 0, 5]
         .map((x) => `M${x} ${-n1(Math.sqrt(1 - (x / 9.5) ** 2) * 11)}V${n1(Math.sqrt(1 - (x / 9.5) ** 2) * 11)}`)
@@ -201,8 +206,8 @@ const ICONS = {
   },
   // 練習
   beginner: () => {
-    const l = 'M10 8L24 16V42L10 30Z',
-      r = 'M24 16L38 8V30L24 42Z';
+    const l = 'M10 8L24 16V42L10 30Z';
+    const r = 'M24 16L38 8V30L24 42Z';
     return bk(l) + bk(r) + fc(l, K.y) + fc(r, K.g) + ln('M24 16V42', 2.4) + hl('M13.5 14V27');
   },
   target: () =>
@@ -226,10 +231,10 @@ const ICONS = {
     tbF('M22 26L40 8', 2.6, K.svS) +
     tbF('M33.5 8L37.5 10.5L39.5 15M36.5 5L40.5 7.5L42.5 12', 2.6, K.y),
   loop: () => {
-    const t1 = 'M10 26C10 17 16 12 24 12H29',
-      a1 = 'M28 4.5L39 12L28 19.5Z',
-      t2 = 'M38 22C38 31 32 36 24 36H19',
-      a2 = 'M20 28.5L9 36L20 43.5Z';
+    const t1 = 'M10 26C10 17 16 12 24 12H29';
+    const a1 = 'M28 4.5L39 12L28 19.5Z';
+    const t2 = 'M38 22C38 31 32 36 24 36H19';
+    const a2 = 'M20 28.5L9 36L20 43.5Z';
     return (
       tbB(t1, 5) +
       tbB(t2, 5) +
@@ -242,10 +247,10 @@ const ICONS = {
       hl('M12.8 21C13.8 17.5 16.5 15 20 14.4', 2)
     );
   },
-  // メニュー・ボタン
+  // メニューとボタン
   dice: () => {
-    const r = RR(9, 9, 30, 30, 7),
-      pip = (x, y, c = L) => `<circle cx="${x}" cy="${y}" r="3.1" fill="${c}"/>`;
+    const r = RR(9, 9, 30, 30, 7);
+    const pip = (x, y, c = L) => `<circle cx="${x}" cy="${y}" r="3.1" fill="${c}"/>`;
     return `<g transform="rotate(-12 24 24)">${
       bk(r) +
       fc(r, K.wS) +
@@ -259,9 +264,9 @@ const ICONS = {
     }</g>`;
   },
   book: () => {
-    const cover = 'M4.5 13V39Q15 35.5 24 40Q33 35.5 43.5 39V13Z',
-      pl = 'M24 12Q15.5 7.5 7.5 10.5V35Q15.5 32.5 24 36.5Z',
-      pr = 'M24 12Q32.5 7.5 40.5 10.5V35Q32.5 32.5 24 36.5Z';
+    const cover = 'M4.5 13V39Q15 35.5 24 40Q33 35.5 43.5 39V13Z';
+    const pl = 'M24 12Q15.5 7.5 7.5 10.5V35Q15.5 32.5 24 36.5Z';
+    const pr = 'M24 12Q32.5 7.5 40.5 10.5V35Q32.5 32.5 24 36.5Z';
     const lines =
       'M11.5 16Q15.5 14.8 20 16.6M11.5 21.5Q15.5 20.3 20 22.1M11.5 27Q15.5 25.8 20 27.6M28 16.6Q32.5 14.8 36.5 16M28 22.1Q32.5 20.3 36.5 21.5M28 27.6Q32.5 25.8 36.5 27';
     return (
@@ -278,10 +283,10 @@ const ICONS = {
   lock: () => lockArt(false, [K.y, K.yS]),
   unlock: () => lockArt(true, [K.g, K.gS]),
   swap: () => {
-    const t1 = 'M8 16H31',
-      a1 = 'M30 9L40 16L30 23Z',
-      t2 = 'M40 32H17',
-      a2 = 'M18 25L8 32L18 39Z';
+    const t1 = 'M8 16H31';
+    const a1 = 'M30 9L40 16L30 23Z';
+    const t2 = 'M40 32H17';
+    const a2 = 'M18 25L8 32L18 39Z';
     return tbB(t1, 5) + tbB(t2, 5) + bk(a1) + bk(a2) + tbF(t1, 5, K.w) + tbF(t2, 5, K.w) + fc(a1, K.w) + fc(a2, K.w);
   },
   check: () =>
@@ -293,7 +298,7 @@ const ICONS = {
   party: () => {
     const cone = 'M7 42L16 17L31 32Z';
     const mouth = `<ellipse cx="23.5" cy="24.5" rx="10.6" ry="3.6" transform="rotate(45 23.5 24.5)" fill="${K.o}" stroke="${L}" stroke-width="2.4"/>`;
-    return (
+    return `${
       tbB('M31 17Q35 11 41 13', 2.6) +
       tbB('M33 26Q38 24 41 28', 2.6) +
       bk(cone) +
@@ -304,11 +309,10 @@ const ICONS = {
       mouth +
       dotO(36, 8, 2.6, K.g) +
       dotO(42, 20, 2.4, K.p) +
-      dotO(27, 7, 2.2, K.sky) +
-      `<rect x="21" y="10" width="4.5" height="4.5" rx="1" transform="rotate(25 23 12)" fill="${K.r}" stroke="${L}" stroke-width="2"/>`
-    );
+      dotO(27, 7, 2.2, K.sky)
+    }<rect x="21" y="10" width="4.5" height="4.5" rx="1" transform="rotate(25 23 12)" fill="${K.r}" stroke="${L}" stroke-width="2"/>`;
   },
-  // コイン（js/coins.js）：金の まるに 星
+  // コイン、カプセル、チケット
   coin: () => {
     const d = O(24, 24, 18);
     return (
@@ -321,30 +325,26 @@ const ICONS = {
       hiC(24, 24, 18)
     );
   },
-  // なかまカプセル（js/capsule.js）：ななめの カプセル（上は 赤・下は 白・まん中に 紺の 帯）と キラッ
   capsule: () => {
-    const d = O(24, 26, 16),
-      top = 'M8 26A16 16 0 0 1 40 26Z',
-      bot = 'M8 26A16 16 0 0 0 40 26Z';
+    const d = O(24, 26, 16);
+    const top = 'M8 26A16 16 0 0 1 40 26Z';
+    const bot = 'M8 26A16 16 0 0 0 40 26Z';
     return (
       `<g transform="rotate(-24 24 26)">${bk(d)}${fc(top, K.r)}${fc('M8 26A16 16 0 0 1 40 26A16 9 0 0 0 8 26Z', K.rS)}${fc(bot, K.w)}${fc(low(24, 26, 16), K.wS)}` +
-      `${ln('M8.6 26H39.4', 3.2)}${hiC(24, 26, 16)}</g>` +
-      bk(spark(39, 9, 6)) +
-      fc(spark(39, 9, 6), K.y)
+      `${ln('M8.6 26H39.4', 3.2)}${hiC(24, 26, 16)}</g>${bk(spark(39, 9, 6))}${fc(spark(39, 9, 6), K.y)}`
     );
   },
-  // へんしんチケット（12/14・カプセルの おまけ）：ななめの チケット（左右に まるい きりかけ）・ピンクと 金・星・きりとり線
   ticket: () => {
-    const d = 'M6 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H6V27.5A3.5 3.5 0 0 0 6 20.5Z',
-      sh = 'M6 29H42V34H6Z';
+    const d = 'M6 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H6V27.5A3.5 3.5 0 0 0 6 20.5Z';
+    const sh = 'M6 29H42V34H6Z';
     return (
       `<g transform="rotate(-14 24 24)">${bk(d)}${fc(d, K.p)}${fc(sh, K.pS)}${fc('M31 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H31Z', K.y)}${fc('M31 29H42V34H31Z', K.yS)}` +
-      `${ln('M31 16.5V18.5M31 22.5V25.5M31 29.5V31.5', 2.2)}${fc(star(18.5, 23.5, 6.4, 2.9), '#fff')}${hl('M9.5 17.5H17', 2.2)}</g>` +
-      bk(spark(40, 8, 5.5)) +
-      fc(spark(40, 8, 5.5), K.y)
+      `${ln('M31 16.5V18.5M31 22.5V25.5M31 29.5V31.5', 2.2)}${fc(star(18.5, 23.5, 6.4, 2.9), '#fff')}${hl('M9.5 17.5H17', 2.2)}</g>${bk(
+        spark(40, 8, 5.5),
+      )}${fc(spark(40, 8, 5.5), K.y)}`
     );
   },
-  // メダル・カップ・おうかん
+  // メダル、カップ、王冠
   medal: () => medal(K.gd, K.gdS, 'star'),
   gold: () => medal(K.gd, K.gdS, 1),
   silver: () => medal(K.sv, K.svS, 2),
@@ -376,8 +376,8 @@ const ICONS = {
   rosette: () => {
     const P = Array.from({ length: 12 }, (_, i) => pt(24, 19, 12.6, -90 + i * 30));
     const ros = `M${P[0]}${P.map((_, i) => `A3.6 3.6 0 0 1 ${P[(i + 1) % 12]}`).join('')}Z`;
-    const tL = 'M17.5 26L13 44L18.5 41L21.5 45L25 29Z',
-      tR = 'M30.5 26L35 44L29.5 41L26.5 45L23 29Z';
+    const tL = 'M17.5 26L13 44L18.5 41L21.5 45L25 29Z';
+    const tR = 'M30.5 26L35 44L29.5 41L26.5 45L23 29Z';
     return (
       bk(tL) +
       bk(tR) +
@@ -391,7 +391,7 @@ const ICONS = {
       hl(arc(24, 19, 6, 200, 250), 2)
     );
   },
-  // トロフィー
+  // トロフィーの絵柄
   burst: () => {
     const R = [19.5, 9, 17, 10, 20, 9, 16.5, 10, 19.5, 8.5, 17, 10, 20, 9, 16.5, 10];
     const out = `M${R.map((r, i) => pt(24, 24, r, -90 + i * 22.5)).join('L')}Z`;
@@ -399,8 +399,8 @@ const ICONS = {
     return bk(out) + fc(out, K.o) + fc(inn, K.y);
   },
   stadium: () => {
-    const body = 'M5 19V30Q5 39.5 24 39.5Q43 39.5 43 30V19Z',
-      top = E(24, 19, 19, 8);
+    const body = 'M5 19V30Q5 39.5 24 39.5Q43 39.5 43 30V19Z';
+    const top = E(24, 19, 19, 8);
     return (
       tbB('M9 17V7', 2.4) +
       tbB('M39 17V7', 2.4) +
@@ -422,8 +422,8 @@ const ICONS = {
     );
   },
   beach: () => {
-    const sand = 'M3.5 43Q8 33.5 24 34Q40 33.5 44.5 43Z',
-      c = canopy(K.r, K.w);
+    const sand = 'M3.5 43Q8 33.5 24 34Q40 33.5 44.5 43Z';
+    const c = canopy(K.r, K.w);
     return (
       bk(sand) +
       tbB('M25 21L22 39', 2.6) +
@@ -472,10 +472,10 @@ const ICONS = {
     return bk(s) + fc(s, K.y) + bevel(24, 25.5, 18.5, 8.6, '#ffbe2a') + hl('M17 18.3H20.6');
   },
   hundred: () => {
-    const t = 'M8.5 15.5L13 12V31.5',
-      z1 = E(22.5, 21.8, 4.8, 9.6),
-      z2 = E(35.5, 21.8, 4.8, 9.6),
-      u = 'M7 37.5Q24 34 42 36.5M10 43Q25 40 39.5 42';
+    const t = 'M8.5 15.5L13 12V31.5';
+    const z1 = E(22.5, 21.8, 4.8, 9.6);
+    const z2 = E(35.5, 21.8, 4.8, 9.6);
+    const u = 'M7 37.5Q24 34 42 36.5M10 43Q25 40 39.5 42';
     return `<g transform="translate(2.5 0) skewX(-8) translate(3 0)">${
       tbB(t, 4.2) +
       tbB(z1, 4.2) +
@@ -488,9 +488,9 @@ const ICONS = {
     }</g>`;
   },
   link: () => {
-    const A = O(17, 24, 10),
-      B = O(31, 24, 10),
-      top = arc(17, 24, 10, -84, -28);
+    const A = O(17, 24, 10);
+    const B = O(31, 24, 10);
+    const top = arc(17, 24, 10, -84, -28);
     return (
       tbB(A, 4.6) +
       tbB(B, 4.6) +
@@ -503,10 +503,10 @@ const ICONS = {
     );
   },
   boss: () => {
-    // ボス たいじ：つのの ある ボスが 目を まわしている
-    const hL = 'M13 15L8 4L20 10Z',
-      hR = 'M35 15L40 4L28 10Z',
-      face = O(24, 26, 16);
+    // 目を回しているボス
+    const hL = 'M13 15L8 4L20 10Z';
+    const hR = 'M35 15L40 4L28 10Z';
+    const face = O(24, 26, 16);
     const x = (cx) => `M${cx - 3.4} 21.6L${cx + 3.4} 28.4M${cx + 3.4} 21.6L${cx - 3.4} 28.4`;
     return (
       bk(hL) +
@@ -539,8 +539,8 @@ const ICONS = {
   },
   sunset: () => {
     const rays = [-150, -120, -90, -60, -30].map((a) => `M${pt(24, 30, 16, a)}L${pt(24, 30, 20.5, a)}`).join('');
-    const half = 'M11 30A13 13 0 0 1 37 30Z',
-      sea = RR(4, 30, 40, 11, 3.5);
+    const half = 'M11 30A13 13 0 0 1 37 30Z';
+    const sea = RR(4, 30, 40, 11, 3.5);
     return (
       tbB(rays, 3.6) +
       bk(half) +
@@ -570,8 +570,8 @@ const ICONS = {
     return tbB(w, 4.2) + tbF(w, 4.2, K.sky);
   },
   rain: () => {
-    const c = canopy(K.b, K.sky),
-      h = 'M24 21V36.5Q24 41.5 19.5 41.5Q15.5 41.5 15.5 37.5';
+    const c = canopy(K.b, K.sky);
+    const h = 'M24 21V36.5Q24 41.5 19.5 41.5Q15.5 41.5 15.5 37.5';
     return (
       tbB(h, 3) +
       tbB('M24 6V2.8', 3) +
@@ -599,11 +599,11 @@ const ICONS = {
       fc(bolt, K.y)
     );
   },
-  // うちゅう（うちゅうコートの 天気）：わの ある 星。わの おくは 星の うしろ、手前は 星の 上
+  // 宇宙コートの天気。輪の奥側は星の下に、手前側は星の上に重ねる
   planet: () => {
     const P = O(24, 24, 12.5);
-    const back = 'M4.03 30.49A21 6.5 -18 0 1 43.97 17.51',
-      front = 'M43.97 17.51A21 6.5 -18 0 1 4.03 30.49';
+    const back = 'M4.03 30.49A21 6.5 -18 0 1 43.97 17.51';
+    const front = 'M43.97 17.51A21 6.5 -18 0 1 4.03 30.49';
     return (
       bk(P) +
       tbB(back, 3.6) +
@@ -618,10 +618,10 @@ const ICONS = {
       hl(arc(24, 24, 9, 200, 250), 2.2)
     );
   },
-  // チュートリアル
+  // はじめての練習
   shoe: () => {
-    const up = 'M7 34V21Q7 16 12 16H17L20 21.5Q25 27 33 27.5Q41.5 28.5 42.5 34Z',
-      sole = RR(4.5, 32.5, 40, 8, 4);
+    const up = 'M7 34V21Q7 16 12 16H17L20 21.5Q25 27 33 27.5Q41.5 28.5 42.5 34Z';
+    const sole = RR(4.5, 32.5, 40, 8, 4);
     return (
       bk(up) +
       bk(sole) +
@@ -636,8 +636,8 @@ const ICONS = {
   },
   ring: () => tbB(O(24, 24, 14), 7) + tbF(O(24, 24, 14), 7, K.r) + hl(arc(24, 24, 14, 200, 245), 2.2),
   shoot: () => {
-    const s = star(31, 16.5, 11.5, 5.2, 5, -80),
-      tr = 'M6 38Q13 27 22.5 22.5M11 44Q19 34 27 28.5M5 29Q11 23.5 19 19.5';
+    const s = star(31, 16.5, 11.5, 5.2, 5, -80);
+    const tr = 'M6 38Q13 27 22.5 22.5M11 44Q19 34 27 28.5M5 29Q11 23.5 19 19.5';
     return (
       tbB(tr, 3.4) +
       bk(s) +
@@ -648,18 +648,16 @@ const ICONS = {
       hl(`M${pt(31, 16.5, 7.5, 200)}L${pt(31, 16.5, 7.5, 230)}`, 2)
     );
   },
-  // イベント球（ハプニング。js/happenings.js）
-  // でかボール：大きな ボールと、くらべる 小さな ボール・ひろがる しるし
+  // ハプニング（js/happenings.js）。上から、でかボール、ふわふわ重力、ゴールデンタイム、かぜグルグル、ぽよんぽよん
   hapBig: () => {
-    const B = ballArt(28, 28, 15.5),
-      s = ballArt(8.5, 10, 4.5),
-      m = 'M17 5.5L22 5.5M22 5.5L22 10.5M5 16.5L5 21.5M5 21.5L10 21.5';
+    const B = ballArt(28, 28, 15.5);
+    const s = ballArt(8.5, 10, 4.5);
+    const m = 'M17 5.5L22 5.5M22 5.5L22 10.5M5 16.5L5 21.5M5 21.5L10 21.5';
     return tbB(m, 2.6) + s.b + B.b + tbF(m, 2.6, K.w) + s.f + B.f;
   },
-  // ふわふわ重力：うく ボールと、下の ふわっと した 線・キラッ
   hapFloat: () => {
-    const B = ballArt(24, 18, 10.5),
-      f = 'M12 34Q24 30 36 34M16 40.5Q24 37.5 32 40.5';
+    const B = ballArt(24, 18, 10.5);
+    const f = 'M12 34Q24 30 36 34M16 40.5Q24 37.5 32 40.5';
     return (
       tbB(f, 3.2) +
       B.b +
@@ -671,7 +669,6 @@ const ICONS = {
       fc(spark(8, 24, 3.5), K.v)
     );
   },
-  // ゴールデンタイム：金の 大きな 星と キラキラ
   hapGold: () => {
     const s = star(24, 26, 18, 8);
     return (
@@ -686,24 +683,22 @@ const ICONS = {
       hl(`M${pt(24, 26, 12, 245)}L${pt(24, 26, 15, 260)}`, 2)
     );
   },
-  // かぜグルグル：ぐるっと まわる 風の 矢じるし
   hapSpin: () => {
-    const c = 'M24 9.5A14.5 14.5 0 1 1 9.5 24',
-      a = 'M3.5 26.5L9.5 16.5L15.5 26.5Z',
-      w = 'M17 22H28M20 28H31';
+    const c = 'M24 9.5A14.5 14.5 0 1 1 9.5 24';
+    const a = 'M3.5 26.5L9.5 16.5L15.5 26.5Z';
+    const w = 'M17 22H28M20 28H31';
     return tbB(c, 4.6) + bk(a) + tbB(w, 3) + tbF(c, 4.6, K.sky) + fc(a, K.sky) + tbF(w, 3, K.w);
   },
-  // ぽよんぽよん：はねる 線と ボール・地面
   hapHop: () => {
-    const g = 'M4 43.5H44',
-      t = 'M5 41Q10 22 16.5 41Q24 12 31.5 27',
-      B = ballArt(34.5, 16, 8.5);
+    const g = 'M4 43.5H44';
+    const t = 'M5 41Q10 22 16.5 41Q24 12 31.5 27';
+    const B = ballArt(34.5, 16, 8.5);
     return tbB(g, 3) + tbB(t, 3) + B.b + tbF(g, 3, K.sand) + tbF(t, 3, K.p) + B.f;
   },
-  // ミラクル新聞（js/newspaper.js）：新聞（赤い 見出し・写真・文字の 線）と うしろの 1まい
+  // ミラクル新聞と、写真の保存
   news: () => {
-    const p = 'M9.5 7H34.5Q37 7 37 9.5V36Q37 40.5 41 40.5H10Q7 40.5 7 37.5V9.5Q7 7 9.5 7Z',
-      f = 'M37 14H40Q42.5 14 42.5 16.5V37.5Q42.5 40.5 40 40.5H37Z';
+    const p = 'M9.5 7H34.5Q37 7 37 9.5V36Q37 40.5 41 40.5H10Q7 40.5 7 37.5V9.5Q7 7 9.5 7Z';
+    const f = 'M37 14H40Q42.5 14 42.5 16.5V37.5Q42.5 40.5 40 40.5H37Z';
     return (
       bk(f) +
       bk(p) +
@@ -715,10 +710,9 @@ const ICONS = {
       ln('M27.5 22.5H32.5M27.5 26.5H32.5M27.5 30.5H32.5M11.5 35.5H32.5', 2.2, K.svS)
     );
   },
-  // しゃしんに ほぞん：下むきの 矢じるしと 受け皿
   save: () => {
-    const a = 'M24 6V27M15 18.5L24 27.5L33 18.5',
-      t = 'M8 28V37Q8 41 12 41H36Q40 41 40 37V28';
+    const a = 'M24 6V27M15 18.5L24 27.5L33 18.5';
+    const t = 'M8 28V37Q8 41 12 41H36Q40 41 40 37V28';
     return tbB(t, 4) + tbB(a, 4.6) + tbF(t, 4, K.w) + tbF(a, 4.6, K.g);
   },
 };
@@ -727,18 +721,18 @@ const body = (name) => {
   if (!cache.has(name)) cache.set(name, ICONS[name] ? ICONS[name]() : '');
   return cache.get(name);
 };
-// HTML 用（.ico：大きさは 文字に あわせる）
+// HTML に入れる <svg>。大きさは文字に合わせる（CSS の .ico）。cls は追加のクラス名
 export const icon = (name, cls = '') =>
   ICONS[name]
     ? `<svg class="ico${cls ? ` ${cls}` : ''}" viewBox="0 0 48 48" aria-hidden="true">${body(name)}</svg>`
     : '';
-// <svg> の 中 用
+// ほかの <svg> の中に置く形
 export const iconAt = (name, x, y, size, cls = '') =>
   `<svg class="${cls}" x="${n1(x)}" y="${n1(y)}" width="${size}" height="${size}" viewBox="0 0 48 48">${body(name)}</svg>`;
-// canvas 用（data: の 絵）
+// canvas に描くための data: URL
 export const iconURL = (name, px = 96) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 48 48">${body(name)}</svg>`)}`;
-// index.html の <i data-ic="名前"></i>
+// data-ic="名前" の付いた要素に、アイコンを入れる
 export const fillIcons = (root = document) =>
   root.querySelectorAll('[data-ic]').forEach((el) => {
     el.innerHTML = icon(el.dataset.ic);

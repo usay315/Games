@@ -1,18 +1,16 @@
-// ④ ロボマルの ふきだし：画面の 左（点数板の 下）から 顔を 出して、1行の ひとこと
-//   navi.say(text, { mood, delay }) … text の {ロボ}・{ロボね} は、話す人の 語尾に かわる（CONFIG.navi.ending）
-//     ロボマル：「…ロボ！」。ロボマルが 試合に 出ているときは、ハル（いなければ ユウ）が かわりに 話す
-//   mood：顔の 表情（ロボマルの 画面の 顔。normal・happy・surprised・sad・focus）
-//   コーチ OFF のとき 出さないのは 呼ぶ側（main.js）で きめる。けっかの ひとことは いつも 出す
-//   voice：ロボマルの 声（sfx.navi。ナイス・チャンス・きをつける・けっか など 11本）。ない ことば・ハルの ときは 電子音
-//   hold：出しておく 秒（なし ＝ CONFIG.navi.hold。Infinity ＝ つぎの ひとことまで ずっと）。quiet：音を 鳴らさない（はじめての れんしゅうで やることを 出しなおす）
+// ロボマルの吹き出し。画面の左、点数板の下から顔を出して、短いひとことを話す
+//
+// 文の中の {ロボ} と {ロボね} は、話す人の語尾に置きかえる（CONFIG.navi.ending）。
+// ロボマルが試合に出ているときは、CONFIG.navi.alt のキャラが代わりに話す。
+// コーチが OFF のときに出すかどうかは、呼ぶ側で決める（js/ui/navigator.js の coachSay）。
 import { CONFIG } from './config.js';
 import { drawScreenFace } from './avatar.js';
 
-// ロボマルの 顔（まるい ヘルメット・青い 耳・こい色の 画面）を canvas に かく
+// ロボマルの顔を canvas に描く。st は js/avatar.js の drawScreenFace に渡す表情
 function drawRobo(cv, st) {
-  const g = cv.getContext('2d'),
-    S = cv.width,
-    c = S / 2;
+  const g = cv.getContext('2d');
+  const S = cv.width;
+  const c = S / 2;
   g.clearRect(0, 0, S, S);
   g.lineWidth = S * 0.04;
   g.strokeStyle = '#1d2a3a';
@@ -37,7 +35,7 @@ function drawRobo(cv, st) {
   g.arc(c, c - S * 0.46, S * 0.05, 0, Math.PI * 2);
   g.fill();
   g.stroke();
-  // 画面の 顔（avatar.js と 同じ かき方。320×200 の 大きさで かいて ちぢめる）
+  // 顔の画面。drawScreenFace は 320×200 の大きさで描くので、縮めて重ねる
   const k = (S * 0.62) / 300;
   g.save();
   g.translate(c - 160 * k, c - 100 * k + S * 0.06);
@@ -46,7 +44,7 @@ function drawRobo(cv, st) {
   g.restore();
 }
 
-// ロボマルの 顔の 絵（ミラクル新聞の「記者」）
+// ロボマルの顔の絵。ミラクル新聞の記者に使う
 export function roboFace(mood = 'happy', px = 128) {
   const c = document.createElement('canvas');
   c.width = c.height = px;
@@ -56,16 +54,17 @@ export function roboFace(mood = 'happy', px = 128) {
 
 export function createNavi({ el, sfx, portraits }) {
   const N = CONFIG.navi;
-  const face = el.querySelector('.face'),
-    say = el.querySelector('.say');
+  const face = el.querySelector('.face');
+  const say = el.querySelector('.say');
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const img = document.createElement('img');
   img.alt = '';
   const st = { expr: 'normal', blink: false, eye: '#5ff0ff' };
+  // t は表示の残り秒、wait は出すまでの残り秒、next は待っているひとこと
   const S = { who: N.who, t: 0, wait: 0, next: null, blinkT: 2, mood: 'normal' };
 
-  // だれが 話すか：ロボマルが 試合に 出ていれば、出ていない かわりの 人
+  // 話す人を決める。keys は試合に出ているキャラで、ロボマルがいれば、出ていないキャラに代わる
   function setCast(keys = []) {
     const who = keys.includes(N.who) ? N.alt.find((k) => !keys.includes(k)) || N.alt[0] : N.who;
     S.who = who;
@@ -90,7 +89,8 @@ export function createNavi({ el, sfx, portraits }) {
     }
   }
 
-  // 点数板の 下に 置く（点数板が ないとき＝れんしゅう は、試合と 同じくらいの 高さ。上の まん中の「ひっさつチャンス！」と かさならない）
+  // 点数板のすぐ下に置く。点数板がない練習では、試合と同じくらいの高さにする。
+  // 画面の上の中央に出る「ひっさつチャンス！」と重ならないようにするため
   function place() {
     const b = document.getElementById('board')?.getBoundingClientRect();
     el.style.top = `${b && b.height > 0 ? b.bottom + 10 : Math.max(10, b?.top || 10) + 140}px`;
@@ -114,7 +114,12 @@ export function createNavi({ el, sfx, portraits }) {
     get who() {
       return S.who;
     },
-    // delay 秒 まってから 出す（点の 大きな 文字と かさならないように）。新しい ひとことが 来たら、前のは やめて 入れかえ
+    // ひとことを出す。新しいひとことが来たら、前のものと入れかえる
+    //   mood   表情（normal、happy、surprised、sad、focus）
+    //   delay  出すまでの秒。得点の大きな文字と重ならないように遅らせる
+    //   voice  ロボマルの声の名前（js/sound.js の navi）。声がないときや、代わりのキャラのときは電子音
+    //   hold   出しておく秒。null なら CONFIG.navi.hold、Infinity なら次のひとことまで
+    //   quiet  音を鳴らさない
     say(text, { mood = 'normal', delay = 0, voice = null, hold = null, quiet = false } = {}) {
       if (delay > 0) {
         S.next = [text, mood, voice, hold, quiet];
@@ -131,10 +136,11 @@ export function createNavi({ el, sfx, portraits }) {
       S.wait = 0;
       el.classList.remove('show');
     },
+    // 出すのを待っている間も true
     get showing() {
       return S.t > 0 || S.wait > 0;
-    }, // まって いる ひとことも 出ている ことに する
-    // dt：ほんとうの 時間（スローでも 同じ 速さで 消える）
+    },
+    // dt は実際の経過時間。スローモーションの間も同じ速さで消える
     update(dt) {
       if (S.wait > 0 && (S.wait -= dt) <= 0 && S.next) {
         const a = S.next;
@@ -153,7 +159,7 @@ export function createNavi({ el, sfx, portraits }) {
         if (S.blinkT < 0) S.blinkT = 2 + Math.random() * 2;
       }
     },
-    // 顔を ほかの 場所（けっかの 画面）でも 使う：いまの 話す人の 顔の 絵（canvas か img）を 作って かえす
+    // 今話す人の顔の絵（canvas か img）を作って返す。試合結果など、ほかの画面で使う
     faceFor(mood = 'happy') {
       if (S.who !== N.who) {
         const i = document.createElement('img');

@@ -1,0 +1,543 @@
+/* ずかんの画面。キャラ、合体ワザ、記録とトロフィー、ひみつノート */
+
+/* ---------- 画面とタブ ---------- */
+/* 板を右に置き、左に台座のキャラやトロフィーの棚を見せる */
+#zukan {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
+}
+#zukan .card.zk {
+  max-width: 600px;
+  margin: auto 0;
+  padding: 12px 16px 14px;
+}
+#zukan .card h1 {
+  font-size: 26px;
+  margin-bottom: 2px;
+}
+#zkCount {
+  margin-left: 10px;
+  font-size: 0.62em;
+  color: var(--good);
+}
+.zTabs {
+  margin: 2px 0 6px;
+}
+/* まだ見ていないものがあるタブの印 */
+.zTabs button.nw::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffd23f;
+  margin-left: 4px;
+  vertical-align: 2px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+
+/* ---------- ひみつノート ---------- */
+/* 上に開いたページ、下にページの一覧を置く */
+#znPage {
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 248, 225, 0.1);
+  border: 1px solid var(--edge);
+  min-height: 120px;
+}
+#znPage .nh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--display);
+  font-size: 20px;
+  color: #fff;
+}
+#znPage .nh .ico {
+  width: 32px;
+  height: 32px;
+}
+#znPage p {
+  margin: 4px 0 0;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#znPage .hpic {
+  justify-content: flex-start;
+}
+#znList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 34vh;
+  overflow: auto;
+  padding: 2px;
+}
+#znList .nc {
+  grid-column: 1 / -1;
+  text-align: right;
+  font-weight: 900;
+  font-size: 12px;
+  color: #9fb0c9;
+}
+#znList .nt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.45);
+  color: #9fb0c9;
+  font: inherit;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+#znList .nt .ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#znList .nt i {
+  font-style: normal;
+  width: 20px;
+  text-align: center;
+  flex: none;
+}
+#znList .nt b {
+  line-height: 1.15;
+  /* 長い名前は2行にする。折り返す所は、js/notes.js の tile に「|」で書いてある */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#znList .nt.got {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+#znList .nt.on {
+  border-color: #ffd23f;
+  background: rgba(255, 210, 63, 0.18);
+}
+#znList .nt.new::after {
+  content: 'NEW';
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 10px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 5px;
+}
+
+/* ---------- キャラ ---------- */
+#zkGrid .chr.boss {
+  border-color: rgba(255, 210, 63, 0.55);
+}
+#zkGrid .chr .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* ボスの「きょだい」などの言葉は、名前の上の行に分ける。1行にすると、スマホではみ出す */
+#zkGrid .chr .nm .vn {
+  display: block;
+  font-size: 0.72em;
+  line-height: 1;
+  color: #ffe9a8;
+}
+#zkGrid .chr .bt {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 0 5px;
+}
+/* 選んだキャラの説明 */
+#zkInfo {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 4px 0 0;
+  text-align: left;
+}
+#zkInfo .pi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#zkInfo .pi b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+  color: #fff;
+}
+#zkInfo .ty {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 8px;
+}
+#zkInfo .tl {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe9a8;
+  margin: 1px 0 3px;
+}
+#zkInfo .tl small {
+  display: block;
+  font-size: 12px;
+  color: #fff;
+}
+#zkInfo .st5 {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0 14px;
+  justify-content: start;
+  font-size: 12px;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+#zkInfo .st5 i {
+  font-style: normal;
+  color: #ffd98a;
+  letter-spacing: 1px;
+}
+#zkInfo .gd {
+  font-size: 13px;
+  color: var(--fg2);
+  margin-top: 2px;
+}
+#zkInfo .gd b {
+  color: #ffe9a8;
+}
+#zkInfo .gd span {
+  white-space: nowrap;
+  margin-right: 0.8em;
+}
+#zkInfo .rc {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  margin-top: 3px;
+}
+
+/* ---------- 記録 ---------- */
+#zkStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+#zkStats div {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 4px 6px;
+}
+#zkStats span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fg2);
+}
+#zkStats b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  color: #fff;
+}
+#zkStats b small {
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: 10px;
+  color: var(--fg2);
+}
+#zkStats b .ico {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+}
+/* とってあるミラクル新聞。押すと大きく開く */
+#zkNews:empty {
+  display: none;
+}
+#zkNews .setH {
+  text-align: left;
+  margin: 0 0 4px;
+}
+#zkNews .setH .ico {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+}
+#zkNews .nps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+}
+#zkNews .np {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 3px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  background: #f5eedb;
+  box-shadow: 0 3px 0 var(--line);
+  cursor: pointer;
+}
+#zkNews .np img {
+  display: block;
+  width: 88px;
+  height: 56px;
+  object-fit: cover;
+  border-top: 6px solid #c8202a;
+  border-radius: 3px;
+}
+#zkNews .np b {
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: 11px;
+  color: #1d1a16;
+}
+/* トロフィーの並び。1つずつの見た目は、下の「トロフィー」にある */
+#zkTrophies {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+/* ---------- 合体ワザ ---------- */
+/* 上に各キャラの顔と見つけた数、下に選んだキャラが組む合体ワザを並べる */
+#zkcHead {
+  font-weight: 900;
+  color: #fff;
+  font-size: 15px;
+  margin: 2px 0 4px;
+}
+#zkcHead b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--good);
+}
+#zkcHead small {
+  display: block;
+  font-size: 11px;
+  color: var(--fg2);
+}
+#zkcFaces {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 6px;
+}
+#zkcFaces .cf {
+  position: relative;
+  padding: 2px 0 1px;
+  border-radius: 10px;
+  border: 2px solid var(--edge);
+  background: rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+}
+#zkcFaces .cf img {
+  display: block;
+  width: 100%;
+  max-width: 40px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+#zkcFaces .cf i {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--fg2);
+  line-height: 1.2;
+}
+#zkcFaces .cf.on {
+  border-color: #ffd23f;
+  background: rgba(255, 210, 63, 0.18);
+}
+#zkcFaces .cf.on i {
+  color: #fff;
+}
+#zkcFaces .cf.full i {
+  color: var(--good);
+}
+#zkcList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#zkcList .cb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  border: 1px dashed var(--edge);
+  background: rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  text-align: left;
+}
+#zkcList .cb img {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  filter: grayscale(0.8) opacity(0.6);
+}
+#zkcList .cb b {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+/* 長い名前も1行に収めるために、小さくする */
+#zkcList .cb b.lg {
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
+}
+#zkcList .cb.got {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.82)) padding-box,
+    linear-gradient(135deg, var(--ca), var(--cb)) border-box;
+}
+#zkcList .cb.got img {
+  filter: none;
+}
+#zkcList .cb.got b {
+  color: #fff;
+}
+#zkcList .cb.new::after {
+  content: 'NEW';
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 6px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+
+/* ---------- トロフィー ---------- */
+#zkTrophies .tr {
+  border: 1px dashed var(--edge);
+  border-radius: 12px;
+  padding: 6px 4px;
+  background: rgba(0, 0, 0, 0.2);
+}
+#zkTrophies .tr i {
+  display: block;
+  font-style: normal;
+  font-size: 28px;
+  line-height: 1.2;
+  filter: grayscale(1) opacity(0.35);
+}
+#zkTrophies .tr b {
+  display: block;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--fg2);
+}
+#zkTrophies .tr small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--fg2);
+  opacity: 0.85;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+#zkTrophies .tr.got {
+  border-style: solid;
+  border-color: rgba(255, 210, 63, 0.6);
+  background: rgba(255, 210, 63, 0.14);
+}
+#zkTrophies .tr.got i {
+  filter: none;
+}
+#zkTrophies .tr.got b {
+  color: #fff;
+}
+#zkTrophies .tr.got small {
+  color: var(--good);
+}
+/* 押すと、3Dの棚にあるトロフィーが跳ねて、取り方が出る */
+#zkTrophies .tr {
+  position: relative;
+  cursor: pointer;
+}
+#zkTrophies .tr.new::after {
+  content: 'NEW';
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+#zkTrophies .tr.new::after {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+/* NEW の印の動き。ほかの画面でも使う */
+@keyframes nwPulse {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- 縦長の画面 ---------- */
+/* 練習の画面も、ここで板を下に置く */
+@media (orientation: portrait) {
+  #practice,
+  #zukan {
+    justify-content: center;
+    align-items: flex-end;
+    background: linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
+  #practice .card,
+  #zukan .card.zk {
+    margin: 0 auto;
+  }
+}

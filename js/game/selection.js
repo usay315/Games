@@ -1,4 +1,4 @@
-// えらんだキャラと CPU の強さ。この端末に覚える
+// 自分と CPU のキャラ、CPU の強さの選択。端末に保存する
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { readJSON, readText, writeJSON } from '../storage.js';
@@ -6,12 +6,13 @@ import { canUse } from './profile.js';
 import { ROSTER } from './roster.js';
 import { play } from './state.js';
 
-// cpu は 'random'（おまかせ）か、キャラのキー。level は CONFIG.cpuLevels のキー
+// cpu は 'random'（おまかせ）かキャラのキー。level は CONFIG.cpuLevels のキー。
+// 選んだへんしんチケットも js/ui/me-picker.js が tk に入れるが、保存はしない
 export const sel = { me: 'yu', cpu: 'random', level: 'normal' };
 
 export const saveSel = () => writeJSON('tennis.sel', { me: sel.me, cpu: sel.cpu });
 
-// 前にえらんだものを読む。マイせんしゅも選べるように、キャラの一覧と記録がそろってから呼ぶ
+// 保存した選択を読む。マイせんしゅも選べるように、キャラの一覧と記録がそろってから呼ぶ
 export function initSelection() {
   const level = readText('tennis.level');
   if (CONFIG.cpuLevels[level]) sel.level = level;

@@ -1,19 +1,31 @@
-// キャラクター12人の表（キャラ選び・ステータス・ひっさつ・見た目）
-// ・案と決まったことは docs/characters-10.md・ドラゴン（タツ）と おばけ（フワリ）・ひっさつ12種は docs/specials-12.md
-// ・type：パワー・スピード・テクニック・バランス・トリッキー・ディフェンス（カードの色は TYPE_COLOR）
-// ・stats：1〜5（3 がふつう）。合計 15（キングだけ 17）
-//   12/13：レックス（テク 1→2・リーチ 4→3）・タツ（パワー 4→3・テク 2→3）を 少し つよく、キング（パワー 5→4）を 少し よわく（docs/plan.md の バランス調整）
-//     power＝球の速さ、speed＝足の速さ、tech＝ジャストの取りやすさ・コースの正確さ、curve＝スライス・ドロップの曲がり、reach＝ラケットが届く・飛びこめる距離
-//   カードに出すのは power・speed・tech の3つの星と「とくい」（good）の1行。curve・reach は中だけで使う
-// ・special：ひっさつの型（1人1つ：zigzag・heavy・sonic・feather・clone・meteor・warp・charge・pinpoint・giant・tornado・phase。
-//   数字は js/config.js の specialKinds、飛び方は js/specials.js）と名前。color は軌跡の色（なければ型の色）
-// ・modelId：assets/pipeline.json の id（読みこんだモデルは main.js が mixamo に入れる。おばけは ghostModel）。GLB がまだないキャラは、手づくりの仮の見た目（下の色・小物 extras）
-// ・rarity：なかまカプセル（js/capsule.js）の レア度 1〜3（★ ノーマル・★★ レア・★★★ スーパーレア）。出かたの はでさ だけで、強さは 同じ
-// ・pose：キャラ選び・勝ったときの決めポーズ（js/avatar.js の POSES）
-// ・entrance：キャラ選び・ずかんの 台座への 登場の 型（js/entrance.js・数字は config.js の entrance）。lines：つつくと 言う ひとこと（じゅんばんに）
-// ・call：審判のコール（英語の読み上げ）で呼ぶ名前。ミオは「マイオ」と読まれないように Meeo、ルイは Louie
-// ・見た目（手づくり）：skin 肌・hair 髪（hairStyle：spiky・ponytail・bob・short・none …）・eye 目の色・shirt / accent 服・bottoms・skirt・shoes・racket・band リストバンド
-//   extras：小物（js/avatar.js の addExtras）。faceSkin：顔のまわりだけ別の色（ゴリラの顔など）。face：'cat'（ひげ・ねこの口）・'screen'（ロボの画面の顔）
+// キャラ12人の表。キャラ選び・ステータス・必殺ショット・見た目のもとになる
+//
+//   call      審判のコール（英語の読み上げ）で呼ぶ名前。ミオは「マイオ」と読まれないように Meeo とつづる
+//   type      タイプ。パワー・スピード・テクニック・バランス・トリッキー・ディフェンスの6つ
+//   good      カードに出す「とくい」の1行
+//   tagline   ずかんに出す紹介の1行
+//   stats     1〜5 で、3 がふつう。合計は 15（キングだけ 17）。カードに出すのは power・speed・tech の3つ
+//               power  球の速さ
+//               speed  足の速さ
+//               tech   ジャストの取りやすさと、コースの正確さ
+//               curve  スライスとドロップの曲がり
+//               reach  ラケットが届く距離と、飛びこめる距離
+//   special   必殺ショット。kind は型（数字は CONFIG.specialKinds、飛び方は js/specials.js）、
+//             color は軌道の線の色（ないときは型の色）
+//   modelId   モデルの素材 id（assets/pipeline.json）。読みこんだモデルは、js/game/roster.js が
+//             mixamo に入れる。おばけだけは ghostModel に入れる
+//   rarity    カプセルのレア度（1 ノーマル、2 レア、3 スーパーレア）。変わるのは出やすさと演出で、強さは同じ
+//   pose      キャラ選びと、勝ったときの決めポーズ（js/avatar.js の POSES）
+//   entrance  台座への登場のしかた（js/entrance.js。数字は CONFIG.entrance）
+//   lines     台座のキャラをさわったときのせりふ。順番に使う
+//   build・height・voice   体の太さ、身長、声の高さの倍率
+//
+// 残りは、色や髪型などの見た目。おもに、モデルを読めないときの手づくりの体に使う。
+//   racket    ラケットの色。モデルがあるときも使う
+//   shirt     服の色。VS 画面の背景と、登場の光のつぶにも使う
+//   extras    小物（js/avatar.js の addExtras）
+//   faceSkin  顔のまわりだけを別の色にする
+//   face      'screen' で、ロボのように画面の顔にする
 export const CHARACTERS = {
   yu: {
     call: 'Yu',
@@ -245,7 +257,7 @@ export const CHARACTERS = {
     rarity: 2,
     pose: 'balance',
     entrance: 'rise',
-    lines: ['ピピッ。こんにちはロボ', 'どんな ボールも とどくロボ', '練習、つきあうロボ'], // ④ ふきだしと 同じ「…ロボ」
+    lines: ['ピピッ。こんにちはロボ', 'どんな ボールも とどくロボ', '練習、つきあうロボ'], // ナビの吹き出しと語尾をそろえる
     build: 1.1,
     height: 1.0,
     voice: 0.9,
@@ -329,8 +341,8 @@ export const CHARACTERS = {
     racket: 0xffd23f,
     band: 0xffffff,
   },
-  // タツ：ドラゴン。レックス（オレンジ・ずんぐり・まるい頭）・キング（ゴリラ）と見分けがつくよう、青い うろこ・背が高く 肩はばの広い 筋肉の体・角と つばさ
-  //   12/6：子どもの声「もっと つよそうで 大きく たくましく」→ 作りなおし（大きさ 1.1・パワー 4）
+  // タツはドラゴン。レックス（オレンジで丸い頭）やキング（ゴリラ）と見分けられるように、
+  // 青いうろこ、高い背と広い肩、角とつばさにしている
   dragon: {
     call: 'Tatsu',
     name: 'タツ',
@@ -365,7 +377,7 @@ export const CHARACTERS = {
     racket: 0x4dd6ff,
     band: 0xf2c14e,
   },
-  // フワリ：おばけ。足が なく、宙に ういている（体は Tripo の動かない形・うでと手は 手づくり。js/avatar.js の ghost）
+  // フワリはおばけ。足がなく、宙に浮いている。体は骨のないモデルで、腕はなく、ラケットは念力で振る（js/avatar.js）
   ghost: {
     call: 'Fuwari',
     name: 'フワリ',
@@ -400,7 +412,7 @@ export const CHARACTERS = {
   },
 };
 
-// タイプの色（カード・VS の名前の下）
+// タイプの色。タイプの札と、台座の光の輪に使う
 export const TYPE_COLOR = {
   パワー: '#e23b3b',
   スピード: '#7b5cff',
@@ -410,5 +422,5 @@ export const TYPE_COLOR = {
   ディフェンス: '#2f8cff',
 };
 
-// はじめから いる なかま（いちばん はじめの 4人）。のこりは なかまカプセルで 出る（docs/gacha-events.md の 3）
+// 最初から使えるキャラ。残りはカプセルで集める
 export const START = ['yu', 'gaku', 'haru', 'rin'];

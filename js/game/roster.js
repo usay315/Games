@@ -1,11 +1,11 @@
-// 3Dモデルの読みこみと、キャラの一覧・顔写真
+// 3D モデルの読みこみと、キャラの一覧・顔の絵
 import { setRacketModel } from '../avatar.js';
 import { CHARACTERS } from '../characters.js';
 import { makePortraits } from '../portraits.js';
 import { loadModels, preloadPBR } from '../assets.js';
 import { query } from '../url-params.js';
 
-// キャラ：ふだんは骨と動きの入ったモデル（js/characters.js の modelId。いまは10人とも）。ないキャラは手づくりの仮の見た目
+// 起動時に読む、コートまわりのモデル。キャラのモデルは js/characters.js の modelId から集める
 const MODEL_IDS = [
   'tree.round',
   'tree.tall',
@@ -28,21 +28,27 @@ const MODEL_IDS = [
 const CHAR_IDS = Object.values(CHARACTERS)
   .map((c) => c.modelId)
   .filter(Boolean);
-export let MODELS; // 質感の KTX2（VS-1d）も いっしょに
-export const ROSTER = Object.keys(CHARACTERS); // キャラ選びに出すキャラ
-export let portraits; // キャラの顔と全身の絵：{ yu: { face, body } }（js/portraits.js）
+// モデルの id → { gltf, info }。読めなかったものは null
+export let MODELS;
+// キャラ選びに並べるキャラ。マイせんしゅは後から加わるので、ここには入らない
+export const ROSTER = Object.keys(CHARACTERS);
+// キャラの顔と全身の絵。{ yu: { face, body } }
+export let portraits;
 
+// モデルとコートの質感を読み、キャラに割りあてる。モデルがないキャラは、手づくりの形で表示する
 export async function loadRoster() {
   [MODELS] = await Promise.all([
     query.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]),
     preloadPBR(['tex.court', 'tex.apron', 'tex.grass']),
   ]);
-  for (const c of Object.values(CHARACTERS))
-    if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
-  setRacketModel(MODELS['prop.racket']); // Tripo のラケット（読めなかったときは手づくり）
+  for (const c of Object.values(CHARACTERS)) {
+    // おばけのモデルには骨がないので、動かし方の違う ghostModel として持たせる
+    if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId];
+  }
+  setRacketModel(MODELS['prop.racket']);
 }
 
-// 顔の絵は描画の準備（initScene）ができてから作る
+// 顔の絵は 3D で描いて作るので、描画の準備（initScene）のあとに呼ぶ
 export function initPortraits() {
   portraits = makePortraits({ only: ROSTER });
 }

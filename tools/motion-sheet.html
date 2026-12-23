@@ -5,17 +5,77 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>動きのシート（コマ割り）</title>
 <style>
-  html, body { margin: 0; background: #15171c; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
-  header { padding: 8px 12px; font-size: 13px; color: #bbb; height: 40px; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
-  header b { color: #fff; font-size: 16px; margin-right: 10px; }
-  #wrap { position: relative; }
-  canvas#c { display: block; }
-  #labels { position: absolute; left: 0; top: 0; pointer-events: none; }
-  .row { position: absolute; left: 0; padding: 6px 8px; box-sizing: border-box; font-size: 12px; line-height: 1.45; color: #ccc; border-top: 1px solid #2a2d35; }
-  .row b { display: block; color: #fff; font-size: 14px; margin-bottom: 2px; }
-  .row .ok { color: #7fe08a; } .row .ng { color: #ff8b6b; } .row .mid { color: #ffd166; }
-  .t { position: absolute; font: 11px ui-monospace, monospace; color: #ddd; text-shadow: 0 1px 2px #000; }
-  .hitcell { position: absolute; box-sizing: border-box; border: 3px solid #ffd23f; }
+  html,
+  body {
+    margin: 0;
+    background: #15171c;
+    color: #eee;
+    font-family: system-ui, "Hiragino Sans", sans-serif;
+  }
+  header {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #bbb;
+    height: 40px;
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  header b {
+    color: #fff;
+    font-size: 16px;
+    margin-right: 10px;
+  }
+  #wrap {
+    position: relative;
+  }
+  canvas#c {
+    display: block;
+  }
+  #labels {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+  .row {
+    position: absolute;
+    left: 0;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #ccc;
+    border-top: 1px solid #2a2d35;
+  }
+  .row b {
+    display: block;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .row .ok {
+    color: #7fe08a;
+  }
+  .row .ng {
+    color: #ff8b6b;
+  }
+  .row .mid {
+    color: #ffd166;
+  }
+  .t {
+    position: absolute;
+    font:
+      11px ui-monospace,
+      monospace;
+    color: #ddd;
+    text-shadow: 0 1px 2px #000;
+  }
+  .hitcell {
+    position: absolute;
+    box-sizing: border-box;
+    border: 3px solid #ffd23f;
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -28,12 +88,24 @@
 <header><b>動きのシート</b><span id="note">読みこみ中…</span></header>
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script type="module">
-// 動きを決まった時間ごとに止めて、コマ割りで並べる（ゲームと同じ js/avatar.js・js/mixamo.js で動かす）
-// 使い方：tools/motion-sheet.html ?char=yu|gaku|haru|rin ?hand=L（左きき） ?view=game|side|front ?rows=fore,back,wait ?cell=150 ?nomodels（手づくりのキャラ） ?look=1.3&zoom=2.5（手元を 大きく） ?nogrip（前の にぎり方）
-// ・黄色の玉＝ボール（うすい線＝通り道）。ピンクの点＝ラケットの芯。黄色のわく＝ボールを打ち出すコマ（ゲームの「当たった」瞬間）
-// ・左の数字：打ち出すコマでの、ラケットの芯とボールのずれ／いちばん近づいた時間とずれ（コマの外も 1/120秒ごとに調べる）
-// ・?poses=1：スイングのキーのポーズ（js/avatar.js の POSE_LIB）を1つずつ止めて、4方向（うしろ・横・正面・真上）から
-// ・道具の撮影：node tools/pipeline/cli.mjs shots --preset motion（window.__motion を使う）
+// キャラの動きを決まった時刻ごとに止め、コマ割りで並べて確かめるページ。ゲームと同じ js/avatar.js で動かす。
+// 自動撮影（shots --preset motion）でも使う。
+//
+// URL のパラメータ
+//   ?char=yu         キャラ
+//   ?hand=L          左ききにする
+//   ?view=game       カメラ。game（うしろ）・side（ラケットの側）・front（正面）・top（真上）
+//   ?rows=fore,wait  表示する動き。ROWS の id
+//   ?cell=150        1コマの大きさ（px）
+//   ?look=1.3        カメラを向ける高さ（m）
+//   ?zoom=2.5        拡大率。?look と合わせると手元を大きく表示できる
+//   ?poses           動きの代わりに、スイングのキーポーズ（POSE_LIB）を4方向から表示する。
+//                    このときの ?rows は FORE や FORE.tb のように書く
+//   ?nomodels        素材のモデルを読まず、手づくりの体とラケットで表示する
+//   ?nogrip          ラケットを手のひらで握る補正（CONFIG.models.grip）を使わない
+//
+// 黄色の玉はボール、薄い線はボールの軌道、ピンクの点はラケットの芯。黄色の枠は、ボールを打ち出すコマ。
+// 打つ動きでは、行の左に、ラケットの芯とボールの距離を出す。1/120秒ごとに測るので、並べていない時刻も含む。
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CONFIG } from '../js/config.js';
@@ -47,16 +119,16 @@ const POSES = Q.has('poses');
 const CELL = Math.max(80, Number(Q.get('cell')) || (POSES ? 230 : 150)), LABEL = 190, HEAD = 40;
 const DT = 1 / 120;
 
-// キャラの読みこみ（ゲームと同じ：骨と動きの入ったモデルと Tripo のラケット。?nomodels で手づくり）
+// ---------- キャラ ----------
 let model = null;
 if (!Q.has('nomodels')) {
   const M = await loadModels([`char.${KEY}`, 'prop.racket']);
   model = M[`char.${KEY}`];
   if (model) CHARACTERS[KEY].mixamo = model;
-  setRacketModel(M['prop.racket']); // Tripo のラケット（ないときは手づくり）
+  setRacketModel(M['prop.racket']);
 }
 const info = { ...CHARACTERS[KEY], hand: HAND };
-if (Q.has('nogrip')) CONFIG.models.grip = null; // 前の ラケットの にぎり方（手首に グリップの はし）と くらべる とき
+if (Q.has('nogrip')) CONFIG.models.grip = null; // グリップの端が手首に付く
 
 // ---------- 場面 ----------
 const canvas = document.getElementById('c');
@@ -75,7 +147,7 @@ scene.add(ground);
 const grid = new THREE.GridHelper(14, 28, 0x9fd0a8, 0x5d9a6c);
 grid.position.y = 0.002;
 scene.add(grid);
-// ボール・通り道・ラケットの芯
+// ボール、ボールの軌道、ラケットの芯
 const ballM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe6ff3a }));
 const pathGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, () => new THREE.Vector3()));
 const pathL = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0xf7ff9a, transparent: true, opacity: 0.55 }));
@@ -84,64 +156,75 @@ dot.renderOrder = 10;
 scene.add(ballM, pathL, dot);
 
 const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-const VIEWS = { // k：近さ（1＝ふつう。小さいほど寄る）
-  game: (lookY, k) => { cam.position.set(1.0 * k, lookY + 1.7 * k, -0.6 + 5.0 * k); cam.lookAt(0, lookY, -0.6); }, // ゲームのカメラ（うしろ・上から）
-  side: (lookY, k) => { cam.position.set(5.0 * k * H, lookY + 0.4 * k, -0.6); cam.lookAt(0, lookY, -0.6); }, // ラケットを持つ手の側から
-  front: (lookY, k) => { cam.position.set(0.9 * k, lookY + 0.6 * k, -0.4 - 5.4 * k); cam.lookAt(0, lookY, -0.4); }, // 正面（ネットの向こう）から
-  top: (lookY, k) => { cam.position.set(0, 6.5 * k, -0.25); cam.up.set(0, 0, -1); cam.lookAt(0, 0.8, -0.3); cam.up.set(0, 1, 0); }, // 真上から（上＝前）
+// lookY はカメラを向ける高さ（m）、k は距離の倍率で小さいほど寄る
+const VIEWS = {
+  game: (lookY, k) => { cam.position.set(1.0 * k, lookY + 1.7 * k, -0.6 + 5.0 * k); cam.lookAt(0, lookY, -0.6); }, // うしろの上から
+  side: (lookY, k) => { cam.position.set(5.0 * k * H, lookY + 0.4 * k, -0.6); cam.lookAt(0, lookY, -0.6); }, // ラケットを持つ手の側
+  front: (lookY, k) => { cam.position.set(0.9 * k, lookY + 0.6 * k, -0.4 - 5.4 * k); cam.lookAt(0, lookY, -0.4); }, // ネットの側
+  top: (lookY, k) => { cam.position.set(0, 6.5 * k, -0.25); cam.up.set(0, 0, -1); cam.lookAt(0, 0.8, -0.3); cam.up.set(0, 1, 0); }, // 真上。画面の上がキャラの前
 };
 
 // ---------- 並べる動き ----------
-// 打つ動き：ゲームと同じ呼び方（構える＝act、ボールを打ち出す＝hit）。lead＝構えてから打ち出すまで（ゲームで測った値）
-// c＝打ち出す瞬間のボール（キャラから見た位置。右ききの右が +x、前が -z）。vin＝来るボールの速さ、vout＝打ったあと
+// 時刻の単位は秒。打つ動きではボールを打ち出す時刻、そのほかは動きを始める時刻を 0 とする
+//   frames  コマにする時刻
+//   act, o  キャラの act() に渡す動きの名前と設定
+//   lead    構えてから打ち出すまでの時間。ゲームで測った値
+//   predict false なら、当たる時刻と場所を先に知らせない
+//   c       打ち出す瞬間のボールの位置（m）。右ききのキャラから見て、右が +x、前が -z
+//   vin     飛んでくるボールの速さ（m/s）。vout は打ったあとの速さ
+//   toss    サーブのトスとしてボールを上げる
+//   noHit   ボールを打たない動き
+//   vel     キャラが走る速さ（m/s）。時刻から速さを返す関数でもよい
+//   clip    モデルに入っている動きの名前。js/avatar.js を通さずに再生する
 const SWING_T = [-0.3, -0.175, -0.1, -0.05, -0.025, 0, 0.025, 0.05, 0.1, 0.175, 0.3, 0.5];
 const RUN_T = Array.from({ length: 12 }, (_, i) => 1.2 + i * 0.045);
 const ROWS = [
-  { id: 'fore', label: 'フォア（自分）', note: '押してから0.34秒・1.5m先で打ち出す', act: 'fore', lead: 0.34, c: [0.35, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
-  { id: 'fore-cpu', label: 'フォア（CPU）', note: '0.65秒前に構え・0.9m まで引きつけ', act: 'fore', lead: 0.65, c: [0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
-  { id: 'back', label: 'バック（自分）', note: '押してから0.34秒', act: 'back', lead: 0.34, c: [-0.45, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
-  { id: 'back-cpu', label: 'バック（CPU）', note: '0.65秒前に構え', act: 'back', lead: 0.65, c: [-0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
-  { id: 'fore-now', label: 'フォア（すぐ打つ）', note: '押したときもう届く（構えなし）', act: 'fore', lead: 0, predict: false, c: [0.4, 0.9, -1.4], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
-  { id: 'volley', label: 'フォアボレー', note: 'ネット前・バウンドなし', act: 'fore', o: { volley: true }, lead: 0.3, c: [0.5, 1.2, -1.4], vin: [0, -1, 14], vout: [0, 1, -16], frames: SWING_T },
-  { id: 'serve', label: 'サーブ（自分）', note: 'トスから0.66秒（いちばん上）でスワイプ（先読みなし）', act: 'serve', lead: 0.66, predict: false, c: [-0.3, 3.45, -0.3], toss: true, vout: [0, -2, -24], frames: [-0.66, -0.5, -0.36, -0.24, -0.12, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.6] },
-  { id: 'smash', label: 'スマッシュ', note: '高い球：押したときから構える', act: 'smash', lead: 0.3, c: [0.3, 2.6, -0.9], vin: [0, -3, 8], vout: [0, -4, -22], frames: SWING_T },
-  { id: 'dive', label: '飛びこみ', note: "act('dive', { side: 1, dur: 0.9 })・寝る → しゃがむ → 構え", act: 'dive', o: { side: 1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
-  { id: 'dive-back', label: '飛びこみ（バック側）', note: "act('dive', { side: -1, dur: 0.9 })・ラケットと 反対の 側へ", act: 'dive', o: { side: -1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
-  // 起き上がった瞬間（0.9秒）から左へ走りだす（ゲームと同じ加速 32 m/s²・6.2 m/s）
+  { id: 'fore', label: 'フォア（自分）', note: '押してから0.34秒後、1.5m先で打ち出す', act: 'fore', lead: 0.34, c: [0.35, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'fore-cpu', label: 'フォア（CPU）', note: '0.65秒前に構え、0.9mまで引きつける', act: 'fore', lead: 0.65, c: [0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'back', label: 'バック（自分）', note: '押してから0.34秒後に打ち出す', act: 'back', lead: 0.34, c: [-0.45, 0.8, -1.45], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'back-cpu', label: 'バック（CPU）', note: '0.65秒前に構える', act: 'back', lead: 0.65, c: [-0.8, 1.1, -0.45], vin: [0, 3, 12], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'fore-now', label: 'フォア（すぐ打つ）', note: '押したときにボールが届いている（構えなし）', act: 'fore', lead: 0, predict: false, c: [0.4, 0.9, -1.4], vin: [0, 2.5, 9], vout: [0, 3, -18], frames: SWING_T },
+  { id: 'volley', label: 'フォアボレー', note: 'ネットの前、バウンドなし', act: 'fore', o: { volley: true }, lead: 0.3, c: [0.5, 1.2, -1.4], vin: [0, -1, 14], vout: [0, 1, -16], frames: SWING_T },
+  { id: 'serve', label: 'サーブ（自分）', note: 'トスから0.66秒後、頂点で打つ（先読みなし）', act: 'serve', lead: 0.66, predict: false, c: [-0.3, 3.45, -0.3], toss: true, vout: [0, -2, -24], frames: [-0.66, -0.5, -0.36, -0.24, -0.12, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.6] },
+  { id: 'smash', label: 'スマッシュ', note: '高い球。押したときから構える', act: 'smash', lead: 0.3, c: [0.3, 2.6, -0.9], vin: [0, -3, 8], vout: [0, -4, -22], frames: SWING_T },
+  { id: 'dive', label: '飛びこみ', note: "act('dive', { side: 1, dur: 0.9 })。倒れる → しゃがむ → 構え", act: 'dive', o: { side: 1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
+  { id: 'dive-back', label: '飛びこみ（バック側）', note: "act('dive', { side: -1, dur: 0.9 })。ラケットと反対の側へ飛ぶ", act: 'dive', o: { side: -1, dur: 0.9 }, noHit: true, frames: [0, 0.08, 0.16, 0.26, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92] },
+  // 起き上がる0.9秒の時点から左へ走りだす。加速は 32 m/s²、最高で 6.2 m/s
   { id: 'dive-run', label: '飛びこみ → 走る', note: '0.9秒で起き上がり、すぐ左へ走る', act: 'dive', o: { side: 1, dur: 0.9 }, noHit: true,
     vel: (t) => [-Math.min(6.2, Math.max(0, 32 * (t - 0.9))), 0, 0], frames: [0.6, 0.7, 0.8, 0.86, 0.9, 0.94, 0.98, 1.02, 1.08, 1.14, 1.22, 1.3] },
-  { id: 'wait', label: '待つ（構え）', note: 'ボールを待つ・止まっている', vel: [0, 0, 0], frames: Array.from({ length: 12 }, (_, i) => 0.6 + i * 0.1) },
-  { id: 'split', label: 'スプリットステップ', note: '相手が打った瞬間', act: 'split', noHit: true, frames: [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.28, 0.32, 0.36] },
-  // 得点の あと（js/game/points.js の endPoint）：ガッツポーズか 決めポーズ（とくいで 4しゅるい）。ラケットを 持つ 手の 向きを 見る
-  { id: 'cheer', label: 'ガッツポーズ', note: "act('cheer')・得点の あと", act: 'cheer', noHit: true, frames: [0, 0.08, 0.15, 0.25, 0.4, 0.5, 0.6, 0.72, 0.85, 1.0, 1.15, 1.3] },
-  { id: 'pose', label: '決めポーズ', note: "act('pose')・得点の あと（とくいで 4しゅるい）", act: 'pose', noHit: true, frames: [0, 0.08, 0.18, 0.26, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.45, 1.6] },
-  { id: 'side-r', label: '横へ（右）', note: '3.5 m/s・ネットを向いたまま', vel: [3.5, 0, 0], frames: RUN_T },
-  { id: 'side-fast', label: '横へ（右・速い）', note: '6 m/s：走る', vel: [6, 0, 0], frames: RUN_T },
+  { id: 'wait', label: '待つ（構え）', note: '止まってボールを待つ', vel: [0, 0, 0], frames: Array.from({ length: 12 }, (_, i) => 0.6 + i * 0.1) },
+  { id: 'split', label: 'スプリットステップ', note: '相手が打った瞬間の小さなジャンプ', act: 'split', noHit: true, frames: [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.28, 0.32, 0.36] },
+  // 得点したキャラは、この2つのどちらかをする（js/game/points.js の endPoint）
+  { id: 'cheer', label: 'ガッツポーズ', note: "act('cheer')。得点のあと", act: 'cheer', noHit: true, frames: [0, 0.08, 0.15, 0.25, 0.4, 0.5, 0.6, 0.72, 0.85, 1.0, 1.15, 1.3] },
+  { id: 'pose', label: '決めポーズ', note: "act('pose')。得点のあと（キャラのタイプ別に4種類）", act: 'pose', noHit: true, frames: [0, 0.08, 0.18, 0.26, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.45, 1.6] },
+  { id: 'side-r', label: '横へ（右）', note: '3.5 m/s。ネットを向いたまま', vel: [3.5, 0, 0], frames: RUN_T },
+  { id: 'side-fast', label: '横へ（右、速い）', note: '6 m/s。走る', vel: [6, 0, 0], frames: RUN_T },
   { id: 'side-l', label: '横へ（左）', note: '3.5 m/s', vel: [-3.5, 0, 0], frames: RUN_T },
-  { id: 'back-run', label: 'うしろへ', note: '2.5 m/s：小また', vel: [0, 0, 2.5], frames: RUN_T },
-  { id: 'back-fast', label: 'うしろへ（速い）', note: '4.5 m/s：走る', vel: [0, 0, 4.5], frames: RUN_T },
+  { id: 'back-run', label: 'うしろへ', note: '2.5 m/s。小またで下がる', vel: [0, 0, 2.5], frames: RUN_T },
+  { id: 'back-fast', label: 'うしろへ（速い）', note: '4.5 m/s。走る', vel: [0, 0, 4.5], frames: RUN_T },
   { id: 'fwd-run', label: '前へ', note: '5.5 m/s', vel: [0, 0, -5.5], frames: RUN_T },
-  { id: 'diag', label: 'ななめうしろ', note: '右うしろへ 4 m/s', vel: [2.8, 0, 2.8], frames: RUN_T },
-  { id: 'clip-dive', label: 'Tripo：dive', note: 'モデルについてきた動き', clip: 'dive' },
-  { id: 'clip-jump', label: 'Tripo：jump', note: 'モデルについてきた動き', clip: 'jump' },
-  { id: 'clip-turn', label: 'Tripo：turn', note: 'モデルについてきた動き', clip: 'turn' },
+  { id: 'diag', label: '斜めうしろ', note: '4 m/s。右うしろへ', vel: [2.8, 0, 2.8], frames: RUN_T },
+  { id: 'clip-dive', label: 'Tripo：dive', note: 'モデルに入っている動き', clip: 'dive' },
+  { id: 'clip-jump', label: 'Tripo：jump', note: 'モデルに入っている動き', clip: 'jump' },
+  { id: 'clip-turn', label: 'Tripo：turn', note: 'モデルに入っている動き', clip: 'turn' },
 ];
 const pick = Q.get('rows') ? Q.get('rows').split(',') : null;
 const POSE_VIEWS = ['game', 'side', 'front', 'top'];
 const rows = POSES
   ? Object.entries(POSE_LIB).flatMap(([g, v]) => (v.hipY !== undefined ? [[g, null, v]] : Object.entries(v).map(([k, p]) => [g, k, p])))
-    .filter(([g, k]) => !pick || pick.includes(`${g}.${k}`) || pick.includes(g)).map(([g, k, p]) => ({ id: `${g}.${k ?? ''}`, label: k ? `${g}.${k}` : g, note: 'うしろ・横・正面・真上', pose: p }))
+    .filter(([g, k]) => !pick || pick.includes(`${g}.${k}`) || pick.includes(g)).map(([g, k, p]) => ({ id: `${g}.${k ?? ''}`, label: k ? `${g}.${k}` : g, note: '左から、うしろ・横・正面・真上', pose: p }))
   : ROWS.filter((r) => (!pick || pick.includes(r.id)) && (!r.clip || (model && model.gltf.animations.some((a) => a.name.toLowerCase().includes(r.clip)))));
 const COLS = POSES ? POSE_VIEWS.length : Math.max(...rows.map((r) => (r.frames || []).length), 12);
 const W = LABEL + COLS * CELL, HH = rows.length * CELL;
 renderer.setSize(W, HH);
 document.getElementById('labels').style.width = `${W}px`;
 
-// ---------- ボールの位置（キャラから見た位置 → ワールド。キャラは原点で -Z を向く） ----------
+// ---------- ボールの位置 ----------
 const g = CONFIG.physics?.gravity ?? 9.8;
+// 時刻 t（秒）のボールの位置をワールド座標で返す。キャラは原点にいて -Z を向く。左ききなら左右を反転する
 function ballAt(r, t, out) {
   const [cx, cy, cz] = r.c;
-  if (t <= 0 && r.toss) { // トス：手（1.3m）から上がって、いちばん上で打つ
+  if (t <= 0 && r.toss) { // 高さ1.3mの手から上げ、頂点で打つ
     const tt = t + r.lead, v0 = Math.sqrt(2 * g * (cy - 1.3));
     return out.set(cx * H, 1.3 + v0 * tt - 0.5 * g * tt * tt, cz);
   }
@@ -149,7 +232,7 @@ function ballAt(r, t, out) {
   return out.set((cx + v[0] * t) * H, Math.max(0.03, cy + v[1] * t - 0.5 * g * t * t * (t <= 0 ? 1 : 0.2)), cz + v[2] * t);
 }
 
-// ---------- 1列ずつ動かして描く ----------
+// ---------- 1行ずつ動かして描く ----------
 const labels = document.getElementById('labels');
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), ballP = new THREE.Vector3(), center = new THREE.Vector3();
 let curView = Q.get('view') || 'game';
@@ -157,7 +240,7 @@ let curView = Q.get('view') || 'game';
 function racketCenter(c, out) {
   if (c.racketCenter) return c.racketCenter(out);
   c.racketEnds(tmpA, tmpB);
-  return out.copy(tmpA).lerp(tmpB, 0.53); // のど（-0.3）と先（-0.6）の間の芯（-0.46）
+  return out.copy(tmpA).lerp(tmpB, 0.53); // 芯は、のどと先の中間あたり
 }
 
 function drawCell(row, col, lookY, k, view = curView) {
@@ -169,6 +252,7 @@ function drawCell(row, col, lookY, k, view = curView) {
   renderer.render(scene, cam);
 }
 
+// 1行分の動きを最初から進め、frames の時刻になるたびに1コマ描く。ずれは results に入れる
 function runRow(r, ri) {
   const el = document.createElement('div');
   el.className = 'row';
@@ -178,16 +262,15 @@ function runRow(r, ri) {
   const isBall = !!r.c;
   ballM.visible = pathL.visible = isBall;
   dot.visible = !r.clip;
-  if (isBall) { // 通り道
+  if (isBall) { // 打ち出しの0.45秒前から0.3秒後までの軌道
     const pts = pathGeo.attributes.position;
     for (let i = 0; i < pts.count; i++) { ballAt(r, -0.45 + (i / (pts.count - 1)) * 0.75, ballP); pts.setXYZ(i, ballP.x, ballP.y, ballP.z); }
     pts.needsUpdate = true;
   }
-  // ?look＝見る高さ（m）・?zoom＝寄る（2＝2倍 近く）。手元を 大きく 見るとき
   const lookY = Q.has('look') ? +Q.get('look') : r.id === 'serve' ? 1.9 : r.id === 'smash' ? 1.6 : r.id.startsWith('dive') ? 0.7 : 1.0;
   const zoom = (r.id === 'serve' || r.id === 'smash' ? 0.95 : r.c ? 0.85 : 0.7) / (+Q.get('zoom') || 1);
 
-  // ポーズを1つ止めて、4方向から
+  // キーポーズを止めて、4方向から描く
   if (r.pose) {
     ballM.visible = pathL.visible = false; dot.visible = true;
     const c = createAvatar(info);
@@ -196,13 +279,13 @@ function runRow(r, ri) {
     c.holdPose(r.pose);
     for (let i = 0; i < 30; i++) { c.root.position.set(0, 0, 0); c.update(1 / 60, { vel: new THREE.Vector3(), ball: new THREE.Vector3(0, 1.2, -6), rally: true, time: i / 60 }); }
     racketCenter(c, dot.position);
-    el.innerHTML += `<br>ラケットの芯（右＋・上・前−）<br>${dot.position.toArray().map((v) => v.toFixed(2)).join(', ')}`;
+    el.innerHTML += `<br>ラケットの芯（右が＋、高さ、前が−。単位 m）<br>${dot.position.toArray().map((v) => v.toFixed(2)).join(', ')}`;
     const ly = r.label.startsWith('SERVE') ? 1.4 : 1.0;
     POSE_VIEWS.forEach((v, i) => { drawCell(ri, i, Q.has('look') ? +Q.get('look') : ly, 0.75 / (+Q.get('zoom') || 1), v); addTime(ri, i, v); });
     scene.remove(c.root);
     return;
   }
-  // Tripo の動き：モデルを別に出して、時間を決めて止める
+  // モデルに入っている動き。モデルを複製し、動きの長さを等分した時刻で止める
   if (r.clip) {
     const holder = new THREE.Group();
     holder.rotation.y = Math.PI;
@@ -230,22 +313,22 @@ function runRow(r, ri) {
   const c = createAvatar(info);
   scene.add(c.root);
   c.forceBlink(false);
-  const vel = new THREE.Vector3(...(typeof r.vel === 'function' ? r.vel(0) : r.vel || [0, 0, 0])); // vel：決まった速さ、または時間で変わる速さ（関数）
-  // 時間は 1/120秒きざみ（0 ちょうど＝打ち出すコマを通るように、整数で数える）
-  const k0 = r.vel ? 0 : -Math.ceil((0.3 - Math.min(r.frames[0], -(r.lead || 0))) / DT); // 0.3秒は待つ姿勢から
+  const vel = new THREE.Vector3(...(typeof r.vel === 'function' ? r.vel(0) : r.vel || [0, 0, 0]));
+  // 時刻は 1/120秒単位の整数で数える。打ち出す時刻の 0 をちょうど通るようにするため
+  const k0 = r.vel ? 0 : -Math.ceil((0.3 - Math.min(r.frames[0], -(r.lead || 0))) / DT); // 始める0.3秒前から待たせる
   const kEnd = Math.round(r.frames[r.frames.length - 1] / DT) + 1;
   let t = k0 * DT, fi = 0, acted = false, hitDone = false, best = { d: Infinity, t: 0 }, atHit = null, atC = null;
   const step = (dt) => {
     if (isBall) ballAt(r, t, ballP); else ballP.set(0, 1.2, -6);
     if (typeof r.vel === 'function') vel.set(...r.vel(t));
-    c.root.position.set(0, 0, 0); c.root.rotation.y = 0; // ゲームも毎コマ、場所と向きを入れ直す
+    c.root.position.set(0, 0, 0); c.root.rotation.y = 0; // ゲームと同じく毎コマ入れなおす
     c.update(dt, { vel, ball: ballP, rally: true, time: t });
   };
   for (let k = k0; k <= kEnd && fi < r.frames.length; k++) {
     t = k * DT;
-    // ゲームと同じ順：構える → （ボールが届いたら）打ち出す
+    // ゲームと同じ順に、構え、当たる時刻の知らせ、打ち出しを行う
     if (r.act && !acted && t >= (r.c ? -r.lead : 0) - 1e-9) { c.act(r.act, r.o || {}); acted = true; }
-    // 先読み：ゲーム（js/game/swing-timing.js）と同じく、当たる 0.25秒前から毎コマ「あと何秒・どこ」を知らせる（サーブ・すぐ打つは先読みなし）
+    // 当たる0.25秒前から、残り時間と当たる場所を毎コマ知らせる（js/game/swing-timing.js の foresee と同じ）
     if (r.c && acted && !hitDone && r.predict !== false && t < 0 && -t <= 0.25 && c.expect) c.expect(-t, ballAt(r, 0, new THREE.Vector3()));
     if (r.c && !hitDone && t >= -1e-9) {
       hitDone = true;
@@ -258,7 +341,8 @@ function runRow(r, ri) {
       if (d < best.d) best = { d, t };
       if (k === 0) atHit = d;
     }
-    // 当たるコマ：ゲーム（js/game/swing-timing.js の ballDrawPos）は、ラケットが当たるまでボールを打ち出した場所に止めて描く。そのときのずれ
+    // ゲームでは、振りが当たる姿勢に追いつくまで、ボールを打ち出した場所の近くに描く（js/game/swing-timing.js の
+    // ballDrawPos）。追いついたコマで、ラケットの芯と打ち出した場所の距離を測る
     if (isBall && hitDone && !atC && c.contactIn) {
       const u = c.contactIn();
       if (u == null || u <= 1e-6) atC = { d: racketCenter(c, center).distanceTo(ballAt(r, 0, tmpA)), t };
@@ -281,6 +365,7 @@ function runRow(r, ri) {
   scene.remove(c.root);
 }
 
+// コマの左下に文字を置く。hit なら、打ち出すコマの枠も付ける
 function addTime(ri, ci, text, hit) {
   const t = document.createElement('div');
   t.className = 't';
@@ -295,14 +380,16 @@ function addTime(ri, ci, text, hit) {
   }
 }
 
+// 動きの id ごとのずれ（m と秒）
 const results = {};
+// 全部の行を描きなおし、ページ全体の大きさを返す。自動撮影ではこの大きさに画面を合わせる
 function render(view) {
   curView = VIEWS[view] ? view : 'game';
   labels.innerHTML = '';
   renderer.setScissor(0, 0, W, HH); renderer.setViewport(0, 0, W, HH);
   renderer.setClearColor(0x15171c); renderer.clear();
   rows.forEach((r, i) => runRow(r, i));
-  document.getElementById('note').textContent = `${info.name}（${HAND === 'L' ? '左きき' : '右きき'}${model ? '' : '・手づくり'}）・${{ game: 'ゲームのカメラ（うしろ）', side: 'ラケットの側から', front: '正面から' }[curView]}　黄色＝ボール・ピンク＝ラケットの芯・黄色のわく＝打ち出すコマ`;
+  document.getElementById('note').textContent = `${info.name}（${HAND === 'L' ? '左きき' : '右きき'}${model ? '' : '・手づくりの体'}）・${{ game: 'ゲームのカメラ（うしろ）', side: 'ラケットの側から', front: '正面から', top: '真上から' }[curView]}　黄色の玉：ボール　ピンクの点：ラケットの芯　黄色の枠：打ち出すコマ`;
   return { width: W, height: HH + HEAD, results };
 }
 render(curView);

@@ -1,4 +1,4 @@
-// メインループ。1/120 秒きざみで試合を進める
+// メインループ。試合は1/120秒の固定の刻みで進め、描画は画面の更新ごとに1回行う
 import { BENCH } from '../perf.js';
 import { sfx } from '../sound.js';
 import { currentServer } from '../match.js';
@@ -24,6 +24,7 @@ const SERVE = CONFIG.serve;
 export const STEP = 1 / 120;
 let acc = 0;
 let last = 0;
+// 試合を1刻み進める。場面（G.phase）ごとの待ち時間もここで減らし、0 になったら次の場面へ移る
 export function tick(dt) {
   if (['title', 'over', 'vs', 'replay'].includes(G.phase)) return;
   G.clock += dt;
@@ -34,14 +35,15 @@ export function tick(dt) {
   tryPlayerHit(dt);
   updateBall(dt);
   tryCpuHit();
-  if (G.practice?.kind === 'tut') tutorial.update(dt); // はじめての れんしゅう：光る まる・できた・時間で つぎへ
+  if (G.practice?.kind === 'tut') tutorial.update(dt);
+  // はじめての練習では、説明のあいだ G.timer が Infinity になり、球を出さずに待つ
   if (G.phase === 'feed') {
     if ((G.timer -= dt) <= 0) practiceFeed();
-  } // れんしゅう：ロボマルの 球出し（G.timer が Infinity：もって まつ）
-  else if (G.phase === 'serve' && !srvMe && (G.timer -= dt) <= 0) toss();
+  } else if (G.phase === 'serve' && !srvMe && (G.timer -= dt) <= 0) toss();
   else if (G.phase === 'toss') {
     G.tossT += dt;
     if (!srvMe && G.tossT >= G.cpuServeAt) cpuServe();
+    // トスを打たずに落とした。フォルトにはせず、もう一度トスからやりなおす
     else if (srvMe && ball.v.y < 0 && ball.p.y < SERVE.tossHand - 0.3) {
       G.phase = 'serve';
       showTip('もう一度 トス', 'miss');
@@ -60,6 +62,7 @@ export function tick(dt) {
 }
 
 function frame(now) {
+  // タブを隠して戻ったときなどに、一度に進めすぎないよう 0.1 秒で切る
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (G.slowTimer > 0) G.slowTimer -= dt;
@@ -67,7 +70,8 @@ function frame(now) {
     [G.timeScale, G.slowTimer] = G.slowNext;
     G.slowNext = null;
   } else G.timeScale = 1;
-  const gdt = G.paused ? 0 : dt * G.timeScale; // 「やめる？」を確かめているあいだは止める
+  // 「やめる？」の確認を出しているあいだは止める
+  const gdt = G.paused ? 0 : dt * G.timeScale;
   acc += gdt;
   while (acc >= STEP) {
     acc -= STEP;
@@ -78,7 +82,8 @@ function frame(now) {
 }
 
 export function startLoop() {
-  if (SIM) return; // バランス監査では描画しない。道具が window.__game.advance で時計を進める
+  // 早送り（?sim=1）では描画せず、道具が window.__game.advance で時計を進める
+  if (SIM) return;
   last = performance.now();
   requestAnimationFrame(frame);
 }

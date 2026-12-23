@@ -1,4 +1,4 @@
-// 案内役（ロボマル）のふきだしと、はじめての練習の進行役
+// 案内役（ロボマル）のふきだしと、「はじめての練習」の準備
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
 import { createMatch } from '../match.js';
@@ -16,19 +16,19 @@ import { updateHud, showMsg } from './hud.js';
 import { showOver } from './result-screen.js';
 import { askTutorial } from './tutorial-dialog.js';
 
-// ④ ロボマルの ふきだし（左の はし・点数板の 下）：コーチ ON の コツ・あいての ★・はじめての ひっさつ。けっかの ひとことは いつも
+// 案内役のふきだし（js/navi.js）。initNavigator で入る
 export let navi;
-// はじめての れんしゅう（js/tutorial.js）：ロボマルが 1つずつ 教える 7だんかい。球出し・サーブ・はねた所は ここ（practiceFeed・tutLand・tutEnd）
+// 「はじめての練習」の段階を進める処理（js/tutorial.js）。球出しと、球が落ちたあとの判定は js/game/practice-match.js にある
 export let tutorial;
-// コーチの ひとことを ふきだしで（コーチ OFF なら 出さない）
+// コーチの助言を、案内役のふきだしで出す。コーチ OFF なら何もしない。delay は出すまでの秒数、voice は声の名前
 export const coachSay = (text, mood = 'normal', delay = 0, voice = null) => {
   if (G.coach) navi.say(text, { mood, delay, voice });
 };
-// ④ けっかの ひとこと（コーチ OFF でも 出す）：この試合で いちばん よかった ことを 1つ ほめる
-//   ミラクル → ひっさつ → 長い ラリー → ジャスト → ロブ・ドロップ → いちばん ながい ラリー の じゅん。かず は CONFIG.navi.praise
+// 結果画面と新聞に出す、案内役のひとこと。この試合でいちばんよかったことを、上から順に探して1つほめる。
+// 長いラリーなどの基準の回数は CONFIG.navi.praise。{ロボ} と {ロボね} は、navi.fmt が話す人の語尾に置きかえる
 export function naviPraise(won) {
-  const m = G.ms || {},
-    P = CONFIG.navi.praise;
+  const m = G.ms || {};
+  const P = CONFIG.navi.praise;
   const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
   const body = m.found?.length
     ? `合体ワザ「${m.found[0].name}」を 発見した{ロボ}！`
@@ -58,14 +58,15 @@ export function naviPraise(won) {
 
 export function showNaviPraise(won) {
   navi.hide();
-  const { text, mood } = naviPraise(won),
-    el = $('overNavi');
+  const { text, mood } = naviPraise(won);
+  const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor(mood));
   el.querySelector('p').textContent = navi.fmt(text);
   el.classList.remove('off');
+  // 勝ち負けに合わせた案内役の声。結果画面が出てから鳴らす
   setTimeout(() => {
     if (G.phase === 'over') sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', mood, won ? 'win' : 'lose');
-  }, 600); // ロボマルの 声「やったロボ！ おめでとうロボ！」「ドンマイロボ！ …」
+  }, 600);
 }
 
 export function initNavigator() {
@@ -81,12 +82,14 @@ export function initNavigator() {
     fx,
     stadium,
     touch: TOUCH,
-    hold: () => setupFeed(Infinity), // ロボマルが ボールを もって まつ（はしる・あいさつ・だんかいの あいだ）
+    // 相手にボールを持たせて待たせる（説明のあいだや、段階の切りかわり）
+    hold: () => setupFeed(Infinity),
     feedNow: (d) => setupFeed(d),
     serve: () => {
       G.match = createMatch('game1', 'me');
       setupServe();
     },
+    // 飛んでいる球を止めて、t 秒後に次の段階へ進む
     cut: (t) => {
       G.live = false;
       G.serveFlight = false;
@@ -96,7 +99,9 @@ export function initNavigator() {
       G.timer = t;
     },
     over: () => showOver(),
+    // 途中で、続けるか試合へ進むかを聞く
     ask: () => askTutorial('mid'),
+    // ジャストの幅を、もとの k 倍にする
     setJust: (k) => {
       if (tutorial.justWin0 !== null) me.mod.justWin = tutorial.justWin0 * k;
     },
@@ -106,6 +111,7 @@ export function initNavigator() {
     },
     msg: (a, b, c) => showMsg(a, b, c),
     hud: () => updateHud(),
+    // 続きから始められるように、段階の番号を保存する
     save: (i) => {
       record.tutAt = i;
       saveRecord();

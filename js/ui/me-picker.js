@@ -1,4 +1,4 @@
-// タワー・トーナメント・サバイバルで使うキャラとへんしんチケットの選択
+// タワー、トーナメント、サバイバルで使うキャラの選択。へんしんチケットもここで選ぶ
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { icon } from '../icons.js';
@@ -11,6 +11,7 @@ import { gearBtn, gearPop } from './gear-popup.js';
 
 const TICKETS = CONFIG.capsule.tickets;
 
+// 自分が使えるキャラの並び。cur は選んでいるキャラ。練習の画面でも使う
 export const charButtons = (cur) =>
   meRoster()
     .filter(canUse)
@@ -19,16 +20,16 @@ export const charButtons = (cur) =>
         `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`,
     )
     .join('');
-// カプセルの おまけ。1まい ＝ へんしん（ゴールド・ダーク・きょだい・ぼうそう）× キャラ 1人。タワー・トーナメント・サバイバルで 1回 つかえる
-// ・えらぶ：「自分の キャラ」の ならびの おわりの「チケット」→ チケットの ならびに かわる（もどる で キャラへ）。えらんだ ものは sel.tk（'gold.rin'）
-// ・つかう：タワーは その しあい、トーナメント・サバイバルは その ちょうせんの あいだ ずっと。はじめる ときに もって いる 数から へらす（tkTake）
-//   しあいが 1つ おわると（勝っても 負けても）つかった ことに なる（tkSpend）。その 前に やめたら もどす（tkBack）
-//   とちゅうで ページを とじた：record.tkHeld に のこって いる ので、つぎに ひらいた とき もどす
-// ・まだ なかまに なって いない キャラの チケットも つかえる（ためしに 1回）。なかよし Lv は その キャラの まま
+// へんしんチケットは、1枚で1人のキャラを変身（ゴールド、ダーク、きょだい、ぼうそう）させる。
+// なかまでないキャラの分も使える。選んだチケットは sel.tk に、'gold.rin' のような「変身.キャラ」の形で入れる。
+// 始めるときに枚数から引いて record.tkHeld に預け（holdTicket）、1試合終わると使ったことにする（spendTicket）。
+// その前に中止したら返す（returnTicket）。預けたままページを閉じた分は、次に開いたときに返す。
+// 効果が続くのは、タワーではその試合だけ、トーナメントとサバイバルでは最後まで
 const ticketPanel = { open: false };
 const hasTicket = (key) =>
   !!key && record.tickets?.[key] > 0 && !!CONFIG.variants[tkSplit(key).v] && ROSTER.includes(tkSplit(key).k);
-export const chosenChar = () => (hasTicket(sel.tk) ? tkSplit(sel.tk).k : sel.me); // えらんで いる 自分の キャラ（チケットなら その キャラ）
+// 自分が使うキャラ。チケットを選んでいれば、そのチケットのキャラ
+export const chosenChar = () => (hasTicket(sel.tk) ? tkSplit(sel.tk).k : sel.me);
 export const ticketName = (key) => {
   const { v, k } = tkSplit(key);
   return `${CONFIG.variants[v].name}${CHARACTERS[k].name}`;
@@ -37,7 +38,7 @@ export const ticketFace = (key) => {
   const { v, k } = tkSplit(key);
   return `<img src="${portraits[k]?.face || ''}" alt="" class="v-${v}">`;
 };
-// 「自分の キャラ」の ならび（タワー・トーナメント・サバイバル）
+// 「自分の キャラ」の並び。チケットの一覧を開いているあいだは、キャラの代わりにチケットを並べる
 export function meButtons() {
   if (sel.tk && !hasTicket(sel.tk)) sel.tk = null;
   const list = tkList(record, TICKETS.order).filter((t) => hasTicket(t.key));
@@ -45,16 +46,12 @@ export function meButtons() {
     ? `<div class="tkInfo"><b>${ticketName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。つかうと なくなるよ</small></div>`
     : '';
   if (ticketPanel.open && list.length) {
-    return (
-      `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>` +
-      list
-        .map(
-          (t) =>
-            `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${ticketFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`,
-        )
-        .join('') +
-      info
-    );
+    return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>${list
+      .map(
+        (t) =>
+          `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${ticketFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`,
+      )
+      .join('')}${info}`;
   }
   ticketPanel.open = false;
   return (
@@ -67,14 +64,15 @@ export function meButtons() {
   );
 }
 
-// ならびを おした：'ui'（チケットの ならびを ひらく・とじる）・'tk'（チケット）・'me'（キャラ）・false（ほかの 所）
+// 並びのどこが押されたかを調べて、選択を変える。戻り値は、チケットの一覧を開け閉めしたら 'ui'、
+// チケットを選んだら 'tk'、キャラを選んだら 'me'。並びを描きなおさなくてよいときは false
 export function pickMe(e) {
   const b = e.target.closest('[data-k],[data-tk],[data-tkopen],[data-tkback],[data-gearopen]');
   if (!b) return false;
   if (b.dataset.gearopen) {
     gearPop.open();
     return false;
-  } // ギア：まどを ひらく だけ（ならびは そのまま）
+  }
   if (b.dataset.tkopen) {
     ticketPanel.open = true;
     return 'ui';
@@ -94,7 +92,8 @@ export function pickMe(e) {
   return 'me';
 }
 
-// はじめる：えらんだ チケットを 1まい へらして とっておく（{ key, v, k }）。えらんで いない・もう ない ときは null
+// 選んだチケットを1枚引いて預かる。選んでいないときや、もう持っていないときは null。
+// done は、使ったことにしたか、返したあとで true になる
 export function holdTicket() {
   const key = sel.tk;
   sel.tk = null;
@@ -106,11 +105,11 @@ export function holdTicket() {
 }
 
 const unholdTicket = (key) => {
-  const h = record.tkHeld || [],
-    i = h.indexOf(key);
+  const h = record.tkHeld || [];
+  const i = h.indexOf(key);
   if (i >= 0) h.splice(i, 1);
 };
-// しあいが 1つ おわった：つかった ことに する
+// 1試合終わったので、チケットを使ったことにする
 export function spendTicket(t) {
   if (!t || t.done) return;
   t.done = true;
@@ -118,7 +117,7 @@ export function spendTicket(t) {
   saveRecord();
 }
 
-// しあいが 1つも おわらない うちに やめた：もどす
+// 1試合も終わらないうちに中止したので、チケットを返す。使ったあとなら何もしない
 export function returnTicket(t) {
   if (!t || t.done) return;
   t.done = true;
@@ -128,9 +127,10 @@ export function returnTicket(t) {
 }
 
 export function initMePicker() {
-  // 前に とじた とき とって おいた まま だった チケットを もどす
-  if (Array.isArray(record.tkHeld) && record.tkHeld.length)
+  // 前回、預けたままページを閉じたチケットを返す
+  if (Array.isArray(record.tkHeld) && record.tkHeld.length) {
     for (const key of record.tkHeld) if (typeof key === 'string') tkGive(record, key);
+  }
   record.tkHeld = [];
   saveRecord();
 }

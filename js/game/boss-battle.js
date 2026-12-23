@@ -1,4 +1,6 @@
-// ボスの HP バトル（タワーの中ボス）。計算は js/bosshp.js
+// ボス HP バトル（タワーの中ボスの試合）。
+// ポイントを取るとボスの HP が減り、取られると自分のハートが減る。先に 0 になったほうが負け。
+// HP の計算と、マトといかりゾーンの表示は js/bosshp.js にある
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
@@ -12,16 +14,16 @@ import { G } from './state.js';
 import { firstHint } from '../ui/hints.js';
 import { showMsg, showTip } from '../ui/hud.js';
 
-// ⑤ ボス HP バトル：ポイントの けっか（HP・ハート。js/bosshp.js の bossPoint）。pointWon の かわり
-//   G.match.pts は サーブの 左右（デュース・アド）の ためだけに 数える。サーブは 2ポイントごとに こうたい
-//   miracle：ミラクルカウンター（合体ワザ）の 球を ボスが かえせなかった
+// ポイントの結果を HP とハートに反映する。ふつうの試合の pointWon の代わりに呼び、同じ形の値を返す。
+// G.match.pts は、サーブの左右を決めるためだけに数える。サーブは2ポイントごとに交代する。
+// mySpecial は、自分の必殺ショットで決めたか
 export function bossResult(winner, mySpecial) {
-  const m = G.match,
-    res = bossPoint(G.boss, winner, {
-      crit: winner === 'me' && G.bossCrit,
-      special: winner === 'me' && mySpecial,
-      miracle: winner === 'me' && G.counter,
-    });
+  const m = G.match;
+  const res = bossPoint(G.boss, winner, {
+    crit: winner === 'me' && G.bossCrit,
+    special: winner === 'me' && mySpecial,
+    miracle: winner === 'me' && G.counter,
+  });
   m.pts[winner]++;
   m.faults = 0;
   if ((m.pts.me + m.pts.cpu) % 2 === 0) m.server = m.server === 'me' ? 'cpu' : 'me';
@@ -29,11 +31,12 @@ export function bossResult(winner, mySpecial) {
   return { game: false, match: res.match, boss: res };
 }
 
-// ダメージの 数字（ボスの 上に うかぶ）・のけぞる 声・いかりモード・たおれる
+// ダメージの演出。数字とボスの声を出し、いかりモードに入ったときと倒したときは専用の演出を加える
 export function bossHitFx(res, winner) {
   const b = G.boss;
   paintBossHud(true);
-  document.body.classList.add('bossShow'); // アップの 間も HP の バー・ハートを 見せる（つぎの サーブで もどす）
+  // 得点のあとのアップでも HP とハートを隠さない。次のサーブで元に戻す
+  document.body.classList.add('bossShow');
   if (winner !== 'me') return;
   const d = $('bhDmg');
   d.textContent = `-${res.dmg}`;
@@ -47,8 +50,8 @@ export function bossHitFx(res, winner) {
     G.bossCrit ? 'クリティカル！' : G.counter ? 'ミラクル！' : G.special && G.specialBy === 'me' ? 'ひっさつ！' : '',
   );
   fx.burst(new THREE.Vector3(cpu.pos.x, 1.6 * (cpu.size || 1), cpu.pos.z), res.match ? 120 : 40, res.match ? 1.6 : 1);
+  // ボスの声は、マトに当てたときは bossLand が弾んだ時点で鳴らしているので、ここでは鳴らさない
   if (res.match) {
-    // たおした：目が まわって たおれる 声・大きな ゆれ・ボスの 上から 紙ふぶき
     sfx.bossDown();
     fx.shake(0.45);
     fx.flash('#ffffff');
@@ -56,9 +59,9 @@ export function bossHitFx(res, winner) {
     setTimeout(() => {
       if (G.match && G.boss === b) fx.burst(new THREE.Vector3(cpu.pos.x, 3.2, cpu.pos.z), CONFIG.cutin.confetti, 0.8);
     }, 600);
-  } else if (!G.bossCrit) sfx.bossHurt(); // マトの ときは はねた 時に 鳴らした
+  } else if (!G.bossCrit) sfx.bossHurt();
   if (res.rage) {
-    // いかりモード：少し あとに 大きな 文字と ほえる声。つぎの ポイントから ボスの コートに 赤い ゾーン
+    // いかりモードに入った。得点の文字と重ならないように、少し待ってから知らせる
     setTimeout(() => {
       if (!G.match || G.boss !== b) return;
       showMsg('いかりモード！', 'bad', '赤い ところに 打つと ボスの ひっさつが 来る！');
@@ -77,7 +80,7 @@ export function bossHitFx(res, winner) {
   }
 }
 
-// 上の HP の バー・ハート（大きく へったときは ゆれる）
+// 画面の上の、ボスの HP とハートの表示。hit が true なら揺らす
 export function paintBossHud(hit = false) {
   const b = G.boss;
   if (!b) return;
@@ -99,8 +102,8 @@ export function paintBossHud(hit = false) {
   }
 }
 
-// ⑤ ボス HP バトル：じぶんの 球が ボスの コートに 入って はねた（はじめの 1回）
-//   マト →「クリティカル！」ボスは のけぞって この ポイントは かえせない（tryCpuHit）・いかりゾーン → ボスが ひっさつで かえしてくる
+// 自分の球がボスのコートで最初に弾んだときに呼ぶ。
+// マトに当たると「クリティカル！」になり、ボスはこのポイントを返せない。いかりゾーンに入ると、ボスが必殺ショットで返してくる
 export function bossLand(x, z) {
   if (!G.boss || G.hitter !== 'me' || !G.live) return;
   const h = bossMarks.check(x, z);

@@ -1,6 +1,6 @@
 // 動作確認と道具のための窓口（window.__game）
 //
-// tools/pipeline の shots・balance・perf と、ブラウザの開発者ツールから使う。ゲーム本体からは使わない。
+// tools/pipeline の balance と shots --preset tour、ブラウザの開発者ツールから使う。ゲーム本体からは使わない。
 // 項目の名前を変えるときは、tools/pipeline/lib も合わせて直す。
 import { CONFIG } from './config.js';
 import { tossApex } from './ball.js';
@@ -160,8 +160,8 @@ export function exposeDebugApi() {
       }
     },
   };
-  // 自動バランス監査（?sim=1。tools/pipeline/lib/balance.mjs）が使うもの
-  if (SIM)
+  // 試合を早送りするバランスの検査（?sim=1、tools/pipeline/lib/balance.mjs）が使う項目
+  if (SIM) {
     window.__game.sim = {
       startMatch,
       onShot,
@@ -187,4 +187,5 @@ export function exposeDebugApi() {
         applyMy();
       },
     };
+  }
 }

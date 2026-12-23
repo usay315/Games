@@ -1,4 +1,4 @@
-// three.js の土台：描画・シーン・カメラ・ボール・コート・演出の部品を作る
+// three.js の土台。描画、シーン、カメラ、コート、ボール、演出の部品をここで作り、ほかのファイルが読みこむ
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
@@ -33,55 +33,73 @@ import { $, TOUCH } from '../dom.js';
 import { MODELS } from './roster.js';
 import { ball } from './state.js';
 
-// ジャギー消し：ポストプロセスを使うときは SMAA（js/post.js）。画質「なし」で始めるときだけ、描画のアンチエイリアス
-// 描画のアンチエイリアス（MSAA）は、ふつうの細かさの画面（パソコンの画面など）だけ。Retina の画面では、細かいのでいらない
-//   （iPad で MSAA を使うと、画素が4倍になったのと同じくらい重い。古い iPad mini がカクカクした原因の1つ）
+// export let のものは initScene が中身を入れる。それより前に使うと undefined になる
 export let renderer;
 export let scene;
 export let camera;
-// 画面の仕上げ（AO・Bloom・SMAA・ビネット）と画質（タブレットは iPad にキーボードをつけたときも「軽い」から）。URL：?quality=high|normal|light|off（?post=0 は off と同じ）
+// 画面の仕上げ（AO、Bloom、色の調整、ジャギー消し）と画質（js/post.js）
 export let post;
 export let world;
 export let stadium;
 export const replayBuffer = createReplay();
-export let light; // 光（Phase 1：空の光・太陽と影・霧・露出。js/light.js）。キャラを入れかえたら、空の光の強さをつける
-export let dayLight; // はれの 空と地面の光・太陽（キャラ選びの「スタジオの 光」：ゆうがた・よるでも キャラを はっきり）
+// 空の光、太陽、影、霧、露出（js/light.js）
+export let light;
+// 晴れのときの空と太陽の光。夕方や夜でも、台座のキャラをはっきり見せるために使う（js/game/portrait-light.js）
+export let dayLight;
 export let ballView;
-export const BALL_RADIUS = CONFIG.physics.ballRadius; // ボールの 見た目の 大きさ（でかボールの ときは js/stages.js が P.ballRadius を かえる）
+// ふだんのボールの半径（m）。「でかボール」のときは CONFIG.physics.ballRadius のほうが変わる
+export const BALL_RADIUS = CONFIG.physics.ballRadius;
+// CPU の球が落ちる場所の輪
 export let landMarker;
-export let marks; // バウンドのあとの輪（6つを使いまわす）
+// バウンドの跡の輪。6つを使い回す
+export let marks;
+// コートの上の案内。ジャストの輪、レーン、サービスボックスの光（js/signs.js）
 export let signs;
+// 光、火花、揺れなどの演出（js/effects.js）
 export let fx;
-export let bus; // できごと係：試合の できごとを 演出に つたえる（js/events.js）
-export let fever; // ラリー・フィーバー（js/fever.js）
-let beach; // ビーチコートの 砂はま・海・小物（js/beach.js。はじめて えらんだときに 作る）
-export let weather; // ハプニング天気の 動き（かぜ・あめ・かみなり：js/weather.js）
-export let space; // うちゅうコートの 星空・地球・月の 地面（js/space.js。はじめて えらんだときに 作る）
-export let stage; // コート・てんき（js/stages.js）。えらぶのは「コート＆てんき」の画面
-export let trajectory; // 打ったボールの軌道（球種の色）
-export let specials; // ひっさつ12種の 飛び方・見た目（js/specials.js）
-export let entrance; // キャラの 登場・つつく（js/entrance.js）
-export let targets; // れんしゅう「マトあて」の マト（js/practice.js）
-export let bossMarks; // ⑤ ボス HP バトルの マト・いかりゾーン（js/bosshp.js）
-// 育つスタジアム（js/flags.js）：トロフィーの 絵（旗・ずかんの 棚の 名札）と、とった トロフィー 1こに 1本の 観客席の 旗
+// 打球や得点などの出来事を、演出や画面に知らせる（js/events.js）
+export let bus;
+export let fever;
+let beach;
+// 風、雨、雷（js/weather.js）
+export let weather;
+// 宇宙コートの星空と地面（js/space.js）。ビーチと同じく、最初に選んだときに中身を作る
+export let space;
+// コートと天気の切りかえ（js/stages.js）
+export let stage;
+// 打ったボールの軌道の線（js/trajectory.js）
+export let trajectory;
+// 必殺ショットの飛び方と見た目（js/specials.js）
+export let specials;
+// 台座に登場するときと、つつかれたときの動き（js/entrance.js）
+export let entrance;
+// マト当ての練習のマト（js/practice.js）
+export let targets;
+// ボス HP バトルのマトといかりゾーン（js/bosshp.js）
+export let bossMarks;
+// トロフィーの絵。観客席の旗と、ずかんの棚の両方で使う
 let trophyArt;
+// 取ったトロフィーの数だけ、観客席に旗が立つ（js/flags.js）
 export let standFlags;
-// 画面ごとの「場所」（js/showcase.js）：キャラ選びの台座・タワー（クリアで 旗）・表彰台とカップ・ずかんの トロフィー棚。メニュー・タイトルの間だけ 出す
+// メニューの背景に置く台座、タワー、表彰台、トロフィーの棚（js/showcase.js）。試合中は隠す
 export let showcase;
-export let machine; // なかまカプセルの マシン（台座の となり）
-export let racketTrails; // ラケットの光の帯（自分・CPU）
-// 足元の丸い影：足が地面についている感じを足す（ふたり。2回描く）。どの画質でもいつも出す（6-C）
-//   こさは画質で：本物の影がない（いちばん軽い）＝こい・影はあるが AO（接地のうすい陰）がない＝中くらい・AO もある＝うすい
+// 台座の隣に置くカプセルのマシン（js/machine.js）
+export let machine;
+// ラケットの光の帯。自分、CPU の順
+export let racketTrails;
+// 足元の丸い影。自分、CPU の順。どの画質でも出し、足が地面についているように見せる。
+// 本物の影や AO（物が接する所の陰）がある画質では、二重に暗くならないように薄くする
 export let footShadows;
 export const footShadowAlpha = () => {
-  const q = CONFIG.post.quality[post.tier],
-    A = CONFIG.anim.blobAlpha;
+  const q = CONFIG.post.quality[post.tier];
+  const A = CONFIG.anim.blobAlpha;
   return q.shadows === false ? A.noShadow : q.ao ? A.ao : A.shadow;
 };
+// portrait は、画面が縦長なら true
 export const view = { portrait: false };
 function resize() {
-  const w = window.innerWidth,
-    h = window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   post.setSize(w, h);
   camera.aspect = w / h;
   view.portrait = h > w;
@@ -90,7 +108,7 @@ function resize() {
   $('rotateHint').style.display = view.portrait && TOUCH ? 'block' : 'none';
 }
 
-// 足元の丸い影の板を2人分作る。中心から外へうすくなる絵を、地面すれすれに置く
+// 足元の丸い影を2人分作る。中心から外へ薄くなる絵を、地面すれすれに置く。材質は2人で共通
 function createFootShadows() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -119,26 +137,32 @@ function createFootShadows() {
   });
 }
 
+// 描画の準備。キャラのモデル（loadRoster）を読んだあとに、js/main.js から1回だけ呼ぶ
 export async function initScene() {
   const startQuality = query.get('quality') || readText('tennis.quality');
+  // ジャギー消しは、ふつうは js/post.js が行う。描画側のアンチエイリアスは、ポストプロセスを使わない画質で始め、
+  // かつ画面の画素が粗いときだけ使う。iPad のような細かい画面では、効果が小さいのに重い
   renderer = new THREE.WebGLRenderer({
     antialias:
       (window.devicePixelRatio || 1) < 1.5 && (['off', 'lowest'].includes(startQuality) || query.get('post') === '0'),
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  setFaceRenderer(renderer); // 顔の シール（VS-3）：顔を 正面から とる 係
+  // キャラの顔の絵を、このレンダラーで描いて作る（js/face.js）
+  setFaceRenderer(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('app').appendChild(renderer.domElement);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
   post = await createPost(renderer, scene, camera, {
+    // キーボードをつけた iPad は (pointer: coarse) に当たらないので、触れる点の数でも見分ける
     touch: TOUCH || navigator.maxTouchPoints > 1,
     force: query.get('post') === '0' ? 'off' : query.get('quality'),
   });
   world = createWorld(scene, MODELS);
   stadium = createStadium(scene, MODELS);
-  initActors(); // 光の設定をキャラにもつけるため、createLight より先に作る
+  // createLight は、シーンにある物の材質に光の設定を付ける。キャラにも付くように、先に作っておく
+  initActors();
   light = await createLight(scene, renderer, world, { onTone: (t) => post.setTone(t) });
   dayLight = { hemi: { ...light.look.hemi }, sun: { ...light.look.sun } };
   ballView = createBall(scene);
@@ -189,10 +213,12 @@ export async function initScene() {
   machine = createMachine({ scene, ped: new THREE.Vector3(0, showcase.pedTop, HALF_L + 0.6) });
   patchTransparent(showcase.root);
   light.patch(showcase.root);
-  stadium.onLamp = (k) => sfx.lampOn(k); // よるの 照明塔が 点く「ガチャン」
+  // 夜のコートで照明塔が点く音。k は何番目の塔か
+  stadium.onLamp = (k) => sfx.lampOn(k);
   racketTrails = [createSwoosh(scene), createSwoosh(scene)];
   footShadows = createFootShadows();
-  patchTransparent(scene); // 半とうめいの重ね方を、ポストプロセスのあり・なしでそろえる
+  // 半透明の物の重なり方を、ポストプロセスの有無でそろえる
+  patchTransparent(scene);
   window.addEventListener('resize', resize);
   resize();
 }

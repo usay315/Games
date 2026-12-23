@@ -1,4 +1,4 @@
-// 毎フレームの描画。キャラ・ボール・演出・カメラの順に更新して、最後に画面へ描く
+// 毎フレームの描画。キャラ、ボール、演出、カメラの順に更新し、最後に画面へ描く
 import * as THREE from 'three';
 import { BENCH } from '../perf.js';
 import { CONFIG } from '../config.js';
@@ -54,7 +54,8 @@ import { foresee, ballDrawPos } from './swing-timing.js';
 
 const CAPSULE = CONFIG.capsule;
 const GOLD = 0xffd23f;
-const DEMO = query.get('demo') !== '0'; // ?demo=0：タイトルのデモ試合を出さない（動作確認用）
+// ?demo=0 なら、タイトルのデモ試合を出さない（確認用）
+const DEMO = query.get('demo') !== '0';
 const inPlay = () => ['rally', 'point'].includes(G.phase);
 
 const now = () => performance.now() / 1000;
@@ -62,9 +63,10 @@ const trailA = new THREE.Vector3();
 const trailB = new THREE.Vector3();
 const spinAxis = new THREE.Vector3();
 const sparkleAt = new THREE.Vector3();
-let pedestalFor = null; // 台座の色を合わせてあるキャラ
+// 台座の色を合わせてあるキャラのキー
+let pedestalFor = null;
 
-// dt は実際の経過時間、gdt はスローや一時停止をかけたゲーム内の経過時間
+// dt は実際の経過時間、gdt はスローや一時停止を反映した試合の経過時間（どちらも秒）
 export function render(dt, gdt) {
   const onTitle = flow.titleReady && G.phase === 'title' && screens.current === 'title';
   demo.update(gdt, DEMO && onTitle && !G.match && !screens.busy);
@@ -80,7 +82,9 @@ export function render(dt, gdt) {
   recordReplay(ballAt);
   stadium.update(dt, now());
   targets.update(dt, now());
-  bossMarks.update(dt, now(), cutin.blend > 0.05); // アップのあいだは、ボスの前に大きく映るのでかくす
+  // アップのあいだは、カメラの前に大きく映ってしまうので隠す
+  bossMarks.update(dt, now(), cutin.blend > 0.05);
+  // 試合のあとは、勝った人が踊る。-1 は踊りはじめた印
   if (G.phase === 'over' && cutin.who && G.overT !== -1) {
     G.overT = -1;
     cutin.who.char.act('dance');
@@ -90,7 +94,8 @@ export function render(dt, gdt) {
   updateRacketTrails(gdt);
   updateFootShadows(gdt);
   updateMarks(dt);
-  const shot = G.special || G.counter; // 小さな玉の軌跡は、必殺ショットとミラクルカウンターだけ
+  // ボールの後ろに粒の軌道を出すのは、必殺ショットとミラクルカウンターだけ
+  const shot = G.special || G.counter;
   const shake = fx.update(
     gdt,
     ballAt,
@@ -110,18 +115,20 @@ export function render(dt, gdt) {
   fx.feel(gdt, ballAt, ball.v, (inPlay() || demo.live) && look.trail, kindColor(ball.kind), camera);
   fever.update(gdt, { ball: ball.p, who: G.hitter, live: G.live && G.phase === 'rally' });
   paintRingTag();
-  post.render(dt, !BENCH && (PLAYING.includes(G.phase) || demo.on)); // 画質「じどう」は、試合とデモのあいだの速さで決める
+  // 画質が「じどう」のときは、試合とデモのあいだの描画の速さで画質を決める。ベンチでは変えない
+  post.render(dt, !BENCH && (PLAYING.includes(G.phase) || demo.on));
   snapNewsPhoto();
   updateMessages(dt);
 }
 
-// メニューの背景の3D（台座・塔・表彰台・カプセルのマシン）と、旗・天気
+// メニューの背景に置く物（台座、タワー、表彰台、カプセルのマシン）と、旗、天気
 function updatePlaces(dt, inMenu) {
   showcase.setVisible(inMenu);
   machine.setVisible(inMenu && ['capsule', 'menu'].includes(screens.current));
   tickFlags(dt);
   standFlags.update(dt);
-  weather.update(dt, G.phase !== 'title' || demo.on); // 雨つぶや木の葉は、試合とデモのあいだだけ
+  // 雨粒や木の葉は、試合とデモのあいだだけ出す
+  weather.update(dt, G.phase !== 'title' || demo.on);
   if (!inMenu) return;
   me.pos.y = showcase.pedTop;
   if (pedestalFor !== me.key) {
@@ -133,23 +140,26 @@ function updatePlaces(dt, inMenu) {
   tourStep(dt);
 }
 
+// 2人の位置と動き。メニューでは台座のキャラに、登場の演出とふきだしを加える
 function updateActors(dt, gdt, inMenu) {
   foresee();
-  if (inMenu)
-    entrance.pre(dt); // 登場の動き。syncActor の前後で、位置と回転を足してもどす
-  else entrance.stop();
+  // 登場の演出。pre が走る速さを入れ、syncActor が体を動かしたあと、post が位置をずらす
+  if (inMenu) {
+    entrance.pre(dt);
+  } else entrance.stop();
   syncActor(me, gdt);
   if (inMenu) {
     entrance.post();
     bubble.update(dt);
   } else if (bubble.t > 0) bubble.hide();
-  if (cap.on && cap.hide) me.char.root.visible = false; // カプセルが開くまで、台座は空にしておく
+  // カプセルが開くまで、台座は空にしておく
+  if (cap.on && cap.hide) me.char.root.visible = false;
   if (inMenu) sparkleBestFriend(dt);
   navi.update(dt);
   syncActor(cpu, gdt);
 }
 
-// なかよしレベルが最高のキャラは、台座の上で金色に光る
+// なかよしレベルが最高のキャラは、台座の上で金色の粒が出る
 function sparkleBestFriend(dt) {
   if (me.lv < CAPSULE.lv.aura || !me.char.root.visible || !(preview.on || cap.on)) return;
   if ((cap.aura -= dt) > 0) return;
@@ -162,7 +172,8 @@ function sparkleBestFriend(dt) {
   specials.sparkle(sparkleAt, GOLD, 2, 0.7);
 }
 
-// リプレイ用に、このフレームの姿勢とボールを残す（必殺ショットの決めポーズで止まっているあいだは残さない）
+// リプレイ用に、このフレームの姿勢とボールを残す。
+// 必殺ショットの決めポーズのあいだは、試合の時間がほとんど止まっているので残さない
 function recordReplay(ballAt) {
   if (!inPlay() || kimeWeight(me) > 0) return;
   replayBuffer.record({
@@ -175,14 +186,16 @@ function recordReplay(ballAt) {
   });
 }
 
-// ボールの大きさ・つぶれ・回転・影。必殺ショットの見た目（js/specials.js の view）を返す
+// ボールの大きさ、つぶれ、回転、影。必殺ショットで変わる見た目（js/specials.js の view）を返す
 function updateBallView(dt, gdt, ballAt) {
   const { mesh, shadow } = ballView;
   const look = specials.view(gdt, ballAt);
 
-  G.squash = Math.max(0, (G.squash || 0) - dt); // 打った瞬間につぶれる
+  // 打った瞬間だけつぶれる
+  G.squash = Math.max(0, (G.squash || 0) - dt);
   const squash = (G.squash / (G.squashT || 0.12)) * (G.squashK ?? 1);
-  const size = CONFIG.physics.ballRadius / BALL_RADIUS; // ハプニング「でかボール」で大きくなる
+  // ハプニングの「でかボール」では、CONFIG.physics.ballRadius が大きくなる
+  const size = CONFIG.physics.ballRadius / BALL_RADIUS;
   mesh.scale.set((1 + 0.6 * squash) * size, Math.max(0.3, 1 - 0.45 * squash) * size, (1 + 0.6 * squash) * size);
   if (look.scale !== 1) mesh.scale.multiplyScalar(look.scale);
 
@@ -204,7 +217,7 @@ function updateBallView(dt, gdt, ballAt) {
   return look;
 }
 
-// ラケットの光の帯。リプレイでは出さない
+// ラケットの光の帯。リプレイでは出さない。色はギア、なかよしレベルの金色、球種の色の順に選ぶ
 function updateRacketTrails(gdt) {
   [me, cpu].forEach((a, i) => {
     if (G.phase === 'replay') {
@@ -217,17 +230,19 @@ function updateRacketTrails(gdt) {
   });
 }
 
-// 足元の丸い影。とび上がると小さくなる
+// 足元の丸い影。跳び上がると小さくなる
 function updateFootShadows(gdt) {
-  footShadows[0].material.opacity = footShadowAlpha(); // 材質は2人で共通
+  // 材質は2人で共通なので、1つ変えれば両方に反映される
+  footShadows[0].material.opacity = footShadowAlpha();
   [me, cpu].forEach((a, i) => {
     const shadow = footShadows[i];
     const p = a.char.root.position;
     shadow.visible = a.char.root.visible !== false;
     shadow.position.set(p.x, 0.01, p.z);
     shadow.scale.setScalar(Math.max(0.5, 1 - (p.y * 0.35) / a.size) * a.size);
-    if (a.slowT > 0 && G.phase !== 'replay') specials.dizzy(a.role, p, p.y + 1.85 * a.size, gdt); // よろけているときは、頭の上に星
-    // きょだいなボスは、走ると砂ぼこりが上がる
+    // 重い球に押されてよろけているあいだ、頭の上に星を回す
+    if (a.slowT > 0 && G.phase !== 'replay') specials.dizzy(a.role, p, p.y + 1.85 * a.size, gdt);
+    // 体の大きいボスは、走ると砂ぼこりが上がる
     const steps = CONFIG.variants[a.variant]?.steps;
     if (steps && shadow.visible && Math.hypot(a.vel.x, a.vel.z) > 1.5 && (a.stepT += gdt) > steps.every) {
       a.stepT = 0;
@@ -236,7 +251,7 @@ function updateFootShadows(gdt) {
   });
 }
 
-// バウンドのあと（少しずつ消える）と、落ちる場所の輪
+// バウンドの跡を少しずつ消し、ボールが落ちる場所の輪を動かす
 function updateMarks(dt) {
   for (const m of marks) {
     if (!m.visible) continue;
@@ -247,7 +262,7 @@ function updateMarks(dt) {
   landMarker.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.08);
 }
 
-// ミラクル新聞の写真：得点した人のアップになったところを撮る。
+// ミラクル新聞の写真。得点した人が大きく映ったときに撮る。
 // 描いた直後でないと canvas の中身が消えているので、post.render のあとに呼ぶ
 function snapNewsPhoto() {
   if (!reporter.want || G.phase !== 'point' || !G.closeUp || !cutin.who) return;

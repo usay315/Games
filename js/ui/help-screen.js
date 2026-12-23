@@ -1,10 +1,10 @@
-// 遊び方
+// 遊び方の画面。しくみごとのカードを、上のボタンで切りかえる
 import { CONFIG } from '../config.js';
 import { $ } from '../dom.js';
 import { resetHints } from './hints.js';
 import { toast } from './hud.js';
 
-// 遊び方（12/13）：しくみ ごとの カード。上の ボタンで きりかえ（さいごに 見た カードを 覚えて おく）。数は js/config.js から
+// 開いているカード。画面を開きなおしたときも、最後に見たカードから始める
 export let helpAt = 'ctrl';
 export function helpTab(t) {
   helpAt = t;
@@ -14,13 +14,15 @@ export function helpTab(t) {
 }
 
 export function initHelpScreen() {
-  for (const el of document.querySelectorAll('[data-cfg]'))
+  // 文の中の数（カプセルの値段など）に、js/config.js の値を入れる
+  for (const el of document.querySelectorAll('[data-cfg]')) {
     el.textContent = { capCost: CONFIG.capsule.cost, capStamp: CONFIG.capsule.stamp.need }[el.dataset.cfg] ?? '';
+  }
   $('help').addEventListener('click', (e) => {
     const t = e.target.closest('[data-htab]');
-    if (t && t.dataset.htab !== helpAt) helpTab(t.dataset.htab); // 音は ボタンの 音（上の 画面ごとの click）
+    if (t && t.dataset.htab !== helpAt) helpTab(t.dataset.htab);
   });
-  // はじめての ひとこと（ひっさつチャンス・ロブ／ドロップ・フィーバー・CPU の ひっさつ・ボス）を、もういちど 出す（できるまで くりかえす）
+  // 設定の画面のボタン。はじめての場面の説明（js/ui/hints.js）を、また出るようにする
   $('seenReset').onclick = () => {
     resetHints();
     toast('はじめての ひとことを もう一度 出すよ');

@@ -1,6 +1,5 @@
-// 手元確認用のサーバー＋「CDN の代わり」
-// ・ゲームは three.js などを cdn.jsdelivr.net から読む。CDN に出られない場所（クラウドの作業環境など）でも、
-//   npm から同じ版のパッケージを取ってきて、同じ URL の中身として返す（ブラウザの自動操作で使う）
+// 手元で確認するためのサーバーと、CDN の代わりをする部分
+// ゲームは three.js などを cdn.jsdelivr.net から読む。CDN に出られない環境でも動くように、npm から同じ版を取ってきて同じ URL で返す
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -33,7 +32,7 @@ export const MIME = {
 };
 const mime = (f) => MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
 
-// ---------- npm のパッケージを、jsdelivr と同じ形で ----------
+// ---------- npm のパッケージを jsdelivr と同じ形で返す ----------
 const NPM_DIR = path.join(CACHE, 'npm');
 const versions = new Map();
 function resolveVersion(name, range) {
@@ -58,7 +57,7 @@ function ensurePackage(name, version) {
   spawnSync('tar', ['xzf', path.join(dir, tgz), '-C', dir]);
   return path.join(dir, 'package');
 }
-// "/npm/three@0.160.0/examples/jsm/x.js" → ファイルの場所
+// "/npm/three@0.160.0/examples/jsm/x.js" のようなパスから、手元のファイルの場所を求める
 export function cdnFile(urlPath) {
   const m = urlPath.match(/^\/npm\/((?:@[^/]+\/)?[^/@]+)(?:@([^/]+))?(\/.*)?$/);
   if (!m) return null;
@@ -73,7 +72,7 @@ export function cdnFile(urlPath) {
   return file;
 }
 
-// Playwright のページに「jsdelivr への読みこみを手元で返す」設定をする
+// Playwright のページで、jsdelivr への読みこみに手元のファイルを返す
 export async function routeCDN(context) {
   await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, async (route) => {
     try {
@@ -91,7 +90,7 @@ export async function routeCDN(context) {
   });
 }
 
-// ---------- 静的ファイルのサーバー（リポジトリ全体） ----------
+// ---------- リポジトリ全体を出すサーバー ----------
 export function startServer({ port = 0, root = REPO } = {}) {
   const srv = http.createServer(async (req, res) => {
     try {
@@ -119,7 +118,7 @@ export function startServer({ port = 0, root = REPO } = {}) {
 
 export async function cli(args) {
   const { url } = await startServer({ port: num(args.port, 8080) });
-  log.ok(`${url}/ でリポジトリを出しています（止めるときは Ctrl+C）`);
+  log.ok(`${url}/ でリポジトリの中を開ける（止めるときは Ctrl+C）`);
   log.info(
     `  ゲーム ${url}/index.html   ライティング調整 ${url}/tools/lookdev.html   モデル一覧 ${url}/tools/model-sheet.html`,
   );

@@ -1,10 +1,7 @@
-// 全画面の 自動巡回（docs/gacha-events.md の 1。shots --preset tour）
-// ・画面の 大きさ 6つ（iPad 横・縦／iPad mini 横／スマホ 横・縦／PC）で、タイトル → メニュー → 5つの 遊び・ずかん・遊び方・せってい →
-//   フリーたいせん → コート＆てんき → 試合 → やめる を じっさいに クリックして まわり、画面ごとに 撮る
-// ・画面ごとに 自動で 見る こと：ボタンが 画面の 外／ボタンどうしの 重なり／ボタンの 上に ほかの 物（おせない）／指で おすには 小さい ボタン／
-//   文字の はみ出し／小学4年生 より 上の 漢字／鳴りっぱなしの 長い 音（BGM・ループ）の 数
-// ・メモリ：試合 → やめる を くりかえして、three.js の 形・絵・シェーダーの 数と JS の メモリが ふえ続けないか（iPad の 長い 時間の カクつきの もと）
-// ・ゲームは 変えない（ページの 外から 見るだけ）。この 作業環境には GPU が ないので、速さ（fps）は 見ない
+// 全画面の自動巡回（shots --preset tour）。画面の大きさ6つで、全部の画面をクリックして回りながら撮影と検査をする
+// 画面ごとに、画面の外に出たボタン、ボタンの重なり、小さすぎるボタン、文字のはみ出し、小学4年以上の漢字、鳴り続ける長い音を調べる。
+// さらに、試合を始めてやめるのをくり返し、three.js の形・絵・シェーダーの数と JS のメモリが増え続けないかを調べる。
+// GPU のない環境で動かすので、速さは測らない
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { abs, rel, log, ensureDir, writeJSON, num } from './util.mjs';
@@ -21,15 +18,15 @@ export const VIEWPORTS = [
   { id: 'pc', name: 'PC', width: 1440, height: 900, touch: false },
 ];
 
-// 指で おす ボタンの 小ささの めやす（CSS の px。これより 小さいと 子どもの 指では おしにくい）
+// 指で押すボタンの最小の大きさ（CSS の px）。これより小さいと、子どもの指では押しにくい
 export const TAP_MIN = { w: 40, h: 32 };
 
-// メモリの くりかえしで 使う 相手（毎回 同じ）
+// メモリを測る試合の相手。おまかせにすると、初めて出るキャラの形の分だけ増えて見えるので、毎回同じにする
 export const MEM_CPU = 'gaku';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// 2つの 四角が 重なる わり合い（小さい ほうの 面積に 対して。0〜1）。r = { left, top, right, bottom }
+// 2つの四角が重なる割合（0〜1）。小さいほうの面積に対する値
 export function overlapFrac(a, b) {
   const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
   const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -38,8 +35,8 @@ export function overlapFrac(a, b) {
   return (w * h) / Math.min(area(a), area(b));
 }
 
-// メモリの 数の ならび（くりかえすごと）が ふえ続けて いるか。1回めは 読みこみで ふえるので 2回めからを 見る
-//   ふえ続け ＝ 2回め → 最後 で minGrow 以上 ふえて、さいごの 3回も まだ ふえて いる（はじめて 出る 演出の 形などは、何回かで 止まる）
+// くり返しのたびに測った値が、増え続けているか。1回目は読みこみで増えるので、2回目から見る
+// 最後の値が2回目より minGrow の割合を超えて大きく、最後の3回も増え続けているときに true になる。初めて出る演出で増えただけなら、途中で止まる
 export function growing(values, minGrow = 0.1) {
   const v = values.filter((x) => Number.isFinite(x)).slice(1);
   if (v.length < 3) return false;
@@ -47,7 +44,7 @@ export function growing(values, minGrow = 0.1) {
   return v[n - 1] > v[0] * (1 + minGrow) && v[n - 1] - v[0] >= 2 && v[n - 3] < v[n - 2] && v[n - 2] < v[n - 1];
 }
 
-// 鳴りっぱなしの 長い 音（BGM・ループ）を 数える 仕掛け（ページの 最初に 入れる）
+// 鳴り続ける長い音（ループと、8秒を超える音）を数えるコード。ページの最初に入れる
 const AUDIO_TRACK = `(() => {
   const S = window.__audioTrack = { live: new Set(), started: 0 };
   const P = window.AudioBufferSourceNode && AudioBufferSourceNode.prototype;
@@ -64,11 +61,12 @@ const AUDIO_TRACK = `(() => {
   };
 })();`;
 
-// 画面の 中を 見る（ページの 中で 動く。外の 変数は 使えない）
+// 画面を検査する。ページの中で動くので、外の変数は使えない
+// okStr は使ってよい漢字、tap はボタンの最小の大きさ
 export function audit({ okStr, tap }) {
   const ok = new Set(okStr);
-  const W = innerWidth,
-    H = innerHeight;
+  const W = innerWidth;
+  const H = innerHeight;
   const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const vis = (el) => {
     const r = el.getBoundingClientRect();
@@ -88,12 +86,11 @@ export function audit({ okStr, tap }) {
   };
   const box = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   const frac = (a, b) => {
-    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left),
-      h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     return w <= 0 || h <= 0 ? 0 : (w * h) / Math.max(1e-6, Math.min(a.width * a.height, b.width * b.height));
   };
-  // 確かめの 窓（.overlay で 画面（.screen）では ない もの）が 出て いる ときは、その 窓の 中だけを 見る（下の ボタンが おせないのは 正しい）
-  //   画面そのものも .overlay なので、いちばん 上（あと）に ある 窓を えらぶ
+  // 確認の窓（.screen ではない .overlay）が出ているときは、最も手前の窓の中だけを調べる。後ろのボタンが押せないのは正しい
   const modal = [...document.querySelectorAll('.overlay:not(.screen)')].filter(vis).pop() || null;
   const inScope = (el) => !modal || modal.contains(el);
   const scrolls = (el) => {
@@ -102,18 +99,19 @@ export function audit({ okStr, tap }) {
       if (
         (/auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 2) ||
         (/auto|scroll/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 2)
-      )
+      ) {
         return true;
+      }
     }
     return false;
   };
-  // 見えて いる 四角：スクロールする 箱の 中は、箱の 見える はんいで 切る（スクロール すれば 見える 所は「上に 物」「重なり」に しない）
+  // 見えている範囲の四角。スクロールする箱の中身は、箱の見える範囲で切る。スクロールすれば見える所を、重なりや隠れと数えないため
   const seen = (el) => {
     const r = el.getBoundingClientRect();
-    let l = r.left,
-      t = r.top,
-      rt = r.right,
-      bt = r.bottom;
+    let l = r.left;
+    let t = r.top;
+    let rt = r.right;
+    let bt = r.bottom;
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e);
       if (!/auto|scroll/.test(cs.overflowY + cs.overflowX)) continue;
@@ -128,50 +126,53 @@ export function audit({ okStr, tap }) {
   const btns = [...new Set(document.querySelectorAll('button, .tile, [data-mode], [data-go], a[href]'))].filter(
     (b) => inScope(b) && vis(b),
   );
-  const outside = [],
-    small = [],
-    overlap = [],
-    covered = [];
+  const outside = [];
+  const small = [];
+  const overlap = [];
+  const covered = [];
   for (const b of btns) {
     const r = b.getBoundingClientRect();
-    if ((r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) && !scrolls(b))
+    if ((r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) && !scrolls(b)) {
       outside.push({ el: label(b), box: box(r) });
+    }
     if (touch && (r.width < tap.w || r.height < tap.h)) small.push({ el: label(b), box: box(r) });
     const v = seen(b);
-    const x = v ? v.left + v.width / 2 : -1,
-      y = v ? v.top + v.height / 2 : -1;
+    const x = v ? v.left + v.width / 2 : -1;
+    const y = v ? v.top + v.height / 2 : -1;
     if (x > 0 && y > 0 && x < W && y < H) {
       const top = document.elementFromPoint(x, y);
       if (top && !b.contains(top) && !top.contains(b)) covered.push({ el: label(b), by: label(top) });
     }
   }
-  for (let i = 0; i < btns.length; i++)
+  for (let i = 0; i < btns.length; i++) {
     for (let j = i + 1; j < btns.length; j++) {
-      const a = btns[i],
-        b = btns[j];
+      const a = btns[i];
+      const b = btns[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const ra = seen(a),
-        rb = seen(b);
+      const ra = seen(a);
+      const rb = seen(b);
       const f = ra && rb ? frac(ra, rb) : 0;
       if (f > 0.12) overlap.push({ a: label(a), b: label(b), frac: +f.toFixed(2) });
     }
-  // 文字の 切れ：文字を じかに もつ 箱が 中身を 切って いる（overflow: hidden・clip・…）・画面の 外に 出た 文字（スクロールする 箱の 中は のぞく）
-  //   切って いない はみ出し（overflow: visible）は、わざと（ロゴなど）の ことが 多いので 数えない。画面の 外に 出たら textOutside で 見つかる
-  const overflow = [],
-    textOutside = [];
+  }
+  // 文字を直接持つ要素のうち、中身を切っているもの（overflow が hidden や clip）と、画面の外に出たもの。
+  // 切らないはみ出し（overflow: visible）は、ロゴなど意図したものが多いので数えない
+  const overflow = [];
+  const textOutside = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (!el.firstChild || /^(SCRIPT|STYLE|CANVAS|svg|path)$/.test(el.tagName) || !inScope(el)) continue;
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (!own || !vis(el)) continue;
     const r = el.getBoundingClientRect();
-    if ((r.right > W + 2 || r.bottom > H + 2 || r.left < -2) && !scrolls(el))
+    if ((r.right > W + 2 || r.bottom > H + 2 || r.left < -2) && !scrolls(el)) {
       textOutside.push({ el: label(el), box: box(r) });
+    }
     const cs = getComputedStyle(el);
     const cuts = /hidden|clip/.test(cs.overflowX) || cs.textOverflow === 'ellipsis';
     if (!cuts || el.clientWidth <= 0) continue;
     if (el.scrollWidth > el.clientWidth + 2) overflow.push({ el: label(el), over: el.scrollWidth - el.clientWidth });
   }
-  // 漢字（3年生 までに ない 字）：見えて いる 文字だけ
+  // 使ってよい漢字（okStr）にない字を、見えている文字から探す
   const kanji = {};
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
@@ -179,13 +180,14 @@ export function audit({ okStr, tap }) {
     if (!/[一-鿿]/.test(t)) continue;
     const p = n.parentElement;
     if (!p || p.closest('script,style,noscript') || !vis(p)) continue;
-    for (const ch of t)
+    for (const ch of t) {
       if (/[一-鿿]/.test(ch) && !ok.has(ch) && !kanji[ch]) kanji[ch] = t.replace(/\s+/g, ' ').trim().slice(0, 30);
+    }
   }
   return { modal: modal ? label(modal) : null, outside, small, overlap, covered, overflow, textOutside, kanji };
 }
 
-// 1回の 測り：画面の 名前・描画・音・メモリ
+// 画面の名前、BGM、鳴り続ける音、メモリなどを読む。これもページの中で動く
 function probe() {
   const g = window.__game || {};
   const mem = g.renderer?.info?.memory || {};
@@ -209,7 +211,7 @@ function probe() {
   };
 }
 
-export async function tour({ out, only = null, loops = 5, page: pagePath = 'index.html', query = '' } = {}) {
+export async function tour({ out, only = null, loops = 8, page: pagePath = 'index.html', query = '' } = {}) {
   const { server, url } = await startServer();
   const browser = await launch({}, ['--js-flags=--expose-gc', '--enable-precise-memory-info']);
   const dir = abs(out || `assets/_report/tour/${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`);
@@ -257,7 +259,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
       const click = async (sel, wait = 1600) => {
         const el = await page.$(sel);
         if (!el) return false;
-        // メニューの タブ：かくれた タブ（[data-mpane]）の 中の ボタンなら、先に その タブを おす
+        // メニューの隠れたタブ（[data-mpane]）の中のボタンなら、先にそのタブを開く
         const pane = await el
           .evaluate((e) => {
             const p = e.closest('[data-mpane]');
@@ -276,14 +278,14 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await sleep(wait);
         return true;
       };
-      // 画面の 切りかえ（ワイプ）の あいだは、ゲームが ボタンを うけつけない。終わるまで 待つ
+      // 画面が切りかわる間（ワイプ）はボタンが効かないので、終わるまで待つ
       const idle = () =>
         page
           .waitForFunction(() => !document.body.classList.contains('wiping'), null, { timeout: 8000 })
           .catch(() => {});
       const screen = () => page.evaluate(() => document.body.dataset.screen || null).catch(() => null);
-      // 画面を ひらく。はじめて ひらいた ときの「はじめて？ れんしゅう してみる？」が 出たら「あとで」→ もう一度。
-      // expect（行き先の 画面の 名前）に 着かなければ、もう1回 おす
+      // 画面を開く。初めての人に出る練習の案内は「あとで」で閉じて、もう一度押す
+      // expect の画面に着かなければ、もう1回試す
       const open = async (sel, wait, expect = null) => {
         for (let i = 0; i < 2; i++) {
           await idle();
@@ -297,7 +299,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         }
         return (await screen()) === expect;
       };
-      // メニューへ もどる（メニューに いる ときは おさない：タイトルまで もどって しまう）
+      // メニューに戻る。メニューにいるときに戻るボタンを押すと、タイトルまで戻ってしまう
       const back = async () => {
         await idle();
         if ((await screen()) === 'menu') return;
@@ -316,8 +318,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         await snap('title');
         if (await click('#startBtn', 2200)) {
           await snap('menu');
-          // メニューの ほかの タブ（なかま・おみせ・きろく）も 1まいずつ。さいごに「あそぶ」へ もどす
-          // はじめての「はじめて？ れんしゅう してみる？」が 出て いると タブが おせない（窓の 中だけ しらべる）ので、先に「あとで」
+          // メニューのほかのタブも撮る。練習の案内が出ているとタブを押せないので、先に閉じる
           if (await click('#tutNo', 1200)) await idle();
           for (const t of ['team', 'shop', 'rec']) {
             if (await click(`[data-mtab="${t}"]`, 700)) await snap(`menu-${t}`);
@@ -326,21 +327,19 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
         }
         for (const m of ['tower', 'cup', 'surv', 'practice', 'zukan', 'capsule', 'shop', 'my']) {
           if (await open(`[data-mode="${m}"]`, 2400, m)) await snap(m);
-          else errors.push(`tour: ${m} の 画面に 行けなかった`);
+          else errors.push(`tour: ${m} の画面に移れなかった`);
           await back();
         }
         for (const m of ['help', 'settings']) {
           if (await open(`[data-go="${m}"]`, 1800, m)) await snap(m);
-          else errors.push(`tour: ${m} の 画面に 行けなかった`);
+          else errors.push(`tour: ${m} の画面に移れなかった`);
           await back();
         }
         if (await open('[data-mode="free"]', 2400, 'free')) {
           await snap('free');
           if (await click('button[data-format="game1"]', 2400)) {
-            if ((await page.$('#stageGo')) && (await page.isVisible('#stageGo'))) {
-              await snap('stage');
-              await click('#stageGo', 7000);
-            }
+            await snap('stage');
+            await click('#stageGo', 7000);
             await snap('serve');
             await page.keyboard.press('Space');
             await sleep(2000);
@@ -352,11 +351,11 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
             }
           }
         }
-        // メモリ：さいしょの 画面の 大きさだけ。試合 → やめる を loops 回。相手は 毎回 同じ キャラ（おまかせ だと、はじめて 出る キャラの 形で ふえて 見える）
+        // 最初の画面の大きさだけで、試合を始めてやめるのを loops 回くり返し、メモリを測る
         if (vi === 0 && loops > 0) {
-          log.step(`メモリ：試合 → やめる を ${loops}回（相手は ${MEM_CPU}）`);
+          log.step(`メモリ：試合を始めてやめるのを ${loops}回（相手は ${MEM_CPU}）`);
           const samples = [];
-          // BGM・観客の 音の 切りかえ（前の 音は 2.7〜4秒 小さく なってから 止まる）が 終わるまで 待ってから 測る
+          // BGM や観客の音は数秒かけて小さくなってから止まるので、それを待ってから測る
           const measure = async (label, played = null) => {
             await sleep(4500);
             await page.evaluate(() => window.gc && window.gc());
@@ -364,11 +363,11 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
             const p = await page.evaluate(probe);
             samples.push({ label, played, ...p });
             log.info(
-              `  ${label}${played === false ? '（試合に ならなかった）' : ''}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・シーンの 物 ${p.objects}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`,
+              `  ${label}${played === false ? '（試合が始まらなかった）' : ''}：形 ${p.geometries}・絵 ${p.textures}・シェーダー ${p.programs}・シーンの物 ${p.objects}・JS ${p.heapMB}MB・長い音 ${p.longSounds.length}`,
             );
           };
           await sleep(1500);
-          await measure('はじめ');
+          await measure('開始前');
           for (let i = 1; i <= loops; i++) {
             if (!(await open('[data-mode="free"]', 2400, 'free'))) {
               await page.evaluate(() => window.__game?.screens?.go('menu'));
@@ -377,21 +376,21 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
             }
             await click(`#pickCpu [data-k="${MEM_CPU}"]`, 600);
             await click('button[data-format="game1"]', 2400);
-            if (await page.isVisible('#stageGo').catch(() => false)) await click('#stageGo', 6000);
+            await click('#stageGo', 6000);
             const played = await page.evaluate(() => !!window.__game?.G?.match);
             await page.keyboard.press('Space');
             await sleep(2500);
             await click('#quitBtn', 1000);
             await click('#quitYes', 3000);
-            await measure(`${i}回め`, played);
+            await measure(`${i}回目`, played);
           }
           const keys = ['geometries', 'textures', 'programs', 'objects', 'heapMB', 'dom'];
           report.memory = { loops, samples, growing: keys.filter((k) => growing(samples.map((s) => s[k]))) };
-          if (report.memory.growing.length) log.warn(`ふえ続けて いる：${report.memory.growing.join('・')}`);
+          if (report.memory.growing.length) log.warn(`増え続けている：${report.memory.growing.join('・')}`);
         }
       } catch (e) {
         errors.push(`tour: ${e.message}`);
-        log.warn(`とちゅうで 止まった：${e.message}`);
+        log.warn(`途中で止まった：${e.message}`);
       } finally {
         await context.close();
       }
@@ -412,7 +411,7 @@ export async function tour({ out, only = null, loops = 5, page: pagePath = 'inde
   return report;
 }
 
-// 画面の 大きさごとの 気になる所の 数
+// 画面の大きさごとに、見つかった問題の数をまとめる
 export function summarize(report) {
   return report.viewports.map((v) => {
     const c = {
@@ -457,17 +456,17 @@ function html(report) {
             (
               s,
             ) => `<figure><img src="${s.file}" loading="lazy"><figcaption><b>${esc(s.name)}</b>（${esc(s.screen || '試合')}・BGM ${esc(s.bgm || 'なし')}・長い音 ${s.longSounds.length}）
-${list('画面の 外', s.audit.outside, (x) => `${x.el} ${x.box}`)}${list('ボタンの 重なり', s.audit.overlap, (x) => `${x.a} × ${x.b}（${x.frac}）`)}${list('上に 物（おせない）', s.audit.covered, (x) => `${x.el} ← ${x.by}`)}${list('小さい ボタン', s.audit.small, (x) => `${x.el} ${x.box}`)}${list('文字の はみ出し', s.audit.overflow, (x) => `${x.el} +${x.over}px`)}${list('画面の 外の 文字', s.audit.textOutside, (x) => `${x.el} ${x.box}`)}${list('4年生 より 上の 漢字', Object.entries(s.audit.kanji), ([k, t]) => `${k}：${t}`)}</figcaption></figure>`,
+${list('画面の外', s.audit.outside, (x) => `${x.el} ${x.box}`)}${list('ボタンの重なり', s.audit.overlap, (x) => `${x.a} × ${x.b}（${x.frac}）`)}${list('ほかの物に隠れて押せない', s.audit.covered, (x) => `${x.el} ← ${x.by}`)}${list('小さいボタン', s.audit.small, (x) => `${x.el} ${x.box}`)}${list('文字のはみ出し', s.audit.overflow, (x) => `${x.el} +${x.over}px`)}${list('画面の外の文字', s.audit.textOutside, (x) => `${x.el} ${x.box}`)}${list('小学4年以上の漢字', Object.entries(s.audit.kanji), ([k, t]) => `${k}：${t}`)}</figcaption></figure>`,
           )
           .join('')}</div>`,
     )
     .join('');
   const mem = report.memory
-    ? `<h2>メモリ（試合 → やめる × ${report.memory.loops}）</h2><table><tr><th></th><th>形</th><th>絵</th><th>シェーダー</th><th>シーンの 物</th><th>JS MB</th><th>DOM</th><th>長い音</th></tr>${report.memory.samples.map((s) => `<tr><td>${esc(s.label)}${s.played === false ? '（試合に ならなかった）' : ''}</td><td>${s.geometries}</td><td>${s.textures}</td><td>${s.programs}</td><td>${s.objects}</td><td>${s.heapMB}</td><td>${s.dom}</td><td>${s.longSounds.length}</td></tr>`).join('')}</table><p>ふえ続けて いる：${esc(report.memory.growing.join('・') || 'なし')}</p>`
+    ? `<h2>メモリ（試合を始めてやめるのを ${report.memory.loops}回）</h2><table><tr><th></th><th>形</th><th>絵</th><th>シェーダー</th><th>シーンの物</th><th>JS MB</th><th>DOM</th><th>長い音</th></tr>${report.memory.samples.map((s) => `<tr><td>${esc(s.label)}${s.played === false ? '（試合が始まらなかった）' : ''}</td><td>${s.geometries}</td><td>${s.textures}</td><td>${s.programs}</td><td>${s.objects}</td><td>${s.heapMB}</td><td>${s.dom}</td><td>${s.longSounds.length}</td></tr>`).join('')}</table><p>増え続けている：${esc(report.memory.growing.join('・') || 'なし')}</p>`
     : '';
   return `<!doctype html><meta charset="utf-8"><title>tour</title><style>body{font-family:system-ui;background:#111;color:#eee;margin:16px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:3px 8px;text-align:right}td:first-child{text-align:left}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}img{max-width:100%;border:1px solid #333}figcaption{font-size:12px}.err{color:#f88;white-space:pre-wrap}details{margin:2px 0}</style>
-<h1>全画面の 自動巡回（${esc(report.at)}）</h1>
-<table><tr><th>画面の 大きさ</th><th>枚</th><th>画面の 外</th><th>重なり</th><th>上に 物</th><th>小さい</th><th>はみ出し</th><th>外の 文字</th><th>漢字</th><th>長い音</th><th>エラー</th></tr>${rows}</table>${mem}${shots}`;
+<h1>全画面の自動巡回（${esc(report.at)}）</h1>
+<table><tr><th>画面の大きさ</th><th>枚数</th><th>画面の外</th><th>重なり</th><th>隠れ</th><th>小さい</th><th>はみ出し</th><th>外の文字</th><th>漢字</th><th>長い音</th><th>エラー</th></tr>${rows}</table>${mem}${shots}`;
 }
 
 export async function cli(args) {

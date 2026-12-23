@@ -1,4 +1,4 @@
-// 得点と試合の進行
+// ポイントの終わり。得点、メッセージ、審判のコール、アドバイスを出し、次の場面を決める
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
 import { sfx } from '../sound.js';
@@ -20,8 +20,9 @@ import { reporter } from '../ui/news-view.js';
 const EFFECTS = CONFIG.fx;
 const SP_SHOW = CONFIG.spShow;
 
-// コツ（コーチ ON のときだけ・みじかく）。長い説明は「あそびかた」に
-//   ④ ロボマルの ふきだしで 言う。{ロボ}・{ロボね} は 話す人の 語尾（ロボマル：「…ロボ！」。js/navi.js）
+// ポイントのあとに、案内役（js/navi.js）が吹き出しで言うアドバイス。コーチ ON のときだけ出す。
+// {ロボ}・{ロボね} は、話す人の語尾に置きかわる。
+// COACH_TIP は、そのポイントでいちばん多かったタイミングのずれ（judgeFeedback の res）ごとの文
 const COACH_TIP = {
   early: 'もっと 引きつけよう{ロボね}！',
   late: '少し 早めに 打とう{ロボね}！',
@@ -30,14 +31,14 @@ const COACH_TIP = {
   serveEarly: 'トスの 一番 上で 打とう{ロボね}！',
   serveLate: 'トスが 落ちる 前に 打とう{ロボね}！',
 };
-// ミスの わけ（js/miss.js の cause）ごとの コツ。はやい・おそいは 上の COACH（いちばん 多かった ずれ）で 言う
+// 自分のミスの原因（js/miss.js の cause）ごとの文。タイミングが原因のミスには COACH_TIP を使う
 const MISS_TIP = {
   power: '強く ふりすぎると アウトしやすい{ロボね}！',
   edge: 'ライン ぎりぎりは ミスしやすい{ロボね}！',
   pace: '速い 球は 真ん中へ 返そう{ロボね}！',
   far: '早めに 動いて 近くで 打とう{ロボね}！',
 };
-// CPU が ミスした わけ：くずした・つよい球・ねばった なら ほめる（じぶんから の ミスは 言わない）
+// CPU がミスした原因ごとの、ほめる文。自分の打ち方が効いた原因だけを載せ、ほかの原因では何も言わない
 const CPU_MISS_TIP = {
   stretch: 'ナイス！ ふって ミスを さそった{ロボね}！',
   dive: 'ナイス！ ふって ミスを さそった{ロボね}！',
@@ -46,7 +47,7 @@ const CPU_MISS_TIP = {
   special: 'ナイス！ 強い 球で ミスを さそった{ロボね}！',
   rally: 'ナイス！ ねばって ミスを さそった{ロボね}！',
 };
-// 審判のコール（英語）：サーブ側の点数を先に。アドバンテージ・ゲームは名前つき
+// 審判が英語で読む点数。CALL_PT は 0・15・30・40、CALL_NUM はタイブレークの点
 const CALL_PT = ['love', 'fifteen', 'thirty', 'forty'];
 const CALL_NUM = [
   'zero',
@@ -63,30 +64,36 @@ const CALL_NUM = [
   'eleven',
   'twelve',
 ];
+// 審判のコールの文。r は pointWon の返り値。サーブする側の点を先に読み、アドバンテージとゲームでは名前を呼ぶ
 function scoreCall(r, winner) {
-  const m = G.match,
-    nm = (w) => (w === 'me' ? me : cpu).info.call || (w === 'me' ? 'player' : 'CPU'); // 名前は js/characters.js の call
+  const m = G.match;
+  // 読み上げる名前。js/characters.js の call に書く
+  const nm = (w) => (w === 'me' ? me : cpu).info.call || (w === 'me' ? 'player' : 'CPU');
   if (r.match) return `Game, set and match, ${nm(winner)}`;
   if (r.game) return `Game, ${nm(winner)}`;
-  const s = currentServer(m),
-    o = s === 'me' ? 'cpu' : 'me',
-    a = m.pts[s],
-    b = m.pts[o];
+  const s = currentServer(m);
+  const o = s === 'me' ? 'cpu' : 'me';
+  const a = m.pts[s];
+  const b = m.pts[o];
   if (m.tiebreak) return `${CALL_NUM[a] ?? a}, ${CALL_NUM[b] ?? b}`;
   if (a >= 3 && b >= 3) return a === b ? 'Deuce' : `Advantage, ${nm(a > b ? s : o)}`;
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
   return a === b ? `${cap(CALL_PT[a])} all` : `${cap(CALL_PT[a])}, ${CALL_PT[b]}`;
 }
 
+// ポイントを終える。winner は取った人（'me' か 'cpu'）、text は終わり方（「アウト！」など）。
+// 次の場面（サーブ、リプレイ、試合の結果など）を G.next に、そこまでの秒数を G.timer に入れる
 export function endPoint(winner, text) {
   if (!G.live) return;
   bus.emit('pointEnd', { winner, rally: G.rally });
-  if (G.practice) return practiceEnd(winner, text); // れんしゅう：点数は つけない
-  const mySpecial = G.special && G.specialBy === 'me'; // 自分の必殺ショットで決めた（CPU の必殺ショットがアウトのときは、ちがう）
+  if (G.practice) return practiceEnd(winner, text); // 練習では点数をつけない
+  // 自分の必殺ショットで決めたか。CPU の必殺ショットがアウトになったときと区別する
+  const mySpecial = G.special && G.specialBy === 'me';
+  // 決めた回数は、ずかんの記録とトロフィーに使う
   if (mySpecial && winner === 'me') {
     record.specials = (record.specials || 0) + 1;
     saveRecord();
-  } // ずかんの きろく・トロフィー
+  }
   if (G.ms) {
     G.ms.maxRally = Math.max(G.ms.maxRally, G.rally);
     if (mySpecial && winner === 'me') G.ms.specials++;
@@ -98,7 +105,8 @@ export function endPoint(winner, text) {
   G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
   const r = G.boss ? bossResult(winner, mySpecial) : pointWon(G.match, winner);
-  if (winner === 'me')
+  // 見せ場のあるポイントなら、ミラクル新聞の写真を予約する。撮るのはアップになってから（js/game/render.js）
+  if (winner === 'me') {
     reporter.point({
       combo: G.pt?.combo || null,
       special: mySpecial ? specialOf(me).name : null,
@@ -106,11 +114,12 @@ export function endPoint(winner, text) {
       dive: !!G.pt?.dive,
       match: !!r.match,
       rally: G.rally,
-    }); // ミラクル新聞：すごい 点なら カットインで 撮る
-  // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
-  const cn = cpu.name,
-    err = /^(アウト|ネット|ダブルフォルト)/.test(text),
-    why = err ? text.replace(/！$/, '') : '';
+    });
+  }
+  // カメラには取った人が映るので、メッセージもその人を主語にする。相手のミスで決まったときは、理由を下の小さい文字に出す
+  const cn = cpu.name;
+  const err = /^(アウト|ネット|ダブルフォルト)/.test(text);
+  const why = err ? text.replace(/！$/, '') : '';
   const main =
     winner === 'me'
       ? err
@@ -124,7 +133,7 @@ export function endPoint(winner, text) {
   let sub = '';
   if (r.match) sub = winner === 'me' ? 'しあいに 勝った！' : 'ゲームセット';
   else if (r.game) sub = `${r.broke ? 'ブレーク！ ' : ''}ゲーム ${winner === 'me' ? 'あなた' : cn}`;
-  if (r.boss)
+  if (r.boss) {
     sub =
       winner === 'me'
         ? r.match
@@ -133,21 +142,24 @@ export function endPoint(winner, text) {
         : r.match
           ? 'ハートが なくなった…'
           : `ハートが へった…　のこり ${G.boss.hearts}`;
+  }
   showMsg(
     main,
     mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad',
     [why, sub].filter(Boolean).join('　'),
   );
-  // よろこぶ・がっかりする
-  const wa = winner === 'me' ? me : cpu,
-    la = winner === 'me' ? cpu : me;
-  if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
-  G.closeUp = { who: G.boss && winner === 'me' ? cpu : wa, t: 0 }; // 少ししてから、勝った人をアップで（ボス HP バトルで じぶんが とったら、いたがる ボスを）
+  // 取った人は喜び、取られた人は落ちこむ
+  const wa = winner === 'me' ? me : cpu;
+  const la = winner === 'me' ? cpu : me;
+  if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer');
+  // 少ししてから、取った人をアップにする。ボス戦で自分が取ったときは、痛がるボスを映す
+  G.closeUp = { who: G.boss && winner === 'me' ? cpu : wa, t: 0 };
   const longRally = G.rally >= 10;
   stadium.cheer(G.special ? 1.5 : r.game || longRally ? 1.2 : 0.8);
-  if (r.game || longRally) stadium.wave(); // ゲームをとったとき・長いラリーのあとは、観客がウェーブ
+  if (r.game || longRally) stadium.wave();
   sfx.crowd(G.special || r.game ? 1.4 : longRally ? 1.2 : 0.8);
-  if (!r.boss || r.match) sfx.call(scoreCall(r, winner), 1.3); // ボス HP バトルは 点の コールなし（おわりだけ）
+  // ボス戦は点数ではなく HP で競うので、試合の終わりだけコールする
+  if (!r.boss || r.match) sfx.call(scoreCall(r, winner), 1.3);
   if (r.boss) bossHitFx(r.boss, winner);
   if (la.recover <= 0) la.char.act('sad');
   if (text.includes('エース')) la.char.setFace('surprised', 1.5);
@@ -161,10 +173,11 @@ export function endPoint(winner, text) {
   } else {
     sfx.lose();
   }
-  // ポイントの合間に：戦術の理由で負けたときはそのコツ、そうでなければ、いちばん多かったずれのコツを1つだけ
-  const ls = G.lastShot,
-    myError = winner === 'cpu' && G.hitter === 'me',
-    cpuError = winner === 'me' && G.hitter === 'cpu' && !G.serveFlight;
+  // アドバイスは1つだけ選ぶ。打ち方の選択やミスの原因で決まったポイントならその文、
+  // そうでなければ、いちばん多かったタイミングのずれの文にする
+  const ls = G.lastShot;
+  const myError = winner === 'cpu' && G.hitter === 'me';
+  const cpuError = winner === 'me' && G.hitter === 'cpu' && !G.serveFlight;
   const tact =
     myError && !G.serveFlight && ls?.miss && MISS_TIP[ls.miss]
       ? MISS_TIP[ls.miss]
@@ -185,26 +198,26 @@ export function endPoint(winner, text) {
                     : null;
   G.lastShot = null;
   const worst = Object.entries(G.misses).sort((a, b) => b[1] - a[1])[0];
-  // コツ：ロボマルの ふきだしで（点の 大きな 文字の すこし あと）。試合が おわる 点では 言わない（けっかの ひとことが ある）
+  // 得点の大きな文字の少しあとに、吹き出しで出す
   const D = CONFIG.navi.delay;
   if ((mySpecial && winner === 'me') || r.match) {
-    /* リプレイ・けっかが あるので、コツは出さない */
-  } else if (tact)
+    /* リプレイか試合の結果に進むので、何も言わない */
+  } else if (tact) {
     coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D, tact.startsWith('ナイス') ? 'nice' : null);
-  else if (worst) coachSay(COACH_TIP[worst[0]], 'normal', D);
+  } else if (worst) coachSay(COACH_TIP[worst[0]], 'normal', D);
   else if (!G.chanceSeen && G.rally >= 3) coachSay('左・右に ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
   $('chance').className = '';
   if (r.match) {
     G.next = 'over';
     G.timer = 2.4;
-  } else if (r.game && G.festa) G.next = 'hap'; // おまつりルール：1ゲーム ごとに ハプニングが かわる（hapNext）
-  // 必殺ショットで決めたらリプレイ
+  } else if (r.game && G.festa) G.next = 'hap'; // おまつりルールの、次のハプニング
+  // 必殺ショットで決めたら、リプレイを見せる
   if (mySpecial && winner === 'me' && !SIM) {
     G.afterReplay = G.next;
     G.next = 'replay';
     G.timer = 1.4;
     if (SP_SHOW_ON) {
-      // VS-4b ⑤ 余韻：スロー と きらきら。2回めからは リプレイまで 短く
+      // 余韻として、スローにして光のつぶを散らす。2回目からは、リプレイまでの間を短くする
       const A = SP_SHOW.after;
       G.timer = SP_SHOW.replay.wait[(G.ms?.specials || 1) <= 1 ? 0 : 1];
       slowmo(A.slow, A.time);

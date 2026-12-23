@@ -1,4 +1,4 @@
-// 練習メニュー
+// 練習メニューの画面。練習そのものは js/game/practice-match.js
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { icon } from '../icons.js';
@@ -12,7 +12,9 @@ import { gearBtn, gearPop } from './gear-popup.js';
 import { charButtons } from './me-picker.js';
 import { screens, clearCourt } from './screen-flow.js';
 
+// 練習相手のキャラ。自分と同じになるときは、代わりのキャラにする
 export const partnerKey = () => (sel.me === CONFIG.practice.partner ? CONFIG.practice.alt : CONFIG.practice.partner);
+// 読みこみ中のコートの数。0 になるまで、練習のボタンを待ちの表示にする
 export let practiceLoading = 0;
 function paintPractice() {
   const pn = CHARACTERS[partnerKey()].name;
@@ -34,8 +36,9 @@ export function enterPractice() {
     practiceLoading--;
     if (screens.current === 'practice') paintPractice();
   });
+  // 画面の後ろに見えるコートに、マトを並べておく
   targets.reset();
-  targets.show(true); // うしろの コートに マトを見せる
+  targets.show(true);
   paintPractice();
 }
 

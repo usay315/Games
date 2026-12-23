@@ -1,4 +1,4 @@
-// カメラ。場面ごとに置く場所と見る場所を決め、画面が変わるときはなめらかに移す
+// カメラ。場面ごとに置く場所と見る場所を決め、画面が変わるときは滑らかに移す
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
@@ -20,7 +20,7 @@ const SP_SHOW = CONFIG.spShow;
 const CUTIN = CONFIG.cutin;
 const { clamp, degToRad, smoothstep, smootherstep } = THREE.MathUtils;
 
-// 画面が変わったときの、カメラの「シュッ」という移動（js/director.js）
+// 画面が変わったときに、カメラを短い時間で移す（js/director.js）
 export const director = createDirector();
 
 // このフレームでカメラを置く場所と、見る場所
@@ -30,7 +30,8 @@ const tmpPos = new THREE.Vector3();
 const tmpLook = new THREE.Vector3();
 
 // タイトルやメニューで、コートのまわりを回るカメラ。
-// a は角度、rx・rz は楕円の半径、y は高さ、ly は見る高さ。pos・look は、いま映している場所
+// a は角度、rx・rz は楕円の半径、y は高さ、ly は見る高さ。pos・look は、いま映している場所。
+// on が false のあいだは、最初の位置へ移動の動きなしで置く
 export const orbit = {
   a: 0.6,
   rx: 13.5,
@@ -41,10 +42,10 @@ export const orbit = {
   look: new THREE.Vector3(),
   on: false,
 };
-// VS の画面を出しているあいだのカメラ（メニューで最後に映していた場所で止める）
+// 対戦前の画面（VS）のあいだのカメラ。直前に映していた場所で止める
 export const vsHold = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
 
-// 得点した人や勝った人のアップ（カットイン）。blend が 1 なら、完全にアップのカメラ
+// 得点した人や勝った人のアップ（カットイン）。blend はアップのカメラに寄せる割合で、1 なら完全にアップ
 export const cutin = { who: null, blend: 0, bars: false };
 
 export function initCamera() {
@@ -54,6 +55,8 @@ export function initCamera() {
   });
 }
 
+// 毎フレーム呼ぶ。試合中のカメラを基準にして、アップやリプレイのカメラを順に重ねる。
+// shake は画面の揺れ（x・y は m、r は回転のラジアン）
 export function updateCamera(dt, shake) {
   matchView();
   if (G.phase === 'vs') {
@@ -71,8 +74,9 @@ export function updateCamera(dt, shake) {
   }
   if (G.phase === 'title' && !G.closeUp) titleView(dt);
   else {
-    director.apply(dt, camPos, lookPos); // VS のあとや練習のはじめに、低い所から上がってくる動き
-    orbit.pos.copy(camPos); // メニューにもどるときは、ここから回りはじめる
+    // 対戦前の画面のあとや練習の始めに、直前のカメラからコートへ滑らかに移す
+    director.apply(dt, camPos, lookPos);
+    orbit.pos.copy(camPos); // 次にメニューへ戻るとき、この場所から動きはじめる
     orbit.look.copy(lookPos);
   }
 
@@ -82,7 +86,7 @@ export function updateCamera(dt, shake) {
   camera.position.y += shake.y;
   if (shake.r) camera.rotateZ(shake.r);
   if (window.__cam) {
-    // 動作確認用：開発者ツールからカメラを固定する（window.__cam = { p, l }）
+    // 確認用。開発者ツールで window.__cam = { p, l } を入れると、カメラを固定できる
     camera.position.copy(window.__cam.p);
     camera.lookAt(window.__cam.l);
   }
@@ -90,7 +94,7 @@ export function updateCamera(dt, shake) {
 
 // ---------- 試合中 ----------
 
-// 自分のうしろから。左右と前後に、少しだけついていく
+// 自分の後ろから映す。左右と前後の動きには、少しだけついていく
 function matchView() {
   const px = me.pos.x;
   const dz = (me.pos.z - (HALF_L + 0.6)) * 0.8;
@@ -99,7 +103,7 @@ function matchView() {
   lookPos.set(px * 0.25, 0, (view.portrait ? 0 : 2.4) + dz);
 }
 
-// 必殺ショットを打った瞬間のアップ：打った人を正面ななめから映して、もどる
+// 必殺ショットを打った瞬間のアップ。打った人を斜め前から映して、元のカメラに戻る
 function specialUpView(dt) {
   const UP = SP_SHOW.up;
   const up = G.spUp;
@@ -108,21 +112,24 @@ function specialUpView(dt) {
   if (up.t >= up.dur || !G.match) {
     G.spUp = null;
     $('spLines').className = '';
-    if (up.first && G.phase === 'rally') G.ccam = { t: 0, cfg: SP_SHOW.fly }; // その試合ではじめての必殺ショットは、続けてボールを追う
+    // その試合で最初の必殺ショットは、続けてボールを追う
+    if (up.first && G.phase === 'rally') G.ccam = { t: 0, cfg: SP_SHOW.fly };
     return;
   }
   const size = who.size || 1;
   const front = who === me ? -1 : 1;
   const side = who.pos.x > 0 ? -1 : 1;
   const k = smoothstep(up.t, 0, UP.in) * (1 - smoothstep(up.t, up.dur - UP.out, up.dur));
-  const dist = UP.dist * size * (view.portrait ? UP.portrait : 1) * (1 - UP.push * Math.min(1, up.t / up.dur)); // 縦長の画面は横がせまいので、はなれる
+  // 縦長の画面は横幅が狭いので、離れて映す
+  const dist = UP.dist * size * (view.portrait ? UP.portrait : 1) * (1 - UP.push * Math.min(1, up.t / up.dur));
   tmpPos.set(who.pos.x + side * UP.side * size, UP.y * size + who.pos.y, who.pos.z + front * dist);
-  tmpLook.set(who.pos.x, UP.lookY * size + who.pos.y, who.pos.z).lerp(ball.p, UP.ball); // 体とボールのあいだを見る
+  // 体とボールの間を見る
+  tmpLook.set(who.pos.x, UP.lookY * size + who.pos.y, who.pos.z).lerp(ball.p, UP.ball);
   camPos.lerp(tmpPos, k);
   lookPos.lerp(tmpLook, k);
 }
 
-// ミラクルカウンターなどで返したボールを、うしろの上から追う
+// ミラクルカウンターなどで打ったボールを、後ろの上から追う
 function ballChaseView(dt) {
   const CAM = G.ccam.cfg || CONFIG.miracle.cam;
   const u = (G.ccam.t += dt) / CAM.dur;
@@ -136,25 +143,30 @@ function ballChaseView(dt) {
   lookPos.lerp(ball.p, k);
 }
 
-// 得点のあとと試合のあと：勝った人を、正面の低い所から見上げる
+// 得点のあとと試合のあとに、勝った人を正面の低い所から見上げる。
+// ボス HP バトルで自分が得点したときは、やられたボスを映す（who は js/game/points.js が決める）
 function cutinView(dt) {
   if (G.closeUp) {
     const before = G.closeUp.t;
     G.closeUp.t += dt;
     cutin.who = G.closeUp.who;
     if (before <= CUTIN.start && G.closeUp.t > CUTIN.start && cutin.who === me && G.phase === 'point') {
-      fx.burst(tmpPos.copy(me.pos).setY(2.8), CUTIN.confetti, 0.8); // 頭の上から紙ふぶき
+      // 自分が得点したら、頭の上から紙ふぶきを出す
+      fx.burst(tmpPos.copy(me.pos).setY(2.8), CUTIN.confetti, 0.8);
     }
   }
-  const want = G.closeUp && G.closeUp.t > CUTIN.start && ['point', 'over', 'vs'].includes(G.phase) ? 1 : 0; // vs はボスの乱入
+  // vs で使うのは、ボス登場の警告のとき
+  const want = G.closeUp && G.closeUp.t > CUTIN.start && ['point', 'over', 'vs'].includes(G.phase) ? 1 : 0;
   cutin.blend += (want - cutin.blend) * Math.min(1, dt * 5);
   setCutinBars(want > 0 || G.spUp?.who === me);
   if (!(cutin.blend > 0.001 && cutin.who)) return;
 
   const { who } = cutin;
   const front = who === me ? -1 : 1;
-  const side = who.pos.x > 0 ? -1 : 1; // コートのまん中の側から
-  const size = who.size || 1; // きょだいなボスは、はなれて全身を入れる（高さは変えずに見上げる）
+  // コートの中央側から映す
+  const side = who.pos.x > 0 ? -1 : 1;
+  // 体の大きいボスは、全身が入るように離れる。カメラの高さは変えない
+  const size = who.size || 1;
   const u = G.closeUp ? smootherstep((G.closeUp.t - CUTIN.start) / CUTIN.dur, 0, 1) : 1;
   const at = ([from, to]) => from + (to - from) * u;
   tmpPos.set(who.pos.x + side * at(CUTIN.side) * size, at(CUTIN.camY), who.pos.z + front * at(CUTIN.dist) * size);
@@ -164,24 +176,26 @@ function cutinView(dt) {
   aimCutinLight(tmpPos, tmpLook);
 }
 
-// アップのあいだは上下に黒い帯を出し、点数板やボタンをかくす（CSS の body.cutin）
+// アップのあいだは上下に黒い帯を出し、点数板やボタンを隠す（CSS の body.cutin）
 function setCutinBars(on) {
   if (on === cutin.bars) return;
   cutin.bars = on;
   document.body.classList.toggle('cutin', on);
 }
 
-// 画面を押す（スペース・Enter）と、アップやリプレイを飛ばす
+// アップやリプレイを飛ばす。画面を押すか、スペースか Enter で呼ばれる。
+// リプレイを飛ばせるのは CONFIG.spShow が ON のときだけ
 export function skipCutin() {
-  if (G.phase === 'point' && G.closeUp && G.closeUp.t > CUTIN.start + CUTIN.skipAfter)
+  if (G.phase === 'point' && G.closeUp && G.closeUp.t > CUTIN.start + CUTIN.skipAfter) {
     G.timer = Math.min(G.timer, 0.05);
+  }
   if (SP_SHOW_ON && G.phase === 'replay' && G.rp && G.rp.real > SP_SHOW.replay.skipAfter) {
     G.skipLock = performance.now() + SP_SHOW.replay.lock * 1000;
     endReplay();
   }
 }
 
-// リプレイ：観客席の上から横向きに。ふたりとボールがぜんぶ入るまで引く
+// リプレイは観客席の上から横向きに映す。2人とボールがすべて入るまで離れる
 function replayView() {
   const zs = [me.char.root.position.z, cpu.char.root.position.z, ball.p.z];
   const z0 = Math.min(...zs) - 2.5;
@@ -195,6 +209,7 @@ function replayView() {
 
 // ---------- タイトルとメニュー ----------
 
+// カプセル、台座のキャラ、決まった場所、デモ試合、コートを回るカメラの順に、当てはまるものを使う
 function titleView(dt) {
   if (cap.on) {
     updateCrank(dt);
@@ -226,7 +241,7 @@ function titleView(dt) {
 
 const ease = (dt, speed) => Math.min(1, dt * speed);
 
-// 決めた場所へ、割合 k だけ近づく。画面が変わった直後は、代わりに「シュッ」の途中の位置を使う
+// 決めた場所へ、割合 k だけ近づける。画面が変わった直後は、代わりに director の移動を使う
 function follow(dt, k) {
   if (director.apply(dt, camPos, lookPos)) {
     orbit.pos.copy(camPos);
@@ -239,7 +254,7 @@ function follow(dt, k) {
   lookPos.copy(orbit.look);
 }
 
-// コートのまわりをゆっくり回る。楕円は、照明塔より内側で観客席より外側を通る（木やスコアボードにも入らない）
+// コートのまわりをゆっくり回る。楕円は照明塔の内側で観客席の外側を通るので、木やスコアボードには入らない
 function orbitView(dt) {
   const CAM = CONFIG.screens.cam[screens.current] || CONFIG.screens.cam.menu;
   const k = Math.min(1, dt * 1.5);
@@ -249,19 +264,21 @@ function orbitView(dt) {
   lookPos.set(0, orbit.ly, 0);
 }
 
-// キャラ選び・ずかん：台座のキャラを正面から。横長の画面では左に、縦長の画面では上に映す
+// キャラ選びとずかん。台座のキャラを正面から映す。横長の画面では左側に、縦長の画面では上側に来るようにする
 function previewView(dt) {
   const PREVIEW = CONFIG.screens.preview;
-  const size = (me.size || 1) * (PREVIEW.far[me.key] || 1); // 大きいキャラや背の高いキャラは、頭が切れないようにはなれる
+  // 体の大きいキャラや背の高いキャラは、頭が切れないように離れる
+  const size = (me.size || 1) * (PREVIEW.far[me.key] || 1);
   const side = view.portrait ? 0 : previewSide(size, dt);
   const dist = PREVIEW.dist * (view.portrait ? 1.25 : 1) * size;
   camPos.set(me.pos.x - side, PREVIEW.y * size + me.pos.y, me.pos.z - dist);
   lookPos.set(me.pos.x - side, (view.portrait ? PREVIEW.ly - 0.75 : PREVIEW.ly) * size + me.pos.y, me.pos.z);
 }
 
-// 横長の画面で、キャラを右の板の左側のあきに入れるために、カメラを横へずらす量（m）。
-// スマホの横画面は板が画面の半分より広いので、板の場所を 0.25 秒ごとに測って決める
-let panelLeft = 1; // 板の左はし（画面の幅に対する割合）
+// 横長の画面で、キャラが右側のパネルに隠れないように、カメラを横へずらす量（m）。
+// スマホの横画面ではパネルが画面の半分より広いので、パネルの位置を 0.25 秒ごとに測って決める
+// パネルの左端。画面の幅に対する割合
+let panelLeft = 1;
 let panelTimer = 0;
 function previewSide(size, dt) {
   const PREVIEW = CONFIG.screens.preview;
@@ -276,7 +293,7 @@ function previewSide(size, dt) {
   return Math.max(PREVIEW.side * size, (1 - panelLeft) * PREVIEW.dist * size * halfWidth);
 }
 
-// 塔・表彰台・トロフィー棚など、決まった場所を映す（js/showcase.js）。映せたら true
+// タワー、トーナメント、トロフィーの棚など、決まった場所を映す（js/showcase.js）。映せたら true を返す
 function showPlace(name, dt) {
   const t = performance.now() / 1000;
   if (name === 'shelf') return showcase.shelfView(camera, freeRegion(dt), t, camPos, lookPos);
@@ -284,14 +301,16 @@ function showPlace(name, dt) {
   return showcase.view(name, view.portrait, camera, t, camPos, lookPos, shift);
 }
 
-// 板（.card）にかくれていない範囲を、画面の -1〜1 の四角で返す。板の左と上の、広いほうを使う
+// パネル（.card）に隠れていない範囲を、画面座標（-1〜1）の四角で返す。
+// パネルの左側と上側のうち、広いほうを使う
 const region = { x0: -1, x1: 1, y0: -1, y1: 1 };
 let regionTimer = 0;
 export function freeRegion(dt) {
   if ((regionTimer -= dt) > 0) return region;
   regionTimer = 0.25;
   const margin = 0.04;
-  const top = 2 * Math.min(0.2, 64 / innerHeight); // 上の「もどる」ボタンの分
+  // 上の「もどる」ボタンの高さ
+  const top = 2 * Math.min(0.2, 64 / innerHeight);
   Object.assign(region, { x0: -1 + margin, x1: 1 - margin, y0: -1 + margin, y1: 1 - top });
   const rect = $(screens.current)?.querySelector('.card')?.getBoundingClientRect();
   if (rect?.width) {

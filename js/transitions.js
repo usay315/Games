@@ -1,22 +1,20 @@
-// 画面のつなぎ（docs/screens-3d.md の A）：画面の上にかぶせる 2D の演出。3D の描画は ふえない
-// ・ボール・ワイプ：大きなテニスボールが ころがって 画面を横切る。ボールのうしろの帯が 画面を ぜんぶ かくした時に 切りかえる（js/screens.js）
-//   かくし終わるまで → 切りかえ（重い読みこみも ここ）→ 見せる、の2つに分けて動かす。切りかえが重くても、とちゅうの画面が見えない
-// ・画面の出だし：カード・ボタンが 少しずれた所から すっと入る（もどるときは 反対から）
-// ・VS：まん中の ななめの帯が 上から切りこむ（タワーの「けいこく」の帯と同じ しま）→ さいごは 画面が われて 試合へ
-// ・「動きをへらす」の設定の端末では、どれも しない（すぐ切りかえる）
-// ・数字は js/config.js の CONFIG.screens.wipe・shatter
+// 画面の切りかえに重ねる 2D のアニメーション。ボールのワイプ、画面の出だし、VS の画面が割れる演出
+//
+// 端末の「視差効果を減らす」（prefers-reduced-motion）が有効なら動かさず、すぐに切りかえる。
+// 速さや大きさは CONFIG.screens の wipe と shatter にある。
 import { CONFIG } from './config.js';
 
 export const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const canAnimate = () => typeof Element !== 'undefined' && !!Element.prototype.animate && !reducedMotion();
 
-// ---------- ボール・ワイプ ----------
-// el：<div id="wipe"><div class="band"><i></i><i></i><i></i><svg class="ball">…</svg></div></div>
-// run(dir, mid, end)：dir 1 ＝ 左から右（すすむ）、-1 ＝ 右から左（もどる）。mid は 画面が ぜんぶ かくれた時、end は 終わった時
+// 大きなテニスボールが画面を横切り、後ろに続く帯で画面をかくすワイプ。el は index.html の #wipe。
+// run(dir, mid, end) の dir は、1 なら左から右（進む）、-1 なら右から左（もどる）。
+// 画面がすべてかくれたら mid、終わったら end を呼ぶ。「かくす」と「見せる」を別のアニメーションに分けてあり、
+// mid で時間のかかる切りかえをしても、途中の画面は見えない
 export function createWipe(el, { sound } = {}) {
-  const band = el.querySelector('.band'),
-    ball = el.querySelector('.ball'),
-    spin = ball.querySelector('.spin') || ball;
+  const band = el.querySelector('.band');
+  const ball = el.querySelector('.ball');
+  const spin = ball.querySelector('.spin') || ball;
   let anim = [];
   return {
     get busy() {
@@ -28,22 +26,23 @@ export function createWipe(el, { sound } = {}) {
         end();
         return;
       }
-      const W = CONFIG.screens.wipe,
-        w = innerWidth,
-        h = innerHeight;
-      // 帯：はばは 画面＋高さの半分（先は 半円）。ボールは 半円の中心に
-      const r = h / 2,
-        T = w + r,
-        d = Math.min(h * W.ball, w * 1.1);
+      const W = CONFIG.screens.wipe;
+      const w = innerWidth;
+      const h = innerHeight;
+      // 帯の幅は、画面の幅に高さの半分を足した長さ。先が半円になっていて、ボールはその中心に置く
+      const r = h / 2;
+      const T = w + r;
+      const d = Math.min(h * W.ball, w * 1.1);
       band.style.width = `${T}px`;
       ball.style.width = ball.style.height = `${d}px`;
       ball.style.left = `${T - r - d / 2}px`;
       ball.style.top = `${(h - d) / 2}px`;
       el.classList.toggle('rev', dir < 0);
       el.classList.add('on');
-      const deg = (px) => (px / (d / 2)) * 57.3; // ころがった 長さ → 回った角度
-      const a1 = deg(T),
-        a2 = a1 + deg(w);
+      // 転がった長さ（px）を、ボールが回った角度（度）に変える
+      const deg = (px) => (px / (d / 2)) * 57.3;
+      const a1 = deg(T);
+      const a2 = a1 + deg(w);
       sound?.();
       const go = (from, to, rot0, rot1, ms, easing, done) => {
         anim.forEach((a) => a.cancel());
@@ -67,20 +66,19 @@ export function createWipe(el, { sound } = {}) {
   };
 }
 
-// ---------- 画面の出だし ----------
-// dir 1：右から、-1：左から。CSS の .screen.in（index.html）
+// 画面の中身を、少しずれた所から滑りこませる。dir が 1 なら右から、-1 なら左から。動きは index.html の .screen.in にある
 export function panelIn(el, dir = 1) {
   if (!el || reducedMotion()) return;
   el.classList.remove('in');
   el.style.setProperty('--dx', `${dir * 46}px`);
-  void el.offsetWidth; // もう一度 はじめから動かす
+  // アニメーションを最初からやりなおす
+  void el.offsetWidth;
   el.classList.add('in');
   clearTimeout(el._inT);
   el._inT = setTimeout(() => el.classList.remove('in'), 900);
 }
 
-// ---------- VS：ななめの帯 ----------
-// まん中の しま帯の かたむきを、画面の形に合わせる（上は 56%、下は 44% の所を通る）
+// VS の画面の中央にある帯を、画面の縦横比に合わせて傾ける。画面の幅の、上の端で 56%、下の端で 44% の所を通る
 export function vsLayout(vs) {
   const seam = vs.querySelector('.vsSeam');
   if (!seam) return;
@@ -88,48 +86,51 @@ export function vsLayout(vs) {
   seam.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(2)}deg)`;
 }
 
-// ---------- VS が われる ----------
-// VS の絵を何まいかに うつして、まん中（VS の字）から ひびが入ったように 切りわけ、外へ とばす。白く光る
-// layer：かけらを入れる所（#vsShards）。かけらは 終わったら すてる
+// VS の画面を割って、かけらを外へ飛ばし、一瞬白く光らせる。
+// 画面の要素を複製して1枚ずつ別の形に切りぬき、layer（#vsShards）に入れる。終わったら layer を空にする
 export function shatter(vs, layer) {
   if (!canAnimate()) return;
-  const S = CONFIG.screens.shatter,
-    N = S.pieces,
-    cx = 50,
-    cy = 45,
-    R = 170;
-  const w = innerWidth,
-    h = innerHeight,
-    far = Math.max(w, h) * S.fly;
+  const S = CONFIG.screens.shatter;
+  const N = S.pieces;
+  // 割れ目の中心（画面に対する%）。R はかけらの外側の頂点までの距離で、画面の外まで届く長さにする
+  const cx = 50;
+  const cy = 45;
+  const R = 170;
+  const w = innerWidth;
+  const h = innerHeight;
+  const far = Math.max(w, h) * S.fly;
   const P = (t) => `${(cx + Math.cos(t) * R).toFixed(1)}% ${(cy + Math.sin(t) * R).toFixed(1)}%`;
   const cuts = [];
-  const a0 = Math.random() * Math.PI * 2,
-    step = (Math.PI * 2) / N;
+  const a0 = Math.random() * Math.PI * 2;
+  const step = (Math.PI * 2) / N;
   for (let i = 0; i < N; i++) cuts.push(a0 + i * step + (Math.random() - 0.5) * step * 0.5);
   layer.textContent = '';
   let longest = 0;
   for (let i = 0; i < N; i++) {
-    const t0 = cuts[i],
-      t1 = i + 1 < N ? cuts[i + 1] : cuts[0] + Math.PI * 2,
-      tm = (t0 + t1) / 2;
+    const t0 = cuts[i];
+    const t1 = i + 1 < N ? cuts[i + 1] : cuts[0] + Math.PI * 2;
+    const tm = (t0 + t1) / 2;
     const piece = vs.cloneNode(true);
     piece.removeAttribute('id');
     piece.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-    piece.className = vs.className.replace(/\bshow\b/, 'shard'); // ボスの色（dark など）は のこす。出てくる動きは つけない
+    // dark などボスの色のクラスは残し、登場のアニメーションがつく show だけを外す
+    piece.className = vs.className.replace(/\bshow\b/, 'shard');
     piece.style.clipPath = piece.style.webkitClipPath = `polygon(${cx}% ${cy}%, ${P(t0)}, ${P(tm)}, ${P(t1)})`;
-    // まわる中心：かけらの まん中あたり
+    // かけらの中央あたりを中心に回す
     piece.style.transformOrigin = `${(cx + Math.cos(tm) * 30).toFixed(1)}% ${(cy + Math.sin(tm) * 30).toFixed(1)}%`;
     layer.appendChild(piece);
-    const k = 0.75 + Math.random() * 0.5,
-      dx = Math.cos(tm) * far * k,
-      dy = Math.sin(tm) * far * k + h * 0.15; // 少し下へ おちる
-    const rot = (Math.random() - 0.5) * 2 * S.spin,
-      ms = S.ms * (0.85 + Math.random() * 0.3);
+    const k = 0.75 + Math.random() * 0.5;
+    const dx = Math.cos(tm) * far * k;
+    // 重力で落ちるように、少し下へずらす
+    const dy = Math.sin(tm) * far * k + h * 0.15;
+    const rot = (Math.random() - 0.5) * 2 * S.spin;
+    const ms = S.ms * (0.85 + Math.random() * 0.3);
     longest = Math.max(longest, ms);
     piece.animate(
       [
         { transform: 'none', opacity: 1 },
-        { transform: `translate(${(dx * 0.03).toFixed(1)}px, ${(dy * 0.03).toFixed(1)}px)`, opacity: 1, offset: 0.18 }, // ひびが入る
+        // ここまでは少しだけずらして、ひびが入ったように見せる
+        { transform: `translate(${(dx * 0.03).toFixed(1)}px, ${(dy * 0.03).toFixed(1)}px)`, opacity: 1, offset: 0.18 },
         {
           transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(.86)`,
           opacity: 0,

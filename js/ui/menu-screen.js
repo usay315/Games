@@ -1,4 +1,4 @@
-// メニュー
+// メニューの画面。タブの切りかえと、タイルに出す進み具合
 import { CHARACTERS } from '../characters.js';
 import { CONFIG } from '../config.js';
 import { $ } from '../dom.js';
@@ -26,9 +26,7 @@ import { paintCoins, coinGift } from './coins-view.js';
 
 const CAPSULE = CONFIG.capsule;
 
-// おすすめの 帯：その 子の いまに 合わせた カードを 上から CONFIG.showcase.menu.cards まい（bandCards）。every 秒ごとに 次へ。
-//   カードには 見せる 場所（view：CONFIG.showcase.view の menu…）が あり、うしろの カメラも その 場所へ「シュッ」と 動く。その 遊びの タイルが 光る（.tease）
-//   タップで その 遊びへ（go・opt）。タブ（menu.tab）は この ゲームを ひらいて いる 間 おぼえる（カプセルから もどると「なかま」の まま）
+// 選んでいるタブ。ページを開いているあいだは覚えておき、ほかの画面からもどったときも同じタブを開く
 export const menu = { tab: 'play' };
 export function menuTab(tab) {
   menu.tab = tab;
@@ -49,7 +47,7 @@ export function enterMenu() {
       ? `${icon('target')}${record.target || 0}　${icon('loop')}${record.rally || 0}`
       : record.tutDone
         ? 'NEW'
-        : 'はじめて'; // はじめての れんしゅうが まだ
+        : 'はじめて';
   $('survProg').textContent =
     survRun && !survRun.over ? `今 ${survRun.wins}人 勝ちぬき` : survBest() ? `ベスト ${survBest()}人` : 'NEW';
   $('cupProg').innerHTML =
@@ -61,16 +59,17 @@ export function enterMenu() {
             .join(' ')
         : 'NEW';
   {
-    const done = capsuleDone(record, CAPSULE, gearLeft(record)),
-      ready = capCanPull();
+    const done = capsuleDone(record, CAPSULE, gearLeft(record));
+    // 1回まわせるコインがあれば、タイルを光らせる
+    const ready = capCanPull();
     $('capProg').innerHTML = done ? 'コンプリート' : ready ? 'まわせる！' : `${icon('coin')} ${CAPSULE.cost}`;
     $('menu').querySelector('.mode.capsule').classList.toggle('ready', ready);
-  } // 1回 まわせる だけ コインが ある：光る
+  }
   const NW = ' <em class="nw">NEW</em>';
   for (const s of GEAR_SLOTS) {
-    // おみせ：ラケット・くつ ごとに もって いる 数（「いつもの」を のぞく）と NEW
-    const ids = gearIds(s).filter((id) => id !== 'std'),
-      own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
+    // ギアの枠ごとの、持っている数。「いつもの」は数えない
+    const ids = gearIds(s).filter((id) => id !== 'std');
+    const own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
     $(s === 'shoes' ? 'shoeProg' : 'shopProg').innerHTML =
       `${own}/${ids.length}${record.gearNew.some((k) => gearSplit(k).slot === s) ? NW : ''}`;
   }
@@ -81,7 +80,7 @@ export function enterMenu() {
   $('comboProg').innerHTML = `${comboCount(record.combos)}/${COMBO_TOTAL}${comboFresh().length ? NW : ''}`;
   $('noteProg').innerHTML =
     `${NOTES.filter((n) => notes[n.key]).length}/${NOTES.length}${noteFresh().length ? NW : ''}`;
-  // タブの 点：中に 新しい もの・できる ことが ある
+  // 新しい物や、できることが中にあるタブに、点を付ける
   const dot = {
     team: capCanPull() || !hasMy(),
     shop: record.gearNew.length > 0,
@@ -102,13 +101,14 @@ export function initMenuScreen() {
       if (t.dataset.mtab !== menu.tab) menuTab(t.dataset.mtab);
       return;
     }
-    const bc = e.target.closest('[data-band]'); // おすすめの 帯
+    const bc = e.target.closest('[data-band]'); // おすすめの帯のカード
     if (bc) {
       const c = tour.cards[+bc.dataset.band];
       if (c) screens.go(c.go, c.opt || {});
       return;
     }
-    const m = e.target.closest('[data-mode]'); // タイル：ずかんは タブ（data-zt）・おみせは ラケット／くつ（data-ss）から
+    // タイル。ずかんは開くタブ（data-zt）、お店は開く売り場（data-ss）も指定できる
+    const m = e.target.closest('[data-mode]');
     if (m) {
       screens.go(m.dataset.mode, m.dataset.zt ? { tab: m.dataset.zt } : m.dataset.ss ? { slot: m.dataset.ss } : {});
       return;

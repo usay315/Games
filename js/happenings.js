@@ -1,13 +1,13 @@
-// イベント球（ハプニング。docs/gacha-events.md の 4）：ときどき 試合の きまりが ハチャメチャに なる 5つ
-// ・ここは 表と 計算だけ（帯・ルーレット・点数板の しるしは js/main.js、物理は js/stages.js・js/ball.js、風は js/weather.js）
-// ・どこで：サバイバルの ルーレットの 4つめの 枠（CONFIG.happen.surv）・フリーたいせんの「おまつりルール」（1ゲーム ごとに ミニ ルーレット）
-//   タワー・トーナメント・練習・デモは いままでどおり
-// ・CPU も 同じ 物理で 読む（js/ball.js の stepBall・predict）ので、ちゃんと 打ち返せる
-// ・数は CONFIG.happen。アイコンは js/icons.js（hap〜）。お金 0・素材 0（音は いまの もの）
+// ハプニングの一覧と、ハプニングごとの物理の変化。試合の決まりを一時的に変える遊び
+//
+// 起きるのは、サバイバルのルーレットで当たったときと、フリー対戦で「おまつりルール」を ON にしたときだけ。
+// 進行と画面の帯は js/game/happening.js、風は js/weather.js、数字は CONFIG.happen。
+// CPU も同じ物理でボールの動きを予測するので、ハプニング中もふつうに打ち返してくる。
 import { CONFIG } from './config.js';
 
-// name：帯と 点数板の しるし・icon：js/icons.js・say：はじめの ロボマルの 1行（{ロボ} は js/navi.js が 話す人で かえる）
-//   space：うちゅうコートでも おきるか（うちゅうは もう ふわふわ・空気が ないので 風も ない）
+// name は帯と点数板の下に出す名前、icon は js/icons.js のキー。
+// say は始まるときのロボマルの一言で、{ロボ}・{ロボね} は話す人の語尾に置きかわる（js/navi.js）。
+// space は、うちゅうコートでも起きるか。もとから重力が弱く風もないコートなので、ふわふわ重力とかぜグルグルは起こさない。
 export const HAPPENINGS = {
   big: {
     name: 'でかボール',
@@ -42,7 +42,7 @@ export const HAPPENINGS = {
 };
 const HAP_KEYS = Object.keys(HAPPENINGS);
 
-// その コートで おきる ハプニング（not：さっきの ハプニングは のぞく。おまつりルールの 2ゲームめ から）
+// そのコートで起きるハプニングの一覧。not は直前のハプニングで、続けて同じものにならないように除く
 export function happenList(court, not = null) {
   const space = court === 'space';
   const ks = HAP_KEYS.filter((k) => (!space || HAPPENINGS[k].space) && k !== not);
@@ -53,13 +53,18 @@ export function happenFor(court, not = null, rnd = Math.random) {
   return ks[Math.floor(rnd() * ks.length) % ks.length];
 }
 
-// 物理の つまみ（js/stages.js の setMods）。null は ふだんどおり
-//   floaty：うちゅうの 重力・とどくまでの 秒・ジャンプ（CONFIG.space）・radius：ボールの 大きさ（見た目・地面・ネット）
-//   time・gravity：でかボールの ゆっくり（うちゅうと かさなる ときは うちゅうの まま）・drag：空気の ていこう・reach：とどく 距離・hop：はねる 高さ
+// ハプニング中の物理の変化。js/stages.js の setMods に渡す。書いていない項目はふだんのまま。
+//   floaty         重力、球が届くまでの時間、ジャンプの高さを、うちゅうコートと同じにする（CONFIG.space）
+//   radius         ボールの大きさの倍率。見た目だけでなく、地面やネットとの当たり判定にも効く
+//   time, gravity  球が届くまでの時間と、重力の倍率。うちゅうコートでは使わず、CONFIG.space の数字のままにする
+//   drag           空気抵抗の倍率
+//   reach          ラケットが届く距離の倍率
+//   hop            弾む高さの倍率
 export function hapPhys(key, H = CONFIG.happen) {
   if (key === 'float') return { floaty: true };
-  if (key === 'big')
+  if (key === 'big') {
     return { radius: H.big.radius, time: H.big.time, gravity: H.big.gravity, drag: H.big.drag, reach: H.big.reach };
+  }
   if (key === 'hop') return { hop: H.hop };
   return {};
 }

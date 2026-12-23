@@ -1,4 +1,4 @@
-// コインの表示
+// コインの表示。結果画面の数え上げ、メニューの枚数、勝ち数のごほうび
 import { initSound, sfx } from '../sound.js';
 import { icon } from '../icons.js';
 import { escapeHtml } from '../util.js';
@@ -11,18 +11,19 @@ import { screens } from './screen-flow.js';
 
 const COINS = CONFIG.coins;
 
-// 数を from から to へ ふやして 見せる：time 秒（はじめ 速く、さいご ゆっくり）。ふえる たびに 小さな 音、おわりに done
+// el の数字を from から to まで、time 秒かけて数え上げる。初めは速く、終わりはゆっくり。
+// 数が変わるときに小さな音を鳴らし、終わると done を呼ぶ。同じ el で次の数え上げが始まると、途中でやめる
 export function countUp(el, from, to, time, fmt = (v) => `${v}`, done = null) {
-  const id = (el._count = (el._count || 0) + 1),
-    t0 = performance.now();
-  let last = from,
-    k = 0,
-    tick = 0;
+  const id = (el._count = (el._count || 0) + 1);
+  const t0 = performance.now();
+  let last = from;
+  let k = 0;
+  let tick = 0;
   el.textContent = fmt(from);
   const step = (now) => {
-    if (el._count !== id) return; // もっと 新しい 数え上げが はじまった
-    const t = Math.min(1, (now - t0) / (time * 1000)),
-      v = Math.round(from + (to - from) * (1 - (1 - t) ** 2));
+    if (el._count !== id) return; // 次の数え上げが始まった
+    const t = Math.min(1, (now - t0) / (time * 1000));
+    const v = Math.round(from + (to - from) * (1 - (1 - t) ** 2));
     if (v !== last) {
       el.textContent = fmt(v);
       last = v;
@@ -40,18 +41,18 @@ export function countUp(el, from, to, time, fmt = (v) => `${v}`, done = null) {
   requestAnimationFrame(step);
 }
 
-// けっかの 画面：「＋30」が 数え上がって チャリーン。下に 小さく 内わけ と もっている 数
+// 結果画面の「+30」の数え上げ。下に内わけと、持っている枚数を小さく出す。items は { label, n } の一覧
 export function showCoins(items) {
-  const el = $('overCoins'),
-    n = coinAdd(items);
-  el._count = (el._count || 0) + 1; // 前の 数え上げを 止める
+  const el = $('overCoins');
+  const n = coinAdd(items);
+  el._count = (el._count || 0) + 1; // 途中の数え上げを止める
   if (!n) {
     el.innerHTML = '';
     return;
   }
   el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escapeHtml(x.label)} ${x.n}`).join('・')}<br>もっている ${record.coins}</small>`;
-  const cn = el.querySelector('.cn'),
-    b = cn.querySelector('b');
+  const cn = el.querySelector('.cn');
+  const b = cn.querySelector('b');
   setTimeout(() => {
     if (G.phase !== 'over' || !cn.isConnected) return;
     countUp(
@@ -68,12 +69,13 @@ export function showCoins(items) {
   }, COINS.count.delay * 1000);
 }
 
-// まだ わたしていない ごほうび（メニューの まどで わたす まで、右上の 数に 入れない）
+// 勝ち数のごほうび（record.coinBonus。js/game/profile.js）を、まだ渡していないか。
+// メニューの窓で渡すまでは、右上の枚数に含めない
 const giftPending = () => record.coinBonus > 0 && !record.coinGiftSeen;
-// メニュー 右上の もっている コイン。from を わたすと そこから 数え上がって ぽんっ
+// メニューの右上の、持っているコインの枚数。from を渡すと、そこから数え上げて最後に跳ねる
 export function paintCoins(from = null) {
-  const b = $('coinN'),
-    n = (record.coins || 0) - (giftPending() ? record.coinBonus : 0);
+  const b = $('coinN');
+  const n = (record.coins || 0) - (giftPending() ? record.coinBonus : 0);
   if (from === null || from >= n) {
     b._count = (b._count || 0) + 1;
     b.textContent = n;
@@ -88,7 +90,8 @@ export function paintCoins(from = null) {
   });
 }
 
-// 前の 勝ちの ごほうび（いちど だけ）：メニューに 来たら「ごほうび！ いままで ○回 勝った」と コインを わたす
+// 勝ち数のごほうびを渡す窓。メニューに来たときに一度だけ出す。
+// 画面の切りかえ中なら終わるのを待つ。「はじめての練習」の確認と重なるときは、次にメニューへ来たときに出す
 export function coinGift() {
   if (!giftPending() || $('coinGift').classList.contains('show')) return;
   if (screens.busy) return void setTimeout(coinGift, 150);
@@ -100,8 +103,9 @@ export function coinGift() {
   const b = $('giftN').querySelector('b');
   b.textContent = '0';
   setTimeout(() => {
-    if ($('coinGift').classList.contains('show'))
+    if ($('coinGift').classList.contains('show')) {
       countUp(b, 0, record.coinBonus, COINS.count.time * 1.4, undefined, () => sfx.coin());
+    }
   }, 500);
 }
 

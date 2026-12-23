@@ -1,32 +1,31 @@
-// 画面の仕上げ（ポストプロセス）：AO（接地のうすい陰）・Bloom（光のにじみ）・トーンマップ・ビネット・SMAA（ジャギー消し）
-// ・組み方は tools/lookdev.js と同じ：RenderPass → N8AOPostPass → EffectPass（Bloom・色・トーンマップ・ビネット）→ EffectPass（SMAA）
-// ・値：CONFIG.post（js/config.js）。assets/lookdev/default.json（js/light.js の loadLook）の post・renderer・grade が上書きする
-// ・画質：高（ぜんぶ）／ふつう（AO は半分の解像度）／軽い（AO なし・Bloom は半分・ジャギー消しは FXAA）／なし（ポストプロセスなし）／いちばん軽い（なし＋影なし・画面を あらく）
-//   「じどう」は、はじめの画質から、遅い状態が続いたら1段ずつ下げる（いちばん軽い まで）
-//   下げた画質は覚えておく。ゲームが新しくなったら（?v= が かわったら）、はじめの画質から ためしなおす（VS-1c）
-// ・動的な 細かさ（VS-1c・CONFIG.post.dynRes）：「じどう」の 試合中、少し 遅いときは 画質の 段を 下げる 前に、画面の 細かさを 少しずつ 下げる
-//   （描く 画素が へる。速く なったら 少しずつ もどす）。細かさを いちばん 下げても 遅いときに、画質の 段を 下げる
-// ・黒い画面の見はり：ポストプロセスの画面が、ふつうに描いた画面よりずっと暗いとき（Safari の GPU で起きた）は、
-//   その画質はこの きかい では使えないと覚えて「なし」にする。光の量が こわれた点（NaN・無限大）は、Bloom の前に消す
-// ・postprocessing・n8ao が読めないときは、ポストプロセスなしで描く（ゲームは止まらない）
+// 画面の仕上げ（ポストプロセス）と、画質の切りかえ
+//
+// 描画の順番は RenderPass → N8AO（物が接する所の陰）→ 壊れた画素の除去 → EffectPass（Bloom、色の調整、トーンマップ、ビネット）
+// → EffectPass（ジャギー消し）。値は CONFIG.post を、assets/lookdev/default.json の値で上書きして使う。
+// postprocessing か n8ao が読めないときは、ポストプロセスなしで描く。
+//
+// 画質（CONFIG.post.quality）
+//   high    すべて使う
+//   normal  AO を半分の解像度で計算する
+//   light   AO なし。Bloom は半分の大きさで、ジャギー消しは FXAA
+//   off     ポストプロセスなし
+//   lowest  off に加えて、影をなくし、解像度も下げる
+// 「自動」（auto）のときは、はじめの画質から始めて、遅い状態が続いたら1段ずつ下げる。
+// 試合中は画質を下げる前に、描く解像度を少しずつ下げてみる（動的解像度。CONFIG.post.dynRes）。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadLook } from './light.js';
 import { LOOK_LUT, lookLUT } from './look.js';
+import { readList, readText, removeItem, writeJSON, writeText } from './storage.js';
+import { VERSION } from './url-params.js';
 
 const PC = CONFIG.post;
-const ORDER = ['high', 'normal', 'light', 'off', 'lowest']; // 「じどう」で下げていく順
-const KEY = 'tennis.quality',
-  AUTO_KEY = 'tennis.qualityAuto',
-  AUTO_V_KEY = 'tennis.qualityAutoV',
-  BROKEN_KEY = 'tennis.postBroken';
-const VER = (() => {
-  try {
-    return new URL(import.meta.url).searchParams.get('v') || '';
-  } catch {
-    return '';
-  }
-})(); // ゲームの 版（index.html の ?v=）
+// 「自動」で下げていく順番
+const ORDER = ['high', 'normal', 'light', 'off', 'lowest'];
+const KEY = 'tennis.quality';
+const AUTO_KEY = 'tennis.qualityAuto';
+const AUTO_V_KEY = 'tennis.qualityAutoV';
+const BROKEN_KEY = 'tennis.postBroken';
 const DR = PC.dynRes || { on: false };
 const TM = {
   None: THREE.NoToneMapping,
@@ -35,27 +34,10 @@ const TM = {
   ACESFilmic: THREE.ACESFilmicToneMapping,
   AgX: THREE.AgXToneMapping,
 };
-const store = {
-  get: (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k, v) => {
-    try {
-      if (v === null) localStorage.removeItem(k);
-      else localStorage.setItem(k, v);
-    } catch {
-      /* 保存できなくても遊べる */
-    }
-  },
-};
 
-// 半とうめいの重ね方を、いままでの見た目にそろえる
-// ・ポストプロセスなし：色を画面の色（sRGB）のまま重ねる。あり：光の量（リニア）で重ねる → うすい重ね（レーン・軌道など）が明るく出る
-// ・ポストプロセスありのときは、とうめい度を alpha^alphaGamma にして、いままでと同じくらいの見え方にする
+// 半透明の材質の見え方を、ポストプロセスのあり・なしでそろえる。
+// なしのときは画面の色（sRGB）のまま重なり、ありのときは光の量（リニア）で重なるので、薄い物（レーンや軌道の線など）が明るく出る。
+// そこで、ありのときは透明度を alphaGamma 乗して合わせる。alphaK が 1 なら何も変えない
 const alphaK = { value: 1 };
 const patched = new WeakSet();
 function patchMaterial(m) {
@@ -71,27 +53,29 @@ function patchMaterial(m) {
         : null;
     if (!tag) return;
     sh.uniforms.alphaK = alphaK;
-    sh.fragmentShader =
-      'uniform float alphaK;\n' +
-      sh.fragmentShader.replace(tag, `${tag}\n  gl_FragColor.a = pow(max(gl_FragColor.a, 0.0), alphaK);`);
+    sh.fragmentShader = `uniform float alphaK;\n${sh.fragmentShader.replace(
+      tag,
+      `${tag}\n  gl_FragColor.a = pow(max(gl_FragColor.a, 0.0), alphaK);`,
+    )}`;
   };
-  m.customProgramCacheKey = () => `${prev ? prev.toString() : ''}|alphaK`; // 元の onBeforeCompile ごとに別のシェーダー
+  // 元の onBeforeCompile が違う材質どうしで、シェーダーを共有させない
+  m.customProgramCacheKey = () => `${prev ? prev.toString() : ''}|alphaK`;
   m.needsUpdate = true;
 }
-// root の中の半とうめいの材質ぜんぶ（あとから足したものは、もう一度よぶ）
+// root の中の、半透明の材質すべてに当てる。あとから足した物には、もう一度呼ぶ
 export function patchTransparent(root) {
   root.traverse((o) => {
     for (const m of [].concat(o.material || [])) patchMaterial(m);
   });
 }
 
-// 決めた値（lookdev で作る assets/lookdev/default.json）。ないときは CONFIG.post のまま
+// 調整ページで決めた値（assets/lookdev/default.json）。CONFIG.post より優先する
 async function lookdevValues() {
   const j = await loadLook();
   return { ...(j.post || {}), toneMapping: j.renderer.toneMapping, exposure: j.renderer.exposure, grade: j.grade };
 }
 
-// 光の量の こわれた点を消す材質（NaN・無限大は黒に、とても大きい値は maxHDR まで）
+// 壊れた画素を直す材質。NaN と無限大は黒にし、明るすぎる値は maxHDR で止める
 function sanitizeMaterial(renderer) {
   const nan = renderer.capabilities.isWebGL2 ? 'any(isnan(c)) || any(isinf(c))' : 'any(notEqual(c, c))';
   return new THREE.ShaderMaterial({
@@ -106,23 +90,25 @@ void main(){vec4 c=texture2D(inputBuffer,vUv);if(${nan})c=vec4(0.0,0.0,0.0,1.0);
   });
 }
 
-// 「なし」「いちばん軽い」（ポストプロセスなし）の色の仕上げ（6-C）：ポストプロセスの色の効果（あざやかさ・コントラスト・明るさ）と
-// 同じ計算を、three.js のトーンマップ（CustomToneMapping）の中でする。描く回数はふえない（材質の色を出すときに一緒に計算）
-// ・式と順番は postprocessing と同じ：あざやかさ（光の量のまま・1 で頭うち）→ 画面の色（sRGB）にして 明るさ・コントラスト → 光の量にもどして ACES
-//   （BrightnessContrastEffect は画面の色で計算する。光の量のまま計算すると、暗いところが暗くなりすぎて、色がこくなりすぎた）
-// ・grade に PC.offGrade を足す（AO・ビネットがないぶん、少しだけくっきり）。ACES のときだけ（ほかのトーンマップは そのまま）
-// ・pow は負の数で NaN になる GPU があるので、0 で下をおさえる（あざやかさを上げると、色の1つが負になることがある）
-// ・値はシェーダーに書きこむので、組み直さないと変わらない（lookdev のつまみは「なし」では すぐには効かない）
-const CHUNK0 = THREE.ShaderChunk.tonemapping_pars_fragment,
-  CUSTOM0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+// ポストプロセスを使わない画質（off・lowest）の、色の仕上げ。彩度、明るさ、コントラストの計算を
+// three.js のトーンマップ（CustomToneMapping）に書きこむ。材質の色を出すときに一緒に計算するので、描画の回数は増えない。
+//
+// 式と順番は postprocessing に合わせてある。彩度は光の量のまま計算して 1 で止め、画面の色（sRGB）に直してから
+// 明るさとコントラストをかけ、光の量にもどして ACES に渡す。光の量のままコントラストをかけると、暗い所が暗くなりすぎる。
+// AO とビネットがないぶん、PC.offGrade を足して少しくっきりさせる。ACES のときだけ働く。
+// 負の数の pow は GPU によって NaN になるので、0 で下を止める。彩度を上げると、色の成分が負になることがある。
+// 値はシェーダーに直接書きこむので、材質を作り直すまで反映されない（調整パネルで動かしても、すぐには変わらない）。
+const CHUNK0 = THREE.ShaderChunk.tonemapping_pars_fragment;
+const CUSTOM0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 const glf = (x) => (Number.isFinite(x) ? x : 0).toFixed(5);
 function gradeToneMapping(toneMapping, grade) {
-  const add = PC.offGrade || {},
-    S = (grade?.saturation || 0) + (add.saturation || 0),
-    B = (grade?.brightness || 0) + (add.brightness || 0),
-    C = (grade?.contrast || 0) + (add.contrast || 0);
-  if (toneMapping !== 'ACESFilmic' || !CHUNK0.includes(CUSTOM0) || (!S && !B && !C) || S >= 1 || C >= 1)
+  const add = PC.offGrade || {};
+  const S = (grade?.saturation || 0) + (add.saturation || 0);
+  const B = (grade?.brightness || 0) + (add.brightness || 0);
+  const C = (grade?.contrast || 0) + (add.contrast || 0);
+  if (toneMapping !== 'ACESFilmic' || !CHUNK0.includes(CUSTOM0) || (!S && !B && !C) || S >= 1 || C >= 1) {
     return TM[toneMapping] ?? THREE.NoToneMapping;
+  }
   const sat = S > 0 ? `color += diff * (1.0 - 1.0 / (1.001 - ${glf(S)}));` : `color += diff * ${glf(-S)};`;
   const con = C > 0 ? `color /= ${glf(1 - C)};` : `color *= ${glf(1 + C)};`;
   const bc =
@@ -150,7 +136,7 @@ function gradeToneMapping(toneMapping, grade) {
   return THREE.CustomToneMapping;
 }
 
-// renderer・scene・camera：ゲームのもの。touch：タブレット・スマホか。force：URL の ?quality=（high・normal・light・off・lowest）
+// touch はタブレットやスマホか。force は URL の ?quality= で、保存した設定より優先する
 export async function createPost(renderer, scene, camera, { touch = false, force = null } = {}) {
   const V = { ...PC, ...(await lookdevValues()) };
   let lib = null;
@@ -161,51 +147,45 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     console.warn('ポストプロセスを読みこめなかった（なしで描く）', e?.message || e);
   }
 
-  // 画質：選んだもの（なければ「じどう」）
-  const saved = store.get(KEY);
+  // 選んである画質。なければ「自動」
+  const saved = readText(KEY);
   let choice = force && PC.quality[force] ? force : saved && (saved === 'auto' || PC.quality[saved]) ? saved : 'auto';
   const autoStart = touch ? PC.touchDefault : PC.pcDefault;
-  // 「じどう」：前に下げた画質と、はじめの画質の、軽いほう
+  // 2つの画質のうち、軽いほう
   const lower = (a, b) => ORDER[Math.max(ORDER.indexOf(a), ORDER.indexOf(b))];
-  // この きかい で黒くなった画質（覚えておく。「じどう」では使わない）
-  const broken = new Set(
-    (() => {
-      try {
-        return JSON.parse(store.get(BROKEN_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    })(),
-  );
+  // 画面が黒くなり、この端末では使えないと判断した画質。端末に保存し、「自動」では選ばない
+  const broken = new Set(readList(BROKEN_KEY));
   const usable = (t) => (PC.quality[t].post ? !!lib && !broken.has(t) : true);
+  // t が使えないときに、t より軽い画質から使えるものを選ぶ
   const safe = (t) => {
     let i = ORDER.indexOf(t);
     while (i >= 0 && i < ORDER.length - 1 && !usable(ORDER[i])) i++;
     return i >= 0 ? ORDER[i] : t;
   };
-  // 前に下げた画質は、同じ 版の ときだけ 使う（新しい 版は 軽く なって いるかも しれないので、はじめの画質から ためしなおす）
-  if (store.get(AUTO_KEY) && store.get(AUTO_V_KEY) !== VER) {
-    store.set(AUTO_KEY, null);
-    store.set(AUTO_V_KEY, null);
+  // 前に自動で下げた画質は、同じ版のときだけ引き継ぐ。新しい版は軽くなっているかもしれないので、はじめの画質から試しなおす
+  if (readText(AUTO_KEY) && readText(AUTO_V_KEY) !== VERSION) {
+    removeItem(AUTO_KEY);
+    removeItem(AUTO_V_KEY);
   }
   let tier =
     choice === 'auto'
-      ? safe(ORDER.includes(store.get(AUTO_KEY)) ? lower(store.get(AUTO_KEY), autoStart) : autoStart)
+      ? safe(ORDER.includes(readText(AUTO_KEY)) ? lower(readText(AUTO_KEY), autoStart) : autoStart)
       : choice;
   if (!lib && PC.quality[tier].post) tier = 'off';
 
-  let composer = null,
-    fx = {},
-    size = { w: 1, h: 1 };
+  let composer = null;
+  let fx = {};
+  let size = { w: 1, h: 1 };
   const listeners = [];
   const T = () => PC.quality[tier];
-  // 画面の 細かさ：画質の 上限（pixelRatio）× 動的な 細かさ（scale）。floor より あらく しない
+  // 描く解像度の倍率（動的解像度）。1 なら画質の上限（pixelRatio）のまま。どの倍率でも、DR.floor より粗くしない
   let scale = 1;
   const ratio = () => {
     const base = Math.min(window.devicePixelRatio || 1, T().pixelRatio);
     return scale >= 1 ? base : Math.min(base, Math.max(DR.floor ?? 0, Math.round(base * scale * 100) / 100));
   };
 
+  // 今の画質に合わせて、描画の手順を組み直す
   function build() {
     if (composer) {
       composer.dispose();
@@ -217,11 +197,13 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     renderer.toneMappingExposure = V.exposure;
     alphaK.value = T().post && lib ? V.alphaGamma : 1;
     if (!T().post || !lib) {
-      renderer.toneMapping = gradeToneMapping(V.toneMapping, V.grade); // 色の仕上げも、トーンマップの中で
+      // 色の仕上げもトーンマップの中で行う
+      renderer.toneMapping = gradeToneMapping(V.toneMapping, V.grade);
       renderer.setSize(size.w, size.h);
       return;
     }
-    renderer.toneMapping = THREE.NoToneMapping; // トーンマップは EffectPass の中で1回だけ
+    // トーンマップは EffectPass の中で1回だけかける
+    renderer.toneMapping = THREE.NoToneMapping;
     const {
       EffectComposer,
       RenderPass,
@@ -242,7 +224,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     composer.addPass(new RenderPass(scene, camera));
     if (T().ao) {
       const ao = (fx.ao = new N8AOPostPass(scene, camera, size.w, size.h));
-      ao.configuration.gammaCorrection = false; // 色の変換はあとの EffectPass がする
+      // 色の変換は、あとの EffectPass が行う
+      ao.configuration.gammaCorrection = false;
       Object.assign(ao.configuration, {
         aoRadius: V.aoRadius,
         intensity: V.aoIntensity,
@@ -252,7 +235,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       ao.setQualityMode(V.aoQuality);
       composer.addPass(ao);
     }
-    // 光の量が こわれた点（NaN・無限大・とても大きい値）を消す。Bloom がそれを画面じゅうに広げると、真っ黒になる
+    // 壊れた画素が残っていると、Bloom が画面全体に広げて真っ黒になる
     composer.addPass(new ShaderPass(sanitizeMaterial(renderer)));
     const effects = [];
     effects.push(
@@ -265,13 +248,14 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       })),
     );
     if (V.grade?.saturation) effects.push((fx.hue = new HueSaturationEffect({ saturation: V.grade.saturation })));
-    if (V.grade?.brightness || V.grade?.contrast)
+    if (V.grade?.brightness || V.grade?.contrast) {
       effects.push(
         (fx.bc = new BrightnessContrastEffect({
           brightness: V.grade.brightness || 0,
           contrast: V.grade.contrast || 0,
         })),
       );
+    }
     const TMP = {
       None: ToneMappingMode.LINEAR,
       Linear: ToneMappingMode.LINEAR,
@@ -280,12 +264,13 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       AgX: ToneMappingMode.AGX,
     };
     effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
-    // VS-5 色の 仕上げ（?vs=1）：トーンマップの あとの 画面の 色に 3D の 表を 1回 引く（同じ EffectPass の 中なので 描く 回数は ふえない）
-    if (LOOK_LUT && lib.LUT3DEffect && lib.LookupTexture)
+    // 色の仕上げ（js/look.js）。トーンマップのあとの色で、3D の表を引く。同じ EffectPass に入れるので、描画の回数は増えない
+    if (LOOK_LUT && lib.LUT3DEffect && lib.LookupTexture) {
       effects.push((fx.lut = new lib.LUT3DEffect(lookLUT(lib.LookupTexture))));
+    }
     effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
     composer.addPass(new EffectPass(camera, ...effects));
-    // ジャギー消しは「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）。軽いときは FXAA（1回で描ける）
+    // ジャギー消しはまわりの画素を見る効果なので、色が決まったあとの別の EffectPass に置く。FXAA は SMAA より軽く、1回で描ける
     composer.addPass(
       new EffectPass(
         camera,
@@ -295,26 +280,28 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     composer.setSize(size.w, size.h);
     check = { f: 0, n: 0, dark: 0 };
   }
-  // ポストプロセスの画面が黒くなっていないか（組み直したあと、はじめの数秒だけ見る）
+  // 画面が黒くなっていないかの検査。端末によっては、ポストプロセスの画面が真っ暗になる（Safari で起きる）。
+  // 手順を組み直してからの数秒だけ、数フレームごとに画面の中央付近 12 点の明るさを読む
   let check = null;
-  const gl = renderer.getContext(),
-    px = new Uint8Array(4);
+  const gl = renderer.getContext();
+  const px = new Uint8Array(4);
   const brightness = () => {
-    const w = gl.drawingBufferWidth,
-      h = gl.drawingBufferHeight;
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
     let sum = 0;
-    for (const fy of [0.3, 0.5, 0.7])
+    for (const fy of [0.3, 0.5, 0.7]) {
       for (const fx2 of [0.2, 0.4, 0.6, 0.8]) {
         gl.readPixels(Math.floor(w * fx2), Math.floor(h * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         sum += (px[0] * 0.3 + px[1] * 0.59 + px[2] * 0.11) / 255;
       }
+    }
     return sum / 12;
   };
   function checkBlack() {
     if (!check || !composer || ++check.f % PC.blackCheck.every) return;
     const now = brightness();
     if (now < PC.blackCheck.dark) {
-      // ふつうに描いて（ポストプロセスなし）くらべる。この1コマは、ふつうの画面がうつる
+      // ポストプロセスなしで描いて、明るさを比べる。このフレームの画面には、そちらの絵が出る
       renderer.toneMapping = TM[V.toneMapping] ?? THREE.NoToneMapping;
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
@@ -326,25 +313,27 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     if (check.dark >= PC.blackCheck.times) {
       console.warn(`画質「${PC.quality[tier].label}」の画面が黒い（${now.toFixed(3)}）：この きかい では使わない`);
       broken.add(tier);
-      store.set(BROKEN_KEY, JSON.stringify([...broken]));
+      writeJSON(BROKEN_KEY, [...broken]);
       if (choice !== 'auto') {
         choice = 'auto';
-        store.set(KEY, 'auto');
+        writeText(KEY, 'auto');
       }
       check = null;
       setTier(safe(tier), 'broken');
       return;
     }
-    if (++check.n >= PC.blackCheck.count) check = null; // しばらく大丈夫なら、もう見ない
+    // しばらく問題がなければ、検査をやめる
+    if (++check.n >= PC.blackCheck.count) check = null;
   }
 
-  // Bloom を一瞬強める（必殺ショット・得点）。k：何倍まで、dur：もとに戻るまでの秒数
+  // Bloom を一瞬強める（必殺ショットや得点）。k は何倍にするか、dur はもとにもどるまでの秒数
   let pulse = { k: 1, t: 0, dur: 1 };
-  // 「じどう」のときの速さの見はり
+  // 「自動」のときに画質を下げるための、速さの記録。t が負の間は測らない
   let watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
-  // 動的な 細かさの 見はり（dr）：window 秒ごと。hold：上げるのを まつ 秒数（上げて すぐ 下がったら のばす）
+  // 動的解像度のための、速さの記録。hold は、次に解像度を上げてよい時刻。wait は、下げたあとに待つ秒数で、上げてすぐ下がると延びる
   let dr = { t: -PC.warmup, n: 0, sum: 0, slow: 0, good: 0, hold: 0, wait: DR.hold || 0, lastUp: -1 };
   let clock = 0;
+  // why は変えた理由。'choose'（設定で選んだ）、'auto'（遅いので下げた）、'broken'（画面が黒い）
   const setTier = (t, why) => {
     tier = !lib && PC.quality[t].post ? 'off' : t;
     watch = { t: -PC.warmup, n: 0, sum: 0, slow: 0 };
@@ -353,18 +342,20 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     build();
     for (const f of listeners) f(api.state(), why);
   };
-  // 細かさを かえる（描き先の 大きさだけ 作りなおす。組み直しは しない）
+  // 解像度の倍率を変える。描き先の大きさだけを変え、手順は組み直さない
   const setScale = (s, why) => {
     const prev = scale;
     scale = Math.max(DR.min, Math.min(1, Math.round(s * 100) / 100));
     if (scale === prev) return false;
     api.setSize(size.w, size.h);
     console.info(`画面の 細かさ：×${prev} → ×${scale}（${why}）`);
-    watch = { t: -1, n: 0, sum: 0, slow: 0 }; // 大きさを かえた すぐ あとの コマは 数えない
+    // 大きさを変えた直後のフレームは数えない
+    watch = { t: -1, n: 0, sum: 0, slow: 0 };
     dr = { ...dr, t: -1, n: 0, sum: 0, slow: 0, good: 0 };
     return true;
   };
-  // 動的な 細かさ：window 秒の 平均が down より 遅い（か コマ落ちが 多い）→ 1段 下げる。up より 速いのが upAfter 回 つづいたら 1段 上げる
+  // DR.window 秒ごとに速さを見る。DR.down より遅いか、遅れたフレームが多ければ、解像度を1段下げる。
+  // DR.up より速い状態が DR.upAfter 回続いたら、1段上げる
   function dynRes(dt) {
     dr.t += dt;
     if (dr.t < 0) return;
@@ -372,22 +363,23 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     dr.sum += dt;
     if (dt > PC.slowFrame) dr.slow++;
     if (dr.t < DR.window) return;
-    const fps = dr.n / dr.sum,
-      slow = dr.slow / dr.n;
+    const fps = dr.n / dr.sum;
+    const slow = dr.slow / dr.n;
     dr.t = 0;
     dr.n = 0;
     dr.sum = 0;
     dr.slow = 0;
     if (fps < DR.down || slow > DR.maxSlow) {
       dr.good = 0;
-      // 上げて すぐ 遅く なった：つぎに 上げるまで 長く まつ（行ったり 来たりしない）
+      // 上げてすぐ遅くなったときは、次に上げるまでの時間を倍にする。上げ下げをくり返さないため
       if (dr.lastUp >= 0 && clock - dr.lastUp < DR.window * 2.5) dr.wait = Math.min(DR.holdMax, dr.wait * 2);
-      // とても 遅いときは いっきに いちばん あらく
+      // とても遅いときは、一度にいちばん粗くする
       setScale(fps < PC.minFps * PC.jumpBelow ? DR.min : scale - DR.step, `${fps.toFixed(1)} fps`);
       dr.hold = clock + dr.wait;
     } else if (fps >= DR.up && slow <= DR.maxSlow / 2 && scale < 1) {
-      if (++dr.good >= DR.upAfter && clock >= dr.hold && setScale(scale + DR.step, `${fps.toFixed(1)} fps`))
+      if (++dr.good >= DR.upAfter && clock >= dr.hold && setScale(scale + DR.step, `${fps.toFixed(1)} fps`)) {
         dr.lastUp = clock;
+      }
     } else dr.good = 0;
   }
 
@@ -402,17 +394,17 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     onChange(fn) {
       listeners.push(fn);
     },
-    // 画質を選ぶ（'auto'・'high'・'normal'・'light'・'off'）
+    // 画質を選ぶ。c は 'auto' か、CONFIG.post.quality のキー
     choose(c) {
       choice = c;
-      store.set(KEY, c);
+      writeText(KEY, c);
       if (c === 'auto') {
-        store.set(AUTO_KEY, null);
-        store.set(AUTO_V_KEY, null);
+        removeItem(AUTO_KEY);
+        removeItem(AUTO_V_KEY);
         setTier(safe(autoStart), 'choose');
       } else {
-        // 前に黒くなった画質を、自分で選びなおしたとき：もう一度ためす（だめなら、また「なし」にもどる）
-        if (broken.delete(c)) store.set(BROKEN_KEY, JSON.stringify([...broken]));
+        // 黒くなったことのある画質でも、自分で選んだときはもう一度試す。だめなら、また軽い画質にもどる
+        if (broken.delete(c)) writeJSON(BROKEN_KEY, [...broken]);
         setTier(c, 'choose');
       }
     },
@@ -422,10 +414,10 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       if (composer) composer.setSize(w, h);
       else renderer.setSize(w, h);
     },
-    // 色・露出（js/light.js の調整パネルから）。トーンマップ・色の効果の有無が変わったときだけ組み直す
+    // トーンマップ、露出、色の仕上げを変える（js/light.js から呼ぶ）。効果を足すか外すときだけ、手順を組み直す
     setTone({ toneMapping, exposure, grade }) {
-      const g = grade || {},
-        had = { hue: !!fx.hue, bc: !!fx.bc };
+      const g = grade || {};
+      const had = { hue: !!fx.hue, bc: !!fx.bc };
       const need =
         toneMapping !== V.toneMapping || had.hue !== !!g.saturation || had.bc !== !!(g.brightness || g.contrast);
       V.toneMapping = toneMapping;
@@ -442,14 +434,14 @@ export async function createPost(renderer, scene, camera, { touch = false, force
         fx.bc.contrast = g.contrast || 0;
       }
     },
-    // 画面が黒くないか、もう一度しばらく見る（読みこみが終わったとき・試合が始まったとき。はじめの数秒は、まだ物がそろっていないことがある）
+    // 画面が黒くないかの検査をやりなおす。読みこみのあとや試合の始まりに呼ぶ。起動した直後は、まだ物がそろっていないことがある
     recheck() {
       if (composer) check = { f: 0, n: 0, dark: 0 };
     },
     pulse(k, dur = 0.6) {
       if (k >= pulse.k * (1 - pulse.t / pulse.dur)) pulse = { k, t: 0, dur };
     },
-    // 毎フレーム。dt：実際の秒数。active：試合中など、速さを見はってよいとき
+    // 毎フレーム呼ぶ。dt は実際にかかった秒数、active は速さを測ってよいとき（試合中など）に true
     render(dt, active = true) {
       if (fx.bloom) {
         pulse.t = Math.min(pulse.dur, pulse.t + dt);
@@ -460,7 +452,7 @@ export async function createPost(renderer, scene, camera, { touch = false, force
         composer.render(dt);
         checkBlack();
       } else renderer.render(scene, camera);
-      // 「じどう」：fpsWindow 秒の平均が minFps より遅ければ、1段下げる（覚えておく）
+      // 「自動」のときに画質を決める。PC.fpsWindow 秒の平均が PC.minFps より遅いか、遅れたフレームが多ければ下げて、端末に保存する
       if (choice !== 'auto' || !active || document.hidden || dt <= 0 || dt > 0.25) return;
       clock += dt;
       if (DR.on) dynRes(dt);
@@ -470,16 +462,17 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       watch.sum += dt;
       if (dt > PC.slowFrame) watch.slow++;
       if (watch.t >= PC.fpsWindow) {
-        const fps = watch.n / watch.sum,
-          slow = watch.slow / watch.n;
+        const fps = watch.n / watch.sum;
+        const slow = watch.slow / watch.n;
         const i = ORDER.indexOf(tier);
-        // 動的な 細かさに まだ 下げる よゆうが あるときは、そちらに まかせる（細かさを いちばん 下げても 遅いときに 段を 下げる）
+        // まだ解像度を下げられるなら、画質は下げずに動的解像度に任せる
         const room = DR.on && scale > DR.min + 1e-6;
         if (!room && (fps < PC.minFps || slow > PC.maxSlow) && i >= 0 && i < ORDER.length - 1) {
-          const step = fps < PC.minFps * PC.jumpBelow ? 2 : 1; // とても遅いときは2段いっぺんに下げる（カクカクの時間を短く）
+          // とても遅いときは2段下げて、がたつく時間を短くする
+          const step = fps < PC.minFps * PC.jumpBelow ? 2 : 1;
           const next = safe(ORDER[Math.min(ORDER.length - 1, i + step)]);
-          store.set(AUTO_KEY, next);
-          store.set(AUTO_V_KEY, VER);
+          writeText(AUTO_KEY, next);
+          writeText(AUTO_V_KEY, VERSION);
           console.info(`画質を下げた：${tier} → ${next}（${fps.toFixed(1)} fps・コマ落ち ${Math.round(slow * 100)}%）`);
           setTier(next, 'auto');
           return;

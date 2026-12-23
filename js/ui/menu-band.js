@@ -1,11 +1,11 @@
-// メニュー上部のおすすめカード
+// メニューのおすすめの帯。記録に合わせて、今すすめる遊びのカードを決める
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { towerCpu, CUPS } from '../stages.js';
 import { roundOf } from '../tournament.js';
 import { icon } from '../icons.js';
 import { gearSplit } from '../gears.js';
-import { escapeHtml } from '../util.js';
+import { escapeHtml, pick } from '../util.js';
 import { $ } from '../dom.js';
 import { handOf } from '../game/hands.js';
 import { record, owned, hasMy, canUse } from '../game/profile.js';
@@ -16,23 +16,30 @@ import { cupRun, cupOf, cupWins, cupOpen } from './cup-screen.js';
 import { chosenChar } from './me-picker.js';
 import { tour } from './menu-tour.js';
 import { trophyFresh } from './rewards.js';
-import { survBest, pickOne } from './survival-screen.js';
+import { survBest } from './survival-screen.js';
 import { towerFloor, bossWord, isHiddenFloor } from './tower-screen.js';
 
 const CAPSULE = CONFIG.capsule;
 
-// カード：id・go（画面）・opt（画面に わたす）・tile（光らせる タイル）・view（3D の 場所）・k（色）・t（見出し）・s（ひとこと）・img か ic（絵）・nw（NEW）
+// おすすめのカードを、優先する順に CONFIG.showcase.menu.cards 枚まで返す。カードの項目は次のとおり
+//   go・opt   押したときに開く画面と、その画面に渡す値
+//   tile      帯に出ているあいだ光らせる、メニューのタイル
+//   view      後ろに映す 3D の場所（CONFIG.showcase.view のキー）
+//   k         カードの色（CSS の .k-〇〇）
+//   t・s      見出しと、短い説明
+//   img・ic   絵。キャラの画像か、アイコンの名前。imgCls は画像に付けるクラス（影、変身の色、左右反転）
+//   nw        NEW の印を付けるか
 export function bandCards() {
-  const M = CONFIG.showcase.menu,
-    out = [],
-    body = (k) => portraits[k]?.body || '';
+  const M = CONFIG.showcase.menu;
+  const out = [];
+  const body = (k) => portraits[k]?.body || '';
   const add = (c) => {
     if (out.length < M.cards && !out.some((x) => x.id === c.id)) out.push(c);
   };
-  const notOwned = ROSTER.filter((k) => !owned(k)),
-    name = (k) => CHARACTERS[k].name;
-  // はじめての 子：まず 練習
-  if (!record.tutDone && !record.wins && !record.losses)
+  const notOwned = ROSTER.filter((k) => !owned(k));
+  const name = (k) => CHARACTERS[k].name;
+  // まだ一度も遊んでいなければ、練習をすすめる
+  if (!record.tutDone && !record.wins && !record.losses) {
     add({
       id: 'tut',
       go: 'practice',
@@ -44,10 +51,11 @@ export function bandCards() {
       img: body('robo'),
       nw: true,
     });
-  // カプセル：スペシャルが 回せる → スペシャル。1回 回せる → ふつう（まだ いない 子の かげ）
+  }
+  // カプセルをまわせるとき。スペシャルカプセルを優先する。ふつうのカプセルでは、なかまでないキャラの影を見せる
   if (capCanPull('special')) {
-    const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier),
-      k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
+    const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier);
+    const k = pick(top.filter((x) => !owned(x))) || pick(top);
     add({
       id: 'cap',
       go: 'capsule',
@@ -60,7 +68,7 @@ export function bandCards() {
       imgCls: owned(k) ? 'v-gold' : '',
     });
   } else if (capCanPull()) {
-    const k = pickOne(notOwned);
+    const k = pick(notOwned);
     add({
       id: 'cap',
       go: 'capsule',
@@ -72,7 +80,7 @@ export function bandCards() {
       ...(k ? { img: body(k), imgCls: 'hide' } : { ic: 'capsule' }),
     });
   }
-  // 新しく 手に 入れた ギア・新しい トロフィー
+  // まだ見ていない、新しいギアとトロフィー
   if (record.gearNew.length) {
     const { slot } = gearSplit(record.gearNew[0]);
     add({
@@ -88,7 +96,7 @@ export function bandCards() {
       nw: true,
     });
   }
-  if (trophyFresh().length)
+  if (trophyFresh().length) {
     add({
       id: 'trophy',
       go: 'zukan',
@@ -101,8 +109,9 @@ export function bandCards() {
       ic: 'cupG',
       nw: true,
     });
-  // マイせんしゅ：まだ つくって いない
-  if (!hasMy())
+  }
+  // マイせんしゅをまだ作っていないとき
+  if (!hasMy()) {
     add({
       id: 'my',
       go: 'my',
@@ -114,12 +123,13 @@ export function bandCards() {
       ic: 'dice',
       nw: true,
     });
-  // タワー：つぎの あいて（まだ 勝って いない ボスは かげ）
+  }
+  // タワーの次の相手。まだ勝っていないボスは影にする
   {
-    const f = towerFloor(),
-      key = towerCpu(f, chosenChar()),
-      hide = isHiddenFloor(f),
-      V = CONFIG.variants[f.variant];
+    const f = towerFloor();
+    const key = towerCpu(f, chosenChar());
+    const hide = isHiddenFloor(f);
+    const V = CONFIG.variants[f.variant];
     add({
       id: 'tower',
       go: 'tower',
@@ -132,10 +142,10 @@ export function bandCards() {
       imgCls: hide ? 'hide' : f.variant ? `v-${f.variant}` : '',
     });
   }
-  // トーナメント：とちゅう → つづき。まだ ゆうしょう して いない カップ
+  // トーナメントは、途中なら続きから。途中でなければ、まだ優勝していないカップをすすめる
   {
     const c = cupRun && !cupRun.done ? cupOf(cupRun.cup) : CUPS.filter(cupOpen).find((x) => !cupWins(x.id));
-    if (c)
+    if (c) {
       add({
         id: 'cup',
         go: 'cup',
@@ -146,6 +156,7 @@ export function bandCards() {
         s: cupRun && !cupRun.done ? `${roundOf(cupRun).name}から つづき` : '8人で ゆうしょうを 目指せ',
         ic: c.icon,
       });
+    }
   }
   add({
     id: 'free',
@@ -171,9 +182,10 @@ export function bandCards() {
   return out;
 }
 
+// 今のカードと、カードの枚数を示す点を描く
 export function paintBand() {
-  const el = $('mBand'),
-    c = tour.cards[tour.i];
+  const el = $('mBand');
+  const c = tour.cards[tour.i];
   if (!c) {
     el.innerHTML = '';
     return;
@@ -183,9 +195,9 @@ export function paintBand() {
     : c.ic
       ? `<span class="bArt ic">${icon(c.ic)}</span>`
       : '';
-  el.innerHTML =
-    `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escapeHtml(c.t)}</b><small>${escapeHtml(c.s)}</small></span><span class="bGo">いく！</span></button>` +
-    (tour.cards.length > 1
+  el.innerHTML = `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escapeHtml(c.t)}</b><small>${escapeHtml(c.s)}</small></span><span class="bGo">いく！</span></button>${
+    tour.cards.length > 1
       ? `<span class="bDots">${tour.cards.map((_, i) => `<i${i === tour.i ? ' class="on"' : ''}></i>`).join('')}</span>`
-      : '');
+      : ''
+  }`;
 }

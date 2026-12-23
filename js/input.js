@@ -1,21 +1,30 @@
-// 操作：タッチ（左でスティック、右でスワイプ／タップ）、キーボード、マウス（クリック＝まん中）
-// onShot には { aim: -1（左）〜 1（右）の細かいコース, lane: -1 / 0 / 1（aim を3つに分けたもの）, power: 0〜1, kind: 'spin'|'slice'|'flat', touch? } が渡る
-// スワイプの角度でコースを細かく決める（まっすぐ上＝まん中、かたむけるほど左・右へ）
-// 上にスワイプ＝スピン（速いと強打）、下にスワイプ＝スライス
-// onPress は指が右側にふれた瞬間に呼ばれる（タイミングはこの瞬間で判定する）
+// 操作の入力。タッチ、キーボード、マウスを、移動の向きと打つ指示に変える
+//
+// タッチは、画面の左半分がスティック、右半分がスワイプとタップ。上へのスワイプはスピン（速ければ強打）、下へはスライス。
+// スワイプの角度でコースが決まり、真上なら自分の位置からまっすぐ、傾けるほど左右へ寄る。タップはまっすぐ。
+//
+// onShot({ aim, lane, power, kind, touch }) は、打ち方が決まったときに呼ぶ
+//   aim    コース。-1（左）〜 1（右）
+//   lane   aim を3つに分けた値。-1、0、1
+//   power  打つ強さ。0〜1
+//   kind   'spin'、'flat'（強打）、'slice'、'lob'、'drop'
+//   touch  タッチ操作のときだけ true
+// onPress() は、画面の右半分かロブ・ドロップのボタンに指が触れた瞬間に呼ぶ。打つタイミングはこの瞬間で判定する。
 import { CONFIG } from './config.js';
 import { clamp01 } from './util.js';
 
 const S = CONFIG.swipe;
+// スティックを倒せる半径（px）
 const JOY_R = 60;
-const DEAD = (S.deadAngle * Math.PI) / 180,
-  MAXA = (S.maxAngle * Math.PI) / 180;
+const DEAD = (S.deadAngle * Math.PI) / 180;
+const MAXA = (S.maxAngle * Math.PI) / 180;
 const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
-// コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
+// 指を離したときに出すコースの表示。矢印を角度に合わせて傾け、言葉を添える
 const aimText = (aim) => {
-  const a = Math.abs(aim),
-    side = aim > 0 ? '右' : '左';
-  const word = a < 0.12 ? 'まっすぐ' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`; // まっすぐ＝自分のいる所からまっすぐ
+  const a = Math.abs(aim);
+  const side = aim > 0 ? '右' : '左';
+  // 「まっすぐ」は、コートの中央ではなく自分の位置からまっすぐ
+  const word = a < 0.12 ? 'まっすぐ' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`;
   return `<span class="arr" style="transform:rotate(${(aim * S.maxAngle).toFixed(0)}deg)">↑</span> ${word}`;
 };
 const KIND_TEXT = { spin: '', flat: '・強く', slice: '・スライス', lob: '・ロブ', drop: '・ドロップ' };
@@ -28,7 +37,7 @@ export function createInput(el, onShot, onPress) {
   const base = document.getElementById('joyBase');
   const knob = document.getElementById('joyKnob');
 
-  // 指の軌跡（スワイプがどう判定されたか目で見てわかるように）
+  // 指の軌跡。スワイプがどう判定されたかが目で見てわかるように描く
   const trail = document.getElementById('trail');
   const tctx = trail.getContext('2d');
   const tag = document.getElementById('laneTag');
@@ -68,16 +77,17 @@ export function createInput(el, onShot, onPress) {
     tag.className = 'show';
   };
 
-  // スワイプ全体（指を置いた所 → 今の所）の向きでレーンを決める
+  // 指を置いた所から今の所までの、全体の向きと速さで打ち方を決める
   const resolve = (s, x, y) => {
     s.done = true;
-    const dx = x - s.x0,
-      dy = y - s.y0;
+    const dx = x - s.x0;
+    const dy = y - s.y0;
     const angle = Math.atan2(dx, Math.max(Math.abs(dy), 1));
     const aim = Math.sign(angle) * Math.min(1, Math.max(0, Math.abs(angle) - DEAD) / (MAXA - DEAD));
     const lane = laneOf(aim);
     const speed = Math.hypot(dx, dy) / window.innerHeight / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = clamp01((speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed));
+    // ロブ・ドロップのボタンから始まったスワイプは、向きや速さによらず、その球種にする
     const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
     drawTrail(
       s.pts,
@@ -118,7 +128,7 @@ export function createInput(el, onShot, onPress) {
     });
   });
 
-  // ロブ・ドロップのボタン：押した瞬間がタイミング、押したままはじいた向きがコース
+  // ロブとドロップのボタン。押した瞬間がタイミングになり、押したまま指を滑らせた向きがコースになる
   for (const b of document.querySelectorAll('[data-shot]')) {
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -135,11 +145,11 @@ export function createInput(el, onShot, onPress) {
     });
   }
 
-  // 指の動きは、ボタンから始まった指も受けとれるよう window で見る
+  // 指の動きは window で受けとる。el だけで受けると、ボタンから始まった指の動きが届かない
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) {
-      let dx = e.clientX - joy.x0,
-        dy = e.clientY - joy.y0;
+      let dx = e.clientX - joy.x0;
+      let dy = e.clientY - joy.y0;
       const d = Math.hypot(dx, dy);
       if (d > JOY_R) {
         dx *= JOY_R / d;
@@ -154,7 +164,7 @@ export function createInput(el, onShot, onPress) {
     if (!s || s.done) return;
     s.pts.push([e.clientX, e.clientY]);
     drawTrail(s.pts, 'rgba(255,255,255,.75)');
-    // ふつうは指を離したときに決める。長く動かしたときはその時点で決める
+    // ふつうは指を離したときに決める。長く動かしたら、離すのを待たずに決める
     if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.resolvePx) resolve(s, e.clientX, e.clientY);
   });
 
@@ -179,7 +189,8 @@ export function createInput(el, onShot, onPress) {
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
 
-  // J・K・L＝スピン（左・まん中・右）、U・I・O＝強打、M・,・.＝スライス、スペース＝まん中
+  // [コース, 強さ, 球種]。J・K・L が左・中央・右へのスピン、U・I・O が強打、M・,・. がスライス。
+  // スペースは中央へのスピン、Q はロブ、E はドロップ
   const KEY_SHOT = {
     j: [-1, 0.45, 'spin'],
     k: [0, 0.45, 'spin'],
@@ -206,10 +217,10 @@ export function createInput(el, onShot, onPress) {
   window.addEventListener('blur', () => keys.clear());
 
   return {
-    // -1〜1 の移動量（x: 右が+、z: 手前が+）
+    // 移動の向き。長さは最大 1 で、x は右が正、z は手前が正
     read() {
-      let x = joy.x,
-        z = joy.z;
+      let x = joy.x;
+      let z = joy.z;
       if (keys.has('arrowleft') || keys.has('a')) x -= 1;
       if (keys.has('arrowright') || keys.has('d')) x += 1;
       if (keys.has('arrowup') || keys.has('w')) z -= 1;

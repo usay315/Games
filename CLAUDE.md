@@ -1,15 +1,24 @@
 # このリポジトリで作業するときの決まり
 
-子ども向けの3Dテニスゲーム（three.js・ビルドなし・GitHub Pages）。企画と進み具合は `docs/plan.md`。
+子ども向けの3Dテニスゲーム「フィーバー！ラリーカップ」（three.js、ビルドなし、GitHub Pages）。
+
+- コードの構成と注意点：`docs/architecture.md`（はじめに読む）
+- 遊びの仕様：`docs/game-spec.md`
+- いまの状態とこれからの作業：`docs/plan.md`
+- コードとコメントの書き方、用語：`docs/code-style.md`
+- 過去の作業記録：`docs/history/`（更新しない）
 
 ## ゲーム本体
-- ファイル：`index.html`・`js/*.js`・`models/`
+- ファイル：`index.html`、`css/*.css`、`js/**/*.js`、`models/`。試合の進行は `js/game/`、画面は `js/ui/`、起動は `js/main.js`
 - 調整用の数字は `js/config.js` にまとめる
-- 頼まれていないときは、ゲーム本体を変えない。道具・調査・準備の作業は `tools/`・`docs/`・`assets/` の中で行う
-- ゲームを変えたら、`index.html` の `?v=` の値を新しくする（importmap と script の両方）。古いファイルが使い回されて、新旧が混ざって止まるのを防ぐため
+- 頼まれていないときは、ゲーム本体を変えない。道具、調査、準備の作業は `tools/`、`docs/`、`assets/` の中で行う
+- ゲームを変えたら、`index.html` の `?v=` を新しくする（importmap、CSS、script のすべて）。古いファイルが使い回されて、新旧が混ざって止まるのを防ぐため
+- `js/` にファイルを足したら、`index.html` の importmap にも足す
+- 画面の文は、小学3年生までに習う漢字だけを使い、単語の間に空白を入れる。コメントと資料には空白を入れない。画面に新しい文字を出したら、フォントを作りなおす（`docs/architecture.md` の「画面の文」）
 - three.js は 0.160.0（CDN の importmap）
-  - `scene.environmentIntensity`・`environmentRotation` は使えない
+  - `scene.environmentIntensity` と `environmentRotation` は使えない
   - postprocessing は 6.36.7、n8ao は 1.10.3 を使う
+- `window.__game`（`js/debug-api.js`）の項目の名前は、`tools/pipeline` が使っている。変えるときは両方を直す
 - 見た目と fps の最終判断は、人がタブレット（iPad の Safari）でする
 - 子どもテストの結果は `docs/plan.md` に書く
 
@@ -26,6 +35,7 @@
 - 公開元は **main**（2026-12-05 に `ccr-dca48aee-3hzxcl` から切りかえた）。`https://usay315.github.io/Games/`
 - **main にマージすると、そのまま公開中のゲームが変わる**
   - ゲームを変えるときも「ブランチ → プルリクエスト → main」。main に直接は入れない
+  - マージはマージコミットで行う。squash にすると、`.git-blame-ignore-revs` のハッシュが効かなくなる
   - マージのあと、人がタブレットで公開中のゲームを確かめる。おかしければ、元に戻すプルリクエストを出す
 - `ccr-dca48aee-3hzxcl` は古いブランチ。もう公開されないので、作業にも使わない
 - 道具のページ（`tools/lookdev.html`・`tools/model-sheet.html`）も同じ場所から開ける
@@ -54,11 +64,12 @@
 - 公式 API があるサービスは API を使う。画面の自動操作は、利用規約を先に確かめる
   - Suno は規約で自動操作を禁じているので、対象にしない
 
-## 道具を変えるとき
-- 変更は「ブランチ → プルリクエスト → main」。プルリクエストでは道具のテストが GitHub Actions で自動で走る（`.github/workflows/tools-test.yml`）
-- 道具の地図と更新履歴は `tools/README.md`。道具を足したり変えたりしたら、そこに1行書く
-- コマンドを変えたら `tools/pipeline/README.md` と `cli.mjs` のヘルプもそろえる
+## 検査とテスト
+- プルリクエストでは、書き方の検査（ESLint、Prettier）とテストが GitHub Actions で走る（`.github/workflows/tools-test.yml`）
+- 出す前に手元で：`npm run lint`、`npm run format:check`、`npm test`。書式は `npm run format` で直る
+- `machitore/` と `tools/machitore/` は、直下の ESLint と Prettier の対象に入れていない
 
-## 道具のテスト
-- `cd tools/pipeline && npm test`
-- `assets/_raw/`・`assets/_inbox/`・`assets/_report/`・`tools/pipeline/node_modules/`・`.cache/` はコミットしない（`.gitignore` ずみ）
+## 道具を変えるとき
+- 道具の地図は `tools/README.md`。道具を足したら、その表にも足す
+- コマンドを変えたら `tools/pipeline/README.md` と `cli.mjs` のヘルプもそろえる
+- `assets/_raw/`、`assets/_inbox/`、`assets/_report/`、`tools/pipeline/node_modules/`、`.cache/` はコミットしない（`.gitignore` にある）

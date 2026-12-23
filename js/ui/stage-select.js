@@ -1,4 +1,5 @@
-// コートと天気の選択
+// コートと天気の選択。カードを押すと、後ろに見える3Dがすぐ変わる
+// 夕方や夜の空はここで読みこみ、終わってから試合を始める。試合の途中で止まるのを防ぐため
 import { readJSON, writeJSON } from '../storage.js';
 import { COURTS, WEATHERS, pickWeathers } from '../stages.js';
 import { icon } from '../icons.js';
@@ -11,22 +12,22 @@ import { G, play } from '../game/state.js';
 import { stopRoulette, roulette } from './roulette.js';
 import { screens, clearCourt } from './screen-flow.js';
 
-// コート＆てんき：3つずつのカード。おすと、うしろの 3D（コートの色・空・光）が すぐ かわる。ゆうがた・よるの空は ここで読む
-//   「しあい スタート」は、読みおわってから（試合の前に読みおえる。試合のとちゅうで止まらない）
 const STAGE_KEY = 'tennis.stage';
 const stageSel = loadStageSel();
 function loadStageSel() {
   const { court, weather } = readJSON(STAGE_KEY, {});
   return {
     court: COURTS[court] ? court : 'hard',
-    weather: WEATHERS[weather] && !WEATHERS[weather].only ? weather : 'sunny', // only：そのコート専用の天気は、えらんだ天気として残さない
+    // only はそのコート専用の天気（宇宙など）。ほかのコートでは使えないので、選んだ天気として残さない
+    weather: WEATHERS[weather] && !WEATHERS[weather].only ? weather : 'sunny',
   };
 }
+// 読みこみ中のコートと天気の数。0 になるまで、スタートのボタンを待ちの表示にする
 let stageLoading = 0;
 function paintStage() {
   for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
   for (const b of $('pickWeather').children) b.classList.toggle('on', b.dataset.weather === stageSel.weather);
-  // うちゅう：天気は えらべない（カードを うすく・おまかせも 止める）。ほかの コートに もどすと 前の 天気に もどる
+  // 宇宙のコートでは天気を選べない。選んであった天気は残し、ほかのコートにもどすと元にもどる
   const noWx = !!COURTS[stageSel.court]?.weather;
   $('pickWeather').classList.toggle('lock', noWx);
   $('rollWeather').disabled = noWx;
@@ -60,12 +61,13 @@ export function enterStage() {
       ([k, w]) =>
         `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`,
     )
-    .join(''); // 2だんめは ハプニング天気（ひとこと つき）
+    .join('');
   applyStage();
 }
 
 export function initStageSelect() {
   $('pickCourt').onclick = (e) => {
+    // ルーレットが押した click は isTrusted が false になる。手で押したときだけ、ルーレットを止める
     if (e.isTrusted) stopRoulette($('rollCourt'));
     const b = e.target.closest('[data-court]');
     if (b) {

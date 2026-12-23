@@ -3,17 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>モデル一覧（大きさ・向き・見た目のチェック）</title>
+<title>モデル一覧（大きさ・向き・見た目の確認）</title>
 <style>
-  html, body { margin: 0; background: #1b1d22; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
-  header { padding: 10px 14px; font-size: 13px; color: #bbb; }
-  header b { color: #fff; font-size: 16px; margin-right: 10px; }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 0 12px 12px; position: relative; z-index: 1; }
-  .cell { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; outline: 1px solid #333; }
-  .cell .lab { position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 12px; line-height: 1.45; text-shadow: 0 1px 2px #000; pointer-events: none; }
-  .cell .lab b { font-size: 13px; }
-  .ok { color: #7fe08a; } .ng { color: #ff7b7b; } .dim { color: #aaa; }
-  canvas#c { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+  html,
+  body {
+    margin: 0;
+    background: #1b1d22;
+    color: #eee;
+    font-family: system-ui, "Hiragino Sans", sans-serif;
+  }
+  header {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #bbb;
+  }
+  header b {
+    color: #fff;
+    font-size: 16px;
+    margin-right: 10px;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    padding: 0 12px 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .cell {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    outline: 1px solid #333;
+  }
+  .cell .lab {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    text-shadow: 0 1px 2px #000;
+    pointer-events: none;
+  }
+  .cell .lab b {
+    font-size: 13px;
+  }
+  .ok {
+    color: #7fe08a;
+  }
+  .ng {
+    color: #ff7b7b;
+  }
+  .dim {
+    color: #aaa;
+  }
+  canvas#c {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -24,17 +77,25 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><b>モデル一覧</b>オレンジの棒＝身長 1.75m の人。グリッド＝1m。動きは ?anim=run など（none で止める）。<span id="note"></span></header>
+<header><b>モデル一覧</b>オレンジの棒は人の身長の目安（1.75m）。グリッドは1m間隔。動きは ?anim=run のように選ぶ（none で停止）。<span id="note"></span></header>
 <div id="grid"></div>
 <script type="module">
-// 使い方：tools/model-sheet.html（マニフェストのゲーム用モデル） ?raw=1（元データ） ?files=a.glb,b.glb ?ids=crowd.kid,prop.bench ?spin=1（回す）
-//        ?view=front（正面＝+Z から。向きの確認）・back・side（+X から）・top（真上から）。ふだんは斜め前
+// 3D モデルを並べて、大きさ・向き・見た目を確かめるページ。
+// 指定がなければ、assets/pipeline.json にあるゲーム用のモデルをすべて並べる。
+//
+// URL のパラメータ
+//   ?ids=crowd.kid,prop.bench  表示する素材の id
+//   ?files=a.glb,b.glb         ファイルを直接指定する。リポジトリのルートからのパス
+//   ?raw=1                     軽量化する前の元データを表示する
+//   ?view=front                カメラ。front（正面、+Z 側）・back・side（+X 側）・top（真上）。省略すると斜め前
+//   ?anim=run                  再生する動きの名前。none で止める。省略すると idle、なければ先頭の動き
+//   ?spin=1                    モデルを回す
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { ktx2Loader } from '../js/assets.js'; // KTX2 の 絵（VS-1b）：ゲームと 同じ 1つの 読みこみ係
+import { ktx2Loader } from '../js/assets.js';
 
 const Q = new URLSearchParams(location.search);
 const ROOT = new URL('../', import.meta.url).href;
@@ -49,7 +110,7 @@ const loader = new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder);
 if (ktx2Loader()) loader.setKTX2Loader(ktx2Loader());
 
-// どれを並べるか
+// ---------- 並べるモデル ----------
 let items = [];
 const manifest = await fetch(ROOT + 'assets/pipeline.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
 if (Q.get('files')) items = Q.get('files').split(',').map((f) => ({ id: f.split('/').pop(), file: f }));
@@ -58,8 +119,9 @@ else {
   items = manifest.assets.filter((a) => a.kind === 'model' && (!ids || ids.includes(a.id)))
     .map((a) => ({ id: a.id, file: Q.get('raw') ? a.raw : a.out, height: Q.get('raw') ? null : a.height }));
 }
-document.getElementById('note').textContent = (Q.get('raw') ? '（元データ）' : '') + ({ front: '正面（+Z）から見た図。ゲームの「前」がこちらを向いていれば正しい', back: 'うしろ（-Z）から', side: '横（+X）から', top: '真上から（下が +Z）' }[Q.get('view')] || '');
+document.getElementById('note').textContent = (Q.get('raw') ? '（元データ）' : '') + ({ front: '正面（+Z 側）から。モデルの前面がこちらを向いていれば正しい', back: 'うしろ（-Z 側）から', side: '横（+X 側）から', top: '真上から（画面の下が +Z）' }[Q.get('view')] || '');
 
+// 環境光。HDR 画像が読めないときは、環境光なしで表示する
 let env = null;
 try {
   const hdr = manifest.assets.find((a) => a.kind === 'hdri');
@@ -88,42 +150,43 @@ for (const it of items) {
   let tris = 0;
   o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   scene.add(o);
-  // 骨入りのモデルは、骨の位置を計算してから測る（しないと大きさがおかしくなる）
+  // 骨入りのモデルは、行列を更新してから測らないと大きさがずれる
   o.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.y, size.z, 1.75);
-  // 地面・1m グリッド・1.75m の人
+  // 地面、1m間隔のグリッド、身長の目安の棒
   const ground = new THREE.Mesh(new THREE.CircleGeometry(span * 1.2, 48), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const g = new THREE.GridHelper(Math.ceil(span * 2), Math.ceil(span * 2), 0x666666, 0x777777); g.position.y = 0.002; scene.add(g);
   const ref = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75, 8), new THREE.MeshStandardMaterial({ color: 0xff7a2b }));
   ref.position.set(box.max.x + 0.25 + span * 0.05, 0.875, 0); scene.add(ref);
   Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.1, far: 30 });
-  // 斜め前（正面＝+Z）から
+  // カメラ。モデルの正面は +Z
   const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
   const c = box.getCenter(new THREE.Vector3()); c.y = size.y * 0.5;
   const dist = span / Math.tan(THREE.MathUtils.degToRad(35 / 2)) * 0.75;
   const V = { front: [0, 0.12, 1], back: [0, 0.12, -1], side: [1, 0.12, 0], top: [0, 1, 0.001] }[Q.get('view')] || [0.55, 0.35, 0.8];
   cam.position.set(c.x + dist * V[0], c.y + dist * V[1], c.z + dist * V[2]); cam.lookAt(c);
   sun.target.position.copy(c);
-  // ラベル
+  // 高さは決められた値との差が3%以内、底面は地面から1cm以内なら緑で表示する
   const div = document.createElement('div'); div.className = 'cell';
   const hOk = it.height ? Math.abs(size.y - it.height) / it.height <= 0.03 : null;
   const groundOk = Math.abs(box.min.y) <= 0.01;
   div.innerHTML = `<div class="lab"><b>${it.id}</b><br>
-    高さ <span class="${hOk === null ? '' : hOk ? 'ok' : 'ng'}">${size.y.toFixed(2)}m${it.height ? `（決まり ${it.height}m）` : ''}</span>　幅 ${size.x.toFixed(2)} 奥 ${size.z.toFixed(2)}<br>
-    <span class="${groundOk ? 'ok' : 'ng'}">足元 y=${box.min.y.toFixed(3)}</span>　三角形 ${Math.round(tris).toLocaleString()}　${(bytes / 1024).toFixed(0)}KB<br>
+    高さ <span class="${hOk === null ? '' : hOk ? 'ok' : 'ng'}">${size.y.toFixed(2)}m${it.height ? `（基準 ${it.height}m）` : ''}</span>　幅 ${size.x.toFixed(2)}m　奥行き ${size.z.toFixed(2)}m<br>
+    <span class="${groundOk ? 'ok' : 'ng'}">底面 y=${box.min.y.toFixed(3)}</span>　三角形 ${Math.round(tris).toLocaleString()}　${(bytes / 1024).toFixed(0)}KB<br>
     <span class="dim">${gltf.animations.length ? `動き：${gltf.animations.map((a) => a.name).join(', ')}` : ''}</span></div>`;
   grid.appendChild(div);
-  // 動き：?anim=run などで選ぶ。?anim=none で動かさない（骨入れのときの形＝T ポーズ）。何も付けなければ idle（なければ最初の動き）
+  // ?anim=none のときは動かさないので、骨を入れたときの T ポーズになる
   const want = Q.get('anim');
   const clip = want === 'none' ? null : gltf.animations.find((a) => a.name === (want || 'idle')) || (want ? null : gltf.animations[0]);
   const mixer = clip ? new THREE.AnimationMixer(o) : null;
   if (mixer) mixer.clipAction(clip).play();
   cells.push({ div, scene, cam, o, mixer });
 }
-if (!cells.length) grid.innerHTML = '<p style="padding:20px">モデルがまだない（node tools/pipeline/cli.mjs build を先に）</p>';
+if (!cells.length) grid.innerHTML = '<p style="padding:20px">表示するモデルがない。先に node tools/pipeline/cli.mjs build を実行する。</p>';
 
+// 1枚の canvas を画面全体に敷き、マスごとに描く範囲を切りかえて、画面に入っているモデルだけを描く
 const clock = new THREE.Clock();
 function frame() {
   const dt = clock.getDelta();
@@ -142,6 +205,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 frame();
+// 最初の描画が終わったら、自動撮影（shots --preset models）に知らせる
 requestAnimationFrame(() => requestAnimationFrame(() => { window.__sheet = { ready: true, count: cells.length }; }));
 </script>
 </body>

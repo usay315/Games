@@ -1,4 +1,4 @@
-// 試合をやめるときの確認
+// 試合を途中でやめるときの確認。開いている間は試合を止める
 import { initSound, sfx } from '../sound.js';
 import { $ } from '../dom.js';
 import { G, play, PLAYING } from '../game/state.js';
@@ -20,14 +20,17 @@ export function initQuitDialog() {
   });
   $('quitYes').addEventListener('click', () => {
     $('quitAsk').style.display = 'none';
+    // タワーの試合を途中で終えるときは、へんしんチケットを返す
+    // トーナメントとサバイバルは続きから遊べるので、返さない
     if (play.tower) {
       returnTicket(play.towerTicket);
       play.towerTicket = null;
-    } // タワーの へんしんチケット：おわらずに やめたら もどす（トーナメント・サバイバルは つづきが ある ので そのまま）
+    }
     $('shotBtns').style.display = 'none';
     clearCourt();
     $('warn').className = '';
     sfx.bgm('menu');
-    screens.go(play.tower ? 'tower' : play.cup ? 'cup' : play.surv ? 'surv' : play.practice ? 'practice' : 'menu'); // タワーの試合は タワーの地図へ・トーナメントは やぐらへ・サバイバルは サバイバルへ（同じ 相手の まま）・れんしゅうは れんしゅうへ
+    // 遊んでいたモードの画面へもどる。トーナメントとサバイバルは、同じ相手から続けられる
+    screens.go(play.tower ? 'tower' : play.cup ? 'cup' : play.surv ? 'surv' : play.practice ? 'practice' : 'menu');
   });
 }
