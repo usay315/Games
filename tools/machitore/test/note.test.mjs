@@ -2,33 +2,171 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = String(v); }, removeItem: (k) => { delete box[k]; } }; globalThis.document ??= { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
-const J = new URL('../../../machitore/', import.meta.url), js = (f) => import(new URL(`js/${f}`, J).href), data = async (f) => (await import(new URL(`data/${f}.js`, J).href)).default;
-const { CONFIG } = await js('config.js'), { createGame } = await js('engine.js'), { choose } = await js('cpu.js'), pf = await js('profile.js'), sp = await js('speed.js'), wt = await js('watch.js');
-const D = { japan: await data('japan'), world: await data('world') }, geo = Object.fromEntries(['japan', 'world'].map((m) => [m, JSON.parse(fs.readFileSync(new URL(`data/geo-${m}.json`, J)))]));
-const game = (m, seed, n = 2) => { const g = createGame(D[m], { seed, years: 1, players: ['yu', 'rin', 'gaku', 'king'].slice(0, n).map((char, i) => ({ char, name: `P${i}`, human: i < 2 })) }); while (g.S.phase !== 'over') for (const e of g.apply(choose(g))) if (e.e === 'buy' && e.p < 2) g.hear(e.p, e.shop); return g; };
+const box = {};
+globalThis.localStorage = {
+  getItem: (k) => box[k] ?? null,
+  setItem: (k, v) => {
+    box[k] = String(v);
+  },
+  removeItem: (k) => {
+    delete box[k];
+  },
+};
+globalThis.document ??= { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+const J = new URL('../../../machitore/', import.meta.url);
+const js = (f) => import(new URL(`js/${f}`, J).href);
+const data = async (f) => (await import(new URL(`data/${f}.js`, J).href)).default;
+const { CONFIG } = await js('config.js');
+const { createGame } = await js('engine.js');
+const { choose } = await js('cpu.js');
+const pf = await js('profile.js');
+const sp = await js('speed.js');
+const wt = await js('watch.js');
+const D = { japan: await data('japan'), world: await data('world') };
+const geo = Object.fromEntries(
+  ['japan', 'world'].map((m) => [m, JSON.parse(fs.readFileSync(new URL(`data/geo-${m}.json`, J)))]),
+);
+const game = (m, seed, n = 2) => {
+  const g = createGame(D[m], {
+    seed,
+    years: 1,
+    players: ['yu', 'rin', 'gaku', 'king'].slice(0, n).map((char, i) => ({ char, name: `P${i}`, human: i < 2 })),
+  });
+  while (g.S.phase !== 'over') for (const e of g.apply(choose(g))) if (e.e === 'buy' && e.p < 2) g.hear(e.p, e.shop);
+  return g;
+};
 
 test('はやさ しらべ：平均と おそい ときの 回数・よい／ふつう／おそい', () => {
-  const s = sp.sum(Array(120).fill(1000 / 60)); assert.deepEqual([s.fps, s.low, s.n], [60, 60, 120]); assert.equal(sp.grade(s), 'good');
-  const j = sp.sum([...Array(95).fill(1000 / 60), ...Array(5).fill(100)]); assert.equal(j.low, 10); assert.ok(j.fps < 50); assert.equal(sp.grade(j), 'ok', '平均は よくても、ひっかかりが あれば ◎に しない'); assert.equal(sp.grade(sp.sum(Array(50).fill(50))), 'slow'); assert.deepEqual(sp.sum([]), { fps: 0, low: 0, n: 0 });
-  assert.equal(sp.PARTS.reduce((n, p) => n + p[3], 0), 10000, 'ぜんぶで 10びょう');
-  for (const m of ['japan', 'world']) { const g = createGame(D[m], { seed: 11, players: [{ char: 'yu', name: 'a' }] }); g.apply({ type: 'start' }); const w = sp.walk(g.B, g.S.players[0].at, 60); assert.ok(w.length >= 24, `${m} の 道が みじかい：${w.length}`); assert.equal(new Set(w).size, w.length); let a = g.S.players[0].at; for (const n of w) { assert.ok(g.B.nodes[a].to.some((x) => x.n === n)); a = n; } }
-  const r = { d: '2026-12-23', map: 'japan', res: { dice: s, go: j, map: s }, gfx: { dpr: 2, shadow: true }, draw: [166, 514581], size: [1180, 820], dpr: 2 }, t = sp.speedText(r); assert.match(t, /移動：1びょうに \d+回・おそい とき 10回/); assert.ok(!/[{|}]/.test(t)); assert.match(t, /51万三角形/);
+  const s = sp.sum(Array(120).fill(1000 / 60));
+  assert.deepEqual([s.fps, s.low, s.n], [60, 60, 120]);
+  assert.equal(sp.grade(s), 'good');
+  const j = sp.sum([...Array(95).fill(1000 / 60), ...Array(5).fill(100)]);
+  assert.equal(j.low, 10);
+  assert.ok(j.fps < 50);
+  assert.equal(sp.grade(j), 'ok', '平均は よくても、ひっかかりが あれば ◎に しない');
+  assert.equal(sp.grade(sp.sum(Array(50).fill(50))), 'slow');
+  assert.deepEqual(sp.sum([]), { fps: 0, low: 0, n: 0 });
+  assert.equal(
+    sp.PARTS.reduce((n, p) => n + p[3], 0),
+    10000,
+    'ぜんぶで 10びょう',
+  );
+  for (const m of ['japan', 'world']) {
+    const g = createGame(D[m], { seed: 11, players: [{ char: 'yu', name: 'a' }] });
+    g.apply({ type: 'start' });
+    const w = sp.walk(g.B, g.S.players[0].at, 60);
+    assert.ok(w.length >= 24, `${m} の 道が みじかい：${w.length}`);
+    assert.equal(new Set(w).size, w.length);
+    let a = g.S.players[0].at;
+    for (const n of w) {
+      assert.ok(g.B.nodes[a].to.some((x) => x.n === n));
+      a = n;
+    }
+  }
+  const r = {
+    d: '2026-12-23',
+    map: 'japan',
+    res: { dice: s, go: j, map: s },
+    gfx: { dpr: 2, shadow: true },
+    draw: [166, 514581],
+    size: [1180, 820],
+    dpr: 2,
+  };
+  const t = sp.speedText(r);
+  assert.match(t, /移動：1びょうに \d+回・おそい とき 10回/);
+  assert.ok(!/[{|}]/.test(t));
+  assert.match(t, /51万三角形/);
 });
 test('遊びの ようす：数え方・読まずに とじた 数・さいきんの 5回だけ・つづきは 同じ 1回', () => {
-  const g = createGame(D.japan, { seed: 5, years: 1, players: [{ char: 'yu', name: 'ユウ', human: true }, { char: 'rin', name: 'リン' }] }), S = g.S; g.apply({ type: 'start' }); const w = wt.createWatch(S);
-  for (const s of [50, 60, 40, 5]) { w.turn(0, S); w.act(0, (s / 2) * 1000); w.act(0, (s / 2) * 1000); w.end(); } assert.deepEqual(w.data.p[0].first, [50, 60, 40], 'さいしょの 3手だけ'); assert.equal(w.data.p[0].turns, 4);
-  w.turn(1, S); w.end(); assert.equal(w.data.p[1].turns, 0, 'CPUは 数えない'); w.act(0, 9e6); assert.ok(w.data.p[0].sec <= 155 + wt.STEP_MAX, '席を 立った 時間は 3分まで');
-  w.hear(0, 0); w.shut(800); w.hear(0, 1000); w.hear(0, 6000); w.shut(9000); assert.deepEqual([w.data.p[0].why, w.data.p[0].fast, w.data.p[0].read], [3, 1, 8.8]); w.shut(99999); assert.equal(w.data.p[0].read, 8.8);
-  w.note(true); w.note(true); w.goal(); w.goal(); w.data.months = 12; w.put(); const again = wt.createWatch(S); assert.equal(again.data.p[0].why, 3, 'つづきから でも 同じ きろく'); assert.equal(wt.watched().length, 1);
-  const A = wt.advise(w.data), by = (i) => A.find((x) => x.icon === i); assert.equal(by('🚩').ok, false); assert.match(by('🚩').todo, /ちかい/); assert.equal(by('🎲').ok, false); assert.equal(by('💡').ok, true); assert.equal(by('📌').ok, false); assert.ok(!/[{|}]/.test(wt.watchText(w.data)));
-  for (let i = 0; i < 8; i++) { const h = createGame(D.japan, { seed: 100 + i, players: [{ char: 'yu', name: 'a', human: true }] }); wt.createWatch(h.S).put(); } assert.equal(wt.watched().length, wt.KEEP); const n = JSON.stringify(wt.watched()); wt.createWatch(createGame(D.japan, { seed: 999, players: [{ char: 'yu', name: 'a', human: true }] }).S, { save: false }).put(); assert.equal(JSON.stringify(wt.watched()), n, 'れんしゅうは のこさない');
+  const g = createGame(D.japan, {
+    seed: 5,
+    years: 1,
+    players: [
+      { char: 'yu', name: 'ユウ', human: true },
+      { char: 'rin', name: 'リン' },
+    ],
+  });
+  const S = g.S;
+  g.apply({ type: 'start' });
+  const w = wt.createWatch(S);
+  for (const s of [50, 60, 40, 5]) {
+    w.turn(0, S);
+    w.act(0, (s / 2) * 1000);
+    w.act(0, (s / 2) * 1000);
+    w.end();
+  }
+  assert.deepEqual(w.data.p[0].first, [50, 60, 40], 'さいしょの 3手だけ');
+  assert.equal(w.data.p[0].turns, 4);
+  w.turn(1, S);
+  w.end();
+  assert.equal(w.data.p[1].turns, 0, 'CPUは 数えない');
+  w.act(0, 9e6);
+  assert.ok(w.data.p[0].sec <= 155 + wt.STEP_MAX, '席を 立った 時間は 3分まで');
+  w.hear(0, 0);
+  w.shut(800);
+  w.hear(0, 1000);
+  w.hear(0, 6000);
+  w.shut(9000);
+  assert.deepEqual([w.data.p[0].why, w.data.p[0].fast, w.data.p[0].read], [3, 1, 8.8]);
+  w.shut(99999);
+  assert.equal(w.data.p[0].read, 8.8);
+  w.note(true);
+  w.note(true);
+  w.goal();
+  w.goal();
+  w.data.months = 12;
+  w.put();
+  const again = wt.createWatch(S);
+  assert.equal(again.data.p[0].why, 3, 'つづきから でも 同じ きろく');
+  assert.equal(wt.watched().length, 1);
+  const A = wt.advise(w.data);
+  const by = (i) => A.find((x) => x.icon === i);
+  assert.equal(by('🚩').ok, false);
+  assert.match(by('🚩').todo, /ちかい/);
+  assert.equal(by('🎲').ok, false);
+  assert.equal(by('💡').ok, true);
+  assert.equal(by('📌').ok, false);
+  assert.ok(!/[{|}]/.test(wt.watchText(w.data)));
+  for (let i = 0; i < 8; i++) {
+    const h = createGame(D.japan, { seed: 100 + i, players: [{ char: 'yu', name: 'a', human: true }] });
+    wt.createWatch(h.S).put();
+  }
+  assert.equal(wt.watched().length, wt.KEEP);
+  const n = JSON.stringify(wt.watched());
+  wt.createWatch(createGame(D.japan, { seed: 999, players: [{ char: 'yu', name: 'a', human: true }] }).S, {
+    save: false,
+  }).put();
+  assert.equal(JSON.stringify(wt.watched()), n, 'れんしゅうは のこさない');
   assert.ok(CONFIG.watch.goal[0] < CONFIG.watch.goal[1]);
 });
-test('遊びの ようす・はやさ しらべは、どこにも 送らない', () => { for (const f of ['speed.js', 'watch.js', 'note.js']) assert.ok(!/fetch\(|XMLHttp|sendBeacon|WebSocket|https?:/.test(fs.readFileSync(new URL(`js/${f}`, J), 'utf8')), f); });
+test('遊びの ようす・はやさ しらべは、どこにも 送らない', () => {
+  for (const f of ['speed.js', 'watch.js', 'note.js']) {
+    assert.ok(!/fetch\(|XMLHttp|sendBeacon|WebSocket|https?:/.test(fs.readFileSync(new URL(`js/${f}`, J), 'utf8')), f);
+  }
+});
 test('自由研究ノート：5つの しおり・白地図・たしかめる 紙が 1さつに なる・ページの 数が 合う', async () => {
-  const { notePapers, seeds, sumMap } = await js('note.js'), L = [game('japan', 1), game('world', 2, 4), game('japan', 3), game('world', 4), game('japan', 5)].map((g) => pf.tripOf(g, new Date(2026, 7, 1)));
-  const P = notePapers(L, D, geo, { maps: ['japan', 'world'] }); assert.equal(P.length, 9); P.forEach((h, i) => { assert.match(h, /^<div class="paper/); assert.ok(h.includes(`${i + 1}／9ページ`), `${i + 1}ページ`); }); assert.match(P[0], /もくじ/); assert.match(P[8], /本当だった/); assert.equal(notePapers(L.slice(0, 1), D, geo).length, 3);
-  const s = seeds(L, D); assert.equal(s.length, 4); assert.equal(new Set(s.map((x) => x.town)).size, 4, 'まちが かさならない'); assert.ok(new Set(s.map((x) => x.kind)).size >= 3); const one = L.filter((t) => t.map === 'japan'), m = sumMap(D.japan, geo.japan, one); assert.equal(m.n, new Set(one.flatMap((t) => t.p.filter((p) => p.h).flatMap((p) => p.a))).size); assert.equal(m.all, 47);
-  const none = structuredClone(L[0]); for (const p of none.p) p.y = []; assert.match(notePapers([none], D, geo).at(-1), /「なぜ ここ？」を おすと/, '話を 聞いて いない とき');
+  const { notePapers, seeds, sumMap } = await js('note.js');
+  const L = [game('japan', 1), game('world', 2, 4), game('japan', 3), game('world', 4), game('japan', 5)].map((g) =>
+    pf.tripOf(g, new Date(2026, 7, 1)),
+  );
+  const P = notePapers(L, D, geo, { maps: ['japan', 'world'] });
+  assert.equal(P.length, 9);
+  P.forEach((h, i) => {
+    assert.match(h, /^<div class="paper/);
+    assert.ok(h.includes(`${i + 1}／9ページ`), `${i + 1}ページ`);
+  });
+  assert.match(P[0], /もくじ/);
+  assert.match(P[8], /本当だった/);
+  assert.equal(notePapers(L.slice(0, 1), D, geo).length, 3);
+  const s = seeds(L, D);
+  assert.equal(s.length, 4);
+  assert.equal(new Set(s.map((x) => x.town)).size, 4, 'まちが かさならない');
+  assert.ok(new Set(s.map((x) => x.kind)).size >= 3);
+  const one = L.filter((t) => t.map === 'japan');
+  const m = sumMap(D.japan, geo.japan, one);
+  assert.equal(m.n, new Set(one.flatMap((t) => t.p.filter((p) => p.h).flatMap((p) => p.a))).size);
+  assert.equal(m.all, 47);
+  const none = structuredClone(L[0]);
+  for (const p of none.p) p.y = [];
+  assert.match(notePapers([none], D, geo).at(-1), /「なぜ ここ？」を おすと/, '話を 聞いて いない とき');
 });
