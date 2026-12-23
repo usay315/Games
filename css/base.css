@@ -89,6 +89,9 @@ body {
   font-family: var(--body);
   /* M PLUS Rounded 1c は標準の行の高さ（1.49）が大きすぎるので、決めておく */
   line-height: 1.35;
+  /* 文は、単語の間の空白で折り返す。1つの単語が入りきらないときだけ、途中で折り返す */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;

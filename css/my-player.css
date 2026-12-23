@@ -25,7 +25,7 @@
   color: #ffe27a;
   vertical-align: middle;
   /* 名前は、言葉の切れ目（<wbr>）だけで折り返す */
-  word-break: keep-all;
+  overflow-wrap: normal;
 }
 #myTabs {
   margin: 2px 0 6px;
@@ -167,7 +167,7 @@
   min-width: 0;
   font-size: 12px;
   line-height: 1.15;
-  word-break: keep-all;
+  overflow-wrap: normal;
 }
 .mch.on,
 .mo.on {
@@ -270,7 +270,7 @@
 .chr .nm .myn {
   display: inline-block;
   white-space: normal;
-  word-break: keep-all;
+  overflow-wrap: normal;
   font-size: 0.74em;
   line-height: 1.05;
 }

@@ -292,10 +292,9 @@ img.hide {
 #towerGo.wait {
   opacity: 0.6;
 }
-/* 「1階に／ちょうせん！」のように、言葉の切れ目で折り返す */
+/* 「1階に／ちょうせん！」のように、言葉の切れ目だけで折り返す */
 #towerGo,
 #cupGo {
-  word-break: keep-all;
   overflow-wrap: normal;
   line-height: 1.2;
 }
@@ -666,8 +665,6 @@ img.hide {
   .cupT b,
   .cupT small {
     white-space: normal;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
     line-height: 1.15;
   }
 }
@@ -820,7 +817,6 @@ img.hide {
   font-size: 20px;
   color: #fff;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 /* コート、天気、ボス、ハプニング、ギアの札 */
 #survNext .sp {
@@ -891,7 +887,6 @@ img.hide {
   padding: 12px 10px;
   letter-spacing: 1px;
   margin-top: 6px;
-  word-break: keep-all;
   overflow-wrap: normal;
   line-height: 1.2;
 }

@@ -114,8 +114,6 @@
 #znList .nt b {
   line-height: 1.15;
   /* 長い名前は2行にする。折り返す所は、js/notes.js の tile に「|」で書いてある */
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 #znList .nt.got {
   color: #fff;
