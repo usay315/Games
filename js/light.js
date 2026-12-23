@@ -49,7 +49,7 @@ const merge = (a, b) => {
 // 決めた値（1回だけ読む。js/post.js も使う）
 let lookP = null;
 export function loadLook() {
-  if (!lookP)
+  if (!lookP) {
     lookP = (async () => {
       try {
         const r = await fetch(ROOT('assets/lookdev/default.json'));
@@ -59,13 +59,14 @@ export function loadLook() {
       }
       return clone(FALLBACK_LOOK);
     })();
+  }
   return lookP;
 }
 
 // 太陽の向き（lookdev.js と同じ）：方角 0°＝+Z（手前）、90°＝+X
 export function sunDir(S) {
-  const az = THREE.MathUtils.degToRad(S.sun.azimuth),
-    el = THREE.MathUtils.degToRad(S.sun.elevation);
+  const az = THREE.MathUtils.degToRad(S.sun.azimuth);
+  const el = THREE.MathUtils.degToRad(S.sun.elevation);
   return new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 }
 
@@ -74,25 +75,28 @@ export function sunDir(S) {
 //   映りこみ用の 絵（PMREM）の 大きさは HDRI の はばの 1/4 なので、1024 → 512 で GPU の 絵が 6MB → 1.5MB（VS-1c・CONFIG.texSize.envWidth）
 //   空の 絵（背景）には もとの 大きさの HDRI を 使う
 function shrinkHDR(tex, width) {
-  const im = tex.image,
-    f = width ? Math.round((im?.width || 0) / width) : 0;
+  const im = tex.image;
+  const f = width ? Math.round((im?.width || 0) / width) : 0;
   if (f < 2 || !(im.data instanceof Uint16Array) || im.width % f || im.height % f) return tex;
-  const W = im.width,
-    w = W / f,
-    h = im.height / f,
-    src = im.data,
-    ch = src.length / (W * im.height),
-    n = f * f;
+  const W = im.width;
+  const w = W / f;
+  const h = im.height / f;
+  const src = im.data;
+  const ch = src.length / (W * im.height);
+  const n = f * f;
   const { fromHalfFloat: from, toHalfFloat: to } = THREE.DataUtils;
   const out = new Uint16Array(w * h * ch);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
       for (let c = 0; c < ch; c++) {
         let sum = 0;
-        for (let dy = 0; dy < f; dy++)
+        for (let dy = 0; dy < f; dy++) {
           for (let dx = 0; dx < f; dx++) sum += from(src[((y * f + dy) * W + x * f + dx) * ch + c]);
+        }
         out[(y * w + x) * ch + c] = to(sum / n);
       }
+    }
+  }
   const t = new THREE.DataTexture(out, w, h, tex.format, tex.type);
   Object.assign(t, {
     mapping: tex.mapping,
@@ -111,9 +115,9 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   const { sun, hemi, sky } = world;
   scene.add(sun.target);
   const gameBg = scene.background;
-  let envRT = null,
-    hdriTex = null,
-    hdriPath = null;
+  let envRT = null;
+  let hdriTex = null;
+  let hdriPath = null;
   let shadowCap = Infinity; // 影の 絵の 大きさの 上限（画質ごと：CONFIG.post.quality の shadowSize。main.js の applyDetail が きめる）
   const aimV = new THREE.Vector3();
 
@@ -129,16 +133,18 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
       c.updateProjectionMatrix();
       return;
     } // 前の範囲
-    const halfX = C.doublesWidth / 2 + 3.5,
-      halfZ = C.length / 2 + C.backRoom + 1,
-      top = 3.5;
+    const halfX = C.doublesWidth / 2 + 3.5;
+    const halfZ = C.length / 2 + C.backRoom + 1;
+    const top = 3.5;
     const view = new THREE.Matrix4().lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0));
-    const inv = view.clone().invert(),
-      box = new THREE.Box3(),
-      p = new THREE.Vector3();
-    for (const x of [-halfX, halfX])
-      for (const y of [0, top])
+    const inv = view.clone().invert();
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    for (const x of [-halfX, halfX]) {
+      for (const y of [0, top]) {
         for (const z of [-halfZ, halfZ]) box.expandByPoint(p.set(x, y, z).sub(sun.position).applyMatrix4(inv));
+      }
+    }
     const f = S.sun.fit;
     c.left = box.min.x * f;
     c.right = box.max.x * f;
@@ -165,8 +171,8 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
         envRT?.dispose();
         hdriTex?.dispose();
         // 映りこみ用の 絵を 作る 係は、使ったら すてる（とちゅうの 絵 約6MB を GPU に のこさない）
-        const pmrem = new THREE.PMREMGenerator(renderer),
-          small = shrinkHDR(tex, CONFIG.texSize?.envWidth);
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const small = shrinkHDR(tex, CONFIG.texSize?.envWidth);
         envRT = pmrem.fromEquirectangular(small);
         hdriTex = tex;
         hdriPath = E.hdri;
@@ -246,8 +252,8 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     async debug() {
       const { default: GUI } = await import('three/addons/libs/lil-gui.module.min.js');
       const gui = new GUI({ title: '光の調整（?debug=1）' });
-      const on = () => apply(),
-        env = () => applyEnv();
+      const on = () => apply();
+      const env = () => applyEnv();
       const fC = gui.addFolder('色・露出');
       fC.add(S.renderer, 'toneMapping', ['None', 'Linear', 'Reinhard', 'ACESFilmic', 'AgX'])
         .name('トーンマップ')

@@ -23,16 +23,16 @@ const CAPSULE = CONFIG.capsule;
 
 // カード：id・go（画面）・opt（画面に わたす）・tile（光らせる タイル）・view（3D の 場所）・k（色）・t（見出し）・s（ひとこと）・img か ic（絵）・nw（NEW）
 export function bandCards() {
-  const M = CONFIG.showcase.menu,
-    out = [],
-    body = (k) => portraits[k]?.body || '';
+  const M = CONFIG.showcase.menu;
+  const out = [];
+  const body = (k) => portraits[k]?.body || '';
   const add = (c) => {
     if (out.length < M.cards && !out.some((x) => x.id === c.id)) out.push(c);
   };
-  const notOwned = ROSTER.filter((k) => !owned(k)),
-    name = (k) => CHARACTERS[k].name;
+  const notOwned = ROSTER.filter((k) => !owned(k));
+  const name = (k) => CHARACTERS[k].name;
   // はじめての 子：まず 練習
-  if (!record.tutDone && !record.wins && !record.losses)
+  if (!record.tutDone && !record.wins && !record.losses) {
     add({
       id: 'tut',
       go: 'practice',
@@ -44,10 +44,11 @@ export function bandCards() {
       img: body('robo'),
       nw: true,
     });
+  }
   // カプセル：スペシャルが 回せる → スペシャル。1回 回せる → ふつう（まだ いない 子の かげ）
   if (capCanPull('special')) {
-    const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier),
-      k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
+    const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier);
+    const k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
     add({
       id: 'cap',
       go: 'capsule',
@@ -88,7 +89,7 @@ export function bandCards() {
       nw: true,
     });
   }
-  if (trophyFresh().length)
+  if (trophyFresh().length) {
     add({
       id: 'trophy',
       go: 'zukan',
@@ -101,8 +102,9 @@ export function bandCards() {
       ic: 'cupG',
       nw: true,
     });
+  }
   // マイせんしゅ：まだ つくって いない
-  if (!hasMy())
+  if (!hasMy()) {
     add({
       id: 'my',
       go: 'my',
@@ -114,12 +116,13 @@ export function bandCards() {
       ic: 'dice',
       nw: true,
     });
+  }
   // タワー：つぎの あいて（まだ 勝って いない ボスは かげ）
   {
-    const f = towerFloor(),
-      key = towerCpu(f, chosenChar()),
-      hide = isHiddenFloor(f),
-      V = CONFIG.variants[f.variant];
+    const f = towerFloor();
+    const key = towerCpu(f, chosenChar());
+    const hide = isHiddenFloor(f);
+    const V = CONFIG.variants[f.variant];
     add({
       id: 'tower',
       go: 'tower',
@@ -135,7 +138,7 @@ export function bandCards() {
   // トーナメント：とちゅう → つづき。まだ ゆうしょう して いない カップ
   {
     const c = cupRun && !cupRun.done ? cupOf(cupRun.cup) : CUPS.filter(cupOpen).find((x) => !cupWins(x.id));
-    if (c)
+    if (c) {
       add({
         id: 'cup',
         go: 'cup',
@@ -146,6 +149,7 @@ export function bandCards() {
         s: cupRun && !cupRun.done ? `${roundOf(cupRun).name}から つづき` : '8人で ゆうしょうを 目指せ',
         ic: c.icon,
       });
+    }
   }
   add({
     id: 'free',
@@ -172,8 +176,8 @@ export function bandCards() {
 }
 
 export function paintBand() {
-  const el = $('mBand'),
-    c = tour.cards[tour.i];
+  const el = $('mBand');
+  const c = tour.cards[tour.i];
   if (!c) {
     el.innerHTML = '';
     return;
@@ -183,9 +187,9 @@ export function paintBand() {
     : c.ic
       ? `<span class="bArt ic">${icon(c.ic)}</span>`
       : '';
-  el.innerHTML =
-    `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escapeHtml(c.t)}</b><small>${escapeHtml(c.s)}</small></span><span class="bGo">いく！</span></button>` +
-    (tour.cards.length > 1
+  el.innerHTML = `<button class="bCard k-${c.k}" type="button" data-band="${tour.i}">${art}<span class="bTxt"><em${c.nw ? ' class="nw"' : ''}>${c.nw ? 'NEW' : 'おすすめ'}</em><b>${escapeHtml(c.t)}</b><small>${escapeHtml(c.s)}</small></span><span class="bGo">いく！</span></button>${
+    tour.cards.length > 1
       ? `<span class="bDots">${tour.cards.map((_, i) => `<i${i === tour.i ? ' class="on"' : ''}></i>`).join('')}</span>`
-      : '');
+      : ''
+  }`;
 }

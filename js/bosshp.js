@@ -34,8 +34,8 @@ export function bossPoint(b, winner, hit = {}) {
     b.hearts = Math.max(0, b.hearts - 1);
     return { dmg: 0, rage: false, match: b.hearts <= 0, winner };
   }
-  const dmg = bossDamage(hit),
-    was = b.rage;
+  const dmg = bossDamage(hit);
+  const was = b.rage;
   b.hp = Math.max(0, b.hp - dmg);
   b.rage = b.hp > 0 && b.hp <= b.max * CONFIG.bossHp.rage;
   return { dmg, rage: b.rage && !was, match: b.hp <= 0, winner };
@@ -44,15 +44,15 @@ export function bossPoint(b, winner, hit = {}) {
 // マト・ゾーンの 置き場所（ボスの コート：z が マイナス）。boss：ボスの いる 所 { x, z }。avoid：かさならない ように する 丸 { x, z, r }
 //   ボスの すぐ よこ・うしろは さける（minGap）。左右は ボスの いない がわを よく えらぶ
 function placeBossMark(boss, r, avoid = null, rand = Math.random) {
-  const M = CONFIG.bossHp.mark,
-    xMax = HALF_W - r - 0.1,
-    zFar = HALF_L - r - 0.15;
-  let best = null,
-    bestGap = -Infinity;
+  const M = CONFIG.bossHp.mark;
+  const xMax = HALF_W - r - 0.1;
+  const zFar = HALF_L - r - 0.15;
+  let best = null;
+  let bestGap = -Infinity;
   for (let k = 0; k < 60; k++) {
     const side = rand() < 0.7 ? -Math.sign(boss.x || rand() - 0.5) : Math.sign(boss.x || rand() - 0.5);
-    const x = side * Math.min(xMax, rnd(M.x[0], M.x[1], rand)),
-      z = -Math.min(zFar, rnd(M.z[0], M.z[1], rand));
+    const x = side * Math.min(xMax, rnd(M.x[0], M.x[1], rand));
+    const z = -Math.min(zFar, rnd(M.z[0], M.z[1], rand));
     let gap = Math.hypot(x - boss.x, z - boss.z) - r - M.minGap;
     if (avoid) gap = Math.min(gap, Math.hypot(x - avoid.x, z - avoid.z) - r - avoid.r - CONFIG.bossHp.zone.gap);
     if (gap >= 0) return { x, z };
@@ -99,8 +99,8 @@ function wordTex(text, color) {
 function zoneTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
-  const g = cv.getContext('2d'),
-    c = cssColor(color);
+  const g = cv.getContext('2d');
+  const c = cssColor(color);
   g.save();
   g.beginPath();
   g.arc(128, 128, 124, 0, Math.PI * 2);
@@ -137,8 +137,9 @@ function zoneTex(color) {
     [174, 108],
     [136, 108],
     [160, 34],
-  ])
+  ]) {
     g.lineTo(x, y);
+  }
   g.closePath();
   g.stroke();
   g.fill();
@@ -150,9 +151,9 @@ function zoneTex(color) {
 
 // コートの 上の マト（1つ）と いかりゾーン（1つ）。show・place・check・hit・update
 export function createBossMarks(scene) {
-  const B = CONFIG.bossHp,
-    M = B.mark,
-    Z = B.zone;
+  const B = CONFIG.bossHp;
+  const M = B.mark;
+  const Z = B.zone;
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -250,8 +251,8 @@ export function createBossMarks(scene) {
     update(dt, t, hide = false) {
       group.visible = st.on && !hide;
       if (!group.visible) return;
-      let s = 1,
-        a = 1;
+      let s = 1;
+      let a = 1;
       if (st.pop >= 0) {
         st.pop = Math.min(1, st.pop + dt / 0.35);
         s = 1 + 0.7 * st.pop;

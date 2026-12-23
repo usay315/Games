@@ -15,10 +15,10 @@ const myModels = {}; // char.my_* → { gltf, info } | null（読んだ 体）
 export const NO_MODELS = query.has('nomodels');
 // 体と パーツを 読む（読みおわったら、applyMy で つける）
 export function myLoad(def) {
-  const L = myClean(def, MY_PLAYER.total).look,
-    id = `char.my_${L.body}`,
-    jobs = [];
-  if (!NO_MODELS && !(id in myModels))
+  const L = myClean(def, MY_PLAYER.total).look;
+  const id = `char.my_${L.body}`;
+  const jobs = [];
+  if (!NO_MODELS && !(id in myModels)) {
     jobs.push(
       loadModel(id).then(
         (m) => {
@@ -29,6 +29,7 @@ export function myLoad(def) {
         },
       ),
     );
+  }
   for (const k of MY_SLOTS) if (L[k] !== 'none') jobs.push(loadMyPart(L[k]));
   return Promise.all(jobs);
 }
@@ -38,9 +39,9 @@ export function applyMy(def = record.my) {
     delete CHARACTERS[MY];
     return;
   }
-  const c = myChar(def, MY_PLAYER.total),
-    m = myModels[c.modelId],
-    B = MY_PLAYER.bodies[c.myBody] || {};
+  const c = myChar(def, MY_PLAYER.total);
+  const m = myModels[c.modelId];
+  const B = MY_PLAYER.bodies[c.myBody] || {};
   if (m) Object.assign(c, { mixamo: m, faceDY: B.faceDY, faceFar: B.faceFar });
   CHARACTERS[MY] = c;
 }

@@ -89,27 +89,27 @@ function paintCapsule() {
   $('capRates').innerHTML =
     `でやすさ ${[1, 2, 3].map((t) => `<span class="r r${t}"><i>${'★'.repeat(t)}</i> ${CAPSULE.rates[t]}%</span>`).join('')}`;
   $('capFaces').innerHTML = ROSTER.map((k) => {
-    const c = CHARACTERS[k],
-      on = owned(k),
-      sk = on && skinFor(k);
+    const c = CHARACTERS[k];
+    const on = owned(k);
+    const sk = on && skinFor(k);
     return `<div class="chr${on ? '' : ' lock'}${cap.res?.key === k && cap.phase === 'show' ? ' on' : ''}"><img src="${portraits[k]?.face || ''}" alt=""${sk ? ` class="v-${sk}"` : ''}><div class="nm">${on ? c.name : '？？？'}</div><i class="rar r${c.rarity}">${'★'.repeat(c.rarity)}</i>${on ? lvTag(k) : ''}</div>`;
   }).join('');
-  const all = capsuleAll(record),
-    st = Math.min(CAPSULE.stamp.need, record.stamps || 0),
-    nTk = tkCount(record);
-  const gAll = GEAR_SLOTS.flatMap((s) => gearIds(s).filter((id) => gearDef(s, id).capsule)).length,
-    gHave = gAll - gearLeft(record).length;
-  const skAll = CAPSULE.special.skins.length * ROSTER.length,
-    skHave = skAll - skinLeft(record, CAPSULE).length;
+  const all = capsuleAll(record);
+  const st = Math.min(CAPSULE.stamp.need, record.stamps || 0);
+  const nTk = tkCount(record);
+  const gAll = GEAR_SLOTS.flatMap((s) => gearIds(s).filter((id) => gearDef(s, id).capsule)).length;
+  const gHave = gAll - gearLeft(record).length;
+  const skAll = CAPSULE.special.skins.length * ROSTER.length;
+  const skHave = skAll - skinLeft(record, CAPSULE).length;
   $('capTk').innerHTML =
     `<span class="it">${icon('ticket')} へんしんチケット <b>${nTk}</b>まい</span><span class="it">${icon('racket')} とくべつな ギア <b>${gHave}</b>/${gAll}</span><span class="it">${icon('party')} いろちがい <b>${skHave}</b>/${skAll}</span><small>${nTk ? 'チケットは タワー・トーナメント・サバイバルで「自分の キャラ」の おわりから つかえる' : 'チケット・ギアは カプセルの おまけで ときどき 出る（★★★なら チケットは かならず）'}</small>`;
   $('capStamps').innerHTML = all
     ? `<small>${icon('party')} みんな そろった！ 同じ なかまが 出ると なかよし Lv が 上がるよ</small>`
     : `スタンプ <span class="st">${Array.from({ length: CAPSULE.stamp.need }, (_, i) => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>` +
       `<small>${st >= CAPSULE.stamp.need ? 'つぎは かならず 新しい なかま！' : `新しい なかまが 出なかったら 1こ。${CAPSULE.stamp.need}こで つぎは かならず 新しい なかま`}</small>`;
-  const go = $('capGo'),
-    need = CAPSULE.cost - (record.coins || 0),
-    busy = capBusy();
+  const go = $('capGo');
+  const need = CAPSULE.cost - (record.coins || 0);
+  const busy = capBusy();
   let hint = '';
   go.classList.toggle('open', cap.phase === 'wait');
   if (cap.phase === 'wait') {
@@ -139,9 +139,9 @@ function paintCapsule() {
   $('capHint').textContent = hint;
   // 10回 まとめて・スペシャル（K-1）：でやすさ を ボタンに 書く。たりない ときは「あと ○○」
   const more = (id, kind, title, note) => {
-    const b = $(id),
-      n = capCost(kind) - (record.coins || 0),
-      left = capLeft(kind);
+    const b = $(id);
+    const n = capCost(kind) - (record.coins || 0);
+    const left = capLeft(kind);
     b.disabled = busy || !left || n > 0;
     b.innerHTML = `<b>${title}</b><span>${!left ? 'コンプリート！' : `${icon('coin')}${n > 0 ? `あと ${n}` : capCost(kind)}`}</span><small>${note}</small>`;
   };
@@ -158,9 +158,9 @@ function paintCapsule() {
 
 // 10回 まとめての とちゅう：あけた カプセルの 顔と、まだの カプセルの 色（10こ）
 function paintRun() {
-  const el = $('capRun'),
-    r = cap.res,
-    on = !!r?.multi && ['roll', 'wait', 'mopen'].includes(cap.phase);
+  const el = $('capRun');
+  const r = cap.res;
+  const on = !!r?.multi && ['roll', 'wait', 'mopen'].includes(cap.phase);
   el.hidden = !on;
   if (!on) return;
   el.innerHTML = r.list
@@ -271,10 +271,11 @@ function capDispense() {
       r.list.map((d) => d.tier),
       { onLand: capLand },
     );
-    for (let i = 0; i < r.list.length; i += 2)
+    for (let i = 0; i < r.list.length; i += 2) {
       setTimeout(() => {
         if (cap.on && cap.phase === 'roll') sfx.pop();
       }, i * 130);
+    }
   } else {
     machine.dispense(r.tier, { onLand: capLand, rainbow: !!r.special });
     sfx.pop();
@@ -323,9 +324,9 @@ export function capOpen() {
 // 10回 まとめて：つぎの 1こを あける。★★ いじょうは ゆっくり・★★★ は カメラが 台座に よる。fast：「はやく あける」の あと
 function capNext() {
   if (!cap.on || cap.phase !== 'mopen') return;
-  const list = cap.res.list,
-    i = cap.mi,
-    M = CAPSULE.multi;
+  const list = cap.res.list;
+  const i = cap.mi;
+  const M = CAPSULE.multi;
   if (i >= list.length) {
     capMultiDone();
     return;
@@ -360,8 +361,8 @@ function capMultiDone() {
     if (capScore(d) > capScore(list[best])) best = i;
   });
   cap.pick = best;
-  const d = list[best],
-    p = new THREE.Vector3(0, showcase.pedTop, HALF_L + 0.6);
+  const d = list[best];
+  const p = new THREE.Vector3(0, showcase.pedTop, HALF_L + 0.6);
   fx.burst(p.clone().setY(p.y + 0.4), CONFIG.cutin.confetti, d.tier >= 3 ? 1 : 0.7);
   specials.sparkle(p, CAPSULE.tier[d.tier].glow, 24 + d.tier * 8, 3);
   capHideMe(false);
@@ -378,19 +379,20 @@ function capMultiDone() {
 // パカッ：光と 紙ふぶき → 出た キャラが 台座へ 登場（js/entrance.js）。スペシャルは 紙ふぶき 多め・音も 高く 長く
 function capBurst() {
   if (!cap.on) return;
-  const r = cap.res,
-    p = machine.capPos(new THREE.Vector3()),
-    big = !!r.special;
+  const r = cap.res;
+  const p = machine.capPos(new THREE.Vector3());
+  const big = !!r.special;
   sfx.open(r.tier, big);
   fx.burst(
     p.clone().setY(p.y + 0.4),
     Math.round(CONFIG.cutin.confetti * (big ? CAPSULE.special.confetti : 1)),
     r.tier >= 3 ? 1 : 0.7,
   );
-  if (big)
+  if (big) {
     setTimeout(() => {
       if (cap.on) fx.burst(p.clone().setY(p.y + 1.1), CONFIG.cutin.confetti, 1);
     }, 380);
+  }
   specials.sparkle(p, CAPSULE.tier[r.tier].glow, (24 + r.tier * 8) * (big ? 2 : 1), 3);
   if (r.tier >= 3) fx.shake(big ? 0.08 : 0.05);
   capHideMe(false);
@@ -410,8 +412,8 @@ const capGearHtml = (gears) =>
   gears.length
     ? `<div class="tks gearB"><div class="tkH">${icon('racket')} おまけ！ とくべつな ギア${gears.length > 1 ? ` ×${gears.length}` : ''}</div>${gears
         .map((x) => {
-          const g = gearSplit(x),
-            d = gearDef(g.slot, g.id);
+          const g = gearSplit(x);
+          const d = gearDef(g.slot, g.id);
           return `<div class="tkC"><i class="sw" style="--gc:${gearCssColor(d)}">${gearIcon(g.slot)}</i><b>${d.name}</b><small>◎ ${d.good}</small></div>`;
         })
         .join('')}</div>`
@@ -422,9 +424,9 @@ function capResult() {
     capResultMulti();
     return;
   }
-  const r = cap.res,
-    c = CHARACTERS[r.key],
-    T = CAPSULE.tier[r.tier];
+  const r = cap.res;
+  const c = CHARACTERS[r.key];
+  const T = CAPSULE.tier[r.tier];
   const ups = (CAPSULE.boost[c.type] || []).map((s) => STAT_NAME[s]).join('・');
   const head = r.kind === 'new' ? 'NEW！' : r.kind === 'up' ? 'Lv UP！' : 'Lv MAX！';
   const sub =
@@ -454,8 +456,8 @@ function capResult() {
     ? ''
     : r.skin
       ? (() => {
-          const { v, k } = tkSplit(r.skin),
-            V = CONFIG.variants[v];
+          const { v, k } = tkSplit(r.skin);
+          const V = CONFIG.variants[v];
           return `<div class="tks skinB"><div class="tkH">${icon('party')} スペシャル！ いろちがい</div><button class="tkC" type="button" data-show="${k}"><img src="${portraits[k]?.face || ''}" alt="" class="v-${v}"><b>${V.name}の ${CHARACTERS[k].name}</b><small>${owned(k) ? 'タップで 台に 出るよ。色は キャラを えらぶ 画面で かえられる' : 'まだ なかまに なって いない キャラ。なかまに なったら この 色に なるよ'}（強さは そのまま）</small></button></div>`;
         })()
       : `<div class="tks skinB"><div class="tkH">${icon('party')} いろちがいは もう ぜんぶ もって いるよ</div></div>`;
@@ -473,19 +475,20 @@ function capResult() {
   $('capsule').classList.add('res');
   paintCapsule();
   sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', 'happy', r.kind === 'new' || r.special ? 'great' : 'nice');
-  if (r.kind === 'new' && capsuleAll(record))
+  if (r.kind === 'new' && capsuleAll(record)) {
     setTimeout(() => {
       if (cap.on) toast('なかま コンプリート！ ずかんに トロフィーが ふえたよ', 'medal');
     }, 1200);
+  }
 }
 
 // 10回 まとめての 結果：10まいの カード（タップで 台座の キャラが かわる）・まとめ（NEW・Lv UP・もどった コイン）・おまけ
 function capResultMulti() {
-  const r = cap.res,
-    L = r.list,
-    n = (k) => L.filter((d) => d.kind === k).length;
-  const tks = L.flatMap((d) => d.tickets || []),
-    gears = L.map((d) => d.gear).filter(Boolean);
+  const r = cap.res;
+  const L = r.list;
+  const n = (k) => L.filter((d) => d.kind === k).length;
+  const tks = L.flatMap((d) => d.tickets || []);
+  const gears = L.map((d) => d.gear).filter(Boolean);
   const cards = L.map(
     (d, i) =>
       `<button class="mc t${d.tier} k-${d.kind}${i === cap.pick ? ' on' : ''}" type="button" data-i="${i}" style="--tc:${CAPSULE.tier[d.tier].top}"><img src="${portraits[d.key]?.face || ''}" alt=""><b>${d.kind === 'new' ? 'NEW' : d.kind === 'up' ? `Lv${d.lv}` : 'MAX'}</b><i class="rar r${d.tier}">${'★'.repeat(d.tier)}</i></button>`,
@@ -512,10 +515,11 @@ function capResultMulti() {
   $('capsule').classList.add('res');
   paintCapsule();
   sfx.navi(navi.who === CONFIG.navi.who ? 'robo' : 'kid', 'happy', n('new') || best.tier >= 3 ? 'great' : 'nice');
-  if (n('new') && capsuleAll(record))
+  if (n('new') && capsuleAll(record)) {
     setTimeout(() => {
       if (cap.on) toast('なかま コンプリート！ ずかんに トロフィーが ふえたよ', 'medal');
     }, 1200);
+  }
 }
 
 export function enterCapsule() {
@@ -569,8 +573,9 @@ export function updateCrank(dt) {
   if (cap.phase === 'crank') {
     cap.t += dt;
     const u = cap.crankT > 0 ? Math.min(1, cap.t / cap.crankT) : 1;
-    if (cap.crankT > 0)
-      cap.angle = cap.a0 + Math.PI * 2 * cap.turns * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2); // 10回 まとめては 2回 回る
+    if (cap.crankT > 0) {
+      cap.angle = cap.a0 + Math.PI * 2 * cap.turns * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+    } // 10回 まとめては 2回 回る
     if (u >= 1) capDispense();
   }
   machine.setAngle(cap.angle);
@@ -583,19 +588,19 @@ export function updateCrank(dt) {
 
 // マシンと台座が、板にかくれずに入るカメラ。結果を見せるときは台座のキャラに寄る（cap.near）
 export function capsuleView(dt, camPos, lookPos) {
-  const K = CAPSULE.cam,
-    r = freeRegion(dt),
-    tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-    th = tv * camera.aspect;
+  const K = CAPSULE.cam;
+  const r = freeRegion(dt);
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const th = tv * camera.aspect;
   cap.focus += ((cap.near ? 1 : 0) - cap.focus) * Math.min(1, dt * 2.2);
-  const f = cap.focus,
-    mx = machine.root.position.x;
-  const xl = THREE.MathUtils.lerp(mx + Math.max(0.75, machine.reach + K.pad), 1.05, f),
-    xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
-  const w = xl - xr,
-    h = THREE.MathUtils.lerp(2.35, 2.25 * (me.size || 1), f),
-    cx = (xl + xr) / 2,
-    cz = HALF_L + 0.75;
+  const f = cap.focus;
+  const mx = machine.root.position.x;
+  const xl = THREE.MathUtils.lerp(mx + Math.max(0.75, machine.reach + K.pad), 1.05, f);
+  const xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
+  const w = xl - xr;
+  const h = THREE.MathUtils.lerp(2.35, 2.25 * (me.size || 1), f);
+  const cx = (xl + xr) / 2;
+  const cz = HALF_L + 0.75;
   const d = THREE.MathUtils.clamp(
     Math.max((w * K.margin) / ((r.x1 - r.x0) * th), (h * K.margin) / ((r.y1 - r.y0) * tv)),
     2.4,
@@ -684,7 +689,8 @@ export function initCapsuleScreen() {
     else if (cap.phase === 'show' && overChar(e.clientX, e.clientY)) {
       const text = entrance.poke(me, performance.now() / 1000);
       if (text) bubble.show(text);
-    } else if (cap.phase === 'ready' && capCanPull())
+    } else if (cap.phase === 'ready' && capCanPull()) {
       toast(`ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞってね`);
+    }
   });
 }

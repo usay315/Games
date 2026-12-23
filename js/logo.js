@@ -40,8 +40,8 @@ function word(text, x, y, size, width, fill, id, stroke = 0.16) {
 // 1文字ずつの 部品（音階の ロゴ・js/uifx.js）：文字ごとに <g class="lgc" data-k="番号">。つつく 所は 文字の 四角
 //   1文字ずつ はばを そろえて ならべる（全角の 字は どれも 同じ はばなので、1行で 書いた ときと 同じ 見た目）
 function letters(text, x, y, size, width, fill, id, k0) {
-  const cs = [...text],
-    cw = width / cs.length;
+  const cs = [...text];
+  const cw = width / cs.length;
   return cs
     .map((c, i) => {
       const cx = x - width / 2 + cw * (i + 0.5);
@@ -65,8 +65,8 @@ function defs(id) {
 export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 'lg', parts = false }) {
   if (mode === 'icon') {
     // アイコンは みじかい名前を2行（「フィーバー」「カップ」）。角は端末が丸くするので、四角いまま
-    const s = short || title,
-      k = s.lastIndexOf('ー');
+    const s = short || title;
+    const k = s.lastIndexOf('ー');
     const [a, b] = k > 0 && k < s.length - 1 ? [s.slice(0, k + 1), s.slice(k + 1)] : splitTitle(s);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs(id)}
   <rect width="512" height="512" fill="url(#${id}bg)"/>

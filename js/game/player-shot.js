@@ -30,15 +30,16 @@ const REAIM = 0.45; // タッチで先に打ったあと、スワイプの向き
 export let input;
 // ★を たす（ジャスト・フィーバーリング・ミラクルカウンター）。はじめて いっぱいに なったら、ひっさつの 打ち方を 教える
 export function addCharge(n) {
-  const was = G.charge,
-    full = me.mod.charge;
+  const was = G.charge;
+  const full = me.mod.charge;
   G.charge = Math.min(full, G.charge + n);
   if (G.charge > was) meetNote('star');
-  if (was < full && G.charge >= full && !G.practice)
+  if (was < full && G.charge >= full && !G.practice) {
     firstHint('full', '★が いっぱい{ロボ}！ 相手を 左・右に ふると 金色の レーンが 出る{ロボね}！', {
       delay: 0.5,
       voice: 'chance',
     });
+  }
 }
 
 export function onShot(shot) {
@@ -106,8 +107,8 @@ function onPress() {
 // ジャストかどうか、ずれたなら理由（はやい・おそい・ちかい・とおい）
 export function judge(bp, bv, d) {
   const L = Math.hypot(bv.x, bv.z) || 1;
-  const wx = me.pos.x - bp.x,
-    wz = me.pos.z - bp.z;
+  const wx = me.pos.x - bp.x;
+  const wz = me.pos.z - bp.z;
   const lateral = Math.abs(wx * bv.z - wz * bv.x) / L; // ボールの通り道と自分の横の距離
   const along = (wx * bv.x + wz * bv.z) / L; // プラス＝まだ近づいてくる途中
   if (lateral < PLAYER.jamDist) return 'near';
@@ -170,15 +171,15 @@ export function tryPlayerHit(dt) {
     me.pending = null;
     const chance = G.chance;
     // タイミングは「押した（指がふれた）瞬間」と「ポン」のずれで判定する
-    let res,
-      q,
-      good = false;
+    let res;
+    let q;
+    let good = false;
     if (dive) {
       res = 'far';
       q = 0.35;
     } else if (G.justAt !== null) {
-      const off = p.pressAt - G.justAt,
-        jw = justWindowNow();
+      const off = p.pressAt - G.justAt;
+      const jw = justWindowNow();
       good = Math.abs(off) <= jw;
       res = Math.abs(off) <= jw ? 'just' : off < 0 ? 'early' : 'late';
       q = clamp(1 - Math.max(0, Math.abs(off) - jw) / 0.3, 0.2, 1);
@@ -205,8 +206,9 @@ export function tryPlayerHit(dt) {
     const inSpeed = ball.v.length(); // 来た球の 速さ（打つ音・はやい球の ミス）
     sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
     sfx.swing(p.power, me.pos);
-    if (HIT_FEEL_ON)
-      hitFeel(feelTier({ res, power: p.power, smash, jump, kind: p.kind, dive }), me, ball.p, { stop: !miracle }); // 打った しゅんかんに（ひっさつは あとで 上のせ）
+    if (HIT_FEEL_ON) {
+      hitFeel(feelTier({ res, power: p.power, smash, jump, kind: p.kind, dive }), me, ball.p, { stop: !miracle });
+    } // 打った しゅんかんに（ひっさつは あとで 上のせ）
     if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]); // ギアの ラケット：打った ときの つぶ
     if (dive) {
       startDive(me, ball.p);
@@ -269,8 +271,8 @@ export function computeChance() {
   const TC = CONFIG.tactics;
   const pr = predict(ball, 1);
   if (!pr) return null;
-  let best = 0,
-    gap = -1; // 相手からいちばん遠いレーン
+  let best = 0;
+  let gap = -1; // 相手からいちばん遠いレーン
   for (const l of [-1, 0, 1]) {
     const g = Math.abs(l * LANE_X - cpu.pos.x);
     if (g > gap) {
@@ -282,11 +284,12 @@ export function computeChance() {
   const sp = interceptSpot(me, 1, PLAYER.speed * me.mod.speed, 0, PLAYER.sweetSpot);
   const pinch = !!sp && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > TC.pinchDist;
   const oppZ = Math.max(cpu.pos.z, cpu.target.z); // ネットに向かって走っているときは、行き先で考える
-  const atNet = oppZ > -TC.netZ,
-    closeNet = oppZ > -TC.closeNetZ;
+  const atNet = oppZ > -TC.netZ;
+  const closeNet = oppZ > -TC.closeNetZ;
   if (pinch) return atNet ? { type: 'lob', why: 'defense', lane: 0 } : { type: 'pinch', lane: 0 };
-  if (atNet)
+  if (atNet) {
     return closeNet ? { type: 'lob', why: 'offense', lane: 0 } : { type: 'lane', why: 'pass', lane: best, power };
+  }
   if (pr.bounce.z < TC.shortBounce) {
     if (cpu.pos.z < -TC.deepZ && cpu.recover <= 0) return { type: 'drop', why: 'drop', lane: 0 };
     return { type: 'lane', why: 'attack', lane: best, power };
@@ -294,8 +297,9 @@ export function computeChance() {
   // 「振った」：直前の2球が別のレーンで、最後が左右のどちらか
   const h = G.myLanes;
   const swung = h.length >= 2 && h[0] !== h[1] && Math.abs(h[1]) === 1;
-  if ((swung && gap >= SPECIAL.gap) || G.cpuStretch > SPECIAL.weakStretch)
+  if ((swung && gap >= SPECIAL.gap) || G.cpuStretch > SPECIAL.weakStretch) {
     return { type: 'lane', why: 'open', lane: best, power };
+  }
   return null;
 }
 
@@ -305,8 +309,9 @@ function tutChance() {
     !tutorial.allow('special') ||
     G.charge < me.mod.charge ||
     !(G.live && G.hitter === 'cpu' && !G.serveFlight && ball.p.z > 0)
-  )
+  ) {
     return null;
+  }
   return { type: 'lane', why: 'open', lane: cpu.pos.x > 0 ? -1 : 1, power: true };
 }
 

@@ -24,9 +24,9 @@ function timeToJust() {
   if (!(G.live && G.hitter === 'cpu' && !ball.netHit)) return null;
   copyBall(simB, ball);
   simB.netHit = false;
-  let bounces = 0,
-    best = null,
-    bestD = Infinity;
+  let bounces = 0;
+  let best = null;
+  let bestD = Infinity;
   const dt = 1 / 60;
   for (let t = 0, end = 2.2 * timeK(); t < end; t += dt) {
     simEv.length = 0;
@@ -120,8 +120,8 @@ export function updateSigns(dt) {
     // みじかい バッジ（長い説明は「あそびかた」）。コーチ OFF のときは ひっさつチャンス だけ
     const power = ch && ch.type === 'lane' && ch.power;
     if (ch && (G.coach || power)) {
-      const LOB = TOUCH ? '' : '（Q）',
-        DROP = TOUCH ? '' : '（E）';
+      const LOB = TOUCH ? '' : '（Q）';
+      const DROP = TOUCH ? '' : '（E）';
       $('chance').textContent = power
         ? 'ひっさつチャンス！'
         : ch.type === 'pinch'
@@ -146,15 +146,16 @@ export function updateSigns(dt) {
       else sfx.chance(); // ひっさつチャンスは、力がたまる音
     } else $('chance').className = '';
     // はじめての ひとこと：はじめて ひっさつチャンス・はじめて ロブ／ドロップの ボタンが 光った
-    if (ch && ch.type === 'lane' && ch.power)
+    if (ch && ch.type === 'lane' && ch.power) {
       firstHint('power', '金色の レーンへ ジャストで 打つ{ロボ}！', { voice: 'chance' });
-    else if (ch && (ch.type === 'lob' || ch.type === 'drop'))
+    } else if (ch && (ch.type === 'lob' || ch.type === 'drop')) {
       firstHint(
         'lobdrop',
         TOUCH
           ? '光った ボタンを おしてみて{ロボね}！'
           : `${ch.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ'}を 打ってみて{ロボね}！`,
       );
+    }
     G.chanceWas = chKey;
   }
   $('btnLob').classList.toggle('glow', ch?.type === 'lob');

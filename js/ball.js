@@ -60,25 +60,25 @@ export function copyBall(dst, src) {
 //   トス（横に ほとんど うごかない 球）は ながさない：横の 速さ 2〜5m/s で 0 → 1
 const R = P.realRadius;
 function air(b, dt) {
-  const v = b.v,
-    w = b.w;
+  const v = b.v;
+  const w = b.w;
   const sp = v.length();
-  let ax = 0,
-    ay = -P.gravity,
-    az = 0;
+  let ax = 0;
+  let ay = -P.gravity;
+  let az = 0;
   if (sp > 0.05) {
-    const W = P.wind,
-      wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) * (P.windK ?? 1) : 0; // windK：ギア（来る 球が 曲がりにくい）
-    const ux = v.x - (wk && W.x * wk),
-      uz = v.z - (wk && W.z * wk),
-      sa = wk ? Math.hypot(ux, v.y, uz) : sp;
+    const W = P.wind;
+    const wk = W && (W.x || W.z) ? Math.min(1, Math.max(0, (Math.hypot(v.x, v.z) - 2) / 3)) * (P.windK ?? 1) : 0; // windK：ギア（来る 球が 曲がりにくい）
+    const ux = v.x - (wk && W.x * wk);
+    const uz = v.z - (wk && W.z * wk);
+    const sa = wk ? Math.hypot(ux, v.y, uz) : sp;
     ax -= P.drag * sa * ux;
     ay -= P.drag * sa * v.y;
     az -= P.drag * sa * uz;
     const wl = w.length();
     if (wl > 1) {
-      const S = (R * wl) / sp,
-        k = (P.magnus * P.magnusScale * (S / (1 + 2 * S)) * sp) / wl; // (ŵ×v̂)×K×CL×v² ＝ K×CL×v÷|w|×(w×v)
+      const S = (R * wl) / sp;
+      const k = (P.magnus * P.magnusScale * (S / (1 + 2 * S)) * sp) / wl; // (ŵ×v̂)×K×CL×v² ＝ K×CL×v÷|w|×(w×v)
       ax += k * (w.y * v.z - w.z * v.y);
       ay += k * (w.z * v.x - w.x * v.z);
       az += k * (w.x * v.y - w.y * v.x);
@@ -95,12 +95,12 @@ function air(b, dt) {
 // ・すべりながら当たると、まさつで横の速さがへり、回転が変わる
 // ・トップスピンは接地点がすべりにくく、前に強くはねる。バックスピンはすべって止まり気味
 function bounce(b) {
-  const v = b.v,
-    w = b.w;
+  const v = b.v;
+  const w = b.w;
   const vin = -v.y;
-  const vh = Math.hypot(v.x, v.z) || 1e-6,
-    dx = v.x / vh,
-    dz = v.z / vh;
+  const vh = Math.hypot(v.x, v.z) || 1e-6;
+  const dx = v.x / vh;
+  const dz = v.z / vh;
   const top = w.x * dz - w.z * dx; // 進む向きに対するトップスピンの量（＋）／バックスピン（−）
   const ratio = (R * top) / vh;
   // 上下のはね返り：トップスピンは少し高く、バックスピンは低く（ゲームとして違いが分かるように少し強め）
@@ -109,12 +109,12 @@ function bounce(b) {
     Math.max(0.45, P.restitution + 0.08 * Math.min(1, Math.max(0, ratio)) - 0.25 * Math.min(1, Math.max(0, -ratio))),
   );
   const N = (1 + ey) * vin; // 上下の力積（重さ1あたり）
-  const ux = v.x + R * w.z,
-    uz = v.z - R * w.x; // 接地点のすべる速さ
-  let jx = -0.4 * ux,
-    jz = -0.4 * uz; // すべりが止まって転がりになる力積（α/(1+α)＝0.4）
-  const jl = Math.hypot(jx, jz),
-    lim = P.friction * N;
+  const ux = v.x + R * w.z;
+  const uz = v.z - R * w.x; // 接地点のすべる速さ
+  let jx = -0.4 * ux;
+  let jz = -0.4 * uz; // すべりが止まって転がりになる力積（α/(1+α)＝0.4）
+  const jl = Math.hypot(jx, jz);
+  const lim = P.friction * N;
   if (jl > lim) {
     jx *= lim / jl;
     jz *= lim / jl;
@@ -134,9 +134,9 @@ export function stepBall(b, dt, events) {
     b.hold -= dt;
     return;
   } // 空中で止まっている（速さは止まったあとの速さのまま。予測も同じに止まる）
-  const px = b.p.x,
-    py = b.p.y,
-    pz = b.p.z;
+  const px = b.p.x;
+  const py = b.p.y;
+  const pz = b.p.z;
   air(b, dt);
 
   if (!b.netHit && !b.ghost && pz !== 0 && Math.sign(pz) !== Math.sign(b.p.z)) {
@@ -188,13 +188,13 @@ function flight(from, v, w, maxT) {
   fly.v.copy(v);
   fly.w.copy(w);
   const dt = 1 / 120;
-  let t = 0,
-    netY = null,
-    netX = 0;
+  let t = 0;
+  let netY = null;
+  let netX = 0;
   while (t < maxT) {
-    const x0 = fly.p.x,
-      y0 = fly.p.y,
-      z0 = fly.p.z;
+    const x0 = fly.p.x;
+    const y0 = fly.p.y;
+    const z0 = fly.p.z;
     air(fly, dt);
     t += dt;
     if (netY === null && z0 !== 0 && Math.sign(z0) !== Math.sign(fly.p.z)) {
@@ -229,10 +229,10 @@ function solve3(A, b) {
 // kind：球種（回転の量は config.kinds の spin）。返す速さの .w に回転のベクトルが入る
 export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet = false) {
   const spin = (K[kind] || K.flat).spin;
-  const v = new THREE.Vector3(),
-    w = new THREE.Vector3(),
-    vv = new THREE.Vector3(),
-    ww = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const w = new THREE.Vector3();
+  const vv = new THREE.Vector3();
+  const ww = new THREE.Vector3();
   let tt = T;
   for (let tries = 0; tries < 24; tries++, tt += 0.06) {
     // 最初の見当：重力だけの放物線
@@ -244,11 +244,11 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
       const e = [r.x - tx, r.z - tz, r.t - tt];
       if (Math.abs(e[0]) < 0.02 && Math.abs(e[1]) < 0.02 && Math.abs(e[2]) < 0.008) break;
       const J = [
-          [0, 0, 0],
-          [0, 0, 0],
-          [0, 0, 0],
-        ],
-        h = 0.04;
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ];
+      const h = 0.04;
       for (let c = 0; c < 3; c++) {
         vv.copy(v);
         vv.setComponent(c, vv.getComponent(c) + h);
@@ -280,16 +280,16 @@ export function solveShot(from, tx, tz, T, kind = 'flat', side = 0, throughNet =
 // ネットに かかる 球（ミス・js/miss.js）：ネットの すぐ むこうへ ひくく 打つ。ネットの 高さより 下を とおるまで ちかく・はやく する
 //   side：落ちる がわ（-1：おく＝CPU の コート、+1：てまえ）。depth：ネットから 何 m むこうを ねらうか
 export function solveNetShot(from, tx, side, kind = 'flat', depth = 0.6) {
-  const spin = (K[kind] || K.flat).spin,
-    dist = Math.abs(from.z);
+  const spin = (K[kind] || K.flat).spin;
+  const dist = Math.abs(from.z);
   const under = (v) => {
     const r = flight(from, v, v.w, 3);
     return r.netY !== null && r.netY < netHeight(r.netX) - 0.12;
   };
   let v = null;
   for (const k of [1, 0.7, 0.45]) {
-    const d = depth * k,
-      T = Math.max(0.28, (dist + d) / (16 + 10 * (1 - k)));
+    const d = depth * k;
+    const T = Math.max(0.28, (dist + d) / (16 + 10 * (1 - k)));
     v = solveShot(from, tx, side * d, T, kind, 0, true);
     if (under(v)) return v;
   }

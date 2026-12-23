@@ -80,8 +80,8 @@ export function setupServe() {
   const { server, sx } = serveSide();
   G.phase = 'serve';
   const zs = server === 'me' ? 1 : -1;
-  const srv = server === 'me' ? me : cpu,
-    rcv = server === 'me' ? cpu : me;
+  const srv = server === 'me' ? me : cpu;
+  const rcv = server === 'me' ? cpu : me;
   srv.pos.set(sx * 0.9, 0, zs * (HALF_L + 0.35));
   rcv.pos.set(-sx * 2.0, 0, -zs * (HALF_L + 0.5));
   me.vel.set(0, 0, 0);
@@ -205,8 +205,9 @@ export function fault(text) {
     G.next = 'serve';
     G.timer = CONFIG.timing.faultDelay;
     showMsg(text, 'info', 'セカンドサーブ');
-    if (G.hitter === 'me' && G.serveMiss === 'power')
+    if (G.hitter === 'me' && G.serveMiss === 'power') {
       coachSay('セカンドは ゆっくり 打つと 入りやすい{ロボね}！', 'normal', CONFIG.navi.delay);
+    }
     sfx.call('Fault');
     sfx.hush(false);
     updateHud();

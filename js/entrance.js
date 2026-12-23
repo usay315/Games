@@ -79,8 +79,8 @@ export function createEntrance({ fx, sfx, spx }) {
     // ハル：走ってきて キュッと 止まる（走る 向きを 向いて → さいごに 前を 向く）
     dash: {
       f(a, C, t, u) {
-        const x = C.from * (1 - u) ** 2,
-          vx = (-2 * C.from * (1 - u)) / C.dur;
+        const x = C.from * (1 - u) ** 2;
+        const vx = (-2 * C.from * (1 - u)) / C.dur;
         const turn = clamp01((u - (1 - C.turn)) / C.turn);
         every('dust', 0.12, () => {
           if (u < 0.9) spx.puff(vec(a, 0.05).setX(a.pos.x + x), DUST, 2, { up: 0.3, sp: 0.6, s: 0.22, life: 0.4 });
@@ -255,8 +255,8 @@ export function createEntrance({ fx, sfx, spx }) {
     // 登場を はじめる（キャラを 入れかえた あと）。型が ないキャラは 決めポーズだけ
     play(a) {
       reset();
-      const kind = a.info.entrance,
-        C = CONFIG.entrance[kind];
+      const kind = a.info.entrance;
+      const C = CONFIG.entrance[kind];
       if (!S[kind] || !C) {
         a.char.act('pose');
         return;
@@ -272,8 +272,8 @@ export function createEntrance({ fx, sfx, spx }) {
       const u = clamp01(E.t / E.C.dur);
       E.s = S[E.kind].f(E.a, E.C, E.t, u) || {};
       // 走る 速さ：体の 向きは 見た目を 合わせた あとで spin だけ 回すので、速さも 先に 逆へ 回しておく（横歩きでなく 前に 走って 見える）
-      const vx = E.s.vx || 0,
-        sp = E.s.spin || 0;
+      const vx = E.s.vx || 0;
+      const sp = E.s.spin || 0;
       E.a.vel.set(Math.cos(sp) * vx, 0, Math.sin(sp) * vx);
     },
     // まいコマ：見た目を 合わせた あと（根っこを ずらす）。着いたら 決めポーズ
@@ -310,8 +310,8 @@ export function createEntrance({ fx, sfx, spx }) {
         spx.sparkle(vec(a, 1.7), 0xffd23f, 14, 2.5);
         return P().tickleText;
       }
-      const L = a.info.lines || [],
-        i = pk.idx[a.key] ?? 0;
+      const L = a.info.lines || [];
+      const i = pk.idx[a.key] ?? 0;
       pk.idx[a.key] = i + 1;
       a.char.act(i % 2 ? 'cheer' : 'pose');
       a.char.setFace?.('happy', 1.2);

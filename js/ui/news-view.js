@@ -24,10 +24,10 @@ import { G } from '../game/state.js';
 import { navi, naviPraise } from './navigator.js';
 
 export const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
-export let newsNow = null,
-  newsDrawn = null,
-  newsBlob = null,
-  newsTok = 0;
+export let newsNow = null;
+export let newsDrawn = null;
+export let newsBlob = null;
+export let newsTok = 0;
 // 記者（その ときの ふきだしの 人）と 2人の 顔
 const newsArt = (e) => ({
   robo:
@@ -67,9 +67,9 @@ export function overNews(won) {
   newsNow = null;
   const b = reporter.best;
   if (!b || G.practice) return;
-  const st = stage.state,
-    W = WEATHERS[st.weather],
-    { text, mood } = naviPraise(won);
+  const st = stage.state;
+  const W = WEATHERS[st.weather];
+  const { text, mood } = naviPraise(won);
   const e = {
     no: nextIssue(),
     t: Date.now(),
@@ -140,8 +140,8 @@ export function initNewsView() {
   $('newsSave').addEventListener('click', () => {
     const e = newsDrawn;
     if (!e || !newsBlob) return;
-    const d = new Date(e.t),
-      z = (n) => String(n).padStart(2, '0');
+    const d = new Date(e.t);
+    const z = (n) => String(n).padStart(2, '0');
     sfx.tap();
     savePaper(newsBlob, `rally-shinbun-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${e.no}.jpg`);
   });

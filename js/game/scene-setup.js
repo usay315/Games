@@ -74,14 +74,14 @@ export let racketTrails; // ラケットの光の帯（自分・CPU）
 //   こさは画質で：本物の影がない（いちばん軽い）＝こい・影はあるが AO（接地のうすい陰）がない＝中くらい・AO もある＝うすい
 export let footShadows;
 export const footShadowAlpha = () => {
-  const q = CONFIG.post.quality[post.tier],
-    A = CONFIG.anim.blobAlpha;
+  const q = CONFIG.post.quality[post.tier];
+  const A = CONFIG.anim.blobAlpha;
   return q.shadows === false ? A.noShadow : q.ao ? A.ao : A.shadow;
 };
 export const view = { portrait: false };
 function resize() {
-  const w = window.innerWidth,
-    h = window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   post.setSize(w, h);
   camera.aspect = w / h;
   view.portrait = h > w;

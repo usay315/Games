@@ -12,8 +12,8 @@ const PAPER = { w: 1200, h: 900 };
 // 点の すごさ：p = { combo, special, miracle, dive, match, rally }（combo・special は 名前）
 //   kind：見出しの 種類。rank：くらべる 数（同じ 種類なら ラリーが 長い ほう）
 function newsScore(p) {
-  const S = N.score,
-    long = p.rally >= N.minRally;
+  const S = N.score;
+  const long = p.rally >= N.minRally;
   const kind = p.combo
     ? 'combo'
     : p.special
@@ -32,9 +32,9 @@ function newsScore(p) {
 
 // 1試合の 写真係
 export function createReporter() {
-  let best = null,
-    want = null,
-    shots = 0;
+  let best = null;
+  let want = null;
+  let shots = 0;
   return {
     // 試合の はじめ
     start() {
@@ -79,21 +79,21 @@ export function createReporter() {
 
 // 画面の まん中を 切りとって 小さく（横長は 16:9。たて長は 2:3 で 下より：足まで 入れる）
 function grabPhoto(cv) {
-  const P = N.photo,
-    W = cv.width,
-    H = cv.height,
-    tall = H > W,
-    ar = tall ? 2 / 3 : 16 / 9;
-  let cw = W,
-    ch = W / ar;
+  const P = N.photo;
+  const W = cv.width;
+  const H = cv.height;
+  const tall = H > W;
+  const ar = tall ? 2 / 3 : 16 / 9;
+  let cw = W;
+  let ch = W / ar;
   if (ch > H) {
     ch = H;
     cw = H * ar;
   }
-  const sx = (W - cw) / 2,
-    sy = (H - ch) * (tall ? P.portraitBias : 0.5);
-  const ow = tall ? Math.round(P.long * ar) : P.long,
-    oh = tall ? P.long : Math.round(P.long / ar);
+  const sx = (W - cw) / 2;
+  const sy = (H - ch) * (tall ? P.portraitBias : 0.5);
+  const ow = tall ? Math.round(P.long * ar) : P.long;
+  const oh = tall ? P.long : Math.round(P.long / ar);
   const c = document.createElement('canvas');
   c.width = ow;
   c.height = oh;
@@ -103,8 +103,8 @@ function grabPhoto(cv) {
 
 // 見出し（M：自分の キャラ・C：あいて・sp：ひっさつ・combo：合体ワザ）
 export function headline(e) {
-  const M = e.meName,
-    C = e.cpuName;
+  const M = e.meName;
+  const C = e.cpuName;
   switch (e.kind) {
     case 'combo':
       return `${M}、合体ワザ「${e.combo}」で 決めた！！`;
@@ -153,8 +153,8 @@ const FONT = {
   head: "GHead, 'Dela Gothic One', 'Hiragino Maru Gothic ProN', sans-serif",
   body: "GBody, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif",
 };
-const INK = '#1d1a16',
-  RED = '#c8202a';
+const INK = '#1d1a16';
+const RED = '#c8202a';
 const WEEK = '日月火水木金土';
 export const paperDate = (t) => {
   const d = new Date(t);
@@ -297,15 +297,15 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.fillText(fit(ctx, e.sub, W - 120, 1, 30, 20, FONT.body, 800).lines[0] || '', W / 2, top + 8);
   ctx.fillRect(60, top + 26, W - 120, 2);
   // 写真（左。白い わく・少し ななめ）
-  const y0 = top + 46,
-    boxW = 640,
-    boxH = H - 70 - y0,
-    tall = e.ph > e.pw;
-  const s = Math.min((boxW - 40) / e.pw, (boxH - 64) / e.ph),
-    pw = e.pw * s,
-    ph = e.ph * s;
-  const cx = 44 + boxW / 2,
-    cy = y0 + (boxH - 34) / 2;
+  const y0 = top + 46;
+  const boxW = 640;
+  const boxH = H - 70 - y0;
+  const tall = e.ph > e.pw;
+  const s = Math.min((boxW - 40) / e.pw, (boxH - 64) / e.ph);
+  const pw = e.pw * s;
+  const ph = e.ph * s;
+  const cx = 44 + boxW / 2;
+  const cy = y0 + (boxH - 34) / 2;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(tall ? -0.035 : -0.025);
@@ -329,8 +329,8 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.textAlign = 'center';
   ctx.fillText(`写真：${e.reporter || 'ロボマル'}記者`, cx, Math.min(H - 52, cy + ph / 2 + 50));
   // 右の らん：ロボマルの ひとこと
-  const rx = 44 + boxW + 30,
-    rw = W - 50 - rx;
+  const rx = 44 + boxW + 30;
+  const rw = W - 50 - rx;
   ctx.fillRect(rx - 16, y0, 2, H - 60 - y0);
   face(ctx, robo, rx + 48, y0 + 52, 44);
   ctx.textAlign = 'left';
@@ -339,8 +339,8 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.fillText(`${e.reporter || 'ロボマル'}記者の`, rx + 104, y0 + 44);
   ctx.fillText('ひとこと', rx + 104, y0 + 78);
   const pr = fit(ctx, e.praise, rw - 44, 4, 30, 22, FONT.body, 800);
-  const bh = pr.lines.length * pr.size * 1.32 + 34,
-    by = y0 + 112;
+  const bh = pr.lines.length * pr.size * 1.32 + 34;
+  const by = y0 + 112;
   roundRect(ctx, rx, by, rw, bh, 22);
   ctx.fillStyle = '#fff';
   ctx.fill();

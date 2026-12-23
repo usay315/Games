@@ -64,14 +64,14 @@ const CALL_NUM = [
   'twelve',
 ];
 function scoreCall(r, winner) {
-  const m = G.match,
-    nm = (w) => (w === 'me' ? me : cpu).info.call || (w === 'me' ? 'player' : 'CPU'); // 名前は js/characters.js の call
+  const m = G.match;
+  const nm = (w) => (w === 'me' ? me : cpu).info.call || (w === 'me' ? 'player' : 'CPU'); // 名前は js/characters.js の call
   if (r.match) return `Game, set and match, ${nm(winner)}`;
   if (r.game) return `Game, ${nm(winner)}`;
-  const s = currentServer(m),
-    o = s === 'me' ? 'cpu' : 'me',
-    a = m.pts[s],
-    b = m.pts[o];
+  const s = currentServer(m);
+  const o = s === 'me' ? 'cpu' : 'me';
+  const a = m.pts[s];
+  const b = m.pts[o];
   if (m.tiebreak) return `${CALL_NUM[a] ?? a}, ${CALL_NUM[b] ?? b}`;
   if (a >= 3 && b >= 3) return a === b ? 'Deuce' : `Advantage, ${nm(a > b ? s : o)}`;
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -98,7 +98,7 @@ export function endPoint(winner, text) {
   G.timer = CONFIG.timing.pointDelay;
   landMarker.visible = false;
   const r = G.boss ? bossResult(winner, mySpecial) : pointWon(G.match, winner);
-  if (winner === 'me')
+  if (winner === 'me') {
     reporter.point({
       combo: G.pt?.combo || null,
       special: mySpecial ? specialOf(me).name : null,
@@ -106,11 +106,12 @@ export function endPoint(winner, text) {
       dive: !!G.pt?.dive,
       match: !!r.match,
       rally: G.rally,
-    }); // ミラクル新聞：すごい 点なら カットインで 撮る
+    });
+  } // ミラクル新聞：すごい 点なら カットインで 撮る
   // 文字の主語は、カメラにうつる人（点をとった人）。あいての ミスは、下の小さい文字に
-  const cn = cpu.name,
-    err = /^(アウト|ネット|ダブルフォルト)/.test(text),
-    why = err ? text.replace(/！$/, '') : '';
+  const cn = cpu.name;
+  const err = /^(アウト|ネット|ダブルフォルト)/.test(text);
+  const why = err ? text.replace(/！$/, '') : '';
   const main =
     winner === 'me'
       ? err
@@ -124,7 +125,7 @@ export function endPoint(winner, text) {
   let sub = '';
   if (r.match) sub = winner === 'me' ? 'しあいに 勝った！' : 'ゲームセット';
   else if (r.game) sub = `${r.broke ? 'ブレーク！ ' : ''}ゲーム ${winner === 'me' ? 'あなた' : cn}`;
-  if (r.boss)
+  if (r.boss) {
     sub =
       winner === 'me'
         ? r.match
@@ -133,14 +134,15 @@ export function endPoint(winner, text) {
         : r.match
           ? 'ハートが なくなった…'
           : `ハートが へった…　のこり ${G.boss.hearts}`;
+  }
   showMsg(
     main,
     mySpecial && winner === 'me' ? 'special' : winner === 'me' ? 'good' : 'bad',
     [why, sub].filter(Boolean).join('　'),
   );
   // よろこぶ・がっかりする
-  const wa = winner === 'me' ? me : cpu,
-    la = winner === 'me' ? cpu : me;
+  const wa = winner === 'me' ? me : cpu;
+  const la = winner === 'me' ? cpu : me;
   if (wa.recover <= 0) wa.char.act(Math.random() < 0.5 ? 'pose' : 'cheer'); // 決めポーズか、ガッツポーズ
   G.closeUp = { who: G.boss && winner === 'me' ? cpu : wa, t: 0 }; // 少ししてから、勝った人をアップで（ボス HP バトルで じぶんが とったら、いたがる ボスを）
   const longRally = G.rally >= 10;
@@ -162,9 +164,9 @@ export function endPoint(winner, text) {
     sfx.lose();
   }
   // ポイントの合間に：戦術の理由で負けたときはそのコツ、そうでなければ、いちばん多かったずれのコツを1つだけ
-  const ls = G.lastShot,
-    myError = winner === 'cpu' && G.hitter === 'me',
-    cpuError = winner === 'me' && G.hitter === 'cpu' && !G.serveFlight;
+  const ls = G.lastShot;
+  const myError = winner === 'cpu' && G.hitter === 'me';
+  const cpuError = winner === 'me' && G.hitter === 'cpu' && !G.serveFlight;
   const tact =
     myError && !G.serveFlight && ls?.miss && MISS_TIP[ls.miss]
       ? MISS_TIP[ls.miss]
@@ -189,9 +191,9 @@ export function endPoint(winner, text) {
   const D = CONFIG.navi.delay;
   if ((mySpecial && winner === 'me') || r.match) {
     /* リプレイ・けっかが あるので、コツは出さない */
-  } else if (tact)
+  } else if (tact) {
     coachSay(tact, tact.startsWith('ナイス') ? 'happy' : 'normal', D, tact.startsWith('ナイス') ? 'nice' : null);
-  else if (worst) coachSay(COACH_TIP[worst[0]], 'normal', D);
+  } else if (worst) coachSay(COACH_TIP[worst[0]], 'normal', D);
   else if (!G.chanceSeen && G.rally >= 3) coachSay('左・右に ふると チャンスだ{ロボ}！', 'happy', D, 'chance');
   $('chance').className = '';
   if (r.match) {

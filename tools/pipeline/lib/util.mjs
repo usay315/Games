@@ -75,7 +75,7 @@ export async function readJSON(p, def) {
 }
 export async function writeJSON(p, data) {
   await ensureDir(path.dirname(p));
-  await fsp.writeFile(p, JSON.stringify(data, null, 2) + '\n');
+  await fsp.writeFile(p, `${JSON.stringify(data, null, 2)}\n`);
 }
 export const fmtBytes = (n) =>
   n > 1048576 ? `${(n / 1048576).toFixed(2)}MB` : n > 1024 ? `${(n / 1024).toFixed(0)}KB` : `${n}B`;
@@ -112,7 +112,7 @@ export async function download(url, dest, { md5: want, headers } = {}) {
   const r = await fetchRetry(url, { headers });
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   const buf = Buffer.from(await r.arrayBuffer());
-  const tmp = dest + '.part';
+  const tmp = `${dest}.part`;
   await fsp.writeFile(tmp, buf);
   if (want) {
     const got = crypto.createHash('md5').update(buf).digest('hex');
@@ -133,11 +133,12 @@ export function secret(name) {
   if (!dotenv) {
     dotenv = {};
     const f = path.join(REPO, '.env.local');
-    if (exists(f))
+    if (exists(f)) {
       for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
         const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
         if (m) dotenv[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
       }
+    }
   }
   return dotenv[name];
 }
@@ -194,9 +195,10 @@ async function writeCredits(all) {
     '| ファイル | 出典 | 作者 | ライセンス | メモ |',
     '|---|---|---|---|---|',
   ];
-  for (const c of all.filter((x) => !x.file.startsWith('assets/_raw/')))
+  for (const c of all.filter((x) => !x.file.startsWith('assets/_raw/'))) {
     lines.push(
       `| ${c.file} | ${c.url ? `[${c.source}](${c.url})` : c.source} | ${c.author || ''} | ${c.license || ''} | ${c.note || ''} |`,
     );
-  await fsp.writeFile(path.join(REPO, 'assets', 'CREDITS.md'), lines.join('\n') + '\n');
+  }
+  await fsp.writeFile(path.join(REPO, 'assets', 'CREDITS.md'), `${lines.join('\n')}\n`);
 }

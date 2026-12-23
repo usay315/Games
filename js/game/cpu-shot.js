@@ -41,9 +41,9 @@ export function tryCpuHit() {
   // ちょうどいい距離まで引きつけて打つ。そこまで来ずに離れていく球は、届けば打つ（くずされた）／届かなければ飛びこむ
   const leaving = d > lastD;
   const dying = G.bounces === 1 && ball.v.y < 0 && ball.p.y < 0.45; // もうすぐ2回目のバウンド
-  const rk = CONFIG.physics.reachK,
-    cReach = CPU.reach * cpu.mod.reach * rk,
-    cSweet = CPU.sweet * cpu.mod.reach * rk;
+  const rk = CONFIG.physics.reachK;
+  const cReach = CPU.reach * cpu.mod.reach * rk;
+  const cSweet = CPU.sweet * cpu.mod.reach * rk;
   const dive = (leaving || dying) && d >= cReach && d < cReach + CPU.dive + cpu.mod.dive + cpu.mod.diveR;
   if (!(d <= cSweet || ((leaving || dying) && d < cReach) || dive)) return;
   if (G.special) {
@@ -58,8 +58,9 @@ export function tryCpuHit() {
     showTip('返された！', 'miss');
   } else if (G.counter) {
     // ミラクルカウンターの 球：ひっさつより 少し 返しやすい（config.js の miracle.returnAdd）
-    if (G.specialRoll === undefined)
+    if (G.specialRoll === undefined) {
       G.specialRoll = Math.random() < Math.min(0.9, play.cpuLevel.returnRate + CONFIG.miracle.returnAdd);
+    }
     if (!G.specialRoll) {
       if (dive) startDive(cpu, ball.p);
       return;
@@ -76,19 +77,19 @@ export function tryCpuHit() {
   // 一流の考え方：ラリーはクロス（ななめ）が基本、向きを変えるのは余裕があるとき、みじかい球は攻める、
   // ドロップは「相手が深く・自分がコートの中」、ロブは「相手がネットにとても近い」か「自分がピンチ」
   const TC = CONFIG.tactics;
-  const meNet = me.pos.z < TC.netZ + 0.5,
-    meClose = me.pos.z < TC.closeNetZ,
-    meDeep = me.pos.z > TC.deepZ;
+  const meNet = me.pos.z < TC.netZ + 0.5;
+  const meClose = me.pos.z < TC.closeNetZ;
+  const meDeep = me.pos.z > TC.deepZ;
   const cross = cpu.pos.x > 0.6 ? -1 : cpu.pos.x < -0.6 ? 1 : me.pos.x > 0 ? -1 : 1; // クロスの向き（自分と反対側）
   const open = me.pos.x > 0 ? -1 : 1; // 相手（あなた）のいない側
   const inside = cpu.pos.z > -(HALF_L - 1.2); // コートの中で打てる＝みじかい球
   const comfy = stretch < 0.3; // 余裕をもって打てる
   const A = CPU.aggression * play.cpuLevel.aggression;
-  let tx,
-    tz,
-    T,
-    kind = 'spin',
-    attack = false;
+  let tx;
+  let tz;
+  let T;
+  let kind = 'spin';
+  let attack = false;
   // 必殺ショット：ゲージがたまっていて、くずされていないとき。あなたのいない側の深いところへ、速く
   const CS = CONFIG.cpuSpecial;
   // ⑤ ボス HP バトル：いかりゾーンに はねた 球は、かならず ひっさつで かえす（ジャストで かえせば ミラクルカウンター）
@@ -194,11 +195,12 @@ export function tryCpuHit() {
   }
   // ギアの ラケット（G-2b・自分と 同じ 効き目）：強打・スマッシュ・ボレー（hardT）・うちゅうで ふみこむ（コスモブーツ spaceT）の 速さ・ロブ・ドロップの ずれ（softErr）
   //   CPU は ジャストが ないので、ジャストの 効き目（rhythm・justAdd・miracleWin・hardWin）は 効かない
-  const cR = cpu.gR,
-    cHard = !coop && !fire && !heavy && (cSmash || volley || attack);
+  const cR = cpu.gR;
+  const cHard = !coop && !fire && !heavy && (cSmash || volley || attack);
   if (cR.hardT && cHard) T *= cR.hardT;
-  if (cpu.gS.spaceT && !coop && !fire && !heavy && kind !== 'lob' && kind !== 'drop' && stage.state.court === 'space')
+  if (cpu.gS.spaceT && !coop && !fire && !heavy && kind !== 'lob' && kind !== 'drop' && stage.state.court === 'space') {
     T *= cpu.gS.spaceT;
+  }
   T *= cpu.mod.shotT * timeK();
   windTo(me);
   const err = coop
@@ -209,8 +211,8 @@ export function tryCpuHit() {
       (volley ? 0.8 : 1) *
       (fire ? 0.4 : 1) * // 必殺ショットはぶれにくい
       (cR.softErr && (kind === 'lob' || kind === 'drop') ? cR.softErr : 1);
-  let cx = tx + gauss() * err,
-    cz = tz + gauss() * err;
+  let cx = tx + gauss() * err;
+  let cz = tz + gauss() * err;
   const inSpeed = ball.v.length(); // 来た球の速さ（打つ音の高さ・大きさ・はやい球の ミス）
   // CPU の ミス（ネット・アウト）：くずされた・はやい球・さげられた・せめた・ラリーが ながい・とびこみ・ひっさつを かえした（js/miss.js）
   //   つよさ・テクニックで かわる（cpu.mod.cpuErr）。ひっさつ・れんしゅうの ラリー・「おもい」で はじかれた 球は ミスしない
@@ -262,8 +264,9 @@ export function tryCpuHit() {
     //   コーチ OFF でも、その 端末で はじめての ときは 1回だけ（はじめての ひとこと）
     if (!G.cpuSpecials) {
       if (G.coach) coachSay('ジャストで 返すと ミラクル カウンターだ{ロボ}！', 'surprised', 0, 'just');
-      else
+      else {
         firstHint('miracle', 'ジャストで 返すと ミラクル カウンターだ{ロボ}！', { mood: 'surprised', voice: 'just' });
+      }
     }
     G.cpuSpecials = (G.cpuSpecials || 0) + 1;
     showMsg(`${cpu.name}の ${csk.name}！`, 'bad', csk.hint || '返せるかな？', null, KT[csk.kind]);
@@ -279,8 +282,9 @@ export function tryCpuHit() {
   if (cSmash) {
     cpu.char.act('smash');
     if (ball.p.y > SHOT.jumpHeight) cpu.char.jump();
-  } else if (!cpu.swung || cpu.char.actName() === 'smash')
+  } else if (!cpu.swung || cpu.char.actName() === 'smash') {
     cpu.char.act(isForehand(cpu, ball.p.x) ? 'fore' : 'back', { volley });
+  }
   cpu.char.hit(ball.p);
   snapBall(cpu);
   if (cpu.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [cpu.gRd.spark, 0xffffff]); // CPU の ギアの ラケット：打った ときの つぶ
@@ -292,8 +296,9 @@ export function tryCpuHit() {
     speed: inSpeed,
   });
   if (HIT_FEEL_ON) {
-    if (!G.special || G.specialBy !== 'cpu')
+    if (!G.special || G.specialBy !== 'cpu') {
       hitFeel(feelTier({ smash: cSmash, power: kind === 'lob' || kind === 'drop' ? 0.3 : 0.6, kind }), cpu);
+    }
     if (cSmash) sfx.voice(cpu.info.voice, cpu.cv, cpu.pos);
   } else {
     G.squash = G.squashT = 0.12;
@@ -305,14 +310,16 @@ export function tryCpuHit() {
   }
   // 次に待つ位置：短い球を打ったらネットに出ることがある。深く下げられたら、しばらく後ろ
   const hz = cpu.pos.z;
-  if (coop)
-    cpu.target.set(ball.p.x * 0.25, 0, -CPU.homeZ); // ラリーは うしろで まつ
+  if (coop) {
+    cpu.target.set(ball.p.x * 0.25, 0, -CPU.homeZ);
+  } // ラリーは うしろで まつ
   else if (
     atNet ||
     (hz > -9 && Math.random() < CPU.netRush) ||
     (attack && Math.random() < (inside ? 0.6 : CPU.approachRate))
-  )
-    cpu.target.set(ball.p.x * 0.3, 0, -3.8); // 攻めたら（とくにコートの中から）ネットに出る
+  ) {
+    cpu.target.set(ball.p.x * 0.3, 0, -3.8);
+  } // 攻めたら（とくにコートの中から）ネットに出る
   else if (hz < -(SPECIAL.deepZ + 0.2)) cpu.target.set(ball.p.x * 0.25, 0, hz);
   else cpu.target.set(ball.p.x * 0.25, 0, -CPU.homeZ);
   if (dive) startDive(cpu, ball.p);
@@ -335,8 +342,9 @@ export function cpuSpecialFx(csk) {
   fx.shake(Math.min(0.25, csk.shake));
   if (HIT_FEEL_ON) hitFeel('special', cpu, ball.p); // VS-4a
   fx.kick(EFFECTS.specialKick, EFFECTS.specialKickTime, HIT_FEEL_ON ? HIT_FEEL.tiers.special.roll * HIT_FEEL.cpuK : 0);
-  if (SP_SHOW_ON)
-    spUpStart(cpu, csk); // VS-4b：CPU も 短く アップ（何が 来るか 見える）
+  if (SP_SHOW_ON) {
+    spUpStart(cpu, csk);
+  } // VS-4b：CPU も 短く アップ（何が 来るか 見える）
   else slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
 }
 

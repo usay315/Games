@@ -39,9 +39,9 @@ export function playReplay(dt) {
   ball.kind = f.bk;
   specials.apply(f.sx); // ひっさつの見た目（大きさ・消える・にせもの）
   // 軌道：ボールの向き（前後）が変わった＝打った
-  const i = fr.indexOf(f),
-    pv = fr[Math.max(0, i - 1)],
-    dir = Math.sign(f.b[2] - pv.b[2]);
+  const i = fr.indexOf(f);
+  const pv = fr[Math.max(0, i - 1)];
+  const dir = Math.sign(f.b[2] - pv.b[2]);
   if (dir && dir !== G.rp.dir) {
     G.rp.dir = dir;
     trajectory.start(ball.p, kindColor(ball.kind));

@@ -173,8 +173,9 @@ function setCutinBars(on) {
 
 // 画面を押す（スペース・Enter）と、アップやリプレイを飛ばす
 export function skipCutin() {
-  if (G.phase === 'point' && G.closeUp && G.closeUp.t > CUTIN.start + CUTIN.skipAfter)
+  if (G.phase === 'point' && G.closeUp && G.closeUp.t > CUTIN.start + CUTIN.skipAfter) {
     G.timer = Math.min(G.timer, 0.05);
+  }
   if (SP_SHOW_ON && G.phase === 'replay' && G.rp && G.rp.real > SP_SHOW.replay.skipAfter) {
     G.skipLock = performance.now() + SP_SHOW.replay.lock * 1000;
     endReplay();

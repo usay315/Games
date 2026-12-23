@@ -8,13 +8,13 @@ import { clamp01 } from './util.js';
 
 const S = CONFIG.swipe;
 const JOY_R = 60;
-const DEAD = (S.deadAngle * Math.PI) / 180,
-  MAXA = (S.maxAngle * Math.PI) / 180;
+const DEAD = (S.deadAngle * Math.PI) / 180;
+const MAXA = (S.maxAngle * Math.PI) / 180;
 const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
 // コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
 const aimText = (aim) => {
-  const a = Math.abs(aim),
-    side = aim > 0 ? '右' : '左';
+  const a = Math.abs(aim);
+  const side = aim > 0 ? '右' : '左';
   const word = a < 0.12 ? 'まっすぐ' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`; // まっすぐ＝自分のいる所からまっすぐ
   return `<span class="arr" style="transform:rotate(${(aim * S.maxAngle).toFixed(0)}deg)">↑</span> ${word}`;
 };
@@ -71,8 +71,8 @@ export function createInput(el, onShot, onPress) {
   // スワイプ全体（指を置いた所 → 今の所）の向きでレーンを決める
   const resolve = (s, x, y) => {
     s.done = true;
-    const dx = x - s.x0,
-      dy = y - s.y0;
+    const dx = x - s.x0;
+    const dy = y - s.y0;
     const angle = Math.atan2(dx, Math.max(Math.abs(dy), 1));
     const aim = Math.sign(angle) * Math.min(1, Math.max(0, Math.abs(angle) - DEAD) / (MAXA - DEAD));
     const lane = laneOf(aim);
@@ -138,8 +138,8 @@ export function createInput(el, onShot, onPress) {
   // 指の動きは、ボタンから始まった指も受けとれるよう window で見る
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) {
-      let dx = e.clientX - joy.x0,
-        dy = e.clientY - joy.y0;
+      let dx = e.clientX - joy.x0;
+      let dy = e.clientY - joy.y0;
       const d = Math.hypot(dx, dy);
       if (d > JOY_R) {
         dx *= JOY_R / d;
@@ -208,8 +208,8 @@ export function createInput(el, onShot, onPress) {
   return {
     // -1〜1 の移動量（x: 右が+、z: 手前が+）
     read() {
-      let x = joy.x,
-        z = joy.z;
+      let x = joy.x;
+      let z = joy.z;
       if (keys.has('arrowleft') || keys.has('a')) x -= 1;
       if (keys.has('arrowright') || keys.has('d')) x += 1;
       if (keys.has('arrowup') || keys.has('w')) z -= 1;

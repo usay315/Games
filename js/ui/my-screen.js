@@ -50,11 +50,12 @@ function dropTree(root) {
   root.traverse((o) => {
     o.geometry?.dispose?.();
     if (o.isSkinnedMesh) o.skeleton?.dispose();
-    for (const m of [].concat(o.material || []))
+    for (const m of [].concat(o.material || [])) {
       if (m?.isMeshToonMaterial) {
         m.map?.dispose();
         m.dispose();
       }
+    }
   });
 }
 
@@ -63,15 +64,16 @@ function myRefresh(kind) {
   for (const [k] of old) avatars.delete(k);
   applyMy(myEditor.def);
   if (kind === 'look') preview.show(MY, true);
-  else if (kind === 'cv')
-    preview.show(MY, false); // 登場と 声を 見せる
+  else if (kind === 'cv') {
+    preview.show(MY, false);
+  } // 登場と 声を 見せる
   else if (me.key === MY) {
     me.info = CHARACTERS[MY];
     me.name = me.info.name;
   }
   if (kind === 'from') {
-    const sp = CHARACTERS[MY].special,
-      p = me.char.root.position;
+    const sp = CHARACTERS[MY].special;
+    const p = me.char.root.position;
     specials.sparkle(new THREE.Vector3(p.x, p.y + 1, p.z), sp.color ?? CONFIG.specialKinds[sp.kind].color, 22, 2.4);
     sfx.spx('sparkle', 0.5);
   }
@@ -94,82 +96,74 @@ function myChange(kind) {
 }
 
 function paintMy() {
-  const d = myEditor.def,
-    c = CHARACTERS[MY];
+  const d = myEditor.def;
+  const c = CHARACTERS[MY];
   $('myName').innerHTML = c.nameParts.join('<wbr>'); // ことばの 切れ目で おりかえす（ことばは 決まった 表から。字は 打たない）
   for (const b of $('myTabs').children) b.classList.toggle('on', b.dataset.mytab === myEditor.tab);
   const face = (k) => `<img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}>`;
   let h;
   if (myEditor.tab === 'stats') {
     const left = MY_PLAYER.total - mySum(d.stats);
-    h =
-      `<div class="myLeft">のこり <b>${left}</b> ポイント<small>${MY_PLAYER.total}ポイントを 5つに わけよう</small></div>` +
-      MY_STATS.map((k) => {
-        const [lo] = myRange(k),
-          n = d.stats[k];
+    h = `<div class="myLeft">のこり <b>${left}</b> ポイント<small>${MY_PLAYER.total}ポイントを 5つに わけよう</small></div>${MY_STATS.map(
+      (k) => {
+        const [lo] = myRange(k);
+        const n = d.stats[k];
         return (
           `<div class="msr"><span class="mn"><b>${MY_STAT_NAME[k]}</b><small>${MY_STAT_HINT[k]}${k === 'curve' ? '（3から）' : ''}</small></span>` +
           `<button class="pm" type="button" data-st="${k}" data-d="-1"${n <= lo ? ' disabled' : ''}>−</button><i class="ms">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</i>` +
           `<button class="pm" type="button" data-st="${k}" data-d="1"${myCanUp(d.stats, k, MY_PLAYER.total) ? '' : ' disabled'}>＋</button></div>`
         );
-      }).join('') +
-      `<div class="myType">タイプ<span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>とくい：<b>${c.good}</b></div>`;
+      },
+    ).join(
+      '',
+    )}<div class="myType">タイプ<span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>とくい：<b>${c.good}</b></div>`;
   } else if (myEditor.tab === 'sp') {
     const ks = myChoices(record.owned, profile.unlockAll);
     h =
-      '<div class="myH">ひっさつ</div><div class="myGrid sp">' +
-      ks
+      `<div class="myH">ひっさつ</div><div class="myGrid sp">${ks
         .map((k) => {
-          const s = CHARACTERS[k].special,
-            col = '#' + new THREE.Color(s.color ?? CONFIG.specialKinds[s.kind].color).getHexString();
+          const s = CHARACTERS[k].special;
+          const col = `#${new THREE.Color(s.color ?? CONFIG.specialKinds[s.kind].color).getHexString()}`;
           return `<button class="mch${d.from === k ? ' on' : ''}" type="button" data-from="${k}">${face(k)}<b style="color:${col}">${breakSpecialName(s.name)}</b></button>`;
         })
-        .join('') +
-      '</div>' +
+        .join('')}</div>` +
       `<div class="sd">${CONFIG.specialKinds[CHARACTERS[d.from].special.kind].desc}</div>` +
-      '<div class="myH">こえ と 登場</div><div class="myGrid cv">' +
-      ks
+      `<div class="myH">こえ と 登場</div><div class="myGrid cv">${ks
         .map(
           (k) =>
             `<button class="mch${d.cv === k ? ' on' : ''}" type="button" data-cv="${k}">${face(k)}<b>${CHARACTERS[k].name}</b></button>`,
         )
-        .join('') +
-      '</div>' +
-      (ks.length < ROSTER.length
-        ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと こえも ふえるよ</p>`
-        : '');
+        .join('')}</div>${
+        ks.length < ROSTER.length
+          ? `<p class="note">${icon('capsule')} なかまが ふえると、えらべる ひっさつと こえも ふえるよ</p>`
+          : ''
+      }`;
   } else if (myEditor.tab === 'look') {
     const row = (k, label) =>
-      `<div class="myRow"><span class="ml">${label}</span><div class="mopts">` +
-      MY_LOOK[k]
+      `<div class="myRow"><span class="ml">${label}</span><div class="mopts">${MY_LOOK[k]
         .map((x) => {
-          const v = Array.isArray(x) ? x[0] : x,
-            on = d.look[k] === v ? ' on' : '';
+          const v = Array.isArray(x) ? x[0] : x;
+          const on = d.look[k] === v ? ' on' : '';
           return Array.isArray(x)
             ? `<button class="mo${on}" type="button" data-lk="${k}" data-v="${v}">${x[1]}</button>`
             : `<button class="msw${on}" type="button" data-lk="${k}" data-v="${v}" style="--c:${v}" aria-label="${label}"></button>`;
         })
-        .join('') +
-      '</div></div>';
-    h =
-      `<button class="pill myDice" type="button" data-mydice="look">${icon('dice')} おまかせ</button>` +
-      row('body', 'からだ') +
-      row('head', 'あたま') +
-      row('face', 'かお') +
-      row('back', 'せなか') +
-      row('hip', 'こし') +
-      row('accent', 'ポイントの 色') +
-      row('height', 'せの 高さ');
+        .join('')}</div></div>`;
+    h = `<button class="pill myDice" type="button" data-mydice="look">${icon('dice')} おまかせ</button>${row(
+      'body',
+      'からだ',
+    )}${row('head', 'あたま')}${row('face', 'かお')}${row('back', 'せなか')}${row('hip', 'こし')}${row(
+      'accent',
+      'ポイントの 色',
+    )}${row('height', 'せの 高さ')}`;
   } else {
     const opts = (i, list) =>
-      '<div class="mopts nm">' +
-      list
+      `<div class="mopts nm">${list
         .map(
           (w, j) =>
             `<button class="mo${d.name[i] === j ? ' on' : ''}" type="button" data-nm="${i}" data-i="${j}">${w}</button>`,
         )
-        .join('') +
-      '</div>';
+        .join('')}</div>`;
     h =
       `<div class="myNm">${c.name}</div><button class="pill myDice" type="button" data-mydice="name">${icon('dice')} おまかせ</button>` +
       `<div class="myH">まえ</div>${opts(0, MY_NAMES.a)}<div class="myH">うしろ</div>${opts(1, MY_NAMES.b)}`;
@@ -204,8 +198,9 @@ export function enterMy() {
 
 export function exitMy() {
   preview.stop();
-  if (!record.my)
-    applyMy(null); // なにも 変えずに もどった：つくらない
+  if (!record.my) {
+    applyMy(null);
+  } // なにも 変えずに もどった：つくらない
   else if (myEditor.dirty) Object.assign(portraits, makePortraits({ only: [MY] })); // 顔の 写真を 新しく
   if (!hasMy()) {
     delete portraits[MY];
@@ -225,9 +220,9 @@ export function initMyScreen() {
     const d = myEditor.def;
     const st = e.target.closest('[data-st]');
     if (st) {
-      const k = st.dataset.st,
-        dd = Number(st.dataset.d),
-        n = d.stats[k] + dd;
+      const k = st.dataset.st;
+      const dd = Number(st.dataset.d);
+      const n = d.stats[k] + dd;
       if (dd > 0 ? !myCanUp(d.stats, k, MY_PLAYER.total) : n < myRange(k)[0]) return;
       d.stats[k] = n;
       return myChange('stats');
@@ -244,8 +239,8 @@ export function initMyScreen() {
     }
     const l = e.target.closest('[data-lk]');
     if (l) {
-      const k = l.dataset.lk,
-        x = MY_LOOK[k]?.find((y) => String(Array.isArray(y) ? y[0] : y) === l.dataset.v);
+      const k = l.dataset.lk;
+      const x = MY_LOOK[k]?.find((y) => String(Array.isArray(y) ? y[0] : y) === l.dataset.v);
       if (x === undefined) return;
       d.look[k] = Array.isArray(x) ? x[0] : x;
       return myChange('look');
@@ -263,8 +258,8 @@ export function initMyScreen() {
       }
       // おまかせ：体・色・せは どれか、パーツは 半分くらい「なし」
       for (const k of Object.keys(d.look)) {
-        const L = MY_LOOK[k],
-          x = MY_SLOTS.includes(k) && Math.random() < 0.5 ? L[0] : pickOne(L);
+        const L = MY_LOOK[k];
+        const x = MY_SLOTS.includes(k) && Math.random() < 0.5 ? L[0] : pickOne(L);
         d.look[k] = Array.isArray(x) ? x[0] : x;
       }
       return myChange('look');

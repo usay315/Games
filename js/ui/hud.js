@@ -47,11 +47,12 @@ export function updateHud() {
     $('status').style.display = st ? 'block' : 'none';
     // 試合の BGM：どちらかのマッチポイントのときは、もりあがる曲へ（決まったら、けっかの画面で切りかえる）
     //   ボス戦は、ずっと ボスの曲（らんにゅうの あいだは まだ鳴らさない）
-    if (!m.winner && G.phase !== 'vs')
+    if (!m.winner && G.phase !== 'vs') {
       sfx.bgm(G.bossBgm ? 'boss' : st.includes('マッチポイント') ? 'matchpoint' : 'match', {
         vol: CONFIG.sound.matchBgm,
         fade: CONFIG.sound.mpFade,
       });
+    }
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
   const P = G.practice;
@@ -66,9 +67,9 @@ export function updateHud() {
     ]);
   } else if (P) {
     // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
-    const tg = P.kind === 'target',
-      v = tg ? P.score : P.count,
-      best = Math.max(P.best, v);
+    const tg = P.kind === 'target';
+    const v = tg ? P.score : P.count;
+    const best = Math.max(P.best, v);
     $('pBig').innerHTML = tg ? `${icon('target')} ${P.score}点` : `${icon('loop')} ${P.count}回`;
     $('pSub').textContent = tg
       ? `のこり ${P.left}球${P.best ? `　ハイスコア ${best}` : ''}`
@@ -77,11 +78,12 @@ export function updateHud() {
       [me.name, v, '-'],
       [cpu.name, '-', '-'],
     ]);
-  } else if (G.boss)
+  } else if (G.boss) {
     stadium.setScore([
       [me.name, `♥${G.boss.hearts}`, '-'],
       [cpu.name, `HP${G.boss.hp}`, '-'],
-    ]); // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
+    ]);
+  } // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
   else if (m) {
     const pl = pointLabels(m);
     stadium.setScore([
@@ -110,11 +112,11 @@ export function updateGuide() {
   const p = G.phase;
   let t = '';
   if (p === 'serve' || p === 'toss') {
-    if (currentServer(G.match) === 'me')
+    if (currentServer(G.match) === 'me') {
       t = TOUCH
         ? '右を タップで トス → 一番 上で ↖ ↑ ↗ に スワイプ'
         : '[A D] 立つ場所　[スペース] トス → 一番 上で [J K L] サーブ';
-    else t = `${cpu.name}の サーブ。かまえて まとう`;
+    } else t = `${cpu.name}の サーブ。かまえて まとう`;
   } else if (p === 'feed') {
     t = `${cpu.name}が ボールを 出すよ。かまえて まとう`;
   } else if (p === 'rally' || p === 'point') {
@@ -177,8 +179,9 @@ export function showTip(text, cls) {
 export let comboTimer = 0;
 export function showCombo(text, cls = 'just') {
   if (cls === 'miss' && !G.coach) return; // 「おしい！」の ヒントは コーチ ON のときだけ
-  if (cls === 'just' && text.startsWith('ジャスト'))
-    $('combo').innerHTML = kinetic(text, 'just'); // ピカッと 光って はねる
+  if (cls === 'just' && text.startsWith('ジャスト')) {
+    $('combo').innerHTML = kinetic(text, 'just');
+  } // ピカッと 光って はねる
   else $('combo').textContent = text;
   $('combo').className = cls;
   comboTimer = 1.0;
@@ -200,8 +203,8 @@ export function updateMessages(dt) {
 const tmpPos = new THREE.Vector3();
 export function placeOver(el, x, y, z) {
   tmpPos.set(x, y, z).project(camera);
-  const W = window.innerWidth,
-    H = window.innerHeight;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
   // 画面の外にはみ出さない：長い文字は はばの半分だけ 内がわへ（はばは 文字が 変わったときだけ はかる）
   if (el._hwText !== el.textContent || !el._hw) {
     el._hwText = el.textContent;
@@ -213,7 +216,7 @@ export function placeOver(el, x, y, z) {
 }
 
 export function initHud() {
-  for (const ev of ['keydown', 'pointerdown'])
+  for (const ev of ['keydown', 'pointerdown']) {
     addEventListener(
       ev,
       () => {
@@ -221,4 +224,5 @@ export function initHud() {
       },
       true,
     );
+  }
 }

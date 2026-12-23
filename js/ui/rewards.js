@@ -31,8 +31,8 @@ export function markTrophiesSeen() {
 
 // 観客席の 旗：とった トロフィー 1こに 1本。見た じゅん → まだ 見ていない もの（ふえた 旗が いつも うしろに つく）。pop：ふえた 旗を 生やす
 export function growStadium(pop = true) {
-  const got = trophiesNow(),
-    order = [...trophySeen.filter((id) => got.includes(id)), ...got.filter((id) => !trophySeen.includes(id))];
+  const got = trophiesNow();
+  const order = [...trophySeen.filter((id) => got.includes(id)), ...got.filter((id) => !trophySeen.includes(id))];
   standFlags.set(
     order.map((id) => TROPHIES.findIndex((t) => t.id === id)).filter((i) => i >= 0),
     { pop },

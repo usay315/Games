@@ -26,20 +26,18 @@ const noteText = (t) =>
   );
 // ひみつノート：上に ひらいた ページ（アイコン・名前・絵の 行・2行）、下に ぜんぶの ページ（出会って いない ものは ？？？）
 export function paintNotes() {
-  const got = NOTES.filter((n) => notes[n.key]).length,
-    fresh = noteFresh();
+  const got = NOTES.filter((n) => notes[n.key]).length;
+  const fresh = noteFresh();
   for (const b of document.querySelectorAll('[data-ztab="note"]')) b.classList.toggle('nw', fresh.length > 0);
   if (zukan.tab !== 'note') return;
   const n = NOTES.find((x) => x.key === zukan.nk && notes[x.key]);
   $('znPage').innerHTML = n
     ? `<div class="nh">${icon(n.icon)}<b>${n.name}</b></div><div class="hpic">${n.pic.split(' > ').map(noteText).join('<i>→</i>')}</div>${n.lines.map((l) => `<p>${noteText(l)}</p>`).join('')}`
     : `<div class="nh">${icon('book')}<b>ひみつノート</b></div><p>しあいで 新しい しくみに 出会うと、ページが ふえるよ。</p><p>？？？ を タップすると、出会い方が わかる。</p>`;
-  $('znList').innerHTML =
-    `<div class="nc">${got} / ${NOTES.length}</div>` +
-    NOTES.map((x) => {
-      const on = !!notes[x.key];
-      return `<button class="nt${on ? ' got' : ''}${x.key === zukan.nk && on ? ' on' : ''}${notes[x.key] === 1 ? ' new' : ''}" data-nk="${x.key}">${on ? icon(x.icon) : '<i>？</i>'}<b>${on ? (x.tile || x.name).split('|').join('<wbr>') : '？？？'}</b></button>`;
-    }).join('');
+  $('znList').innerHTML = `<div class="nc">${got} / ${NOTES.length}</div>${NOTES.map((x) => {
+    const on = !!notes[x.key];
+    return `<button class="nt${on ? ' got' : ''}${x.key === zukan.nk && on ? ' on' : ''}${notes[x.key] === 1 ? ' new' : ''}" data-nk="${x.key}">${on ? icon(x.icon) : '<i>？</i>'}<b>${on ? (x.tile || x.name).split('|').join('<wbr>') : '？？？'}</b></button>`;
+  }).join('')}`;
 }
 
 // ページを ひらく：NEW を 消す

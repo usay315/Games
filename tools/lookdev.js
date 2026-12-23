@@ -30,8 +30,8 @@ import { ktx2Loader } from '../js/assets.js'; // KTX2 の 絵（VS-1b）：ゲ�
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const ROOT = new URL('../', import.meta.url).href; // リポジトリのいちばん上
-const HALF_L = CONFIG.court.length / 2,
-  DW = CONFIG.court.doublesWidth / 2;
+const HALF_L = CONFIG.court.length / 2;
+const DW = CONFIG.court.doublesWidth / 2;
 const toast = (s) => {
   const t = $('toast');
   t.textContent = s;
@@ -97,7 +97,7 @@ let S = clone(DEFAULTS);
 async function loadSettings() {
   if (Q.has('reset')) return;
   try {
-    const r = await fetch(ROOT + 'assets/lookdev/default.json', { cache: 'no-store' });
+    const r = await fetch(`${ROOT}assets/lookdev/default.json`, { cache: 'no-store' });
     if (r.ok) S = merge(S, await r.json());
   } catch {}
   try {
@@ -131,9 +131,9 @@ stadium.setScore([
 stadium.update(0, 0);
 
 // ゲームが作った光と空を見つける（ゲームのコードは変えない）
-let sun = null,
-  hemi = null,
-  skyDome = null;
+let sun = null;
+let hemi = null;
+let skyDome = null;
 const capsuleCrowd = [];
 scene.traverse((o) => {
   if (o.isDirectionalLight) sun = o;
@@ -171,11 +171,11 @@ function setView(name) {
 // ---------- HDRI ----------
 const pmrem = new THREE.PMREMGenerator(renderer);
 const hdriCache = new Map();
-let envRT = null,
-  hdriTex = null,
-  hdriSun = null;
+let envRT = null;
+let hdriTex = null;
+let hdriSun = null;
 async function loadHDRI(path) {
-  if (!hdriCache.has(path))
+  if (!hdriCache.has(path)) {
     hdriCache.set(
       path,
       new RGBELoader()
@@ -186,13 +186,14 @@ async function loadHDRI(path) {
           return { tex, env: pmrem.fromEquirectangular(tex), sun: findSun(tex) };
         }),
     );
+  }
   return hdriCache.get(path);
 }
 // HDRI のいちばん明るい所＝太陽の向き（three.js の正距円筒の向きの決まり：u = atan2(z, x)/2π + 0.5、v = asin(y)/π + 0.5）
 function findSun(tex) {
   const { data, width: W, height: H } = tex.image;
-  let best = -1,
-    bi = 0;
+  let best = -1;
+  let bi = 0;
   for (let i = 0; i < W * H; i++) {
     const l = data[i * 4] * 0.2126 + data[i * 4 + 1] * 0.7152 + data[i * 4 + 2] * 0.0722;
     if (l > best) {
@@ -200,12 +201,12 @@ function findSun(tex) {
       bi = i;
     }
   }
-  const col = bi % W,
-    row = Math.floor(bi / W);
-  const u = (col + 0.5) / W,
-    v = 1 - (row + 0.5) / H; // ファイルの1行目が上（空）
-  const theta = (u - 0.5) * Math.PI * 2,
-    lat = (v - 0.5) * Math.PI;
+  const col = bi % W;
+  const row = Math.floor(bi / W);
+  const u = (col + 0.5) / W;
+  const v = 1 - (row + 0.5) / H; // ファイルの1行目が上（空）
+  const theta = (u - 0.5) * Math.PI * 2;
+  const lat = (v - 0.5) * Math.PI;
   const d = new THREE.Vector3(Math.cos(lat) * Math.cos(theta), Math.sin(lat), Math.cos(lat) * Math.sin(theta));
   return {
     dir: d,
@@ -217,8 +218,8 @@ function findSun(tex) {
 
 // ---------- 太陽 ----------
 const sunDir = () => {
-  const az = THREE.MathUtils.degToRad(S.sun.azimuth),
-    el = THREE.MathUtils.degToRad(S.sun.elevation);
+  const az = THREE.MathUtils.degToRad(S.sun.azimuth);
+  const el = THREE.MathUtils.degToRad(S.sun.elevation);
   return new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 };
 const sunMarker = new THREE.Mesh(
@@ -235,18 +236,21 @@ function fitShadow() {
   sun.target.position.set(0, 0, 0);
   sun.updateMatrixWorld();
   sun.target.updateMatrixWorld();
-  const halfX = DW + 2.5,
-    halfZ = HALF_L + CONFIG.court.backRoom + 1,
-    top = 3.5; // 影を落とす物がある範囲（人・ネット・審判台）
+  const halfX = DW + 2.5;
+  const halfZ = HALF_L + CONFIG.court.backRoom + 1;
+  const top = 3.5; // 影を落とす物がある範囲（人・ネット・審判台）
   const view = new THREE.Matrix4().lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0));
   const inv = view.clone().invert();
   const box = new THREE.Box3();
-  for (const x of [-halfX, halfX])
-    for (const y of [0, top])
-      for (const z of [-halfZ, halfZ])
+  for (const x of [-halfX, halfX]) {
+    for (const y of [0, top]) {
+      for (const z of [-halfZ, halfZ]) {
         box.expandByPoint(new THREE.Vector3(x, y, z).sub(sun.position).applyMatrix4(inv));
-  const c = sun.shadow.camera,
-    f = S.sun.fit;
+      }
+    }
+  }
+  const c = sun.shadow.camera;
+  const f = S.sun.fit;
   c.left = box.min.x * f;
   c.right = box.max.x * f;
   c.bottom = box.min.y * f;
@@ -272,7 +276,7 @@ const modelInfo = [];
 async function loadModels() {
   let manifest;
   try {
-    manifest = await (await fetch(ROOT + 'assets/pipeline.json', { cache: 'no-store' })).json();
+    manifest = await (await fetch(`${ROOT}assets/pipeline.json`, { cache: 'no-store' })).json();
   } catch {
     return;
   }
@@ -311,10 +315,10 @@ async function loadModels() {
   // 観客の差しかえ見本：ゲームの観客（カプセル）の席に、Tripo の観客を InstancedMesh で（種類ごとに描画1回）
   const crowds = loaded.filter(({ a }) => a.id.startsWith('crowd.'));
   if (crowds.length && capsuleCrowd.length) {
-    const body = capsuleCrowd[0],
-      N = body.count,
-      m4 = new THREE.Matrix4(),
-      p = new THREE.Vector3();
+    const body = capsuleCrowd[0];
+    const N = body.count;
+    const m4 = new THREE.Matrix4();
+    const p = new THREE.Vector3();
     const seats = [];
     for (let i = 0; i < N; i++) {
       body.getMatrixAt(i, m4);
@@ -340,10 +344,10 @@ async function loadModels() {
   placeCrowd();
 }
 function placeCrowd() {
-  const m4 = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    s = new THREE.Vector3(1, 1, 1),
-    up = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const s = new THREE.Vector3(1, 1, 1);
+  const up = new THREE.Vector3(0, 1, 0);
   for (const im of crowdGroup.children) {
     im.userData.seats.forEach((p, i) => {
       // 席の向き：横の席はコートの方（±x）、奥の席は手前（+z）を向く。モデルの正面のずれは crowdYaw で直す
@@ -384,7 +388,7 @@ function buildComposer() {
     composer.addPass(fx.ao);
   } else fx.ao = null;
   const effects = [];
-  if (P.bloom)
+  if (P.bloom) {
     effects.push(
       (fx.bloom = new BloomEffect({
         mipmapBlur: true,
@@ -393,11 +397,13 @@ function buildComposer() {
         luminanceSmoothing: P.bloomSmoothing,
       })),
     );
+  }
   effects.push((fx.hue = new HueSaturationEffect({ saturation: S.grade.saturation })));
   effects.push((fx.bc = new BrightnessContrastEffect({ brightness: S.grade.brightness, contrast: S.grade.contrast })));
   effects.push((fx.tm = new ToneMappingEffect({ mode: TM_PP[S.renderer.toneMapping] })));
-  if (P.vignette)
+  if (P.vignette) {
     effects.push((fx.vig = new VignetteEffect({ offset: P.vignetteOffset, darkness: P.vignetteDarkness })));
+  }
   composer.addPass(new EffectPass(camera, ...effects));
   // SMAA は「まわりの画素を見る」効果なので、別の EffectPass に（色調整のあと）
   if (P.smaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH })));
@@ -637,15 +643,16 @@ function resize() {
   composer?.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
-let frames = 0,
-  fps = 0,
-  t0 = performance.now();
+let frames = 0;
+let fps = 0;
+let t0 = performance.now();
 function hud() {
   const i = renderer.info.render;
   $('hud').textContent =
     `${fps.toFixed(0)} fps  描画 ${i.calls}回  三角形 ${i.triangles.toLocaleString()}\n` +
-    `太陽 方角${S.sun.azimuth}° 高さ${S.sun.elevation}°${hdriSun ? `（HDRI の太陽 ${hdriSun.azimuth.toFixed(0)}° / ${hdriSun.elevation.toFixed(0)}°）` : ''}\n` +
-    (modelInfo.length ? `素材 ${modelInfo.length}個` : '');
+    `太陽 方角${S.sun.azimuth}° 高さ${S.sun.elevation}°${hdriSun ? `（HDRI の太陽 ${hdriSun.azimuth.toFixed(0)}° / ${hdriSun.elevation.toFixed(0)}°）` : ''}\n${
+      modelInfo.length ? `素材 ${modelInfo.length}個` : ''
+    }`;
 }
 function loop() {
   controls.update();
@@ -668,7 +675,7 @@ function loop() {
 // ---------- 始める ----------
 await loadSettings();
 if (Q.get('post') === '0') S.post.on = false;
-const manifestHdris = await fetch(ROOT + 'assets/pipeline.json', { cache: 'no-store' })
+const manifestHdris = await fetch(`${ROOT}assets/pipeline.json`, { cache: 'no-store' })
   .then((r) => r.json())
   .then((m) => m.assets.filter((a) => a.kind === 'hdri').map((a) => a.out))
   .catch(() => []);

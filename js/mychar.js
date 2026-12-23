@@ -242,19 +242,19 @@ export function myDefault() {
 
 // 保存の 形を そろえる（こわれた 保存・ない 部品は はじめの もの）。total：わける ポイント（CONFIG.my.total）
 export function myClean(def, total = 15) {
-  const d0 = myDefault(),
-    d = def && typeof def === 'object' ? def : {};
+  const d0 = myDefault();
+  const d = def && typeof def === 'object' ? def : {};
   const st = {};
   for (const k of MY_STATS) {
-    const [lo, hi] = myRange(k),
-      n = Math.round(Number(d.stats?.[k]));
+    const [lo, hi] = myRange(k);
+    const n = Math.round(Number(d.stats?.[k]));
     st[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d0.stats[k];
   }
   const out = { stats: mySum(st) > total ? { ...d0.stats } : st };
   out.from = CHARACTERS[d.from] && d.from !== MY ? d.from : d0.from;
   out.cv = CHARACTERS[d.cv] && d.cv !== MY ? d.cv : d0.cv;
-  const L0 = d.look && typeof d.look === 'object' ? d.look : {},
-    look = {};
+  const L0 = d.look && typeof d.look === 'object' ? d.look : {};
+  const look = {};
   const L = has('body', L0.body) ? L0 : fromOld(L0);
   for (const [k, v0] of Object.entries(d0.look)) look[k] = has(k, L[k]) ? L[k] : v0;
   out.look = look;
@@ -270,14 +270,14 @@ export const myChoices = (owned = [], all = false) =>
 
 // CHARACTERS.my に 入れる 形（js/characters.js の 1人と 同じ 形）
 export function myChar(def, total = 15) {
-  const d = myClean(def, total),
-    src = CHARACTERS[d.from],
-    vc = CHARACTERS[d.cv],
-    L = d.look,
-    type = myType(d.stats);
-  const ac = C(L.accent),
-    sp = { ...src.special },
-    B = MY_BODY_LOOK[L.body];
+  const d = myClean(def, total);
+  const src = CHARACTERS[d.from];
+  const vc = CHARACTERS[d.cv];
+  const L = d.look;
+  const type = myType(d.stats);
+  const ac = C(L.accent);
+  const sp = { ...src.special };
+  const B = MY_BODY_LOOK[L.body];
   const name = myName(d.name);
   return {
     custom: true,

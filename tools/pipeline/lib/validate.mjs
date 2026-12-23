@@ -32,9 +32,9 @@ export const boneCore = (n) =>
     .replace(/^mixamorig\d*[:_]?/i, '')
     .replace(/^.*[|:]/, '');
 
-const PASS = 'pass',
-  WARN = 'warn',
-  FAIL = 'fail';
+const PASS = 'pass';
+const WARN = 'warn';
+const FAIL = 'fail';
 
 // 1つのファイルを調べる。c＝決まり（contract）、expect＝{ height, align, top }（align: 'long' は長い物：マニフェストの optimize.align）
 export async function validateFile(file, c = {}, expect = {}) {
@@ -68,23 +68,26 @@ export async function validateFile(file, c = {}, expect = {}) {
       'origin',
       `いちばん上 y=${r.bounds.max[1]}（決まり ${top} ±${g}m：グリップの端）`,
     );
-  } else
+  } else {
     add(Math.abs(r.bounds.min[1]) <= g ? PASS : FAIL, 'ground', `いちばん下 y=${r.bounds.min[1]}（決まり 0 ±${g}m）`);
-  const cx = (r.bounds.min[0] + r.bounds.max[0]) / 2,
-    cz = (r.bounds.min[2] + r.bounds.max[2]) / 2;
-  const off = Math.hypot(cx, cz),
-    lim = Math.max(0.02, 0.1 * Math.max(r.bounds.size[0], r.bounds.size[2]));
+  }
+  const cx = (r.bounds.min[0] + r.bounds.max[0]) / 2;
+  const cz = (r.bounds.min[2] + r.bounds.max[2]) / 2;
+  const off = Math.hypot(cx, cz);
+  const lim = Math.max(0.02, 0.1 * Math.max(r.bounds.size[0], r.bounds.size[2]));
   if (c.centered !== false) add(off <= lim ? PASS : WARN, 'center', `左右・前後のまん中のずれ ${off.toFixed(3)}m`);
 
   // 重さ
-  if (c.maxTris)
+  if (c.maxTris) {
     add(
       r.tris <= c.maxTris ? PASS : FAIL,
       'tris',
       `三角形 ${r.tris.toLocaleString()}（上限 ${c.maxTris.toLocaleString()}）`,
     );
-  if (c.maxBytes)
+  }
+  if (c.maxBytes) {
     add(r.bytes <= c.maxBytes ? PASS : FAIL, 'bytes', `ファイル ${fmtBytes(r.bytes)}（上限 ${fmtBytes(c.maxBytes)}）`);
+  }
   if (c.maxTex) {
     const big = r.textures.filter((t) => Math.max(t.w || 0, t.h || 0) > c.maxTex);
     add(
@@ -95,14 +98,16 @@ export async function validateFile(file, c = {}, expect = {}) {
         : `絵の大きさ OK（上限 ${c.maxTex}px）`,
     );
   }
-  if (c.maxDraws)
+  if (c.maxDraws) {
     add(r.prims <= c.maxDraws ? PASS : WARN, 'draws', `描画 ${r.prims}回（目安 ${c.maxDraws}回以下。材質ごとに1回）`);
-  if (c.textured)
+  }
+  if (c.textured) {
     add(
       r.textures.length > 0 ? PASS : FAIL,
       'textured',
       r.textures.length ? `絵あり（${r.textures.length}枚）` : '絵（テクスチャ）がない。Tripo で色をつけ直す',
     );
+  }
   if (c.compressed) {
     const ok = r.extensions.some((e) => e === 'KHR_draco_mesh_compression' || e === 'EXT_meshopt_compression');
     add(ok ? PASS : WARN, 'compressed', ok ? '形の圧縮あり' : '形の圧縮（draco / meshopt）がない');
@@ -149,12 +154,12 @@ export async function validateFile(file, c = {}, expect = {}) {
           .find((x) => boneCore(x.getName()) === core);
         return n ? n.getWorldMatrix() : null;
       };
-      const L = world('LeftArm'),
-        R = world('RightArm');
+      const L = world('LeftArm');
+      const R = world('RightArm');
       if (L && R) {
         // 右腕 → 左腕 の向き。+X が主なら正面は +Z。前後（Z）の方が大きければ横向き（Tripo は +X 向きで出ることがある）
-        const dx = L[12] - R[12],
-          dz = L[14] - R[14];
+        const dx = L[12] - R[12];
+        const dz = L[14] - R[14];
         const fix = Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? -90 : 90) : dx > 0 ? 0 : 180;
         const where = { 0: '', 180: 'うしろ（-Z）', '-90': '横（+X）', 90: '横（-X）' }[fix];
         add(

@@ -79,8 +79,8 @@ export function tkUse(rec, key) {
 }
 // わりあいの 表（{ gold: 15, ... }）から 1つ
 function pickW(w, rng) {
-  const ks = Object.keys(w),
-    sum = ks.reduce((s, k) => s + w[k], 0);
+  const ks = Object.keys(w);
+  const sum = ks.reduce((s, k) => s + w[k], 0);
   let r = rng() * sum;
   for (const k of ks) {
     if ((r -= w[k]) < 0) return k;
@@ -89,13 +89,14 @@ function pickW(w, rng) {
 }
 // カプセルの おまけ：レア度 tier の わりあいで 0〜2まい（[1まいめ が 出る %, 2まいめ も 出る %]）
 function drawTickets(C, tier, rng) {
-  const T = C.tickets,
-    [p1, p2] = T?.drop?.[tier] || [0, 0],
-    out = [];
+  const T = C.tickets;
+  const [p1, p2] = T?.drop?.[tier] || [0, 0];
+  const out = [];
   if (!(rng() * 100 < p1)) return out;
   const n = 1 + (rng() * 100 < p2 ? 1 : 0);
-  for (let i = 0; i < n; i++)
+  for (let i = 0; i < n; i++) {
     out.push(tkKey(pickW(T.kinds, rng), KEYS[Math.min(KEYS.length - 1, Math.floor(rng() * KEYS.length))]));
+  }
   return out;
 }
 
@@ -149,8 +150,8 @@ function bonus(rec, C, tier, rng, gearLeft, out) {
 //   min：この ★ いじょう だけ（10回 まとめての さいご）。スタンプが たまって いても、★ min いじょうに 新しい なかまが いない ときは つぎに のこす
 export function capsuleDraw(rec, C, rng = Math.random, gearLeft = [], min = 1) {
   capsuleInit(rec);
-  const fresh = (k) => !owns(rec, k),
-    high = (k) => (CHARACTERS[k].rarity || 1) >= min;
+  const fresh = (k) => !owns(rec, k);
+  const high = (k) => (CHARACTERS[k].rarity || 1) >= min;
   const pity = rec.stamps >= C.stamp.need && KEYS.some((k) => fresh(k) && high(k));
   const ok = pity ? (k) => fresh(k) && high(k) : high;
   const tier = pickTier(C, rng, ok);
@@ -164,9 +165,9 @@ export function capsuleDraw(rec, C, rng = Math.random, gearLeft = [], min = 1) {
 
 // 10回 まとめて：[1回め, …, 10回め]（capsuleDraw の 形）。とくべつな ギアは 同じ ものを 2回 出さない
 export function capsuleMulti(rec, C, rng = Math.random, gearLeft = []) {
-  const M = C.multi,
-    left = gearLeft.slice(),
-    out = [];
+  const M = C.multi;
+  const left = gearLeft.slice();
+  const out = [];
   for (let i = 0; i < M.n; i++) {
     const d = capsuleDraw(rec, C, rng, left, i === M.n - 1 ? M.minLast : 1);
     if (d.gear) left.splice(left.indexOf(d.gear), 1);
@@ -194,10 +195,10 @@ export const specialDone = (rec, C) =>
 // スペシャルカプセル：capsuleDraw の 形 ＋ skin（いろちがい 'gold.rin'。ぜんぶ もって いれば null。もう rec に 足して ある）・special: true
 export function capsuleSpecial(rec, C, rng = Math.random, gearLeft = []) {
   capsuleInit(rec);
-  const S = C.special,
-    all = byTier(S.tier);
-  const fresh = all.filter((k) => !owns(rec, k)),
-    grow = all.filter((k) => lvOf(rec, k) < C.lv.max);
+  const S = C.special;
+  const all = byTier(S.tier);
+  const fresh = all.filter((k) => !owns(rec, k));
+  const grow = all.filter((k) => lvOf(rec, k) < C.lv.max);
   const key = pick(fresh.length ? fresh : grow.length ? grow : all, rng);
   const out = { key, tier: S.tier, pity: false, refund: 0, special: true };
   rec.pulls++;
@@ -211,8 +212,8 @@ export function capsuleSpecial(rec, C, rng = Math.random, gearLeft = []) {
 
 // なかよし Lv で とくいの ★を 足した ステータス（自分の キャラだけに 使う）。lv 1 は そのまま
 export function lvStats(stats, type, lv, C) {
-  const keys = C.boost[type] || [],
-    n = Math.max(0, (lv || 1) - 1) * C.lv.star;
+  const keys = C.boost[type] || [];
+  const n = Math.max(0, (lv || 1) - 1) * C.lv.star;
   if (!n || !keys.length) return stats;
   const out = { ...stats };
   for (const s of keys) out[s] = (out[s] ?? 3) + n / keys.length;

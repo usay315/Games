@@ -16,10 +16,10 @@ import { LOOK_LUT, lookLUT } from './look.js';
 
 const PC = CONFIG.post;
 const ORDER = ['high', 'normal', 'light', 'off', 'lowest']; // 「じどう」で下げていく順
-const KEY = 'tennis.quality',
-  AUTO_KEY = 'tennis.qualityAuto',
-  AUTO_V_KEY = 'tennis.qualityAutoV',
-  BROKEN_KEY = 'tennis.postBroken';
+const KEY = 'tennis.quality';
+const AUTO_KEY = 'tennis.qualityAuto';
+const AUTO_V_KEY = 'tennis.qualityAutoV';
+const BROKEN_KEY = 'tennis.postBroken';
 const VER = (() => {
   try {
     return new URL(import.meta.url).searchParams.get('v') || '';
@@ -71,9 +71,10 @@ function patchMaterial(m) {
         : null;
     if (!tag) return;
     sh.uniforms.alphaK = alphaK;
-    sh.fragmentShader =
-      'uniform float alphaK;\n' +
-      sh.fragmentShader.replace(tag, `${tag}\n  gl_FragColor.a = pow(max(gl_FragColor.a, 0.0), alphaK);`);
+    sh.fragmentShader = `uniform float alphaK;\n${sh.fragmentShader.replace(
+      tag,
+      `${tag}\n  gl_FragColor.a = pow(max(gl_FragColor.a, 0.0), alphaK);`,
+    )}`;
   };
   m.customProgramCacheKey = () => `${prev ? prev.toString() : ''}|alphaK`; // 元の onBeforeCompile ごとに別のシェーダー
   m.needsUpdate = true;
@@ -113,16 +114,17 @@ void main(){vec4 c=texture2D(inputBuffer,vUv);if(${nan})c=vec4(0.0,0.0,0.0,1.0);
 // ・grade に PC.offGrade を足す（AO・ビネットがないぶん、少しだけくっきり）。ACES のときだけ（ほかのトーンマップは そのまま）
 // ・pow は負の数で NaN になる GPU があるので、0 で下をおさえる（あざやかさを上げると、色の1つが負になることがある）
 // ・値はシェーダーに書きこむので、組み直さないと変わらない（lookdev のつまみは「なし」では すぐには効かない）
-const CHUNK0 = THREE.ShaderChunk.tonemapping_pars_fragment,
-  CUSTOM0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+const CHUNK0 = THREE.ShaderChunk.tonemapping_pars_fragment;
+const CUSTOM0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 const glf = (x) => (Number.isFinite(x) ? x : 0).toFixed(5);
 function gradeToneMapping(toneMapping, grade) {
-  const add = PC.offGrade || {},
-    S = (grade?.saturation || 0) + (add.saturation || 0),
-    B = (grade?.brightness || 0) + (add.brightness || 0),
-    C = (grade?.contrast || 0) + (add.contrast || 0);
-  if (toneMapping !== 'ACESFilmic' || !CHUNK0.includes(CUSTOM0) || (!S && !B && !C) || S >= 1 || C >= 1)
+  const add = PC.offGrade || {};
+  const S = (grade?.saturation || 0) + (add.saturation || 0);
+  const B = (grade?.brightness || 0) + (add.brightness || 0);
+  const C = (grade?.contrast || 0) + (add.contrast || 0);
+  if (toneMapping !== 'ACESFilmic' || !CHUNK0.includes(CUSTOM0) || (!S && !B && !C) || S >= 1 || C >= 1) {
     return TM[toneMapping] ?? THREE.NoToneMapping;
+  }
   const sat = S > 0 ? `color += diff * (1.0 - 1.0 / (1.001 - ${glf(S)}));` : `color += diff * ${glf(-S)};`;
   const con = C > 0 ? `color /= ${glf(1 - C)};` : `color *= ${glf(1 + C)};`;
   const bc =
@@ -194,9 +196,9 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       : choice;
   if (!lib && PC.quality[tier].post) tier = 'off';
 
-  let composer = null,
-    fx = {},
-    size = { w: 1, h: 1 };
+  let composer = null;
+  let fx = {};
+  let size = { w: 1, h: 1 };
   const listeners = [];
   const T = () => PC.quality[tier];
   // 画面の 細かさ：画質の 上限（pixelRatio）× 動的な 細かさ（scale）。floor より あらく しない
@@ -265,13 +267,14 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       })),
     );
     if (V.grade?.saturation) effects.push((fx.hue = new HueSaturationEffect({ saturation: V.grade.saturation })));
-    if (V.grade?.brightness || V.grade?.contrast)
+    if (V.grade?.brightness || V.grade?.contrast) {
       effects.push(
         (fx.bc = new BrightnessContrastEffect({
           brightness: V.grade.brightness || 0,
           contrast: V.grade.contrast || 0,
         })),
       );
+    }
     const TMP = {
       None: ToneMappingMode.LINEAR,
       Linear: ToneMappingMode.LINEAR,
@@ -281,8 +284,9 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     };
     effects.push(new ToneMappingEffect({ mode: TMP[V.toneMapping] ?? ToneMappingMode.LINEAR }));
     // VS-5 色の 仕上げ（?vs=1）：トーンマップの あとの 画面の 色に 3D の 表を 1回 引く（同じ EffectPass の 中なので 描く 回数は ふえない）
-    if (LOOK_LUT && lib.LUT3DEffect && lib.LookupTexture)
+    if (LOOK_LUT && lib.LUT3DEffect && lib.LookupTexture) {
       effects.push((fx.lut = new lib.LUT3DEffect(lookLUT(lib.LookupTexture))));
+    }
     effects.push(new VignetteEffect({ offset: V.vignetteOffset, darkness: V.vignetteDarkness }));
     composer.addPass(new EffectPass(camera, ...effects));
     // ジャギー消しは「まわりの画素を見る」効果なので、別の EffectPass に（色を決めたあと）。軽いときは FXAA（1回で描ける）
@@ -297,17 +301,18 @@ export async function createPost(renderer, scene, camera, { touch = false, force
   }
   // ポストプロセスの画面が黒くなっていないか（組み直したあと、はじめの数秒だけ見る）
   let check = null;
-  const gl = renderer.getContext(),
-    px = new Uint8Array(4);
+  const gl = renderer.getContext();
+  const px = new Uint8Array(4);
   const brightness = () => {
-    const w = gl.drawingBufferWidth,
-      h = gl.drawingBufferHeight;
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
     let sum = 0;
-    for (const fy of [0.3, 0.5, 0.7])
+    for (const fy of [0.3, 0.5, 0.7]) {
       for (const fx2 of [0.2, 0.4, 0.6, 0.8]) {
         gl.readPixels(Math.floor(w * fx2), Math.floor(h * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         sum += (px[0] * 0.3 + px[1] * 0.59 + px[2] * 0.11) / 255;
       }
+    }
     return sum / 12;
   };
   function checkBlack() {
@@ -372,8 +377,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     dr.sum += dt;
     if (dt > PC.slowFrame) dr.slow++;
     if (dr.t < DR.window) return;
-    const fps = dr.n / dr.sum,
-      slow = dr.slow / dr.n;
+    const fps = dr.n / dr.sum;
+    const slow = dr.slow / dr.n;
     dr.t = 0;
     dr.n = 0;
     dr.sum = 0;
@@ -386,8 +391,9 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       setScale(fps < PC.minFps * PC.jumpBelow ? DR.min : scale - DR.step, `${fps.toFixed(1)} fps`);
       dr.hold = clock + dr.wait;
     } else if (fps >= DR.up && slow <= DR.maxSlow / 2 && scale < 1) {
-      if (++dr.good >= DR.upAfter && clock >= dr.hold && setScale(scale + DR.step, `${fps.toFixed(1)} fps`))
+      if (++dr.good >= DR.upAfter && clock >= dr.hold && setScale(scale + DR.step, `${fps.toFixed(1)} fps`)) {
         dr.lastUp = clock;
+      }
     } else dr.good = 0;
   }
 
@@ -424,8 +430,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
     },
     // 色・露出（js/light.js の調整パネルから）。トーンマップ・色の効果の有無が変わったときだけ組み直す
     setTone({ toneMapping, exposure, grade }) {
-      const g = grade || {},
-        had = { hue: !!fx.hue, bc: !!fx.bc };
+      const g = grade || {};
+      const had = { hue: !!fx.hue, bc: !!fx.bc };
       const need =
         toneMapping !== V.toneMapping || had.hue !== !!g.saturation || had.bc !== !!(g.brightness || g.contrast);
       V.toneMapping = toneMapping;
@@ -470,8 +476,8 @@ export async function createPost(renderer, scene, camera, { touch = false, force
       watch.sum += dt;
       if (dt > PC.slowFrame) watch.slow++;
       if (watch.t >= PC.fpsWindow) {
-        const fps = watch.n / watch.sum,
-          slow = watch.slow / watch.n;
+        const fps = watch.n / watch.sum;
+        const slow = watch.slow / watch.n;
         const i = ORDER.indexOf(tier);
         // 動的な 細かさに まだ 下げる よゆうが あるときは、そちらに まかせる（細かさを いちばん 下げても 遅いときに 段を 下げる）
         const room = DR.on && scale > DR.min + 1e-6;

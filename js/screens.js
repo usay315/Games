@@ -12,9 +12,9 @@ import { createWipe, panelIn, reducedMotion } from './transitions.js';
 
 export function createScreens({ backBtn, wipeEl, wipeSound, onChange } = {}) {
   const list = {};
-  let cur = null,
-    curName = null,
-    started = false;
+  let cur = null;
+  let curName = null;
+  let started = false;
   let busy = null; // ワイプ中：{ to, params, dir, mid（もう切りかえた）}
   const wipe = wipeEl ? createWipe(wipeEl, { sound: wipeSound }) : null;
   const groupOf = (n) => list[n]?.group || n;

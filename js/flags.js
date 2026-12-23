@@ -14,11 +14,11 @@ import { iconURL } from './icons.js';
 import { clamp01 } from './util.js';
 
 const F = CONFIG.flags;
-const TC = 6,
-  TR = 4,
-  PX = CONFIG.texSize?.flagPx || 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）。1こまの 点の 数は CONFIG.texSize（VS-1c：128 → 64）
-const COLS = TC * 2,
-  ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
+const TC = 6;
+const TR = 4;
+const PX = CONFIG.texSize?.flagPx || 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）。1こまの 点の 数は CONFIG.texSize（VS-1c：128 → 64）
+const COLS = TC * 2;
+const ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
 const TROPHY_MAX = TC * TR;
 
 // trophies：js/trophies.js の TROPHIES（24こまで・6×4 に ならべる）
@@ -40,10 +40,11 @@ export function trophyAtlas(trophies) {
   });
   // 灰色：色つきを 写して、色を ぬいて 暗く
   const gray = () => {
-    const img = g.getImageData(0, 0, TC * PX, TR * PX),
-      d = img.data;
-    for (let k = 0; k < d.length; k += 4)
+    const img = g.getImageData(0, 0, TC * PX, TR * PX);
+    const d = img.data;
+    for (let k = 0; k < d.length; k += 4) {
       d[k] = d[k + 1] = d[k + 2] = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) * F.grayK;
+    }
     g.putImageData(img, TC * PX, 0);
   };
   gray();
@@ -96,9 +97,9 @@ export function trophyAtlas(trophies) {
 
 // 旗の 時計（ぜんぶの 旗で 1つ）。かぜ（ハプニング天気：setFlagWind 0〜1）で 時計が はやく・波が 大きく（ゆっくり かわる）
 const clock = { value: 0 };
-let wave = null,
-  windK = 0,
-  windWant = 0;
+let wave = null;
+let windK = 0;
+let windWant = 0;
 export const tickFlags = (dt) => {
   windK += (windWant - windK) * Math.min(1, dt * 1.5);
   const k = windK * CONFIG.weather.wind.flag;
@@ -113,8 +114,8 @@ export const setFlagWind = (k) => {
 let baseGeo = null;
 function flagGeometry() {
   if (baseGeo) return baseGeo;
-  const P = F.pole,
-    W = F.cloth;
+  const P = F.pole;
+  const W = F.cloth;
   const mark = (geo, v) =>
     geo.setAttribute(
       'aFlag',
@@ -183,8 +184,8 @@ uniform vec4 uWave;`,
 
 // n 本の 旗（まだ 0本）。setFlag(k, 場所, 向き, トロフィーの 番号, うら, 大きさ)
 export function createFlagMesh(art, n) {
-  const base = flagGeometry(),
-    geo = new THREE.BufferGeometry();
+  const base = flagGeometry();
+  const geo = new THREE.BufferGeometry();
   geo.index = base.index;
   for (const [k, a] of Object.entries(base.attributes)) geo.setAttribute(k, a);
   const tiles = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -192,11 +193,11 @@ export function createFlagMesh(art, n) {
   const mesh = new THREE.InstancedMesh(geo, flagMaterial(art), n);
   mesh.count = 0;
   mesh.name = 'flags';
-  const m4 = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    Y = new THREE.Vector3(0, 1, 0),
-    s3 = new THREE.Vector3(),
-    uv = new THREE.Vector2();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const Y = new THREE.Vector3(0, 1, 0);
+  const s3 = new THREE.Vector3();
+  const uv = new THREE.Vector2();
   mesh.setFlag = (k, pos, yaw, trophy, back = false, scale = 1, sy = 1) => {
     q.setFromAxisAngle(Y, yaw);
     mesh.setMatrixAt(k, m4.compose(pos, q, s3.set(scale, scale * sy, scale)));
@@ -210,17 +211,19 @@ export function createFlagMesh(art, n) {
 
 // 観客席の 旗：set(とった トロフィーの 番号の 列) で 本数が かわる
 export function createStadiumFlags({ scene, art }) {
-  const S = F.stand,
-    slots = [];
+  const S = F.stand;
+  const slots = [];
   // 左右 こうごに。布は 手前（+Z）を 向いて 外へ なびく（右は 表、左は うらを 手前に 向けて 絵を 左右 入れかえる）
-  for (const [x, z] of S.slots)
-    for (const side of [-1, 1])
+  for (const [x, z] of S.slots) {
+    for (const side of [-1, 1]) {
       slots.push({ pos: new THREE.Vector3(side * x, 0, z), yaw: side < 0 ? Math.PI : 0, back: side < 0 });
+    }
+  }
   const mesh = createFlagMesh(art, slots.length);
   mesh.frustumCulled = false; // 本数で 大きさが かわるので（観客席の ぐるりに いつも ある）
   scene.add(mesh);
-  let list = [],
-    grow = [];
+  let list = [];
+  let grow = [];
   const place = (k, sy) => {
     const s = slots[k];
     mesh.setFlag(k, s.pos, s.yaw, list[k], s.back, 1, sy);
@@ -245,8 +248,8 @@ export function createStadiumFlags({ scene, art }) {
       if (!grow.length) return;
       for (const g of grow) {
         g.t += dt;
-        const u = Math.min(1, Math.max(0, g.t) / S.pop),
-          e = u < 1 ? 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2) : 1; // ぐっと のびて 少し もどる
+        const u = Math.min(1, Math.max(0, g.t) / S.pop);
+        const e = u < 1 ? 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2) : 1; // ぐっと のびて 少し もどる
         place(g.k, Math.max(0.001, e));
       }
       grow = grow.filter((g) => g.t < S.pop);

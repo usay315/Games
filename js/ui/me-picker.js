@@ -45,16 +45,12 @@ export function meButtons() {
     ? `<div class="tkInfo"><b>${ticketName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。つかうと なくなるよ</small></div>`
     : '';
   if (ticketPanel.open && list.length) {
-    return (
-      `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>` +
-      list
-        .map(
-          (t) =>
-            `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${ticketFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`,
-        )
-        .join('') +
-      info
-    );
+    return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>${list
+      .map(
+        (t) =>
+          `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${ticketFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`,
+      )
+      .join('')}${info}`;
   }
   ticketPanel.open = false;
   return (
@@ -106,8 +102,8 @@ export function holdTicket() {
 }
 
 const unholdTicket = (key) => {
-  const h = record.tkHeld || [],
-    i = h.indexOf(key);
+  const h = record.tkHeld || [];
+  const i = h.indexOf(key);
   if (i >= 0) h.splice(i, 1);
 };
 // しあいが 1つ おわった：つかった ことに する
@@ -129,8 +125,9 @@ export function returnTicket(t) {
 
 export function initMePicker() {
   // 前に とじた とき とって おいた まま だった チケットを もどす
-  if (Array.isArray(record.tkHeld) && record.tkHeld.length)
+  if (Array.isArray(record.tkHeld) && record.tkHeld.length) {
     for (const key of record.tkHeld) if (typeof key === 'string') tkGive(record, key);
+  }
   record.tkHeld = [];
   saveRecord();
 }

@@ -5,12 +5,12 @@
 // ・金色の レーン（ひっさつチャンス）・ロブ／ドロップ チャンスに 従う わり合い（follow）
 // ・ゲームの 中の 計算（ボール・CPU・ミス・ひっさつ・ミラクルカウンター・ボス HP）は 本物の まま。描かないだけ
 (() => {
-  const g = window.__game,
-    S = g.sim,
-    G = g.G,
-    me = g.me,
-    ball = g.ball,
-    C = S.CONFIG;
+  const g = window.__game;
+  const S = g.sim;
+  const G = g.G;
+  const me = g.me;
+  const ball = g.ball;
+  const C = S.CONFIG;
   const PL = C.player;
   const gauss = () => {
     let u = 0;
@@ -30,10 +30,11 @@
 
   // 打つ 向き・強さ・球種（チャンスが あれば、follow の わり合いで 従う）
   function shotFor(sk) {
-    const ch = G.chance,
-      follow = ch && Math.random() < sk.follow;
-    if (follow && ch.type === 'lane')
+    const ch = G.chance;
+    const follow = ch && Math.random() < sk.follow;
+    if (follow && ch.type === 'lane') {
       return { aim: ch.lane * rand(0.75, 1), lane: ch.lane, power: rand(0.55, 0.9), kind: 'spin' };
+    }
     if (follow && (ch.type === 'lob' || ch.type === 'drop')) return { aim: 0, lane: 0, power: 0.5, kind: ch.type };
     if (follow && ch.type === 'pinch') {
       const l = me.pos.x > 0 ? -1 : 1;
@@ -47,8 +48,8 @@
   function step(st, i) {
     const m = G.match;
     if (!m || m.winner || G.phase === 'over') return false;
-    const srvMe = S.currentServer(m) === 'me',
-      sk = st.sk;
+    const srvMe = S.currentServer(m) === 'me';
+    const sk = st.sk;
     // サーブ：少し まって トス → トスの いちばん上 ＋ ずれ で 打つ
     if (G.phase === 'serve' && srvMe) {
       if (st.serveAt === null) st.serveAt = G.clock + rand(0.3, 0.9);
@@ -103,8 +104,9 @@
 
   // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの）, cpuGear（CPU の ギア。タワーは floor の gear）, my（マイせんしゅの 形。me：'my'） }
   async function play(o) {
-    if (o.court || o.weather)
+    if (o.court || o.weather) {
       await g.stage.set({ court: o.court || g.stage.state.court, weather: o.weather || g.stage.state.weather });
+    }
     const rec = S.record;
     rec.lv = rec.lv || {};
     if (o.lvMe) {
@@ -129,16 +131,16 @@
     const st = { sk: SKILLS[o.skill || 'normal'], key: null, done: false, off: 0, serveAt: null, tossHit: null };
     const pts = [];
     const off = g.events.on('pointEnd', (e) => pts.push({ w: e.winner, rally: e.rally }));
-    const t0 = G.clock,
-      wall = performance.now();
+    const t0 = G.clock;
+    const wall = performance.now();
     let i = 0;
     try {
       for (let sec = 0; sec < 1800 && !G.match.winner && G.phase !== 'over'; sec++) g.advance(1, () => step(st, i++)); // 30分（ゲームの 時計）で うちきり
     } finally {
       off();
     }
-    const m = G.match,
-      ms = G.ms || {};
+    const m = G.match;
+    const ms = G.ms || {};
     return {
       won: m.winner === 'me',
       done: !!m.winner,
@@ -177,8 +179,8 @@
 
   // タワーを 1かいから のぼる（まけたら 同じ 階に もう一度。つよさは かわらない）。cap 試合で うちきり
   async function climb(o) {
-    const T = S.TOWER,
-      log = [];
+    const T = S.TOWER;
+    const log = [];
     let floor = 1;
     while (floor <= T.length && log.length < (o.cap || 80)) {
       const f = T[floor - 1];
@@ -201,9 +203,9 @@
 
   // サバイバル：ハートが なくなるまで（相手・コート・天気・ハプニングは ゲームの ルーレットと 同じ きめ方）
   async function surv(o) {
-    const SU = C.survival,
-      run = { me: o.me, wins: 0, hearts: SU.hearts, bag: [], next: null },
-      log = [];
+    const SU = C.survival;
+    const run = { me: o.me, wins: 0, hearts: SU.hearts, bag: [], next: null };
+    const log = [];
     while (run.hearts > 0 && log.length < (o.cap || 60)) {
       const nx = g.surv.pickNext(run);
       const r = await play({
@@ -229,8 +231,8 @@
 
   // トーナメントの 1しあい（G-2b）：o = { me, cpu, cup（CUPS の id）, round（0〜2）, skill }。CPU の ギアは ゲームと 同じ（S.cpuGear が ない 前の 版は なし）
   function cup(o) {
-    const c = S.CUPS.find((x) => x.id === o.cup),
-      R = S.ROUNDS[o.round];
+    const c = S.CUPS.find((x) => x.id === o.cup);
+    const R = S.ROUNDS[o.round];
     const gear = S.cpuGear ? S.cpuGear(o.cpu, c.gear?.[o.round] || 0) : null;
     return play({
       me: o.me,

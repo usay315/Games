@@ -18,8 +18,8 @@ export function stopRoulette(btn) {
 export function roulette(btn, screen, items) {
   if (btn._roll || items.length < 2) return;
   initSound();
-  const R = CONFIG.screens.roulette,
-    n = items.length;
+  const R = CONFIG.screens.roulette;
+  const n = items.length;
   const start = Math.max(
     0,
     items.findIndex((b) => b.classList.contains('on')),
@@ -30,8 +30,8 @@ export function roulette(btn, screen, items) {
   const gap = (k) => R.first + (R.last - R.first) * (k / steps) ** 2; // だんだん ゆっくり
   const at = [0]; // k 回めに 光る 時刻（秒）。重い 端末で おくれても、time 秒で 止まるように 時計で きめる
   for (let k = 1; k <= steps; k++) at.push(at[k - 1] + gap(k));
-  const scale = R.time / at[steps],
-    t0 = performance.now();
+  const scale = R.time / at[steps];
+  const t0 = performance.now();
   let k = 0;
   const r = (btn._roll = { items, timer: 0 });
   btn.classList.add('spin');

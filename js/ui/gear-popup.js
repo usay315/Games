@@ -49,9 +49,9 @@ export const gearPop = {
     for (const b of document.querySelectorAll('[data-gearopen] .gnw')) b.remove();
   },
   paint() {
-    const all = gearAll(),
-      s = this.slot,
-      cur = gearOn(record, s, all);
+    const all = gearAll();
+    const s = this.slot;
+    const cur = gearOn(record, s, all);
     for (const b of $('gearTabs').children) b.classList.toggle('on', b.dataset.gslot === s);
     $('gearList').innerHTML = gearList(record, s, all)
       .map((id) => {

@@ -44,8 +44,9 @@ export function initButtons() {
         if (
           G.phase === 'title' &&
           !e.target.closest('[data-format], #stageGo, #towerGo, #cupGo, #survGo, [data-practice]')
-        )
-          sfx.bgm('menu'); // メニューの BGM（ファイルがあれば）
+        ) {
+          sfx.bgm('menu');
+        } // メニューの BGM（ファイルがあれば）
       },
       true,
     );

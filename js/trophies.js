@@ -169,8 +169,8 @@ export const TROPHIES = [
 
 // record・tower → 数（roster：数える キャラの名前）
 export function trophyStats(record = {}, tower = {}, roster = []) {
-  const chars = record.chars || {},
-    courts = record.courts || {};
+  const chars = record.chars || {};
+  const courts = record.courts || {};
   return {
     wins: record.wins || 0,
     specials: record.specials || 0,

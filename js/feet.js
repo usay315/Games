@@ -9,38 +9,38 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { clamp, smoothstep } from './util.js';
 
-const _m = new THREE.Matrix4(),
-  _r = new THREE.Matrix4(),
-  _pi = new THREE.Matrix4();
-const _p = new THREE.Vector3(),
-  _s = new THREE.Vector3(),
-  _q = new THREE.Quaternion(),
-  _q2 = new THREE.Quaternion();
-const H = new THREE.Vector3(),
-  K = new THREE.Vector3(),
-  A = new THREE.Vector3(),
-  D = new THREE.Vector3(),
-  N = new THREE.Vector3();
-const PV = new THREE.Vector3(),
-  KN = new THREE.Vector3(),
-  TC = new THREE.Vector3(),
-  U1 = new THREE.Vector3(),
-  U2 = new THREE.Vector3();
-const FW = new THREE.Vector3(),
-  TOE = new THREE.Vector3();
-const QA = new THREE.Quaternion(),
-  QB = new THREE.Quaternion(),
-  QF = new THREE.Quaternion(),
-  SC = new THREE.Vector3(),
-  _m2 = new THREE.Matrix4();
+const _m = new THREE.Matrix4();
+const _r = new THREE.Matrix4();
+const _pi = new THREE.Matrix4();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const H = new THREE.Vector3();
+const K = new THREE.Vector3();
+const A = new THREE.Vector3();
+const D = new THREE.Vector3();
+const N = new THREE.Vector3();
+const PV = new THREE.Vector3();
+const KN = new THREE.Vector3();
+const TC = new THREE.Vector3();
+const U1 = new THREE.Vector3();
+const U2 = new THREE.Vector3();
+const FW = new THREE.Vector3();
+const TOE = new THREE.Vector3();
+const QA = new THREE.Quaternion();
+const QB = new THREE.Quaternion();
+const QF = new THREE.Quaternion();
+const SC = new THREE.Vector3();
+const _m2 = new THREE.Matrix4();
 
 // 骨を ワールドの 向きで q だけ 回す（骨の 根もとを 中心に）。左ききの 鏡うつしの 体でも、親との ちがい（ローカル）は ふつうの 回転に なる
 function rotWorld(b, q) {
   _m.copy(b.matrixWorld);
-  const e = _m.elements,
-    x = e[12],
-    y = e[13],
-    z = e[14];
+  const e = _m.elements;
+  const x = e[12];
+  const y = e[13];
+  const z = e[14];
   _m.setPosition(0, 0, 0).premultiply(_r.makeRotationFromQuaternion(q)).setPosition(x, y, z);
   _pi.copy(b.parent.matrixWorld).invert().multiply(_m).decompose(_p, b.quaternion, _s);
   b.updateMatrixWorld(true);
@@ -56,8 +56,8 @@ function setWorldRot(b, M) {
 
 // mix：js/mixamo.js の createMixamoBody の もどり値（bones・hips・upLocal・ref）。root：キャラの 根っこ
 export function createFeet(mix, root) {
-  const B = mix.bones,
-    F = CONFIG.anim.feet;
+  const B = mix.bones;
+  const F = CONFIG.anim.feet;
   const legs = ['Left', 'Right'].map((s) => ({
     up: B[`${s}UpLeg`],
     knee: B[`${s}Leg`],
@@ -65,7 +65,7 @@ export function createFeet(mix, root) {
     toe: B[`${s}ToeBase`] || null,
   }));
   if (legs.some((l) => !l.up || !l.knee || !l.foot)) return null;
-  for (const l of legs)
+  for (const l of legs) {
     Object.assign(l, {
       planted: false,
       P: new THREE.Vector3(),
@@ -86,14 +86,15 @@ export function createFeet(mix, root) {
       Q: new THREE.Quaternion(),
       qOk: false, // 置いた ときの 足の 向き（ワールド。平らに した 向き）
     });
+  }
   const ref = mix.ref; // 立った ときの 足首・つま先の 高さ（根っこの 中の 長さ）・足首 → つま先の 下がり方
-  let W = 0,
-    drop = 0,
-    runMode = false,
-    ground = 0;
-  const last = new THREE.Vector3(),
-    rp = new THREE.Vector3(),
-    wish = new THREE.Vector3();
+  let W = 0;
+  let drop = 0;
+  let runMode = false;
+  let ground = 0;
+  const last = new THREE.Vector3();
+  const rp = new THREE.Vector3();
+  const wish = new THREE.Vector3();
   let lastOk = false;
 
   const yawOf = (l) => {
@@ -121,8 +122,8 @@ export function createFeet(mix, root) {
     l.up.getWorldPosition(H);
     l.knee.getWorldPosition(K);
     l.foot.getWorldPosition(A);
-    const l1 = H.distanceTo(K),
-      l2 = K.distanceTo(A);
+    const l1 = H.distanceTo(K);
+    const l2 = K.distanceTo(A);
     D.subVectors(T, H);
     const d = D.length();
     if (d < 1e-5 || l1 < 1e-5 || l2 < 1e-5) return;
@@ -132,8 +133,8 @@ export function createFeet(mix, root) {
     PV.addScaledVector(N, -PV.dot(N));
     if (PV.lengthSq() < 1e-8) PV.copy(FW).addScaledVector(N, -FW.dot(N));
     PV.normalize();
-    const a = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc),
-      h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const a = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
     KN.copy(H).addScaledVector(N, a).addScaledVector(PV, h);
     U1.subVectors(K, H).normalize();
     U2.subVectors(KN, H).normalize();
@@ -200,9 +201,9 @@ export function createFeet(mix, root) {
       // つま先を ちょうど 地面の 高さへ（横の 向きは そのまま、足首を 中心に 上へ 回す）
       l.foot.getWorldPosition(A);
       U1.subVectors(TOE, A);
-      const len = U1.length(),
-        yy = clamp((g + ref.toe * size - A.y) / Math.max(len, 1e-5), -1, 1),
-        hz = Math.hypot(U1.x, U1.z);
+      const len = U1.length();
+      const yy = clamp((g + ref.toe * size - A.y) / Math.max(len, 1e-5), -1, 1);
+      const hz = Math.hypot(U1.x, U1.z);
       if (len > 1e-5 && hz > 1e-5) {
         const k = Math.sqrt(1 - yy * yy) / hz;
         U2.set(U1.x * k, yy, U1.z * k);
@@ -213,8 +214,8 @@ export function createFeet(mix, root) {
 
   // ctx：{ vel（ワールド m/s）, run（走る 動きの 重さ 0〜1）, on（止めて よいか）, air（とんで いる）, ground（地面の 高さ）, size（体の 大きさ）, speed（m/s） }
   function update(dt, ctx) {
-    const size = ctx.size || 1,
-      g = (ground = ctx.ground || 0);
+    const size = ctx.size || 1;
+    const g = (ground = ctx.ground || 0);
     W += ((ctx.on && !ctx.air ? 1 : 0) - W) * (dt > 0 ? Math.min(1, dt / F.blend) : 1);
     root.updateMatrixWorld(true);
     // 場所が とんだ（得点の あとに 立ち位置へ・リプレイ など）→ 置いた 足を わすれる
@@ -230,8 +231,8 @@ export function createFeet(mix, root) {
     FW.y = 0;
     FW.normalize(); // 体の 前（ひざを まげる 向き）
     runMode = runMode ? ctx.run > F.runOn - 0.1 : ctx.run > F.runOn;
-    const ankle = ref.ankle * size,
-      speed = ctx.speed || 0;
+    const ankle = ref.ankle * size;
+    const speed = ctx.speed || 0;
     wish.copy(ctx.vel);
     wish.y = 0;
 
@@ -259,12 +260,12 @@ export function createFeet(mix, root) {
       order.sort((a, b) => err[b] - err[a]);
     }
     for (const i of order) {
-      const l = legs[i],
-        o = legs[1 - i];
+      const l = legs[i];
+      const o = legs[1 - i];
       const hA = l.anim.y - g - ankle; // 動きの 中の 足首の 高さ（立った とき ＝ 0）
       if (!l.planted && !l.sw) plantAt(l, l.anim.x, g + ankle, l.anim.z);
-      let vA = 0,
-        vT = 0;
+      let vA = 0;
+      let vT = 0;
       if (runMode) {
         vA = Math.hypot(l.anim.x - l.prev.x, l.anim.z - l.prev.z) / dt;
         vT = Math.hypot(l.animT.x - l.prevT.x, l.animT.z - l.prevT.z) / dt;
@@ -281,13 +282,14 @@ export function createFeet(mix, root) {
             l.sw = { kind: 'rel', t: 0, T: F.release, from: l.P.clone(), f0: l.flat };
           }
         } else if (l.sw?.kind === 'toe') {
-          if (hT > F.up * size || Math.hypot(l.animT.x - l.sw.P.x, l.animT.z - l.sw.P.z) > F.drift * size)
+          if (hT > F.up * size || Math.hypot(l.animT.x - l.sw.P.x, l.animT.z - l.sw.P.z) > F.drift * size) {
             l.sw = { kind: 'rel', t: 0, T: F.release, from: l.T.clone(), f0: l.flat };
-          else if (l.sw.strike && hA < F.down * size) plantAt(l, l.T.x, g + ankle, l.T.z); // つま先から ついて、かかとも ついた
+          } else if (l.sw.strike && hA < F.down * size) plantAt(l, l.T.x, g + ankle, l.T.z); // つま先から ついて、かかとも ついた
         } else if (l.sw && l.sw.t > 0.04) {
           if (hA < F.down * size && vA < F.still * size) plantAt(l, l.anim.x, g + ankle, l.anim.z);
           else if (l.toe && hT < F.down * size && vT < F.still * size)
-            // つま先から つく（うしろへ 走る・止まる とき）
+          // つま先から つく（うしろへ 走る・止まる とき）
+          {
             l.sw = {
               kind: 'toe',
               t: 0,
@@ -296,6 +298,7 @@ export function createFeet(mix, root) {
               f1: l.flat,
               strike: true,
             };
+          }
         }
       } else if (l.sw?.kind === 'rel' || l.sw?.kind === 'toe') {
         // 走る 動きから もどる とちゅう → 1歩で 置く（遠い ほど ゆっくり・高く。いまの 高さから）
@@ -312,9 +315,9 @@ export function createFeet(mix, root) {
           f0: l.flat,
         };
       } else if (l.planted) {
-        const ex = l.anim.x + wish.x * F.lead - l.P.x,
-          ez = l.anim.z + wish.z * F.lead - l.P.z,
-          err = Math.hypot(ex, ez);
+        const ex = l.anim.x + wish.x * F.lead - l.P.x;
+        const ez = l.anim.z + wish.z * F.lead - l.P.z;
+        const err = Math.hypot(ex, ez);
         const turn = Math.abs(wrap(yawOf(l) - l.yaw));
         const free = o.planted || (o.sw && o.sw.t > o.sw.T * 0.55); // もう 片方が ついて いる（か、もうすぐ つく）
         l.settle = speed < 0.3 && err > F.settle * size ? l.settle + dt : 0;
@@ -330,8 +333,8 @@ export function createFeet(mix, root) {
       else if (l.sw) {
         const s = l.sw;
         s.t += dt;
-        const u = Math.min(1, s.t / s.T),
-          k = smoothstep(0, 1, s.t / s.T);
+        const u = Math.min(1, s.t / s.T);
+        const k = smoothstep(0, 1, s.t / s.T);
         if (s.kind === 'step') {
           // 着く 場所：置きたい 場所 ＋ 着く までに 進む ぶん（足が ついて いる 間に、まん中を 通りすぎる ように）
           const rem = Math.max(0, s.T - s.t) + F.lead;
@@ -425,8 +428,8 @@ export function createFeet(mix, root) {
 
   // リプレイ用：足ごとに 行き先・平らさ・向き・足の ワールドの 向き（四元数）、強さ・腰を 下げた 量・地面の 高さ（21この 数）
   // （リプレイの 脚は 手づくりの 骨の 動きなので、走る 動きの 足の 向きは 記録した 向きに もどす）
-  const LEG = 9,
-    SNAP = LEG * 2 + 3;
+  const LEG = 9;
+  const SNAP = LEG * 2 + 3;
   function snapshot(out, k) {
     legs.forEach((l, i) => {
       const j = k + i * LEG;
@@ -446,8 +449,8 @@ export function createFeet(mix, root) {
     out[k + LEG * 2 + 2] = ground;
   }
   function apply(a, k, size) {
-    const w = a[k + LEG * 2],
-      g = a[k + LEG * 2 + 2];
+    const w = a[k + LEG * 2];
+    const g = a[k + LEG * 2 + 2];
     if (!(w > 0.002)) return;
     root.updateMatrixWorld(true);
     FW.set(0, 0, -1).transformDirection(root.matrixWorld);

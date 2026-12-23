@@ -44,10 +44,11 @@ export async function runBench(
     await page.waitForFunction(() => window.__perf?.bench?.done, null, { timeout: timeout * 1000, polling: 1000 });
     const out = await page.evaluate(() => ({ summary: window.__perf.summary(), report: window.__perf.bench.result }));
     // 撮る のが おそくても（GPU の ない 箱の 高い 画質）、はかった 数字は のこす
-    if (shot)
+    if (shot) {
       await page
         .screenshot({ path: shot, timeout: 120000 })
         .catch((e) => errors.push(`screenshot: ${e.message.split('\n')[0]}`));
+    }
     return { ...out, errors };
   } finally {
     await context.close();
@@ -75,8 +76,8 @@ export async function cli(args) {
   );
   const { server, url } = await startServer();
   const browser = await launch();
-  const rows = [],
-    reports = [];
+  const rows = [];
+  const reports = [];
   let bad = 0;
   try {
     for (const q of qs) {

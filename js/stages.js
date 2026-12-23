@@ -326,9 +326,9 @@ export const towerCpu = (f, me) => (f.boss || f.cpu !== me ? f.cpu : f.alt);
 // CPU のつよさ（数）→ CONFIG.cpuLevels と同じ形。0〜2 は よわい・ふつう・つよい のあいだ、2 より上は ふつう→つよい の 変わり方の まま のばす
 export function towerLevel(x, levels = CONFIG.cpuLevels) {
   const L = [levels.easy, levels.normal, levels.hard];
-  const i = x < 1 ? 0 : 1,
-    t = Math.max(0, x) - i,
-    out = {};
+  const i = x < 1 ? 0 : 1;
+  const t = Math.max(0, x) - i;
+  const out = {};
   for (const [k, v] of Object.entries(L[1])) {
     if (typeof v !== 'number') continue;
     out[k] = +(L[i][k] + (L[i + 1][k] - L[i][k]) * t).toFixed(3);
@@ -366,21 +366,21 @@ export function createStage({
   onChange = null,
   onGround = null,
 }) {
-  const P = CONFIG.physics,
-    phys0 = {
-      friction: P.friction,
-      restitution: P.restitution,
-      gravity: P.gravity,
-      ballRadius: P.ballRadius,
-      drag: P.drag,
-    };
+  const P = CONFIG.physics;
+  const phys0 = {
+    friction: P.friction,
+    restitution: P.restitution,
+    gravity: P.gravity,
+    ballRadius: P.ballRadius,
+    drag: P.drag,
+  };
   let mods = {}; // イベント球（js/happenings.js の hapPhys）：setMods で かわる
   const sunny = clone(light.look); // はれ＝決めた値
-  const dome = world.sky,
-    dayRot = dome.rotation.y; // はれの 空の 絵は world.daySky（読みおわる Promise。js/scene.js）
+  const dome = world.sky;
+  const dayRot = dome.rotation.y; // はれの 空の 絵は world.daySky（読みおわる Promise。js/scene.js）
   const skies = new Map(); // 空の絵（id → Promise<Texture|null>）。1回だけ読む
   const skyTex = (id) => {
-    if (!skies.has(id))
+    if (!skies.has(id)) {
       skies.set(
         id,
         loadSky(id).then((t) => {
@@ -393,15 +393,16 @@ export function createStage({
           return t;
         }),
       );
+    }
     return skies.get(id);
   };
   const state = { court: 'hard', weather: 'sunny' };
-  let chain = Promise.resolve(),
-    sandTex = null;
+  let chain = Promise.resolve();
+  let sandTex = null;
   // コート × てんき：球の 手ざわり（まさつ・はね返り）・キャラの すべり・バウンドの 色・コートの 見た目（ぬれ）は 2つを あわせて 決める
   function apply() {
-    const c = COURTS[state.court] || COURTS.hard,
-      w = WEATHERS[state.weather] || WEATHERS.sunny;
+    const c = COURTS[state.court] || COURTS.hard;
+    const w = WEATHERS[state.weather] || WEATHERS.sunny;
     P.friction = phys0.friction * c.friction * (w.phys?.friction ?? 1);
     P.restitution = phys0.restitution * c.bounce * (w.phys?.bounce ?? 1);
     P.grip = w.grip ?? 1;
@@ -414,9 +415,9 @@ export function createStage({
   // うちゅう：重力を 下げて、とどくまでの 秒を のばす（js/ball.js の timeK）・ジャンプを 高く
   // イベント球（mods）：ふわふわ重力は どの コートでも うちゅうの 重力。でかボールは 大きく・ゆっくり（うちゅうでは うちゅうの まま）・とどく 距離。ぽよんぽよんは 高く はねる
   function applyMods(c = COURTS[state.court] || COURTS.hard) {
-    const SP = CONFIG.space,
-      m = mods,
-      floaty = c.space || m.floaty;
+    const SP = CONFIG.space;
+    const m = mods;
+    const floaty = c.space || m.floaty;
     P.gravity = phys0.gravity * (floaty ? SP.gravity : (m.gravity ?? 1));
     P.timeK = floaty ? SP.time : (m.time ?? 1);
     P.jumpK = floaty ? SP.jump : 1;
@@ -460,8 +461,8 @@ export function createStage({
     chain = chain
       .then(async () => {
         if (state.weather !== want) return;
-        const w = WEATHERS[want],
-          look = merge(clone(sunny), w.look || {});
+        const w = WEATHERS[want];
+        const look = merge(clone(sunny), w.look || {});
         const [tex, hdri, day] = await Promise.all([
           w.sky ? (w.sky.make ? space?.skyTex() : skyTex(w.sky.id)) : null,
           w.hdri ? assetInfo(w.hdri) : null,

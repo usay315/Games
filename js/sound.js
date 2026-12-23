@@ -26,14 +26,14 @@ import { CONFIG } from './config.js';
 import { clamp01 } from './util.js';
 import { query } from './url-params.js';
 const SND = CONFIG.sound;
-let ctx = null,
-  sfxBus = null,
-  crowdBus = null,
-  uiBus = null,
-  bgmBus = null;
-let musicOut = null,
-  fxOut = null,
-  duckBus = null; // おんがく・こうかおん の大きさ、BGM を下げる所
+let ctx = null;
+let sfxBus = null;
+let crowdBus = null;
+let uiBus = null;
+let bgmBus = null;
+let musicOut = null;
+let fxOut = null;
+let duckBus = null; // おんがく・こうかおん の大きさ、BGM を下げる所
 const B = {}; // 種類 → 録音（AudioBuffer）の配列
 const last = {}; // 同じ録音が続かないように
 const GAIN = new WeakMap(); // 録音ごとの音量のそろえ（ElevenLabs の音は、通りごとに大きさがちがう）
@@ -44,16 +44,16 @@ let amb = null; // 観客のざわめき（くり返し）
 const LAZY = new Set(['waves', 'rain', 'wind', 'thunder']); // えらんだときだけ 読む音（キー → ファイルは lazyFiles）
 const GROUND_KIND = ['bnc_', 'step_', 'dive_']; // S-2 地面の 音（bnc_clay など）
 const isLazy = (k) => LAZY.has(k) || k.startsWith('cv_') || GROUND_KIND.some((p) => k.startsWith(p)); // キャラの 掛け声（cv_キャラ）も、えらんだ キャラだけ 読む
-let ground = 'hard',
-  groundKeys = []; // いまの 地面（js/stages.js の groundOf）と、その 音の キー
+let ground = 'hard';
+let groundKeys = []; // いまの 地面（js/stages.js の groundOf）と、その 音の キー
 const lazyWant = new Set(); // 読みたい 音（音の しくみが はじまる 前に たのまれた ぶんも、あとで 読む）
-const lazyFiles = {},
-  lazyLoading = {};
-const loops = {},
-  loopWant = {}; // くり返す 環境の音（波・あめ・かぜ）：キー → { s, g }・ながしたい 大きさ（0 ＝ とめる）
+const lazyFiles = {};
+const lazyLoading = {};
+const loops = {};
+const loopWant = {}; // くり返す 環境の音（波・あめ・かぜ）：キー → { s, g }・ながしたい 大きさ（0 ＝ とめる）
 let bgm = null; // 鳴っている BGM { name, s, g }
-let bgmWant = null,
-  bgmWantOpt = {}; // 鳴らしたい BGM（読みこみが終わったら鳴らす）
+let bgmWant = null;
+let bgmWantOpt = {}; // 鳴らしたい BGM（読みこみが終わったら鳴らす）
 let bgmRate = 1; // BGM の速さ（ラリー・フィーバーで 少し速く。js/fever.js）
 let clap = null; // 観客の手拍子（くり返し）{ s, g }
 const bgmBytes = {}; // BGM の mp3（小さい）
@@ -153,11 +153,11 @@ const bytes = (url) =>
   });
 const decode = (url) => bytes(url).then((ab) => new Promise((ok, ng) => ctx.decodeAudioData(ab, ok, ng)));
 function levelGain(b, target = 0.13, cut = null) {
-  const d = b.getChannelData(0),
-    a = cut ? Math.floor(cut[0] * b.sampleRate) : 0,
-    z = cut ? Math.min(d.length, a + Math.ceil(cut[1] * b.sampleRate)) : d.length;
-  let sum = 0,
-    peak = 0;
+  const d = b.getChannelData(0);
+  const a = cut ? Math.floor(cut[0] * b.sampleRate) : 0;
+  const z = cut ? Math.min(d.length, a + Math.ceil(cut[1] * b.sampleRate)) : d.length;
+  let sum = 0;
+  let peak = 0;
   for (let i = a; i < z; i++) {
     const v = Math.abs(d[i]);
     sum += v * v;
@@ -168,34 +168,34 @@ function levelGain(b, target = 0.13, cut = null) {
 }
 // 録音の 出だしの 静かな ところ（秒）：10ミリ秒ごとの 大きさが、いちばん 大きい ところの 半分に とどく 少し 前
 function onset(b) {
-  const d = b.getChannelData(0),
-    W = Math.max(1, Math.round(b.sampleRate * 0.01)),
-    r = [];
+  const d = b.getChannelData(0);
+  const W = Math.max(1, Math.round(b.sampleRate * 0.01));
+  const r = [];
   for (let i = 0; i + W <= d.length; i += W) {
     let s = 0;
     for (let j = i; j < i + W; j++) s += d[j] * d[j];
     r.push(s);
   }
-  const pk = Math.max(...r),
-    i = r.findIndex((x) => x >= pk * 0.25); // 大きさの 2じょうで 0.25 ＝ 半分
+  const pk = Math.max(...r);
+  const i = r.findIndex((x) => x >= pk * 0.25); // 大きさの 2じょうで 0.25 ＝ 半分
   return clamp01(i * 0.01 - 0.03);
 }
 // 録音の はじめの 1回（秒）：[はじまり, ながさ]。10ミリ秒ごとの 大きさで、いちばん 大きい ところより 14dB 小さい 所を こえたら はじまり、
 //   24dB 下まで さがって また こえたら 2回目（その 手前で 切る）。2回目が なければ 30dB 下まで。max 秒より 長く しない
 function firstHit(b, max) {
-  const d = b.getChannelData(0),
-    W = Math.max(1, Math.round(b.sampleRate * 0.01)),
-    r = [];
+  const d = b.getChannelData(0);
+  const W = Math.max(1, Math.round(b.sampleRate * 0.01));
+  const r = [];
   for (let i = 0; i + W <= d.length; i += W) {
     let s = 0;
     for (let j = i; j < i + W; j++) s += d[j] * d[j];
     r.push(s);
   }
   if (!r.length) return [0, max];
-  const pk = Math.max(...r) || 1e-9,
-    over = (db) => (x) => x > pk * 10 ** (db / 10);
-  const p0 = Math.max(0, r.findIndex(over(-14))),
-    from = Math.max(0, p0 - 2);
+  const pk = Math.max(...r) || 1e-9;
+  const over = (db) => (x) => x > pk * 10 ** (db / 10);
+  const p0 = Math.max(0, r.findIndex(over(-14)));
+  const from = Math.max(0, p0 - 2);
   const dip = r.findIndex((x, i) => i > p0 && x < pk * 10 ** -2.4);
   const nx = dip < 0 ? -1 : r.findIndex((x, i) => i > dip && over(-14)(x));
   const end = nx > 0 ? nx - 2 : r.length - [...r].reverse().findIndex(over(-30));
@@ -317,10 +317,10 @@ function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = 
     node.connect(q);
     node = q;
   }
-  const t = ctx.currentTime + delay,
-    v = vol * (GAIN.get(b) || 1),
-    cut = CUT.get(b),
-    off = cut ? cut[0] : attack ? ONSET.get(b) || 0 : 0;
+  const t = ctx.currentTime + delay;
+  const v = vol * (GAIN.get(b) || 1);
+  const cut = CUT.get(b);
+  const off = cut ? cut[0] : attack ? ONSET.get(b) || 0 : 0;
   const g = ctx.createGain();
   g.gain.value = v;
   if (off) {
@@ -328,8 +328,8 @@ function play(k, { vol = 1, rate = 1, pan = 0, lp = 0, hp = 0, delay = 0, bus = 
     g.gain.linearRampToValueAtTime(v, t + (cut ? 0.006 : 0.015));
   } // とばした ところから なめらかに（プチッと 鳴らない）
   if (cut) {
-    const e = t + cut[1] / rate,
-      f = Math.min(0.05, cut[1] * 0.3) / rate;
+    const e = t + cut[1] / rate;
+    const f = Math.min(0.05, cut[1] * 0.3) / rate;
     g.gain.setValueAtTime(v, e - f);
     g.gain.linearRampToValueAtTime(0, e);
   } // おわりも すっと 消す
@@ -402,10 +402,10 @@ function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0, bus = sfxB
 
 // くり返す音：mp3 のはじめ・おわりの「音のないすきま」（エンコーダの都合。ブラウザによって残る）をとばしてくり返す
 function loopRange(b) {
-  const d = b.getChannelData(0),
-    n = d.length,
-    lim = Math.min(n >> 2, 8192),
-    th = 1e-4;
+  const d = b.getChannelData(0);
+  const n = d.length;
+  const lim = Math.min(n >> 2, 8192);
+  const th = 1e-4;
   let a = 0;
   while (a < lim && Math.abs(d[a]) < th) a++;
   let z = n;
@@ -452,8 +452,8 @@ function startAmbience() {
 // BGM を少し下げる（打つ音・観客の声・審判のコールを聞きやすく）。depth：下げた大きさ（1 ＝ そのまま）、hold：下げておく秒
 function duck(depth, hold) {
   if (!ctx || !duckBus) return;
-  const t = ctx.currentTime,
-    gg = duckBus.gain;
+  const t = ctx.currentTime;
+  const gg = duckBus.gain;
   if (t < duckState.until) depth = Math.min(depth, duckState.depth);
   duckState.depth = depth;
   duckState.until = Math.max(duckState.until, t + hold);
@@ -506,8 +506,8 @@ function ambTo(level, tc = 0.6) {
 }
 
 // ---------- 審判のコール（英語の読み上げ） ----------
-let voice = null,
-  primed = false;
+let voice = null;
+let primed = false;
 function pickVoice() {
   const vs = window.speechSynthesis.getVoices();
   voice = vs.find((v) => /en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
@@ -546,15 +546,16 @@ export const sfx = {
     }
     // 球種ごとの音（ElevenLabs）を重ねる：スマッシュ（o.smash）・スライス・ロブ・ドロップ
     const layer = o.smash ? 'smash' : o.kind === 'slice' || o.kind === 'lob' || o.kind === 'drop' ? o.kind : null;
-    if (layer && SND.hitLayer[layer])
+    if (layer && SND.hitLayer[layer]) {
       play(`hit_${layer}`, { vol: vol * SND.hitLayer[layer], rate: jitter(0.04), pan: w.pan, lp: w.lp });
+    }
     duck(SND.duckHit, SND.duckHitHold);
   },
   // 強く 打った ときの 低い「ドン」（VS-4a の 打った 感じ）：その場で 作る 低い 音と、こもった ノイズ。vol：0〜1
   //   タブレットの 小さい スピーカーでも 聞こえる ように、上の 音（三角波・150Hz から 下がる）を 重ねる
   thump(vol = 0.3, pos) {
-    const w = where(pos),
-      v = vol * w.g;
+    const w = where(pos);
+    const v = vol * w.g;
     if (v <= 0.005) return;
     tone(150, 0.14, 'triangle', v * 0.8, -80, sfxBus);
     tone(70, 0.22, 'sine', v * 0.7, -25, sfxBus);
@@ -577,9 +578,9 @@ export const sfx = {
     const w = where(pos);
     const soft = speed < 3.2;
     const vol = Math.max(0.1, Math.min(1, speed / 11)) * w.g;
-    const gd = groundMix(),
-      gk = `bnc_${ground}`,
-      layer = gd.bnc > 0 && !!B[gk];
+    const gd = groundMix();
+    const gk = `bnc_${ground}`;
+    const layer = gd.bnc > 0 && !!B[gk];
     let ok =
       (layer ? gd.ball : 1) > 0 &&
       play(soft ? 'bounceSoft' : 'bounce', {
@@ -588,8 +589,9 @@ export const sfx = {
         pan: w.pan,
         lp: w.lp,
       });
-    if (layer)
+    if (layer) {
       ok = play(gk, { vol: vol * gd.bnc * (soft ? 0.75 : 1), rate: k * jitter(0.05), pan: w.pan, lp: w.lp }) || ok;
+    }
     if (!ok) tone(150 * k, 0.12, 'sine', 0.25 * vol, -60, sfxBus);
     if (k < 1) tone(170 * k, 0.22, 'sine', 0.3 * vol, -70, sfxBus);
   },
@@ -603,8 +605,9 @@ export const sfx = {
         pan: w.pan,
         lp: cord ? 3500 : 1600,
       })
-    )
+    ) {
       tone(110, 0.25, 'sawtooth', 0.12, -40, sfxBus);
+    }
     if (!cord) noise(0.18, 0.12 * w.g, 900, 300, 0.7, 'lowpass'); // ネットのゆれ
   },
   // 足音（S-2：地面の 録音 step_〈地面〉。ないときは その場で 作る 音）。vol：自分 1・あいて 小さく、pos：足の 場所
@@ -615,8 +618,8 @@ export const sfx = {
   },
   // シューズの「キュッ」：すべる 地面（クレー・砂）では ほとんど 鳴らない（CONFIG.sound.ground の squeak）
   squeak(pos) {
-    const w = where(pos),
-      sq = groundMix().squeak;
+    const w = where(pos);
+    const sq = groundMix().squeak;
     if (sq <= 0) return;
     if (!play('squeak', { vol: SND.squeak * sq * w.g, rate: 0.82 + Math.random() * 0.4, pan: w.pan, lp: w.lp })) {
       tone(2300, 0.08, 'sine', 0.05 * sq, 800, sfxBus);
@@ -629,12 +632,13 @@ export const sfx = {
     if (g === ground && groundKeys.length) return;
     ground = g;
     const keys = [`bnc_${g}`, `step_${g}`, `dive_${g === 'space' ? 'hard' : g}`]; // うちゅうの 飛びこみは ハードの 音
-    for (const k of groundKeys)
+    for (const k of groundKeys) {
       if (!keys.includes(k)) {
         lazyWant.delete(k);
         delete B[k];
         delete lazyLoading[k];
       }
+    }
     groundKeys = keys;
     for (const k of keys) sfx.prepare(k);
   },
@@ -660,8 +664,9 @@ export const sfx = {
         pan: w.pan,
         lp: w.lp,
       })
-    )
+    ) {
       return;
+    }
     noise(0.35, 0.16, 1200, 250, 0.6, 'lowpass');
     tone(220, 0.22, 'sawtooth', 0.06, -140, sfxBus);
   },
@@ -680,8 +685,9 @@ export const sfx = {
       })
     ) {
       noise(1.2 * level + 0.4, 0.06 * level, 1500, 900, 0.5, 'bandpass', 0, crowdBus);
-      for (let i = 0; i < 26 * level; i++)
+      for (let i = 0; i < 26 * level; i++) {
         noise(0.03, 0.05, 2400, 1800, 2, 'bandpass', Math.random() * (0.9 + level * 0.5), crowdBus);
+      }
     }
     if (big) play('applause', { vol: 0.5, rate: jitter(0.03), delay: 0.25, bus: crowdBus });
     duck(SND.duckCrowd, SND.duckCrowdHold * (big ? 1.3 : 1));
@@ -755,9 +761,9 @@ export const sfx = {
   // S-1 ジャストの 音階：n 回 続いた ジャスト → ド レ ミ ソ ラ を 1つずつ 上へ（いちばん 上で 止まる）。chord 回から 下に 2つ 足して 和音
   justNote(n = 1) {
     if (!ctx) return;
-    const R = SND.rally,
-      L = R.scale.length,
-      k = Math.min(n - 1, R.top);
+    const R = SND.rally;
+    const L = R.scale.length;
+    const k = Math.min(n - 1, R.top);
     const f = (i) => R.base * 2 ** (R.scale[((i % L) + L) % L] / 12 + Math.floor(i / L));
     const bell = (fr, v, d) => {
       tone(fr, 0.5, 'sine', v, 0, uiBus, d);
@@ -810,8 +816,9 @@ export const sfx = {
   // タワー：ボスの らんにゅう（サイレン → 声）。こわくないよう、明るい音で短く。ないときは作る音
   siren: () => {
     duck(0.5, 1.6);
-    if (!play('boss_siren', { vol: 0.7, bus: uiBus }))
+    if (!play('boss_siren', { vol: 0.7, bus: uiBus })) {
       for (let i = 0; i < 2; i++) setTimeout(() => tone(700, 0.3, 'square', 0.08, 500), i * 380);
+    }
   },
   bossVoice: () => {
     duck(0.5, 1.2);
@@ -862,8 +869,9 @@ export const sfx = {
   },
   feverStart: () => {
     duck(0.55, 1.6);
-    if (!play('fever_start', { vol: 0.6, bus: uiBus }))
+    if (!play('fever_start', { vol: 0.6, bus: uiBus })) {
       [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, 'square', 0.1, 0, uiBus, i * 0.09));
+    }
     play('fever_voice', { vol: 0.85, bus: uiBus, delay: 0.35 });
   },
   feverBonus: () => {
@@ -929,8 +937,9 @@ export const sfx = {
     if (!play('ui_toggle', { vol: SND.ui.toggle, rate: jitter(0.04), bus: uiBus })) sfx.tap();
   },
   text: (delay = 0) => {
-    if (!play('ui_text', { vol: SND.ui.text, delay, bus: uiBus }))
+    if (!play('ui_text', { vol: SND.ui.text, delay, bus: uiBus })) {
       tone(1600, 0.3, 'triangle', 0.06, 1200, uiBus, delay);
+    }
   },
   // コイン（docs/gacha-events.md の 2）：数が ふえる 間の 小さな 音（k ＝ 何回め：少しずつ 高く）・さいごの 「チャリーン」。その場で 作る 音
   coinTick: (k = 0) => {
@@ -948,8 +957,9 @@ export const sfx = {
   //   open：パカッ → 光の 音（tier：レア度。★★ から 音階の かけあがりと キラキラを 足す。高いほど 長く 高く）
   crank: (k = 0) => {
     if (!ctx) return;
-    if (play('capsule_crank', { vol: SND.capsule.crank, rate: (1 + (k % 8) * SND.capsule.crankRise) * jitter(0.02) }))
+    if (play('capsule_crank', { vol: SND.capsule.crank, rate: (1 + (k % 8) * SND.capsule.crankRise) * jitter(0.02) })) {
       return;
+    }
     noise(0.04, 0.35, 2600 + (k % 8) * 120, 1800, 4);
     tone(900 + (k % 8) * 40, 0.035, 'square', 0.04, -200, sfxBus);
   },
@@ -978,8 +988,8 @@ export const sfx = {
         : tier === 2
           ? [0, 4, 7, 12, 16]
           : [0, 4, 7, 12];
-    const base = big ? 880 : 784,
-      len = big ? 0.8 : 0.5;
+    const base = big ? 880 : 784;
+    const len = big ? 0.8 : 0.5;
     notes.forEach((st, i) => {
       const f = base * 2 ** (st / 12);
       tone(f, len, 'triangle', 0.12, 0, uiBus, 0.12 + i * 0.075);
@@ -1077,9 +1087,9 @@ export const sfx = {
     } else if (name === 'laser') {
       tone(1600, 0.28, 'square', 0.14 * k, -1350, S);
       noise(0.2, 0.35 * k, 3000, 800, 1);
-    } else if (name === 'sparkle')
+    } else if (name === 'sparkle') {
       [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0.22, 'triangle', 0.13 * k, 0, S, i * 0.06));
-    else if (name === 'wind') noise(0.6, 0.4 * k, 300, 1400, 2.2);
+    } else if (name === 'wind') noise(0.6, 0.4 * k, 300, 1400, 2.2);
     else if (name === 'ghost') {
       tone(540, 0.6, 'triangle', 0.14 * k, -180, S);
       tone(810, 0.5, 'sine', 0.07 * k, -260, S, 0.05);

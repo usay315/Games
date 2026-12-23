@@ -23,8 +23,9 @@ export const tour = { i: 0, t: 0, place: null, cards: [] };
 // いま 帯に 出して いる 遊びの タイルを 光らせる
 export function tourPaint() {
   const c = tour.place && tour.cards[tour.i];
-  for (const b of $('menu').querySelectorAll('.modes [data-mode]'))
+  for (const b of $('menu').querySelectorAll('.modes [data-mode]')) {
     b.classList.toggle('tease', !!c && b.matches(c.tile));
+  }
 }
 
 export function tourGo(i) {
@@ -73,14 +74,15 @@ let menuOffsetTimer = 0;
 export function menuShift(dt) {
   if ((menuOffsetTimer -= dt) > 0) return menuOffset;
   menuOffsetTimer = 0.25;
-  const W = innerWidth,
-    H = innerHeight,
-    b = $('menu').querySelector('.mBody')?.getBoundingClientRect(),
-    t = $('menu').querySelector('.mTabs')?.getBoundingClientRect();
+  const W = innerWidth;
+  const H = innerHeight;
+  const b = $('menu').querySelector('.mBody')?.getBoundingClientRect();
+  const t = $('menu').querySelector('.mTabs')?.getBoundingClientRect();
   menuOffset.fx = menuOffset.fy = null;
   if (!b || !b.width) return menuOffset;
-  if (!view.portrait)
-    menuOffset.fx = Math.max(-0.8, ((2 * b.left) / W - 2) / 2); // 左はし（-1）と 板の 左（2*left/W-1）の まん中
+  if (!view.portrait) {
+    menuOffset.fx = Math.max(-0.8, ((2 * b.left) / W - 2) / 2);
+  } // 左はし（-1）と 板の 左（2*left/W-1）の まん中
   else menuOffset.fy = Math.min(0.8, 1 - ((t ? t.bottom : 60) + b.top - 30) / H); // タブの 下と 帯の 上（はみ出す 絵の ぶん 少し 上）の まん中
   return menuOffset;
 }

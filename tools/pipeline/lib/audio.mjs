@@ -136,14 +136,14 @@ export function loudness(file) {
 export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } = {}) {
   const n = Math.floor(x.length / hop);
   const F = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
-  const kl = 1 - Math.exp((-2 * Math.PI * 200) / sr),
-    kh = 1 - Math.exp((-2 * Math.PI * 2000) / sr);
-  let lp = 0,
-    lp2 = 0;
+  const kl = 1 - Math.exp((-2 * Math.PI * 200) / sr);
+  const kh = 1 - Math.exp((-2 * Math.PI * 2000) / sr);
+  let lp = 0;
+  let lp2 = 0;
   for (let f = 0; f < n; f++) {
-    let el = 0,
-      em = 0,
-      eh = 0;
+    let el = 0;
+    let em = 0;
+    let eh = 0;
     for (let i = f * hop; i < (f + 1) * hop; i++) {
       lp += kl * (x[i] - lp);
       lp2 += kh * (x[i] - lp2);
@@ -160,20 +160,20 @@ export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } 
     // 3つの帯の相関の平均（-1〜1）
     let s = 0;
     for (const B of F) {
-      let ma = 0,
-        mb = 0;
+      let ma = 0;
+      let mb = 0;
       for (let i = 0; i < W; i++) {
         ma += B[a + i];
         mb += B[b + i];
       }
       ma /= W;
       mb /= W;
-      let ab = 0,
-        aa = 0,
-        bb = 0;
+      let ab = 0;
+      let aa = 0;
+      let bb = 0;
       for (let i = 0; i < W; i++) {
-        const p = B[a + i] - ma,
-          q = B[b + i] - mb;
+        const p = B[a + i] - ma;
+        const q = B[b + i] - mb;
         ab += p * q;
         aa += p * p;
         bb += q * q;
@@ -183,25 +183,26 @@ export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } 
     return s / 3;
   };
   const sMax = Math.min(Math.round((startMax * sr) / hop), n - 3 * W);
-  const eMax = n - W,
-    eMin = Math.max(sMax + 2 * W, n - Math.round((tail * sr) / hop));
+  const eMax = n - W;
+  const eMin = Math.max(sMax + 2 * W, n - Math.round((tail * sr) / hop));
   let best = { score: -Infinity, s: 0, e: eMax };
-  for (let s = 0; s <= sMax; s++)
+  for (let s = 0; s <= sMax; s++) {
     for (let e = eMin; e <= eMax; e++) {
       const c = corr(s, e) + 1e-6 * (e - s); // 同じくらいなら、長いループ（ほんの少しだけ）
       if (c > best.score) best = { score: c, s, e };
     }
+  }
   // 細かく合わせる：音の形（波）が重なる所まで、end を ±1 hop の中でずらす
   const N = Math.min(hop * 8, x.length - best.e * hop - hop);
-  let bk = 0,
-    bc = -Infinity;
+  let bk = 0;
+  let bc = -Infinity;
   for (let k = -hop; k <= hop; k++) {
-    const e0 = best.e * hop + k,
-      s0 = best.s * hop;
+    const e0 = best.e * hop + k;
+    const s0 = best.s * hop;
     if (e0 < 0 || e0 + N > x.length) continue;
-    let ab = 0,
-      aa = 0,
-      bb = 0;
+    let ab = 0;
+    let aa = 0;
+    let bb = 0;
     for (let i = 0; i < N; i++) {
       ab += x[s0 + i] * x[e0 + i];
       aa += x[s0 + i] ** 2;
@@ -245,13 +246,13 @@ function channels(file) {
 
 // wav（file）を、findLoop の start〜end だけにして、はじめの xf 秒で end のあとの音から start の音へ移る（つなぎ目のプツッをなくす）
 export function loopBest(file, opts = {}) {
-  const ch = channels(file),
-    sr = 44100;
+  const ch = channels(file);
+  const sr = 44100;
   const x = readPCM(file, { sr, ch });
   const mono = readPCM(file, { sr: 11025, ch: 1 });
   const L = findLoop(mono, 11025, opts);
-  const s = Math.round(L.start * sr),
-    e = Math.round(L.end * sr);
+  const s = Math.round(L.start * sr);
+  const e = Math.round(L.end * sr);
   const xf = Math.min(Math.round((opts.xf ?? 0.03) * sr), Math.floor(x.length / ch - e - 1), e - s);
   const out = new Float32Array((e - s) * ch);
   for (let i = 0; i < e - s; i++) {
@@ -260,7 +261,7 @@ export function loopBest(file, opts = {}) {
       out[i * ch + c] = i < xf ? a * (i / xf) + x[(e + i) * ch + c] * (1 - i / xf) : a;
     }
   }
-  const tmp = abs(file) + '.best.wav';
+  const tmp = `${abs(file)}.best.wav`;
   const r = spawnSync(
     'ffmpeg',
     ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(sr), '-ac', String(ch), '-i', 'pipe:0', tmp],
@@ -287,14 +288,15 @@ export async function post(
   await ensureDir(path.dirname(abs(outFile)));
   const filters = [];
   if (robot) filters.push(...robotFilters(robot === true ? 1.08 : robot));
-  if (trim)
+  if (trim) {
     filters.push(
       'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.005,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02,areverse',
     );
+  }
   if (lufs !== undefined || peak !== undefined) {
     // 3秒以上（BGM・歓声）は LUFS（人が感じる大きさ）でそろえる。
     // 短い音（打球など）は LUFS が測れない（0.4秒未満は測定の対象外）ので、いちばん大きい所（ピーク）でそろえる
-    const tmp = abs(outFile) + '.measure.wav';
+    const tmp = `${abs(outFile)}.measure.wav`;
     ff(['-i', abs(inFile), ...(filters.length ? ['-af', filters.join(',')] : []), tmp]);
     const d = duration(tmp);
     if (d >= 3 && lufs !== undefined) filters.push(`loudnorm=I=${lufs}:TP=-1.0:LRA=11`);
@@ -302,7 +304,7 @@ export async function post(
     await fsp.rm(tmp, { force: true });
   }
   if (fadeOut) filters.push(`afade=t=out:st=0:d=${fadeOut}`);
-  const tmpOut = abs(outFile) + '.tmp.wav';
+  const tmpOut = `${abs(outFile)}.tmp.wav`;
   ff(['-i', abs(inFile), ...(filters.length ? ['-af', filters.join(',')] : []), '-ar', '44100', tmpOut]);
   let loopInfo = null;
   if (loop === 'best') {
@@ -311,9 +313,9 @@ export async function post(
     loopInfo = { start: +r.start.toFixed(3), end: +r.end.toFixed(3), score: r.score };
   } else if (loop) {
     // 最後の 0.5 秒と最初の 0.5 秒を重ねて（クロスフェード）、ループの継ぎ目のプツッをなくす
-    const d = duration(tmpOut),
-      x = Math.min(0.5, d / 4);
-    const looped = abs(outFile) + '.loop.wav';
+    const d = duration(tmpOut);
+    const x = Math.min(0.5, d / 4);
+    const looped = `${abs(outFile)}.loop.wav`;
     ff([
       '-i',
       tmpOut,
@@ -335,8 +337,8 @@ export async function post(
         : ['-c:a', 'libmp3lame', '-b:a', `${kbps || (mono ? 96 : 160)}k`];
   ff(['-i', tmpOut, ...(mono ? ['-ac', '1'] : []), ...enc, abs(outFile)]);
   await fsp.rm(tmpOut, { force: true });
-  const L = loudness(outFile),
-    V = levels(outFile);
+  const L = loudness(outFile);
+  const V = levels(outFile);
   return {
     out: outFile,
     duration: +duration(outFile).toFixed(3),
@@ -417,10 +419,11 @@ export async function processAsset(m, a) {
 export async function cli(args) {
   const [, sub, a1, a2] = args._;
   if (sub === 'post') {
-    if (!a1 || !a2)
+    if (!a1 || !a2) {
       throw new Error(
         '使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop | --loop best] [--mono] [--fade-out 秒] [--robot 1.08]',
       );
+    }
     const r = await post(a1, a2, {
       trim: !!args.trim,
       lufs: num(args.lufs),
@@ -437,8 +440,8 @@ export async function cli(args) {
     return r;
   }
   if (sub === 'measure') {
-    const L = loudness(a1),
-      V = levels(a1);
+    const L = loudness(a1);
+    const V = levels(a1);
     log.info(`${a1}: ${duration(a1).toFixed(2)}秒 ${L.lufs} LUFS  平均 ${V.mean} dB  ピーク ${V.max} dBFS`);
     return { ...L, ...V };
   }
@@ -448,9 +451,11 @@ export async function cli(args) {
     for (const id of ids) {
       const a = findAsset(m, id);
       await generateAsset(m, a, { dryRun: !!args['dry-run'], force: !!args.force });
-      if (!args['dry-run'])
-        for (const o of await processAsset(m, a))
+      if (!args['dry-run']) {
+        for (const o of await processAsset(m, a)) {
           log.ok(`${rel(abs(o.out))}  ${o.duration}秒  平均 ${o.mean} dB  ピーク ${o.max} dBFS`);
+        }
+      }
     }
     return;
   }

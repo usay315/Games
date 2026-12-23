@@ -17,8 +17,8 @@ function glow() {
   if (glowTex) return glowTex;
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
-  const g = cv.getContext('2d'),
-    gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,1)');
   gr.addColorStop(0.3, 'rgba(255,255,255,0.75)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -42,33 +42,31 @@ function uniformsOf(name) {
 
 const KINDS = ['isMeshLambertMaterial', 'isMeshToonMaterial', 'isMeshStandardMaterial', 'isMeshPhongMaterial'];
 function paint(m, name) {
-  const V = CONFIG.variants[name],
-    U = uniformsOf(name);
+  const V = CONFIG.variants[name];
+  const U = uniformsOf(name);
   const n = m.clone(); // 材質は このキャラだけのものにする（ラケットなど、ほかの人と同じ材質を使っている物もあるので）
   n.emissive?.set(V.emissive);
   // 前の onBeforeCompile（顔の シール js/face.js など）の あとに（clone では うつらない）
-  const prev = m.onBeforeCompile,
-    prevKey = m.customProgramCacheKey,
-    chained = prev !== THREE.Material.prototype.onBeforeCompile;
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey;
+  const chained = prev !== THREE.Material.prototype.onBeforeCompile;
   n.onBeforeCompile = function (sh, r) {
     if (chained) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U);
     // 色は 絵の 色（と 顔の シール）の あと・color_fragment の 前に
-    sh.fragmentShader =
-      'uniform vec3 vTint;\nuniform vec3 vRim;\nuniform vec4 vK;\n' +
-      sh.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    sh.fragmentShader = `uniform vec3 vTint;\nuniform vec3 vRim;\nuniform vec4 vK;\n${sh.fragmentShader
+      .replace(
+        '#include <color_fragment>',
+        `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vTint, vK.x) * vK.y; }
   #include <color_fragment>`,
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
   { float rimF = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
     totalEmissiveRadiance += vRim * pow(rimF, vK.z) * vK.w; }`,
-        );
+      )}`;
   };
   n.customProgramCacheKey = function () {
     return chained ? `${prevKey.call(this)}|variant-${name}` : `variant-${name}`;
@@ -79,13 +77,13 @@ function paint(m, name) {
 // 顔の目の場所（キャラの根っこから見た位置）：頭の骨の少し上（顔のまん中）の高さで、顔の前の面にのせる
 //   顔のはばは、その高さの 顔の前の面の 左右のはし。目は まん中から はば × eyes.x だけ左右
 function findEyes(av, key, E) {
-  const root = av.root,
-    head = av.headBone || av.bones.head;
+  const root = av.root;
+  const head = av.headBone || av.bones.head;
   root.updateMatrixWorld(true);
   const h = root.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
   const y = h.y + (CONFIG.models.faceDY?.[key] ?? 0.17) + (E.y || 0);
-  const pts = [],
-    v = new THREE.Vector3();
+  const pts = [];
+  const v = new THREE.Vector3();
   root.traverse((o) => {
     if (!o.isSkinnedMesh || !o.geometry.attributes.position) return;
     const n = o.geometry.attributes.position.count;
@@ -98,16 +96,16 @@ function findEyes(av, key, E) {
   });
   if (pts.length < 8) return null;
   // 顔の前の面だけ（髪の横・耳は入れない）：いちばん前の点から 3cm まで
-  const zf = Math.min(...pts.map((p) => p.z)),
-    face = pts.filter((p) => p.z < zf + 0.03);
-  let x0 = Infinity,
-    x1 = -Infinity;
+  const zf = Math.min(...pts.map((p) => p.z));
+  const face = pts.filter((p) => p.z < zf + 0.03);
+  let x0 = Infinity;
+  let x1 = -Infinity;
   for (const p of face) {
     x0 = Math.min(x0, p.x);
     x1 = Math.max(x1, p.x);
   }
-  const cx = (x0 + x1) / 2,
-    w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const w = x1 - x0;
   return [-1, 1]
     .map((s) => {
       const ex = cx + s * w * E.x;
@@ -130,7 +128,7 @@ function angerMark(color) {
   g.lineCap = 'round';
   for (const [w, c] of [
     [26, '#ffffff'],
-    [14, '#' + new THREE.Color(color).getHexString()],
+    [14, `#${new THREE.Color(color).getHexString()}`],
   ]) {
     for (let k = 0; k < 4; k++) {
       g.save();
@@ -151,8 +149,8 @@ function angerMark(color) {
 
 // 頭の てっぺん（キャラの根っこから見た 高さ）：頭の骨より上の 体の点の いちばん上
 function headTop(av) {
-  const root = av.root,
-    head = av.headBone || av.bones.head;
+  const root = av.root;
+  const head = av.headBone || av.bones.head;
   root.updateMatrixWorld(true);
   const h = root.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
   let top = h.y;
@@ -178,7 +176,7 @@ export function applyVariant(av, name, key) {
   if (V.size) av.setSize(V.size); // きょだい
   // 色：体・服・ラケット（半とうめいの物・影・光の帯は そのまま）。きょだいは 色を かけない
   const done = new Map();
-  if (V.tint != null)
+  if (V.tint != null) {
     av.root.traverse((o) => {
       if (!o.isMesh || o.isPoints || o.isSprite) return;
       const mats = [].concat(o.material);
@@ -189,19 +187,20 @@ export function applyVariant(av, name, key) {
       });
       o.material = Array.isArray(o.material) ? out : out[0];
     });
+  }
 
   const HT = V.mark || V.spark?.from === 'head' ? headTop(av) : null;
   // まわりの光のつぶ（キャラの根っこにつける。足もとから上へ）。ぼうそうは 頭から 湯気
-  const S = V.spark || { n: 0, size: 0, r: 0, h: 1, speed: 0, color: 0 },
-    n = S.n;
-  const y0 = S.from === 'head' ? HT.top - 0.08 : 0,
-    cx = S.from === 'head' ? HT.head.x : 0,
-    cz = S.from === 'head' ? HT.head.z : 0;
+  const S = V.spark || { n: 0, size: 0, r: 0, h: 1, speed: 0, color: 0 };
+  const n = S.n;
+  const y0 = S.from === 'head' ? HT.top - 0.08 : 0;
+  const cx = S.from === 'head' ? HT.head.x : 0;
+  const cz = S.from === 'head' ? HT.head.z : 0;
   const C = S.steam ? 4 : 3; // 湯気は うすさ（a）も つかう
-  const pos = new Float32Array(n * 3),
-    col = new Float32Array(n * C),
-    seed = [];
-  for (let i = 0; i < n; i++)
+  const pos = new Float32Array(n * 3);
+  const col = new Float32Array(n * C);
+  const seed = [];
+  for (let i = 0; i < n; i++) {
     seed.push({
       a: Math.random() * Math.PI * 2,
       r: S.r * (0.55 + 0.45 * Math.random()),
@@ -209,6 +208,7 @@ export function applyVariant(av, name, key) {
       sp: S.speed * (0.7 + 0.6 * Math.random()),
       w: 0.6 + Math.random() * 1.4,
     });
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, C));

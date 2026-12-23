@@ -10,12 +10,12 @@ import { abs, rel, log, exists, download, ensureDir, fmtBytes, addCredit } from 
 
 // コメントを消す（JS・CSS の // と /* */、HTML の <!-- -->）。文字列の中の「//」（URL など）は残す
 export function stripComments(src) {
-  let out = '',
-    i = 0,
-    q = null;
+  let out = '';
+  let i = 0;
+  let q = null;
   while (i < src.length) {
-    const c = src[i],
-      n = src[i + 1];
+    const c = src[i];
+    const n = src[i + 1];
     if (q) {
       // 文字列の中
       out += c;
@@ -60,24 +60,25 @@ export function collectChars(texts, extra = '') {
   const set = new Set();
   for (let c = 0x20; c < 0x7f; c++) set.add(String.fromCharCode(c));
   for (const ch of extra) set.add(ch);
-  for (const t of texts)
+  for (const t of texts) {
     for (const ch of stripComments(t)) {
       const cp = ch.codePointAt(0);
       if (cp >= 0x80 && !/\s/.test(ch)) set.add(ch);
     }
+  }
   return [...set].sort().join('');
 }
 
 // ファイルの場所（"js/*.js" のような 1段の * だけ）
 async function expand(pattern) {
   if (!pattern.includes('*')) return exists(abs(pattern)) ? [abs(pattern)] : [];
-  const dir = abs(path.dirname(pattern)),
-    re = new RegExp(
-      `^${path
-        .basename(pattern)
-        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*')}$`,
-    );
+  const dir = abs(path.dirname(pattern));
+  const re = new RegExp(
+    `^${path
+      .basename(pattern)
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')}$`,
+  );
   if (!exists(dir)) return [];
   return (await fsp.readdir(dir))
     .filter((f) => re.test(f))
@@ -122,8 +123,9 @@ export async function buildFont(m, a, opts = {}, state = {}) {
     `${a.id}：${fmtBytes(buf.length)} → ${fmtBytes(out.length)}（${chars.length}文字${missing.length ? `・フォントにない ${missing.length}文字：${missing.slice(0, 40)}` : ''}）`,
   );
   const max = a.maxBytes ?? 300000;
-  if (out.length > max)
+  if (out.length > max) {
     log.warn(`${a.id}：${fmtBytes(out.length)} は上限 ${fmtBytes(max)} より大きい（文字が多すぎないか見る）`);
+  }
   await addCredit({
     file: a.out,
     source: `Google Fonts：${s.family || a.id}`,
@@ -139,8 +141,8 @@ export async function buildFont(m, a, opts = {}, state = {}) {
 async function missingChars(buf, chars) {
   try {
     const hb = await import('harfbuzzjs');
-    const blob = new hb.Blob(buf),
-      face = new hb.Face(blob);
+    const blob = new hb.Blob(buf);
+    const face = new hb.Face(blob);
     const cov = new Set(face.collectUnicodes());
     return [...chars].filter((ch) => !cov.has(ch.codePointAt(0))).join('');
   } catch (e) {

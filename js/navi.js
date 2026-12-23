@@ -10,9 +10,9 @@ import { drawScreenFace } from './avatar.js';
 
 // ロボマルの 顔（まるい ヘルメット・青い 耳・こい色の 画面）を canvas に かく
 function drawRobo(cv, st) {
-  const g = cv.getContext('2d'),
-    S = cv.width,
-    c = S / 2;
+  const g = cv.getContext('2d');
+  const S = cv.width;
+  const c = S / 2;
   g.clearRect(0, 0, S, S);
   g.lineWidth = S * 0.04;
   g.strokeStyle = '#1d2a3a';
@@ -56,8 +56,8 @@ export function roboFace(mood = 'happy', px = 128) {
 
 export function createNavi({ el, sfx, portraits }) {
   const N = CONFIG.navi;
-  const face = el.querySelector('.face'),
-    say = el.querySelector('.say');
+  const face = el.querySelector('.face');
+  const say = el.querySelector('.say');
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const img = document.createElement('img');

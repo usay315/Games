@@ -14,9 +14,9 @@ const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 export function markTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
-  const g = cv.getContext('2d'),
-    c = cssColor(color),
-    C = CONFIG.practice.target.center;
+  const g = cv.getContext('2d');
+  const c = cssColor(color);
+  const C = CONFIG.practice.target.center;
   const disc = (r, fill) => {
     g.beginPath();
     g.arc(128, 128, r * 126, 0, Math.PI * 2);
@@ -30,8 +30,9 @@ export function markTex(color) {
     [0.6, c],
     [C, '#ffd23f'],
     [C * 0.45, '#ffffff'],
-  ])
+  ]) {
     disc(r, f);
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -44,8 +45,8 @@ export function wallAlpha() {
   const cv = document.createElement('canvas');
   cv.width = 4;
   cv.height = 64;
-  const g = cv.getContext('2d'),
-    gr = g.createLinearGradient(0, 0, 0, 64);
+  const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 64);
   gr.addColorStop(0, '#000000');
   gr.addColorStop(1, '#ffffff'); // alphaMap は 明るさ（みどり）で すける
   g.fillStyle = gr;
@@ -88,16 +89,16 @@ function labelTex(text, color) {
 // マトの置き場所（あいてのコート：z がマイナス）。ほかの マトと かさならない・前の場所から はなれた所
 //   marks：[{ r, deep, x, z }]（x・z は いまの場所。まだなら undefined）、i：置きなおす マト
 function placeMark(marks, i, rand = Math.random) {
-  const T = CONFIG.practice.target,
-    m = marks[i];
-  const xMax = HALF_W - m.r - 0.05,
-    zFar = HALF_L - m.r - 0.1,
-    zNear = m.deep ? T.deepZ : 1.6 + m.r;
-  let best = null,
-    bestGap = -Infinity;
+  const T = CONFIG.practice.target;
+  const m = marks[i];
+  const xMax = HALF_W - m.r - 0.05;
+  const zFar = HALF_L - m.r - 0.1;
+  const zNear = m.deep ? T.deepZ : 1.6 + m.r;
+  let best = null;
+  let bestGap = -Infinity;
   for (let k = 0; k < 60; k++) {
-    const x = (rand() * 2 - 1) * xMax,
-      z = -(zNear + rand() * (zFar - zNear));
+    const x = (rand() * 2 - 1) * xMax;
+    const z = -(zNear + rand() * (zFar - zNear));
     let gap = Infinity;
     marks.forEach((o, j) => {
       if (j !== i && o.x !== undefined) gap = Math.min(gap, Math.hypot(o.x - x, o.z - z) - o.r - m.r - 0.5);
@@ -119,8 +120,9 @@ function hitMark(marks, x, z) {
   marks.forEach((m, i) => {
     if (m.x === undefined || m.off) return;
     const d = Math.hypot(x - m.x, z - m.z);
-    if (d <= m.r + T.hitPad && (!hit || m.r < marks[hit.i].r))
+    if (d <= m.r + T.hitPad && (!hit || m.r < marks[hit.i].r)) {
       hit = { i, pts: m.pts, center: d <= m.r * T.center + T.hitPad * 0.5 };
+    }
   });
   return hit;
 }
@@ -179,8 +181,8 @@ export function createTargets(scene) {
     return { ...d, disc, wall, label, x: undefined, z: undefined, pop: -1, grow: 1, off: false };
   });
   const put = (i) => {
-    const m = marks[i],
-      p = placeMark(marks, i);
+    const m = marks[i];
+    const p = placeMark(marks, i);
     m.x = p.x;
     m.z = p.z;
     m.disc.position.set(p.x, 0.02, p.z);
@@ -210,8 +212,8 @@ export function createTargets(scene) {
     update(dt, t) {
       if (!group.visible) return;
       marks.forEach((m, i) => {
-        let s = 1,
-          a = 1;
+        let s = 1;
+        let a = 1;
         if (m.pop >= 0) {
           m.pop += dt / 0.35;
           s = 1 + 0.6 * m.pop;

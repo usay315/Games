@@ -88,17 +88,17 @@ const laneAt = (x) => (x > LANE_X / 2 ? 1 : x < -LANE_X / 2 ? -1 : 0);
 // ひっさつショットの型（キャラの special.kind → config.js の specialKinds）。color はキャラの色があれば、そちら
 // ひっさつの帯・輪の色：コートと にた色なら 明るく（js/effects.js の awayFrom）。画面の光・ずかんの字は もとの色
 export const visibleOnCourt = (sk) => {
-  const c = COURTS[stage.state.court] || COURTS.hard,
-    s = c.surface ?? c.swatch;
+  const c = COURTS[stage.state.court] || COURTS.hard;
+  const s = c.surface ?? c.swatch;
   return { ...sk, color: awayFrom(sk.color, s), ...(sk.color2 != null ? { color2: awayFrom(sk.color2, s) } : {}) };
 };
 export const specialOf = (a) => {
-  const sp = a.info.special || {},
-    key = CONFIG.specialKinds[sp.kind] ? sp.kind : 'zigzag',
-    k = CONFIG.specialKinds[key];
+  const sp = a.info.special || {};
+  const key = CONFIG.specialKinds[sp.kind] ? sp.kind : 'zigzag';
+  const k = CONFIG.specialKinds[key];
   return { ...k, kind: key, name: sp.name || 'ひっさつショット', color: sp.color ?? k.color };
 };
-export const cssHex = (hex) => '#' + new THREE.Color(hex).getHexString();
+export const cssHex = (hex) => `#${new THREE.Color(hex).getHexString()}`;
 // 横回転の向きと強さ：ねらう向き（左右）へ曲がる。amount：config の curveSpin などの強さ
 export function curveSide(from, tx, tz, amount) {
   if (!amount) return 0;
@@ -115,17 +115,17 @@ export function shootTo(o) {
   const want = laneAt(courseX(aim)); // ねらったレーン（ずれる前）
   const special =
     o.allowSpecial && o.good && ch?.type === 'lane' && ch.power && want === ch.lane && !o.heavy && !o.counter;
-  let kind = o.kind || 'spin',
-    lob = false,
-    slip = false;
+  let kind = o.kind || 'spin';
+  let lob = false;
+  let slip = false;
   if (o.smash || o.jump || o.counter) kind = 'flat';
   else if (!special && o.res !== 'just' && kind !== 'lob' && kind !== 'drop') {
     // ジャストでないとき・飛びこんだときは不安定：コースがずれたり、ふわっとロブになったりする
     const bad = (1 - o.q + (o.dive ? SHOT.diveShaky : 0)) * me.mod.shaky;
     if (Math.random() < SHOT.slipRate * bad) {
       // コースがずれる：左右に大きくぶれる（はしを狙っていたら内側へ）
-      const d = rand(0.7, 1.1),
-        dir = Math.abs(aim) > 0.6 ? -Math.sign(aim) : Math.random() < 0.5 ? -1 : 1;
+      const d = rand(0.7, 1.1);
+      const dir = Math.abs(aim) > 0.6 ? -Math.sign(aim) : Math.random() < 0.5 ? -1 : 1;
       aim = clamp(aim + dir * d, -1, 1);
       slip = true;
     }
@@ -134,18 +134,20 @@ export function shootTo(o) {
       kind = 'lob';
     }
   }
-  const tx = courseX(aim),
-    lane = laneAt(tx);
+  const tx = courseX(aim);
+  const lane = laneAt(tx);
   // 鋭い角度（横に大きく動く球を、いちばんかたむけて打つ）：奥ではなく手前に落ちて、相手を横に走らせる
   const angle =
     clamp(Math.abs(tx - clamp(ball.p.x, -EDGE, EDGE)) / SHOT.angleSpan, 0, 1) *
     THREE.MathUtils.smoothstep(Math.abs(aim), SHOT.angleFrom, 1);
-  let tz, T, err;
+  let tz;
+  let T;
+  let err;
   const sk = special ? specialOf(me) : null;
   let cx = null;
   // ギアの ラケット（js/gears.js）：強打・スマッシュ（hardT）・ジャストが つづく（rhythm）・ジャストで ない（offJustT）の 速さ。ロブ・ドロップの ずれ（softErr）
-  const R = me.gR,
-    hardShot = o.smash || o.jump || o.power >= 0.75;
+  const R = me.gR;
+  const hardShot = o.smash || o.jump || o.power >= 0.75;
   let gk = R.hardT && hardShot ? R.hardT : 1;
   if (R.rhythm) gk *= o.res === 'just' ? 1 - R.rhythm * Math.min(R.rhythmMax, G.streak + 1) : R.offJustT; // G.streak は この あと（judgeFeedback）で ふえる
   if (me.gS?.spaceT && stage.state.court === 'space') gk *= me.gS.spaceT; // コスモブーツ：うちゅうで ふみこんで 打つ 球が 速い
@@ -156,8 +158,8 @@ export function shootTo(o) {
     err = 0.08; // 型ごとの速さ（config.js の specialKinds）。飛び方は js/specials.js
   } else if (o.counter) {
     // ミラクルカウンター：スワイプした がわ（まん中なら あいての いない がわ）の 深い すみへ 速く（config.js の miracle.shot）
-    const MS = CONFIG.miracle.shot,
-      sd = Math.abs(aim) > 0.15 ? Math.sign(aim) : cpu.pos.x > 0 ? -1 : 1;
+    const MS = CONFIG.miracle.shot;
+    const sd = Math.abs(aim) > 0.15 ? Math.sign(aim) : cpu.pos.x > 0 ? -1 : 1;
     cx = sd * rand(...MS.side);
     tz = -rand(...MS.depth);
     T = MS.time * me.mod.shotT;
@@ -202,12 +204,12 @@ export function shootTo(o) {
     err = (1 - o.q) * lerp(SHOT.errorBase, SHOT.errorPower, o.power) + o.power * (o.res === 'just' ? 0.1 : 0.25);
   }
   let ax =
-      cx !== null
-        ? cx + gauss() * err
-        : o.heavy
-          ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3
-          : tx + gauss() * err * 0.6,
-    az = tz + gauss() * err;
+    cx !== null
+      ? cx + gauss() * err
+      : o.heavy
+        ? clamp(tx, -o.heavy.side, o.heavy.side) + gauss() * 0.3
+        : tx + gauss() * err * 0.6;
+  let az = tz + gauss() * err;
   // ミス（ネット・アウト）：はやい・おそい・強く ふった・ライン ぎりぎり・はやい球・とびこみ で おきる（js/miss.js）。ひっさつ・れんしゅうは なし
   const miss =
     special || o.counter || o.heavy || o.noMiss || G.practice
@@ -227,8 +229,9 @@ export function shootTo(o) {
     : netD !== null
       ? solveNetShot(ball.p, ax, -1, kind, netD)
       : solveShot(ball.p, ax, az, Tl, kind, curveSide(ball.p, ax, az, curveOf(me, kind)));
-  if (!special && !miss && !o.smash && !o.jump && !o.counter && kind !== 'lob')
+  if (!special && !miss && !o.smash && !o.jump && !o.counter && kind !== 'lob') {
     v.y += (Math.random() - 0.65) * (1 - o.q) * (kind === 'drop' ? 1.2 : 2.2);
+  }
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
@@ -263,8 +266,9 @@ export function finishShot(o, r) {
     G.squashK = 1;
   } // HF_ON：打った しゅんかんに 段ごとに（hitFeel）
   if (r.special || o.smash || o.jump || o.power >= 0.75) sfx.voice(me.info.voice, me.cv, me.pos);
-  if (!HIT_FEEL_ON && !r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75))
-    slowmo(EFFECTS.hitstopScale, EFFECTS.hitstop); // ヒットストップ：一瞬止まる
+  if (!HIT_FEEL_ON && !r.special && (o.res === 'just' || o.smash || o.jump || o.power >= 0.75)) {
+    slowmo(EFFECTS.hitstopScale, EFFECTS.hitstop);
+  } // ヒットストップ：一瞬止まる
   if (r.special) {
     const sk = specialOf(me);
     G.sk = sk;
@@ -281,8 +285,9 @@ export function finishShot(o, r) {
     fx.shake(sk.shake);
     if (HIT_FEEL_ON) hitFeel('special', me, ball.p); // VS-4a：ボールの つぶれ・ラケットの しなり・低い「ドン」
     fx.kick(EFFECTS.specialKick, EFFECTS.specialKickTime, HIT_FEEL_ON ? HIT_FEEL.tiers.special.roll : 0);
-    if (SP_SHOW_ON)
-      spUpStart(me, sk); // VS-4b：止めて アップ → スロー
+    if (SP_SHOW_ON) {
+      spUpStart(me, sk);
+    } // VS-4b：止めて アップ → スロー
     else slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]); // 当たった瞬間に止まる → スロー
     showMsg(`${sk.name}！`, 'special', '', null, KT[sk.kind]);
   } else if (o.smash) {
@@ -290,14 +295,15 @@ export function finishShot(o, r) {
   } else if (o.jump) {
     showCombo('ジャンプショット！', 'just');
   } else if (ch && ch.type === 'pinch') {
-    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob'))
+    if (!G.lastShot.line && (r.kind === 'spin' || r.kind === 'slice' || r.kind === 'lob')) {
       showCombo('ナイス 立て直し！', 'just');
+    }
   } else if (ch && ch.type !== 'lane') {
     // ロブ・ドロップチャンス：そのボタンで、ポンで打てたか
     const name = ch.type === 'lob' ? 'ロブ' : 'ドロップ';
-    if (r.kind !== ch.type)
+    if (r.kind !== ch.type) {
       showCombo(`おしい！ ${name}${TOUCH ? 'ボタン' : `（${ch.type === 'lob' ? 'Q' : 'E'}）`}`, 'miss');
-    else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
+    } else showCombo(o.good ? `ナイス ${name}！` : 'おしい！ タイミング', o.good ? 'just' : 'miss');
     if (r.kind === ch.type && o.good && G.ms && !G.practice) {
       G.ms.lobdrop++;
       hintDone('lobdrop');
@@ -323,9 +329,9 @@ export function finishShot(o, r) {
 
 // 飛びこむ：ボールの方へすべりこみ、起き上がるまで動けない
 export function startDive(a, tp) {
-  const dx = tp.x - a.pos.x,
-    dz = tp.z - a.pos.z,
-    L = Math.hypot(dx, dz) || 1;
+  const dx = tp.x - a.pos.x;
+  const dz = tp.z - a.pos.z;
+  const L = Math.hypot(dx, dz) || 1;
   a.vel.set((dx / L) * PLAYER.diveSpeed, 0, (dz / L) * PLAYER.diveSpeed);
   a.recover = (a === me ? PLAYER.diveRecover : CPU.diveRecover) * a.mod.recover;
   a.dive = { t: 0, side: Math.sign(dx) || 1 };
@@ -340,11 +346,11 @@ export function startDive(a, tp) {
 //   ちがう キャラ どうしなら 合体ワザ（js/combos.js）：名前・2人の 色の 帯と 光の つぶ・2人の ひっさつの 音。はじめての ワザは「はっけん！」と 保存
 //   れんしゅう（はじめての れんしゅうの 7 も）は ふつうの ミラクルカウンター
 export function miracleCounter(sk) {
-  const M = CONFIG.miracle,
-    col = new THREE.Color(M.color);
-  const cb = G.practice ? null : comboOf(me.info.from || me.key, cpu.key),
-    mine = specialOf(me),
-    theirs = sk || specialOf(cpu);
+  const M = CONFIG.miracle;
+  const col = new THREE.Color(M.color);
+  const cb = G.practice ? null : comboOf(me.info.from || me.key, cpu.key);
+  const mine = specialOf(me);
+  const theirs = sk || specialOf(cpu);
   G.counter = true; // スワイプの 向きが まだでも（あとで 打ち直す）、すぐ 光の つぶを 出す
   // 帯と 玉の 軌跡：ミラクルは 水色・合体ワザは 2人の 色（CPU が 返すか、ポイントが おわると もどる）
   fx.setSpecial(
@@ -391,8 +397,9 @@ export function miracleCounter(sk) {
     G.pt.miracle = true;
     if (cb) G.pt.combo = cb.name;
   }
-  if (found)
+  if (found) {
     firstHint('combo', '合体ワザを 発見{ロボ}！ ずかんの「合体ワザ」で 見られる{ロボね}！', { delay: 1.2, once: true });
+  }
   bus.emit('miracle', { sk, pos: ball.p.clone(), combo: cb, found });
 }
 

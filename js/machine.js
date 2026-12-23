@@ -24,8 +24,8 @@ const outCubic = (u) => 1 - (1 - u) ** 3;
 function glowTexture() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
-  const g = cv.getContext('2d'),
-    gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)');
   gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -37,8 +37,8 @@ function glowTexture() {
 function starGeometry(r = 0.16, depth = 0.05) {
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + (i * Math.PI) / 5,
-      rr = i % 2 ? r * 0.45 : r;
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.45 : r;
     if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
     else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
   }
@@ -70,18 +70,18 @@ export function createMachine({ scene, ped }) {
   root.visible = false;
   scene.add(root);
   // shell：マシン ぜんたい（ハンドルを 回すと 少し ゆれる）。body：手づくりの 体（Tripo の マシンが 読めたら かくす）
-  const shell = new THREE.Group(),
-    body = new THREE.Group();
+  const shell = new THREE.Group();
+  const body = new THREE.Group();
   root.add(shell);
   shell.add(body);
 
   const std = (color, rough = 0.4, metal = 0.1, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
-  const red = std(0xff4d5e, 0.35, 0.05),
-    gold = std(0xffc93c, 0.3, 0.6),
-    navy = std(0x1c2540, 0.5, 0.2),
-    white = std(0xffffff, 0.3, 0.0),
-    dark = std(0x0b1020, 0.8, 0.0);
+  const red = std(0xff4d5e, 0.35, 0.05);
+  const gold = std(0xffc93c, 0.3, 0.6);
+  const navy = std(0x1c2540, 0.5, 0.2);
+  const white = std(0xffffff, 0.3, 0.0);
+  const dark = std(0x0b1020, 0.8, 0.0);
   const add = (geo, mat, x, y, z, parent = body) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
@@ -102,8 +102,8 @@ export function createMachine({ scene, ped }) {
   add(new THREE.BoxGeometry(0.3, 0.19, 0.02), dark, 0, 0.25, -0.428);
   // 玉の 下の わ（金）と すきとおった 玉
   add(new THREE.CylinderGeometry(0.36, 0.42, 0.12, 40), gold, 0, 1.06, 0);
-  const GR = 0.5,
-    GY = 1.5;
+  const GR = 0.5;
+  const GY = 1.5;
   const glass = new THREE.Mesh(
     new THREE.SphereGeometry(GR, 40, 24),
     new THREE.MeshStandardMaterial({
@@ -126,21 +126,21 @@ export function createMachine({ scene, ped }) {
   // 中の 小さな カプセル 18こ（上の 半分は 色・下の 半分は 白。2つの まとめ描き）
   const smallTop = new THREE.SphereGeometry(0.085, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   const smallBot = new THREE.SphereGeometry(0.085, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-  const N = 18,
-    pile = new THREE.Group();
+  const N = 18;
+  const pile = new THREE.Group();
   pile.position.set(0, GY, 0);
   body.add(pile);
-  const tops = new THREE.InstancedMesh(smallTop, std(0xffffff, 0.35, 0.1), N),
-    bots = new THREE.InstancedMesh(smallBot, std(0xffffff, 0.35, 0.0), N);
+  const tops = new THREE.InstancedMesh(smallTop, std(0xffffff, 0.35, 0.1), N);
+  const bots = new THREE.InstancedMesh(smallBot, std(0xffffff, 0.35, 0.0), N);
   const COLS = [C.tier[1].top, C.tier[1].top, C.tier[2].top, C.tier[3].top, '#ff6ad5', '#3dd68c', '#ff8a3d'];
   {
-    const rnd = seeded(7),
-      pts = [],
-      q = new THREE.Quaternion(),
-      e = new THREE.Euler(),
-      m = new THREE.Matrix4(),
-      one = new THREE.Vector3(1, 1, 1),
-      col = new THREE.Color();
+    const rnd = seeded(7);
+    const pts = [];
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const m = new THREE.Matrix4();
+    const one = new THREE.Vector3(1, 1, 1);
+    const col = new THREE.Color();
     for (let tries = 0; pts.length < N && tries < 4000; tries++) {
       const p = new THREE.Vector3((rnd() * 2 - 1) * 0.36, -0.36 + rnd() * 0.32, (rnd() * 2 - 1) * 0.36);
       if (p.length() > GR - 0.1 || pts.some((o) => o.distanceTo(p) < 0.16)) continue;
@@ -196,7 +196,7 @@ export function createMachine({ scene, ped }) {
 
   // Tripo の マシン：読めたら 手づくりの 体を かくして 入れかえる。ハンドル・出口の 場所は M.glb に（形に あわせる）
   //   ?nomodels で 手づくりの マシンの まま
-  if (!query.has('nomodels'))
+  if (!query.has('nomodels')) {
     loadModel('prop.capsule_machine').then((t) => {
       const parts = t && modelParts(t.gltf, { height: t.info.height });
       if (!parts?.length) return;
@@ -209,6 +209,7 @@ export function createMachine({ scene, ped }) {
       usePlace(M.glb, g);
       measure(g);
     });
+  }
 
   // ---------- 出る カプセル（大きい） ----------
   const R = 0.17;
@@ -217,9 +218,9 @@ export function createMachine({ scene, ped }) {
     bot: std(0xffffff, 0.3, 0.0, { transparent: true }),
     band: std(0x1c2540, 0.5, 0.2, { transparent: true }),
   };
-  const cap = new THREE.Group(),
-    capTop = new THREE.Group(),
-    capBot = new THREE.Group();
+  const cap = new THREE.Group();
+  const capTop = new THREE.Group();
+  const capBot = new THREE.Group();
   cap.visible = false;
   scene.add(cap);
   cap.add(capTop, capBot);
@@ -247,12 +248,12 @@ export function createMachine({ scene, ped }) {
   glow.renderOrder = 3;
   cap.add(glow);
 
-  const v1 = new THREE.Vector3(),
-    v2 = new THREE.Vector3(),
-    from = new THREE.Vector3(),
-    to = new THREE.Vector3(),
-    axis = new THREE.Vector3(),
-    Y = new THREE.Vector3(0, 1, 0);
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  const axis = new THREE.Vector3();
+  const Y = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
   // st：いまの ようす。phase：idle → drop（出口から 出る）→ roll（台座へ）→ wait（まつ）→ shake（ゆれる）→ open（パカッ）→ idle
   const st = {
@@ -335,8 +336,8 @@ export function createMachine({ scene, ped }) {
     m.emissive.set(t >= 3 ? 0x5a3c00 : t === 2 ? 0x223040 : 0x000000);
     return (tierMat[t] = m);
   };
-  const sBot = std(0xffffff, 0.3, 0.0),
-    sBand = std(0x1c2540, 0.5, 0.2);
+  const sBot = std(0xffffff, 0.3, 0.0);
+  const sBand = std(0x1c2540, 0.5, 0.2);
   let smalls = []; // { g, top, bot, light, tier, phase, t, delay, from, to, slow, onPop }
   const sTint = new THREE.Color();
   // i ばんめの 場所（台座の 上の わ）。さいごの 1こが 前（カメラの 方 ＝ -z）の まん中。そこから 右 → おく → 左 と まわる
@@ -360,8 +361,8 @@ export function createMachine({ scene, ped }) {
     for (const s of smalls) {
       if (s.phase === 'gone') continue;
       s.t += dt;
-      const g = s.g,
-        base = s.tier >= 3 ? 0.7 : s.tier === 2 ? 0.45 : 0.18;
+      const g = s.g;
+      const base = s.tier >= 3 ? 0.7 : s.tier === 2 ? 0.45 : 0.18;
       if (s.phase === 'wait0') {
         if (s.t >= s.delay) {
           s.phase = 'drop';
@@ -384,8 +385,8 @@ export function createMachine({ scene, ped }) {
           s.from.copy(g.position);
         }
       } else if (s.phase === 'hop') {
-        const u = clamp01(s.t / (T.roll * 0.8)),
-          e = 1 - (1 - u) ** 2;
+        const u = clamp01(s.t / (T.roll * 0.8));
+        const e = 1 - (1 - u) ** 2;
         g.position.lerpVectors(s.from, s.to, e);
         g.position.y = THREE.MathUtils.lerp(s.from.y, s.to.y, e) + 0.6 * 4 * u * (1 - u);
         g.rotation.x -= dt * 9;
@@ -471,13 +472,13 @@ export function createMachine({ scene, ped }) {
       resetCap();
       st.phase = 'multi';
       st.t = 0;
-      const n = tiers.length,
-        out = new THREE.Vector3();
+      const n = tiers.length;
+      const out = new THREE.Vector3();
       root.localToWorld(from.copy(P.chute));
       tiers.forEach((t, i) => {
-        const g = new THREE.Group(),
-          top = new THREE.Group(),
-          bot = new THREE.Group();
+        const g = new THREE.Group();
+        const top = new THREE.Group();
+        const bot = new THREE.Group();
         const mk2 = (geo, mat, par) => {
           const m = new THREE.Mesh(geo, mat);
           m.castShadow = true;
@@ -585,9 +586,9 @@ export function createMachine({ scene, ped }) {
       v2.copy(cap.position)
         .setY(cap.position.y + R * 2)
         .project(camera);
-      const px = ((v1.x + 1) / 2) * W,
-        py = ((1 - v1.y) / 2) * H,
-        r = Math.max(56, Math.abs(((v2.y - v1.y) / 2) * H) * 2.2);
+      const px = ((v1.x + 1) / 2) * W;
+      const py = ((1 - v1.y) / 2) * H;
+      const r = Math.max(56, Math.abs(((v2.y - v1.y) / 2) * H) * 2.2);
       return Math.hypot(x - px, y - py) < r;
     },
     update(dt, clock) {
@@ -623,8 +624,8 @@ export function createMachine({ scene, ped }) {
         }
       } else if (st.phase === 'roll') {
         // 台座へ：ころがりながら ぴょんと のる（よこの 動きに あわせて 回る）
-        const u = clamp01(st.t / T.roll),
-          e = 1 - (1 - u) ** 2;
+        const u = clamp01(st.t / T.roll);
+        const e = 1 - (1 - u) ** 2;
         v1.copy(cap.position);
         cap.position.lerpVectors(from, to, e);
         cap.position.y = THREE.MathUtils.lerp(from.y, to.y, e) + 0.55 * 4 * u * (1 - u);
@@ -678,8 +679,8 @@ export function createMachine({ scene, ped }) {
         }
       } else if (st.phase === 'open') {
         // パカッ：上は 回りながら 上へ・下は しずむ・光が ぱっと 広がって 消える
-        const s = st.t,
-          u = clamp01(s / 0.8);
+        const s = st.t;
+        const u = clamp01(s / 0.8);
         capTop.position.y = 2.6 * s - 3.2 * s * s;
         capTop.rotation.x = s * 7;
         capTop.position.z = -0.6 * s;

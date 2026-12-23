@@ -11,17 +11,17 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { setFlagWind } from './flags.js';
 
-const WC = CONFIG.weather,
-  P = CONFIG.physics;
+const WC = CONFIG.weather;
+const P = CONFIG.physics;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const STRENGTH = ['', '弱い', 'ふつう', '強い'];
 
 // 四角を n こ：1こに 4つの 角（aCorner：横 −1/＋1・たて 0/1）と、同じ 場所（position）・同じ 数（aSeed）
 function quads(n, place) {
-  const pos = new Float32Array(n * 12),
-    corner = new Float32Array(n * 8),
-    seed = new Float32Array(n * 4),
-    idx = new Uint16Array(n * 6);
+  const pos = new Float32Array(n * 12);
+  const corner = new Float32Array(n * 8);
+  const seed = new Float32Array(n * 4);
+  const idx = new Uint16Array(n * 6);
   const p = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     place(p);
@@ -55,16 +55,16 @@ const add = (scene, mesh) => {
 };
 
 export function createWeather({ scene, camera, renderer, world, fx, sfx }) {
-  const R = WC.rain,
-    Wd = WC.wind,
-    S = WC.storm;
-  const time = { value: 0 },
-    px = { value: 800 },
-    off = { value: new THREE.Vector2() };
+  const R = WC.rain;
+  const Wd = WC.wind;
+  const S = WC.storm;
+  const time = { value: 0 };
+  const px = { value: 800 };
+  const off = { value: new THREE.Vector2() };
 
   // ---------- 雨つぶ：上から 落ちて、下まで 来たら 上へ（mod）。カメラから 見て 細い 帯に なるよう、横は 画面の 向きで ひろげる ----------
-  const box = new THREE.Vector3(...R.box),
-    at = new THREE.Vector3(R.at[0] - R.box[0] / 2, 0, R.at[1] - R.box[2] / 2);
+  const box = new THREE.Vector3(...R.box);
+  const at = new THREE.Vector3(R.at[0] - R.box[0] / 2, 0, R.at[1] - R.box[2] / 2);
   const rain = add(
     scene,
     new THREE.Mesh(
@@ -140,12 +140,12 @@ void main() {
   );
 
   // ---------- 木の葉：風の 向きに とんでいく（はこの はしで 反対へ もどる。はしは うすく）。くるくる 回る だ円 ----------
-  const lbox = new THREE.Vector3(64, 9, 64),
-    lat = new THREE.Vector3(-32, 0.3, -36);
-  const lg = new THREE.BufferGeometry(),
-    ln = Wd.leaves,
-    lp = new Float32Array(ln * 3),
-    ls = new Float32Array(ln);
+  const lbox = new THREE.Vector3(64, 9, 64);
+  const lat = new THREE.Vector3(-32, 0.3, -36);
+  const lg = new THREE.BufferGeometry();
+  const ln = Wd.leaves;
+  const lp = new Float32Array(ln * 3);
+  const ls = new Float32Array(ln);
   for (let i = 0; i < ln; i++) {
     lp[i * 3] = Math.random() * lbox.x;
     lp[i * 3 + 1] = Math.random() * lbox.y;
@@ -221,8 +221,8 @@ void main() {
     st.level = st.spin
       ? Math.min(Wd.speeds.length, Math.max(1, CONFIG.happen.level))
       : 1 + Math.floor(Math.random() * Wd.speeds.length);
-    const a = (d * Math.PI) / 4,
-      sp = Wd.speeds[st.level - 1];
+    const a = (d * Math.PI) / 4;
+    const sp = Wd.speeds[st.level - 1];
     P.wind.x = Math.cos(a) * sp;
     P.wind.z = Math.sin(a) * sp;
     const k = st.level / Wd.speeds.length;

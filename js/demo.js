@@ -26,21 +26,21 @@ const randi = ([a, b]) => Math.floor(rand(a, b + 1));
 //       spx, fx, sfx, traj, kindColor, specialFx(a, sk), cast(meKey, cpuKey, text)（ふだ。text：{ who, say }＝ひっさつの 名前）, onToggle(on) }
 export function createDemo(o) {
   const { me, cpu, ball, spx, fx, sfx, traj } = o;
-  const D = CONFIG.demo,
-    CP = CONFIG.cpu,
-    SV = CONFIG.serve,
-    SH = CONFIG.shot,
-    CS = CONFIG.cpuSpecial;
-  const BACK = CONFIG.court.backRoom,
-    SL = CONFIG.court.serviceLine;
+  const D = CONFIG.demo;
+  const CP = CONFIG.cpu;
+  const SV = CONFIG.serve;
+  const SH = CONFIG.shot;
+  const CS = CONFIG.cpuSpecial;
+  const BACK = CONFIG.court.backRoom;
+  const SL = CONFIG.court.serviceLine;
   const side = (a) => (a === me ? 1 : -1); // その人の コート（手前 +1・おく -1）
   const other = (a) => (a === me ? cpu : me);
   const homeZ = (a) => side(a) * (HALF_L + 0.6);
   const zLim = (a) => (a === me ? [0.5, HALF_L + BACK] : [-HALF_L - BACK, -0.5]);
   const zero = new THREE.Vector3();
-  const sim = createBallState(),
-    ev = [],
-    events = [];
+  const sim = createBallState();
+  const ev = [];
+  const events = [];
   const S = {
     on: false,
     wait: 0,
@@ -66,23 +66,24 @@ export function createDemo(o) {
   function plan(a, speed, delay) {
     copyBall(sim, ball);
     sim.netHit = ball.netHit;
-    const s = side(a),
-      off = CP.sweet * 0.65;
-    let bounced = S.bounces > 0 && ball.p.z * s > 0,
-      best = null,
-      bestScore = Infinity,
-      reach = null,
-      last = null;
+    const s = side(a);
+    const off = CP.sweet * 0.65;
+    let bounced = S.bounces > 0 && ball.p.z * s > 0;
+    let best = null;
+    let bestScore = Infinity;
+    let reach = null;
+    let last = null;
     for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
       ev.length = 0;
       stepBall(sim, 1 / 60, ev);
       if (sim.netHit) return null;
       let second = false;
-      for (const e of ev)
+      for (const e of ev) {
         if (e.type === 'bounce' && e.z * s > 0) {
           if (bounced) second = true;
           bounced = true;
         }
+      }
       if (second) break;
       if (!bounced || sim.p.z * s < 0.3) continue;
       const y = sim.p.y;
@@ -110,9 +111,11 @@ export function createDemo(o) {
     const a = pick(fresh.length >= 2 ? fresh : keys);
     const rest = (fresh.length >= 2 ? fresh : keys).filter((k) => k !== a);
     const b = pick(rest.length ? rest : keys);
-    if (puff)
-      for (const p of [me, cpu])
+    if (puff) {
+      for (const p of [me, cpu]) {
         fx.burst(new THREE.Vector3(p.pos.x, 1, p.pos.z), 22, 0.7, [0xffffff, 0xfff1b8, 0xd6ecff]);
+      }
+    }
     o.setChar(me, a, null, null, false);
     o.setChar(cpu, b); // デモは ギアなし（自分の そうびは 見せない）
     for (const p of [me, cpu]) {
@@ -159,8 +162,8 @@ export function createDemo(o) {
     S.t = D.ready;
     S.server = S.rallies % 2 ? cpu : me; // かわりばんこに サーブ
     S.deuce = Math.floor(S.rallies / 2) % 2 === 0;
-    const s = side(S.server),
-      sx = (S.deuce ? 1 : -1) * s * 0.9;
+    const s = side(S.server);
+    const sx = (S.deuce ? 1 : -1) * s * 0.9;
     S.server.target.set(sx, 0, s * (HALF_L + 0.3));
     const r = other(S.server);
     r.target.set(-Math.sign(sx) * 2.3, 0, homeZ(r));
@@ -184,11 +187,11 @@ export function createDemo(o) {
     S.server.char.act('serve');
   }
   function serve() {
-    const a = S.server,
-      s = side(a),
-      r = other(a);
-    const tx = -Math.sign(a.pos.x || s) * rand(0.7, 3.0),
-      tz = -s * rand(SL - 2.6, SL - 0.7);
+    const a = S.server;
+    const s = side(a);
+    const r = other(a);
+    const tx = -Math.sign(a.pos.x || s) * rand(0.7, 3.0);
+    const tz = -s * rand(SL - 2.6, SL - 0.7);
     const T = rand(...CP.serveTimes) * a.mod.shotT * 1.08 * timeK();
     const v = solveShot(ball.p, tx, tz, T);
     ball.v.copy(v);
@@ -224,16 +227,16 @@ export function createDemo(o) {
     fx.setSpecial(false);
     S.special = null;
     S.shots++;
-    const s = side(a),
-      opp = other(a);
+    const s = side(a);
+    const opp = other(a);
     const open = opp.pos.x > 0 ? -1 : 1; // あいての いない 方
     const cross = a.pos.x > 0.6 ? -1 : a.pos.x < -0.6 ? 1 : open; // クロス
     const last = S.shots >= S.len;
     const sk = last && S.finisher ? o.specOf(a) : null;
-    let tx,
-      tz,
-      T,
-      kind = 'spin';
+    let tx;
+    let tz;
+    let T;
+    let kind = 'spin';
     if (sk) {
       tx = open * rand(...CS.side);
       tz = -s * rand(...CS.depth);
@@ -339,16 +342,16 @@ export function createDemo(o) {
     // うける人
     const r = other(S.hitter);
     if (ball.p.z * side(r) <= 0 || r.recover > 0) return;
-    const d = Math.hypot(ball.p.x - r.pos.x, ball.p.z - r.pos.z),
-      leaving = d > r.lastD;
+    const d = Math.hypot(ball.p.x - r.pos.x, ball.p.z - r.pos.z);
+    const leaving = d > r.lastD;
     r.lastD = d;
     if (!r.swung && d < 3.2 && S.bounces === 1 && !r.giveUp) {
       r.swung = true;
       r.char.act(o.isFore(r, ball.p.x) ? 'fore' : 'back');
     }
     if (S.bounces !== 1 || ball.p.y > SH.reachHigh - 0.4) return;
-    const reach = CP.reach * r.mod.reach,
-      sweet = CP.sweet * r.mod.reach;
+    const reach = CP.reach * r.mod.reach;
+    const sweet = CP.sweet * r.mod.reach;
     const dying = ball.v.y < 0 && ball.p.y < 0.45;
     if (r.giveUp) {
       // きめの 球：とどきそうで とどかない（とびこむ）
@@ -495,11 +498,11 @@ export function createDemo(o) {
     //   横長は cam・たて長は port（config.js の demo）
     camera(dt, portrait, camN, lookN) {
       S.cam += dt;
-      const C = portrait ? D.port : D.cam,
-        a = C.a0 + Math.sin(S.cam * C.speed) * C.sway;
+      const C = portrait ? D.port : D.cam;
+      const a = C.a0 + Math.sin(S.cam * C.speed) * C.sway;
       const bx = ball.p.y > -5 ? ball.p.x : 0; // 見る所は ボールの 左右にだけ よる（前後に よると、手前の 選手が スタートの 下に かくれる）
-      const sx = Math.sin(a),
-        cz = Math.cos(a);
+      const sx = Math.sin(a);
+      const cz = Math.cos(a);
       camN.set(sx * C.dist, C.y, cz * C.dist);
       lookN.set(bx * C.follow + sx * C.near, C.ly, cz * C.near);
     },

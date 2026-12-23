@@ -20,24 +20,27 @@ function waveNormal(N = 256, strength = 9) {
     [-9, -7, 0.05, 5.3],
   ];
   const h = new Float32Array(N * N);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++)
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
       h[y * N + x] = W.reduce((a, [kx, ky, amp, ph]) => a + amp * Math.sin((TAU * (kx * x + ky * y)) / N + ph), 0);
+    }
+  }
   const cv = document.createElement('canvas');
   cv.width = cv.height = N;
-  const g = cv.getContext('2d'),
-    img = g.createImageData(N, N);
-  for (let y = 0; y < N; y++)
+  const g = cv.getContext('2d');
+  const img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
-      const dx = (h[y * N + ((x + 1) % N)] - h[y * N + ((x + N - 1) % N)]) * strength,
-        dy = (h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x]) * strength;
-      const l = Math.hypot(dx, dy, 1),
-        i = (y * N + x) * 4;
+      const dx = (h[y * N + ((x + 1) % N)] - h[y * N + ((x + N - 1) % N)]) * strength;
+      const dy = (h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x]) * strength;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * N + x) * 4;
       img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
       img.data[i + 1] = ((-dy / l) * 0.5 + 0.5) * 255;
       img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
       img.data[i + 3] = 255;
     }
+  }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -55,9 +58,9 @@ function foamTex(N = 128) {
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 90; i++) {
-    const x = rnd() * N,
-      y = rnd() * N,
-      r = 2 + rnd() * 7;
+    const x = rnd() * N;
+    const y = rnd() * N;
+    const r = 2 + rnd() * 7;
     for (const [dx, dy] of [
       [0, 0],
       [N, 0],
@@ -80,12 +83,12 @@ function foamTex(N = 128) {
 // 遠くの 景色の筒（js/scene.js の scenery と同じ 形：半径 105・高さ 26。u＝0.5 が 相手の うしろ）に はる 絵：
 //   山と 街の かわりに、海の 上の 小さな 島（ヤシ）・灯台・ヨット。あとは すきとおる（うしろの 海と 空が 見える）
 function islandsTex() {
-  const w = 4096,
-    h = 512,
-    H = 26,
-    Y0 = -1,
-    PX = h / H,
-    base = h + Y0 * PX;
+  const w = 4096;
+  const h = 512;
+  const H = 26;
+  const Y0 = -1;
+  const PX = h / H;
+  const base = h + Y0 * PX;
   const [sx, sy] = CONFIG.texSize.scenery; // 描く 形は 4096×512 の まま、絵の 点の 数だけ へらす（VS-1c）
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * sx);
@@ -93,12 +96,12 @@ function islandsTex() {
   const g = cv.getContext('2d');
   g.scale(cv.width / w, cv.height / h);
   g.clearRect(0, 0, w, h);
-  const X = (u) => u * w,
-    Y = (m) => base - m * PX;
+  const X = (u) => u * w;
+  const Y = (m) => base - m * PX;
   // 島：はば（u）・高さ（m）。砂の ふち → 緑の 丘 → ヤシの かげ
   const isle = (u, wid, hgt, palms) => {
-    const x0 = X(u - wid / 2),
-      x1 = X(u + wid / 2);
+    const x0 = X(u - wid / 2);
+    const x1 = X(u + wid / 2);
     g.fillStyle = '#f2dfb0';
     g.beginPath();
     g.ellipse(X(u), Y(0.2), ((x1 - x0) / 2) * 1.06, 0.9 * PX, 0, 0, TAU);
@@ -124,9 +127,9 @@ function islandsTex() {
     g.fillStyle = '#4d7f5c';
     g.lineWidth = 0.35 * PX;
     for (let i = 0; i < palms; i++) {
-      const t = (i + 0.5) / palms,
-        px = x0 + (x1 - x0) * (0.2 + 0.6 * t),
-        top = hgt * 0.75 + 2.2 + (i % 2) * 0.8;
+      const t = (i + 0.5) / palms;
+      const px = x0 + (x1 - x0) * (0.2 + 0.6 * t);
+      const top = hgt * 0.75 + 2.2 + (i % 2) * 0.8;
       g.beginPath();
       g.moveTo(px, Y(hgt * 0.5));
       g.quadraticCurveTo(px + 0.6 * PX, Y(top * 0.7), px + 0.3 * PX, Y(top));
@@ -174,14 +177,14 @@ function islandsTex() {
   };
   // 灯台（白と 赤の しま）
   const lighthouse = (u) => {
-    const x = X(u),
-      hh = 7;
+    const x = X(u);
+    const hh = 7;
     for (let i = 0; i < 5; i++) {
       g.fillStyle = i % 2 ? '#e0504a' : '#ffffff';
-      const y0 = Y(1 + (i * hh) / 5),
-        y1 = Y(1 + ((i + 1) * hh) / 5),
-        r0 = (0.9 - i * 0.08) * PX,
-        r1 = (0.9 - (i + 1) * 0.08) * PX;
+      const y0 = Y(1 + (i * hh) / 5);
+      const y1 = Y(1 + ((i + 1) * hh) / 5);
+      const r0 = (0.9 - i * 0.08) * PX;
+      const r1 = (0.9 - (i + 1) * 0.08) * PX;
       g.beginPath();
       g.moveTo(x - r0, y0);
       g.lineTo(x + r0, y0);
@@ -214,8 +217,9 @@ function islandsTex() {
     [0.04, 0.9],
     [0.27, 0.7],
     [0.94, 1],
-  ])
+  ]) {
     boat(u, s);
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
@@ -229,23 +233,23 @@ export function createBeach({ scene, world }) {
   const gm = world.ground.material;
   const ground0 = { map: gm.map, normalMap: gm.normalMap, roughnessMap: gm.roughnessMap, color: gm.color.getHex() };
   const ring0 = world.ring.material.map;
-  let built = null,
-    parts = null,
-    on = false;
+  let built = null;
+  let parts = null;
+  let on = false;
 
   // 海：島の まわりの 大きな わ。あさい所は 水色、とおくは こい青（頂点の色）。波の 凹凸の絵を ゆっくり ながす
   function sea() {
     const geo = new THREE.RingGeometry(B.shore - 1, B.seaOuter, 128, 16);
-    const pos = geo.attributes.position,
-      uv = geo.attributes.uv,
-      col = [];
-    const a = new THREE.Color(B.sea.shallow),
-      b = new THREE.Color(B.sea.deep),
-      c = new THREE.Color();
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const col = [];
+    const a = new THREE.Color(B.sea.shallow);
+    const b = new THREE.Color(B.sea.deep);
+    const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        r = Math.hypot(x, y);
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const r = Math.hypot(x, y);
       c.copy(a).lerp(b, THREE.MathUtils.smoothstep(r, B.shore + 2, B.sea.deepAt));
       col.push(c.r, c.g, c.b);
       uv.setXY(i, x / B.sea.tile, y / B.sea.tile);
@@ -273,11 +277,11 @@ export function createBeach({ scene, world }) {
   }
   // 波うちぎわ：ぬれた 砂（少し こい）→ 白い あわ → 海。ゆっくり よせて かえす（わの 大きさを 少し かえる）
   function shoreline() {
-    const R = B.shore,
-      F = B.foam,
-      segs = 160;
-    const wet = new THREE.Color(0xc9a66c),
-      foam = new THREE.Color(0xffffff);
+    const R = B.shore;
+    const F = B.foam;
+    const segs = 160;
+    const wet = new THREE.Color(0xc9a66c);
+    const foam = new THREE.Color(0xffffff);
     const rings = [
       [R - F.wet, wet, 0],
       [R - 1.4, wet, 0.5],
@@ -285,26 +289,27 @@ export function createBeach({ scene, world }) {
       [R + 0.6, foam, 0.55],
       [R + F.width, foam, 0],
     ];
-    const p = [],
-      col = [],
-      uv = [],
-      idx = [];
+    const p = [];
+    const col = [];
+    const uv = [];
+    const idx = [];
     rings.forEach(([r, cc, al]) => {
       for (let i = 0; i <= segs; i++) {
-        const a = (i / segs) * TAU,
-          x = Math.cos(a) * r,
-          z = Math.sin(a) * r;
+        const a = (i / segs) * TAU;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
         p.push(x, 0, z);
         col.push(cc.r, cc.g, cc.b, al);
         uv.push(x / 3, z / 3);
       }
     });
-    for (let k = 0; k < rings.length - 1; k++)
+    for (let k = 0; k < rings.length - 1; k++) {
       for (let i = 0; i < segs; i++) {
-        const a = k * (segs + 1) + i,
-          b = a + segs + 1;
+        const a = k * (segs + 1) + i;
+        const b = a + segs + 1;
         idx.push(a, a + 1, b, a + 1, b + 1, b);
       }
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
@@ -325,8 +330,8 @@ export function createBeach({ scene, world }) {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.y = 0.035;
     mesh.onBeforeRender = () => {
-      const t = performance.now() / 1000,
-        s = 1 + (F.pulse / R) * Math.sin((TAU * t) / F.period);
+      const t = performance.now() / 1000;
+      const s = 1 + (F.pulse / R) * Math.sin((TAU * t) / F.period);
       mesh.scale.set(s, 1, s);
       tex.offset.x = t * 0.01;
     };
@@ -335,18 +340,19 @@ export function createBeach({ scene, world }) {
 
   async function build() {
     const info = await assetInfo('tex.sand');
-    const dir = info?.out || 'assets/tex/pbr/sand/',
-      n = info?.name || 'sand';
+    const dir = info?.out || 'assets/tex/pbr/sand/';
+    const n = info?.name || 'sand';
     const [map, normal, rough] = await Promise.all([
       loadTexture(`${dir}${n}_diff.jpg`),
       loadPBR('tex.sand', 'nor_gl'),
       loadPBR('tex.sand', 'rough'),
     ]); // 凹凸・粗さは KTX2（VS-1d）
-    for (const t of [map, normal, rough])
+    for (const t of [map, normal, rough]) {
       if (t) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = 8;
       }
+    }
     if (map) gradientMap(map, B.sandDetail[0], B.sandDetail[1], B.sandDetail[2]);
     const group = new THREE.Group();
     group.visible = false;
@@ -362,14 +368,15 @@ export function createBeach({ scene, world }) {
       o.rotation.y = face(...B.lifeguard);
       group.add(o);
     }
-    if (pa)
+    if (pa) {
       group.add(
         ...instanced(
           modelParts(pa.gltf, { height: pa.info.height }),
           B.parasols.map(([x, z], i) => place(x, 0, z, face(x, z) + ((i % 3) - 1) * 0.6, 0.9 + (i % 4) * 0.07)),
         ),
       );
-    if (sb)
+    }
+    if (sb) {
       group.add(
         ...instanced(
           modelParts(sb.gltf, { height: sb.info.height }),
@@ -377,6 +384,7 @@ export function createBeach({ scene, world }) {
           { castShadow: true },
         ),
       );
+    }
     scene.add(group);
     parts = { group, tex: map && normal && rough ? { map, normal, rough } : null, ringTex: islandsTex() };
   }
@@ -388,11 +396,12 @@ export function createBeach({ scene, world }) {
     world.ring.material.map = b ? parts.ringTex : ring0;
     const want =
       b && parts.tex ? { map: parts.tex.map, normalMap: parts.tex.normal, roughnessMap: parts.tex.rough } : ground0;
-    for (const k of ['map', 'normalMap', 'roughnessMap'])
+    for (const k of ['map', 'normalMap', 'roughnessMap']) {
       if (gm[k] !== want[k]) {
         gm[k] = want[k];
         gm.needsUpdate = true;
       }
+    }
     gm.color.setHex(b && parts.tex ? B.ground : ground0.color);
   }
 

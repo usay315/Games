@@ -23,8 +23,8 @@ const PATCHED = new WeakSet();
 function patchCut(m, U) {
   if (!m || PATCHED.has(m)) return;
   PATCHED.add(m);
-  const prev = m.onBeforeCompile,
-    prevKey = m.customProgramCacheKey;
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey;
   m.onBeforeCompile = function (sh, r) {
     prev.call(this, sh, r);
     sh.uniforms.uShoeCut = U.cut;
@@ -53,15 +53,15 @@ function measure(rec, side, cut, fh) {
   const { m, dom, names } = rec;
   const fi = names.findIndex((n) => n.endsWith(`${side}Foot`));
   if (fi < 0) return null;
-  const pos = m.geometry.attributes.position,
-    toM = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[fi], m.bindMatrix);
-  const v = new THREE.Vector3(),
-    foot = [],
-    ring = [],
-    cF = new THREE.Vector3(),
-    cT = new THREE.Vector3();
-  let nF = 0,
-    nT = 0;
+  const pos = m.geometry.attributes.position;
+  const toM = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[fi], m.bindMatrix);
+  const v = new THREE.Vector3();
+  const foot = [];
+  const ring = [];
+  const cF = new THREE.Vector3();
+  const cT = new THREE.Vector3();
+  let nF = 0;
+  let nT = 0;
   for (let i = 0; i < pos.count; i++) {
     const n = names[dom[i]] || '';
     if (!n.includes(side) || !LEG.test(n)) continue;
@@ -95,10 +95,10 @@ function measure(rec, side, cut, fh) {
   f.addScaledVector(u, -f.dot(u)).normalize();
   if (!(f.lengthSq() > 0.5)) f.set(0, 0, 1).addScaledVector(u, -u.z).normalize();
   const r = new THREE.Vector3().crossVectors(u, f).normalize();
-  const B = new THREE.Matrix4().makeBasis(r, u, f),
-    Bi = B.clone().invert();
-  const box = new THREE.Box3(),
-    rb = new THREE.Box3();
+  const B = new THREE.Matrix4().makeBasis(r, u, f);
+  const Bi = B.clone().invert();
+  const box = new THREE.Box3();
+  const rb = new THREE.Box3();
   for (const p of foot) box.expandByPoint(p.applyMatrix4(Bi));
   for (const p of ring) rb.expandByPoint(p.applyMatrix4(Bi));
   const cutB = new THREE.Vector3(0, cut, 0).applyMatrix4(toM).applyMatrix4(Bi).y; // きる 高さ（この 向きで）
@@ -117,19 +117,19 @@ function measure(rec, side, cut, fh) {
 // くつを 1つ 作る（足の 骨から 見た 場所に）。d：CONFIG.gear.shoes の 1つ・M：measure の けっか
 // 返り値：[くつ（足の 骨に つける）, はき口（すねの 骨に つける）]
 function buildShoe(d, M) {
-  const g = new THREE.Group(),
-    gc = new THREE.Group();
+  const g = new THREE.Group();
+  const gc = new THREE.Group();
   g.quaternion.setFromRotationMatrix(M.B);
   gc.quaternion.copy(g.quaternion);
-  const b = M.box,
-    S = b.getSize(new THREE.Vector3()),
-    C = b.getCenter(new THREE.Vector3()),
-    k = CONFIG.gear.shoeFit;
-  const W = S.x * k,
-    H = S.y,
-    L = S.z * k;
-  const up = new THREE.MeshLambertMaterial({ color: d.color ?? 0xffffff }),
-    sole = new THREE.MeshLambertMaterial({ color: d.sole ?? 0x333333 });
+  const b = M.box;
+  const S = b.getSize(new THREE.Vector3());
+  const C = b.getCenter(new THREE.Vector3());
+  const k = CONFIG.gear.shoeFit;
+  const W = S.x * k;
+  const H = S.y;
+  const L = S.z * k;
+  const up = new THREE.MeshLambertMaterial({ color: d.color ?? 0xffffff });
+  const sole = new THREE.MeshLambertMaterial({ color: d.sole ?? 0x333333 });
   const put =
     (to) =>
     (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
@@ -139,18 +139,18 @@ function buildShoe(d, M) {
       to.add(o);
       return o;
     };
-  const add = put(g),
-    addC = put(gc);
+  const add = put(g);
+  const addC = put(gc);
   const ball = new THREE.SphereGeometry(0.5, 20, 14);
   add(ball, up, C.x, b.min.y + H * 0.52, C.z + L * 0.02, W, H * 1.05, L); // 上（まるい くつの 形）
   add(ball, sole, C.x, b.min.y + H * 0.12, C.z + L * 0.02, W * 1.06, H * 0.3, L * 1.06); // 底
   // はき口：きる 高さから 少し 上までの 脚より 少し 太く、その 上まで
-  const R = M.ring,
-    rc = R ? R.getCenter(new THREE.Vector3()) : new THREE.Vector3(C.x, b.max.y + H * 0.5, C.z - L * 0.15);
+  const R = M.ring;
+  const rc = R ? R.getCenter(new THREE.Vector3()) : new THREE.Vector3(C.x, b.max.y + H * 0.5, C.z - L * 0.15);
   const rs = R ? R.getSize(new THREE.Vector3()) : new THREE.Vector3(W * 0.6, 0, L * 0.4);
-  const rad = Math.min(Math.max(rs.x, rs.z) * 0.5 * 1.18 + 0.002, Math.max(W, L) * 0.45),
-    y0 = b.min.y + H * 0.45,
-    y1 = (R ? R.max.y : rc.y) + H * 0.08; // rad：足より 太くは しない
+  const rad = Math.min(Math.max(rs.x, rs.z) * 0.5 * 1.18 + 0.002, Math.max(W, L) * 0.45);
+  const y0 = b.min.y + H * 0.45;
+  const y1 = (R ? R.max.y : rc.y) + H * 0.08; // rad：足より 太くは しない
   addC(
     new THREE.CylinderGeometry(rad, rad * 1.08, 1, 18),
     up,
@@ -205,14 +205,14 @@ function shoeModel(id) {
 function modelShoe(S, M) {
   const g = new THREE.Group();
   g.quaternion.setFromRotationMatrix(M.B);
-  const b = M.box,
-    F = b.getSize(new THREE.Vector3()),
-    C = b.getCenter(new THREE.Vector3()),
-    k = CONFIG.gear.shoeFit;
+  const b = M.box;
+  const F = b.getSize(new THREE.Vector3());
+  const C = b.getCenter(new THREE.Vector3());
+  const k = CONFIG.gear.shoeFit;
   const s = (F.z * k) / S.size.z; // 足の 長さに 合わせる
   const sx = Math.min(Math.max(s, (F.x * k) / S.size.x), s * 1.25); // はばは 足より せまく しない（のばすのは 少しだけ）
-  const base = b.min.y - F.y * 0.02,
-    top = M.cutB + F.y * CONFIG.gear.shoeTop;
+  const base = b.min.y - F.y * 0.02;
+  const top = M.cutB + F.y * CONFIG.gear.shoeTop;
   const sy = Math.min(Math.max(s, (top - base) / S.size.y), s * CONFIG.gear.shoeTall); // 上の はしが 脚の 切り口より 上に
   const inner = new THREE.Group();
   inner.scale.set(sx * (M.side === 'Right' ? -1 : 1), sy, s); // 右足は 鏡うつし（左右 1足に なる）
@@ -238,11 +238,11 @@ export function floatShoes(d, len, x) {
   return shoeModel(d.model).then(
     (S) => {
       if (!S) return null;
-      const g = new THREE.Group(),
-        s = len / S.size.z;
+      const g = new THREE.Group();
+      const s = len / S.size.z;
       for (const side of [-1, 1]) {
-        const one = new THREE.Group(),
-          inner = new THREE.Group();
+        const one = new THREE.Group();
+        const inner = new THREE.Group();
         const m = side < 0 ? -1 : 1; // 右足（−x）は 鏡うつし（Tripo の くつは 左足）
         inner.scale.set(s * m, s, s);
         inner.position.set(-S.ctr.x * s * m, -S.min.y * s, -S.ctr.z * s);
@@ -267,8 +267,9 @@ function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
       [-0.25, -0.2],
       [0.25, -0.2],
       [0, 0.05],
-    ])
+    ]) {
       add(cone, accent, C.x + x * W, b.min.y - H * 0.04, C.z + z * L).rotation.x = Math.PI;
+    }
   } else if (d.deco === 'wing') {
     const w = new THREE.SphereGeometry(0.5, 12, 8);
     for (const s of [-1, 1]) {
@@ -286,8 +287,9 @@ function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
     }
   } else if (d.deco === 'spring') {
     const t = new THREE.TorusGeometry(Math.min(W, L) * 0.22, Math.min(W, L) * 0.05, 6, 16);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       add(t, accent, C.x, b.min.y - H * (0.02 + i * 0.12), C.z - L * 0.28).rotation.x = Math.PI / 2;
+    }
   } else if (d.deco === 'star') {
     const st = new THREE.OctahedronGeometry(Math.min(W, H) * 0.22);
     const glow = new THREE.MeshBasicMaterial({ color: 0xfff27a });
@@ -308,8 +310,8 @@ function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
       C.z - L * 0.62,
     );
   } else if (d.deco === 'bolt') {
-    const y = new THREE.MeshBasicMaterial({ color: d.sole ?? 0xffd31a }),
-      bx = new THREE.BoxGeometry(1, 1, 1);
+    const y = new THREE.MeshBasicMaterial({ color: d.sole ?? 0xffd31a });
+    const bx = new THREE.BoxGeometry(1, 1, 1);
     for (const s of [-1, 1]) {
       add(bx, y, C.x + s * W * 0.49, b.min.y + H * 0.62, C.z + L * 0.12, W * 0.04, H * 0.14, L * 0.4).rotation.x = 0.5;
       add(bx, y, C.x + s * W * 0.49, b.min.y + H * 0.42, C.z - L * 0.12, W * 0.04, H * 0.14, L * 0.4).rotation.x = 0.5;
@@ -338,19 +340,19 @@ export function createShoes(holder) {
     if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) meshes.push(o);
   });
   if (!meshes.length) return null;
-  let footTop = -Infinity,
-    minY = Infinity;
+  let footTop = -Infinity;
+  let minY = Infinity;
   const recs = meshes.map((m) => {
-    const g = m.geometry,
-      pos = g.attributes.position,
-      si = g.attributes.skinIndex,
-      sw = g.attributes.skinWeight;
-    const names = m.skeleton.bones.map((b) => b.name),
-      dom = new Int16Array(pos.count),
-      leg = new Float32Array(pos.count);
+    const g = m.geometry;
+    const pos = g.attributes.position;
+    const si = g.attributes.skinIndex;
+    const sw = g.attributes.skinWeight;
+    const names = m.skeleton.bones.map((b) => b.name);
+    const dom = new Int16Array(pos.count);
+    const leg = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
-      let best = 0,
-        bw = -1;
+      let best = 0;
+      let bw = -1;
       for (let j = 0; j < 4; j++) {
         const w = sw.getComponent(i, j);
         if (w > bw) {
@@ -371,10 +373,10 @@ export function createShoes(holder) {
     return { m, dom, names };
   });
   if (!Number.isFinite(footTop) || footTop <= minY) return null;
-  const fh = footTop - minY,
-    U = { cut: { value: footTop + fh * CONFIG.gear.shoeCut }, on: { value: 0 } };
+  const fh = footTop - minY;
+  const U = { cut: { value: footTop + fh * CONFIG.gear.shoeCut }, on: { value: 0 } };
   const feet = [];
-  for (const side of ['Left', 'Right'])
+  for (const side of ['Left', 'Right']) {
     for (const r of recs) {
       const M = measure(r, side, U.cut.value, fh);
       if (M) {
@@ -382,6 +384,7 @@ export function createShoes(holder) {
         break;
       }
     }
+  }
   if (feet.length < 2) return null;
   const built = new Map(); // くつの id → [左, 右（と はき口）]。読んで いる 間は Promise
   let cur = null;

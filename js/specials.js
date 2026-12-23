@@ -83,8 +83,8 @@ function scorchTexture() {
     g.beginPath();
     g.moveTo(64, 64);
     for (let k = 1; k <= 4; k++) {
-      const x = 64 + Math.cos(a + (Math.random() - 0.5) * 0.5) * k * 15,
-        y = 64 + Math.sin(a + (Math.random() - 0.5) * 0.5) * k * 15;
+      const x = 64 + Math.cos(a + (Math.random() - 0.5) * 0.5) * k * 15;
+      const y = 64 + Math.sin(a + (Math.random() - 0.5) * 0.5) * k * 15;
       g.lineTo(x, y);
     }
     g.stroke();
@@ -97,9 +97,9 @@ function scorchTexture() {
 // 光のつぶ（つぶごとに 大きさ・色・こさ）：Points 1つ（描画1回）
 function createParticles(scene, N = 220) {
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 3),
-    col = new Float32Array(N * 4),
-    size = new Float32Array(N);
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 4);
+  const size = new Float32Array(N);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
@@ -111,8 +111,7 @@ function createParticles(scene, N = 220) {
     depthWrite: false,
   });
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader =
-      'attribute float aSize;\n' + sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');
+    sh.vertexShader = `attribute float aSize;\n${sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;')}`;
   };
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
@@ -131,8 +130,8 @@ function createParticles(scene, N = 220) {
     d: 0,
     grow: 0,
   }));
-  let k = 0,
-    alive = 0;
+  let k = 0;
+  let alive = 0;
   return {
     // o = { v（速さ）, life（秒）, s（大きさ m）, c（色）, a（こさ）, g（重力）, d（空気のブレーキ）, grow（大きくなる はやさ） }
     spawn(p, o) {
@@ -248,15 +247,15 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   let S = null; // いま飛んでいる ひっさつ（打った人が かわると おわり）
   let replay = null; // リプレイの いまのコマ（snapshot）
   const emitAcc = {};
-  const tv = new THREE.Vector3(),
-    tv2 = new THREE.Vector3(),
-    up = new THREE.Vector3(0, 1, 0),
-    dirV = new THREE.Vector3(),
-    ax1 = new THREE.Vector3(),
-    ax2 = new THREE.Vector3();
-  const fB = new THREE.Vector3(),
-    fV = new THREE.Vector3(),
-    fP = new THREE.Vector3(); // 足元の つぶ（foot）
+  const tv = new THREE.Vector3();
+  const tv2 = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const dirV = new THREE.Vector3();
+  const ax1 = new THREE.Vector3();
+  const ax2 = new THREE.Vector3();
+  const fB = new THREE.Vector3();
+  const fV = new THREE.Vector3();
+  const fP = new THREE.Vector3(); // 足元の つぶ（foot）
 
   const solve = (from, x, z, T, throughNet = false) => solveShot(from, x, z, T, S.phys, S.spin, throughNet);
   // ほんとうの道すじ（だます飛び方のとき）：いまの場所から 最後の落ちる所へ、のこりの時間で
@@ -323,8 +322,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       if (kd === 'zigzag') {
         // 1回目は 横へ、2回目は 反対へ、さいごに ほんとうの所へ。横に ずれる はば（swing）は、まがる「その時」に とどく ずれ
         //   （落ちる所を ずらすだけだと、まがる時には 少ししか ずれていない）→ その時に ずれるよう、仮の落ちる所を 遠くに おく
-        const d = Math.abs(tx) > 1.2 ? -Math.sign(tx) : Math.random() < 0.5 ? -1 : 1,
-          A = sk.swing;
+        const d = Math.abs(tx) > 1.2 ? -Math.sign(tx) : Math.random() < 0.5 ? -1 : 1;
+        const A = sk.swing;
         S.offs = [d * A, -d * A * 0.9, 0];
         S.kinks = sk.at.map((f) => f * T);
         S.fx = from.x;
@@ -343,8 +342,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         v = solve(from, tx, tz, T);
       } else if (kd === 'meteor') {
         // まず高く上がる（てっぺんが 落ちる所の apex の所になる、とおくへの ロブ）→ てっぺんから まっすぐ落ちる
-        const vx = from.x + (tx - from.x) / sk.apex,
-          vz = from.z + (tz - from.z) / sk.apex;
+        const vx = from.x + (tx - from.x) / sk.apex;
+        const vz = from.z + (tz - from.z) / sk.apex;
         v = solve(from, vx, vz, sk.up * 2 * timeK()); // うちゅうコートでは ゆっくり（T は 打った 人が もう かけている）
         S.fall = (o.cpu ? sk.cpuFall : sk.fall) * timeK();
         // てっぺんまでの時間（重力だけの見当）
@@ -363,12 +362,12 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         reticle.material.color.setHex(sk.color);
       } else if (kd === 'pinpoint') {
         // 受ける人から いちばん遠い すみ（おく・てまえ × 左・右）
-        const m = sk.margin,
-          xs = [-(HALF_W - m), HALF_W - m],
-          zs = [side * (HALF_L - m), side * sk.short];
-        let best = null,
-          bd = -1;
-        for (const x of xs)
+        const m = sk.margin;
+        const xs = [-(HALF_W - m), HALF_W - m];
+        const zs = [side * (HALF_L - m), side * sk.short];
+        let best = null;
+        let bd = -1;
+        for (const x of xs) {
           for (const z of zs) {
             const d = Math.hypot(x - recv.x, z - recv.z) * (Math.abs(z) < 4 ? 0.92 : 1);
             if (d > bd) {
@@ -376,6 +375,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
               best = { x, z };
             }
           }
+        }
         tx = S.tx = best.x;
         tz = S.tz = best.z;
         if (Math.abs(tz) < 4) {
@@ -425,9 +425,9 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       S.t += dt;
       if (S.truth) stepBall(truthBall, dt, null);
       if (S.bounced) return false;
-      const sk = S.sk,
-        t = S.t,
-        kd = S.kd;
+      const sk = S.sk;
+      const t = S.t;
+      const kd = S.kd;
       if (kd === 'zigzag') {
         if (S.step < S.kinks.length && t >= S.kinks[S.step]) {
           S.step++;
@@ -458,8 +458,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         if (!S.poofed && t >= sk.poof * S.T) {
           S.poofed = true;
           fakes.forEach((m) => {
-            if (m.visible)
-              for (let i = 0; i < 10; i++)
+            if (m.visible) {
+              for (let i = 0; i < 10; i++) {
                 parts.spawn(m.position, {
                   v: rnd3(2.4).clone(),
                   c: 0xe8e0ff,
@@ -469,6 +469,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
                   a: 0.8,
                   grow: 0.8,
                 });
+              }
+            }
             m.visible = false;
           });
           sfx.spx?.('poof');
@@ -525,8 +527,9 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           S.crossed = true;
           S.truth = false;
           ring(tv.set(ball.p.x, ball.p.y, 0), sk.color, 0.9);
-          for (let i = 0; i < 10; i++)
+          for (let i = 0; i < 10; i++) {
             parts.spawn(tv, { v: rnd3(1.5).clone(), c: sk.color, s: 0.3, life: 0.6, d: 2, a: 0.7, grow: 0.4 });
+          }
           reaim(S.tx, S.tz, S.T - t, true);
           sfx.spx?.('ghost');
           return true;
@@ -539,9 +542,9 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
     bounce(pos, vel) {
       if (!S || S.bounced) return null;
       S.bounced = true;
-      const sk = S.sk,
-        kd = S.kd,
-        c = sk.color;
+      const sk = S.sk;
+      const kd = S.kd;
+      const c = sk.color;
       fakes.forEach((m) => {
         m.visible = false;
       });
@@ -569,7 +572,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         fx.bounce(pos.x, pos.z, 12, vel);
         sfx.spx?.('whoosh');
       } else if (kd === 'feather') {
-        for (let i = 0; i < 12; i++)
+        for (let i = 0; i < 12; i++) {
           parts.spawn(pos, {
             v: tv.set(rand(-1, 1), rand(0.6, 1.6), rand(-1, 1)).clone(),
             c: i % 3 ? 0xffffff : c,
@@ -579,6 +582,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             d: 2.5,
             a: 0.9,
           });
+        }
       } else if (kd === 'meteor') {
         ring(pos, c, 1);
         ring(pos, 0xffd23f, 0.7);
@@ -623,7 +627,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         }
         sfx.spx?.('wind');
       } else if (kd === 'phase') {
-        for (let i = 0; i < 10; i++)
+        for (let i = 0; i < 10; i++) {
           parts.spawn(pos, {
             v: tv.set(rand(-0.8, 0.8), rand(0.6, 1.4), rand(-0.8, 0.8)).clone(),
             c,
@@ -633,6 +637,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             a: 0.6,
             grow: 0.4,
           });
+        }
       }
       return null;
     },
@@ -658,7 +663,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
 
     // よろけている人の頭の上に ほし（main.js が よろけている間 毎フレーム）
     dizzy(key, p, h, gdt) {
-      emit('dizzy' + key, 10, gdt, () => {
+      emit(`dizzy${key}`, 10, gdt, () => {
         const a = Math.random() * Math.PI * 2;
         parts.spawn(tv.set(p.x + Math.cos(a) * 0.35, h, p.z + Math.sin(a) * 0.35), {
           v: tv2.set(-Math.sin(a) * 1.2, 0.3, Math.cos(a) * 1.2).clone(),
@@ -677,11 +682,11 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       sparkle(p, c, n, sp);
     },
     puff(p, c, n = 10, o = {}) {
-      const sp = o.sp ?? 1.2,
-        up = o.up ?? 0.8;
+      const sp = o.sp ?? 1.2;
+      const up = o.up ?? 0.8;
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2,
-          r = rand(0.4, 1) * sp;
+        const a = Math.random() * Math.PI * 2;
+        const r = rand(0.4, 1) * sp;
         parts.spawn(p, {
           v: tv.set(Math.cos(a) * r, rand(0.3, 1) * up, Math.sin(a) * r).clone(),
           c: Array.isArray(c) ? c[i % c.length] : c,
@@ -697,16 +702,16 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
     // 足元の つぶ（G-3・ギアの くつ）：p＝足元・st＝CONFIG.gear.shoes の step（kind・c・c2）・vel＝走る 向きと 速さ（null：その場）・n＝こ数
     //   dirt 土けむり・wind 風の すじ・boing はねる つぶ・star 星くず・jet ふんしゃ・spark 火花・feather 羽
     foot(p, st, vel = null, n = 2) {
-      const bk = fB.set(vel ? -vel.x : 0, 0, vel ? -vel.z : 0),
-        sp = bk.length();
+      const bk = fB.set(vel ? -vel.x : 0, 0, vel ? -vel.z : 0);
+      const sp = bk.length();
       if (sp > 1e-3) bk.multiplyScalar(1 / sp); // 走る 向きの 反対（うしろ）
       for (let i = 0; i < n; i++) {
-        const c = i % 2 && st.c2 != null ? st.c2 : st.c,
-          a = Math.random() * Math.PI * 2,
-          sx = Math.cos(a),
-          sz = Math.sin(a);
-        const k = st.kind,
-          o = { c, v: fV };
+        const c = i % 2 && st.c2 != null ? st.c2 : st.c;
+        const a = Math.random() * Math.PI * 2;
+        const sx = Math.cos(a);
+        const sz = Math.sin(a);
+        const k = st.kind;
+        const o = { c, v: fV };
         if (k === 'dirt') {
           fV.set(bk.x * 0.7 + sx * 0.35, rand(0.25, 0.7), bk.z * 0.7 + sz * 0.35);
           Object.assign(o, { s: rand(0.15, 0.24), life: 0.55, d: 2.6, a: 0.55, grow: 0.35 });
@@ -766,8 +771,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
     look() {
       const V = { scale: 1, alpha: 1, visible: true, trail: true, lift: 0 };
       if (!S) return V;
-      const sk = S.sk,
-        t = S.t;
+      const sk = S.sk;
+      const t = S.t;
       if (S.kd === 'giant') V.scale = 1 + (sk.scale - 1) * smoothstep(0, sk.grow, t);
       else if (S.kd === 'heavy') V.scale = 1.35;
       else if (S.kd === 'meteor') V.scale = S.fallen ? 1.7 : 1.25;
@@ -815,9 +820,9 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         if (reticle.visible) reticle.visible = false;
         return V;
       }
-      const sk = S.sk,
-        kd = S.kd,
-        t = S.t;
+      const sk = S.sk;
+      const kd = S.kd;
+      const t = S.t;
       // にせもの（ぶんしん）：横に わかれて、ほんものと同じ高さ・前後で とぶ
       if (kd === 'clone' && !S.poofed && !S.bounced) {
         const g = smoothstep(0, sk.grow * S.T, t);
@@ -826,10 +831,11 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           m.position.set(bp.x + S.offs[i] * sk.spread * g, bp.y, bp.z);
           m.quaternion.copy(ballView.mesh.quaternion);
         });
-      } else
+      } else {
         fakes.forEach((m) => {
           m.visible = false;
         });
+      }
       // まわりの光
       const glowOn =
         !S.bounced &&
@@ -888,7 +894,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       if (!kd || !visible || !gdt) return;
       const c = CONFIG.specialKinds[kd]?.color ?? 0xffffff;
       const vel = ball.v;
-      if (kd === 'zigzag')
+      if (kd === 'zigzag') {
         emit('z', 30, gdt, () =>
           parts.spawn(tv.copy(bp).add(rnd3(0.3)), {
             v: rnd3(2).clone(),
@@ -898,7 +904,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             a: 1,
           }),
         );
-      else if (kd === 'heavy' || kd === 'meteor')
+      } else if (kd === 'heavy' || kd === 'meteor') {
         emit('h', kd === 'meteor' ? 45 : 28, gdt, () =>
           parts.spawn(tv.copy(bp).add(rnd3(0.2)), {
             v: rnd3(1).clone().setY(rand(0.3, 1.2)),
@@ -909,7 +915,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             a: 0.95,
           }),
         );
-      else if (kd === 'feather')
+      } else if (kd === 'feather') {
         emit('f', 14, gdt, () =>
           parts.spawn(tv.copy(bp).add(rnd3(0.4)), {
             v: tv2.set(rand(-0.5, 0.5), rand(-0.2, 0.3), rand(-0.5, 0.5)).clone(),
@@ -921,7 +927,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             a: 0.9,
           }),
         );
-      else if (kd === 'warp' || kd === 'pinpoint' || kd === 'giant')
+      } else if (kd === 'warp' || kd === 'pinpoint' || kd === 'giant') {
         emit('w', 14, gdt, () =>
           parts.spawn(tv.copy(bp).add(rnd3(0.35)), {
             v: rnd3(0.6).clone(),
@@ -931,7 +937,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             a: 1,
           }),
         );
-      else if (kd === 'phase')
+      } else if (kd === 'phase') {
         emit('p', 22, gdt, () =>
           parts.spawn(tv.copy(bp).add(rnd3(0.2)), {
             v: tv2.set(rand(-0.3, 0.3), rand(0.2, 0.7), rand(-0.3, 0.3)).clone(),
@@ -943,21 +949,21 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
             grow: 0.3,
           }),
         );
-      else if (kd === 'charge' && ball.hold > 0)
+      } else if (kd === 'charge' && ball.hold > 0) {
         emit('c', 40, gdt, () => {
           // ためている：まわりから ボールへ 光が すいこまれる
           const d = rnd3(1).normalize().multiplyScalar(0.9);
           parts.spawn(tv.copy(bp).add(d), { v: d.clone().multiplyScalar(-3), c, s: 0.13, life: 0.28, a: 1 });
         });
-      else if (kd === 'tornado') {
+      } else if (kd === 'tornado') {
         // たつまき：進む向きの まわりを ぐるぐる回る風
         const L = vel.length() || 1;
         dirV.copy(vel).divideScalar(L);
         ax1.crossVectors(dirV, up).normalize();
         ax2.crossVectors(ax1, dirV).normalize();
         emit('t', 60, gdt, () => {
-          const ang = t * 18 + Math.random() * 0.6,
-            r = 0.45;
+          const ang = t * 18 + Math.random() * 0.6;
+          const r = 0.45;
           const off = ax1
             .clone()
             .multiplyScalar(Math.cos(ang) * r)

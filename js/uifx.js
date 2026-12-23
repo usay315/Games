@@ -71,17 +71,17 @@ export function createUiFx({ sfx, initSound }) {
     for (let i = 0; i < n; i++) {
       const b = balls[nextBall++ % balls.length];
       b.getAnimations().forEach((a) => a.cancel());
-      const ang = (rnd(-150, -30) * Math.PI) / 180,
-        sp = rnd(U.ballSpeed[0], U.ballSpeed[1]),
-        life = U.ballLife * rnd(0.8, 1.1);
-      const vx = Math.cos(ang) * sp,
-        vy = Math.sin(ang) * sp,
-        spin = rnd(-420, 420),
-        kf = [];
+      const ang = (rnd(-150, -30) * Math.PI) / 180;
+      const sp = rnd(U.ballSpeed[0], U.ballSpeed[1]);
+      const life = U.ballLife * rnd(0.8, 1.1);
+      const vx = Math.cos(ang) * sp;
+      const vy = Math.sin(ang) * sp;
+      const spin = rnd(-420, 420);
+      const kf = [];
       for (let s = 0; s <= 10; s++) {
         // 放物線を 10に 分けて キーフレームに
-        const k = s / 10,
-          t = k * life;
+        const k = s / 10;
+        const t = k * life;
         kf.push({
           transform: `translate(${vx * t}px, ${vy * t + 0.5 * U.ballGravity * t * t}px) rotate(${spin * k}deg) scale(${k < 0.15 ? 0.4 + 4 * k : 1 - 0.3 * k})`,
           opacity: k < 0.7 ? 1 : (1 - k) / 0.3,
@@ -122,8 +122,9 @@ export function createUiFx({ sfx, initSound }) {
     net.classList.add('boing');
     if (e.type !== 'pointerup' || !el.isConnected) return;
     const r = el.getBoundingClientRect();
-    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
       popBalls(e.clientX, e.clientY);
+    }
   };
   addEventListener('pointerup', release, true);
   addEventListener('pointercancel', release, true);
@@ -132,18 +133,18 @@ export function createUiFx({ sfx, initSound }) {
   // els：とばす 要素（ロゴ・スタート）。写しを 作って とばし、本物は かくす（ワイプの あとで もどす）
   function smash(els) {
     if (calm()) return;
-    const W = innerWidth,
-      H = innerHeight,
-      gx = W * 0.62,
-      gy = H * 0.3; // とんで いく 先（奥）
+    const W = innerWidth;
+    const H = innerHeight;
+    const gx = W * 0.62;
+    const gy = H * 0.3; // とんで いく 先（奥）
     els.forEach((el, i) => {
       if (!el?.offsetWidth) return;
-      const r = el.getBoundingClientRect(),
-        w = el.offsetWidth,
-        h = el.offsetHeight,
-        s = r.height / h; // s：デモ中は 小さく して ある
-      const cx = r.left + r.width / 2,
-        cy = r.top + r.height / 2;
+      const r = el.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const s = r.height / h; // s：デモ中は 小さく して ある
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
       const box = document.createElement('div');
       box.className = 'smashBox';
       box.style.cssText = `left:${cx - w / 2}px; top:${cy - h / 2}px; width:${w}px; height:${h}px;`;
@@ -179,24 +180,24 @@ export function createUiFx({ sfx, initSound }) {
   // ---- 4. 音階の ロゴ ----
   function confetti(r) {
     if (calm()) return;
-    const cx = r.left + r.width / 2,
-      cy = r.top + r.height * 0.45;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height * 0.45;
     for (let i = 0; i < U.confetti; i++) {
       const p = document.createElement('i');
       p.className = 'conf';
       p.style.cssText = `left:${cx}px; top:${cy}px; background:${CONF_COLORS[i % CONF_COLORS.length]};`;
       layer.append(p);
-      const ang = rnd(0, Math.PI * 2),
-        sp = rnd(220, 560),
-        life = rnd(1.2, 1.9),
-        spin = rnd(-900, 900);
-      const vx = Math.cos(ang) * sp,
-        vy = Math.sin(ang) * sp - 320,
-        kf = [];
+      const ang = rnd(0, Math.PI * 2);
+      const sp = rnd(220, 560);
+      const life = rnd(1.2, 1.9);
+      const spin = rnd(-900, 900);
+      const vx = Math.cos(ang) * sp;
+      const vy = Math.sin(ang) * sp - 320;
+      const kf = [];
       for (let s = 0; s <= 12; s++) {
-        const k = s / 12,
-          t = k * life,
-          d = (1 - Math.exp(-2.2 * t)) / 2.2; // 空気で だんだん おそく
+        const k = s / 12;
+        const t = k * life;
+        const d = (1 - Math.exp(-2.2 * t)) / 2.2; // 空気で だんだん おそく
         kf.push({
           transform: `translate(${vx * d}px, ${vy * d + 260 * t * t}px) rotate3d(1, .6, .2, ${spin * k}deg)`,
           opacity: k < 0.75 ? 1 : (1 - k) / 0.25,

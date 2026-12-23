@@ -22,8 +22,8 @@ const S = CONFIG.showcase;
 function glowTexture() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
-  const g = cv.getContext('2d'),
-    gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,0.9)');
   gr.addColorStop(0.45, 'rgba(255,255,255,0.35)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -136,41 +136,41 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     ped.userData = { ring, glow };
   }
   root.add(ped);
-  const theme = new THREE.Color(0xff7a3d),
-    themeNow = new THREE.Color(0xff7a3d);
+  const theme = new THREE.Color(0xff7a3d);
+  const themeNow = new THREE.Color(0xff7a3d);
 
   // ---------- タワー（10かい） ----------
-  const T = S.tower,
-    floors = 10;
+  const T = S.tower;
+  const floors = 10;
   const tower = new THREE.Group();
   tower.position.fromArray(T.pos);
   const winColors = [];
-  let winGeo = null,
-    orb = null;
+  let winGeo = null;
+  let orb = null;
   {
     const parts = [new THREE.CylinderGeometry(T.r + 0.9, T.r + 1.3, 1.2, 8).translate(0, 0.6, 0)];
     const win = { pos: [], col: [] };
     const radius = (y) => T.r - (y / T.floorH) * T.shrink;
     for (let i = 0; i < floors; i++) {
-      const y0 = 1.2 + i * T.floorH,
-        r0 = radius(i * T.floorH),
-        r1 = radius((i + 1) * T.floorH);
+      const y0 = 1.2 + i * T.floorH;
+      const r0 = radius(i * T.floorH);
+      const r1 = radius((i + 1) * T.floorH);
       parts.push(new THREE.CylinderGeometry(r1, r0, T.floorH * 0.86, 8).translate(0, y0 + T.floorH * 0.43, 0));
       parts.push(
         new THREE.CylinderGeometry(r1 + 0.32, r1 + 0.32, T.floorH * 0.14, 8).translate(0, y0 + T.floorH * 0.93, 0),
       );
       // 窓：8つの面に 1つずつ（面の まん中・少し 外へ）
-      const rm = (r0 + r1) / 2,
-        ap = rm * Math.cos(Math.PI / 8) + 0.07,
-        hw = rm * Math.sin(Math.PI / 8) * 0.5,
-        yc = y0 + T.floorH * 0.45,
-        hh = T.floorH * 0.22;
+      const rm = (r0 + r1) / 2;
+      const ap = rm * Math.cos(Math.PI / 8) + 0.07;
+      const hw = rm * Math.sin(Math.PI / 8) * 0.5;
+      const yc = y0 + T.floorH * 0.45;
+      const hh = T.floorH * 0.22;
       for (let k = 0; k < 8; k++) {
-        const a = ((k + 0.5) * Math.PI * 2) / 8,
-          nx = Math.sin(a),
-          nz = Math.cos(a),
-          tx = Math.cos(a),
-          tz = -Math.sin(a);
+        const a = ((k + 0.5) * Math.PI * 2) / 8;
+        const nx = Math.sin(a);
+        const nz = Math.cos(a);
+        const tx = Math.cos(a);
+        const tz = -Math.sin(a);
         const c = [ap * nx, ap * nz];
         const v = (u, w) => [c[0] + tx * u, yc + w, c[1] + tz * u];
         for (const p of [v(-hw, -hh), v(hw, -hh), v(hw, hh), v(-hw, -hh), v(hw, hh), v(-hw, hh)]) {
@@ -179,8 +179,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
         }
       }
     }
-    const topY = 1.2 + floors * T.floorH,
-      rTop = radius(floors * T.floorH);
+    const topY = 1.2 + floors * T.floorH;
+    const rTop = radius(floors * T.floorH);
     parts.push(new THREE.ConeGeometry(rTop * 0.95, 4.2, 8).translate(0, topY + 2.1, 0));
     const body = new THREE.Mesh(
       mergeGeometries(parts.map((p) => p.toNonIndexed())),
@@ -238,8 +238,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     podium.add(body, nums);
     // カップ（2い スター・1い レジェンド・3い ルーキー）
     const geo = cupGeometry();
-    const ids = ['star', 'legend', 'rookie'],
-      colors = ['#cfd8e6', '#ffd23f', '#e39a5c'];
+    const ids = ['star', 'legend', 'rookie'];
+    const colors = ['#cfd8e6', '#ffd23f', '#e39a5c'];
     steps.forEach((s, i) => {
       const m = new THREE.Mesh(
         geo,
@@ -252,8 +252,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
       cups.push(m);
     });
     // 上からの 光の すじ（ゆうしょう した カップだけ。足し算の 色なので、黒は 見えない）
-    const cones = [],
-      col = [];
+    const cones = [];
+    const col = [];
     steps.forEach((s, i) => {
       const c = new THREE.CylinderGeometry(0.12, 0.85, 3.4, 24, 1, true)
         .translate(s.x, 0.12 + s.h + 1.7, 0)
@@ -286,12 +286,12 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   // ---------- タワーの 旗（ぜんぶ 勝つと）----------
   let towerFlag = null;
   if (art) {
-    const FT = CONFIG.flags.tower,
-      FP = CONFIG.flags.pole,
-      champ = Math.max(
-        0,
-        trophies.findIndex((t) => t.id === 'champ'),
-      );
+    const FT = CONFIG.flags.tower;
+    const FP = CONFIG.flags.pole;
+    const champ = Math.max(
+      0,
+      trophies.findIndex((t) => t.id === 'champ'),
+    );
     towerFlag = createFlagMesh(art, 1);
     // ポールの 先が 玉の 上 up m。ポールの 下は 屋根の 中に かくれる。布の 表は スタジアムの 方へ
     towerFlag.setFlag(
@@ -308,30 +308,30 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   }
 
   // ---------- トロフィー棚（ずかん）----------
-  const SH = S.shelf,
-    COLS = SH.cols,
-    ROWS = SH.rows,
-    NT = Math.min(COLS * ROWS, trophies.length),
-    rowH = SH.board + SH.ch;
-  const SW = COLS * SH.cw + (COLS + 1) * SH.post,
-    innerH = ROWS * rowH + SH.post,
-    SHH = SH.base + innerH + 0.24; // はば・中の 高さ・ぜんぶの 高さ
+  const SH = S.shelf;
+  const COLS = SH.cols;
+  const ROWS = SH.rows;
+  const NT = Math.min(COLS * ROWS, trophies.length);
+  const rowH = SH.board + SH.ch;
+  const SW = COLS * SH.cw + (COLS + 1) * SH.post;
+  const innerH = ROWS * rowH + SH.post;
+  const SHH = SH.base + innerH + 0.24; // はば・中の 高さ・ぜんぶの 高さ
   const cellX = (i) => -SW / 2 + SH.post + SH.cw / 2 + (i % COLS) * (SH.cw + SH.post); // i ばんめの くぼみの まん中
   const cellY = (i) => SH.base + (ROWS - 1 - Math.floor(i / COLS)) * rowH + SH.board; // くぼみの 床（0 は いちばん上の だん）
   const shelf = new THREE.Group();
   shelf.position.fromArray(SH.pos);
   shelf.rotation.y = SH.ry;
   const tierColor = (t) => new THREE.Color(SH.tiers[t?.tier] || SH.tiers.gold);
-  let glowGeo = null,
-    gotIM = null,
-    dullIM = null,
-    cupScale = 1,
-    cupBase = 0;
+  let glowGeo = null;
+  let gotIM = null;
+  let dullIM = null;
+  let cupScale = 1;
+  let cupBase = 0;
   const shelfState = { got: new Set(), fresh: new Set(), slots: [], focus: -1, focusT: 0 };
   {
     // 本体：台・せなか・柱・板・天板（頂点の 色。1回で 描く）
-    const boxes = [],
-      vc = new THREE.Color();
+    const boxes = [];
+    const vc = new THREE.Color();
     const box = (w, h, d, x, y, z, color) => {
       const b = new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed();
       vc.set(color);
@@ -348,8 +348,9 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     box(SW + 0.24, SH.base, SH.depth + 0.2, 0, SH.base / 2, 0, dark);
     box(SW + 0.26, 0.05, 0.03, 0, SH.base - 0.06, (SH.depth + 0.2) / 2 + 0.01, SH.trim);
     box(SW, innerH, 0.06, 0, SH.base + innerH / 2, -SH.depth / 2 + 0.03, SH.wood);
-    for (let c = 0; c <= COLS; c++)
+    for (let c = 0; c <= COLS; c++) {
       box(SH.post, innerH, SH.depth, -SW / 2 + SH.post / 2 + c * (SH.cw + SH.post), SH.base + innerH / 2, 0, SH.wood);
+    }
     for (let r = 0; r < ROWS; r++) box(SW, SH.board, SH.depth, 0, SH.base + r * rowH + SH.board / 2, 0, SH.wood);
     box(SW, SH.post, SH.depth, 0, SH.base + ROWS * rowH + SH.post / 2, 0, SH.wood);
     box(SW + 0.24, 0.24, SH.depth + 0.16, 0, SH.base + innerH + 0.12, 0, SH.trim);
@@ -360,8 +361,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     cab.castShadow = cab.receiveShadow = true;
     shelf.add(cab);
     // くぼみの うしろの 光と 名札（光る 色 × トロフィーの 絵。1回で 描く）。1つの くぼみに 12頂点（うしろ 6・名札 6）
-    const pos = [],
-      uv = [];
+    const pos = [];
+    const uv = [];
     const quad = (cx, cy, z, w, h, u0, v0, du, dv) => {
       const P = [
         [-1, -1],
@@ -376,8 +377,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
         uv.push(u0 + ((a + 1) / 2) * du, v0 + ((b + 1) / 2) * dv);
       }
     };
-    const halo = art ? art.halo() : new THREE.Vector2(),
-      hs = art ? art.size : new THREE.Vector2();
+    const halo = art ? art.halo() : new THREE.Vector2();
+    const hs = art ? art.size : new THREE.Vector2();
     for (let i = 0; i < NT; i++) {
       quad(
         cellX(i),
@@ -427,21 +428,21 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   }
   fitCup(gotIM.geometry);
   // くぼみの 色と 名札の 絵。k：新しい ものの 点めつ（0〜1）
-  const glowC = new THREE.Color(),
-    dimC = new THREE.Color(SH.dim),
-    uvT = new THREE.Vector2();
+  const glowC = new THREE.Color();
+  const dimC = new THREE.Color(SH.dim);
+  const uvT = new THREE.Vector2();
   function paintShelf(k = 0, uvToo = false) {
-    const c = glowGeo.attributes.color,
-      u = glowGeo.attributes.uv;
+    const c = glowGeo.attributes.color;
+    const u = glowGeo.attributes.uv;
     for (let i = 0; i < NT; i++) {
-      const got = shelfState.got.has(i),
-        fresh = shelfState.fresh.has(i),
-        foc = shelfState.focus === i ? shelfState.focusT : 0;
-      if (got)
+      const got = shelfState.got.has(i);
+      const fresh = shelfState.fresh.has(i);
+      const foc = shelfState.focus === i ? shelfState.focusT : 0;
+      if (got) {
         glowC
           .set(SH.halo[trophies[i].tier] || SH.halo.gold)
           .multiplyScalar(SH.glow + (fresh ? (SH.fresh - SH.glow) * k : 0) + foc * 0.8);
-      else glowC.copy(dimC).multiplyScalar(1 + foc * 1.5);
+      } else glowC.copy(dimC).multiplyScalar(1 + foc * 1.5);
       for (let v = 0; v < 6; v++) c.setXYZ(i * 12 + v, glowC.r, glowC.g, glowC.b);
       const p = got ? 0.95 : 0.8 + foc * 0.4;
       for (let v = 6; v < 12; v++) c.setXYZ(i * 12 + v, p, p, p);
@@ -463,19 +464,19 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     c.needsUpdate = true;
     if (uvToo) u.needsUpdate = true;
   }
-  const m4 = new THREE.Matrix4(),
-    q4 = new THREE.Quaternion(),
-    p4 = new THREE.Vector3(),
-    s4 = new THREE.Vector3(),
-    Yaxis = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4();
+  const q4 = new THREE.Quaternion();
+  const p4 = new THREE.Vector3();
+  const s4 = new THREE.Vector3();
+  const Yaxis = new THREE.Vector3(0, 1, 0);
   // トロフィーを ならべる（とった ものは 回る・はねる）
   function placeCups(t) {
-    let a = 0,
-      b = 0;
+    let a = 0;
+    let b = 0;
     for (let i = 0; i < NT; i++) {
-      const got = shelfState.got.has(i),
-        fresh = shelfState.fresh.has(i),
-        foc = shelfState.focus === i ? shelfState.focusT : 0;
+      const got = shelfState.got.has(i);
+      const fresh = shelfState.fresh.has(i);
+      const foc = shelfState.focus === i ? shelfState.focusT : 0;
       const hop =
         (fresh ? Math.abs(Math.sin(t * 3.2 + i)) * SH.hop * 0.6 : 0) +
         Math.abs(Math.sin(foc * Math.PI * 2)) * SH.hop * foc;
@@ -528,12 +529,12 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
 
   // カップの 光の すじの 色（ゆうしょう した カップだけ）
   function paintBeams() {
-    const g = podium.userData.beams.geometry,
-      key = g.userData.key,
-      c = g.attributes.color;
+    const g = podium.userData.beams.geometry;
+    const key = g.userData.key;
+    const c = g.attributes.color;
     for (let j = 0; j < c.count; j++) {
-      const cup = cups[key[j * 3]],
-        k = cup.userData.won ? key[j * 3 + 1] : 0;
+      const cup = cups[key[j * 3]];
+      const k = cup.userData.won ? key[j * 3 + 1] : 0;
       c.setXYZ(j, cup.userData.color.r * k, cup.userData.color.g * k, cup.userData.color.b * k);
     }
     c.needsUpdate = true;
@@ -544,8 +545,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   function paintTower(blink) {
     const c = winGeo.attributes.color;
     for (let i = 0; i < floors; i++) {
-      const done = towerState.clears || i + 1 < towerState.floor,
-        now = !towerState.clears && i + 1 === towerState.floor;
+      const done = towerState.clears || i + 1 < towerState.floor;
+      const now = !towerState.clears && i + 1 === towerState.floor;
       tmp.set(done ? T.won : now ? T.now : T.lock);
       const k = done ? 1.5 : now ? 0.6 + 1.2 * blink : 0.55;
       for (let v = 0; v < 48; v++) c.setXYZ(i * 48 + v, tmp.r * k, tmp.g * k, tmp.b * k);
@@ -553,12 +554,12 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     c.needsUpdate = true;
   }
 
-  const v1 = new THREE.Vector3(),
-    v2 = new THREE.Vector3(),
-    fwd = new THREE.Vector3(),
-    right = new THREE.Vector3(),
-    up = new THREE.Vector3(),
-    Y = new THREE.Vector3(0, 1, 0);
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const fwd = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  const Y = new THREE.Vector3(0, 1, 0);
   return {
     root,
     pedTop: PD.h,
@@ -635,16 +636,16 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     },
     // トロフィー棚を 見る カメラ。region：板の ない あき（画面の -1〜1 の 四角 { x0, x1, y0, y1 }）に 棚が ちょうど 入る きょりから
     shelfView(camera, region, t, outPos, outLook) {
-      const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-        th = tv * camera.aspect;
+      const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const th = tv * camera.aspect;
       const d = THREE.MathUtils.clamp(
         Math.max((SW * SH.margin) / ((region.x1 - region.x0) * th), (SHH * SH.margin) / ((region.y1 - region.y0) * tv)),
         3,
         18,
       );
-      const fx = Math.sin(SH.ry),
-        fz = Math.cos(SH.ry),
-        sw = Math.sin(t * 0.23) * SH.sway * d;
+      const fx = Math.sin(SH.ry);
+      const fz = Math.cos(SH.ry);
+      const sw = Math.sin(t * 0.23) * SH.sway * d;
       v2.set(shelf.position.x + (fx * SH.depth) / 2, SHH / 2, shelf.position.z + (fz * SH.depth) / 2); // 棚の まん中（前の 面）
       outPos.set(v2.x + fx * d + fz * sw, v2.y + SH.lift, v2.z + fz * d - fx * sw);
       this.frame(camera, outPos, v2, (region.x0 + region.x1) / 2, (region.y0 + region.y1) / 2, outLook);
@@ -652,8 +653,8 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
     },
     // カメラ：pos から look を見て、look が 画面の (fx, fy) に 来るように 見る所を ずらす（-1〜1。0 ＝ まん中）
     frame(camera, pos, look, fx, fy, outLook) {
-      const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-        th = tv * camera.aspect;
+      const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const th = tv * camera.aspect;
       outLook.copy(look);
       for (let it = 0; it < 2; it++) {
         fwd.subVectors(outLook, pos).normalize();

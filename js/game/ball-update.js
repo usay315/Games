@@ -103,8 +103,8 @@ export function updateBall(dt) {
 
 // サーブが サービスボックスに 入ったか（rs：受ける がわの コート。ラインの 上は 入り）
 function inServeBox(x, z, rs) {
-  const { box } = serveSide(),
-    m = 0.03;
+  const { box } = serveSide();
+  const m = 0.03;
   return x >= box[0] - m && x <= box[1] + m && z * rs >= 0 && z * rs <= SERVICE_LINE + m;
 }
 

@@ -24,11 +24,11 @@ export function benchBot(dt) {
     G.assist = true;
     updateHud();
   } // いどうアシストで 自動で 動く（ボタンの 文字も ON に）
-  const lane = [-1, 0, 1, 0][bot.n % 4],
-    shot = () => {
-      bot.n++;
-      return { aim: lane * 0.7, lane, power: 0.5, kind: 'spin' };
-    };
+  const lane = [-1, 0, 1, 0][bot.n % 4];
+  const shot = () => {
+    bot.n++;
+    return { aim: lane * 0.7, lane, power: 0.5, kind: 'spin' };
+  };
   const srvMe = currentServer(G.match) === 'me';
   if (G.phase === 'serve' && srvMe) {
     if ((bot.t += dt) > 0.8) {
@@ -78,11 +78,12 @@ export function initBench() {
   }
   // ?bench=1：ユウ × ガク・ハードコート・晴れ・1セットを すぐ 始める（せーぶは しない：とちゅうで 止める）
   //   （?me=・?cpu=：動きの 確かめ用に キャラを かえる。いない キャラ・マイせんしゅが ない ときは ユウ × ガク）
-  if (BENCH)
+  if (BENCH) {
     stage.set({ court: BENCH_OPT.court, weather: BENCH_OPT.weather }).finally(() =>
       startMatch(BENCH_OPT.format, {
         me: CHARACTERS[BENCH_OPT.me] ? BENCH_OPT.me : 'yu',
         cpu: CHARACTERS[BENCH_OPT.cpu] && BENCH_OPT.cpu !== MY ? BENCH_OPT.cpu : 'gaku',
       }),
     );
+  }
 }

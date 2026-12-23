@@ -19,8 +19,8 @@ import { ball } from './state.js';
 const EFFECTS = CONFIG.fx;
 
 function demoCast(a, b, text) {
-  const el = $('demoCast'),
-    face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
+  const el = $('demoCast');
+  const face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
   el.innerHTML = text
     ? `${face(text.who === cpu ? b : a, text.who.hand === 'L')}<em>${text.say}</em>`
     : `${face(a, me.hand === 'L')}<b>${CHARACTERS[a].name}</b><i>VS</i><b>${CHARACTERS[b].name}</b>${face(b, cpu.hand === 'L')}`;

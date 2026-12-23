@@ -12,8 +12,8 @@ const SERVICE_LINE = CONFIG.court.serviceLine;
 // ボールが z の位置を通るときの x と高さ（ネットでボレーを待つため）
 const simC = createBallState();
 // これからボールが通る道すじ（2回目のバウンド・ネット・コートの外まで）：[x,y,z, ...]
-const simP = createBallState(),
-  evP = [];
+const simP = createBallState();
+const evP = [];
 // 2回目のバウンドまで。高いロブは2回目まで4秒以上かかるので、8秒まで見る。奥・手前は観客席の前の壁まで
 const PATH_END_Z = HALF_L + CONFIG.court.backRoom + 2.6; // 観客席の前（js/stadium.js と同じ）
 export function predictPath() {
@@ -35,26 +35,27 @@ export function predictPath() {
 // 打ちごろ（0.45〜1.5m：落ちてくるところ優先、深すぎる所は減点）に間に合えばそこ、だめなら間に合ういちばん早い点、
 // それもなければ2回目のバウンド直前（飛びこみ）。side：1＝手前（自分）、-1＝向こう（CPU）
 // 返り値 { x, z }：立つ場所（ボールの通り道から offset だけ横）
-const simI = createBallState(),
-  evI = [];
+const simI = createBallState();
+const evI = [];
 export function interceptSpot(a, side, speed, delay, offset, src = ball) {
   copyBall(simI, src);
   simI.netHit = src.netHit;
   let bounced = G.bounces > 0 && src.p.z * side > 0;
-  let reach = null,
-    last = null,
-    best = null,
-    bestScore = Infinity;
+  let reach = null;
+  let last = null;
+  let best = null;
+  let bestScore = Infinity;
   for (let t = 1 / 60, end = 4 * timeK(); t < end; t += 1 / 60) {
     evI.length = 0;
     stepBall(simI, 1 / 60, evI);
     if (simI.netHit) return null;
     let second = false;
-    for (const e of evI)
+    for (const e of evI) {
       if (e.type === 'bounce' && e.z * side > 0) {
         if (bounced) second = true;
         bounced = true;
       }
+    }
     if (second) break;
     if (!bounced || simI.p.z * side < 0.3) continue;
     const y = simI.p.y;

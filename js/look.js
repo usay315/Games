@@ -30,15 +30,15 @@ const U = {
 // gloss：つやの 強さ（0 で つや なし）。three.js の Phong は 光が 後ろから 来ると（フレネル）白く 光りすぎる（台座で 顔が 白っぽく なった）。
 // そこで 材質の specular は 白に して（フレネルが 効かない）、強さは ここで かける
 function addRim(m, gloss) {
-  const prev = m.onBeforeCompile,
-    prevKey = m.customProgramCacheKey,
-    chained = prev !== THREE.Material.prototype.onBeforeCompile;
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey;
+  const chained = prev !== THREE.Material.prototype.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
     if (chained) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U, { lookSpec: { value: gloss || 0 } });
-    let f =
-      'uniform vec3 lookRimC;\nuniform vec4 lookRimK;\nuniform vec3 lookRimD;\nuniform float lookGloss;\nuniform float lookSpec;\n' +
-      sh.fragmentShader;
+    let f = `uniform vec3 lookRimC;\nuniform vec4 lookRimK;\nuniform vec3 lookRimD;\nuniform float lookGloss;\nuniform float lookSpec;\n${
+      sh.fragmentShader
+    }`;
     f = f.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
@@ -46,11 +46,12 @@ function addRim(m, gloss) {
     float lrU = clamp(dot(normal, lookRimD) * 0.5 + 0.5, 0.0, 1.0);
     totalEmissiveRadiance += lookRimC * mix(vec3(1.0), diffuseColor.rgb, lookRimK.w) * pow(lrF, lookRimK.x) * mix(1.0 - lookRimK.z, 1.0, lrU) * lookRimK.y; }`,
     );
-    if (m.isMeshPhongMaterial)
+    if (m.isMeshPhongMaterial) {
       f = f.replace(
         '#include <lights_phong_fragment>',
         '#include <lights_phong_fragment>\n  material.specularStrength *= lookGloss * lookSpec;',
       );
+    }
     sh.fragmentShader = f;
   };
   m.customProgramCacheKey = function () {
@@ -72,8 +73,9 @@ export function bodyMaterial(opts, key) {
 const conv = new WeakMap();
 export function lookOf(m, key) {
   if (!LOOK_ON || !m?.isMeshLambertMaterial) return m;
-  if (!conv.has(m))
+  if (!conv.has(m)) {
     conv.set(m, bodyMaterial({ map: m.map, normalMap: m.normalMap, color: m.color, side: m.side }, key));
+  }
   return conv.get(m);
 }
 
@@ -84,8 +86,8 @@ export function setLookWeather(key) {
   U.lookRimK.value.y = R.k * (w.k ?? 1) * RIM;
 }
 // 画質（js/post.js の tier）：つやを 出すか
-let tierG = 1,
-  studioG = 1;
+let tierG = 1;
+let studioG = 1;
 export function setLookTier(tier) {
   tierG = L.gloss.tiers.includes(tier) ? 1 : 0;
   U.lookGloss.value = tierG * studioG;
@@ -100,24 +102,24 @@ export function setLookStudio(k) {
 let lut = null;
 export function lookLUT(LookupTexture) {
   if (lut) return lut;
-  const T = L.lut,
-    n = T.size;
+  const T = L.lut;
+  const n = T.size;
   lut = LookupTexture.createNeutral(n);
   const d = lut.image.data;
   for (let i = 0; i < d.length; i += 4) {
-    let r = d[i],
-      g = d[i + 1],
-      b = d[i + 2];
+    let r = d[i];
+    let g = d[i + 1];
+    let b = d[i + 2];
     // うすい 色だけ あざやかに（もう こい 色は そのまま）
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const sat = Math.max(r, g, b) - Math.min(r, g, b),
-      k = 1 + T.vibrance * (1 - sat);
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    const k = 1 + T.vibrance * (1 - sat);
     r = lum + (r - lum) * k;
     g = lum + (g - lum) * k;
     b = lum + (b - lum) * k;
     // 暗い 所は 少し 青く・明るい 所は 少し あたたかく
-    const sh = 1 - smoothstep(0, 0.55, lum),
-      hi = smoothstep(0.5, 1, lum);
+    const sh = 1 - smoothstep(0, 0.55, lum);
+    const hi = smoothstep(0.5, 1, lum);
     r += T.shadow[0] * sh + T.high[0] * hi;
     g += T.shadow[1] * sh + T.high[1] * hi;
     b += T.shadow[2] * sh + T.high[2] * hi;

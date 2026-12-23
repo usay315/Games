@@ -11,8 +11,8 @@ import { CONFIG } from './config.js';
 import { kinetic } from './uifx.js';
 
 export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, bannerEl }) {
-  const F = CONFIG.fever,
-    R = F.ring;
+  const F = CONFIG.fever;
+  const R = F.ring;
   let level = 0; // 0 ふつう・1 ヒートアップ・2 フィーバー
   let mix = 0; // パーティーの光の まざりぐあい（0〜1。ゆっくり 変える）
   let clock = 0;
@@ -37,12 +37,12 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
   ring.visible = false;
   ring.renderOrder = 4;
   scene.add(ring);
-  let ringWant = false,
-    ringA = 0,
-    ringUsed = false,
-    pop = 0;
-  const prev = new THREE.Vector3(),
-    cross = new THREE.Vector3();
+  let ringWant = false;
+  let ringA = 0;
+  let ringUsed = false;
+  let pop = 0;
+  const prev = new THREE.Vector3();
+  const cross = new THREE.Vector3();
   let prevOk = false;
 
   // 光の色：フィーバーの前の色を 覚えておき、そこから パーティーの色へ まぜる
@@ -58,13 +58,14 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
       }
       return;
     }
-    if (!base)
+    if (!base) {
       base = {
         sky: hemi.color.clone(),
         ground: hemi.groundColor.clone(),
         sun: sun.color.clone(),
         fog: scene.fog ? scene.fog.color.clone() : null,
       };
+    }
     const k = mix * F.party.amount;
     hemi.color.copy(base.sky).lerp(party.sky, k);
     hemi.groundColor.copy(base.ground).lerp(party.ground, k);

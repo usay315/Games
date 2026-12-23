@@ -99,8 +99,9 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
   const look = a.variant || a.skin; // 色を かえる もの（ボス・チケット・いろちがい）
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : a.skin ? `.s-${a.skin}` : ''}`;
   a.char = avatars.get(ck);
-  if (a.char)
-    a.char.holdPose(null); // 前の動き（勝利ダンスなど）を止める
+  if (a.char) {
+    a.char.holdPose(null);
+  } // 前の動き（勝利ダンスなど）を止める
   else {
     a.char = createAvatar({ ...a.info, hand: a.hand });
     avatars.set(ck, a.char);

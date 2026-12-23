@@ -13,16 +13,16 @@ function rng(seed) {
 }
 // 左右が つながる なめらかな むら（0〜1）。w × h の 格子の 値を まぜる
 function noise2(w, h, seed) {
-  const r = rng(seed),
-    g = Float32Array.from({ length: w * h }, r);
+  const r = rng(seed);
+  const g = Float32Array.from({ length: w * h }, r);
   const at = (x, y) => g[(((y % h) + h) % h) * w + (((x % w) + w) % w)];
   return (x, y) => {
-    const x0 = Math.floor(x),
-      y0 = Math.floor(y),
-      fx = ease(x - x0),
-      fy = ease(y - y0);
-    const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx,
-      b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
+    const x0 = Math.floor(x);
+    const y0 = Math.floor(y);
+    const fx = ease(x - x0);
+    const fy = ease(y - y0);
+    const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx;
+    const b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
     return a + (b - a) * fy;
   };
 }
@@ -67,9 +67,9 @@ function skyTexture(n) {
     }
     // 天の川：ななめの 帯に こまかい 星を たくさん
     for (let i = 0; i < 5000; i++) {
-      const u = r(),
-        band = Math.sin(u * TAU * 1 + 0.6) * 0.22 + 0.5,
-        v = band + (r() + r() + r() - 1.5) * 0.09;
+      const u = r();
+      const band = Math.sin(u * TAU * 1 + 0.6) * 0.22 + 0.5;
+      const v = band + (r() + r() + r() - 1.5) * 0.09;
       if (v < 0.02 || v > 0.98) continue;
       g.fillStyle = `rgba(220,225,255,${0.12 + r() * 0.3})`;
       g.fillRect(u * w, v * h, 1.4, 1.4);
@@ -77,15 +77,15 @@ function skyTexture(n) {
     // 星：球の 上で だいたい 同じ こさに なるよう、地平線の 近くに 多め（てっぺんは 絵の はばが ちぢむ）
     const tint = ['255,255,255', '255,240,210', '200,220,255', '255,210,200'];
     for (let i = 0; i < n; i++) {
-      const u = r(),
-        lat = Math.asin(r()),
-        v = 1 - lat / (Math.PI / 2),
-        x = u * w,
-        y = v * h;
-      const big = r() < 0.06,
-        a = 0.45 + r() * 0.55,
-        c = tint[Math.floor(r() * tint.length)],
-        s = big ? 2.6 + r() * 1.8 : 1 + r() * 1.3;
+      const u = r();
+      const lat = Math.asin(r());
+      const v = 1 - lat / (Math.PI / 2);
+      const x = u * w;
+      const y = v * h;
+      const big = r() < 0.06;
+      const a = 0.45 + r() * 0.55;
+      const c = tint[Math.floor(r() * tint.length)];
+      const s = big ? 2.6 + r() * 1.8 : 1 + r() * 1.3;
       g.fillStyle = `rgba(${c},${a})`;
       g.beginPath();
       g.arc(x, y, s / 2, 0, TAU);
@@ -108,22 +108,24 @@ function skyTexture(n) {
 // 地球：海・大陸・氷・雲（左右が つながる 絵）
 function earthTexture() {
   return canvas(512, 256, (g, w, h) => {
-    const img = g.createImageData(w, h),
-      d = img.data;
-    const land = [noise2(6, 3, 7), noise2(12, 6, 11), noise2(24, 12, 13)],
-      cloud = [noise2(8, 4, 21), noise2(20, 10, 23), noise2(40, 20, 29)];
-    for (let y = 0; y < h; y++)
+    const img = g.createImageData(w, h);
+    const d = img.data;
+    const land = [noise2(6, 3, 7), noise2(12, 6, 11), noise2(24, 12, 13)];
+    const cloud = [noise2(8, 4, 21), noise2(20, 10, 23), noise2(40, 20, 29)];
+    for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const u = x / w,
-          v = y / h,
-          lat = Math.abs(v - 0.5) * 2;
+        const u = x / w;
+        const v = y / h;
+        const lat = Math.abs(v - 0.5) * 2;
         const L = land[0](u * 6, v * 3) * 0.55 + land[1](u * 12, v * 6) * 0.3 + land[2](u * 24, v * 12) * 0.15;
         const C = cloud[0](u * 8, v * 4) * 0.5 + cloud[1](u * 20, v * 10) * 0.32 + cloud[2](u * 40, v * 20) * 0.18;
         let c;
-        if (lat > 0.86)
-          c = [240, 246, 255]; // 氷
-        else if (L > 0.56)
-          c = L > 0.66 ? [176, 150, 98] : [86, 168, 82]; // 大陸（さばく・森）
+        if (lat > 0.86) {
+          c = [240, 246, 255];
+        } // 氷
+        else if (L > 0.56) {
+          c = L > 0.66 ? [176, 150, 98] : [86, 168, 82];
+        } // 大陸（さばく・森）
         else {
           const k = Math.min(1, (0.56 - L) * 4);
           c = [40 - 22 * k, 130 - 50 * k, 220 - 40 * k];
@@ -135,30 +137,32 @@ function earthTexture() {
         d[i + 2] = c[2] + (255 - c[2]) * cl;
         d[i + 3] = 255;
       }
+    }
     g.putImageData(img, 0, 0);
   });
 }
 // わの ある 星：むらさき・ピンク・オレンジの しま
 function planetTexture() {
   return canvas(256, 128, (g, w, h) => {
-    const n = noise2(8, 4, 31),
-      cols = ['#8f6bd8', '#b47ad6', '#e08fb0', '#f2b07a', '#c98bd8', '#7f62c9'];
-    for (let y = 0; y < h; y++)
+    const n = noise2(8, 4, 31);
+    const cols = ['#8f6bd8', '#b47ad6', '#e08fb0', '#f2b07a', '#c98bd8', '#7f62c9'];
+    for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x += 2) {
         const k = (y / h) * 7 + n((x / w) * 8, (y / h) * 4) * 1.4;
         g.fillStyle = cols[Math.floor(k) % cols.length];
         g.fillRect(x, y, 2, 1);
       }
+    }
   });
 }
 // 星の わ（RingGeometry の UV は 平らな 四角：まん中から の きょりで しまを 描く）
 function ringTexture(inner) {
   return canvas(256, 256, (g, w) => {
-    const c = w / 2,
-      R = w / 2;
+    const c = w / 2;
+    const R = w / 2;
     for (let i = 0; i < 46; i++) {
-      const t = i / 45,
-        r0 = R * (inner + (1 - inner) * t);
+      const t = i / 45;
+      const r0 = R * (inner + (1 - inner) * t);
       const a = 0.35 + 0.5 * Math.abs(Math.sin(t * 17)) * (t > 0.55 && t < 0.62 ? 0.15 : 1);
       g.strokeStyle = `rgba(${230 - t * 40},${200 - t * 30},${160 + t * 40},${a})`;
       g.lineWidth = (R * (1 - inner)) / 44 + 0.6;
@@ -198,24 +202,25 @@ function streakTexture() {
 // 月の 地面：灰色の こまかい むら＋クレーター（左上から 光：右下の ふちが 明るい）。1まいで tile m
 function moonGround(n) {
   return canvas(512, 512, (g, w) => {
-    const img = g.createImageData(w, w),
-      d = img.data,
-      nz = noise2(32, 32, 5),
-      r = rng(77);
-    for (let y = 0; y < w; y++)
+    const img = g.createImageData(w, w);
+    const d = img.data;
+    const nz = noise2(32, 32, 5);
+    const r = rng(77);
+    for (let y = 0; y < w; y++) {
       for (let x = 0; x < w; x++) {
-        const v = 150 + (nz(x / 16, y / 16) - 0.5) * 46 + (r() - 0.5) * 26,
-          i = (y * w + x) * 4;
+        const v = 150 + (nz(x / 16, y / 16) - 0.5) * 46 + (r() - 0.5) * 26;
+        const i = (y * w + x) * 4;
         d[i] = v;
         d[i + 1] = v;
         d[i + 2] = v + 4;
         d[i + 3] = 255;
       }
+    }
     g.putImageData(img, 0, 0);
     for (let k = 0; k < n; k++) {
-      const x = r() * w,
-        y = r() * w,
-        rad = 5 + Math.pow(r(), 2.2) * 60;
+      const x = r() * w;
+      const y = r() * w;
+      const rad = 5 + Math.pow(r(), 2.2) * 60;
       for (const [dx, dy] of [
         [0, 0],
         [w, 0],
@@ -227,8 +232,8 @@ function moonGround(n) {
         [w, -w],
         [-w, w],
       ]) {
-        const cx = x + dx,
-          cy = y + dy;
+        const cx = x + dx;
+        const cy = y + dy;
         if (cx < -rad * 1.3 || cx > w + rad * 1.3 || cy < -rad * 1.3 || cy > w + rad * 1.3) continue;
         const ins = g.createRadialGradient(cx - rad * 0.25, cy - rad * 0.25, rad * 0.1, cx, cy, rad);
         ins.addColorStop(0, 'rgba(60,60,70,0.42)');
@@ -259,12 +264,12 @@ function moonRingTex() {
     4096,
     512,
     (g, w, h) => {
-      const H = 26,
-        Y0 = -1,
-        PX = h / H,
-        base = h + Y0 * PX;
-      const X = (u) => u * w,
-        Y = (m) => base - m * PX;
+      const H = 26;
+      const Y0 = -1;
+      const PX = h / H;
+      const base = h + Y0 * PX;
+      const X = (u) => u * w;
+      const Y = (m) => base - m * PX;
       const ridge = (u, f) => f.reduce((y, [k, a, ph]) => y + a * Math.abs(Math.sin(Math.PI * k * u + ph)), 0);
       const fill = (color, hAt) => {
         g.fillStyle = color;
@@ -310,8 +315,9 @@ function moonRingTex() {
         g.lineTo(x, Y(0.6));
         g.fill();
         g.fillStyle = '#ffd86a';
-        for (let i = -1; i <= 1; i++)
+        for (let i = -1; i <= 1; i++) {
           g.fillRect(x + i * r * 0.45 * PX - 0.25 * PX, Y(0.6 + r * 0.35), 0.5 * PX, 0.4 * PX);
+        }
       };
       g.fillStyle = '#b9bfcf';
       g.fillRect(X(0.405), Y(1.4), X(0.455) - X(0.405), 0.7 * PX);
@@ -319,8 +325,8 @@ function moonRingTex() {
       dome(0.43, 4.6);
       dome(0.455, 2.6);
       // ロケット（u＝0.585）と 発射台
-      const rx = X(0.585),
-        rw = 1.6 * PX;
+      const rx = X(0.585);
+      const rw = 1.6 * PX;
       g.strokeStyle = '#8c93a8';
       g.lineWidth = 0.25 * PX;
       for (let i = 0; i <= 8; i++) {
@@ -384,14 +390,14 @@ export function createSpace({ scene, world }) {
   const gm = world.ground.material;
   const ground0 = { map: gm.map, normalMap: gm.normalMap, roughnessMap: gm.roughnessMap, color: gm.color.getHex() };
   const ring0 = world.ring.material.map;
-  let parts = null,
-    on = false,
-    sky = null;
+  let parts = null;
+  let on = false;
+  let sky = null;
 
   // 方角（az：0＝相手の うしろ・－＝左）・高さ（el 度）・きょり → 場所
   const dir = (az, el) => {
-    const a = THREE.MathUtils.degToRad(az),
-      e = THREE.MathUtils.degToRad(el);
+    const a = THREE.MathUtils.degToRad(az);
+    const e = THREE.MathUtils.degToRad(el);
     return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
   };
 
@@ -399,8 +405,8 @@ export function createSpace({ scene, world }) {
     const group = new THREE.Group();
     group.visible = false;
     // 地球：光は シーンの 太陽（ない がわも 少し 見える：emissive）・大気の 光
-    const E = S.earth,
-      eTex = earthTexture();
+    const E = S.earth;
+    const eTex = earthTexture();
     const earth = new THREE.Mesh(
       new THREE.SphereGeometry(E.r, 48, 24),
       new THREE.MeshLambertMaterial({ map: eTex, emissive: 0x6c7890, emissiveMap: eTex, fog: false }),
@@ -455,17 +461,17 @@ export function createSpace({ scene, world }) {
       }),
     );
     met.frustumCulled = false;
-    const mv = new THREE.Vector3(),
-      mx = new THREE.Vector3(),
-      my = new THREE.Vector3(),
-      mz = new THREE.Vector3(),
-      basis = new THREE.Matrix4();
-    let mt = -2,
-      mLife = 1,
-      last = 0;
+    const mv = new THREE.Vector3();
+    const mx = new THREE.Vector3();
+    const my = new THREE.Vector3();
+    const mz = new THREE.Vector3();
+    const basis = new THREE.Matrix4();
+    let mt = -2;
+    let mLife = 1;
+    let last = 0;
     met.onBeforeRender = () => {
-      const now = performance.now() / 1000,
-        dt = Math.min(0.1, now - (last || now));
+      const now = performance.now() / 1000;
+      const dt = Math.min(0.1, now - (last || now));
       last = now;
       mt += dt;
       if (mt < 0) {
@@ -474,16 +480,16 @@ export function createSpace({ scene, world }) {
       }
       if (mt - dt < 0) {
         // はじまり：場所・向き・長さを きめる
-        const az = -60 + Math.random() * 120,
-          el = 22 + Math.random() * 22,
-          d = dir(az, el),
-          down = 0.4 + Math.random() * 0.4,
-          side = Math.random() < 0.5 ? -1 : 1;
+        const az = -60 + Math.random() * 120;
+        const el = 22 + Math.random() * 22;
+        const d = dir(az, el);
+        const down = 0.4 + Math.random() * 0.4;
+        const side = Math.random() < 0.5 ? -1 : 1;
         met.position.copy(d).multiplyScalar(158);
-        const a = THREE.MathUtils.degToRad(az),
-          e = THREE.MathUtils.degToRad(el);
-        const ta = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)),
-          te = new THREE.Vector3(-Math.sin(a) * Math.sin(e), Math.cos(e), Math.cos(a) * Math.sin(e));
+        const a = THREE.MathUtils.degToRad(az);
+        const e = THREE.MathUtils.degToRad(el);
+        const ta = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        const te = new THREE.Vector3(-Math.sin(a) * Math.sin(e), Math.cos(e), Math.cos(a) * Math.sin(e));
         mv.copy(ta)
           .multiplyScalar(side * Math.cos(down))
           .addScaledVector(te, -Math.sin(down))
@@ -518,11 +524,12 @@ export function createSpace({ scene, world }) {
     world.trees?.setSpace?.(!!b);
     world.ring.material.map = b ? parts.ring : ring0;
     const want = b ? { map: parts.ground, normalMap: null, roughnessMap: null } : ground0;
-    for (const k of ['map', 'normalMap', 'roughnessMap'])
+    for (const k of ['map', 'normalMap', 'roughnessMap']) {
       if (gm[k] !== want[k]) {
         gm[k] = want[k];
         gm.needsUpdate = true;
       }
+    }
     gm.color.setHex(b ? S.ground : ground0.color);
   }
 

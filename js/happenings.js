@@ -58,8 +58,9 @@ export function happenFor(court, not = null, rnd = Math.random) {
 //   time・gravity：でかボールの ゆっくり（うちゅうと かさなる ときは うちゅうの まま）・drag：空気の ていこう・reach：とどく 距離・hop：はねる 高さ
 export function hapPhys(key, H = CONFIG.happen) {
   if (key === 'float') return { floaty: true };
-  if (key === 'big')
+  if (key === 'big') {
     return { radius: H.big.radius, time: H.big.time, gravity: H.big.gravity, drag: H.big.drag, reach: H.big.reach };
+  }
   if (key === 'hop') return { hop: H.hop };
   return {};
 }

@@ -13,11 +13,12 @@ import { launch } from './shots.mjs';
 export const iconPath = (a, size) => a.out.replace(/-\d+(\.png)$/, `-${size}$1`);
 
 export async function buildIcon(m, a, opts = {}, state = {}) {
-  const s = a.source || {},
-    sizes = a.sizes || [180, 192, 512];
+  const s = a.source || {};
+  const sizes = a.sizes || [180, 192, 512];
   const files = [s.logo || 'js/logo.js', s.config || 'js/config.js', s.font || 'assets/fonts/display.woff2'];
-  for (const f of files)
+  for (const f of files) {
     if (!exists(abs(f))) throw new Error(`${a.id}：${f} がない（フォントは先に build font.display）`);
+  }
   const h = crypto.createHash('md5');
   for (const f of files) h.update(await fsp.readFile(abs(f)));
   h.update(sizes.join(','));
@@ -66,7 +67,7 @@ export async function buildIcon(m, a, opts = {}, state = {}) {
     }
     state[a.id] = { key, at: new Date().toISOString(), sizes };
     log.ok(`${a.id}：${out.join('・')}`);
-    for (const z of sizes)
+    for (const z of sizes) {
       await addCredit({
         file: iconPath(a, z),
         source: 'このゲームのロゴ（js/logo.js の SVG をブラウザで撮った）',
@@ -74,6 +75,7 @@ export async function buildIcon(m, a, opts = {}, state = {}) {
         license: '—',
         note: '文字は Dela Gothic One（SIL OFL 1.1）',
       });
+    }
     return { sizes };
   } finally {
     await browser.close();

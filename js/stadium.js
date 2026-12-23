@@ -15,17 +15,17 @@ const MD = CONFIG.models;
 
 // models：{ 素材id: { gltf, info } | null }（js/assets.js の loadModels）。ないものは今の形で描く
 export function createStadium(scene, models = {}) {
-  const DW = C.doublesWidth / 2,
-    HL = C.length / 2;
+  const DW = C.doublesWidth / 2;
+  const HL = C.length / 2;
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const parts = (id, opts) =>
     models[id] ? modelParts(models[id].gltf, { height: models[id].info.height, ...opts }) : null;
-  const seats = [],
-    seatYaw = [],
-    seatNear = []; // 席の場所と、コートの方を向く向き、手前の観客席か
+  const seats = [];
+  const seatYaw = [];
+  const seatNear = []; // 席の場所と、コートの方を向く向き、手前の観客席か
   // 観客席の段：ぜんぶ1つの形にまとめて、1回で描く（色は頂点の色。質感はコンクリート）
-  const blocks = [],
-    vc = new THREE.Color();
+  const blocks = [];
+  const vc = new THREE.Color();
   const block = (x, z, w, d, h, color) => {
     const b = new THREE.BoxGeometry(w, h, d).translate(x, h / 2, z);
     vc.setHex(color);
@@ -41,41 +41,44 @@ export function createStadium(scene, models = {}) {
   // 横の観客席（3段）
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      const x = s * (DW + 5.2 + i * 1.1),
-        h = 0.45 + i * 0.6;
+      const x = s * (DW + 5.2 + i * 1.1);
+      const h = 0.45 + i * 0.6;
       block(x, 0, 1.1, 2 * (HL + 2), h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
-      for (let z = -HL; z <= HL; z += 1.4)
+      for (let z = -HL; z <= HL; z += 1.4) {
         if (Math.random() < 0.85) {
           seats.push(new THREE.Vector3(x, h, z + (i % 2) * 0.7));
           seatYaw.push((-s * Math.PI) / 2);
         }
+      }
     }
   }
   // 奥の観客席（CPUのうしろ）とスコアボード
   const zf = -(HL + C.backRoom + 2.6);
   for (let i = 0; i < 3; i++) {
-    const z = zf - i * 1.1,
-      h = 0.45 + i * 0.6;
+    const z = zf - i * 1.1;
+    const h = 0.45 + i * 0.6;
     block(0, z, 2 * (DW + 4), 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
-    for (let x = -(DW + 3); x <= DW + 3; x += 1.3)
+    for (let x = -(DW + 3); x <= DW + 3; x += 1.3) {
       if (Math.random() < 0.85) {
         seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z));
         seatYaw.push(0);
       }
+    }
   }
   // 手前の観客席（自分のうしろ）：ふだんのカメラのさらにうしろなので、試合中は映らない
   //   得点のアップで自分を正面から映すと、うしろに見える（前は何もない芝生と地平線だった）
   const SN = MD.nearStand;
   for (let i = 0; i < SN.rows; i++) {
-    const z = SN.z + i * 1.1,
-      h = 0.45 + i * 0.6;
+    const z = SN.z + i * 1.1;
+    const h = 0.45 + i * 0.6;
     block(0, z, SN.width, 1.1, h, i % 2 ? 0x5d8fc0 : 0x6fa3d6);
-    for (let x = -SN.width / 2 + 1; x <= SN.width / 2 - 1; x += 1.3)
+    for (let x = -SN.width / 2 + 1; x <= SN.width / 2 - 1; x += 1.3) {
       if (Math.random() < 0.85) {
         seats.push(new THREE.Vector3(x + (i % 2) * 0.6, h, z));
         seatYaw.push(Math.PI);
         seatNear[seats.length - 1] = true;
       }
+    }
   }
   // スコアボード：Tripo のモデルがあれば、その黒い画面に文字の板（CanvasTexture）を重ねる
   const sbParts = parts('prop.scoreboard');
@@ -109,13 +112,13 @@ export function createStadium(scene, models = {}) {
 
   // 観客（たくさんいるので、まとめて1回で描く）
   const N = seats.length;
-  const col = new THREE.Color(),
-    m4 = new THREE.Matrix4(),
-    phase = seats.map(() => Math.random() * Math.PI * 2);
+  const col = new THREE.Color();
+  const m4 = new THREE.Matrix4();
+  const phase = seats.map(() => Math.random() * Math.PI * 2);
   const kinds = CROWD.filter((id) => models[id]);
-  let crowd = null,
-    bodies = null,
-    heads = null;
+  let crowd = null;
+  let bodies = null;
+  let heads = null;
   if (kinds.length) {
     // Tripo の観客（いすにすわった人）：種類ごとに InstancedMesh。どの席にどの種類かは、マニフェストの count の割合で
     const wsum = kinds.reduce((t, id) => t + (models[id].info.count || 1), 0);
@@ -148,10 +151,10 @@ export function createStadium(scene, models = {}) {
         }),
       )
       .filter(Boolean);
-    const pos = new THREE.Vector3(),
-      scl = new THREE.Vector3(),
-      qr = new THREE.Quaternion(),
-      fwd = new THREE.Vector3();
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    const qr = new THREE.Quaternion();
+    const fwd = new THREE.Vector3();
     // j：上へのずれ。roll：前後の軸まわりのかたむき（旗の人のゆれ）
     crowd.pose = (i, j, roll = 0) => {
       const qq = roll ? qr.setFromAxisAngle(fwd.set(Math.sin(yaw[i]), 0, Math.cos(yaw[i])), roll).multiply(q[i]) : q[i];
@@ -227,7 +230,7 @@ export function createStadium(scene, models = {}) {
   // 小物（Tripo のモデルがあるときだけ）：ベンチ・ボールかご・照明塔
   const props = (id, list, opts) => {
     const p = parts(id);
-    if (p)
+    if (p) {
       scene.add(
         ...instanced(
           p,
@@ -235,6 +238,7 @@ export function createStadium(scene, models = {}) {
           opts,
         ),
       );
+    }
   };
   props(
     'prop.bench',
@@ -253,12 +257,13 @@ export function createStadium(scene, models = {}) {
     { castShadow: true },
   );
   const towers = [];
-  for (const sx of [-1, 1])
+  for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const x = sx * (DW + 9.5),
-        z = sz * (HL + 4.5);
+      const x = sx * (DW + 9.5);
+      const z = sz * (HL + 4.5);
       towers.push([x, z, Math.atan2(-x, -z)]); // 正面（+Z）をコートのまん中に向ける
     }
+  }
   props('prop.light_tower', towers, { receiveShadow: false });
 
   // よる（てんき「よる」。js/stages.js）：照明塔のランプを光らせる。光の玉（芯）と、まわりのぼんやりした光（かさ）
@@ -269,8 +274,8 @@ export function createStadium(scene, models = {}) {
     const L = MD.lamps;
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
-    const g = cv.getContext('2d'),
-      gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)');
     gr.addColorStop(0.25, 'rgba(255,255,255,0.8)');
     gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -279,23 +284,24 @@ export function createStadium(scene, models = {}) {
     const tex = new THREE.CanvasTexture(cv);
     // 塔ごとに：コートのまん中への向き（d）と、それに直角な横の向き（s）。玉は面の上に cols × rows、かさは面の前に1つ
     //   点ごとの色（vertexColors）で 塔ごとに 点ける（足し算の 光なので、黒 ＝ 消えている）。描画は 2回のまま
-    const core = [],
-      halo = [],
-      coreT = [],
-      haloT = [];
+    const core = [];
+    const halo = [];
+    const coreT = [];
+    const haloT = [];
     towers.forEach(([x, z], k) => {
-      const len = Math.hypot(x, z),
-        dx = -x / len,
-        dz = -z / len,
-        sx = -dz,
-        sz = dx;
-      const fx = x + dx * L.face,
-        fz = z + dz * L.face;
-      for (const c of L.cols)
+      const len = Math.hypot(x, z);
+      const dx = -x / len;
+      const dz = -z / len;
+      const sx = -dz;
+      const sz = dx;
+      const fx = x + dx * L.face;
+      const fz = z + dz * L.face;
+      for (const c of L.cols) {
         for (const y of L.rows) {
           core.push(fx + sx * c, y, fz + sz * c);
           coreT.push(k);
         }
+      }
       halo.push(fx + dx * 0.6, L.haloY, fz + dz * 0.6);
       haloT.push(k);
     });
@@ -368,8 +374,8 @@ export function createStadium(scene, models = {}) {
   }
 
   // ウェーブ：コートのまわりを、ぐるりと1周（席の向き＝コートのまん中から見た角度の順に立ち上がる）
-  const W = MD.wave,
-    seatAng = seats.map((p) => Math.atan2(p.x, p.z));
+  const W = MD.wave;
+  const seatAng = seats.map((p) => Math.atan2(p.x, p.z));
   let wave = null;
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const waveLift = (i) => {
@@ -378,8 +384,8 @@ export function createStadium(scene, models = {}) {
     return Math.abs(d) < W.width ? Math.cos(((d / W.width) * Math.PI) / 2) ** 2 * W.lift : 0;
   };
   let cheer = 0;
-  let lite = false,
-    liteN = 0;
+  let lite = false;
+  let liteN = 0;
   return {
     // 得点したときにもりあがる（level：0〜1.5）
     cheer(level = 1) {
@@ -471,8 +477,8 @@ export function createStadium(scene, models = {}) {
       const H = cv.height;
       g.fillStyle = '#16202c';
       g.fillRect(0, 0, 512, H);
-      const fs = Math.min(64, Math.round(H * 0.34)),
-        font = (px) => `900 ${px}px sans-serif`;
+      const fs = Math.min(64, Math.round(H * 0.34));
+      const font = (px) => `900 ${px}px sans-serif`;
       g.textBaseline = 'middle';
       rows.forEach(([name, games, pts], i) => {
         const y = H * (0.27 + i * 0.47);

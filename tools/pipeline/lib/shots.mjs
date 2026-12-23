@@ -122,23 +122,24 @@ const PRESETS = {
   // 動きスタジオ（VS-2）：足すべりの 数字（キャラ × 場面・足を 止める 前と 後）と、コマ割り（ななめ下・足元）。?chars=yu,rex で キャラを ならべる
   async studio(page, shot, dir) {
     await page.waitForFunction(() => window.__studio && window.__studio.ready, null, { timeout: 300000 });
-    const u = new URL(page.url()),
-      keys = (u.searchParams.get('chars') || u.searchParams.get('char') || 'yu').split(',').filter(Boolean);
+    const u = new URL(page.url());
+    const keys = (u.searchParams.get('chars') || u.searchParams.get('char') || 'yu').split(',').filter(Boolean);
     log.step(
       `足すべりを 数える：${keys.join('・')}（場面 ${await page.evaluate(() => window.__studio.scenarios.length)}つ × 前と 後）`,
     );
     const res = await page.evaluate((k) => window.__studio.measureAll(k), keys);
     const sum = studioSummary(res);
     await fsp.writeFile(path.join(dir, 'studio.md'), studioMarkdown(sum));
-    for (const r of sum.rows)
+    for (const r of sum.rows) {
       log.info(
         `  ${r.key.padEnd(9)} ${r.scn.padEnd(11)} まん中 ${r.before.median} → ${r.after.median} cm・いちばん ${r.before.max} → ${r.after.max}・うまる ${r.before.sink} → ${r.after.sink}`,
       );
-    if (sum.over.length)
+    }
+    if (sum.over.length) {
       log.warn(
         `まん中が ${sum.limit}cm を こえた：${sum.over.map((r) => `${r.key}/${r.scn} ${r.after.median}`).join('・')}`,
       );
-    else log.ok(`足すべり（ふみ1回の まん中）：ぜんぶ ${sum.limit}cm 以下（後）`);
+    } else log.ok(`足すべり（ふみ1回の まん中）：ぜんぶ ${sum.limit}cm 以下（後）`);
     for (const cam of ['low', 'feet']) {
       const r = await page.evaluate((c) => window.__studio.sheet({ cam: c }), cam);
       await page.setViewportSize({ width: r.width, height: r.height });
@@ -151,8 +152,9 @@ const PRESETS = {
 // 足すべりの 表（tools/motion-studio.html の measureAll の もどり値）→ 行と「こえた もの」。limit：ふみ1回の まん中（cm）の めやす
 export function studioSummary(res, limit = 2) {
   const rows = [];
-  for (const [key, R] of Object.entries(res || {}))
+  for (const [key, R] of Object.entries(res || {})) {
     for (const [scn, v] of Object.entries(R)) rows.push({ key, scn, before: v.before, after: v.after });
+  }
   const counted = rows.filter((r) => r.after && r.after.steps > 0); // ふみが ない 場面（足が つかない）は 数えない
   const over = counted.filter((r) => r.after.median > limit);
   const worst = counted.reduce((m, r) => Math.max(m, r.after.median), 0);

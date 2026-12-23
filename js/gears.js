@@ -98,8 +98,8 @@ export const gearCount = (rec, all = false) => {
 
 // ステータスに かける・足す（setChar で 1回）。g＝{ racket, shoes }
 export function gearMods(mod, g) {
-  const R = gearDef('racket', g.racket).fx,
-    S = gearDef('shoes', g.shoes).fx;
+  const R = gearDef('racket', g.racket).fx;
+  const S = gearDef('shoes', g.shoes).fx;
   if (R.shotT) mod.shotT *= R.shotT;
   if (R.justAdd) mod.justWin += R.justAdd;
   if (R.reach) mod.reach *= R.reach;
@@ -122,8 +122,8 @@ export const gearFx = (g, slot) => (g ? gearDef(slot, g[slot]).fx : {});
 // 走る：速さ と 走りだし・止まりに かける 数。S：シューズの fx・side：自分の コートの がわ（自分 ＋1・CPU −1）
 //   wish：行きたい 向き（長さ 0〜1）・vel：いまの 速さ・ctx＝{ court, fever（0・1・2）, wet（雨・かみなり）}
 export function gearMove(S, side, wish, vel, ctx) {
-  let speed = 1,
-    accel = 1;
+  let speed = 1;
+  let accel = 1;
   if (!S) return { speed, accel };
   const wl = Math.hypot(wish.x, wish.z);
   if (wl > 0.01 && (S.fwd || S.back)) {

@@ -45,21 +45,21 @@ function canvasTex(w, h, draw, { repeat = false, color = true, scale = [1, 1] } 
 // 写真の絵の明るさのむらだけを使い、色はゲームの色（dark → light のグラデーション）にぬりかえる
 // （Poly Haven の芝生は茶色っぽいので、こまかい葉の感じだけをもらう）
 export function gradientMap(tex, dark, light, contrast = 1.6) {
-  const img = tex.image,
-    w = img.width,
-    h = img.height;
+  const img = tex.image;
+  const w = img.width;
+  const h = img.height;
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, w, h),
-    px = d.data;
+  const d = g.getImageData(0, 0, w, h);
+  const px = d.data;
   let sum = 0;
   for (let i = 0; i < px.length; i += 4) sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
-  const mean = sum / (px.length / 4),
-    a = new THREE.Color(dark),
-    b = new THREE.Color(light);
+  const mean = sum / (px.length / 4);
+  const a = new THREE.Color(dark);
+  const b = new THREE.Color(light);
   for (let i = 0; i < px.length; i += 4) {
     const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
     const t = Math.min(1, Math.max(0, 0.5 + ((l - mean) / 255) * contrast * 2));
@@ -94,10 +94,10 @@ export function concreteMaterial(color) {
 
 // models：{ 素材id: { gltf, info } | null }（js/assets.js の loadModels）。木のモデルがなければ今の形で描く
 export function createWorld(scene, models = {}) {
-  const DW = C.doublesWidth / 2,
-    SL = C.serviceLine;
-  const AW = C.doublesWidth + 8,
-    AL = C.length + 2 * (C.backRoom + 2); // コートのまわりの面（エプロン）
+  const DW = C.doublesWidth / 2;
+  const SL = C.serviceLine;
+  const AW = C.doublesWidth + 8;
+  const AL = C.length + 2 * (C.backRoom + 2); // コートのまわりの面（エプロン）
 
   // ---------- 空：本物の空の写真をドームに ----------
   scene.background = new THREE.Color(0xb4bcca);
@@ -202,9 +202,9 @@ export function createWorld(scene, models = {}) {
 
   // すり減り：選手がよく立つベースラインのまん中あたりと、サービスラインの前が少し白っぽい。ブレーキの黒い跡も少し
   const wear = canvasTex(256, 512, (g, w, h) => {
-    const X = (x) => ((x + AW / 2) / AW) * w,
-      Z = (z) => ((z + AL / 2) / AL) * h,
-      S = w / AW;
+    const X = (x) => ((x + AW / 2) / AW) * w;
+    const Z = (z) => ((z + AL / 2) / AL) * h;
+    const S = w / AW;
     const blot = (x, z, rx, rz, col, a) => {
       const gr = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), rx * S);
       gr.addColorStop(0, `rgba(${col},${a})`);
@@ -227,8 +227,8 @@ export function createWorld(scene, models = {}) {
         // シューズの黒い跡
         g.strokeStyle = `rgba(20,24,40,${0.05 + Math.random() * 0.06})`;
         g.lineWidth = 1 + Math.random() * 1.5;
-        const x = (Math.random() - 0.5) * 6,
-          z = s * (HALF_L + (Math.random() - 0.2) * 2.4);
+        const x = (Math.random() - 0.5) * 6;
+        const z = s * (HALF_L + (Math.random() - 0.2) * 2.4);
         g.beginPath();
         g.moveTo(X(x), Z(z));
         g.quadraticCurveTo(
@@ -260,8 +260,8 @@ export function createWorld(scene, models = {}) {
   });
   const line = (x1, z1, x2, z2, w = 0.05) => {
     const len = Math.hypot(x2 - x1, z2 - z1) + w;
-    const gw = x1 === x2 ? w : len,
-      gh = x1 === x2 ? len : w;
+    const gw = x1 === x2 ? w : len;
+    const gh = x1 === x2 ? len : w;
     const m = new THREE.Mesh(uvMeters(new THREE.PlaneGeometry(gw, gh), gw, gh, 2.4), lineMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set((x1 + x2) / 2, 0.008, (z1 + z2) / 2);
@@ -297,15 +297,15 @@ export function createWorld(scene, models = {}) {
   );
   mesh.repeat.set(1 / 0.07, 1 / 0.07); // 7cm の網目（ShapeGeometry の UV はメートル）
   // 網の 形：たて 6段 × よこ 40列の 板（前は 外がわの 線だけの 形。VS-4a で 網を ゆらす ため。見た目と UV（メートル）は 同じ）
-  const NR = 6,
-    NC = 40,
-    netPos = [],
-    netUv = [],
-    netIdx = [],
-    netTop = [];
+  const NR = 6;
+  const NC = 40;
+  const netPos = [];
+  const netUv = [];
+  const netIdx = [];
+  const netTop = [];
   for (let i = 0; i <= NC; i++) {
-    const x = -NW + (2 * NW * i) / NC,
-      top = netHeight(x) - 0.05;
+    const x = -NW + (2 * NW * i) / NC;
+    const top = netHeight(x) - 0.05;
     netTop.push(top);
     for (let j = 0; j <= NR; j++) {
       const y = (top * j) / NR;
@@ -313,12 +313,13 @@ export function createWorld(scene, models = {}) {
       netUv.push(x, y);
     }
   }
-  for (let i = 0; i < NC; i++)
+  for (let i = 0; i < NC; i++) {
     for (let j = 0; j < NR; j++) {
-      const a = i * (NR + 1) + j,
-        b = a + NR + 1;
+      const a = i * (NR + 1) + j;
+      const b = a + NR + 1;
       netIdx.push(a, b, a + 1, b, b + 1, a + 1);
     }
+  }
   const netGeo = new THREE.BufferGeometry();
   netGeo.setAttribute('position', new THREE.Float32BufferAttribute(netPos, 3));
   netGeo.setAttribute('uv', new THREE.Float32BufferAttribute(netUv, 2));
@@ -338,9 +339,9 @@ export function createWorld(scene, models = {}) {
   scene.add(net);
   // ネットの 網の ゆれ（VS-4a・CONFIG.hitFeel.net）：hit で 当たった 所が ふくらみ、ゆれて もどる。上（白帯）と 下は 動かない
   const netSway = (() => {
-    const HN = CONFIG.hitFeel.net,
-      pos = netGeo.attributes.position,
-      hits = [];
+    const HN = CONFIG.hitFeel.net;
+    const pos = netGeo.attributes.position;
+    const hits = [];
     let moved = false;
     return {
       // x：当たった 所・dir：ボールの 進む 向き（z）・speed：球の 速さ（m/s）・cord：白帯に かすった
@@ -357,8 +358,8 @@ export function createWorld(scene, models = {}) {
           const x = -NW + (2 * NW * i) / NC;
           let d = 0;
           for (const h of hits) {
-            const g = Math.exp(-(((x - h.x) / HN.width) ** 2)),
-              k = Math.exp(-h.t / HN.decay);
+            const g = Math.exp(-(((x - h.x) / HN.width) ** 2));
+            const k = Math.exp(-h.t / HN.decay);
             d += h.a * g * k * Math.cos(Math.PI * 2 * HN.hz * h.t) * Math.min(1, h.t / 0.03); // 0.03秒で ふくらむ → ゆれて もどる
           }
           for (let j = 0; j <= NR; j++) pos.setZ(i * (NR + 1) + j, d * Math.sin((Math.PI * j) / NR)); // まん中の 高さが いちばん 動く
@@ -370,11 +371,11 @@ export function createWorld(scene, models = {}) {
   })();
   const white = new THREE.MeshStandardMaterial({ color: 0xf8f8f4, roughness: 0.55, side: THREE.DoubleSide });
   // 白帯（6cm の帯を、ネットのたるみにそって）
-  const band = [],
-    bandIdx = [];
+  const band = [];
+  const bandIdx = [];
   for (let i = 0; i <= 40; i++) {
-    const x = -NW + (2 * NW * i) / 40,
-      y = netHeight(x);
+    const x = -NW + (2 * NW * i) / 40;
+    const y = netHeight(x);
     band.push(x, y + 0.012, 0, x, y - 0.052, 0);
     if (i) bandIdx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
   }
@@ -513,10 +514,10 @@ export function createWorld(scene, models = {}) {
       },
       { repeat: true },
     );
-    const r = 2.4 / period,
-      phase = (v) => -(((v * r) % 1) + 1) % 1; // その v を帯のさかいめに
-    const onCourt = t0,
-      onApron = t0.clone();
+    const r = 2.4 / period;
+    const phase = (v) => -(((v * r) % 1) + 1) % 1; // その v を帯のさかいめに
+    const onCourt = t0;
+    const onApron = t0.clone();
     onCourt.repeat.set(1, r);
     onCourt.offset.set(0, phase(C.length / 2 / 2.4));
     onApron.repeat.set(1, r);
@@ -534,18 +535,19 @@ export function createWorld(scene, models = {}) {
   };
   const setMaps = (M, m0, tex) => {
     const want = tex ? { normalMap: tex.normal, roughnessMap: tex.rough, aoMap: null } : m0;
-    for (const k in want)
+    for (const k in want) {
       if (M[k] !== want[k]) {
         M[k] = want[k];
         M.needsUpdate = true;
       }
+    }
   };
   // wet：ぬれ（0〜1。ハプニング天気の あめ）：ざらざらを へらして 空の 光が つやに うつる・色を 少し こく（うつりこみは 使わない）
   function setCourt(c = {}) {
-    const S = surface.material,
-      A = apronMat,
-      wet = c.wet || 0,
-      W = CONFIG.court.wet;
+    const S = surface.material;
+    const A = apronMat;
+    const wet = c.wet || 0;
+    const W = CONFIG.court.wet;
     S.color.setHex(c.surface ?? court0.surface);
     A.color.setHex(c.apron ?? court0.apron);
     S.roughness = c.rough ?? court0.rough;
@@ -562,8 +564,8 @@ export function createWorld(scene, models = {}) {
     lineMat.emissive.setHex(c.glow ? c.glow[0] : 0x000000);
     lineMat.emissiveIntensity = c.glow ? c.glow[1] : 1;
     const m = c.mow ? mowTex(c.mow.period, c.mow.dark) : null;
-    const mapS = c.tex?.map ?? m?.onCourt ?? null,
-      mapA = c.tex?.map ?? m?.onApron ?? null;
+    const mapS = c.tex?.map ?? m?.onCourt ?? null;
+    const mapA = c.tex?.map ?? m?.onApron ?? null;
     if (S.map !== mapS) {
       S.map = mapS;
       S.needsUpdate = true;
@@ -605,15 +607,15 @@ export function createWorld(scene, models = {}) {
 // 遠くの景色の筒：半径 R・高さ H。絵は左右がつながる（u の 0 と 1 が同じ）ように、整数回の波を重ねて描く
 //   u＝0 は +Z（自分のうしろ）、u＝0.5 は -Z（相手のうしろ。ふだんのカメラの正面）。正面のむこうに街を少し
 function scenery() {
-  const R = 105,
-    H = 26,
-    Y0 = -1;
+  const R = 105;
+  const H = 26;
+  const Y0 = -1;
   const tex = canvasTex(
     4096,
     512,
     (g, w, h) => {
-      const PX = h / H,
-        base = h + Y0 * PX; // 地面の高さ（y＝0）がキャンバスのどこか
+      const PX = h / H;
+      const base = h + Y0 * PX; // 地面の高さ（y＝0）がキャンバスのどこか
       const TAU = Math.PI * 2;
       // 波を重ねた尾根の線（m）。f：[回数, 大きさ, ずれ] のならび
       const ridge = (u, f) => f.reduce((y, [n, a, ph]) => y + a * Math.sin(TAU * n * u + ph), 0);
@@ -645,8 +647,8 @@ function scenery() {
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (let u = 0.38; u < 0.62; u += 0.004 + rnd() * 0.006) {
         const k = Math.sin((Math.PI * (u - 0.38)) / 0.24); // まん中ほど高い
-        const bw = (4 + rnd() * 6) * (w / (TAU * R)),
-          bh = (3 + rnd() * 9) * k + 2; // はば（キャンバスの点）・高さ（m）
+        const bw = (4 + rnd() * 6) * (w / (TAU * R));
+        const bh = (3 + rnd() * 9) * k + 2; // はば（キャンバスの点）・高さ（m）
         g.fillStyle = rnd() < 0.5 ? '#a7b6c6' : '#9aabbd';
         g.fillRect(u * w, base - bh * PX, bw, bh * PX);
       }
@@ -664,14 +666,14 @@ function scenery() {
       // 森のふち（こい緑。木の頭の小さな丸）
       g.fillStyle = '#5d8a5c';
       for (let x = 0; x < w; x += 9) {
-        const u = x / w,
-          y =
-            2.6 +
-            ridge(u, [
-              [4, 0.9, 0.2],
-              [9, 0.5, 2.6],
-            ]) +
-            (((x * 7919) % 13) / 13) * 0.9;
+        const u = x / w;
+        const y =
+          2.6 +
+          ridge(u, [
+            [4, 0.9, 0.2],
+            [9, 0.5, 2.6],
+          ]) +
+          (((x * 7919) % 13) / 13) * 0.9;
         g.beginPath();
         g.arc(x, base - y * PX, (1.2 + (((x * 104729) % 7) / 7) * 0.8) * PX, 0, TAU);
         g.fill();
@@ -707,39 +709,44 @@ function tripoTrees(scene, models) {
   };
   // 横：観客席の外に2〜3列
   const side = mix(['tree.round', 'tree.pine', 'tree.tall', 'tree.birch', 'tree.pine', 'tree.round']);
-  for (let i = 0; i < 22; i++)
+  for (let i = 0; i < 22; i++) {
     put(side(i), (i % 2 ? 1 : -1) * (DW + 10.5 + (i % 3) * 2.6 + Math.random()), -26 + i * 2.6);
+  }
   // 奥：スコアボードのうしろに1列
   const back = mix(['tree.pine', 'tree.round', 'tree.palm', 'tree.tall', 'tree.birch', 'tree.pine']);
-  for (let i = 0; i < 12; i++)
+  for (let i = 0; i < 12; i++) {
     put(back(i), -24 + i * (48 / 11) + (Math.random() - 0.5) * 1.5, zBack - 8 - (i % 2) * 2.4 - Math.random());
+  }
   // 手前：手前の観客席のうしろに1列（得点のアップで、自分のうしろに見える）
   const near = mix(['tree.palm', 'tree.pine', 'tree.round', 'tree.birch', 'tree.palm', 'tree.tall']);
-  for (let i = 0; i < 10; i++)
+  for (let i = 0; i < 10; i++) {
     put(
       near(i),
       -20 + i * (40 / 9) + (Math.random() - 0.5) * 1.5,
       NS.z + NS.rows * 1.1 + 4 + (i % 2) * 2.4 + Math.random(),
       'near',
     );
+  }
   // 低い木：観客席と木のあいだ
-  for (let i = 0; i < 24; i++)
+  for (let i = 0; i < 24; i++) {
     put(
       models['tree.shrub'] ? 'tree.shrub' : null,
       (i % 2 ? 1 : -1) * (DW + 8.7 + Math.random() * 0.9),
       -21 + (i >> 1) * 3.6 + Math.random(),
     );
-  const meshes = [],
-    palmAt = { '': [], near: [] };
+  }
+  const meshes = [];
+  const palmAt = { '': [], near: [] };
   const grp = new THREE.Group(); // ぜんぶの 木（うちゅうでは まとめて かくす）
   scene.add(grp);
   for (const [key, list] of Object.entries(spots)) {
-    const [id, group] = key.split('|'),
-      m = models[id];
+    const [id, group] = key.split('|');
+    const m = models[id];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
     const ims = instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false });
-    if (id === 'tree.shrub')
-      for (const im of ims) im.userData.liteHide = true; // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
+    if (id === 'tree.shrub') {
+      for (const im of ims) im.userData.liteHide = true;
+    } // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
     else {
       meshes.push(...ims);
       palmAt[group].push(...list);

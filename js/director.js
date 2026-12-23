@@ -12,13 +12,13 @@ const EASE = {
 };
 
 export function createDirector() {
-  const from = new THREE.Vector3(),
-    fromLook = new THREE.Vector3();
-  let t = -1,
-    dur = 0.55,
-    lift = 0,
-    delay = 0,
-    ease = EASE.out;
+  const from = new THREE.Vector3();
+  const fromLook = new THREE.Vector3();
+  let t = -1;
+  let dur = 0.55;
+  let lift = 0;
+  let delay = 0;
+  let ease = EASE.out;
   return {
     get on() {
       return t >= 0;
@@ -40,8 +40,8 @@ export function createDirector() {
     apply(dt, cam, look) {
       if (t < 0) return false;
       t += dt;
-      const u = Math.min(1, Math.max(0, t - delay) / dur),
-        e = ease(u);
+      const u = Math.min(1, Math.max(0, t - delay) / dur);
+      const e = ease(u);
       cam.lerpVectors(from, cam, e);
       cam.y += Math.sin(Math.PI * e) * lift;
       look.lerpVectors(fromLook, look, e);

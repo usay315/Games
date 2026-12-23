@@ -135,8 +135,9 @@ function updatePlaces(dt, inMenu) {
 
 function updateActors(dt, gdt, inMenu) {
   foresee();
-  if (inMenu)
-    entrance.pre(dt); // 登場の動き。syncActor の前後で、位置と回転を足してもどす
+  if (inMenu) {
+    entrance.pre(dt);
+  } // 登場の動き。syncActor の前後で、位置と回転を足してもどす
   else entrance.stop();
   syncActor(me, gdt);
   if (inMenu) {

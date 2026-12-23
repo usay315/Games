@@ -20,9 +20,9 @@ export function makePortraits({ body = 'show', only = null } = {}) {
   sun.position.set(1.5, 3, -4);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  const zero = new THREE.Vector3(),
-    head = new THREE.Vector3(),
-    front = new THREE.Vector3(0, 1.3, -3);
+  const zero = new THREE.Vector3();
+  const head = new THREE.Vector3();
+  const front = new THREE.Vector3(0, 1.3, -3);
   for (const [key, c] of Object.entries(CHARACTERS)) {
     if (only && !only.includes(key)) continue;
     const a = createAvatar({ ...c, hand: 'R' }, { face: false }); // 右ききで撮る（左ききは画面で左右反転して見せる）。顔の シールは なし（もとの 絵の 顔）

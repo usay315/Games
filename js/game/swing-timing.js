@@ -12,8 +12,8 @@ const CPU = CONFIG.cpu;
 // 打つかどうか・ジャストの判定は今までどおり（tryPlayerHit・tryCpuHit）。ここは「あと何秒で・どこで当たりそうか」を
 // キャラに知らせるだけ（js/avatar.js の expect。腕をそこへのばし、当たる瞬間に振りが「当たる姿勢」になる）
 // ボールを 1/120秒ずつ進めて、打つ条件（届く距離・高さ・バウンド）になる時を探す
-const predBall = createBallState(),
-  predEv = [];
+const predBall = createBallState();
+const predEv = [];
 export function foreseeHit(a, horizon = 0.25) {
   const isMe = a === me;
   copyBall(predBall, ball);
@@ -23,8 +23,8 @@ export function foreseeHit(a, horizon = 0.25) {
     stepBall(predBall, 1 / 120, predEv);
     for (const e of predEv) if (e.type === 'bounce') bounces++;
     if (predBall.netHit || bounces > 1) return null;
-    const t = i / 120,
-      d = Math.hypot(predBall.p.x - (a.pos.x + a.vel.x * t), predBall.p.z - (a.pos.z + a.vel.z * t));
+    const t = i / 120;
+    const d = Math.hypot(predBall.p.x - (a.pos.x + a.vel.x * t), predBall.p.z - (a.pos.z + a.vel.z * t));
     const ok = isMe
       ? predBall.p.z > 0.2 &&
         predBall.p.y < SHOT.reachHigh &&

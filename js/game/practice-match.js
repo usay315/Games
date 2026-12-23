@@ -113,8 +113,8 @@ export function holdFeedBall() {
 }
 
 export function practiceFeed() {
-  const F = CONFIG.practice.feed,
-    tf = G.practice?.kind === 'tut' ? tutorial.feed() : null; // はじめての れんしゅう：ゆっくり・あなたの よこへ
+  const F = CONFIG.practice.feed;
+  const tf = G.practice?.kind === 'tut' ? tutorial.feed() : null; // はじめての れんしゅう：ゆっくり・あなたの よこへ
   holdFeedBall();
   if (tf?.special) return feedTutorialSpecial(tf);
   const v = tf
@@ -140,9 +140,9 @@ export function practiceFeed() {
 
 // マトあて：じぶんの球が はじめに はねた（あいての コート・外）
 export function practiceLand(x, z) {
-  const P = G.practice,
-    inCourt = isIn(x, z, -1),
-    hit = inCourt ? targets.check(x, z) : null;
+  const P = G.practice;
+  const inCourt = isIn(x, z, -1);
+  const hit = inCourt ? targets.check(x, z) : null;
   if (hit) {
     P.streak++;
     P.hits++;
@@ -181,9 +181,9 @@ function nextBall() {
 
 // はじめての れんしゅう 7 ミラクル：ロボマルが ゆっくりの ひっさつを 出す（とび方は まっすぐな「おもい」・CONFIG.tutorial.miracle）
 function feedTutorialSpecial(tf) {
-  const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy',
-    k = CONFIG.specialKinds[key],
-    sp = cpu.info.special || {};
+  const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy';
+  const k = CONFIG.specialKinds[key];
+  const sp = cpu.info.special || {};
   const csk = { ...k, kind: key, name: 'ゆっくり ひっさつ', color: sp.color ?? k.color, hint: 'ジャストで 返そう！' };
   const sv = specials.launch(csk, {
     from: ball.p,
@@ -242,8 +242,8 @@ export function endTutorial(res) {
 // 1きゅう・ラリーが おわった（endPoint から。ネット・アウト・2かい はねた）
 //   winner・text は endPoint と同じ：打った人の球が ネット・アウトなら あいての かち、2かい はねたら 打った人の かち
 export function practiceEnd(winner, text) {
-  const P = G.practice,
-    feedMiss = G.hitter === 'cpu' && G.rally <= 1 && winner === 'me'; // ロボマルの 出した球が ネット・アウト
+  const P = G.practice;
+  const feedMiss = G.hitter === 'cpu' && G.rally <= 1 && winner === 'me'; // ロボマルの 出した球が ネット・アウト
   G.live = false;
   G.serveFlight = false;
   landMarker.visible = false;
@@ -261,8 +261,8 @@ export function practiceEnd(winner, text) {
     return nextBall();
   }
   // ラリー：おちたら おわり
-  const n = P.count,
-    cn = cpu.name;
+  const n = P.count;
+  const cn = cpu.name;
   const sub =
     G.hitter === 'me'
       ? winner === 'me'
@@ -280,8 +280,8 @@ export function practiceEnd(winner, text) {
 
 // 100かいラリー：打つたびに 数える（ロボマルの 出した球は 数えない）。きりのいい数で おいわい・100かいで おわり
 export function practiceStruck() {
-  const P = G.practice,
-    R = CONFIG.practice.rally;
+  const P = G.practice;
+  const R = CONFIG.practice.rally;
   if (P.kind !== 'rally') return;
   P.count = Math.max(0, G.rally - 1);
   const n = P.count;
@@ -329,16 +329,16 @@ export function popScore(text, x, z, sub) {
 export function showPracticeOver() {
   hideNews(); // ミラクル新聞は 試合だけ
   if (G.practice.kind === 'tut') return showTutOver();
-  const P = G.practice,
-    before = trophiesNow();
+  const P = G.practice;
+  const before = trophiesNow();
   G.phase = 'over';
   $('overNavi').classList.add('off');
   navi.hide(); // れんしゅうの けっかには ロボマルの ひとことは 出さない
   G.closeUp = { who: me, t: 1 };
   G.overT = 0;
-  const v = P.kind === 'target' ? P.score : P.count,
-    best0 = record[P.kind] || 0,
-    nb = v > best0;
+  const v = P.kind === 'target' ? P.score : P.count;
+  const best0 = record[P.kind] || 0;
+  const nb = v > best0;
   if (nb) {
     record[P.kind] = v;
     saveRecord();
@@ -350,8 +350,8 @@ export function showPracticeOver() {
     setOverTitle(P.done ? `${CONFIG.practice.rally.goal}回 たっせい！` : nb ? 'ベスト きろく！' : 'ナイス ラリー！');
     $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
-  const bv = record[P.kind] || 0,
-    best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
+  const bv = record[P.kind] || 0;
+  const best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
   const coins0 = record.coins || 0;
   showCoins([...practiceCoins(COINS, P.kind, v), ...extraCoins(COINS, freshTiers(before))]);
   $('overUnlock').innerHTML =
@@ -362,14 +362,16 @@ export function showPracticeOver() {
   play.won = true;
   $('againBtn').textContent = 'もう一度';
   $('menuBtn').textContent = '練習へ';
-  if (nb || P.done)
-    for (let i = 0; i < (P.done ? 3 : 1); i++)
+  if (nb || P.done) {
+    for (let i = 0; i < (P.done ? 3 : 1); i++) {
       setTimeout(
         () => {
           if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
         },
         500 + i * 700,
       );
+    }
+  }
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(nb || P.done ? 'victory' : null);
@@ -379,9 +381,9 @@ export function showPracticeOver() {
 //   ボタン：「しあいを してみる」（よわい CPU と 1ゲーム）・「メニューへ」
 function showTutOver() {
   hideNews();
-  const before = trophiesNow(),
-    r = tutorial.result(),
-    first = !record.tutDone;
+  const before = trophiesNow();
+  const r = tutorial.result();
+  const first = !record.tutDone;
   G.phase = 'over';
   G.closeUp = { who: me, t: 1 };
   G.overT = 0;
@@ -390,17 +392,15 @@ function showTutOver() {
   saveRecord(); // トロフィー「はじめての れんしゅう」
   tutorial.stop();
   document.body.classList.remove('tutoring');
-  const n = Math.min(r.total, r.ok + r.from),
-    all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
+  const n = Math.min(r.total, r.ok + r.from);
+  const all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
   setOverTitle(all ? '全部 できた！' : 'さいごまで できた！');
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
   const coins0 = record.coins || 0;
   showCoins([...practiceCoins(COINS, 'tut', 0, first), ...extraCoins(COINS, freshTiers(before))]);
-  $('overUnlock').innerHTML =
-    trophyNews(before) +
-    gearNews() +
-    capsuleNews(coins0) +
-    '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>';
+  $('overUnlock').innerHTML = `${
+    trophyNews(before) + gearNews() + capsuleNews(coins0)
+  }<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>`;
   navi.hide();
   const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor('happy'));
@@ -414,13 +414,14 @@ function showTutOver() {
   play.won = true;
   $('againBtn').textContent = 'しあいを してみる';
   $('menuBtn').textContent = 'メニューへ';
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < 3; i++) {
     setTimeout(
       () => {
         if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
       },
       500 + i * 700,
     );
+  }
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm('victory');

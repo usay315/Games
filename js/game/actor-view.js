@@ -37,8 +37,8 @@ export function syncActor(a, dt) {
     if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35, a.pos);
   } // おばけは 足音なし
   // ギアの くつ：走ると 足元に つぶ（G-3。CONFIG.gear.stepFx・くつの step）。左右の 足を こうごに
-  const st = a.gSd?.step,
-    SF = CONFIG.gear.stepFx;
+  const st = a.gSd?.step;
+  const SF = CONFIG.gear.stepFx;
   if (st && spd > SF.min && G.phase !== 'replay') {
     a.fxD = (a.fxD ?? 0) + spd * dt;
     if (a.fxD >= SF.every) {
@@ -59,11 +59,11 @@ export function syncActor(a, dt) {
 // 足元の つぶを 出す 場所（G-3）：side＝走る 向きの 右（1）・左（-1）・まん中（0）。少し うしろ。おばけは 浮いた くつの 高さ
 const footV = new THREE.Vector3();
 function footAt(a, side = 0) {
-  const r = a.char.root.position,
-    v = a.vel,
-    L = Math.hypot(v.x, v.z),
-    nx = L > 0.1 ? v.x / L : 0,
-    nz = L > 0.1 ? v.z / L : 0;
+  const r = a.char.root.position;
+  const v = a.vel;
+  const L = Math.hypot(v.x, v.z);
+  const nx = L > 0.1 ? v.x / L : 0;
+  const nz = L > 0.1 ? v.z / L : 0;
   return footV.set(
     r.x - nz * side * 0.1 - nx * 0.08,
     r.y + (a.info.body === 'ghost' ? 0.16 : 0.05) * (a.size || 1),

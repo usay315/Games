@@ -46,10 +46,10 @@ function paintTower({ climb = false } = {}) {
   $('towerList').innerHTML = TOWER.slice()
     .reverse()
     .map((f) => {
-      const key = towerCpu(f, chosenChar()),
-        c = CHARACTERS[key],
-        V = CONFIG.variants[f.variant],
-        hide = isHiddenFloor(f);
+      const key = towerCpu(f, chosenChar());
+      const c = CHARACTERS[key];
+      const V = CONFIG.variants[f.variant];
+      const hide = isHiddenFloor(f);
       const cls = [
         'fl',
         f.boss ? `boss ${f.variant}` : '',
@@ -77,10 +77,10 @@ function paintTower({ climb = false } = {}) {
     })
     .join('');
   // つぎの あいて
-  const f = towerFloor(),
-    key = towerCpu(f, chosenChar()),
-    hide = isHiddenFloor(f),
-    V = CONFIG.variants[f.variant];
+  const f = towerFloor();
+  const key = towerCpu(f, chosenChar());
+  const hide = isHiddenFloor(f);
+  const V = CONFIG.variants[f.variant];
   preloadGear(f.gear);
   $('towerNext').innerHTML =
     `<img src="${portraits[key]?.face || ''}" alt="" class="${hide ? 'hide' : ''}">` +
@@ -104,10 +104,11 @@ export function enterTower(params = {}) {
     if (screens.current === 'tower') paintTower();
   });
   paintTower(params);
-  if (params.climb)
+  if (params.climb) {
     setTimeout(() => {
       if (screens.current === 'tower') sfx.towerUp();
     }, 250);
+  }
   if (params.champion) {
     sfx.charge();
     toast('フィーバーカップ ゆうしょう！ おめでとう！', 'cup');
@@ -140,10 +141,11 @@ export function towerResult(won) {
     } else tower.floor = f.floor + 1;
   }
   saveTower();
-  if (won)
+  if (won) {
     return f.final
       ? `${icon('cup')} フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>`
       : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
+  }
   return `<small>${f.floor}階から もう一度 できるよ</small>`;
 }
 

@@ -13,6 +13,9 @@ export default [
       'no-var': 'error',
       'prefer-const': ['error', { destructuring: 'all' }],
       eqeqeq: ['error', 'smart'],
+      'one-var': ['error', 'never'],
+      curly: ['error', 'multi-line'],
+      'prefer-template': 'error',
     },
   },
 ];

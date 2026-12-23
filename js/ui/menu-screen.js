@@ -61,16 +61,16 @@ export function enterMenu() {
             .join(' ')
         : 'NEW';
   {
-    const done = capsuleDone(record, CAPSULE, gearLeft(record)),
-      ready = capCanPull();
+    const done = capsuleDone(record, CAPSULE, gearLeft(record));
+    const ready = capCanPull();
     $('capProg').innerHTML = done ? 'コンプリート' : ready ? 'まわせる！' : `${icon('coin')} ${CAPSULE.cost}`;
     $('menu').querySelector('.mode.capsule').classList.toggle('ready', ready);
   } // 1回 まわせる だけ コインが ある：光る
   const NW = ' <em class="nw">NEW</em>';
   for (const s of GEAR_SLOTS) {
     // おみせ：ラケット・くつ ごとに もって いる 数（「いつもの」を のぞく）と NEW
-    const ids = gearIds(s).filter((id) => id !== 'std'),
-      own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
+    const ids = gearIds(s).filter((id) => id !== 'std');
+    const own = ids.filter((id) => gearHas(record, s, id, gearAll())).length;
     $(s === 'shoes' ? 'shoeProg' : 'shopProg').innerHTML =
       `${own}/${ids.length}${record.gearNew.some((k) => gearSplit(k).slot === s) ? NW : ''}`;
   }

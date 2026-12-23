@@ -27,8 +27,8 @@ export const coachSay = (text, mood = 'normal', delay = 0, voice = null) => {
 // ④ けっかの ひとこと（コーチ OFF でも 出す）：この試合で いちばん よかった ことを 1つ ほめる
 //   ミラクル → ひっさつ → 長い ラリー → ジャスト → ロブ・ドロップ → いちばん ながい ラリー の じゅん。かず は CONFIG.navi.praise
 export function naviPraise(won) {
-  const m = G.ms || {},
-    P = CONFIG.navi.praise;
+  const m = G.ms || {};
+  const P = CONFIG.navi.praise;
   const head = won ? 'やった{ロボね}！' : 'おしかった{ロボね}！';
   const body = m.found?.length
     ? `合体ワザ「${m.found[0].name}」を 発見した{ロボ}！`
@@ -58,8 +58,8 @@ export function naviPraise(won) {
 
 export function showNaviPraise(won) {
   navi.hide();
-  const { text, mood } = naviPraise(won),
-    el = $('overNavi');
+  const { text, mood } = naviPraise(won);
+  const el = $('overNavi');
   el.querySelector('.face').replaceChildren(navi.faceFor(mood));
   el.querySelector('p').textContent = navi.fmt(text);
   el.classList.remove('off');

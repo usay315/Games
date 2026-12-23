@@ -34,26 +34,25 @@ export function setOverTitle(text) {
 export function showOver() {
   if (G.practice) return showPracticeOver();
   // 試合の 前の トロフィー（合体ワザは 試合の とちゅうで 保存しているので、この しあいで はっけんした ぶんを のぞいて 数える）
-  const found = G.ms?.found || [],
-    trophies0 = trophiesNow(
-      found.length
-        ? { ...record, combos: (record.combos || []).filter((k) => !found.some((c) => c.key === k)) }
-        : record,
-    );
+  const found = G.ms?.found || [];
+  const trophies0 = trophiesNow(
+    found.length ? { ...record, combos: (record.combos || []).filter((k) => !found.some((c) => c.key === k)) } : record,
+  );
   G.phase = 'over';
-  const m = G.match,
-    won = m.winner === 'me';
+  const m = G.match;
+  const won = m.winner === 'me';
   G.closeUp = { who: won ? me : cpu, t: 1 }; // 勝った人をアップで、くり返しよろこぶ
   G.overT = 0;
   const cupFinal = play.cup && won && play.cup.round === ROUNDS.length - 1; // トーナメントの けっしょうで かった
   setOverTitle(won ? (play.tower?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`);
   $('overScore').textContent =
-    `${play.tower ? `タワー ${play.tower.floor}階　` : play.cup ? `${cupOf(play.cup.cup).name} ${roundOf(play.cup).name}　` : play.surv?.next ? `サバイバル ${play.surv.next.n}人目　` : ''}${m.f.label}　` +
-    (G.boss
-      ? won
-        ? `のこり ハート ${G.boss.hearts}`
-        : `${cpu.name}の HP のこり ${G.boss.hp}`
-      : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`);
+    `${play.tower ? `タワー ${play.tower.floor}階　` : play.cup ? `${cupOf(play.cup.cup).name} ${roundOf(play.cup).name}　` : play.surv?.next ? `サバイバル ${play.surv.next.n}人目　` : ''}${m.f.label}　${
+      G.boss
+        ? won
+          ? `のこり ハート ${G.boss.hearts}`
+          : `${cpu.name}の HP のこり ${G.boss.hp}`
+        : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`
+    }`;
   record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
   // ずかんの きろく：キャラごとの かち・まけ、かった コート
   record.chars = record.chars || {};
@@ -105,14 +104,16 @@ export function showOver() {
           : 'もう一度';
   $('menuBtn').textContent = play.tower && !won ? 'タワーへ' : 'メニューへ';
   // タワー・トーナメントの ゆうしょう：紙ふぶきを3回
-  if (won && (play.tower?.final || cupFinal || G.boss || survBoss))
-    for (let i = 0; i < 3; i++)
+  if (won && (play.tower?.final || cupFinal || G.boss || survBoss)) {
+    for (let i = 0; i < 3; i++) {
       setTimeout(
         () => {
           if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
         },
         500 + i * 700,
       );
+    }
+  }
   screens.go('over');
   $('shotBtns').style.display = 'none';
   sfx.bgm(won ? 'victory' : null); // 勝ったときはファンファーレ。負けたときは試合の曲を止める

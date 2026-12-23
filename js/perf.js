@@ -95,13 +95,13 @@ const BPP = {
   0x1902: 4,
 };
 function hookGL() {
-  const tex = new Map(),
-    base = new Map(),
-    rbs = new Map(),
-    bound = new Map(); // base：細かい 絵（mipmap）を 入れない 大きさ。0 より 小さい ＝ もう mipmap の ぶんが 入って いる
+  const tex = new Map();
+  const base = new Map();
+  const rbs = new Map();
+  const bound = new Map(); // base：細かい 絵（mipmap）を 入れない 大きさ。0 より 小さい ＝ もう mipmap の ぶんが 入って いる
   let rb = null;
-  const CUBE = 0x8513,
-    faceOf = (t) => (t >= 0x8515 && t <= 0x851a ? CUBE : t);
+  const CUBE = 0x8513;
+  const faceOf = (t) => (t >= 0x8515 && t <= 0x851a ? CUBE : t);
   const setTex = (x, b) => {
     const o = tex.get(x);
     gl.texBytes += b - (o || 0);
@@ -133,7 +133,7 @@ function hookGL() {
       return o.bt.call(this, t, x);
     };
     // texStorage は mipmap の 段も まとめて とる（あとの generateMipmap では ふやさない）
-    if (o.ts)
+    if (o.ts) {
       P.texStorage2D = function (t, lv, f, w, h) {
         const x = bound.get(t);
         if (x) {
@@ -143,7 +143,8 @@ function hookGL() {
         }
         return o.ts.apply(this, arguments);
       };
-    if (o.ts3)
+    }
+    if (o.ts3) {
       P.texStorage3D = function (t, lv, f, w, h, d) {
         const x = bound.get(t);
         if (x) {
@@ -153,9 +154,11 @@ function hookGL() {
         }
         return o.ts3.apply(this, arguments);
       };
+    }
     P.texImage2D = function (t, lv) {
       if (lv === 0) {
-        let w, h;
+        let w;
+        let h;
         const f = arguments[2];
         if (arguments.length >= 8) {
           w = arguments[3];
@@ -165,11 +168,11 @@ function hookGL() {
           w = s?.width || s?.videoWidth || 0;
           h = s?.height || s?.videoHeight || 0;
         }
-        const k = faceOf(t),
-          x = bound.get(k);
+        const k = faceOf(t);
+        const x = bound.get(k);
         if (x && w && h) {
-          const per = w * h * (BPP[f] || 4),
-            b = k === CUBE ? per * 6 : per;
+          const per = w * h * (BPP[f] || 4);
+          const b = k === CUBE ? per * 6 : per;
           base.set(x, b);
           setTex(x, b);
         }
@@ -178,8 +181,8 @@ function hookGL() {
     };
     // 絵を 書きかえる たびに よばれる：mipmap の ぶん（1/3）は 1回だけ 足す
     P.generateMipmap = function (t) {
-      const x = bound.get(t),
-        b = x && base.get(x);
+      const x = bound.get(t);
+      const b = x && base.get(x);
       if (b > 0) {
         base.set(x, -b);
         setTex(x, (b * 4) / 3);
@@ -190,8 +193,8 @@ function hookGL() {
     if (P.compressedTexImage2D) {
       const oc = P.compressedTexImage2D;
       P.compressedTexImage2D = function (t, lv, f, w, h) {
-        const k = faceOf(t),
-          x = bound.get(k);
+        const k = faceOf(t);
+        const x = bound.get(k);
         if (x && w && h) {
           const b = w * h * (BPP[f] || 1) * (k === CUBE ? 6 : 1);
           setTex(x, (lv === 0 ? 0 : tex.get(x) || 0) + b);
@@ -222,11 +225,12 @@ function hookGL() {
       setRb(w * h * (BPP[f] || 4));
       return o.rs.apply(this, arguments);
     };
-    if (o.rsm)
+    if (o.rsm) {
       P.renderbufferStorageMultisample = function (t, s, f, w, h) {
         setRb(w * h * (BPP[f] || 4) * Math.max(1, s));
         return o.rsm.apply(this, arguments);
       };
+    }
     P.deleteRenderbuffer = function (x) {
       if (rbs.has(x)) {
         gl.rbBytes -= rbs.get(x);
@@ -244,18 +248,20 @@ function hookGL() {
       gl.tris += tri(m, c);
       return o.da.apply(this, arguments);
     };
-    if (o.dei)
+    if (o.dei) {
       P.drawElementsInstanced = function (m, c, t, off, n) {
         gl.draws++;
         gl.tris += tri(m, c, n);
         return o.dei.apply(this, arguments);
       };
-    if (o.dai)
+    }
+    if (o.dai) {
       P.drawArraysInstanced = function (m, f, c, n) {
         gl.draws++;
         gl.tris += tri(m, c, n);
         return o.dai.apply(this, arguments);
       };
+    }
   }
 }
 
@@ -264,11 +270,11 @@ function hookGL() {
 const MAXN = 20000;
 const scenes = new Map(); // 名前 → { n, time, iv: [], js: [], draws: [], tris: [], long }
 const recent = []; // 画面に 出す：さいごの 5秒
-let jsAcc = 0,
-  lastT = 0,
-  sceneFn = () => 'よみこみ',
-  infoFn = () => ({}),
-  startedAt = Date.now();
+let jsAcc = 0;
+let lastT = 0;
+let sceneFn = () => 'よみこみ';
+let infoFn = () => ({});
+let startedAt = Date.now();
 const bench = { on: BENCH, t: -1, done: false, onDone: null, result: '' };
 
 function pct(a, p) {
@@ -290,9 +296,9 @@ function frame(t) {
   requestAnimationFrame(frame);
   const iv = lastT ? t - lastT : 0;
   lastT = t;
-  const js = jsAcc,
-    draws = gl.draws,
-    tris = gl.tris;
+  const js = jsAcc;
+  const draws = gl.draws;
+  const tris = gl.tris;
   jsAcc = 0;
   gl.draws = 0;
   gl.tris = 0;
@@ -345,20 +351,20 @@ export function report() {
 
 // 道具（tools/pipeline の perf）が 読む 数
 export function summary() {
-  const i = infoFn() || {},
-    out = {
-      v: VER,
-      tier: i.label,
-      choice: i.choice,
-      ratio: i.ratio,
-      scale: i.scale,
-      size: i.size,
-      texMB: +(gl.texBytes / 1048576).toFixed(1),
-      rbMB: +(gl.rbBytes / 1048576).toFixed(1),
-      peakMB: +(gl.peak / 1048576).toFixed(1),
-      scenes: {},
-    };
-  for (const [n, sc] of scenes)
+  const i = infoFn() || {};
+  const out = {
+    v: VER,
+    tier: i.label,
+    choice: i.choice,
+    ratio: i.ratio,
+    scale: i.scale,
+    size: i.size,
+    texMB: +(gl.texBytes / 1048576).toFixed(1),
+    rbMB: +(gl.rbBytes / 1048576).toFixed(1),
+    peakMB: +(gl.peak / 1048576).toFixed(1),
+    scenes: {},
+  };
+  for (const [n, sc] of scenes) {
     out.scenes[n] = {
       sec: +(sc.time / 1000).toFixed(1),
       frames: sc.n,
@@ -371,12 +377,13 @@ export function summary() {
       draws: Math.round(med(sc.draws)),
       tris: Math.round(med(sc.tris)),
     };
+  }
   return out;
 }
 
 // ---------- 画面の 小さな 板 ----------
-let box = null,
-  small = false;
+let box = null;
+let small = false;
 function el(tag, css, text) {
   const e = document.createElement(tag);
   if (css) e.style.cssText = css;
@@ -451,9 +458,9 @@ function makeBox() {
   const txt = el('div');
   txt.className = 'pt';
   const row = el('div');
-  const b1 = el('button', BTN, 'コピー'),
-    b2 = el('button', BTN, 'リセット'),
-    b3 = el('button', BTN, '小さく');
+  const b1 = el('button', BTN, 'コピー');
+  const b2 = el('button', BTN, 'リセット');
+  const b3 = el('button', BTN, '小さく');
   b1.addEventListener('click', (e) => {
     e.stopPropagation();
     copy(report(), b1);
@@ -484,10 +491,10 @@ function makeBox() {
 function paint() {
   if (!box) return;
   const r = recent;
-  const iv = r.map((x) => x.iv),
-    sum = iv.reduce((a, b) => a + b, 0);
-  const fps = sum ? (r.length * 1000) / sum : 0,
-    i = infoFn() || {};
+  const iv = r.map((x) => x.iv);
+  const sum = iv.reduce((a, b) => a + b, 0);
+  const fps = sum ? (r.length * 1000) / sum : 0;
+  const i = infoFn() || {};
   const long = r.filter((x) => x.iv > LONG).length;
   const a = `${f1(fps)}fps  5%:${f1(pct(iv, 0.95))}ms  1%:${f1(pct(iv, 0.99))}ms  長いコマ ${long}`;
   const b = `JS ${f1(med(r.map((x) => x.js)))}ms  ${Math.round(med(r.map((x) => x.draws)))}回  ${man(med(r.map((x) => x.tris)))}△  GPU ${MB(gl.texBytes + gl.rbBytes)}`;
@@ -508,8 +515,8 @@ function finishBench() {
     'ベンチ おわり：「コピー」か「送る」で、数字を 送ってください',
   );
   const t = el('div', SELECTABLE, bench.result); // 長おしで えらべる（コピーが きかない とき）
-  const b1 = el('button', BTN, 'コピー'),
-    b2 = el('button', BTN, 'もどる（ふつうの ゲーム）');
+  const b1 = el('button', BTN, 'コピー');
+  const b2 = el('button', BTN, 'もどる（ふつうの ゲーム）');
   b1.addEventListener('click', () => copy(bench.result, b1));
   b2.addEventListener('click', () => {
     location.href = location.pathname;
@@ -521,8 +528,9 @@ function finishBench() {
     panel.append(b3);
   }
   panel.append(b2, t);
-  for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'keydown'])
+  for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'keydown']) {
     panel.addEventListener(ev, (e) => e.stopPropagation());
+  }
   document.body.appendChild(panel);
   bench.onDone?.();
 }

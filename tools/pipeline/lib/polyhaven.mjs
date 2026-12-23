@@ -57,8 +57,7 @@ const authorsOf = (inf) => Object.keys(inf.authors || {}).join(', ');
 // 探す：種類・カテゴリ・言葉。ダウンロード数の多い順
 export async function search({ type = 'hdris', categories = [], q = '', limit = 20 } = {}) {
   const t = TYPES[type] || type;
-  const url =
-    `${API}/assets?type=${t}` + (categories.length ? `&categories=${encodeURIComponent(categories.join(','))}` : '');
+  const url = `${API}/assets?type=${t}${categories.length ? `&categories=${encodeURIComponent(categories.join(','))}` : ''}`;
   const all = await getJSON(url);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return Object.entries(all)
@@ -148,13 +147,15 @@ export async function get(
     const main = path.join(dir, `${base}.gltf`);
     // .gltf の中の相対パス（.bin・textures/…）はそのまま使えるように、include の場所に置く
     await download(g.url, main, { md5: g.md5 });
-    for (const [p, e] of Object.entries(g.include || {}))
+    for (const [p, e] of Object.entries(g.include || {})) {
       done.push(await download(e.url, path.join(dir, p), { md5: e.md5 }));
+    }
     await credit(main);
     done.push({ dest: main });
   }
-  for (const d of done)
+  for (const d of done) {
     log.ok(`${d.skipped ? '（同じものがある）' : ''}${rel(d.dest)}${d.size ? `  ${fmtBytes(d.size)}` : ''}`);
+  }
   return { id, kind, name: inf.name, files: done.map((d) => rel(d.dest)) };
 }
 
@@ -182,9 +183,9 @@ export async function getSky(id, { out = 'assets/_raw/sky', name, note } = {}) {
 //   gamma が 1 より大きいと暗い所がより暗く（夜の空：空は紺に、月と星は明るいまま）
 export function levelsLUT({ black = 0, white = 255, gamma = 1 } = {}) {
   const ch = (v) => (Array.isArray(v) ? v : [v, v, v]);
-  const B = ch(black),
-    W = ch(white),
-    G = ch(gamma);
+  const B = ch(black);
+  const W = ch(white);
+  const G = ch(gamma);
   return [0, 1, 2].map((c) =>
     Uint8Array.from({ length: 256 }, (_, i) => {
       const t = Math.min(1, Math.max(0, (i - B[c]) / Math.max(1, W[c] - B[c])));
@@ -219,19 +220,22 @@ export async function cli(args) {
   if (sub === 'search') {
     const type = args.type || id || 'hdris';
     const r = await search({ type, categories: list(args.cat), q: args.q || '', limit: Number(args.limit || 20) });
-    for (const a of r)
+    for (const a of r) {
       log.info(`${a.id.padEnd(42)} ${String(a.downloads).padStart(7)}  ${a.categories.slice(0, 5).join(', ')}`);
-    if (args.html)
+    }
+    if (args.html) {
       log.ok(
         `見比べページ：${rel(await searchGallery(r, abs(args.html), `Poly Haven ${type} ${args.cat || ''} ${args.q || ''}`))}`,
       );
+    }
     return r;
   }
   if (sub === 'get') {
-    if (!id)
+    if (!id) {
       throw new Error(
         '使い方：pipe polyhaven get <id> [--res 2k] [--maps diff,nor_gl,rough] [--out dir] [--name 名前]',
       );
+    }
     return get(id, {
       res: args.res || '2k',
       maps: list(args.maps, ['diff', 'nor_gl', 'rough']),
@@ -241,10 +245,11 @@ export async function cli(args) {
     });
   }
   if (sub === 'sky') {
-    if (!id)
+    if (!id) {
       throw new Error(
         '使い方：pipe polyhaven sky <id> [--name 名前]（色調整ずみの JPG を assets/_raw/sky/ に取る。ゲーム用の絵はマニフェストの kind: sky で build）',
       );
+    }
     return getSky(id, { name: args.name });
   }
   if (sub === 'info') {

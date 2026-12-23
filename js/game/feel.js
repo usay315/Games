@@ -38,8 +38,8 @@ export function feelTier({ special, res, power = 0.5, smash, jump, kind, dive })
 // 段の 打った 感じ：ボールの つぶれ・止まる・カメラの ゆれと 回る ゆれ・ラケットの しなり・低い「ドン」
 //   who：打った 人（CPU は 遠いので ゆれ・音を 小さく、スマッシュ いがいは 止めない）。special の 止まる・ゆれは ひっさつの 演出（いまの まま）に まかせる
 export function hitFeel(tier, who, pos = ball.p, { stop = true } = {}) {
-  const T = HIT_FEEL.tiers[tier],
-    far = who === cpu ? HIT_FEEL.cpuK : 1;
+  const T = HIT_FEEL.tiers[tier];
+  const far = who === cpu ? HIT_FEEL.cpuK : 1;
   G.squash = G.squashT = T.sqTime;
   G.squashK = T.squash;
   if (stop && T.stop && (who === me || tier === 'strong')) slowmo(EFFECTS.hitstopScale, T.stop);
@@ -55,9 +55,9 @@ export function spUpStart(who, sk) {
     slowmo(EFFECTS.hitstopScale, EFFECTS.specialStop, [SPECIAL.slowmo, SPECIAL.slowmoTime]);
     return;
   } // バランス監査：いまの まま
-  const U = SP_SHOW.up,
-    mine = who === me,
-    first = mine && G.spShowN === 0;
+  const U = SP_SHOW.up;
+  const mine = who === me;
+  const first = mine && G.spShowN === 0;
   if (mine) G.spShowN++;
   const dur = mine ? (first ? U.first : U.next) : U.cpu;
   G.spUp = { who, t: 0, dur, first };
@@ -80,15 +80,15 @@ export function chargeFx(gdt, ch, coming) {
     G.chargeAcc = 0;
     return;
   }
-  const C = SP_SHOW.charge,
-    t = ball.v.z > 0.5 ? (me.pos.z - ball.p.z) / ball.v.z : C.far;
+  const C = SP_SHOW.charge;
+  const t = ball.v.z > 0.5 ? (me.pos.z - ball.p.z) / ball.v.z : C.far;
   const k = THREE.MathUtils.clamp((C.far - t) / (C.far - C.near), 0.25, 1);
   G.chargeAcc += C.rate * k * gdt;
   while (G.chargeAcc >= 1) {
     G.chargeAcc -= 1;
-    const a = Math.random() * Math.PI * 2,
-      r = 0.35 + Math.random() * 0.2,
-      sz = me.size || 1;
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.35 + Math.random() * 0.2;
+    const sz = me.size || 1;
     specials.puff(
       chargeAt.set(me.pos.x + Math.cos(a) * r * sz, me.pos.y + 0.05, me.pos.z + Math.sin(a) * r * sz),
       C.c,
@@ -118,8 +118,8 @@ export function spImpact(pos) {
 // ひっさつの 決めポーズ（VS-7）の 重さ 0〜1：自分の ひっさつの アップの 間（ほんとうの 時間で すすむ s.t）。0 より 大きい 間は リプレイに 記録しない
 const KIME_ON = SP_SHOW_ON && featureOn(CONFIG.kime, 'kime'); // ?kime=0：決めポーズ だけ 消す（見くらべ）
 export function kimeWeight(a) {
-  const s = G.spUp,
-    K = CONFIG.kime;
+  const s = G.spUp;
+  const K = CONFIG.kime;
   if (!KIME_ON || !s || s.who !== a || a !== me || !(s.first || K.next)) return 0;
   const end = s.dur - K.tail;
   return THREE.MathUtils.smoothstep(s.t, 0, K.in) * (1 - THREE.MathUtils.smoothstep(s.t, end - K.out, end));

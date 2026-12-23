@@ -50,19 +50,19 @@ export const preview = {
   },
 };
 // 画面の (x, y) が 台座の キャラの 上か（足から 頭までの たての はばと、その 半分ほどの よこはば。小さい子の 指でも 当たるよう 広め）
-const pv1 = new THREE.Vector3(),
-  pv2 = new THREE.Vector3();
+const pv1 = new THREE.Vector3();
+const pv2 = new THREE.Vector3();
 export function overChar(x, y) {
-  const r = me.char.root.position,
-    h = 1.8 * (me.size || 1) * (me.info.height || 1),
-    W = window.innerWidth,
-    H = window.innerHeight;
+  const r = me.char.root.position;
+  const h = 1.8 * (me.size || 1) * (me.info.height || 1);
+  const W = window.innerWidth;
+  const H = window.innerHeight;
   pv1.set(r.x, r.y, r.z).project(camera);
   pv2.set(r.x, r.y + h, r.z).project(camera);
-  const bot = ((1 - pv1.y) / 2) * H,
-    top = ((1 - pv2.y) / 2) * H,
-    cx = ((pv1.x + 1) / 2) * W,
-    w = (bot - top) * 0.32 + 24;
+  const bot = ((1 - pv1.y) / 2) * H;
+  const top = ((1 - pv2.y) / 2) * H;
+  const cx = ((pv1.x + 1) / 2) * W;
+  const w = (bot - top) * 0.32 + 24;
   return y > top - 24 && y < bot + 12 && Math.abs(x - cx) < w;
 }
 

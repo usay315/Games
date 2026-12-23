@@ -250,10 +250,10 @@ export function single(parts, { castShadow = true, receiveShadow = true } = {}) 
 }
 
 // 置き場所の行列（x, y, z, 向き（y軸の回転）, 大きさ）
-const _q = new THREE.Quaternion(),
-  _up = new THREE.Vector3(0, 1, 0),
-  _p = new THREE.Vector3(),
-  _s = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
 export function place(x, y, z, yaw = 0, scale = 1) {
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(_up, yaw), _s.set(scale, scale, scale));
 }

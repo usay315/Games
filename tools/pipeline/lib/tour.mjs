@@ -67,8 +67,8 @@ const AUDIO_TRACK = `(() => {
 // 画面の 中を 見る（ページの 中で 動く。外の 変数は 使えない）
 export function audit({ okStr, tap }) {
   const ok = new Set(okStr);
-  const W = innerWidth,
-    H = innerHeight;
+  const W = innerWidth;
+  const H = innerHeight;
   const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const vis = (el) => {
     const r = el.getBoundingClientRect();
@@ -88,8 +88,8 @@ export function audit({ okStr, tap }) {
   };
   const box = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   const frac = (a, b) => {
-    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left),
-      h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     return w <= 0 || h <= 0 ? 0 : (w * h) / Math.max(1e-6, Math.min(a.width * a.height, b.width * b.height));
   };
   // 確かめの 窓（.overlay で 画面（.screen）では ない もの）が 出て いる ときは、その 窓の 中だけを 見る（下の ボタンが おせないのは 正しい）
@@ -102,18 +102,19 @@ export function audit({ okStr, tap }) {
       if (
         (/auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 2) ||
         (/auto|scroll/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 2)
-      )
+      ) {
         return true;
+      }
     }
     return false;
   };
   // 見えて いる 四角：スクロールする 箱の 中は、箱の 見える はんいで 切る（スクロール すれば 見える 所は「上に 物」「重なり」に しない）
   const seen = (el) => {
     const r = el.getBoundingClientRect();
-    let l = r.left,
-      t = r.top,
-      rt = r.right,
-      bt = r.bottom;
+    let l = r.left;
+    let t = r.top;
+    let rt = r.right;
+    let bt = r.bottom;
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e);
       if (!/auto|scroll/.test(cs.overflowY + cs.overflowX)) continue;
@@ -128,44 +129,47 @@ export function audit({ okStr, tap }) {
   const btns = [...new Set(document.querySelectorAll('button, .tile, [data-mode], [data-go], a[href]'))].filter(
     (b) => inScope(b) && vis(b),
   );
-  const outside = [],
-    small = [],
-    overlap = [],
-    covered = [];
+  const outside = [];
+  const small = [];
+  const overlap = [];
+  const covered = [];
   for (const b of btns) {
     const r = b.getBoundingClientRect();
-    if ((r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) && !scrolls(b))
+    if ((r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) && !scrolls(b)) {
       outside.push({ el: label(b), box: box(r) });
+    }
     if (touch && (r.width < tap.w || r.height < tap.h)) small.push({ el: label(b), box: box(r) });
     const v = seen(b);
-    const x = v ? v.left + v.width / 2 : -1,
-      y = v ? v.top + v.height / 2 : -1;
+    const x = v ? v.left + v.width / 2 : -1;
+    const y = v ? v.top + v.height / 2 : -1;
     if (x > 0 && y > 0 && x < W && y < H) {
       const top = document.elementFromPoint(x, y);
       if (top && !b.contains(top) && !top.contains(b)) covered.push({ el: label(b), by: label(top) });
     }
   }
-  for (let i = 0; i < btns.length; i++)
+  for (let i = 0; i < btns.length; i++) {
     for (let j = i + 1; j < btns.length; j++) {
-      const a = btns[i],
-        b = btns[j];
+      const a = btns[i];
+      const b = btns[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const ra = seen(a),
-        rb = seen(b);
+      const ra = seen(a);
+      const rb = seen(b);
       const f = ra && rb ? frac(ra, rb) : 0;
       if (f > 0.12) overlap.push({ a: label(a), b: label(b), frac: +f.toFixed(2) });
     }
+  }
   // 文字の 切れ：文字を じかに もつ 箱が 中身を 切って いる（overflow: hidden・clip・…）・画面の 外に 出た 文字（スクロールする 箱の 中は のぞく）
   //   切って いない はみ出し（overflow: visible）は、わざと（ロゴなど）の ことが 多いので 数えない。画面の 外に 出たら textOutside で 見つかる
-  const overflow = [],
-    textOutside = [];
+  const overflow = [];
+  const textOutside = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (!el.firstChild || /^(SCRIPT|STYLE|CANVAS|svg|path)$/.test(el.tagName) || !inScope(el)) continue;
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (!own || !vis(el)) continue;
     const r = el.getBoundingClientRect();
-    if ((r.right > W + 2 || r.bottom > H + 2 || r.left < -2) && !scrolls(el))
+    if ((r.right > W + 2 || r.bottom > H + 2 || r.left < -2) && !scrolls(el)) {
       textOutside.push({ el: label(el), box: box(r) });
+    }
     const cs = getComputedStyle(el);
     const cuts = /hidden|clip/.test(cs.overflowX) || cs.textOverflow === 'ellipsis';
     if (!cuts || el.clientWidth <= 0) continue;
@@ -179,8 +183,9 @@ export function audit({ okStr, tap }) {
     if (!/[一-鿿]/.test(t)) continue;
     const p = n.parentElement;
     if (!p || p.closest('script,style,noscript') || !vis(p)) continue;
-    for (const ch of t)
+    for (const ch of t) {
       if (/[一-鿿]/.test(ch) && !ok.has(ch) && !kanji[ch]) kanji[ch] = t.replace(/\s+/g, ' ').trim().slice(0, 30);
+    }
   }
   return { modal: modal ? label(modal) : null, outside, small, overlap, covered, overflow, textOutside, kanji };
 }

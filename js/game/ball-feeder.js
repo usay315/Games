@@ -13,8 +13,8 @@ import { tour } from '../ui/menu-tour.js';
 import { screens } from '../ui/screen-flow.js';
 
 // ロボマルの 球出し（れんしゅうの 画面・メニューで れんしゅうを 見せる間）：ほんとうの ボールの 動き（stepBall）で
-export const feed = { t: 0.6, live: false, bounces: 0, after: 0 },
-  feedEvents = [];
+export const feed = { t: 0.6, live: false, bounces: 0, after: 0 };
+export const feedEvents = [];
 export function updateFeed(dt) {
   const want =
     G.phase === 'title' &&
@@ -51,11 +51,12 @@ export function updateFeed(dt) {
   for (let n = Math.max(1, Math.round(dt / STEP)); n > 0; n--) {
     feedEvents.length = 0;
     stepBall(ball, STEP, feedEvents);
-    for (const e of feedEvents)
+    for (const e of feedEvents) {
       if (e.type === 'bounce') {
         feed.bounces++;
         if (e.vy > 1) fx.bounce(e.x, e.z, e.vy, ball.v);
       }
+    }
   }
   if ((feed.bounces >= 2 && (feed.after += dt) > 0.5) || ball.p.z > HALF_L + 6) {
     ball.p.set(0, -10, 0);

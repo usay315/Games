@@ -63,11 +63,12 @@ async function ensureRaw(m, a, opts, todo, state) {
     opts.generate !== false &&
     !(a.source.tripo.image && !exists(abs(a.source.tripo.image)) && !a.source.tripo.tpose);
   if (exists(abs(a.raw)) && !(state[a.id]?.placeholder && tripoReady)) {
-    if (state[a.id]?.placeholder)
+    if (state[a.id]?.placeholder) {
       todo.push({
         id: a.id,
         what: `いまは仮（${a.source.placeholder.note || '色なし'}）。Tripo で作って assets/_inbox/${a.id}.glb に置くと差しかわる`,
       });
+    }
     return true;
   }
   if (await takeFromInbox(a)) {
@@ -99,18 +100,19 @@ async function ensureRaw(m, a, opts, todo, state) {
       }
       return !r.dryRun;
     }
-    if (a.source.tripo.image && !exists(abs(a.source.tripo.image)))
+    if (a.source.tripo.image && !exists(abs(a.source.tripo.image))) {
       todo.push({
         id: a.id,
         what: a.source.tripo.tpose
           ? `Tripo の鍵があれば ${a.source.tripo.tpose.from} から T ポーズの絵を作る`
           : `デザイン画 ${a.source.tripo.image} を用意する`,
       });
-    else
+    } else {
       todo.push({
         id: a.id,
         what: `Tripo で作って assets/_inbox/${a.id}.glb に置く（貼りつけ用：pipe tripo sheet ${a.id}）`,
       });
+    }
   }
   const ph = a.source?.placeholder;
   if (ph) {
@@ -138,11 +140,11 @@ async function modelCredit(m, a, state) {
       source: 'Tripo API で生成',
       url: 'https://www.tripo3d.ai/',
       license: 'Tripo の利用規約（有料・API）',
-      note:
-        `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}` +
-        (rec.tpose
+      note: `${T.model_version || ''} task ${rec.final || rec.generate}${rec.generate_at ? `（${rec.generate_at.slice(0, 10)}）` : ''}${
+        rec.tpose
           ? `。元の絵：${T.tpose?.from || (T.tpose?.inputs || []).join('・')} を Tripo で T ポーズにした ${rec.tpose_image || T.image}（task ${rec.tpose}）`
-          : ''),
+          : ''
+      }`,
     };
   } else if (state[a.id]?.placeholder && a.source?.placeholder) {
     const p = a.source.placeholder;
@@ -197,9 +199,9 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     const rawSky = a.kind === 'sky' ? `assets/_raw/sky/${a.name || a.id}.jpg` : null;
     const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || rawSky || a.out;
     if (want('fetch')) {
-      if (opts.dryRun)
+      if (opts.dryRun) {
         log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${rawSky ? '色調整ずみの JPG' : s.res} → ${out}`);
-      else if (rawSky) {
+      } else if (rawSky) {
         await ph.getSky(s.polyhaven, { out: path.dirname(rawSky), name: a.name || a.id });
         res.steps.push('fetch');
       } else {
@@ -209,19 +211,20 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     }
     if (rawSky && want('optimize')) {
       const k = { width: 4096, top: 0.5, ...(a.sky || {}) };
-      if (opts.dryRun)
+      if (opts.dryRun) {
         log.info(
           `[dry-run] ${a.id}: 上 ${k.top * 100}% を はば ${k.width}px に・色の調整 ${JSON.stringify({ modulate: k.modulate, tint: k.tint, levels: k.levels })} → ${a.out}${ktx2Options(m, a.ktx2) ? `（と ${a.out.replace(/\.\w+$/, '.ktx2')}）` : ''}`,
         );
-      else if (exists(abs(rawSky))) {
+      } else if (exists(abs(rawSky))) {
         const size = await ph.makeSky(abs(rawSky), abs(a.out), k);
         const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rawSky);
-        if (credit)
+        if (credit) {
           await addCredit({
             ...credit,
             file: a.out,
             note: `色調整ずみの JPG の上 ${k.top * 100}%・${k.width}px・色を調整`,
           });
+        }
         log.ok(`${a.out}  ${fmtBytes(size)}`);
         res.steps.push('sky');
         // KTX2 の 空（JPG の となりに .ktx2）。ゲームは KTX2 を 先に 読み、読めなければ JPG。
@@ -243,8 +246,8 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     }
     if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {
       const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };
-      const kx = ktx2Options(m, a.ktx2),
-        kmaps = pbrKTX2Maps(m, a);
+      const kx = ktx2Options(m, a.ktx2);
+      const kmaps = pbrKTX2Maps(m, a);
       let nk = 0;
       await ensureDir(abs(a.out));
       for (const f of await fsp.readdir(abs(rawDir))) {
@@ -339,9 +342,9 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
     const n = a.source?.elevenlabs?.variations || 1;
     const have = Array.from({ length: n }, (_, i) => exists(abs(`assets/_raw/audio/${a.id}_${i}.mp3`))).every(Boolean);
     if (!have) {
-      if (secret('ELEVENLABS_API_KEY') && opts.generate !== false && want('generate'))
+      if (secret('ELEVENLABS_API_KEY') && opts.generate !== false && want('generate')) {
         await audio.generateAsset(m, a, { dryRun: opts.dryRun });
-      else {
+      } else {
         todo.push({ id: a.id, what: `ElevenLabs で作る（キーを登録すれば自動：ELEVENLABS_API_KEY）` });
         return res;
       }
@@ -358,8 +361,9 @@ export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
 // まとめて作る順番（manifest の batches）。例：build --batch 1
 export function batchIds(m, name) {
   const b = (m.batches || {})[name];
-  if (!b)
+  if (!b) {
     throw new Error(`batches に「${name}」がない（あるもの：${Object.keys(m.batches || {}).join(', ') || 'なし'}）`);
+  }
   return b.ids || b;
 }
 
@@ -369,7 +373,7 @@ export async function build(ids = [], opts = {}) {
   const todo = [];
   if (opts.batch) ids = [...ids, ...batchIds(m, opts.batch)];
   const pick = ids.length
-    ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(id + '.')))
+    ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(`${id}.`)))
     : m.assets;
   // お金のかかる生成の上限（1回の実行で使ってよいクレジット）
   tripo.setBudget({
@@ -396,10 +400,11 @@ export async function build(ids = [], opts = {}) {
     for (const f of await pruneCredits(m)) log.info(`出典から消した（マニフェストにもファイルにもない）：${f}`);
   }
   const b = tripo.budgetState();
-  if (b.start !== null && b.cap !== null)
+  if (b.start !== null && b.cap !== null) {
     log.info(
       `\nTripo：この実行で ${tripo.fmtMoney(b.spent, b.unit)} 使った（上限 ${tripo.fmtMoney(b.cap, b.unit)}、残り ${tripo.fmtMoney(b.now, b.unit)}）`,
     );
+  }
   if (todo.length) {
     log.info('\n── 人（またはキーの登録）が要ること ──');
     for (const t of todo) log.info(`・${t.id}：${t.what}`);
@@ -440,10 +445,11 @@ export async function cli(args) {
   if (args._[0] === 'status') {
     const rows = await status();
     log.info('素材                     種類    出どころ     元データ  ゲーム用');
-    for (const r of rows)
+    for (const r of rows) {
       log.info(
         `${r.id.padEnd(24)} ${r.kind.padEnd(7)} ${r.src.padEnd(11)} ${r.raw === null ? '   -   ' : r.raw ? '  ✔    ' : '  ・    '}  ${r.out ? '✔' : '・'}`,
       );
+    }
     const done = rows.filter((r) => r.out).length;
     log.info(`\n${rows.length}個中 ${done}個 できている`);
     return rows;

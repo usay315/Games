@@ -98,16 +98,17 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   scene.traverse((o) => {
     if (!o.isMesh) return;
     const m = o.material;
-    if (!mats.has(m))
+    if (!mats.has(m)) {
       mats.set(m, bodyMaterial({ map: m.map || null, normalMap: m.normalMap || null, side: THREE.DoubleSide }, look));
+    }
     o.material = mats.get(m);
     o.castShadow = true;
     o.frustumCulled = false; // 骨で動くので、元の形の箱で見えない判定をしない
   });
 
   // 骨
-  const B = {},
-    order = [];
+  const B = {};
+  const order = [];
   scene.traverse((o) => {
     if (o.isBone) {
       B[core(o.name)] = o;
@@ -118,10 +119,10 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   if (!hips) throw new Error('Mixamo 形式の骨（Hips）がない');
 
   // キャラの根っこから見た向き・位置
-  const rootQi = new THREE.Quaternion(),
-    _q = new THREE.Quaternion(),
-    _p = new THREE.Vector3(),
-    _s = new THREE.Vector3();
+  const rootQi = new THREE.Quaternion();
+  const _q = new THREE.Quaternion();
+  const _p = new THREE.Vector3();
+  const _s = new THREE.Vector3();
   const rq = (o, out = new THREE.Quaternion()) => {
     o.matrixWorld.decompose(_p, out, _s);
     return out.premultiply(rootQi);
@@ -141,8 +142,8 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     B[a].quaternion.copy(rq(B[a].parent).invert().multiply(target));
   }
   root.updateMatrixWorld(true);
-  const rest = new Map(),
-    restRQ = new Map();
+  const rest = new Map();
+  const restRQ = new Map();
   for (const b of order) {
     rest.set(b, b.quaternion.clone());
     restRQ.set(b, rq(b));
@@ -157,11 +158,11 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   const legK = THREE.MathUtils.clamp(legLen / 0.82, 0.6, 1.4);
   // 足を 地面に 止める（VS-2・js/feet.js）：立った ときの 足首・つま先の 高さ（根っこの 中）と、足首 → つま先 の 下がる 角度
   const ref = (() => {
-    const f = B.LeftFoot,
-      t = B.LeftToeBase;
+    const f = B.LeftFoot;
+    const t = B.LeftToeBase;
     if (!f) return { ankle: 0.09, toe: 0.03, footEl: -0.4 };
-    const a = rpos(f),
-      b = t ? rpos(t) : a.clone().add(new THREE.Vector3(0, -0.06, -0.12));
+    const a = rpos(f);
+    const b = t ? rpos(t) : a.clone().add(new THREE.Vector3(0, -0.06, -0.12));
     return { ankle: a.y, toe: b.y, footEl: Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) };
   })();
   // 根っこの「上へ 1m」が、Hips の親の中ではどれだけか
@@ -172,20 +173,20 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   // ラケットの にぎり方（CONFIG.models.grip）：手の 形から、指の 向き f・人さし指の 側 a・手の甲の 向き u・手のひらの 向き n を 出す（手の骨の 中で）
   //   グリップは 手のひらを ななめに 横切って（f から a へ tilt 度）、まげた 指の 中に。ラケットの 向きを あまり かえない ように、その ぶん 手首を 小指の 側へ まげる
   const GR = (() => {
-    const RH = B.RightHand,
-      ks = ['Index1', 'Middle1', 'Ring1', 'Pinky1'].map((n) => B[`RightHand${n}`]);
+    const RH = B.RightHand;
+    const ks = ['Index1', 'Middle1', 'Ring1', 'Pinky1'].map((n) => B[`RightHand${n}`]);
     if (!grip || !RH || ks.some((b) => !b)) return null;
     root.updateMatrixWorld(true);
     const toHand = (o) => RH.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
     const K = ks.reduce((v, b) => v.add(toHand(b)), new THREE.Vector3()).multiplyScalar(0.25); // 指の つけねの まん中
-    const L = K.length(),
-      f = K.clone().normalize();
+    const L = K.length();
+    const f = K.clone().normalize();
     const a = toHand(ks[0]).sub(toHand(ks[3]));
     a.addScaledVector(f, -a.dot(f)).normalize();
-    const u = new THREE.Vector3().crossVectors(f, a).normalize(),
-      n = u.clone().negate();
-    const tilt = THREE.MathUtils.degToRad(grip.tilt || 0),
-      w = grip.wrist ?? 1;
+    const u = new THREE.Vector3().crossVectors(f, a).normalize();
+    const n = u.clone().negate();
+    const tilt = THREE.MathUtils.degToRad(grip.tilt || 0);
+    const w = grip.wrist ?? 1;
     const handRQi = restRQ.get(RH).clone().invert();
     // 指：つけねから 先へ、手のひらの 側に まげる（じくは 人さし指の 側 a。親の 骨が まがると 子の じくも いっしょに 回る）
     const curl = [];
@@ -245,16 +246,16 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   //   （VS-2。モデルごと・背の 高さごとに 1回だけ はかって とっておく）
   const runU = (() => {
     if (!run || !B.LeftFoot || !B.RightFoot) return 0;
-    const memo = (gltf.userData.runU ||= {}),
-      key = height.toFixed(3);
+    const memo = (gltf.userData.runU ||= {});
+    const key = height.toFixed(3);
     if (memo[key]) return memo[key];
     const keep = order.map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]); // はかった あと、休みの 姿勢に もどす（ラケットを 持たせる 前なので）
     if (idle) idle.setEffectiveWeight(0);
     run.setEffectiveWeight(1);
     run.setEffectiveTimeScale(1);
-    const dur = run.getClip().duration,
-      n = 96,
-      feet = [[], []];
+    const dur = run.getClip().duration;
+    const n = 96;
+    const feet = [[], []];
     for (let i = 0; i < n; i++) {
       run.time = (dur * i) / n;
       mixer.update(0);
@@ -264,13 +265,13 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
       feet[0].push(rpos(B.LeftFoot));
       feet[1].push(rpos(B.RightFoot));
     }
-    let sum = 0,
-      cnt = 0;
+    let sum = 0;
+    let cnt = 0;
     for (const f of feet) {
       const lo = Math.min(...f.map((p) => p.y));
       for (let i = 0; i < n; i++) {
-        const a = f[i],
-          b = f[(i + 1) % n];
+        const a = f[i];
+        const b = f[(i + 1) % n];
         if (a.y - lo < 0.03 && b.y - lo < 0.03) {
           sum += ((b.z - a.z) * n) / dur;
           cnt++;
@@ -294,28 +295,28 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   for (const n of Object.keys(bones)) PQ[n] = new THREE.Quaternion();
   const procNames = Object.keys(bones); // avatar.js の DEF の順（親が先）
   const RQ = new Map(order.map((b) => [b, new THREE.Quaternion()]));
-  const want = new THREE.Quaternion(),
-    parentInv = new THREE.Quaternion(),
-    dClip = new THREE.Quaternion(),
-    _ri = new THREE.Quaternion();
-  let runW = 0,
-    actW = 0,
-    fullW = 0,
-    stepW = 0;
+  const want = new THREE.Quaternion();
+  const parentInv = new THREE.Quaternion();
+  const dClip = new THREE.Quaternion();
+  const _ri = new THREE.Quaternion();
+  let runW = 0;
+  let actW = 0;
+  let fullW = 0;
+  let stepW = 0;
 
   // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, step（0〜1：横歩き・うしろ歩き）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
   function update(dt, pose) {
     if (GR && handPreSet) B.RightHand.quaternion.copy(handPre);
-    const k = dt > 0 ? Math.min(1, dt / blend) : 1,
-      ka = dt > 0 ? Math.min(1, dt / 0.1) : 1;
+    const k = dt > 0 ? Math.min(1, dt / blend) : 1;
+    const ka = dt > 0 ? Math.min(1, dt / 0.1) : 1;
     runW += ((pose.run || 0) - runW) * k;
     actW += ((pose.act ? 1 : 0) - actW) * ka;
     fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
     stepW += ((pose.step || 0) - stepW) * k;
     // 止まっている・横歩き・うしろ歩きの脚は手づくり（待つ構え：ひざを曲げる）。走るときだけ、モデルの走る動き
     const kw = pose.kw || 0; // 決めポーズ（VS-7）の 重さ：その ぶん 走る 動きを へらして 手づくりの 骨へ
-    let wArm = Math.max(actW, 1 - runW, kw),
-      wLeg = Math.max(fullW, 1 - runW, stepW, kw);
+    let wArm = Math.max(actW, 1 - runW, kw);
+    let wLeg = Math.max(fullW, 1 - runW, stepW, kw);
     if (pose.full) {
       wArm = wLeg = 1;
     } else {
@@ -340,9 +341,9 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     }
     // モデルの骨へ（親から順に）
     for (const b of order) {
-      const name = core(b.name),
-        g = GROUP[name],
-        pq = RQ.get(b.parent) || baseQ;
+      const name = core(b.name);
+      const g = GROUP[name];
+      const pq = RQ.get(b.parent) || baseQ;
       const w = g === 'body' ? 1 : g === 'arm' ? wArm : g === 'leg' ? wLeg : 0;
       if (w > 0) {
         const pn = MAP[name];

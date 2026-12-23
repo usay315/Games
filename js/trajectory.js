@@ -115,9 +115,9 @@ export function createTrajectory(scene) {
       for (const p of paths) {
         if (p.live && show) {
           const n = p.pts.length;
-          const dx = pos.x - p.pts[n - 3],
-            dy = pos.y - p.pts[n - 2],
-            dz = pos.z - p.pts[n - 1];
+          const dx = pos.x - p.pts[n - 3];
+          const dy = pos.y - p.pts[n - 2];
+          const dz = pos.z - p.pts[n - 1];
           if (dx * dx + dy * dy + dz * dz > 0.04 && n < MAX_PTS * 3) {
             p.pts.push(pos.x, pos.y, pos.z);
             p.done.geo.setPositions(p.pts);

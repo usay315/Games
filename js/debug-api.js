@@ -161,7 +161,7 @@ export function exposeDebugApi() {
     },
   };
   // 自動バランス監査（?sim=1。tools/pipeline/lib/balance.mjs）が使うもの
-  if (SIM)
+  if (SIM) {
     window.__game.sim = {
       startMatch,
       onShot,
@@ -187,4 +187,5 @@ export function exposeDebugApi() {
         applyMy();
       },
     };
+  }
 }

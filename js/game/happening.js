@@ -23,8 +23,8 @@ export function setFesta(on) {
   paintFesta();
 }
 export function setHap(key) {
-  const k = HAPPENINGS[key] ? key : null,
-    H = HAPPENINGS[k];
+  const k = HAPPENINGS[key] ? key : null;
+  const H = HAPPENINGS[k];
   G.hap = k;
   if (k) G.hapPlayed = true;
   stage.setMods(hapPhys(k)); // でかボール・ふわふわ重力・ぽよんぽよん（js/stages.js → js/ball.js。CPU の 読みも 同じ）
@@ -47,9 +47,9 @@ function paintHapBand(k) {
 // 帯「ハプニング　でかボール！」。spin：ミニ ルーレット（アイコンと 名前が くるくる → だんだん ゆっくり → きまる）
 //   きまったら ハプニングを かえて、ロボマルの 1行。band 秒 たったら 帯を けして done（とちゅうで やめたら なにも しない）
 export function showHapBand(key, spin, done) {
-  const tok = ++hapToken,
-    m = G.match,
-    el = $('hapBand');
+  const tok = ++hapToken;
+  const m = G.match;
+  const el = $('hapBand');
   const alive = () => tok === hapToken && G.match === m;
   const land = () => {
     if (!alive()) return;
@@ -69,18 +69,18 @@ export function showHapBand(key, spin, done) {
     land();
     return;
   }
-  const pool = happenList(stage.state.court),
-    R = HAPPEN.spin,
-    at = [0]; // k 回めに かわる 時刻（サバイバルの ルーレットと 同じ）
+  const pool = happenList(stage.state.court);
+  const R = HAPPEN.spin;
+  const at = [0]; // k 回めに かわる 時刻（サバイバルの ルーレットと 同じ）
   for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
-  const scale = R.time / at[R.steps],
-    t0 = performance.now();
-  let k = 0,
-    last = key;
+  const scale = R.time / at[R.steps];
+  const t0 = performance.now();
+  let k = 0;
+  let last = key;
   const step = () => {
     if (!alive()) return;
-    const now = (performance.now() - t0) / 1000,
-      k0 = k;
+    const now = (performance.now() - t0) / 1000;
+    const k0 = k;
     while (k < R.steps && at[k] * scale <= now) k++;
     if (k >= R.steps) {
       land();

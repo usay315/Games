@@ -54,8 +54,8 @@ export function hintDone(key) {
 
 // フィーバーリングの 上の「ここを 通すと ★+1」：リングに ついて いく（frame から）
 export function paintRingTag() {
-  const el = $('ringTag'),
-    r = fever.ring;
+  const el = $('ringTag');
+  const r = fever.ring;
   const on = !!G.ringTag && G.live && r.visible && r.material.opacity > 0.25;
   if (on !== el._on) {
     el._on = on;
@@ -87,10 +87,11 @@ export function initHints() {
   // 5ラリー（ヒートアップ）：フィーバーと リングを 教える（リングを 通せるまで）。10ラリー（フィーバータイム）：リングの 上に「通すと ★+1」
   bus.on('struck', (e) => {
     if (e.practice) return;
-    if (e.rally === CONFIG.fever.heat)
+    if (e.rally === CONFIG.fever.heat) {
       firstHint('fever', 'ラリーが 10回 つづくと フィーバータイム{ロボ}！ ピンクの わに 通すと ★+1{ロボね}！', {
         delay: 0.4,
       });
+    }
     if (e.rally === CONFIG.fever.at) {
       meetNote('ring');
       if (!seen.has('ring')) {

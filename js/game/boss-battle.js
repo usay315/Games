@@ -16,12 +16,12 @@ import { showMsg, showTip } from '../ui/hud.js';
 //   G.match.pts は サーブの 左右（デュース・アド）の ためだけに 数える。サーブは 2ポイントごとに こうたい
 //   miracle：ミラクルカウンター（合体ワザ）の 球を ボスが かえせなかった
 export function bossResult(winner, mySpecial) {
-  const m = G.match,
-    res = bossPoint(G.boss, winner, {
-      crit: winner === 'me' && G.bossCrit,
-      special: winner === 'me' && mySpecial,
-      miracle: winner === 'me' && G.counter,
-    });
+  const m = G.match;
+  const res = bossPoint(G.boss, winner, {
+    crit: winner === 'me' && G.bossCrit,
+    special: winner === 'me' && mySpecial,
+    miracle: winner === 'me' && G.counter,
+  });
   m.pts[winner]++;
   m.faults = 0;
   if ((m.pts.me + m.pts.cpu) % 2 === 0) m.server = m.server === 'me' ? 'cpu' : 'me';

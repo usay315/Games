@@ -22,20 +22,21 @@ import { preview } from './preview.js';
 //   新しく 手に 入れた もの（record.gearNew）は この 画面の あいだ NEW（入った ときに 見た ことに する）
 const shop = { slot: 'racket', id: null, fresh: [] };
 function gearHowText(s, id) {
-  const d = gearDef(s, id),
-    how = gearHow(s, id);
+  const d = gearDef(s, id);
+  const how = gearHow(s, id);
   if (how === 'shop') return `${icon('coin')} おみせで ${d.shop}`;
   if (how === 'capsule') return `${icon('capsule')} なかまカプセルの おまけで ときどき 出る`;
-  if (how === 'reward')
+  if (how === 'reward') {
     return `${icon('medal')} ごほうび：${d.reward === 'space' ? CONFIG.gear.spaceHint : TROPHIES.find((t) => t.id === d.reward)?.hint || ''}`;
+  }
   return 'はじめから もって いる';
 }
 
 function paintShop() {
-  const all = gearAll(),
-    s = shop.slot,
-    cur = gearOn(record, s, all),
-    coins = record.coins || 0;
+  const all = gearAll();
+  const s = shop.slot;
+  const cur = gearOn(record, s, all);
+  const coins = record.coins || 0;
   if (!shop.id || !gearIds(s).includes(shop.id)) shop.id = profile.gearTry?.[s] || cur;
   $('shopCoins').innerHTML = `${icon('coin')}<b>${coins}</b>`;
   for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.sslot === s);
@@ -43,9 +44,9 @@ function paintShop() {
   $('shopCount').textContent = `もって いる ギア ${c.own}/${c.total}`;
   $('shopList').innerHTML = gearIds(s)
     .map((id) => {
-      const d = gearDef(s, id),
-        has = gearHas(record, s, id, all) || id === 'std',
-        how = gearHow(s, id);
+      const d = gearDef(s, id);
+      const has = gearHas(record, s, id, all) || id === 'std';
+      const how = gearHow(s, id);
       const tag = has
         ? id === cur
           ? `<em class="eq">そうび</em>`
@@ -56,24 +57,26 @@ function paintShop() {
       return `<button class="gi${id === shop.id ? ' on' : ''}${has ? '' : ' no'}" data-sid="${id}" style="--gc:${gearCssColor(d)}"><i class="sw">${gearIcon(s)}</i><b>${d.name}</b>${tag}${gearNewTag(shop.fresh, s, id)}</button>`;
     })
     .join('');
-  const id = shop.id,
-    d = gearDef(s, id),
-    has = gearHas(record, s, id, all) || id === 'std',
-    how = gearHow(s, id);
+  const id = shop.id;
+  const d = gearDef(s, id);
+  const has = gearHas(record, s, id, all) || id === 'std';
+  const how = gearHow(s, id);
   let btn = '';
-  if (has)
+  if (has) {
     btn =
       id === cur
         ? '<button class="big" type="button" disabled>そうび ちゅう</button>'
         : '<button class="big" id="shopEquip" type="button">そうび する</button>';
-  else if (how === 'shop')
+  } else if (how === 'shop') {
     btn =
       coins >= d.shop
         ? `<button class="big buy" id="shopBuy" type="button">${icon('coin')} ${d.shop}で 買う</button>`
         : `<button class="big" type="button" disabled>${icon('coin')} あと ${d.shop - coins}</button>`;
+  }
   $('shopInfo').innerHTML =
-    `<div class="sd"><b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}${has || how === 'shop' ? '' : `<span class="how">${gearHowText(s, id)}</span>`}</div>` +
-    (btn ? `<div class="formats">${btn}</div>` : '');
+    `<div class="sd"><b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}${has || how === 'shop' ? '' : `<span class="how">${gearHowText(s, id)}</span>`}</div>${
+      btn ? `<div class="formats">${btn}</div>` : ''
+    }`;
 }
 
 // ためしに もつ・はく（台座の キャラが すぐ かわる）
@@ -88,10 +91,10 @@ function shopTry(id) {
 }
 
 function shopBuy() {
-  const s = shop.slot,
-    id = shop.id,
-    d = gearDef(s, id),
-    c0 = record.coins || 0;
+  const s = shop.slot;
+  const id = shop.id;
+  const d = gearDef(s, id);
+  const c0 = record.coins || 0;
   if (!gearBuy(record, s, id)) return;
   record.gear[s] = id;
   saveRecord();

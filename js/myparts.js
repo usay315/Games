@@ -11,11 +11,11 @@ import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
 import { lookOf } from './look.js'; // VS-5：つやと ふちの 光（?vs=1）
 
-const HEAD = /(Head|HeadTop_End)$/,
-  CHEST = /(Spine1|Spine2)$/,
-  HIPS = /Hips$/;
-const ARMS = /(Arm|Hand|Shoulder|Head|Neck)/,
-  LIMBS = /(Arm|Hand|Head|Neck)/; // Hand は 指（LeftHandIndex1 など）も
+const HEAD = /(Head|HeadTop_End)$/;
+const CHEST = /(Spine1|Spine2)$/;
+const HIPS = /Hips$/;
+const ARMS = /(Arm|Hand|Shoulder|Head|Neck)/;
+const LIMBS = /(Arm|Hand|Head|Neck)/; // Hand は 指（LeftHandIndex1 など）も
 const SLOT_BONE = { head: 'head', face: 'head', back: 'chest', hip: 'hips' };
 
 // パーツの 形（素材 id ごとに 1回だけ 読む）→ { parts, size, min, ctr } | null
@@ -66,13 +66,13 @@ function measure(holder, eyeAt) {
   holder.traverse((o) => {
     if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) meshes.push(o);
   });
-  const P = { head: [], chest: [], hips: [], body: [], trunk: [] },
-    bone = {};
+  const P = { head: [], chest: [], hips: [], body: [], trunk: [] };
+  const bone = {};
   const v = new THREE.Vector3();
   // 前の 向き：もとの 空間で つまさきの 骨 − 足の 骨（体は 骨ごと yaw で まわして あるので、もとの 空間では 横を 向いて いる）
   //   その 向きが +z に なる ように まわして はかる（Q）。骨の 中への 行列は Q を もどしてから
-  const Q = new THREE.Matrix4(),
-    Qi = new THREE.Matrix4();
+  const Q = new THREE.Matrix4();
+  const Qi = new THREE.Matrix4();
   const sk = meshes[0]?.skeleton;
   if (sk) {
     const at = (re) => {
@@ -83,8 +83,8 @@ function measure(holder, eyeAt) {
     };
     const f = new THREE.Vector3();
     for (const side of ['Left', 'Right']) {
-      const a = at(new RegExp(`${side}Foot$`)),
-        b = at(new RegExp(`${side}ToeBase$`));
+      const a = at(new RegExp(`${side}Foot$`));
+      const b = at(new RegExp(`${side}ToeBase$`));
       if (a && b) f.add(b.sub(a));
     }
     f.y = 0;
@@ -94,10 +94,10 @@ function measure(holder, eyeAt) {
     }
   }
   for (const m of meshes) {
-    const g = m.geometry,
-      pos = g.attributes.position,
-      si = g.attributes.skinIndex,
-      sw = g.attributes.skinWeight;
+    const g = m.geometry;
+    const pos = g.attributes.position;
+    const si = g.attributes.skinIndex;
+    const sw = g.attributes.skinWeight;
     const names = m.skeleton.bones.map((b) => b.name);
     const want = (re) => names.findIndex((n) => re.test(n) && !/End$/.test(n));
     const idx = {
@@ -105,13 +105,15 @@ function measure(holder, eyeAt) {
       chest: want(/Spine2$/) >= 0 ? want(/Spine2$/) : want(/Spine1$/),
       hips: want(HIPS),
     };
-    for (const [k, i] of Object.entries(idx))
-      if (i >= 0 && !bone[k])
+    for (const [k, i] of Object.entries(idx)) {
+      if (i >= 0 && !bone[k]) {
         bone[k] = { bone: m.skeleton.bones[i], toBone: m.skeleton.boneInverses[i].clone().multiply(Qi) };
+      }
+    }
     const toQ = new THREE.Matrix4().multiplyMatrices(Q, m.bindMatrix);
     for (let i = 0; i < pos.count; i++) {
-      let best = 0,
-        bw = -1;
+      let best = 0;
+      let bw = -1;
       for (let j = 0; j < 4; j++) {
         const w = sw.getComponent(i, j);
         if (w > bw) {
@@ -132,19 +134,19 @@ function measure(holder, eyeAt) {
   const near = (ps, f) => ps.filter(f);
   // あたま：頭の 骨（首の 上）を まん中に して はかる。下に たれる かみ（ツインテール）・よこや うしろに はねる かみは はばに 入れない
   const bp = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(bone.head.toBone).invert());
-  const hh = Math.max(box(P.head).max.y - bp.y, 1e-3),
-    cx = bp.x;
+  const hh = Math.max(box(P.head).max.y - bp.y, 1e-3);
+  const cx = bp.x;
   const pts = near(P.head, (p) => p.y > bp.y - hh * 0.35);
-  const hb = box(pts),
-    col = (ps) => near(ps, (p) => Math.abs(p.x - cx) < hh * 0.25); // まん中の たて列
-  const mid = col(pts),
-    top = mid.length ? Math.max(...mid.map((p) => p.y)) : hb.max.y;
-  const hy = top - hb.min.y,
-    eyeY = hb.min.y + hy * eyeAt;
-  const band = near(pts, (p) => Math.abs(p.y - eyeY) < hy * 0.08),
-    bc = col(band);
-  const zb = bc.length > 4 ? box(bc) : hb,
-    cz = (zb.min.z + zb.max.z) / 2;
+  const hb = box(pts);
+  const col = (ps) => near(ps, (p) => Math.abs(p.x - cx) < hh * 0.25); // まん中の たて列
+  const mid = col(pts);
+  const top = mid.length ? Math.max(...mid.map((p) => p.y)) : hb.max.y;
+  const hy = top - hb.min.y;
+  const eyeY = hb.min.y + hy * eyeAt;
+  const band = near(pts, (p) => Math.abs(p.y - eyeY) < hy * 0.08);
+  const bc = col(band);
+  const zb = bc.length > 4 ? box(bc) : hb;
+  const cz = (zb.min.z + zb.max.z) / 2;
   const fr = near(band, (p) => p.z > cz); // 顔の 前の 半分で はばを はかる
   const w = fr.length > 4 ? 2 * Math.max(...fr.map((p) => Math.abs(p.x - cx))) : hb.max.x - hb.min.x;
   const out = { head: { ...bone.head, w, cx, cz, top, eyeY, front: zb.max.z, h: hy } };
@@ -153,12 +155,13 @@ function measure(holder, eyeAt) {
   const backAt = (y, w) => {
     const band = near(P.trunk, (p) => Math.abs(p.y - y) < 0.03);
     if (!band.length) return null;
-    const z0 = Math.min(...band.map((p) => p.z)),
-      z1 = Math.max(...band.map((p) => p.z));
+    const z0 = Math.min(...band.map((p) => p.z));
+    const z1 = Math.max(...band.map((p) => p.z));
     for (let z = z0; z < z1; z += 0.01) {
       const sl = near(band, (p) => p.z >= z && p.z < z + 0.015);
-      if (sl.length && Math.max(...sl.map((p) => p.x)) - Math.min(...sl.map((p) => p.x)) >= w * 0.45)
+      if (sl.length && Math.max(...sl.map((p) => p.x)) - Math.min(...sl.map((p) => p.x)) >= w * 0.45) {
         return Math.min(...sl.map((p) => p.z));
+      }
     }
     return z0;
   };
@@ -174,10 +177,10 @@ function measure(holder, eyeAt) {
     };
   }
   if (bone.chest && P.chest.length > 20) {
-    const cb = box(P.chest),
-      torso = near(P.chest, (p) => Math.abs(p.x - cx) < (cb.max.x - cb.min.x) * 0.3); // 腕の つけねを 入れない
-    const tb = torso.length > 8 ? box(torso) : cb,
-      y = (tb.min.y + tb.max.y) / 2;
+    const cb = box(P.chest);
+    const torso = near(P.chest, (p) => Math.abs(p.x - cx) < (cb.max.x - cb.min.x) * 0.3); // 腕の つけねを 入れない
+    const tb = torso.length > 8 ? box(torso) : cb;
+    const y = (tb.min.y + tb.max.y) / 2;
     // はば：むねの 高さの 体（腕・肩・頭・首の 骨の 点を のぞく。T ポーズの 腕は 入らない）
     const wb = box(near(P.body, (p) => Math.abs(p.y - y) < 0.02));
     const w = wb.isEmpty() ? (out.hips?.w ?? tb.max.x - tb.min.x) : wb.max.x - wb.min.x;
@@ -194,16 +197,16 @@ function measure(holder, eyeAt) {
 // パーツ 1つを 作る（骨の 子に つける 形）。S：形・D：CONFIG.my.parts の 1つ（slot つき）・B：measure の けっか
 //   パーツの 向き：yaw・rx（度）で まわした あとに、あたまは 下の まん中・かおは うしろの まん中・せなか／こしは 前の まん中（at：top 上／bottom 下）を 体に つける
 //   （せなか・こしの パーツは yaw 180 で、かざりの 面が うしろ −z を 向く）
-const _m = new THREE.Matrix4(),
-  _e = new THREE.Euler();
+const _m = new THREE.Matrix4();
+const _e = new THREE.Euler();
 function build(S, D, B) {
   const R = B[SLOT_BONE[D.slot]];
   if (!R) return null;
   _e.set(THREE.MathUtils.degToRad(D.rx || 0), THREE.MathUtils.degToRad(D.yaw || 0), 0, 'YXZ');
   const rot = new THREE.Matrix4().makeRotationFromEuler(_e);
-  const rb = new THREE.Box3(S.min, S.min.clone().add(S.size)).applyMatrix4(rot),
-    rs = rb.getSize(new THREE.Vector3()),
-    rc = rb.getCenter(new THREE.Vector3());
+  const rb = new THREE.Box3(S.min, S.min.clone().add(S.size)).applyMatrix4(rot);
+  const rs = rb.getSize(new THREE.Vector3());
+  const rc = rb.getCenter(new THREE.Vector3());
   const a =
     D.slot === 'head'
       ? new THREE.Vector3(rc.x, rb.min.y, rc.z)
@@ -261,8 +264,8 @@ export function createMyParts(holder, body = {}) {
         const key = `${slot}.${name}`;
         let g = made.get(key);
         if (!g) {
-          const S = ready(name),
-            D = CONFIG.my.parts[name];
+          const S = ready(name);
+          const D = CONFIG.my.parts[name];
           if (!S || !D) continue;
           g = build(S, { slot, ...D }, B);
           if (!g) continue;

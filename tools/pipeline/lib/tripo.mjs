@@ -31,10 +31,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function key() {
   const k = secret('TRIPO_API_KEY');
-  if (!k)
+  if (!k) {
     throw new Error(
       'TRIPO_API_KEY がない。.env.local に TRIPO_API_KEY=tsk_… と書くか、環境変数で渡す（クラウドの作業環境ではネットワークの秘密として登録）',
     );
+  }
   return k;
 }
 
@@ -55,8 +56,9 @@ async function api(method, p, body) {
   } catch {
     throw new Error(`Tripo ${method} ${p}: HTTP ${r.status} ${text.slice(0, 200)}`);
   }
-  if (!r.ok || (j.code !== undefined && j.code !== 0))
+  if (!r.ok || (j.code !== undefined && j.code !== 0)) {
     throw new Error(`Tripo ${method} ${p}: HTTP ${r.status} code=${j.code} ${j.message || ''} ${j.suggestion || ''}`);
+  }
   return 'data' in j ? j.data : j;
 }
 
@@ -95,33 +97,37 @@ export class BudgetError extends Error {
 }
 async function readMoney() {
   const { value, unit } = money(await balance());
-  if (!Number.isFinite(value))
+  if (!Number.isFinite(value)) {
     throw new BudgetError('残高が読めないので止めた（tripo balance --raw で返事の形を確かめる）');
+  }
   if (guard.start === null) {
     guard.start = value;
     guard.unit = unit;
     guard.cap = guard.override ?? (guard.caps[unit] != null ? Number(guard.caps[unit]) : null);
-    if (guard.cap === null)
+    if (guard.cap === null) {
       throw new BudgetError(
         `残高の単位が ${unit}。assets/pipeline.json の tripo.maxSpendPerRun に "${unit}" の上限を書くまで送らない`,
       );
-  } else if (unit !== guard.unit)
+    }
+  } else if (unit !== guard.unit) {
     throw new BudgetError(`残高の単位が途中で変わった（${guard.unit} → ${unit}）ので止めた`);
+  }
   guard.now = value;
   return value;
 }
 // 新しい仕事を送る前に：この実行で使った量＋いちばん高かった仕事の量が上限をこえるなら止める
 async function checkBudget(label) {
   const now = await readMoney();
-  const spent = round(guard.start - now),
-    f = (v) => fmtMoney(v, guard.unit);
+  const spent = round(guard.start - now);
+  const f = (v) => fmtMoney(v, guard.unit);
   if (spent >= guard.cap || spent + guard.maxTask > guard.cap) {
     throw new BudgetError(
       `この実行で使ったのは ${f(spent)}（上限 ${f(guard.cap)}）。${label} は送らずに止めた。続けるなら --max-spend を上げる`,
     );
   }
-  if (now <= guard.minBalance)
+  if (now <= guard.minBalance) {
     throw new BudgetError(`残高が ${f(now)}。API の残高を買い足す（${label} は送っていない）`);
+  }
   return now;
 }
 
@@ -147,8 +153,9 @@ export async function wait(taskId, { timeout = 30 * 60e3 } = {}) {
   for (;;) {
     const t = await getTask(taskId);
     if (TERMINAL.has(String(t.status).toLowerCase())) {
-      if (t.status !== 'success')
+      if (t.status !== 'success') {
         throw new Error(`Tripo の仕事 ${taskId} が ${t.status}：${t.error_code || ''} ${t.error_msg || ''}`);
+      }
       return t;
     }
     process.stdout.write(`\r  ${taskId} ${t.status} ${t.progress ?? 0}%   `);
@@ -223,13 +230,15 @@ export function buildPayload(m, a) {
       },
     };
   }
-  if (T.mode === 'image')
+  if (T.mode === 'image') {
     return { route: '/v3/generation/image-to-model', payload: { input: `@file:${T.image}`, ...common } };
-  if (T.mode === 'multiview')
+  }
+  if (T.mode === 'multiview') {
     return {
       route: '/v3/generation/multiview-to-model',
       payload: { inputs: T.images.map((x) => (x ? `@file:${x}` : null)), ...common },
     };
+  }
   throw new Error(`${a.id}: source.tripo.mode は text / image / multiview のどれか`);
 }
 
@@ -266,26 +275,30 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   const { route, payload } = buildPayload(m, a);
   // 元の絵（T ポーズ）がなく、作り方（tpose）が書いてあれば、先に絵を作る
   const needTpose = T.mode === 'image' && T.tpose && !exists(abs(T.image));
-  if (needTpose)
+  if (needTpose) {
     plan.push({
       step: 'tpose',
       route: I2I,
       payload: tposePayload(T),
       note: `→ ${T.image}${T.tpose.review === false ? '' : '（できたら止まる。絵を見てから、もう一度 build）'}`,
     });
+  }
   plan.push({ step: 'generate', route, payload });
-  if (T.rig)
+  if (T.rig) {
     plan.push({
       step: 'rig',
       route: '/v3/animations/rig',
       payload: { input: '<generate の task_id>', ...noNotes(m.tripo.rig) },
     });
-  if (T.animate)
+  }
+  if (T.animate) {
     plan.push({ step: 'animate', route: '/v3/animations/retarget', payload: animatePayload(m, T, '<rig の task_id>') });
+  }
   if (dryRun) {
     log.info(`[dry-run] ${a.id}`);
-    for (const p of plan)
+    for (const p of plan) {
       log.info(`  ${p.step}: POST ${base()}${p.route}${p.note ? ` ${p.note}` : ''}\n  ${JSON.stringify(p.payload)}`);
+    }
     return { dryRun: true, plan };
   }
 
@@ -318,8 +331,8 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
     const u = imageUrl(t);
     if (!u) throw new Error(`${a.id}: T ポーズの仕事の出力に絵がない ${JSON.stringify(t.output).slice(0, 200)}`);
     // 返ってくる形式（png・jpg・webp）によらず PNG にそろえて置く
-    const dest = abs(T.image),
-      tmp = `${dest}.download`;
+    const dest = abs(T.image);
+    const tmp = `${dest}.download`;
     await ensureDir(path.dirname(dest));
     await download(u, tmp);
     const sharp = (await import('sharp')).default;
@@ -349,11 +362,12 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   if (!url) throw new Error(`${a.id}: 出力に model_url がない ${JSON.stringify(last.output).slice(0, 200)}`);
   await ensureDir(path.dirname(abs(a.raw)));
   await download(url, abs(a.raw));
-  if (last.output?.rendered_image_url || last.output?.rendered_image)
+  if (last.output?.rendered_image_url || last.output?.rendered_image) {
     await download(
       last.output.rendered_image_url || last.output.rendered_image,
       abs(a.raw.replace(/\.glb$/, '_preview.webp')),
     ).catch(() => {});
+  }
   rec.final = finalId;
   rec.downloaded_at = new Date().toISOString();
   await save();
@@ -421,7 +435,7 @@ export async function cli(args) {
     const list = m.assets.filter((a) => a.source?.tripo && (!ids.length || ids.includes(a.id)));
     const out = list.map((a) => studioSheet(m, a)).join('\n\n');
     if (args.out) {
-      fs.writeFileSync(abs(args.out), out + '\n');
+      fs.writeFileSync(abs(args.out), `${out}\n`);
       log.ok(`→ ${args.out}`);
     } else log.info(out);
     return out;

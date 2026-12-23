@@ -14,8 +14,9 @@ export function helpTab(t) {
 }
 
 export function initHelpScreen() {
-  for (const el of document.querySelectorAll('[data-cfg]'))
+  for (const el of document.querySelectorAll('[data-cfg]')) {
     el.textContent = { capCost: CONFIG.capsule.cost, capStamp: CONFIG.capsule.stamp.need }[el.dataset.cfg] ?? '';
+  }
   $('help').addEventListener('click', (e) => {
     const t = e.target.closest('[data-htab]');
     if (t && t.dataset.htab !== helpAt) helpTab(t.dataset.htab); // 音は ボタンの 音（上の 画面ごとの click）

@@ -34,8 +34,8 @@ export const cupOpen = (c) => profile.unlockAll || !c.need || cupWins(c.need) > 
 const cupFaces = (k) => portraits[k]?.face || '';
 const FORMAT_SHORT = { game1: '1ゲーム', game3: '3ゲーム先取', set1: '1セット' };
 function paintCupGo() {
-  const run = cupRun,
-    live = run && !run.done;
+  const run = cupRun;
+  const live = run && !run.done;
   $('cupGo').classList.toggle('wait', cupLoading > 0 || cupAnim > 0);
   $('cupGo').textContent = cupAnim
     ? '組み合わせ…'
@@ -49,17 +49,17 @@ function paintCupGo() {
 }
 
 function paintCup() {
-  const run = cupRun,
-    live = !!run && !run.done,
-    cup = cupOf(run ? run.cup : cupSel);
+  const run = cupRun;
+  const live = !!run && !run.done;
+  const cup = cupOf(run ? run.cup : cupSel);
   $('cupBracket').innerHTML = bracketSVG(run, { face: cupFaces, me: run ? run.me : sel.me, cup });
   if (run) run.fresh = []; // いま かわった ところは 1回だけ ぽんと 出す
   $('cupPick').style.display = live ? 'none' : '';
   $('cupNext').style.display = live ? '' : 'none';
   $('cupQuit').style.display = live ? '' : 'none';
   $('cupCups').innerHTML = CUPS.map((c) => {
-    const open = cupOpen(c),
-      n = cupWins(c.id);
+    const open = cupOpen(c);
+    const n = cupWins(c.id);
     return (
       `<button class="cupT${c.id === cupSel ? ' on' : ''}${open ? '' : ' lock'}" data-cup="${c.id}" style="--cc:${c.color}"><i>${icon(open ? c.icon : 'lock')}</i><b>${c.name.replace('カップ', '<wbr>カップ')}</b>` +
       `<small>${open ? `${COURTS[c.court].name}・${WEATHERS[c.weather].name}${n ? `　${icon(c.icon)}×${n}` : ''}` : `${cupOf(c.need).name.replace('カップ', '')}で ゆうしょう したら`}</small></button>`
@@ -67,9 +67,9 @@ function paintCup() {
   }).join('');
   $('cupMe').innerHTML = meButtons();
   if (live) {
-    const k = opponentOf(run),
-      R = roundOf(run),
-      g = cupGear(run);
+    const k = opponentOf(run);
+    const R = roundOf(run);
+    const g = cupGear(run);
     preloadGear(g);
     $('cupNext').innerHTML =
       `<div class="pickLabel">次の 相手（${R.name}）</div><div class="cn"><img src="${cupFaces(k)}" alt=""><div><b>${CHARACTERS[k].name}</b><small>${FORMAT_SHORT[R.format]}</small>${g ? `<small class="gchs">${gearChips(g, true)}</small>` : ''}</div></div>`;
@@ -101,10 +101,11 @@ export function enterCup(params = {}) {
   if (!cupSel || !cupOpen(cupOf(cupSel))) cupSel = (open.find((c) => !cupWins(c.id)) || open.at(-1)).id; // まだ ゆうしょう していない カップから
   loadCupStage();
   paintCup();
-  if (params.after === 'win')
+  if (params.after === 'win') {
     setTimeout(() => {
       if (screens.current === 'cup') sfx.towerUp();
     }, 250);
+  }
   if (params.after === 'champ') {
     sfx.charge();
     toast(`${cupOf(cupRun.cup).name} ゆうしょう！ おめでとう！`, cupOf(cupRun.cup).icon);
@@ -113,16 +114,16 @@ export function enterCup(params = {}) {
 
 // くみあわせ：あいての 顔が くるくる かわって、きまる（CONFIG.tournament.shuffle 秒）
 function drawCup() {
-  const tk = holdTicket(),
-    meKey = tk ? tk.k : sel.me; // へんしんチケット：この トーナメントの あいだ ずっと
+  const tk = holdTicket();
+  const meKey = tk ? tk.k : sel.me; // へんしんチケット：この トーナメントの あいだ ずっと
   const pool = ROSTER.filter((k) => k !== meKey); // 相手は 12人 みんな
   cupRun = newRun(cupSel, meKey, pool);
   cupRun.tk = tk;
   cupAnim = 1;
   paintCupGo();
   $('cupPick').style.display = 'none';
-  const fake = { ...cupRun, list: [cupRun.list[0].slice()], fresh: [] },
-    cup = cupOf(cupSel);
+  const fake = { ...cupRun, list: [cupRun.list[0].slice()], fresh: [] };
+  const cup = cupOf(cupSel);
   const t0 = performance.now();
   let n = 0;
   const step = () => {
@@ -148,10 +149,10 @@ function drawCup() {
 // 次の 相手の ギア（G-2b）：カップの 回ごとの 枠（CUPS の gear）× その キャラに にあう ギア
 const cupGear = (run) => cpuGear(opponentOf(run), cupOf(run.cup).gear?.[run.round] || 0);
 export function startCup() {
-  const run = cupRun,
-    cup = cupOf(run.cup),
-    r = run.round,
-    R = ROUNDS[r];
+  const run = cupRun;
+  const cup = cupOf(run.cup);
+  const r = run.round;
+  const R = ROUNDS[r];
   const lv = { ...towerLevel(cup.levels[r]), label: R.name, vs: `${cup.name} ${R.name}` };
   startMatch(R.format, {
     cup: run,
@@ -166,8 +167,8 @@ export function startCup() {
 
 // 試合のあと（showOver）：かち上がり・ほかの しあいを きめる。ゆうしょうしたら record.cups に 数える
 export function cupResult(won) {
-  const run = play.cup,
-    cup = cupOf(run.cup);
+  const run = play.cup;
+  const cup = cupOf(run.cup);
   playResult(run, won);
   if (run.champ === run.me) {
     record.cups = record.cups || {};

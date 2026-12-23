@@ -22,8 +22,8 @@ export function setFaceRenderer(r) {
   R = r;
 }
 
-const COLS = 3,
-  ROWS = 2;
+const COLS = 3;
+const ROWS = 2;
 const EXPRS = ['blink', 'happy', 'effort', 'sad', 'surprised'];
 const TILE = Object.fromEntries(EXPRS.map((e, i) => [e, i]));
 
@@ -45,40 +45,40 @@ function modelData(gltf, key) {
   if (hi < 0) return null;
   gltf.scene.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(gltf.scene.matrixWorld).invert().multiply(mesh.matrixWorld).invert();
-  const f = new THREE.Vector3(0, 0, 1).transformDirection(inv),
-    u = new THREE.Vector3(0, 1, 0).transformDirection(inv);
+  const f = new THREE.Vector3(0, 0, 1).transformDirection(inv);
+  const u = new THREE.Vector3(0, 1, 0).transformDirection(inv);
   const r = new THREE.Vector3().crossVectors(u, f).normalize();
   const O = new THREE.Vector3()
     .setFromMatrixPosition(new THREE.Matrix4().copy(mesh.skeleton.boneInverses[hi]).invert())
     .applyMatrix4(new THREE.Matrix4().copy(mesh.bindMatrix).invert()); // bindMatrixInverse は 体の いまの 場所の 逆（attached）なので つかわない
   // 顔の 四角：目（線の はみ出し・なみだ）と 口が 入る 大きさ
-  const C = CONFIG.face,
-    cov = cfg.cover || C.cover,
-    [ex, ey, erx, ery] = cfg.eye,
-    M = cfg.mouth;
+  const C = CONFIG.face;
+  const cov = cfg.cover || C.cover;
+  const [ex, ey, erx, ery] = cfg.eye;
+  const M = cfg.mouth;
   const x1 = ex + erx * cov[0] + 0.004;
   const yTop = ey + ery * Math.max(cov[1], 1.6) + 0.004;
   const yBot = Math.min(
     ey - ery * 2.6,
     M ? M[0] - Math.max(M[2] * (cfg.mouthCover || C.mouthCover)[1], M[1] * 0.4) - 0.004 : Infinity,
   );
-  const half = Math.max(x1, (yTop - yBot) / 2),
-    cx = cfg.cx || 0,
-    cy = (yTop + yBot) / 2;
+  const half = Math.max(x1, (yTop - yBot) / 2);
+  const cx = cfg.cx || 0;
+  const cy = (yTop + yBot) / 2;
   // zMin：目・口の だ円の 中の 点の 前後の まん中 − depth（前髪が 目の 前に あっても、目の 面に はれる）
-  const pos = mesh.geometry.attributes.position,
-    v = new THREE.Vector3(),
-    d = new THREE.Vector3();
-  const zs = [[], [], []],
-    els = [
-      [cx - ex, ey, erx, ery],
-      [cx + ex, ey, erx, ery],
-    ];
+  const pos = mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const d = new THREE.Vector3();
+  const zs = [[], [], []];
+  const els = [
+    [cx - ex, ey, erx, ery],
+    [cx + ex, ey, erx, ery],
+  ];
   if (M) els.push([cx, M[0], M[1], Math.max(M[2], M[1] * 0.3)]);
   for (let i = 0; i < pos.count; i++) {
     d.subVectors(v.fromBufferAttribute(pos, i), O);
-    const s = d.dot(r),
-      t = d.dot(u);
+    const s = d.dot(r);
+    const t = d.dot(u);
     els.forEach(([x, y, a, b], k) => {
       if (((s - x) / a) ** 2 + ((t - y) / b) ** 2 < 1) zs[k].push(d.dot(f));
     });
@@ -132,8 +132,8 @@ function renderFront(D, T) {
     fragmentShader: NRM_FS,
     side: THREE.DoubleSide,
   });
-  const sc = new THREE.Scene(),
-    mesh = new THREE.Mesh(D.mesh.geometry, mat);
+  const sc = new THREE.Scene();
+  const mesh = new THREE.Mesh(D.mesh.geometry, mat);
   sc.add(mesh);
   const cam = new THREE.OrthographicCamera(D.cx - D.half, D.cx + D.half, D.cy + D.half, D.cy - D.half, 0.01, 1);
   new THREE.Matrix4()
@@ -142,12 +142,12 @@ function renderFront(D, T) {
     .decompose(cam.position, cam.quaternion, cam.scale);
   cam.updateMatrixWorld(true);
   const rt = new THREE.WebGLRenderTarget(T, T, { depthBuffer: true });
-  const prevRT = R.getRenderTarget(),
-    cc = R.getClearColor(new THREE.Color()),
-    ca = R.getClearAlpha(),
-    auto = R.autoClear;
-  const buf = new Uint8Array(T * T * 4),
-    nbuf = new Uint8Array(T * T * 4);
+  const prevRT = R.getRenderTarget();
+  const cc = R.getClearColor(new THREE.Color());
+  const ca = R.getClearAlpha();
+  const auto = R.autoClear;
+  const buf = new Uint8Array(T * T * 4);
+  const nbuf = new Uint8Array(T * T * 4);
   try {
     R.setRenderTarget(rt);
     R.setClearColor(0x000000, 0);
@@ -167,8 +167,8 @@ function renderFront(D, T) {
   }
   // GL は 下の 行から → 上の 行から に
   const flip = (b) => {
-    const out = new Uint8ClampedArray(T * T * 4),
-      row = T * 4;
+    const out = new Uint8ClampedArray(T * T * 4);
+    const row = T * 4;
     for (let y = 0; y < T; y++) out.set(b.subarray((T - 1 - y) * row, (T - y) * row), y * row);
     return out;
   };
@@ -179,8 +179,8 @@ function renderFront(D, T) {
 // img：T×T×4・unk：うめる 画素の 番号・src：色を もらって よい 画素（1）。まゆ・まつげの こい 色は もらわない
 // img の unk の 色を 書きかえる
 function inpaint(img, unk, src, T) {
-  const N = T * T,
-    st = new Uint8Array(N); // 0：つかわない・1：わかって いる 色・2：うめる
+  const N = T * T;
+  const st = new Uint8Array(N); // 0：つかわない・1：わかって いる 色・2：うめる
   for (let i = 0; i < N; i++) st[i] = src[i] ? 1 : 0;
   for (const i of unk) st[i] = 2;
   const col = new Float32Array(N * 3);
@@ -190,19 +190,19 @@ function inpaint(img, unk, src, T) {
     col[i * 3 + 2] = img[i * 4 + 2];
   }
   // はじめ：上下左右で いちばん 近い わかって いる 色を、近さで まぜる
-  const DX = [1, -1, 0, 0],
-    DY = [0, 0, 1, -1];
+  const DX = [1, -1, 0, 0];
+  const DY = [0, 0, 1, -1];
   for (const i of unk) {
-    const x = i % T,
-      y = (i / T) | 0;
-    let w = 0,
-      r0 = 0,
-      g0 = 0,
-      b0 = 0;
+    const x = i % T;
+    const y = (i / T) | 0;
+    let w = 0;
+    let r0 = 0;
+    let g0 = 0;
+    let b0 = 0;
     for (let d = 0; d < 4; d++) {
-      let k = 1,
-        xx = x + DX[d],
-        yy = y + DY[d];
+      let k = 1;
+      let xx = x + DX[d];
+      let yy = y + DY[d];
       while (xx >= 0 && xx < T && yy >= 0 && yy < T && st[yy * T + xx] !== 1) {
         k++;
         xx += DX[d];
@@ -210,8 +210,8 @@ function inpaint(img, unk, src, T) {
         if (k > T) break;
       }
       if (xx < 0 || xx >= T || yy < 0 || yy >= T || k > T) continue;
-      const j = yy * T + xx,
-        ww = 1 / k;
+      const j = yy * T + xx;
+      const ww = 1 / k;
       r0 += col[j * 3] * ww;
       g0 += col[j * 3 + 1] * ww;
       b0 += col[j * 3 + 2] * ww;
@@ -227,12 +227,12 @@ function inpaint(img, unk, src, T) {
   const n = unk.length;
   for (let it = 0; it < 40; it++) {
     for (let q = 0; q < n; q++) {
-      const i = unk[q],
-        x = i % T;
-      let c = 0,
-        r0 = 0,
-        g0 = 0,
-        b0 = 0;
+      const i = unk[q];
+      const x = i % T;
+      let c = 0;
+      let r0 = 0;
+      let g0 = 0;
+      let b0 = 0;
       if (x > 0 && st[i - 1]) {
         r0 += col[i * 3 - 3];
         g0 += col[i * 3 - 2];
@@ -275,20 +275,20 @@ function inpaint(img, unk, src, T) {
 
 // ── 表情の 絵（6まい ならべた 1まい）──────────────────────────────
 function buildAtlas(D) {
-  const C = CONFIG.face,
-    cfg = D.cfg,
-    T = C.tile,
-    W = T * COLS,
-    H = T * ROWS;
+  const C = CONFIG.face;
+  const cfg = D.cfg;
+  const T = C.tile;
+  const W = T * COLS;
+  const H = T * ROWS;
   const t0 = performance.now();
   const { col: base, nrm } = renderFront(D, T);
   const t1 = performance.now();
-  const px = (x) => ((x - (D.cx - D.half)) / (2 * D.half)) * T,
-    py = (y) => ((D.cy + D.half - y) / (2 * D.half)) * T,
-    pl = (l) => (l / (2 * D.half)) * T;
-  const [ex, ey, erx, ery] = cfg.eye,
-    M = cfg.mouth,
-    cov = cfg.cover || C.cover;
+  const px = (x) => ((x - (D.cx - D.half)) / (2 * D.half)) * T;
+  const py = (y) => ((D.cy + D.half - y) / (2 * D.half)) * T;
+  const pl = (l) => (l / (2 * D.half)) * T;
+  const [ex, ey, erx, ery] = cfg.eye;
+  const M = cfg.mouth;
+  const cov = cfg.cover || C.cover;
   const eyes = [-1, 1].map((s) => ({ s, X: px(D.cx + s * ex), Y: py(ey), A: pl(erx), B: pl(ery) })); // s：外がわの 向き（−1 は 絵の 左）
   const mouth = M ? { X: px(D.cx), Y: py(M[0]), A: pl(M[1]), B: pl(M[2]) } : null;
   // かくす だ円（q＜1 を うめる。q 0.75〜1 で うすく して もとの 絵に つなぐ）
@@ -298,28 +298,30 @@ function buildAtlas(D) {
   // q：だ円の 中の 近さ（1 が ふち）→ a：かくす こさ
   const qMap = (els) => {
     const q = new Float32Array(T * T).fill(9);
-    for (const [X, Y, a, b] of els)
-      for (let y = Math.max(0, Math.floor(Y - b)); y < Math.min(T, Math.ceil(Y + b)); y++)
+    for (const [X, Y, a, b] of els) {
+      for (let y = Math.max(0, Math.floor(Y - b)); y < Math.min(T, Math.ceil(Y + b)); y++) {
         for (let x = Math.max(0, Math.floor(X - a)); x < Math.min(T, Math.ceil(X + a)); x++) {
           const v = ((x + 0.5 - X) / a) ** 2 + ((y + 0.5 - Y) / b) ** 2;
           if (v < q[y * T + x]) q[y * T + x] = v;
         }
+      }
+    }
     return q;
   };
   // 色を もらう 画素：だ円の そと（1〜1.6）の あかるさの まん中より ずっと こい もの（まゆ・まつげ・口の かげ）・ずっと 明るい もの（光る 目の にじみ）は もらわない
   const lum = (i) => 0.299 * base[i * 4] + 0.587 * base[i * 4 + 1] + 0.114 * base[i * 4 + 2];
   const fill = (q) => {
-    const img = new Uint8ClampedArray(base),
-      unk = [],
-      ring = [];
+    const img = new Uint8ClampedArray(base);
+    const unk = [];
+    const ring = [];
     for (let i = 0; i < T * T; i++) {
       if (q[i] < 1) unk.push(i);
       else if (q[i] < 1.6 && base[i * 4 + 3]) ring.push(lum(i));
     }
     ring.sort((x, y) => x - y);
-    const med = ring[ring.length >> 1] || 0,
-      lo = med * (cfg.dark ?? 0.62),
-      hi = med * 2.2 + 40; // hi：光る 目の にじみ・画面の 光り（暗い 顔だけ 効く）
+    const med = ring[ring.length >> 1] || 0;
+    const lo = med * (cfg.dark ?? 0.62);
+    const hi = med * 2.2 + 40; // hi：光る 目の にじみ・画面の 光り（暗い 顔だけ 効く）
     const src = new Uint8Array(T * T);
     for (let i = 0; i < T * T; i++) {
       const l = lum(i);
@@ -330,13 +332,13 @@ function buildAtlas(D) {
     for (const i of unk) a[i] = 1 - smoothstep(0.86, 1, q[i]);
     return { img, a };
   };
-  const qE = qMap(eyeEl),
-    qM = mouth ? qMap(mouthEl) : null;
-  const eyeF = fill(qE),
-    mouthF = qM ? fill(qM) : null;
+  const qE = qMap(eyeEl);
+  const qM = mouth ? qMap(mouthEl) : null;
+  const eyeF = fill(qE);
+  const mouthF = qM ? fill(qM) : null;
   // 向き：目・口の だ円の 中を まわりの 向きで うめる（目の ふくらみ・まつげ・くちびるの でこぼこの ない 顔の 面）
-  const nunk = [],
-    nsrc = new Uint8Array(T * T);
+  const nunk = [];
+  const nsrc = new Uint8Array(T * T);
   for (let i = 0; i < T * T; i++) {
     if (qE[i] < 1 || (qM && qM[i] < 1)) nunk.push(i);
     else if (nrm[i * 4 + 3]) nsrc[i] = 1;
@@ -357,8 +359,8 @@ function buildAtlas(D) {
   cv.height = H;
   const g = cv.getContext('2d');
   g.lineCap = g.lineJoin = 'round';
-  const screen = cfg.style === 'screen',
-    ink = cfg.ink || C.ink;
+  const screen = cfg.style === 'screen';
+  const ink = cfg.ink || C.ink;
   const lw = Math.max(1.6, Math.min(...eyes.map((e) => e.B)) * (screen ? 0.42 : 0.3));
   const line = (w = 1) => {
     g.strokeStyle = ink;
@@ -418,9 +420,9 @@ function buildAtlas(D) {
         line(1.15);
       }
       const e = eyes[1]; // なみだ（絵の 右の 目の 下）
-      const tx = e.X + e.s * e.A * 0.55,
-        ty = e.Y + e.B * 1.15,
-        tr = Math.max(2, e.B * 0.42);
+      const tx = e.X + e.s * e.A * 0.55;
+      const ty = e.Y + e.B * 1.15;
+      const tr = Math.max(2, e.B * 0.42);
       g.shadowBlur = 0;
       g.beginPath();
       g.moveTo(tx, ty - tr * 1.9);
@@ -454,8 +456,8 @@ function buildAtlas(D) {
   // かくす もの：目（まばたき・＾＾・＞＜・なみだ）・口（なみだ・びっくり）
   const hides = { blink: [1, 0], happy: [1, 0], effort: [1, 0], sad: [1, 1], surprised: [0, 1] };
   EXPRS.forEach((e, i) => {
-    const ox = (i % COLS) * T,
-      oy = ((i / COLS) | 0) * T;
+    const ox = (i % COLS) * T;
+    const oy = ((i / COLS) | 0) * T;
     g.save();
     g.beginPath();
     g.rect(ox, oy, T, T);
@@ -470,17 +472,17 @@ function buildAtlas(D) {
   // まとめ：かくす 色（うすく つなぐ）の 上に 線。a＝0 の 所の 色は もとの 絵（ぼかしで まわりが 黒く ならない）
   const out = new Uint8Array(W * H * 4);
   EXPRS.forEach((e, i) => {
-    const ox = (i % COLS) * T,
-      oy = ((i / COLS) | 0) * T,
-      [hE, hM] = hides[e];
-    for (let y = 0; y < T; y++)
+    const ox = (i % COLS) * T;
+    const oy = ((i / COLS) | 0) * T;
+    const [hE, hM] = hides[e];
+    for (let y = 0; y < T; y++) {
       for (let x = 0; x < T; x++) {
-        const s = y * T + x,
-          o = ((oy + y) * W + ox + x) * 4;
-        let cr = base[s * 4],
-          cg = base[s * 4 + 1],
-          cb = base[s * 4 + 2],
-          ca = 0;
+        const s = y * T + x;
+        const o = ((oy + y) * W + ox + x) * 4;
+        let cr = base[s * 4];
+        let cg = base[s * 4 + 1];
+        let cb = base[s * 4 + 2];
+        let ca = 0;
         if (hE && eyeF.a[s] > 0) {
           cr = eyeF.img[s * 4];
           cg = eyeF.img[s * 4 + 1];
@@ -506,6 +508,7 @@ function buildAtlas(D) {
         }
         out[o + 3] = Math.round(oa * 255);
       }
+    }
   });
   const tex = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -549,8 +552,8 @@ const PATCHED = new WeakSet();
 function patch(m, U) {
   if (!m || PATCHED.has(m)) return;
   PATCHED.add(m);
-  const prev = m.onBeforeCompile,
-    prevKey = m.customProgramCacheKey;
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey;
   m.onBeforeCompile = function (sh, r) {
     prev.call(this, sh, r);
     Object.assign(sh.uniforms, U);
@@ -615,8 +618,8 @@ export function createFace(model, mix) {
     uFaceNrm: { value: null },
   };
   patch(body.material, U);
-  let cur = -1,
-    curOn = 0;
+  let cur = -1;
+  let curOn = 0;
   const hasMouth = !!D.cfg.mouth;
   return {
     key,

@@ -34,33 +34,33 @@ function buildPicker() {
     return `<img src="${portraits[k]?.face || ''}" alt=""${cl ? ` class="${cl}"` : ''}>`;
   };
   const card = (k, small) => {
-    const c = CHARACTERS[k],
-      role = small ? 'cpu' : 'me',
-      L = handOf(role, k) === 'L',
-      ok = small || canUse(k);
+    const c = CHARACTERS[k];
+    const role = small ? 'cpu' : 'me';
+    const L = handOf(role, k) === 'L';
+    const ok = small || canUse(k);
     const nm = !ok ? '？？？' : c.custom ? `<span class="myn">${c.nameParts.join('<wbr>')}</span>` : c.name; // マイせんしゅの 長い 名前は 2行（まえ／うしろ）
-    return (
-      `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L, !small && ok && skinFor(k))}<div class="nm">${nm}</div>` +
-      (small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`) +
-      (ok ? (small ? '' : lvTag(k)) : `<i class="lk">${icon('capsule')}</i>`) +
-      '</button>'
-    );
+    return `<button class="chr${ok ? '' : ' lock'}" data-k="${k}">${face(k, L, !small && ok && skinFor(k))}<div class="nm">${nm}</div>${
+      small || !ok ? '' : `<div class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</div>`
+    }${ok ? (small ? '' : lvTag(k)) : `<i class="lk">${icon('capsule')}</i>`}</button>`;
   };
   const handBtn = (role, k) => {
     const L = handOf(role, k) === 'L';
     return `<span class="hand ${L ? 'L' : 'R'}" data-hand="${k}" data-role="${role}">${L ? '左きき' : '右きき'} ${icon('swap')}</span>`;
   };
   const info = () => {
-    const c = CHARACTERS[sel.me],
-      sp = c.special;
-    const up = friendLv(sel.me) > 1 ? new Set(CAPSULE.boost[c.type] || []) : new Set(),
-      st = (s, n) => `<span>${n} <i>${starText(Math.round(c.stats[s]))}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
+    const c = CHARACTERS[sel.me];
+    const sp = c.special;
+    const up = friendLv(sel.me) > 1 ? new Set(CAPSULE.boost[c.type] || []) : new Set();
+    const st = (s, n) =>
+      `<span>${n} <i>${starText(Math.round(c.stats[s]))}</i>${up.has(s) ? '<em>UP</em>' : ''}</span>`;
     $('pickInfo').innerHTML =
       `<div class="pi"><b>${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>${sel.me === MY ? '<span class="gearChip myEdit" data-myedit="1">なおす</span>' : ''}${friendLv(sel.me) > 1 ? `<span class="lvb">なかよし Lv${friendLv(sel.me)}</span>` : ''}${handBtn('me', sel.me)}${hasGearChoice() ? `<span class="gearChip" data-gearopen="1">${icon('racket')}ギア${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</span>` : ''}</div>` +
       `<div class="st">${st('power', 'パワー')} ${st('speed', 'スピード')} ${st('tech', 'テクニック')}</div>` +
-      `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${'#' + new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}">${sp.name}</b></span></div>` +
-      `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>` + // ひっさつの とびかた（12種で ちがう）
-      skinRow(); // いろちがい（K-1）
+      `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${`#${new THREE.Color(sp.color ?? CONFIG.specialKinds[sp.kind].color).getHexString()}`}">${sp.name}</b></span></div>` +
+      `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>${
+        // ひっさつの とびかた（12種で ちがう）
+        skinRow()
+      }`; // いろちがい（K-1）
     $('cpuInfo').innerHTML =
       sel.cpu === 'random'
         ? '相手：<b>おまかせ</b>'
@@ -76,8 +76,8 @@ function buildPicker() {
   const cards = () => {
     for (const k of ROSTER) sfx.prepare(`cv_${k}`); // 12人の 掛け声を 先に 読む（登場の 声に 間に合うように。ぜんぶで 約0.3MB）
     // マイせんしゅ（K-3）：つくって いれば いちばん 前。まだ なら おわりに「つくる」
-    const keys = meRoster(),
-      n = keys.length + (hasMy() ? 0 : 1);
+    const keys = meRoster();
+    const n = keys.length + (hasMy() ? 0 : 1);
     $('pickMe').innerHTML =
       keys.map((k) => card(k)).join('') +
       (hasMy()
@@ -85,8 +85,9 @@ function buildPicker() {
         : `<button class="chr myNew" data-mynew="1"><i class="tkI">＋</i><div class="nm">マイせんしゅ</div><div class="ty myt">つくる</div></button>`);
     $('pickMe').style.setProperty('--cols', n > 10 ? Math.ceil(n / 2) : Math.min(5, n)); // 4人なら4列・12人なら 6×2・13まいなら 7×2
     $('pickCpu').innerHTML =
-      '<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>' +
-      ROSTER.map((k) => card(k, true)).join('');
+      `<button class="chr" data-k="random"><div class="any">？</div><div class="nm">おまかせ</div></button>${ROSTER.map(
+        (k) => card(k, true),
+      ).join('')}`;
     info();
     mark();
   };
@@ -95,11 +96,11 @@ function buildPicker() {
     for (const b of $('pickCpu').children) b.classList.toggle('on', b.dataset.k === sel.cpu);
     for (const b of $('pickLevel').children) b.classList.toggle('on', b.dataset.level === sel.level);
     // スマホ横：相手（CPU）の 顔は 横に すべらせる 1だん。えらんで いる 顔が 見える ところまで ずらす
-    const row = $('pickCpu'),
-      on = row.querySelector('.on');
+    const row = $('pickCpu');
+    const on = row.querySelector('.on');
     if (on && row.scrollWidth > row.clientWidth + 2) {
-      const r = on.getBoundingClientRect(),
-        rr = row.getBoundingClientRect();
+      const r = on.getBoundingClientRect();
+      const rr = row.getBoundingClientRect();
       if (r.left < rr.left) row.scrollLeft -= rr.left - r.left + 6;
       else if (r.right > rr.right) row.scrollLeft += r.right - rr.right + 6;
     }

@@ -8,14 +8,15 @@ import sharp from 'sharp';
 
 // エンコーダは途中のようすを console.log に たくさん書くので、変換の間だけ だまらせる
 // （wasm は 一度目の読みこみのときの console.log を覚えるので、その時に 切りかえられる関数を わたす）
-let muted = false,
-  ready = false;
+let muted = false;
+let ready = false;
 async function quietly(fn) {
   const orig = console.log;
-  if (!ready)
+  if (!ready) {
     console.log = (...a) => {
       if (!muted) orig(...a);
     };
+  }
   muted = true;
   try {
     return await fn();
@@ -88,11 +89,11 @@ export function ktx2Info(buf) {
 // ・ゲームのキャラは MeshLambertMaterial（色と凹凸の絵だけ）なので、粗さと金属の絵は WebP のまま残す（GPU には載らない）
 export async function ktx2Doc(doc, { quality = 128, slots = 'baseColorTexture|normalTexture' } = {}) {
   const re = new RegExp(`^(${slots})$`);
-  const graph = doc.getGraph(),
-    root = doc.getRoot();
-  let n = 0,
-    before = 0,
-    after = 0;
+  const graph = doc.getGraph();
+  const root = doc.getRoot();
+  let n = 0;
+  let before = 0;
+  let after = 0;
   for (const t of root.listTextures()) {
     if (t.getMimeType() === 'image/ktx2') continue;
     const used = graph

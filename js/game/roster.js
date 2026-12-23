@@ -37,8 +37,9 @@ export async function loadRoster() {
     query.has('nomodels') ? {} : loadModels([...MODEL_IDS, ...CHAR_IDS]),
     preloadPBR(['tex.court', 'tex.apron', 'tex.grass']),
   ]);
-  for (const c of Object.values(CHARACTERS))
-    if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId]; // おばけは 骨なしの体（js/avatar.js）
+  for (const c of Object.values(CHARACTERS)) {
+    if (MODELS[c.modelId]) c[c.body === 'ghost' ? 'ghostModel' : 'mixamo'] = MODELS[c.modelId];
+  } // おばけは 骨なしの体（js/avatar.js）
   setRacketModel(MODELS['prop.racket']); // Tripo のラケット（読めなかったときは手づくり）
 }
 

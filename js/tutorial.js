@@ -52,8 +52,8 @@ const MISS = {
 function ringTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
-  const g = cv.getContext('2d'),
-    c = cssColor(color);
+  const g = cv.getContext('2d');
+  const c = cssColor(color);
   const disc = (r, fill) => {
     g.beginPath();
     g.arc(128, 128, r * 126, 0, Math.PI * 2);
@@ -66,8 +66,9 @@ function ringTex(color) {
     [0.76, 'rgba(255,255,255,.92)'],
     [0.58, c],
     [0.3, '#ffffff'],
-  ])
+  ]) {
     disc(r, f);
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -80,8 +81,8 @@ function fadeTex() {
   const cv = document.createElement('canvas');
   cv.width = 4;
   cv.height = 64;
-  const g = cv.getContext('2d'),
-    gr = g.createLinearGradient(0, 0, 0, 64);
+  const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 64);
   gr.addColorStop(0, '#000000');
   gr.addColorStop(1, '#ffffff');
   g.fillStyle = gr;
@@ -135,8 +136,8 @@ function makeSpot(scene, x, z, r, color, wallH) {
   };
   sp.update = (dt, t) => {
     if (!root.visible) return;
-    let s,
-      a = 1;
+    let s;
+    let a = 1;
     if (sp.pop >= 0) {
       sp.pop += dt / 0.4;
       s = 1 + 0.7 * sp.pop;
@@ -204,14 +205,14 @@ export function createTutorial(api) {
   const instrText = () => (cur().id === 'special' && G.charge >= me.mod.charge ? text('special2') : text(cur().id));
   function instr(loud) {
     S.said = instrText();
-    const id = cur().id,
-      voice = !loud
-        ? null
-        : id === 'miracle'
-          ? 'just'
-          : id === 'special' && G.charge >= me.mod.charge
-            ? 'chance'
-            : null;
+    const id = cur().id;
+    const voice = !loud
+      ? null
+      : id === 'miracle'
+        ? 'just'
+        : id === 'special' && G.charge >= me.mod.charge
+          ? 'chance'
+          : null;
     navi.say(S.said, { mood: loud ? 'happy' : 'normal', hold: Infinity, quiet: !loud, voice });
   }
 
@@ -247,8 +248,8 @@ export function createTutorial(api) {
 
   // だんかいが おわった（how：ok できた・give あきらめた・skip とばした）→ t 秒あと つぎ
   function finish(how = 'ok') {
-    const st = cur(),
-      big = st.id === 'special' || st.id === 'miracle';
+    const st = cur();
+    const big = st.id === 'special' || st.id === 'miracle';
     S.res[S.i] = how;
     S.live = false;
     S.adv = true;
@@ -349,9 +350,9 @@ export function createTutorial(api) {
     },
     // ロボマルの 球出し：ゆっくり・あなたの よこへ（3 ジャストは もっと ゆっくり・7 ミラクルは ゆっくりの ひっさつ）
     feed() {
-      const F = C.feed,
-        id = cur().id,
-        x = (w) => clamp(me.pos.x * F.follow + rand(-w, w), -3.4, 3.4);
+      const F = C.feed;
+      const id = cur().id;
+      const x = (w) => clamp(me.pos.x * F.follow + rand(-w, w), -3.4, 3.4);
       if (id === 'miracle') {
         const M = C.miracle;
         return { special: true, kind: M.kind, slow: M.slow, x: x(M.x), z: rand(...CONFIG.cpuSpecial.depth) };
@@ -361,8 +362,8 @@ export function createTutorial(api) {
     // 1きゅう おわった：r = { ok（あいての コート・サービスボックスに はいった）, x, z（はねた所）, why（ネット・アウト） }
     ball(r) {
       if (!S.live) return { next: 'tut', t: 0.6 };
-      const id = cur().id,
-        c = conf();
+      const id = cur().id;
+      const c = conf();
       S.tries++;
       let good = S.ok;
       S.ok = false;
@@ -427,8 +428,9 @@ export function createTutorial(api) {
       if (!S.live) return;
       S.t += dt;
       const id = cur().id;
-      if (id === 'special' && S.said !== instrText())
-        instr(true); // ★が いっぱいに なった：「きんいろの ほうへ」
+      if (id === 'special' && S.said !== instrText()) {
+        instr(true);
+      } // ★が いっぱいに なった：「きんいろの ほうへ」
       else if (!navi.showing) instr(false); // ほめた・ヒントの あと：やることを 出しなおす
       // 1 はしる：光る まるに 入ったら はじけて、つぎの まる
       if (id === 'run' && G.phase === 'feed') {
@@ -477,9 +479,9 @@ export function createTutorial(api) {
     },
     // てんの 板：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
     hud() {
-      const st = cur(),
-        c = C[st.id],
-        n = Math.min(S.n, c.need);
+      const st = cur();
+      const c = C[st.id];
+      const n = Math.min(S.n, c.need);
       const stars = '★'.repeat(Math.min(G.charge, me.mod.charge)) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
       const sub =
         st.id === 'special'

@@ -82,8 +82,8 @@ export async function budget() {
       const k = out.replace(/\.\w+$/, '.ktx2');
       const r = { id: a.id, bytes, select: a.load === 'select' };
       if (ktx2Options(m, a.ktx2) && exists(k)) {
-        const buf = await fsp.readFile(k),
-          h = ktx2Info(buf);
+        const buf = await fsp.readFile(k);
+        const h = ktx2Info(buf);
         Object.assign(r, { bytes: buf.length, ktx2: true, gpu: h ? (h.w * h.h * 4) / 3 : 0 });
       }
       rows.push(r);
@@ -91,15 +91,15 @@ export async function budget() {
     }
     // 質感（pbr）：KTX2 の ある 絵は、ゲームは JPG の かわりに それを 読む（VS-1d）。読む ほうの ファイルだけ 足す
     if (a.kind === 'pbr') {
-      const ks = pbrKTX2Maps(m, a),
-        name = a.name || a.id;
+      const ks = pbrKTX2Maps(m, a);
+      const name = a.name || a.id;
       const r = { id: a.id, bytes: 0, select: a.load === 'select' };
       for (const map of a.source?.maps || []) {
-        const k = path.join(out, `${name}_${map}.ktx2`),
-          j = path.join(out, `${name}_${map}.jpg`);
+        const k = path.join(out, `${name}_${map}.ktx2`);
+        const j = path.join(out, `${name}_${map}.jpg`);
         if (ks.includes(map) && exists(k)) {
-          const buf = await fsp.readFile(k),
-            h = ktx2Info(buf);
+          const buf = await fsp.readFile(k);
+          const h = ktx2Info(buf);
           r.bytes += buf.length;
           r.ktx2 = true;
           r.gpu = (r.gpu || 0) + (h ? (h.w * h.h * 4) / 3 : 0);
@@ -138,9 +138,11 @@ export async function cli() {
     (over ? log.err : log.ok)(`${name} ${f(v)}${lim ? ` / 上限 ${f(lim)}（${Math.round((100 * v) / lim)}%）` : ''}`);
   };
   log.info('\n合計（マニフェストの素材だけ。いまのゲームのコート・キャラなどは別）');
-  for (const [p, n] of Object.entries(limit.onScreen || {}))
-    if (typeof n === 'number')
+  for (const [p, n] of Object.entries(limit.onScreen || {})) {
+    if (typeof n === 'number') {
       log.info(`・${p}〜 は、同時に画面に出る ${n}個ぶん（重い順）だけ数える。ダウンロードは ぜんぶ`);
+    }
+  }
   log.info('・ダウンロードは、はじめに読む ぶん と、えらんだときだけ読む ぶん（"load": "select"）を べつに 数える');
   line('三角形', total.tris, limit.maxTris);
   line('描画回数', total.draws, limit.maxDraws);

@@ -116,20 +116,22 @@ export function startMatch(format, opt = null) {
   const begin = () => {
     setupServe();
     showMsg(first === 'me' ? 'あなたの サーブ' : `${cpu.name}の サーブ`, 'info');
-    if (G.boss)
+    if (G.boss) {
       firstHint('bossHp', 'ボスの HPを 0に したら 勝ち{ロボ}！ オレンジの マトに 当てると 大ダメージ{ロボね}！', {
         mood: 'focus',
         delay: 1.6,
         voice: 'careful',
         once: true,
-      }); // はじめての ボス HP バトル
-    else if (cpu.variant)
+      });
+    } // はじめての ボス HP バトル
+    else if (cpu.variant) {
       firstHint('boss', 'ボスは 強い{ロボ}。ジャストを ねらおう{ロボね}！', {
         mood: 'focus',
         delay: 1.6,
         voice: 'careful',
         once: true,
-      }); // はじめての ボス（タワー）
+      });
+    } // はじめての ボス（タワー）
   };
   if (SIM) {
     weather.start();
@@ -141,8 +143,9 @@ export function startMatch(format, opt = null) {
     showVS(() => {
       $('shotBtns').style.display = TOUCH ? 'block' : 'none';
       weather.start(); // ハプニング天気の かぜ：試合の はじめの 風
-      if (hapKey)
-        showHapBand(hapKey, G.festa, begin); // イベント球：帯（おまつりルールは ミニ ルーレット）→ サーブ
+      if (hapKey) {
+        showHapBand(hapKey, G.festa, begin);
+      } // イベント球：帯（おまつりルールは ミニ ルーレット）→ サーブ
       else begin();
     });
   if (warn) showWarn(vs);
@@ -155,10 +158,11 @@ function showWarn(done) {
   $('warnSub').textContent = `${cpu.name}が あらわれた！`;
   $('warn').className = `show ${cpu.variant || ''}`;
   sfx.siren();
-  if (CONFIG.tower.voice)
+  if (CONFIG.tower.voice) {
     setTimeout(() => {
       if (G.phase === 'vs') sfx.bossVoice();
     }, 1000);
+  }
   G.closeUp = { who: cpu, t: CONFIG.cutin.start }; // カットインのカメラで、ボスを正面から
   cpu.lookAt = camera.position;
   cpu.char.act('pose');

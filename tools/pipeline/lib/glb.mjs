@@ -29,7 +29,7 @@ import { ktx2Doc, ktx2Info } from './ktx2.mjs';
 const QUIET = new Logger(Logger.Verbosity.ERROR);
 let ioP = null;
 export function getIO() {
-  if (!ioP)
+  if (!ioP) {
     ioP = (async () => {
       await MeshoptSimplifier.ready;
       await MeshoptEncoder.ready;
@@ -44,13 +44,14 @@ export function getIO() {
           'meshopt.encoder': MeshoptEncoder,
         });
     })();
+  }
   return ioP;
 }
 
 // 三角形の数（描くときの数。インスタンスは1回分）
 function triCount(prim) {
-  const idx = prim.getIndices(),
-    pos = prim.getAttribute('POSITION');
+  const idx = prim.getIndices();
+  const pos = prim.getAttribute('POSITION');
   const n = idx ? idx.getCount() : pos ? pos.getCount() : 0;
   const mode = prim.getMode();
   if (mode === 4) return n / 3; // TRIANGLES
@@ -77,12 +78,13 @@ async function imageSize(tex) {
 export async function inspectDoc(doc, fileBytes) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() || root.listScenes()[0];
-  let tris = 0,
-    verts = 0,
-    prims = 0;
+  let tris = 0;
+  let verts = 0;
+  let prims = 0;
   const meshUse = new Map();
-  for (const node of root.listNodes())
+  for (const node of root.listNodes()) {
     if (node.getMesh()) meshUse.set(node.getMesh(), (meshUse.get(node.getMesh()) || 0) + 1);
+  }
   for (const mesh of root.listMeshes()) {
     const uses = meshUse.get(mesh) || 1;
     for (const p of mesh.listPrimitives()) {
@@ -94,13 +96,14 @@ export async function inspectDoc(doc, fileBytes) {
   const bounds = scene ? getBounds(scene) : { min: [0, 0, 0], max: [0, 0, 0] };
   const size = bounds.max.map((v, i) => v - bounds.min[i]);
   const textures = [];
-  for (const t of root.listTextures())
+  for (const t of root.listTextures()) {
     textures.push({
       name: t.getName() || t.getURI(),
       mime: t.getMimeType(),
       bytes: t.getImage()?.byteLength || 0,
       ...(await imageSize(t)),
     });
+  }
   const materials = root.listMaterials().map((m) => ({
     name: m.getName(),
     rough: m.getRoughnessFactor(),
@@ -167,8 +170,9 @@ export function printInspect(file, r) {
   log.info(
     `  材質 ${r.materials.map((m) => `${m.name || '?'}(粗さ${+m.rough.toFixed(2)} 金属${+m.metal.toFixed(2)}${m.hasMap ? ' 絵' : ' 色のみ'})`).join(', ')}`,
   );
-  if (r.skins.length)
+  if (r.skins.length) {
     log.info(`  骨 ${r.skins.map((s) => `${s.joints.length}本（${s.joints.slice(0, 4).join(', ')}…）`).join(' / ')}`);
+  }
   if (r.animations.length) log.info(`  動き ${r.animations.map((a) => `${a.name}(${a.duration}s)`).join(', ')}`);
   if (r.extensions.length) log.info(`  拡張 ${r.extensions.join(', ')}`);
 }
@@ -183,18 +187,18 @@ export function normalizeDoc(doc, { height, ground = true, center = true, yaw = 
   const b = getBounds(scene);
   const h = b.max[1] - b.min[1];
   const s = height ? height / h : 1;
-  const cx = (b.min[0] + b.max[0]) / 2,
-    cz = (b.min[2] + b.max[2]) / 2;
-  const tx = center ? -cx * s : 0,
-    ty = ground ? -b.min[1] * s : 0,
-    tz = center ? -cz * s : 0;
+  const cx = (b.min[0] + b.max[0]) / 2;
+  const cz = (b.min[2] + b.max[2]) / 2;
+  const tx = center ? -cx * s : 0;
+  const ty = ground ? -b.min[1] * s : 0;
+  const tz = center ? -cz * s : 0;
   const parent = doc.createNode('__normalize').setScale([s, s, s]);
   // まわす（y軸）：正面の向きをそろえる。まわしてから位置を合わせる
   const q = [0, Math.sin((yaw * Math.PI) / 360), 0, Math.cos((yaw * Math.PI) / 360)];
   if (yaw) {
     parent.setRotation(q);
-    const c = Math.cos((yaw * Math.PI) / 180),
-      sn = Math.sin((yaw * Math.PI) / 180);
+    const c = Math.cos((yaw * Math.PI) / 180);
+    const sn = Math.sin((yaw * Math.PI) / 180);
     parent.setTranslation([tx * c + tz * sn, ty, -tx * sn + tz * c]);
   } else parent.setTranslation([tx, ty, tz]);
   for (const child of scene.listChildren()) {
@@ -223,8 +227,8 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
     for (const prim of mesh.listPrimitives()) {
       const pos = prim.getAttribute('POSITION');
       if (!pos) continue;
-      const n = pos.getCount(),
-        step = Math.max(1, Math.floor(n / 20000));
+      const n = pos.getCount();
+      const step = Math.max(1, Math.floor(n / 20000));
       for (let i = 0; i < n; i += step) {
         pos.getElement(i, v);
         pts.push([
@@ -245,26 +249,26 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
   for (const p of pts) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += (p[i] - c[i]) * (p[j] - c[j]);
   const { vals, vecs } = eigSym3(C);
   const ord = [0, 1, 2].sort((a, b) => vals[b] - vals[a]); // 大きい順：長さ・はば・あつみ
-  const u = vecs[ord[0]],
-    w = vecs[ord[1]];
+  const u = vecs[ord[0]];
+  const w = vecs[ord[1]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   // 太い端はどちらか：両はし 30% の点の、はばの向きの広がりをくらべる
-  const t = pts.map((p) => dot(p, u)),
-    tmin = Math.min(...t),
-    tmax = Math.max(...t),
-    L = tmax - tmin;
+  const t = pts.map((p) => dot(p, u));
+  const tmin = Math.min(...t);
+  const tmax = Math.max(...t);
+  const L = tmax - tmin;
   const spread = (sel) => {
     const q = pts.filter((p, i) => sel(t[i])).map((p) => dot(p, w));
     return q.length ? Math.max(...q) - Math.min(...q) : 0;
   };
   const headUp = spread((x) => x > tmax - 0.3 * L) > spread((x) => x < tmin + 0.3 * L);
-  const ey = headUp ? u.map((x) => -x) : u,
-    ex = w;
+  const ey = headUp ? u.map((x) => -x) : u;
+  const ex = w;
   const ez = [ex[1] * ey[2] - ex[2] * ey[1], ex[2] * ey[0] - ex[0] * ey[2], ex[0] * ey[1] - ex[1] * ey[0]]; // 右手系
   const R = [ex, ey, ez];
   const rp = pts.map((p) => R.map((r) => dot(r, p)));
-  const lo = [0, 1, 2].map((k) => Math.min(...rp.map((p) => p[k]))),
-    hi = [0, 1, 2].map((k) => Math.max(...rp.map((p) => p[k])));
+  const lo = [0, 1, 2].map((k) => Math.min(...rp.map((p) => p[k])));
+  const hi = [0, 1, 2].map((k) => Math.max(...rp.map((p) => p[k])));
   const s = length ? length / (hi[1] - lo[1]) : 1;
   const parent = doc
     .createNode('__align')
@@ -302,18 +306,19 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
     .listNodes()
     .filter((n) => n.getMesh());
   const pos = [];
-  for (const n of nodes)
+  for (const n of nodes) {
     for (const prim of n.getMesh().listPrimitives()) {
-      const a = prim.getAttribute('POSITION'),
-        v = [0, 0, 0];
+      const a = prim.getAttribute('POSITION');
+      const v = [0, 0, 0];
       for (let i = 0; i < a.getCount(); i++) {
         a.getElement(i, v);
         pos.push([v[0], v[1]]);
       }
     }
-  const ymin = Math.min(...pos.map((p) => p[1])),
-    ymax = Math.max(...pos.map((p) => p[1])),
-    L = ymax - ymin;
+  }
+  const ymin = Math.min(...pos.map((p) => p[1]));
+  const ymax = Math.max(...pos.map((p) => p[1]));
+  const L = ymax - ymin;
   // 下（頭のがわ）60% の中で、いちばんはばの広い高さ＝頭のまん中
   const bins = new Map();
   for (const [x, y] of pos) {
@@ -321,23 +326,24 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
     const b = Math.round(y / 0.005);
     bins.set(b, Math.max(bins.get(b) || 0, Math.abs(x)));
   }
-  let cy = ymin,
-    a = 0;
-  for (const [b, w] of bins)
+  let cy = ymin;
+  let a = 0;
+  for (const [b, w] of bins) {
     if (w > a) {
       a = w;
       cy = b * 0.005;
     }
+  }
   const b = cy - ymin;
   const inside = (x, y) => (x / (a * k)) ** 2 + ((y - cy) / (b * k)) ** 2 < 1;
   let removed = 0;
-  for (const n of nodes)
+  for (const n of nodes) {
     for (const prim of n.getMesh().listPrimitives()) {
-      const P = prim.getAttribute('POSITION'),
-        I = prim.getIndices();
+      const P = prim.getAttribute('POSITION');
+      const I = prim.getIndices();
       if (!I) continue;
-      const v = [0, 0, 0],
-        keep = [];
+      const v = [0, 0, 0];
+      const keep = [];
       const inn = (i) => {
         P.getElement(i, v);
         return inside(v[0], v[1]);
@@ -352,6 +358,7 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
       }
       I.setArray(new arr.constructor(keep));
     }
+  }
   const head = { cy: +cy.toFixed(4), a: +a.toFixed(4), b: +b.toFixed(4), k };
   for (const n of nodes) n.setExtras({ ...n.getExtras(), racketHead: head });
   return { ...head, removed };
@@ -359,12 +366,12 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
 
 // 3×3 の対称行列の固有値・固有ベクトル（ヤコビ法）
 function eigSym3(A) {
-  const a = A.map((r) => r.slice()),
-    V = [
-      [1, 0, 0],
-      [0, 1, 0],
-      [0, 0, 1],
-    ];
+  const a = A.map((r) => r.slice());
+  const V = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
   for (let sweep = 0; sweep < 50; sweep++) {
     if (Math.abs(a[0][1]) + Math.abs(a[0][2]) + Math.abs(a[1][2]) < 1e-14) break;
     for (const [p, q] of [
@@ -375,23 +382,23 @@ function eigSym3(A) {
       if (Math.abs(a[p][q]) < 1e-18) continue;
       const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
       const tt = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));
-      const cs = 1 / Math.sqrt(tt * tt + 1),
-        sn = tt * cs;
+      const cs = 1 / Math.sqrt(tt * tt + 1);
+      const sn = tt * cs;
       for (let k = 0; k < 3; k++) {
-        const x = a[k][p],
-          y = a[k][q];
+        const x = a[k][p];
+        const y = a[k][q];
         a[k][p] = cs * x - sn * y;
         a[k][q] = sn * x + cs * y;
       }
       for (let k = 0; k < 3; k++) {
-        const x = a[p][k],
-          y = a[q][k];
+        const x = a[p][k];
+        const y = a[q][k];
         a[p][k] = cs * x - sn * y;
         a[q][k] = sn * x + cs * y;
       }
       for (let k = 0; k < 3; k++) {
-        const x = V[k][p],
-          y = V[k][q];
+        const x = V[k][p];
+        const y = V[k][q];
         V[k][p] = cs * x - sn * y;
         V[k][q] = sn * x + cs * y;
       }
@@ -426,15 +433,16 @@ async function tameShine(doc, { roughMin, metalMax }) {
   if (roughMin === undefined && metalMax === undefined) return;
   const done = new Set();
   for (const m of doc.getRoot().listMaterials()) {
-    if (roughMin !== undefined && !m.getMetallicRoughnessTexture())
+    if (roughMin !== undefined && !m.getMetallicRoughnessTexture()) {
       m.setRoughnessFactor(Math.max(m.getRoughnessFactor(), roughMin));
+    }
     if (metalMax !== undefined) m.setMetallicFactor(Math.min(m.getMetallicFactor(), metalMax));
     const t = m.getMetallicRoughnessTexture();
     if (!t || done.has(t)) continue;
     done.add(t);
     // 絵の G＝粗さ、B＝金属。係数（factor）をかけた最終の値が下限・上限に収まるように画素を直す
-    const rf = m.getRoughnessFactor() || 1,
-      mf = m.getMetallicFactor();
+    const rf = m.getRoughnessFactor() || 1;
+    const mf = m.getMetallicFactor();
     const { data, info } = await sharp(Buffer.from(t.getImage()))
       .ensureAlpha()
       .raw()
@@ -467,8 +475,9 @@ export async function optimize(inFile, outFile, opts = {}) {
   const steps = [];
 
   // 圧縮を一度ほどく（読み込み時に展開ずみ。書き出し時の拡張を外す）
-  for (const e of doc.getRoot().listExtensionsUsed())
+  for (const e of doc.getRoot().listExtensionsUsed()) {
     if (e instanceof KHRDracoMeshCompression || e instanceof EXTMeshoptCompression) e.dispose();
+  }
 
   await doc.transform(dedup(), prune(), unpartition());
   steps.push('dedup+prune');
@@ -526,8 +535,9 @@ export async function optimize(inFile, outFile, opts = {}) {
     steps.push(`normalize（×${n.scale.toFixed(4)}${opts.yaw ? `・${opts.yaw}°` : ''}）`);
   }
   await tameShine(doc, { roughMin: opts.roughMin, metalMax: opts.metalMax });
-  if (opts.roughMin !== undefined || opts.metalMax !== undefined)
+  if (opts.roughMin !== undefined || opts.metalMax !== undefined) {
     steps.push(`テカリ（粗さ≥${opts.roughMin ?? '-'}・金属≤${opts.metalMax ?? '-'}）`);
+  }
 
   if (opts.keepAnimations !== false && doc.getRoot().listAnimations().length) {
     await doc.transform(resample());
@@ -537,11 +547,12 @@ export async function optimize(inFile, outFile, opts = {}) {
   if (opts.colorOnly) {
     let n = 0;
     for (const m of doc.getRoot().listMaterials()) {
-      for (const k of ['Normal', 'MetallicRoughness', 'Occlusion'])
+      for (const k of ['Normal', 'MetallicRoughness', 'Occlusion']) {
         if (m[`get${k}Texture`]()) {
           m[`set${k}Texture`](null);
           n++;
         }
+      }
       m.setMetallicFactor(0).setRoughnessFactor(1); // 粗さ・金属の 絵が ないと 金属 1 の まま 暗く 見えるので、つや なしに（ゲームの Lambert と 同じ 見え方）
     }
     await doc.transform(prune());
@@ -603,10 +614,11 @@ export async function cli(args) {
     return r;
   }
   if (sub === 'optimize') {
-    if (!a || !b)
+    if (!a || !b) {
       throw new Error(
         '使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--color-only] [--ktx2 [画質]]',
       );
+    }
     const r = await optimize(a, b, {
       height: num(args.height),
       faces: num(args.faces),

@@ -150,8 +150,9 @@ export function updateCpu(dt) {
     cpu.planTimer -= dt;
     if (cpu.planTimer <= 0) {
       const cr = cpu.pos.z > -7 ? crossAt(cpu.pos.z, specials.planBall()) : null; // だます ひっさつは、ほんとうの道すじで考える（返せる確率を どの型でも同じに）
-      if (cr && cr.y < SHOT.reachHigh - 0.4)
-        cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z); // ネットでボレーを待つ
+      if (cr && cr.y < SHOT.reachHigh - 0.4) {
+        cpu.target.set(cr.x + (cr.x > cpu.pos.x ? -0.6 : 0.6), 0, cpu.pos.z);
+      } // ネットでボレーを待つ
       else {
         const sp = interceptSpot(
           cpu,

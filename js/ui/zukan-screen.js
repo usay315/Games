@@ -37,9 +37,9 @@ export const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テ
 function paintZukan() {
   const ok = (k, v) => (v ? bossMet(BOSSES.find((b) => b.variant === v)) : canUse(k));
   const card = (k, v) => {
-    const on = ok(k, v),
-      c = CHARACTERS[k],
-      sel0 = zukan.k === k && zukan.v === v;
+    const on = ok(k, v);
+    const c = CHARACTERS[k];
+    const sel0 = zukan.k === k && zukan.v === v;
     const img = `<img src="${portraits[k]?.face || ''}" alt="" class="${v ? `v-${v}` : ''}">`;
     return `<button class="chr${on ? '' : ' lock'}${sel0 ? ' on' : ''}${v ? ' boss' : ''}" data-k="${k}"${v ? ` data-v="${v}"` : ''}>${img}<div class="nm">${on ? (v ? `<small class="vn">${CONFIG.variants[v].name}</small>${c.name}` : c.name) : '？？？'}</div>${v ? `<i class="bt">${BOSSES.find((b) => b.variant === v)?.mid ? '中ボス' : 'ボス'}</i>` : on ? lvTag(k) : `<i class="lk">${icon('capsule')}</i>`}</button>`;
   };
@@ -47,10 +47,10 @@ function paintZukan() {
     ROSTER.map((k) => card(k, null)).join('') + BOSSES.map((b) => card(b.key, b.variant)).join('');
   $('zkGrid').style.setProperty('--cols', 6);
   // くわしい
-  const c = CHARACTERS[zukan.k],
-    sp = c.special,
-    V = zukan.v ? CONFIG.variants[zukan.v] : null,
-    r = record.chars?.[zukan.k] || { w: 0, l: 0 };
+  const c = CHARACTERS[zukan.k];
+  const sp = c.special;
+  const V = zukan.v ? CONFIG.variants[zukan.v] : null;
+  const r = record.chars?.[zukan.k] || { w: 0, l: 0 };
   const boss = zukan.v && BOSSES.find((b) => b.variant === zukan.v);
   $('zkInfo').innerHTML =
     `<div class="pi"><b>${V ? V.name : ''}${c.name}</b><span class="ty" style="background:${TYPE_COLOR[c.type]}">${c.type}</span>` +
@@ -63,8 +63,8 @@ function paintZukan() {
     `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>` +
     `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで 勝ち ${r.w}・負け ${r.l}` : 'まだ しあいに 出ていない'}</div>`;
   // きろく・トロフィー
-  const S = trophyStats(record, tower, ROSTER),
-    got = new Set(earnedTrophies(S));
+  const S = trophyStats(record, tower, ROSTER);
+  const got = new Set(earnedTrophies(S));
   $('zkStats').innerHTML = [
     ['しあい', `勝ち ${record.wins || 0}・負け ${record.losses || 0}`],
     [
@@ -109,15 +109,15 @@ function paintZukan() {
 // がったいワザ：12人の 顔（その キャラの はっけんした かず）→ えらんだ キャラと くむ 11の ワザ（はっけんした ものは 名前、まだは ？？？）
 //   3D は キャラの タブと 同じ（えらんだ キャラが 台座に）
 function paintCombos() {
-  const got = new Set(record.combos || []),
-    k = COMBO_WORDS[zukan.k] ? zukan.k : 'yu';
+  const got = new Set(record.combos || []);
+  const k = COMBO_WORDS[zukan.k] ? zukan.k : 'yu';
   const sc = (c) => cssHex(specialOf({ info: CHARACTERS[c] }).color);
   $('zkcHead').innerHTML =
     `${icon('puzzle')} 発見 <b>${comboCount(record.combos)}</b> / ${COMBO_TOTAL}<small>相手の ひっさつを ジャストで 返すと、2人の ひっさつが 合体！</small>`;
   $('zkcFaces').innerHTML = ROSTER.filter((c) => COMBO_WORDS[c])
     .map((c) => {
-      const all = combosWith(c),
-        n = all.filter((x) => got.has(x.key)).length;
+      const all = combosWith(c);
+      const n = all.filter((x) => got.has(x.key)).length;
       return `<button class="cf${c === k ? ' on' : ''}${n === all.length ? ' full' : ''}" data-ck="${c}"><img src="${portraits[c]?.face || ''}" alt=""><i>${n}/${all.length}</i></button>`;
     })
     .join('');
@@ -134,12 +134,15 @@ export function enterZukan(o = {}) {
     zukan.k = 'yu';
     zukan.v = null;
   }
-  if (o.tab)
-    zukan.tab = o.tab; // メニューの タイル（キャラ・トロフィー・合体ワザ・ひみつノート）から
-  else if (trophyFresh().length)
-    zukan.tab = 'rec'; // 新しい トロフィーが あるときは 棚から
-  else if (comboFresh().length)
-    zukan.tab = 'combo'; // 新しい 合体ワザ
+  if (o.tab) {
+    zukan.tab = o.tab;
+  } // メニューの タイル（キャラ・トロフィー・合体ワザ・ひみつノート）から
+  else if (trophyFresh().length) {
+    zukan.tab = 'rec';
+  } // 新しい トロフィーが あるときは 棚から
+  else if (comboFresh().length) {
+    zukan.tab = 'combo';
+  } // 新しい 合体ワザ
   else if (noteFresh().length) zukan.tab = 'note'; // 新しい ひみつノートの ページ
   if (zukan.tab === 'note') {
     const f = noteFresh();
@@ -224,8 +227,8 @@ export function initZukanScreen() {
     }
     const cw = e.target.closest('#zkcList [data-key]');
     if (cw) {
-      const x = combosWith(zukan.k).find((c) => c.key === cw.dataset.key),
-        P = CHARACTERS[cw.dataset.p];
+      const x = combosWith(zukan.k).find((c) => c.key === cw.dataset.key);
+      const P = CHARACTERS[cw.dataset.p];
       if (!x) return;
       if ((record.combos || []).includes(x.key)) {
         toast(x.name, 'puzzle');
@@ -235,8 +238,8 @@ export function initZukanScreen() {
     }
     const b = e.target.closest('#zkGrid [data-k]');
     if (!b) return;
-    const k = b.dataset.k,
-      v = b.dataset.v || null;
+    const k = b.dataset.k;
+    const v = b.dataset.v || null;
     if (v) {
       const boss = BOSSES.find((x) => x.variant === v);
       if (!bossMet(boss)) return toast(`タワーの ${boss.floor}階で 会えるよ！`);

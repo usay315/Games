@@ -28,26 +28,26 @@ function dotTexture() {
 // ひっさつの帯・輪の色を、コートの上で 見えるように：色あいが コートと近い（CONFIG.traj.away.hue 度より）なら 明るくする
 //   色あいは そのまま（ほのおは オレンジ、レーザーは 水色のまま）。ほかの色は そのまま かえす
 export function awayFrom(color, ground, A = CONFIG.traj.away) {
-  const c = new THREE.Color(color),
-    a = {},
-    b = {};
+  const c = new THREE.Color(color);
+  const a = {};
+  const b = {};
   c.getHSL(a, THREE.SRGBColorSpace);
   new THREE.Color(ground).getHSL(b, THREE.SRGBColorSpace);
-  const dh = Math.abs(a.h - b.h) * 360,
-    d = Math.min(dh, 360 - dh);
+  const dh = Math.abs(a.h - b.h) * 360;
+  const d = Math.min(dh, 360 - dh);
   if (d >= A.hue || a.s < 0.25 || a.l >= A.light) return color;
   return c.setHSL(a.h, a.s, A.light, THREE.SRGBColorSpace).getHex();
 }
 
 // 帯の よこの ふち：はしは こい紺、まん中は白（帯の色を かける）。コートと にた色の帯でも ふちで見える（CONFIG.traj）
 function edgeTexture() {
-  const T = CONFIG.traj,
-    c = document.createElement('canvas');
+  const T = CONFIG.traj;
+  const c = document.createElement('canvas');
   c.width = 4;
   c.height = 64;
-  const g = c.getContext('2d'),
-    e = Math.round(64 * T.ribbonEdge),
-    k = new THREE.Color(T.caseColor);
+  const g = c.getContext('2d');
+  const e = Math.round(64 * T.ribbonEdge);
+  const k = new THREE.Color(T.caseColor);
   g.fillStyle = `rgba(${Math.round(k.r * 255)},${Math.round(k.g * 255)},${Math.round(k.b * 255)},${T.ribbonEdgeAlpha})`;
   g.fillRect(0, 0, 4, 64);
   g.fillStyle = '#ffffff';
@@ -61,9 +61,9 @@ function edgeTexture() {
 function createRibbon(scene) {
   const N = 32;
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 2 * 3),
-    col = new Float32Array(N * 2 * 4),
-    uv = new Float32Array(N * 2 * 2);
+  const pos = new Float32Array(N * 2 * 3);
+  const col = new Float32Array(N * 2 * 4);
+  const uv = new Float32Array(N * 2 * 2);
   for (let i = 0; i < N; i++) uv.set([i / (N - 1), 0, i / (N - 1), 1], i * 4); // v：帯の よこ（0 と 1 が ふち）
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
@@ -89,12 +89,12 @@ function createRibbon(scene) {
   mesh.visible = false;
   scene.add(mesh);
   const pts = []; // { p, w（太さ）, c（色）, t（時刻） }
-  let clock = 0,
-    scale = 1; // scale：ふだんの帯の太さの倍率（ラリー・フィーバーで 太く）
-  const tan = new THREE.Vector3(),
-    side = new THREE.Vector3(),
-    toCam = new THREE.Vector3(),
-    c = new THREE.Color();
+  let clock = 0;
+  let scale = 1; // scale：ふだんの帯の太さの倍率（ラリー・フィーバーで 太く）
+  const tan = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const toCam = new THREE.Vector3();
+  const c = new THREE.Color();
   return {
     reset() {
       pts.length = 0;
@@ -106,8 +106,8 @@ function createRibbon(scene) {
       clock += dt;
       const spd = ballVel.length();
       if (show && spd > 3) {
-        const [s0, s1] = FX.ribbonSpeed,
-          [w0, w1] = FX.ribbonWidth;
+        const [s0, s1] = FX.ribbonSpeed;
+        const [w0, w1] = FX.ribbonWidth;
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
@@ -129,14 +129,14 @@ function createRibbon(scene) {
       const n = pts.length;
       for (let i = 0; i < N; i++) {
         const q = pts[Math.min(i, n - 1)];
-        const a = pts[Math.max(0, Math.min(i, n - 1) - 1)],
-          b = pts[Math.min(n - 1, Math.min(i, n - 1) + 1)];
+        const a = pts[Math.max(0, Math.min(i, n - 1) - 1)];
+        const b = pts[Math.min(n - 1, Math.min(i, n - 1) + 1)];
         tan.subVectors(a.p, b.p);
         if (tan.lengthSq() < 1e-8) tan.set(0, 0, 1);
         toCam.subVectors(camera.position, q.p);
         side.crossVectors(tan, toCam).normalize();
-        const age = Math.min(1, (clock - q.t) / FX.ribbonTime),
-          fade = i < n ? 1 - age : 0;
+        const age = Math.min(1, (clock - q.t) / FX.ribbonTime);
+        const fade = i < n ? 1 - age : 0;
         const w = q.w * 0.5 * fade;
         pos[i * 6] = q.p.x + side.x * w;
         pos[i * 6 + 1] = q.p.y + side.y * w;
@@ -199,8 +199,8 @@ function createHitRings(scene) {
 function createDust(scene) {
   const M = 48;
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(M * 3),
-    col = new Float32Array(M * 4);
+  const pos = new Float32Array(M * 3);
+  const col = new Float32Array(M * 4);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
   const pts = new THREE.Points(
@@ -218,16 +218,16 @@ function createDust(scene) {
   scene.add(pts);
   const P = Array.from({ length: M }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1 }));
   const base = new THREE.Color(FX.dustColor);
-  let k = 0,
-    alive = 0;
+  let k = 0;
+  let alive = 0;
   return {
     // pos：バウンドした場所、vy：ぶつかった速さ（上下）、vel：ボールの速さ（向き）
     spawn(x, z, vy = 6, vel = null) {
       const n = Math.max(3, Math.round(FX.dust * Math.min(1, vy / 9)));
       for (let j = 0; j < n; j++) {
         const q = P[k++ % M];
-        const a = Math.random() * Math.PI * 2,
-          s = 0.5 + Math.random() * 1.1;
+        const a = Math.random() * Math.PI * 2;
+        const s = 0.5 + Math.random() * 1.1;
         q.p.set(x, 0.04, z);
         q.v.set(Math.cos(a) * s, 0.35 + Math.random() * 0.9, Math.sin(a) * s);
         if (vel) {
@@ -277,11 +277,11 @@ function createDust(scene) {
 // ラケットの光の帯（スウッシュ）：打ったあと swooshTime 秒、ラケットの「のど」から「先」までが通った面を、うすい帯で残す
 //   面はラケットが本当に通った所（カメラの向きに合わせない）。新しいほど濃く、swooshFade 秒で消える。ふたり分（描画は出ている間だけ）
 export function createSwoosh(scene) {
-  const AN = CONFIG.anim,
-    N = 20;
+  const AN = CONFIG.anim;
+  const N = 20;
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 2 * 3),
-    col = new Float32Array(N * 2 * 4);
+  const pos = new Float32Array(N * 2 * 3);
+  const col = new Float32Array(N * 2 * 4);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
   const idx = [];
@@ -299,11 +299,11 @@ export function createSwoosh(scene) {
   mesh.visible = false;
   scene.add(mesh);
   const pts = []; // { a（のど）, b（先）, t }
-  const c = new THREE.Color(),
-    WHITE = new THREE.Color(0xffffff);
-  let clock = 0,
-    color = 0xffffff,
-    on = false;
+  const c = new THREE.Color();
+  const WHITE = new THREE.Color(0xffffff);
+  let clock = 0;
+  let color = 0xffffff;
+  let on = false;
   return {
     // since：当たってから何秒か（振っていなければ null）。a・b：いまのラケットの、のど・先（ワールド座標）
     update(dt, since, a, b, kindColor) {
@@ -343,9 +343,9 @@ export function createSwoosh(scene) {
 
 // いなずま（かみなりの ひっさつ）：空から打点まで ギザギザの線を一瞬だけ（描画1回）
 function createBolt(scene) {
-  const P = 12,
-    pos = new Float32Array(P * 3),
-    geo = new THREE.BufferGeometry();
+  const P = 12;
+  const pos = new Float32Array(P * 3);
+  const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const line = new THREE.Line(geo, mat);
@@ -357,8 +357,8 @@ function createBolt(scene) {
   return {
     strike(at, color) {
       for (let i = 0; i < P; i++) {
-        const k = i / (P - 1),
-          j = i && i < P - 1 ? 0.5 : 0;
+        const k = i / (P - 1);
+        const j = i && i < P - 1 ? 0.5 : 0;
         pos.set([at.x + (Math.random() - 0.5) * j, at.y + (1 - k) * 9, at.z + (Math.random() - 0.5) * j], i * 3);
       }
       geo.attributes.position.needsUpdate = true;
@@ -409,21 +409,21 @@ export function createEffects(scene) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < CN; i++) confMesh.setMatrixAt(i, hidden);
   const tmpC = new THREE.Color();
-  let ci = 0,
-    shake = 0,
-    special = null,
-    clock = 0,
-    kickA = 0,
-    kickT = 0,
-    kickLeft = 0,
-    kickR = 0;
+  let ci = 0;
+  let shake = 0;
+  let special = null;
+  let clock = 0;
+  let kickA = 0;
+  let kickT = 0;
+  let kickLeft = 0;
+  let kickR = 0;
   const flashEl = document.getElementById('flash');
-  const ribbon = createRibbon(scene),
-    rings = createHitRings(scene),
-    dust = createDust(scene),
-    bolt = createBolt(scene);
-  const tc = new THREE.Color(),
-    tc2 = new THREE.Color();
+  const ribbon = createRibbon(scene);
+  const rings = createHitRings(scene);
+  const dust = createDust(scene);
+  const bolt = createBolt(scene);
+  const tc = new THREE.Color();
+  const tc2 = new THREE.Color();
 
   return {
     // ひっさつショットの見た目：sk＝{ kind, trail（軌跡の形：fire・drive・laser・star・dots・plain・combo）, color, color2（合体ワザの 2つめの 色）} か null。true は前の金色
@@ -502,8 +502,8 @@ export function createEffects(scene) {
       if (hist.length > N * 3) hist.pop();
       // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる（CONFIG.specialKinds の trail）
       //   drive＝間をあけた残像・laser＝細く長い光・star＝にじ色の星・fire＝赤から黄色へ・dots＝点々・plain＝型の色・combo＝2色 こうご（合体ワザ）
-      const kd = special?.trail ?? special?.kind,
-        step = kd === 'drive' ? 3 : 1;
+      const kd = special?.trail ?? special?.kind;
+      const step = kd === 'drive' ? 3 : 1;
       trail.forEach((m, i) => {
         const p = hist[i * step];
         m.visible = showTrail && !!p && !(kd === 'dots' && i % 2);
@@ -514,9 +514,9 @@ export function createEffects(scene) {
         m.scale.setScalar(size * (kd === 'drive' || kd === 'laser' ? Math.sqrt(k) : k));
         if (kd === 'star') m.material.color.setHex(COLORS[(i + Math.floor(clock * 20)) % COLORS.length]);
         else if (kd === 'fire') m.material.color.copy(tc.setHex(0xffd23f).lerp(tc2.setHex(special.color), i / N));
-        else if (kd === 'combo')
+        else if (kd === 'combo') {
           m.material.color.setHex((i + Math.floor(clock * 12)) % 2 ? (special.color2 ?? special.color) : special.color);
-        else m.material.color.setHex(special ? special.color : color);
+        } else m.material.color.setHex(special ? special.color : color);
         m.material.opacity = (special ? 0.85 : 0.45) * k;
       });
       bolt.update(dt);
@@ -550,8 +550,8 @@ export function createEffects(scene) {
       }
       shake = Math.max(0, shake - dt * 0.8);
       kickLeft = Math.max(0, kickLeft - rdt);
-      const f = kickT > 0 ? (kickLeft / kickT) ** 2 : 0,
-        a = shake + kickA * f;
+      const f = kickT > 0 ? (kickLeft / kickT) ** 2 : 0;
+      const a = shake + kickA * f;
       // r：回る ゆれ（左右に 2〜3回 ゆれて 消える）
       return {
         x: (Math.random() - 0.5) * a,

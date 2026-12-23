@@ -27,15 +27,16 @@ function buildQuality() {
 // コーチ ON/OFF（せってい）
 export function buildSettings() {
   buildQuality();
-  for (const b of $('pickCoach').querySelectorAll('[data-c]'))
+  for (const b of $('pickCoach').querySelectorAll('[data-c]')) {
     b.classList.toggle('on', (b.dataset.c === 'on') === G.coach);
+  }
   const v = getVolume();
   for (const [id, k] of [
     ['volMusic', 'music'],
     ['volSfx', 'sfx'],
   ]) {
     $(id).value = Math.round(v[k] * 100);
-    $(id + 'N').textContent = `${Math.round(v[k] * 100)}%`;
+    $(`${id}N`).textContent = `${Math.round(v[k] * 100)}%`;
   }
 }
 
@@ -74,7 +75,7 @@ export function initSettingsScreen() {
     $(id).addEventListener('input', () => {
       initSound();
       setVolume(k, Number($(id).value) / 100);
-      $(id + 'N').textContent = `${$(id).value}%`;
+      $(`${id}N`).textContent = `${$(id).value}%`;
     });
     if (k === 'sfx') $(id).addEventListener('change', () => sfx.hit(0.6, { kind: 'spin' }));
   }
