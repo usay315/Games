@@ -89,7 +89,15 @@ node tools/pipeline/cli.mjs
 
 ### 元データの扱い
 
-元データは `assets/_raw/` に入る。git に入れないので、clone しなおした環境にはない。Tripo に送った仕事の記録（`assets/_raw/tripo-tasks.json`）も同じ。
+元データは `assets/_raw/` に入る。このリポジトリは公開なので、git には入れない。Tripo に送った仕事の記録（`assets/_raw/tripo-tasks.json`）も同じ。
+
+保管場所は非公開リポジトリ `usay315/games-raw-assets`。見るには、持ち主からの招待がいる。clone しなおした環境では、はじめに取ってくる。
+
+```bash
+git clone https://github.com/usay315/games-raw-assets assets/_raw
+```
+
+素材を作ったら、その日のうちに `assets/_raw` の中で commit して push する。Tripo は、作ったファイルを7日で消す。
 
 元データと記録がない環境で、鍵を渡して `build` すると、すでにある素材を有料で作りなおしてしまう。必ず id を指定し、先に `--dry-run` で確かめる。生成しないなら `--no-generate` をつける。
 
