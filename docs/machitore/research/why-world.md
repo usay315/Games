@@ -1,8 +1,7 @@
 # お店の「なぜ ここ？」（世界）：出典の表（2026-12-22・本文の読みなおし 12-23）
 
 - 数：99（55か国・83まち）。2026-12-23 に本文を読みなおした
-- 「本文」98件＝ページの本文を開いて読んだ（うち34件は、本文に合わせて文を直した）。「本文「…」」は、そのページからそのまま写した文で、道具で照らし合わせた。**読めたのはウィキペディア（英語・日本語）だけで、だれでも書きかえられる**
-- 「検索の要約」1件（ギリシャの魚の養殖）＝元のページは開けなかった
+- 「本文」99件＝ページの本文を開いて読んだ（うち35件は、本文に合わせて文を直した）。「本文「…」」は、そのページからそのまま写した文で、道具で照らし合わせた。**ギリシャの養殖場（国連食糧農業機関）のほかは、すべてウィキペディア（英語・日本語）で、だれでも書きかえられる**
 - 消したもの：サモアの海水プール（わけを書いた本文がなく、旅行の案内だけ）
 
 ## 見つからなかった・やめたもの
@@ -69,7 +68,7 @@
 | ベネチア | ガラスの工房 | 1291年、火事をさけるため、ムラーノ島に集めた（わざを守るためとも言う）<br>本文「it became concentrated in Murano by law beginning in 1291, in part because glass factories often caught fire」 | [Wikipedia「Venetian glass」](https://en.wikipedia.org/wiki/Venetian_glass)・[イタリア政府観光局](https://www.italia.it/en/veneto/venice/venice-island-murano)・[Springer](https://link.springer.com/content/pdf/10.1557/S088376940003476X.pdf) | 本文 |
 | ベネチア | ゴンドラ乗り場 | まちは 海の 入り江の 中に あり、あさい ところも 多い。底が 平らで 細長い 船は、そんな 入り江の 水に よく 合うから。<br>本文「is a traditional, flat-bottomed Venetian rowing boat, well suited to the conditions of the Venetian lagoon in Italy」 | [Wikipedia「Gondola」](https://en.wikipedia.org/wiki/Gondola) | 本文（直した） |
 | リスボン | コルクの工場 | コルクガシは西地中海の木。ポルトガルでは9年ごとに皮をはぐ<br>本文「its thick bark can be harvested for cork every 9 to 12 years without causing harm to the tree」 | [Wikipedia「Quercus suber」](https://en.wikipedia.org/wiki/Quercus_suber)・[Frontiers](https://www.frontiersin.org/journals/forests-and-global-change/articles/10.3389/ffgc.2024.1332708/full)・[Costa ほか](https://p4test79.uni-freiburg.de/de/publik/pdf/costa-et-al-2016.pdf) | 本文 |
-| アテネ | タイの養殖場 | 海岸が長く、守られた入り江が多い。水と天気もよい | [FAO](https://www.fao.org/4/S6096E/S6096E04.htm)・[EU](https://aquaculture.ec.europa.eu/country-information/greece) | 検索の要約 |
+| アテネ | タイの養殖場 | 網で魚を育てるのに合う場所、よい水、よい気候がそろっている<br>本文「suitable sites for cage farming, good water quality, favourable climatic conditions」 | [国連食糧農業機関（FAO）](https://www.fao.org/4/S6096E/S6096E04.htm) | 本文（直した） |
 | ヘルシンキ | 氷をわる船の工場 | 冬は 多くの 港が 氷で ふさがる。荷物の 船を 通す ために、氷を わる 船が どうしても いるから。<br>本文「Icebreakers have long been used in Finland, a country with many ports that are not ice-free」 | [Wikipedia「Icebreaker」](https://en.wikipedia.org/wiki/Icebreaker) | 本文（直した） |
 | オスロ | サーモンの養殖場 | 山の 間に、海が 細長く おくまで 入りこんで いる。なみが しずかなので、海に うかべた あみの 中で 魚を そだてられるから。<br>本文「floating sea cages or net pens anchored in sheltered bays or fjords along a coast」 | [Wikipedia「Aquaculture of salmonids」](https://en.wikipedia.org/wiki/Aquaculture_of_salmonids) | 本文（直した） |
 | レイキャビク | 地熱の発電所 | プレートがはなれるさかい目と、マグマの上がる所にある<br>本文「The country straddles the Mid-Atlantic Ridge (a rift between continental plates) … Magma underneath the island heats these reservoirs」 | [Wikipedia「Geothermal power in Iceland」](https://en.wikipedia.org/wiki/Geothermal_power_in_Iceland)・[カールトン大学 SERC](https://serc.carleton.edu/microbelife/extreme/extremeheat/iceland.html)・[アイスランド政府](https://www.stjornarradid.is/media/atvinnuvegaraduneyti-media/media/Acrobat/Jardhitabaklingur.final.pdf) | 本文 |
