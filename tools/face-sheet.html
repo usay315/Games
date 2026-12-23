@@ -34,7 +34,7 @@
 // ゲームでは ?vs=1 で 出る（js/face.js・CONFIG.face）。ゲームの 画面で 見る ときは ?vs=1 と ?vs=0 を くらべる
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, STYLES, setRacketModel, SHOW_POSE } from '../js/avatar.js';
+import { createAvatar, CHARACTERS, setRacketModel, SHOW_POSE } from '../js/avatar.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 import { setFaceRenderer } from '../js/face.js';
@@ -84,7 +84,7 @@ window.__faces = { info, ready: false, avatars: {}, models: {} };
 for (const key of KEYS) {
   note.textContent = `読みこみ中… ${key}`;
   const c = await loadChar(key);
-  const a = createAvatar(c, STYLES.pop);
+  const a = createAvatar(c);
   scene.add(a.root);
   if (VAR) a.vfx = applyVariant(a, VAR, key);
   window.__faces.avatars[key] = a; window.__faces.models[key] = c.mixamo;

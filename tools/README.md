@@ -31,7 +31,7 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 |---|---|---|
 | `tools/pipeline/` | 素材パイプライン | `tools/pipeline/README.md` |
 | `tools/pipeline/lib/` | 中身（1ファイル＝1つの役目） | 下の表 |
-| `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用）・`tripo-studio`（下書き・予備） |
+| `tools/pipeline/recipes/` | ブラウザ自動操作の手順（サービスごと） | `fake-studio`（テスト用） |
 | `tools/pipeline/test/` | 自動テスト（`npm test`） | にせのサイト・にせの Tripo API で確かめる |
 | `tools/lookdev.html`・`lookdev.js` | 光・影・色・ポストプロセスの調整ページ | `docs/prompts/phase1-light.md` |
 | `tools/model-sheet.html` | モデル一覧（`?raw=1` で元データ、`?view=front` で正面から＝向きの確認、`?anim=run` で動きを選ぶ・`none` で止める、`?ids=` で選ぶ） | |
@@ -63,9 +63,6 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | 場所 | 何をする | これから |
 |---|---|---|
 | `tools/assets/*.py` | Freesound から CC0 の音を集め、切り出し、効果音にする | 今の効果音（`assets/sfx/`）の元。新しい音は `audio gen` で作る |
-| `tools/tripo/*.py`・`build_yu2.sh` | Tripo のパーツ集を組み立て、自前の骨を入れる（ユウ2回目） | Tripo API の骨入れ（Mixamo 形式）に置きかえる予定（`docs/pipeline-review.md`） |
-| `tools/blender/*.py` | Blender でユウを作る試し | 参考として残す |
-| `tools/yu*.html`・`lineup.html` | キャラの見た目・動きの確認ページ | 参考として残す |
 | `tools/sfx.html` | 音の確認ページ（録音・ElevenLabs の音・ゲームでの鳴り方・BGM の切りかえ・観客のざわめき `?crowd=0/1`） | そのまま使える |
 
 ## 鍵・お金・ログイン
@@ -126,3 +123,4 @@ tools/face-sheet.html … 顔の シール（VS-3）を キャラ × 表情で �
 | 2026-12-22 | まちトレ！の `assets.mjs` に `landmarks`（専用の 3D 14個の 写真を とる）、`check-data` に ランドマークの 検査、`tour` に 写真・ずかん・「この番を とばす」の 画面を 足した |
 | 2026-12-22 | 質感（`kind: pbr`）の KTX2（VS-1d）：素材の `ktx2`（`skip`・`linear`）で `build` が JPG の となりに `.ktx2` を 書く（`lib/ktx2.mjs` の `pbrKTX2Maps`）。`budget` は ゲームが 読む ほうの ファイルだけ 数える。`perf --query ktx2=0`（ゲームの URL に つけたして くらべる）。ゲームの `?bench=1` に `&court=`・`&weather=` |
 | 2026-12-22 | まちトレ！の `pace` を 書きなおした：ゲームの 中の 時計（`?turbo=1`）で 測るので、機械の 速さに よらない。たね 3つを 同時に、`--why` で 何に 何秒か。まえの 測り方（1つの 旅だけ）は 小さく 出て いた。`tour` に 部分 g（なぜ ここ？・旅の しおり・本当に 行った！）、`check-data` に お店の「なぜ ここ？」（`whys`）の 検査、テストに `keep.test.mjs`（7こ） |
+| 2026-12-23 | 開発用のコマンドをリポジトリの直下に置いた（`npm run lint`・`format`・`test`・`start`）。プルリクエストでは書き方の検査（ESLint・Prettier）も走る。使わなくなったユウの試作の道具とページ、Tripo Studio の下書きのレシピを外した |

@@ -1,8 +1,7 @@
 // コイン（docs/gacha-events.md の 2）：遊んだ けっか → もらえる コインの 内わけ。数は CONFIG.coins
 // ・ここは 計算だけ（画面・保存は js/main.js）。どれも [{ label, n }] を かえす（けっかの 画面に 小さく 出す 内わけ）
 // ・ゲームの 中だけの コイン。本物の お金・広告は ない
-
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+import { clamp } from './util.js';
 
 // しあいの けっか
 //   r.mode：'free'・'tower'・'cup'・'surv'
@@ -24,12 +23,14 @@ function baseCoins(C, r) {
     return [{ label: 'がんばった', n: C.lose }];
   }
   if (r.mode === 'tower') {
-    const T = C.tower, out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
+    const T = C.tower,
+      out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
     if (r.boss) out.push({ label: 'ボス', n: T.boss });
     if (r.final) out.push({ label: 'てっぺん', n: T.final });
     return out;
   }
-  if (r.mode === 'cup') return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
+  if (r.mode === 'cup')
+    return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
   if (r.mode === 'surv') {
     const out = [{ label: '勝ちぬき', n: C.surv.win }];
     if (r.boss) out.push({ label: 'ボス', n: C.surv.boss });

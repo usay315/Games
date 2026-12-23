@@ -21,7 +21,11 @@ async function dirBytes(p) {
 
 // 同時に画面に出る数の決まり（onScreen）で、どの組に入るか
 export function groupOf(id, onScreen = {}) {
-  return Object.keys(onScreen).filter((p) => typeof onScreen[p] === 'number' && id.startsWith(p)).sort((a, b) => b.length - a.length)[0] || null;
+  return (
+    Object.keys(onScreen)
+      .filter((p) => typeof onScreen[p] === 'number' && id.startsWith(p))
+      .sort((a, b) => b.length - a.length)[0] || null
+  );
 }
 
 // rows（1行＝1素材の重さ）から合計を出す。onScreen の組は、重い順に その数だけ
@@ -34,12 +38,24 @@ export function totals(rows, onScreen = {}) {
     else t.download += r.bytes || 0;
     if (r.tris === undefined) continue;
     const g = groupOf(r.id, onScreen);
-    if (g) { (groups[g] ||= []).push(r); continue; }
-    t.tris += r.tris; t.draws += r.draws; t.texGPU += r.texGPU;
+    if (g) {
+      (groups[g] ||= []).push(r);
+      continue;
+    }
+    t.tris += r.tris;
+    t.draws += r.draws;
+    t.texGPU += r.texGPU;
   }
   for (const [g, list] of Object.entries(groups)) {
-    const top = (k) => list.map((r) => r[k]).sort((a, b) => b - a).slice(0, onScreen[g]).reduce((s, v) => s + v, 0);
-    t.tris += top('tris'); t.draws += top('draws'); t.texGPU += top('texGPU');
+    const top = (k) =>
+      list
+        .map((r) => r[k])
+        .sort((a, b) => b - a)
+        .slice(0, onScreen[g])
+        .reduce((s, v) => s + v, 0);
+    t.tris += top('tris');
+    t.draws += top('draws');
+    t.texGPU += top('texGPU');
   }
   return t;
 }
@@ -49,36 +65,53 @@ export async function budget() {
   const rows = [];
   for (const a of m.assets) {
     const out = abs(a.out);
-    if (a.kind === 'sfx' || a.kind === 'bgm') { // 音：いくつか作る音は、ぜんぶのファイルを足す
+    if (a.kind === 'sfx' || a.kind === 'bgm') {
+      // 音：いくつか作る音は、ぜんぶのファイルを足す
       const fs = outFiles(a).filter(exists);
       if (!fs.length) rows.push({ id: a.id, missing: true });
       else rows.push({ id: a.id, bytes: (await Promise.all(fs.map(dirBytes))).reduce((s, v) => s + v, 0) });
       continue;
     }
-    if (!exists(out)) { rows.push({ id: a.id, missing: true }); continue; }
-    let bytes = await dirBytes(out);
+    if (!exists(out)) {
+      rows.push({ id: a.id, missing: true });
+      continue;
+    }
+    const bytes = await dirBytes(out);
     // 空：KTX2 が あれば、ゲームは JPG の かわりに それを 読む（GPU には 1画素 1バイト・mipmap で 4/3 倍。JPG なら 4バイト）
     if (a.kind === 'sky') {
       const k = out.replace(/\.\w+$/, '.ktx2');
       const r = { id: a.id, bytes, select: a.load === 'select' };
       if (ktx2Options(m, a.ktx2) && exists(k)) {
-        const buf = await fsp.readFile(k), h = ktx2Info(buf);
-        Object.assign(r, { bytes: buf.length, ktx2: true, gpu: h ? h.w * h.h * 4 / 3 : 0 });
+        const buf = await fsp.readFile(k),
+          h = ktx2Info(buf);
+        Object.assign(r, { bytes: buf.length, ktx2: true, gpu: h ? (h.w * h.h * 4) / 3 : 0 });
       }
-      rows.push(r); continue;
+      rows.push(r);
+      continue;
     }
     // 質感（pbr）：KTX2 の ある 絵は、ゲームは JPG の かわりに それを 読む（VS-1d）。読む ほうの ファイルだけ 足す
     if (a.kind === 'pbr') {
-      const ks = pbrKTX2Maps(m, a), name = a.name || a.id;
+      const ks = pbrKTX2Maps(m, a),
+        name = a.name || a.id;
       const r = { id: a.id, bytes: 0, select: a.load === 'select' };
       for (const map of a.source?.maps || []) {
-        const k = path.join(out, `${name}_${map}.ktx2`), j = path.join(out, `${name}_${map}.jpg`);
-        if (ks.includes(map) && exists(k)) { const buf = await fsp.readFile(k), h = ktx2Info(buf); r.bytes += buf.length; r.ktx2 = true; r.gpu = (r.gpu || 0) + (h ? h.w * h.h * 4 / 3 : 0); }
-        else if (exists(j)) r.bytes += (await fsp.stat(j)).size;
+        const k = path.join(out, `${name}_${map}.ktx2`),
+          j = path.join(out, `${name}_${map}.jpg`);
+        if (ks.includes(map) && exists(k)) {
+          const buf = await fsp.readFile(k),
+            h = ktx2Info(buf);
+          r.bytes += buf.length;
+          r.ktx2 = true;
+          r.gpu = (r.gpu || 0) + (h ? (h.w * h.h * 4) / 3 : 0);
+        } else if (exists(j)) r.bytes += (await fsp.stat(j)).size;
       }
-      rows.push(r); continue;
+      rows.push(r);
+      continue;
     }
-    if (a.kind !== 'model') { rows.push({ id: a.id, bytes, select: a.load === 'select' }); continue; }
+    if (a.kind !== 'model') {
+      rows.push({ id: a.id, bytes, select: a.load === 'select' });
+      continue;
+    }
     const r = await inspect(a.out);
     const n = a.count || 1;
     const d = a.instanced ? r.prims : r.prims * n;
@@ -92,15 +125,22 @@ export async function cli() {
   const { rows, total, limit } = await budget();
   log.info('素材                     個数     三角形     描画   GPUの絵   ファイル');
   for (const r of rows) {
-    if (r.missing) { log.info(`${r.id.padEnd(24)} （まだない）`); continue; }
-    log.info(`${(r.id + (r.select ? '（えらぶと）' : '') + (r.ktx2 ? '（KTX2）' : '')).padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : r.gpu ? `(${fmtBytes(r.gpu)})` : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`);
+    if (r.missing) {
+      log.info(`${r.id.padEnd(24)} （まだない）`);
+      continue;
+    }
+    log.info(
+      `${(r.id + (r.select ? '（えらぶと）' : '') + (r.ktx2 ? '（KTX2）' : '')).padEnd(24)} ${String(r.count ?? '').padStart(4)} ${String(r.tris?.toLocaleString() ?? '').padStart(10)} ${String(r.draws ?? '').padStart(6)} ${(r.texGPU !== undefined ? fmtBytes(r.texGPU) : r.gpu ? `(${fmtBytes(r.gpu)})` : '').padStart(9)} ${fmtBytes(r.bytes).padStart(9)}`,
+    );
   }
   const line = (name, v, lim, f = (x) => x.toLocaleString()) => {
     const over = lim && v > lim;
     (over ? log.err : log.ok)(`${name} ${f(v)}${lim ? ` / 上限 ${f(lim)}（${Math.round((100 * v) / lim)}%）` : ''}`);
   };
   log.info('\n合計（マニフェストの素材だけ。いまのゲームのコート・キャラなどは別）');
-  for (const [p, n] of Object.entries(limit.onScreen || {})) if (typeof n === 'number') log.info(`・${p}〜 は、同時に画面に出る ${n}個ぶん（重い順）だけ数える。ダウンロードは ぜんぶ`);
+  for (const [p, n] of Object.entries(limit.onScreen || {}))
+    if (typeof n === 'number')
+      log.info(`・${p}〜 は、同時に画面に出る ${n}個ぶん（重い順）だけ数える。ダウンロードは ぜんぶ`);
   log.info('・ダウンロードは、はじめに読む ぶん と、えらんだときだけ読む ぶん（"load": "select"）を べつに 数える');
   line('三角形', total.tris, limit.maxTris);
   line('描画回数', total.draws, limit.maxDraws);

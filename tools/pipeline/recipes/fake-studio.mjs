@@ -5,7 +5,9 @@ import { buildPayload } from '../lib/tripo.mjs';
 export const meta = {
   title: 'にせの生成サイト（仕組みの動作確認用）',
   status: '動作確認ずみ',
-  get url() { return process.env.FAKE_STUDIO_URL || 'http://127.0.0.1:8080/tools/pipeline/test/fixtures/fake-studio.html'; },
+  get url() {
+    return process.env.FAKE_STUDIO_URL || 'http://127.0.0.1:8080/tools/pipeline/test/fixtures/fake-studio.html';
+  },
   accepts: () => false,
 };
 

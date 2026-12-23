@@ -2,47 +2,70 @@
 // ・計算は tools/lookdev.js と同じ（調整ページで見たとおりの見た目になる）
 // ・three.js 0.160 には scene.environmentIntensity がないので、材質ごとの envMapIntensity で空の光の強さを決める
 // ・空の向きは回さない。太陽の向き（方角・高さ）を HDRI の太陽に合わせる（lookdev の「HDRI の太陽に合わせる」）
-// ・URL：?light=old（Phase 1 の前の光：HDRI なし・トーンマップなし）、?debug=1（調整パネル。値を JSON でコピーできる）
+// ・URL：?debug=1（調整パネル。値を JSON でコピーできる）
 // ・HDRI が読めないときは、空の光なしで描く（ゲームは止まらない）
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { CONFIG } from './config.js';
 import { manager } from './assets.js';
+import { query } from './url-params.js';
 
-const Q = new URLSearchParams(location.search);
 const C = CONFIG.court;
 const ROOT = (p) => new URL(`../${p}`, import.meta.url).href.split('?')[0] + new URL(import.meta.url).search;
 
-// Phase 1 の前の光（default.json がない・読めないとき、?light=old のとき）。形は lookdev.js の DEFAULTS と同じ
-export const OLD_LOOK = {
+// default.json がない・読めないときの光。default.json に無い項目も、ここの値で補う。形は lookdev.js の DEFAULTS と同じ
+const FALLBACK_LOOK = {
   version: 1,
-  env: { hdri: 'assets/hdri/sky_day_1k.hdr', on: false, intensity: 0.5, background: 'game', blurriness: 0, bgIntensity: 1 },
+  env: {
+    hdri: 'assets/hdri/sky_day_1k.hdr',
+    on: false,
+    intensity: 0.5,
+    background: 'game',
+    blurriness: 0,
+    bgIntensity: 1,
+  },
   hemi: { on: true, intensity: 1.0, sky: '#d2e6fa', ground: '#5e8a50' }, // sky・ground：空と地面の光の色（js/scene.js と同じ。てんきで変える）
-  sun: { azimuth: 315, elevation: 60, intensity: 1.75, color: '#fff2df', mapSize: 2048, radius: 1, bias: -0.0004, normalBias: 0.02, fit: 0 },
+  sun: {
+    azimuth: 315,
+    elevation: 60,
+    intensity: 1.75,
+    color: '#fff2df',
+    mapSize: 2048,
+    radius: 1,
+    bias: -0.0004,
+    normalBias: 0.02,
+    fit: 0,
+  },
   renderer: { toneMapping: 'None', exposure: 1.0 },
   fog: { on: true, color: '#b4bcca', near: 70, far: 170 },
   grade: { saturation: 0, contrast: 0, brightness: 0 },
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return a; };
+const merge = (a, b) => {
+  for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k];
+  return a;
+};
 
 // 決めた値（1回だけ読む。js/post.js も使う）
 let lookP = null;
 export function loadLook() {
-  if (!lookP) lookP = (async () => {
-    if (Q.get('light') === 'old') return clone(OLD_LOOK);
-    try {
-      const r = await fetch(ROOT('assets/lookdev/default.json'));
-      if (r.ok) return merge(clone(OLD_LOOK), await r.json());
-    } catch { /* なければ前の光 */ }
-    return clone(OLD_LOOK);
-  })();
+  if (!lookP)
+    lookP = (async () => {
+      try {
+        const r = await fetch(ROOT('assets/lookdev/default.json'));
+        if (r.ok) return merge(clone(FALLBACK_LOOK), await r.json());
+      } catch {
+        /* なければ前の光 */
+      }
+      return clone(FALLBACK_LOOK);
+    })();
   return lookP;
 }
 
 // 太陽の向き（lookdev.js と同じ）：方角 0°＝+Z（手前）、90°＝+X
 export function sunDir(S) {
-  const az = THREE.MathUtils.degToRad(S.sun.azimuth), el = THREE.MathUtils.degToRad(S.sun.elevation);
+  const az = THREE.MathUtils.degToRad(S.sun.azimuth),
+    el = THREE.MathUtils.degToRad(S.sun.elevation);
   return new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 }
 
@@ -51,18 +74,34 @@ export function sunDir(S) {
 //   映りこみ用の 絵（PMREM）の 大きさは HDRI の はばの 1/4 なので、1024 → 512 で GPU の 絵が 6MB → 1.5MB（VS-1c・CONFIG.texSize.envWidth）
 //   空の 絵（背景）には もとの 大きさの HDRI を 使う
 function shrinkHDR(tex, width) {
-  const im = tex.image, f = width ? Math.round((im?.width || 0) / width) : 0;
+  const im = tex.image,
+    f = width ? Math.round((im?.width || 0) / width) : 0;
   if (f < 2 || !(im.data instanceof Uint16Array) || im.width % f || im.height % f) return tex;
-  const W = im.width, w = W / f, h = im.height / f, src = im.data, ch = src.length / (W * im.height), n = f * f;
+  const W = im.width,
+    w = W / f,
+    h = im.height / f,
+    src = im.data,
+    ch = src.length / (W * im.height),
+    n = f * f;
   const { fromHalfFloat: from, toHalfFloat: to } = THREE.DataUtils;
   const out = new Uint16Array(w * h * ch);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < ch; c++) {
-    let sum = 0;
-    for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) sum += from(src[((y * f + dy) * W + x * f + dx) * ch + c]);
-    out[(y * w + x) * ch + c] = to(sum / n);
-  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      for (let c = 0; c < ch; c++) {
+        let sum = 0;
+        for (let dy = 0; dy < f; dy++)
+          for (let dx = 0; dx < f; dx++) sum += from(src[((y * f + dy) * W + x * f + dx) * ch + c]);
+        out[(y * w + x) * ch + c] = to(sum / n);
+      }
   const t = new THREE.DataTexture(out, w, h, tex.format, tex.type);
-  Object.assign(t, { mapping: tex.mapping, colorSpace: tex.colorSpace, flipY: tex.flipY, minFilter: tex.minFilter, magFilter: tex.magFilter, generateMipmaps: false });
+  Object.assign(t, {
+    mapping: tex.mapping,
+    colorSpace: tex.colorSpace,
+    flipY: tex.flipY,
+    minFilter: tex.minFilter,
+    magFilter: tex.magFilter,
+    generateMipmaps: false,
+  });
   t.needsUpdate = true;
   return t;
 }
@@ -72,7 +111,9 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   const { sun, hemi, sky } = world;
   scene.add(sun.target);
   const gameBg = scene.background;
-  let envRT = null, hdriTex = null, hdriPath = null;
+  let envRT = null,
+    hdriTex = null,
+    hdriPath = null;
   let shadowCap = Infinity; // 影の 絵の 大きさの 上限（画質ごと：CONFIG.post.quality の shadowSize。main.js の applyDetail が きめる）
   const aimV = new THREE.Vector3();
 
@@ -80,21 +121,39 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   function fitShadow(d = sunDir(S)) {
     sun.position.copy(d).multiplyScalar(40);
     sun.target.position.set(0, 0, 0);
-    sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
     const c = sun.shadow.camera;
-    if (!S.sun.fit) { Object.assign(c, { left: -16, right: 16, top: 20, bottom: -20, near: 1, far: 70 }); c.updateProjectionMatrix(); return; } // 前の範囲
-    const halfX = C.doublesWidth / 2 + 3.5, halfZ = C.length / 2 + C.backRoom + 1, top = 3.5;
+    if (!S.sun.fit) {
+      Object.assign(c, { left: -16, right: 16, top: 20, bottom: -20, near: 1, far: 70 });
+      c.updateProjectionMatrix();
+      return;
+    } // 前の範囲
+    const halfX = C.doublesWidth / 2 + 3.5,
+      halfZ = C.length / 2 + C.backRoom + 1,
+      top = 3.5;
     const view = new THREE.Matrix4().lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0));
-    const inv = view.clone().invert(), box = new THREE.Box3(), p = new THREE.Vector3();
-    for (const x of [-halfX, halfX]) for (const y of [0, top]) for (const z of [-halfZ, halfZ]) box.expandByPoint(p.set(x, y, z).sub(sun.position).applyMatrix4(inv));
+    const inv = view.clone().invert(),
+      box = new THREE.Box3(),
+      p = new THREE.Vector3();
+    for (const x of [-halfX, halfX])
+      for (const y of [0, top])
+        for (const z of [-halfZ, halfZ]) box.expandByPoint(p.set(x, y, z).sub(sun.position).applyMatrix4(inv));
     const f = S.sun.fit;
-    c.left = box.min.x * f; c.right = box.max.x * f; c.bottom = box.min.y * f; c.top = box.max.y * f;
-    c.near = Math.max(0.5, -box.max.z - 5); c.far = -box.min.z + 5;
+    c.left = box.min.x * f;
+    c.right = box.max.x * f;
+    c.bottom = box.min.y * f;
+    c.top = box.max.y * f;
+    c.near = Math.max(0.5, -box.max.z - 5);
+    c.far = -box.min.z + 5;
     c.updateProjectionMatrix();
   }
 
   // 空の光の強さ：材質ごと（あとから足した物にも patch でつける）
-  const patch = (root) => root.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && 'envMapIntensity' in m) m.envMapIntensity = S.env.intensity; });
+  const patch = (root) =>
+    root.traverse((o) => {
+      for (const m of [].concat(o.material || [])) if (m && 'envMapIntensity' in m) m.envMapIntensity = S.env.intensity;
+    });
 
   async function applyEnv() {
     const E = S.env;
@@ -103,13 +162,20 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
         // HalfFloat：iPad の Safari は 32bit の浮動小数の絵をなめらかに引きのばせない
         const tex = await new RGBELoader(manager).setDataType(THREE.HalfFloatType).loadAsync(ROOT(E.hdri));
         tex.mapping = THREE.EquirectangularReflectionMapping;
-        envRT?.dispose(); hdriTex?.dispose();
+        envRT?.dispose();
+        hdriTex?.dispose();
         // 映りこみ用の 絵を 作る 係は、使ったら すてる（とちゅうの 絵 約6MB を GPU に のこさない）
-        const pmrem = new THREE.PMREMGenerator(renderer), small = shrinkHDR(tex, CONFIG.texSize?.envWidth);
-        envRT = pmrem.fromEquirectangular(small); hdriTex = tex; hdriPath = E.hdri;
+        const pmrem = new THREE.PMREMGenerator(renderer),
+          small = shrinkHDR(tex, CONFIG.texSize?.envWidth);
+        envRT = pmrem.fromEquirectangular(small);
+        hdriTex = tex;
+        hdriPath = E.hdri;
         pmrem.dispose();
         if (small !== tex) small.dispose();
-      } catch (e) { console.warn('HDRI を読みこめなかった（空の光なしで描く）', e?.message || e); E.on = false; }
+      } catch (e) {
+        console.warn('HDRI を読みこめなかった（空の光なしで描く）', e?.message || e);
+        E.on = false;
+      }
     }
     scene.environment = E.on && envRT ? envRT.texture : null;
     const bgHDRI = E.background === 'hdri' && E.on && hdriTex;
@@ -124,16 +190,24 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   // 影の 絵の 大きさ：見た目の 決まり（S.sun.mapSize）と 画質の 上限の 小さい ほう。かわったら 作りなおす
   function shadowSize() {
     const n = Math.min(S.sun.mapSize, shadowCap);
-    if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (sun.shadow.mapSize.x !== n) {
+      sun.shadow.mapSize.set(n, n);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
   }
 
   function apply() {
-    hemi.visible = S.hemi.on; hemi.intensity = S.hemi.intensity;
+    hemi.visible = S.hemi.on;
+    hemi.intensity = S.hemi.intensity;
     if (S.hemi.sky) hemi.color.set(S.hemi.sky);
     if (S.hemi.ground) hemi.groundColor.set(S.hemi.ground);
-    sun.intensity = S.sun.intensity; sun.color.set(S.sun.color);
+    sun.intensity = S.sun.intensity;
+    sun.color.set(S.sun.color);
     shadowSize();
-    sun.shadow.radius = S.sun.radius; sun.shadow.bias = S.sun.bias; sun.shadow.normalBias = S.sun.normalBias;
+    sun.shadow.radius = S.sun.radius;
+    sun.shadow.bias = S.sun.bias;
+    sun.shadow.normalBias = S.sun.normalBias;
     fitShadow();
     scene.fog = S.fog.on ? new THREE.Fog(S.fog.color, S.fog.near, S.fog.far) : null;
     onTone?.({ toneMapping: S.renderer.toneMapping, exposure: S.renderer.exposure, grade: S.grade });
@@ -145,23 +219,39 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   const api = {
     look: S,
     patch,
-    async set(next) { merge(S, next); await applyEnv(); apply(); },
+    async set(next) {
+      merge(S, next);
+      await applyEnv();
+      apply();
+    },
     // 画質ごとの 影の 絵の 大きさの 上限（1024 など。なし＝見た目の 決まり どおり）
-    shadowCap(n) { shadowCap = n > 0 ? n : Infinity; shadowSize(); },
+    shadowCap(n) {
+      shadowCap = n > 0 ? n : Infinity;
+      shadowSize();
+    },
     // 太陽の 向きを (az, el)（度）へ k だけ よせる（影の 範囲も その向きで 合わせ直す）。k＝0 で てんきの 向きに もどす
     //   キャラ選び・ずかん：太陽は 手前の うしろ（キャラの せなか）に あって、顔が 暗かった → 前から 当てる（main.js の studioLight）
     aim(k, az, el) {
-      if (!(k > 0.001)) { fitShadow(); return; }
-      aimV.copy(sunDir(S)).lerp(sunDir({ sun: { azimuth: az, elevation: el } }), Math.min(1, k)).normalize();
+      if (!(k > 0.001)) {
+        fitShadow();
+        return;
+      }
+      aimV
+        .copy(sunDir(S))
+        .lerp(sunDir({ sun: { azimuth: az, elevation: el } }), Math.min(1, k))
+        .normalize();
       fitShadow(aimV);
     },
     // ?debug=1：調整パネル（lil-gui はこのときだけ読む）
     async debug() {
       const { default: GUI } = await import('three/addons/libs/lil-gui.module.min.js');
       const gui = new GUI({ title: '光の調整（?debug=1）' });
-      const on = () => apply(), env = () => applyEnv();
+      const on = () => apply(),
+        env = () => applyEnv();
       const fC = gui.addFolder('色・露出');
-      fC.add(S.renderer, 'toneMapping', ['None', 'Linear', 'Reinhard', 'ACESFilmic', 'AgX']).name('トーンマップ').onChange(on);
+      fC.add(S.renderer, 'toneMapping', ['None', 'Linear', 'Reinhard', 'ACESFilmic', 'AgX'])
+        .name('トーンマップ')
+        .onChange(on);
       fC.add(S.renderer, 'exposure', 0.2, 3, 0.01).name('露出').onChange(on);
       fC.add(S.grade, 'saturation', -1, 1, 0.01).name('彩度（画質 高〜軽い）').onChange(on);
       fC.add(S.grade, 'contrast', -1, 1, 0.01).name('コントラスト（画質 高〜軽い）').onChange(on);
@@ -184,15 +274,26 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
       fF.addColor(S.fog, 'color').name('色').onChange(on);
       fF.add(S.fog, 'near', 0, 200, 1).name('始まり').onChange(on);
       fF.add(S.fog, 'far', 20, 400, 1).name('終わり').onChange(on);
-      gui.add({ async cp() {
-        const txt = JSON.stringify(S, null, 2);
-        try { await navigator.clipboard.writeText(txt); alert('コピーしました。Claude に貼りつけて「これを決定版に」と伝えてください'); }
-        catch { prompt('この文字をコピーしてください', txt); }
-      } }, 'cp').name('📋 値を JSON でコピー');
+      gui
+        .add(
+          {
+            async cp() {
+              const txt = JSON.stringify(S, null, 2);
+              try {
+                await navigator.clipboard.writeText(txt);
+                alert('コピーしました。Claude に貼りつけて「これを決定版に」と伝えてください');
+              } catch {
+                prompt('この文字をコピーしてください', txt);
+              }
+            },
+          },
+          'cp',
+        )
+        .name('📋 値を JSON でコピー');
       for (const f of [fE, fS, fF]) f.close();
       return gui;
     },
   };
-  if (Q.get('debug') === '1') api.debug();
+  if (query.get('debug') === '1') api.debug();
   return api;
 }

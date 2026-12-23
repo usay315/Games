@@ -10,3 +10,6 @@ assets/_report/
 __pycache__/
 *.pyc
 tools/machitore/node_modules/
+
+# 開発用のコマンド（ESLint・Prettier）
+/node_modules/

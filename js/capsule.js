@@ -15,6 +15,7 @@
 //   保存は record.skins（['gold.rin', …]）・つかう 色は record.skinOn（{ rin: 'gold' }。ない キャラは ふつうの 色）
 //   スペシャルは スタンプを 足さない・へらさない（ふつうの カプセルの ための もの）
 import { CHARACTERS, START } from './characters.js';
+import { pick } from './util.js';
 
 const KEYS = Object.keys(CHARACTERS);
 const owns = (rec, k) => (rec.owned || []).includes(k);
@@ -31,9 +32,19 @@ export function capsuleInit(rec) {
   rec.pulls = Math.max(0, Math.floor(rec.pulls) || 0);
   const tk = rec.tickets && typeof rec.tickets === 'object' ? rec.tickets : {};
   rec.tickets = {};
-  for (const [key, n] of Object.entries(tk)) { const c = Math.floor(n) || 0; if (c > 0 && CHARACTERS[tkSplit(key).k]) rec.tickets[key] = c; }
+  for (const [key, n] of Object.entries(tk)) {
+    const c = Math.floor(n) || 0;
+    if (c > 0 && CHARACTERS[tkSplit(key).k]) rec.tickets[key] = c;
+  }
   // いろちがい：もって いる もの・つかう 色（もって いない 色は はずす）
-  rec.skins = [...new Set((Array.isArray(rec.skins) ? rec.skins : []).filter((s) => { const { v, k } = tkSplit(s); return typeof s === 'string' && v && KEYS.includes(k); }))];
+  rec.skins = [
+    ...new Set(
+      (Array.isArray(rec.skins) ? rec.skins : []).filter((s) => {
+        const { v, k } = tkSplit(s);
+        return typeof s === 'string' && v && KEYS.includes(k);
+      }),
+    ),
+  ];
   const on = rec.skinOn && typeof rec.skinOn === 'object' ? rec.skinOn : {};
   rec.skinOn = {};
   for (const [k, v] of Object.entries(on)) if (rec.skins.includes(tkKey(v, k))) rec.skinOn[k] = v;
@@ -41,11 +52,19 @@ export function capsuleInit(rec) {
 }
 
 // へんしんチケット：名前（'gold.rin'）・分ける・もって いる もの（へんしんの じゅん → キャラの じゅん）・1まい ふやす／つかう
-export const tkKey = (v, k) => `${v}.${k}`;
-export const tkSplit = (key) => { const [v, k] = String(key).split('.'); return { v, k }; };
+const tkKey = (v, k) => `${v}.${k}`;
+export const tkSplit = (key) => {
+  const [v, k] = String(key).split('.');
+  return { v, k };
+};
 export function tkList(rec, order = []) {
-  const at = (v) => { const i = order.indexOf(v); return i < 0 ? 99 : i; };
-  return Object.entries(rec.tickets || {}).filter(([, n]) => n > 0).map(([key, n]) => ({ key, n, ...tkSplit(key) }))
+  const at = (v) => {
+    const i = order.indexOf(v);
+    return i < 0 ? 99 : i;
+  };
+  return Object.entries(rec.tickets || {})
+    .filter(([, n]) => n > 0)
+    .map(([key, n]) => ({ key, n, ...tkSplit(key) }))
     .sort((a, b) => at(a.v) - at(b.v) || KEYS.indexOf(a.k) - KEYS.indexOf(b.k));
 }
 export const tkCount = (rec) => Object.values(rec.tickets || {}).reduce((s, n) => s + (n > 0 ? n : 0), 0);
@@ -60,21 +79,25 @@ export function tkUse(rec, key) {
 }
 // わりあいの 表（{ gold: 15, ... }）から 1つ
 function pickW(w, rng) {
-  const ks = Object.keys(w), sum = ks.reduce((s, k) => s + w[k], 0);
+  const ks = Object.keys(w),
+    sum = ks.reduce((s, k) => s + w[k], 0);
   let r = rng() * sum;
-  for (const k of ks) { if ((r -= w[k]) < 0) return k; }
+  for (const k of ks) {
+    if ((r -= w[k]) < 0) return k;
+  }
   return ks[ks.length - 1];
 }
 // カプセルの おまけ：レア度 tier の わりあいで 0〜2まい（[1まいめ が 出る %, 2まいめ も 出る %]）
 function drawTickets(C, tier, rng) {
-  const T = C.tickets, [p1, p2] = T?.drop?.[tier] || [0, 0], out = [];
+  const T = C.tickets,
+    [p1, p2] = T?.drop?.[tier] || [0, 0],
+    out = [];
   if (!(rng() * 100 < p1)) return out;
   const n = 1 + (rng() * 100 < p2 ? 1 : 0);
-  for (let i = 0; i < n; i++) out.push(tkKey(pickW(T.kinds, rng), KEYS[Math.min(KEYS.length - 1, Math.floor(rng() * KEYS.length))]));
+  for (let i = 0; i < n; i++)
+    out.push(tkKey(pickW(T.kinds, rng), KEYS[Math.min(KEYS.length - 1, Math.floor(rng() * KEYS.length))]));
   return out;
 }
-
-const pick = (a, rng) => a[Math.min(a.length - 1, Math.floor(rng() * a.length))];
 
 // レア度ごとの キャラ
 export const byTier = (t) => KEYS.filter((k) => (CHARACTERS[k].rarity || 1) === t);
@@ -86,22 +109,30 @@ export const capsuleAll = (rec) => KEYS.every((k) => owns(rec, k));
 
 // レア度を rates の わりあいで（pool に 1人も いない レア度は のぞく）
 function pickTier(C, rng, ok = () => true) {
-  const tiers = Object.keys(C.rates).map(Number).filter((t) => byTier(t).some(ok));
+  const tiers = Object.keys(C.rates)
+    .map(Number)
+    .filter((t) => byTier(t).some(ok));
   const sum = tiers.reduce((s, t) => s + C.rates[t], 0);
   let r = rng() * sum;
-  for (const t of tiers) { if ((r -= C.rates[t]) < 0) return t; }
+  for (const t of tiers) {
+    if ((r -= C.rates[t]) < 0) return t;
+  }
   return tiers[tiers.length - 1];
 }
 
 // キャラを 1人 もらう（new：なかまに なる・up：Lv が 上がる・max：コインが もどる）。stamp：スタンプを 足す・へらす か
 function take(rec, C, key, out, stamp = true) {
   if (!owns(rec, key)) {
-    rec.owned.push(key); rec.lv[key] = 1; if (stamp) rec.stamps = 0;
+    rec.owned.push(key);
+    rec.lv[key] = 1;
+    if (stamp) rec.stamps = 0;
     Object.assign(out, { kind: 'new', lv: 1 });
   } else {
     if (stamp) rec.stamps = Math.min(C.stamp.need, rec.stamps + 1);
-    if (rec.lv[key] < C.lv.max) { rec.lv[key]++; Object.assign(out, { kind: 'up', lv: rec.lv[key] }); }
-    else Object.assign(out, { kind: 'max', lv: rec.lv[key], refund: Math.floor(C.cost * C.lv.refund) });
+    if (rec.lv[key] < C.lv.max) {
+      rec.lv[key]++;
+      Object.assign(out, { kind: 'up', lv: rec.lv[key] });
+    } else Object.assign(out, { kind: 'max', lv: rec.lv[key], refund: Math.floor(C.cost * C.lv.refund) });
   }
   out.stamps = rec.stamps;
 }
@@ -118,7 +149,8 @@ function bonus(rec, C, tier, rng, gearLeft, out) {
 //   min：この ★ いじょう だけ（10回 まとめての さいご）。スタンプが たまって いても、★ min いじょうに 新しい なかまが いない ときは つぎに のこす
 export function capsuleDraw(rec, C, rng = Math.random, gearLeft = [], min = 1) {
   capsuleInit(rec);
-  const fresh = (k) => !owns(rec, k), high = (k) => (CHARACTERS[k].rarity || 1) >= min;
+  const fresh = (k) => !owns(rec, k),
+    high = (k) => (CHARACTERS[k].rarity || 1) >= min;
   const pity = rec.stamps >= C.stamp.need && KEYS.some((k) => fresh(k) && high(k));
   const ok = pity ? (k) => fresh(k) && high(k) : high;
   const tier = pickTier(C, rng, ok);
@@ -132,7 +164,9 @@ export function capsuleDraw(rec, C, rng = Math.random, gearLeft = [], min = 1) {
 
 // 10回 まとめて：[1回め, …, 10回め]（capsuleDraw の 形）。とくべつな ギアは 同じ ものを 2回 出さない
 export function capsuleMulti(rec, C, rng = Math.random, gearLeft = []) {
-  const M = C.multi, left = gearLeft.slice(), out = [];
+  const M = C.multi,
+    left = gearLeft.slice(),
+    out = [];
   for (let i = 0; i < M.n; i++) {
     const d = capsuleDraw(rec, C, rng, left, i === M.n - 1 ? M.minLast : 1);
     if (d.gear) left.splice(left.indexOf(d.gear), 1);
@@ -142,21 +176,28 @@ export function capsuleMulti(rec, C, rng = Math.random, gearLeft = []) {
 }
 
 // いろちがい：まだ もって いない もの（色の じゅん → キャラの じゅん）・つかう 色（なければ null）・つかう 色を きめる（null：ふつう）
-export const skinLeft = (rec, C) => C.special.skins.flatMap((v) => KEYS.map((k) => tkKey(v, k))).filter((s) => !(rec.skins || []).includes(s));
-export const skinOf = (rec, k) => { const v = rec.skinOn?.[k]; return v && (rec.skins || []).includes(tkKey(v, k)) ? v : null; };
+export const skinLeft = (rec, C) =>
+  C.special.skins.flatMap((v) => KEYS.map((k) => tkKey(v, k))).filter((s) => !(rec.skins || []).includes(s));
+export const skinOf = (rec, k) => {
+  const v = rec.skinOn?.[k];
+  return v && (rec.skins || []).includes(tkKey(v, k)) ? v : null;
+};
 export function skinSet(rec, k, v) {
   rec.skinOn = rec.skinOn || {};
   if (v && (rec.skins || []).includes(tkKey(v, k))) rec.skinOn[k] = v;
   else delete rec.skinOn[k];
 }
 // スペシャルで まだ 出る ものが あるか（★★★ が みんな Lv max で、いろちがいも ぜんぶ もったら おしまい）
-export const specialDone = (rec, C) => !skinLeft(rec, C).length && byTier(C.special.tier).every((k) => lvOf(rec, k) >= C.lv.max);
+export const specialDone = (rec, C) =>
+  !skinLeft(rec, C).length && byTier(C.special.tier).every((k) => lvOf(rec, k) >= C.lv.max);
 
 // スペシャルカプセル：capsuleDraw の 形 ＋ skin（いろちがい 'gold.rin'。ぜんぶ もって いれば null。もう rec に 足して ある）・special: true
 export function capsuleSpecial(rec, C, rng = Math.random, gearLeft = []) {
   capsuleInit(rec);
-  const S = C.special, all = byTier(S.tier);
-  const fresh = all.filter((k) => !owns(rec, k)), grow = all.filter((k) => lvOf(rec, k) < C.lv.max);
+  const S = C.special,
+    all = byTier(S.tier);
+  const fresh = all.filter((k) => !owns(rec, k)),
+    grow = all.filter((k) => lvOf(rec, k) < C.lv.max);
   const key = pick(fresh.length ? fresh : grow.length ? grow : all, rng);
   const out = { key, tier: S.tier, pity: false, refund: 0, special: true };
   rec.pulls++;
@@ -170,7 +211,8 @@ export function capsuleSpecial(rec, C, rng = Math.random, gearLeft = []) {
 
 // なかよし Lv で とくいの ★を 足した ステータス（自分の キャラだけに 使う）。lv 1 は そのまま
 export function lvStats(stats, type, lv, C) {
-  const keys = C.boost[type] || [], n = Math.max(0, (lv || 1) - 1) * C.lv.star;
+  const keys = C.boost[type] || [],
+    n = Math.max(0, (lv || 1) - 1) * C.lv.star;
   if (!n || !keys.length) return stats;
   const out = { ...stats };
   for (const s of keys) out[s] = (out[s] ?? 3) + n / keys.length;

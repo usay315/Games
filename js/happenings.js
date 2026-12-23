@@ -9,13 +9,38 @@ import { CONFIG } from './config.js';
 // name：帯と 点数板の しるし・icon：js/icons.js・say：はじめの ロボマルの 1行（{ロボ} は js/navi.js が 話す人で かえる）
 //   space：うちゅうコートでも おきるか（うちゅうは もう ふわふわ・空気が ないので 風も ない）
 export const HAPPENINGS = {
-  big: { name: 'でかボール', icon: 'hapBig', space: true, say: 'ボールが でっかく なった{ロボ}！ ゆっくり 来るから よく 見て 打とう{ロボね}！' },
-  float: { name: 'ふわふわ重力', icon: 'hapFloat', space: false, say: 'ふわふわ 重力だ{ロボ}！ ボールが 高く ゆっくり とぶ{ロボ}！' },
-  gold: { name: 'ゴールデンタイム', icon: 'hapGold', space: true, say: 'ジャスト 1回で ★が まんタンだ{ロボ}！ ひっさつ がっせんだ{ロボ}！' },
-  spin: { name: 'かぜグルグル', icon: 'hapSpin', space: false, say: '1点 ごとに 風が ぐるっと まわる{ロボ}！ 右上の やじるしを 見よう{ロボね}！' },
-  hop: { name: 'ぽよんぽよん', icon: 'hapHop', space: true, say: 'ボールが ぽよんと 高く はねる{ロボ}！ 下がって まとう{ロボね}！' },
+  big: {
+    name: 'でかボール',
+    icon: 'hapBig',
+    space: true,
+    say: 'ボールが でっかく なった{ロボ}！ ゆっくり 来るから よく 見て 打とう{ロボね}！',
+  },
+  float: {
+    name: 'ふわふわ重力',
+    icon: 'hapFloat',
+    space: false,
+    say: 'ふわふわ 重力だ{ロボ}！ ボールが 高く ゆっくり とぶ{ロボ}！',
+  },
+  gold: {
+    name: 'ゴールデンタイム',
+    icon: 'hapGold',
+    space: true,
+    say: 'ジャスト 1回で ★が まんタンだ{ロボ}！ ひっさつ がっせんだ{ロボ}！',
+  },
+  spin: {
+    name: 'かぜグルグル',
+    icon: 'hapSpin',
+    space: false,
+    say: '1点 ごとに 風が ぐるっと まわる{ロボ}！ 右上の やじるしを 見よう{ロボね}！',
+  },
+  hop: {
+    name: 'ぽよんぽよん',
+    icon: 'hapHop',
+    space: true,
+    say: 'ボールが ぽよんと 高く はねる{ロボ}！ 下がって まとう{ロボね}！',
+  },
 };
-export const HAP_KEYS = Object.keys(HAPPENINGS);
+const HAP_KEYS = Object.keys(HAPPENINGS);
 
 // その コートで おきる ハプニング（not：さっきの ハプニングは のぞく。おまつりルールの 2ゲームめ から）
 export function happenList(court, not = null) {
@@ -33,7 +58,8 @@ export function happenFor(court, not = null, rnd = Math.random) {
 //   time・gravity：でかボールの ゆっくり（うちゅうと かさなる ときは うちゅうの まま）・drag：空気の ていこう・reach：とどく 距離・hop：はねる 高さ
 export function hapPhys(key, H = CONFIG.happen) {
   if (key === 'float') return { floaty: true };
-  if (key === 'big') return { radius: H.big.radius, time: H.big.time, gravity: H.big.gravity, drag: H.big.drag, reach: H.big.reach };
+  if (key === 'big')
+    return { radius: H.big.radius, time: H.big.time, gravity: H.big.gravity, drag: H.big.drag, reach: H.big.reach };
   if (key === 'hop') return { hop: H.hop };
   return {};
 }

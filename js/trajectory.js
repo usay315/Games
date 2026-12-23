@@ -13,7 +13,16 @@ const MAX_PTS = 400; // 通ったところの線の点の数の上限（0.2m ご
 
 const CASE = CONFIG.traj;
 function makeLine(scene, width, dashed) {
-  const mat = new LineMaterial({ color: 0xffffff, linewidth: width, transparent: true, opacity: 0, depthWrite: false, dashed, dashSize: 0.35, gapSize: 0.25 });
+  const mat = new LineMaterial({
+    color: 0xffffff,
+    linewidth: width,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    dashed,
+    dashSize: 0.35,
+    gapSize: 0.25,
+  });
   mat.resolution.set(window.innerWidth, window.innerHeight);
   const geo = new LineGeometry();
   geo.setPositions([0, 0, 0, 0, 0.001, 0]);
@@ -22,7 +31,16 @@ function makeLine(scene, width, dashed) {
   line.visible = false;
   line.renderOrder = 2;
   // ふち：同じ点（geo を いっしょに使う）を、太く・こい色で 先に描く
-  const caseMat = new LineMaterial({ color: CASE.caseColor, linewidth: width + CASE.caseWidth, transparent: true, opacity: 0, depthWrite: false, dashed, dashSize: 0.35, gapSize: 0.25 });
+  const caseMat = new LineMaterial({
+    color: CASE.caseColor,
+    linewidth: width + CASE.caseWidth,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    dashed,
+    dashSize: 0.35,
+    gapSize: 0.25,
+  });
   caseMat.resolution.copy(mat.resolution);
   const casing = new Line2(geo, caseMat);
   casing.frustumCulled = false;
@@ -39,14 +57,29 @@ function setLine(L, opacity, visible) {
 }
 
 export function createTrajectory(scene) {
-  const paths = [0, 1, 2].map(() => ({ done: makeLine(scene, 8, false), ghost: makeLine(scene, 4, true), pts: [], ghostN: 0, live: false, alpha: 0 }));
-  let cur = -1;
-  window.addEventListener('resize', () => paths.forEach((p) => {
-    for (const L of [p.done, p.ghost]) { L.mat.resolution.set(window.innerWidth, window.innerHeight); L.caseMat.resolution.copy(L.mat.resolution); }
+  const paths = [0, 1, 2].map(() => ({
+    done: makeLine(scene, 8, false),
+    ghost: makeLine(scene, 4, true),
+    pts: [],
+    ghostN: 0,
+    live: false,
+    alpha: 0,
   }));
+  let cur = -1;
+  window.addEventListener('resize', () =>
+    paths.forEach((p) => {
+      for (const L of [p.done, p.ghost]) {
+        L.mat.resolution.set(window.innerWidth, window.innerHeight);
+        L.caseMat.resolution.copy(L.mat.resolution);
+      }
+    }),
+  );
   const setGhost = (p, future) => {
     p.ghostN = future ? future.length : 0;
-    if (p.ghostN >= 6) { p.ghost.geo.setPositions(future); p.ghost.line.computeLineDistances(); } // 点線の間かくは geo に入るので、ふちも同じ点線
+    if (p.ghostN >= 6) {
+      p.ghost.geo.setPositions(future);
+      p.ghost.line.computeLineDistances();
+    } // 点線の間かくは geo に入るので、ふちも同じ点線
   };
 
   return {
@@ -56,7 +89,8 @@ export function createTrajectory(scene) {
       cur = (cur + 1) % paths.length;
       const p = paths[cur];
       p.pts = [pos.x, pos.y, pos.z];
-      p.done.mat.color.setHex(color); p.ghost.mat.color.setHex(color);
+      p.done.mat.color.setHex(color);
+      p.ghost.mat.color.setHex(color);
       setGhost(p, future);
       p.live = true;
       p.alpha = 1;
@@ -65,15 +99,25 @@ export function createTrajectory(scene) {
     update2(color, future) {
       if (cur < 0) return;
       const p = paths[cur];
-      p.done.mat.color.setHex(color); p.ghost.mat.color.setHex(color);
+      p.done.mat.color.setHex(color);
+      p.ghost.mat.color.setHex(color);
       setGhost(p, future);
     },
-    clear() { for (const p of paths) { p.live = false; p.alpha = 0; p.pts = []; p.ghostN = 0; } },
+    clear() {
+      for (const p of paths) {
+        p.live = false;
+        p.alpha = 0;
+        p.pts = [];
+        p.ghostN = 0;
+      }
+    },
     update(dt, pos, show) {
       for (const p of paths) {
         if (p.live && show) {
           const n = p.pts.length;
-          const dx = pos.x - p.pts[n - 3], dy = pos.y - p.pts[n - 2], dz = pos.z - p.pts[n - 1];
+          const dx = pos.x - p.pts[n - 3],
+            dy = pos.y - p.pts[n - 2],
+            dz = pos.z - p.pts[n - 1];
           if (dx * dx + dy * dy + dz * dz > 0.04 && n < MAX_PTS * 3) {
             p.pts.push(pos.x, pos.y, pos.z);
             p.done.geo.setPositions(p.pts);

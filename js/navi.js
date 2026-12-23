@@ -10,16 +10,33 @@ import { drawScreenFace } from './avatar.js';
 
 // ロボマルの 顔（まるい ヘルメット・青い 耳・こい色の 画面）を canvas に かく
 function drawRobo(cv, st) {
-  const g = cv.getContext('2d'), S = cv.width, c = S / 2;
+  const g = cv.getContext('2d'),
+    S = cv.width,
+    c = S / 2;
   g.clearRect(0, 0, S, S);
-  g.lineWidth = S * 0.04; g.strokeStyle = '#1d2a3a';
+  g.lineWidth = S * 0.04;
+  g.strokeStyle = '#1d2a3a';
   g.fillStyle = '#3a9bff'; // 耳
-  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(c + s * S * 0.42, c + S * 0.04, S * 0.08, S * 0.15, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(c + s * S * 0.42, c + S * 0.04, S * 0.08, S * 0.15, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  }
   g.fillStyle = '#eef3f8'; // ヘルメット
-  g.beginPath(); g.arc(c, c + S * 0.03, S * 0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath();
+  g.arc(c, c + S * 0.03, S * 0.4, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
   g.fillStyle = '#3a9bff'; // アンテナ
-  g.beginPath(); g.moveTo(c, c - S * 0.37); g.lineTo(c, c - S * 0.45); g.stroke();
-  g.beginPath(); g.arc(c, c - S * 0.46, S * 0.05, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath();
+  g.moveTo(c, c - S * 0.37);
+  g.lineTo(c, c - S * 0.45);
+  g.stroke();
+  g.beginPath();
+  g.arc(c, c - S * 0.46, S * 0.05, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
   // 画面の 顔（avatar.js と 同じ かき方。320×200 の 大きさで かいて ちぢめる）
   const k = (S * 0.62) / 300;
   g.save();
@@ -39,7 +56,8 @@ export function roboFace(mood = 'happy', px = 128) {
 
 export function createNavi({ el, sfx, portraits }) {
   const N = CONFIG.navi;
-  const face = el.querySelector('.face'), say = el.querySelector('.say');
+  const face = el.querySelector('.face'),
+    say = el.querySelector('.say');
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const img = document.createElement('img');
@@ -52,14 +70,25 @@ export function createNavi({ el, sfx, portraits }) {
     const who = keys.includes(N.who) ? N.alt.find((k) => !keys.includes(k)) || N.alt[0] : N.who;
     S.who = who;
     face.innerHTML = '';
-    if (who === N.who) { face.append(cv); paint(); } else { img.src = portraits[who]?.face || ''; face.append(img); }
+    if (who === N.who) {
+      face.append(cv);
+      paint();
+    } else {
+      img.src = portraits[who]?.face || '';
+      face.append(img);
+    }
     el.classList.toggle('robo', who === N.who);
   }
   const fmt = (text) => {
     const e = N.ending[S.who] || N.ending.other;
     return text.replace(/\{ロボね\}/g, e[1]).replace(/\{ロボ\}/g, e[0]);
   };
-  function paint() { if (S.who === N.who) { st.expr = S.mood; drawRobo(cv, st); } }
+  function paint() {
+    if (S.who === N.who) {
+      st.expr = S.mood;
+      drawRobo(cv, st);
+    }
+  }
 
   // 点数板の 下に 置く（点数板が ないとき＝れんしゅう は、試合と 同じくらいの 高さ。上の まん中の「ひっさつチャンス！」と かさならない）
   function place() {
@@ -82,29 +111,56 @@ export function createNavi({ el, sfx, portraits }) {
   return {
     setCast,
     fmt,
-    get who() { return S.who; },
+    get who() {
+      return S.who;
+    },
     // delay 秒 まってから 出す（点の 大きな 文字と かさならないように）。新しい ひとことが 来たら、前のは やめて 入れかえ
     say(text, { mood = 'normal', delay = 0, voice = null, hold = null, quiet = false } = {}) {
-      if (delay > 0) { S.next = [text, mood, voice, hold, quiet]; S.wait = delay; return; }
-      S.next = null; S.wait = 0;
+      if (delay > 0) {
+        S.next = [text, mood, voice, hold, quiet];
+        S.wait = delay;
+        return;
+      }
+      S.next = null;
+      S.wait = 0;
       show(text, mood, voice, hold, quiet);
     },
-    hide() { S.t = 0; S.next = null; S.wait = 0; el.classList.remove('show'); },
-    get showing() { return S.t > 0 || S.wait > 0; }, // まって いる ひとことも 出ている ことに する
+    hide() {
+      S.t = 0;
+      S.next = null;
+      S.wait = 0;
+      el.classList.remove('show');
+    },
+    get showing() {
+      return S.t > 0 || S.wait > 0;
+    }, // まって いる ひとことも 出ている ことに する
     // dt：ほんとうの 時間（スローでも 同じ 速さで 消える）
     update(dt) {
-      if (S.wait > 0 && (S.wait -= dt) <= 0 && S.next) { const a = S.next; S.next = null; show(...a); }
+      if (S.wait > 0 && (S.wait -= dt) <= 0 && S.next) {
+        const a = S.next;
+        S.next = null;
+        show(...a);
+      }
       if (S.t > 0 && (S.t -= dt) <= 0) el.classList.remove('show');
-      if (S.t > 0 && S.who === N.who) { // まばたき
+      if (S.t > 0 && S.who === N.who) {
+        // まばたき
         S.blinkT -= dt;
         const b = S.blinkT < 0.12;
-        if (b !== st.blink) { st.blink = b; paint(); }
+        if (b !== st.blink) {
+          st.blink = b;
+          paint();
+        }
         if (S.blinkT < 0) S.blinkT = 2 + Math.random() * 2;
       }
     },
     // 顔を ほかの 場所（けっかの 画面）でも 使う：いまの 話す人の 顔の 絵（canvas か img）を 作って かえす
     faceFor(mood = 'happy') {
-      if (S.who !== N.who) { const i = document.createElement('img'); i.alt = ''; i.src = portraits[S.who]?.face || ''; return i; }
+      if (S.who !== N.who) {
+        const i = document.createElement('img');
+        i.alt = '';
+        i.src = portraits[S.who]?.face || '';
+        return i;
+      }
       const c = document.createElement('canvas');
       c.width = c.height = 128;
       drawRobo(c, { expr: mood, blink: false, eye: st.eye });

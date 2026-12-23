@@ -17,14 +17,25 @@ export const SIZES = {
 export const TIERS = ['high', 'normal', 'light', 'off', 'lowest'];
 
 // 1つの 画質で ベンチを 1回。もどり値：js/perf.js の summary() と report()
-export async function runBench(browser, url, { quality, size = 'ipad-mini', secs = 10, timeout = 900, shot = null, query = '' } = {}) {
+export async function runBench(
+  browser,
+  url,
+  { quality, size = 'ipad-mini', secs = 10, timeout = 900, shot = null, query = '' } = {},
+) {
   const S = SIZES[size] || SIZES['ipad-mini'];
-  const context = await browser.newContext({ viewport: { width: S.width, height: S.height }, deviceScaleFactor: S.dpr, hasTouch: S.touch, isMobile: !!S.mobile });
+  const context = await browser.newContext({
+    viewport: { width: S.width, height: S.height },
+    deviceScaleFactor: S.dpr,
+    hasTouch: S.touch,
+    isMobile: !!S.mobile,
+  });
   await routeCDN(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
   try {
     const q = new URLSearchParams({ bench: '1', secs: String(secs) });
     if (quality) q.set('quality', quality);
@@ -33,7 +44,10 @@ export async function runBench(browser, url, { quality, size = 'ipad-mini', secs
     await page.waitForFunction(() => window.__perf?.bench?.done, null, { timeout: timeout * 1000, polling: 1000 });
     const out = await page.evaluate(() => ({ summary: window.__perf.summary(), report: window.__perf.bench.result }));
     // 撮る のが おそくても（GPU の ない 箱の 高い 画質）、はかった 数字は のこす
-    if (shot) await page.screenshot({ path: shot, timeout: 120000 }).catch((e) => errors.push(`screenshot: ${e.message.split('\n')[0]}`));
+    if (shot)
+      await page
+        .screenshot({ path: shot, timeout: 120000 })
+        .catch((e) => errors.push(`screenshot: ${e.message.split('\n')[0]}`));
     return { ...out, errors };
   } finally {
     await context.close();
@@ -52,17 +66,31 @@ export async function cli(args) {
   const size = args.size && args.size !== true ? String(args.size) : 'ipad-mini';
   if (!SIZES[size]) throw new Error(`大きさは ${Object.keys(SIZES).join('・')} の どれか（${size}）`);
   const secs = num(args.secs, 10);
-  const dir = await ensureDir(abs(args.out && args.out !== true ? args.out : `assets/_report/perf/${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`));
+  const dir = await ensureDir(
+    abs(
+      args.out && args.out !== true
+        ? args.out
+        : `assets/_report/perf/${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`,
+    ),
+  );
   const { server, url } = await startServer();
   const browser = await launch();
-  const rows = [], reports = [];
+  const rows = [],
+    reports = [];
   let bad = 0;
   try {
     for (const q of qs) {
       log.info(`▶ ${q}（${size}・${secs}秒）`);
       let r;
       try {
-        r = await runBench(browser, url, { quality: q, size, secs, timeout: num(args.timeout, 900), shot: path.join(dir, `${q}.png`), query: args.query && args.query !== true ? String(args.query) : '' });
+        r = await runBench(browser, url, {
+          quality: q,
+          size,
+          secs,
+          timeout: num(args.timeout, 900),
+          shot: path.join(dir, `${q}.png`),
+          query: args.query && args.query !== true ? String(args.query) : '',
+        });
       } catch (e) {
         bad++;
         log.err(`${q}：${e.message.split('\n')[0]}`);
@@ -70,10 +98,14 @@ export async function cli(args) {
         continue;
       }
       rows.push(row(q, r.summary));
-      reports.push(`## ${q}\n\n\`\`\`\n${r.report}\n\`\`\`\n${r.errors.length ? `\nエラー：\n${r.errors.map((e) => `- ${e}`).join('\n')}\n` : ''}`);
+      reports.push(
+        `## ${q}\n\n\`\`\`\n${r.report}\n\`\`\`\n${r.errors.length ? `\nエラー：\n${r.errors.map((e) => `- ${e}`).join('\n')}\n` : ''}`,
+      );
       const m = r.summary.scenes['試合'] || {};
       if (r.errors.some((e) => e.startsWith('pageerror'))) bad++;
-      log.ok(`${q}：描く ${m.draws}回・三角形 ${m.tris}・GPU の 絵 ${r.summary.texMB}MB（ほか ${r.summary.rbMB}MB・いちばん 多い とき ${r.summary.peakMB}MB）・${m.frames}コマ${r.errors.length ? `・エラー ${r.errors.length}` : ''}`);
+      log.ok(
+        `${q}：描く ${m.draws}回・三角形 ${m.tris}・GPU の 絵 ${r.summary.texMB}MB（ほか ${r.summary.rbMB}MB・いちばん 多い とき ${r.summary.peakMB}MB）・${m.frames}コマ${r.errors.length ? `・エラー ${r.errors.length}` : ''}`,
+      );
     }
   } finally {
     await browser.close();

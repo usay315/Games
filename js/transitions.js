@@ -14,15 +14,27 @@ const canAnimate = () => typeof Element !== 'undefined' && !!Element.prototype.a
 // el：<div id="wipe"><div class="band"><i></i><i></i><i></i><svg class="ball">…</svg></div></div>
 // run(dir, mid, end)：dir 1 ＝ 左から右（すすむ）、-1 ＝ 右から左（もどる）。mid は 画面が ぜんぶ かくれた時、end は 終わった時
 export function createWipe(el, { sound } = {}) {
-  const band = el.querySelector('.band'), ball = el.querySelector('.ball'), spin = ball.querySelector('.spin') || ball;
+  const band = el.querySelector('.band'),
+    ball = el.querySelector('.ball'),
+    spin = ball.querySelector('.spin') || ball;
   let anim = [];
   return {
-    get busy() { return el.classList.contains('on'); },
+    get busy() {
+      return el.classList.contains('on');
+    },
     run(dir, mid, end) {
-      if (!canAnimate()) { mid(); end(); return; }
-      const W = CONFIG.screens.wipe, w = innerWidth, h = innerHeight;
+      if (!canAnimate()) {
+        mid();
+        end();
+        return;
+      }
+      const W = CONFIG.screens.wipe,
+        w = innerWidth,
+        h = innerHeight;
       // 帯：はばは 画面＋高さの半分（先は 半円）。ボールは 半円の中心に
-      const r = h / 2, T = w + r, d = Math.min(h * W.ball, w * 1.1);
+      const r = h / 2,
+        T = w + r,
+        d = Math.min(h * W.ball, w * 1.1);
       band.style.width = `${T}px`;
       ball.style.width = ball.style.height = `${d}px`;
       ball.style.left = `${T - r - d / 2}px`;
@@ -30,7 +42,8 @@ export function createWipe(el, { sound } = {}) {
       el.classList.toggle('rev', dir < 0);
       el.classList.add('on');
       const deg = (px) => (px / (d / 2)) * 57.3; // ころがった 長さ → 回った角度
-      const a1 = deg(T), a2 = a1 + deg(w);
+      const a1 = deg(T),
+        a2 = a1 + deg(w);
       sound?.();
       const go = (from, to, rot0, rot1, ms, easing, done) => {
         anim.forEach((a) => a.cancel());
@@ -44,7 +57,8 @@ export function createWipe(el, { sound } = {}) {
       go(-T, 0, 0, a1, W.inMs, 'cubic-bezier(.45,0,.9,.55)', () => {
         mid();
         go(0, w, a1, a2, W.outMs, 'cubic-bezier(.1,.45,.55,1)', () => {
-          anim.forEach((a) => a.cancel()); anim = [];
+          anim.forEach((a) => a.cancel());
+          anim = [];
           el.classList.remove('on', 'rev');
           end();
         });
@@ -79,16 +93,25 @@ export function vsLayout(vs) {
 // layer：かけらを入れる所（#vsShards）。かけらは 終わったら すてる
 export function shatter(vs, layer) {
   if (!canAnimate()) return;
-  const S = CONFIG.screens.shatter, N = S.pieces, cx = 50, cy = 45, R = 170;
-  const w = innerWidth, h = innerHeight, far = Math.max(w, h) * S.fly;
+  const S = CONFIG.screens.shatter,
+    N = S.pieces,
+    cx = 50,
+    cy = 45,
+    R = 170;
+  const w = innerWidth,
+    h = innerHeight,
+    far = Math.max(w, h) * S.fly;
   const P = (t) => `${(cx + Math.cos(t) * R).toFixed(1)}% ${(cy + Math.sin(t) * R).toFixed(1)}%`;
   const cuts = [];
-  const a0 = Math.random() * Math.PI * 2, step = (Math.PI * 2) / N;
+  const a0 = Math.random() * Math.PI * 2,
+    step = (Math.PI * 2) / N;
   for (let i = 0; i < N; i++) cuts.push(a0 + i * step + (Math.random() - 0.5) * step * 0.5);
   layer.textContent = '';
   let longest = 0;
   for (let i = 0; i < N; i++) {
-    const t0 = cuts[i], t1 = i + 1 < N ? cuts[i + 1] : cuts[0] + Math.PI * 2, tm = (t0 + t1) / 2;
+    const t0 = cuts[i],
+      t1 = i + 1 < N ? cuts[i + 1] : cuts[0] + Math.PI * 2,
+      tm = (t0 + t1) / 2;
     const piece = vs.cloneNode(true);
     piece.removeAttribute('id');
     piece.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
@@ -97,19 +120,30 @@ export function shatter(vs, layer) {
     // まわる中心：かけらの まん中あたり
     piece.style.transformOrigin = `${(cx + Math.cos(tm) * 30).toFixed(1)}% ${(cy + Math.sin(tm) * 30).toFixed(1)}%`;
     layer.appendChild(piece);
-    const k = 0.75 + Math.random() * 0.5, dx = Math.cos(tm) * far * k, dy = Math.sin(tm) * far * k + h * 0.15; // 少し下へ おちる
-    const rot = (Math.random() - 0.5) * 2 * S.spin, ms = S.ms * (0.85 + Math.random() * 0.3);
+    const k = 0.75 + Math.random() * 0.5,
+      dx = Math.cos(tm) * far * k,
+      dy = Math.sin(tm) * far * k + h * 0.15; // 少し下へ おちる
+    const rot = (Math.random() - 0.5) * 2 * S.spin,
+      ms = S.ms * (0.85 + Math.random() * 0.3);
     longest = Math.max(longest, ms);
-    piece.animate([
-      { transform: 'none', opacity: 1 },
-      { transform: `translate(${(dx * 0.03).toFixed(1)}px, ${(dy * 0.03).toFixed(1)}px)`, opacity: 1, offset: 0.18 }, // ひびが入る
-      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(.86)`, opacity: 0 },
-    ], { duration: ms, easing: 'cubic-bezier(.5,0,.85,.6)', fill: 'forwards' });
+    piece.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${(dx * 0.03).toFixed(1)}px, ${(dy * 0.03).toFixed(1)}px)`, opacity: 1, offset: 0.18 }, // ひびが入る
+        {
+          transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(.86)`,
+          opacity: 0,
+        },
+      ],
+      { duration: ms, easing: 'cubic-bezier(.5,0,.85,.6)', fill: 'forwards' },
+    );
   }
   const flash = document.createElement('div');
   flash.className = 'shardFlash';
   layer.appendChild(flash);
   flash.animate([{ opacity: S.flash }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'forwards' });
   clearTimeout(layer._t);
-  layer._t = setTimeout(() => { layer.textContent = ''; }, longest + 80);
+  layer._t = setTimeout(() => {
+    layer.textContent = '';
+  }, longest + 80);
 }

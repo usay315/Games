@@ -11,20 +11,29 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { setFlagWind } from './flags.js';
 
-const WC = CONFIG.weather, P = CONFIG.physics;
+const WC = CONFIG.weather,
+  P = CONFIG.physics;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const STRENGTH = ['', '弱い', 'ふつう', '強い'];
 
 // 四角を n こ：1こに 4つの 角（aCorner：横 −1/＋1・たて 0/1）と、同じ 場所（position）・同じ 数（aSeed）
 function quads(n, place) {
-  const pos = new Float32Array(n * 12), corner = new Float32Array(n * 8), seed = new Float32Array(n * 4), idx = new Uint16Array(n * 6);
+  const pos = new Float32Array(n * 12),
+    corner = new Float32Array(n * 8),
+    seed = new Float32Array(n * 4),
+    idx = new Uint16Array(n * 6);
   const p = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    place(p); const s = Math.random();
+    place(p);
+    const s = Math.random();
     for (let k = 0; k < 4; k++) {
       const j = i * 4 + k;
-      pos[j * 3] = p.x; pos[j * 3 + 1] = p.y; pos[j * 3 + 2] = p.z;
-      corner[j * 2] = k & 1 ? 1 : -1; corner[j * 2 + 1] = k >> 1; seed[j] = s;
+      pos[j * 3] = p.x;
+      pos[j * 3 + 1] = p.y;
+      pos[j * 3 + 2] = p.z;
+      corner[j * 2] = k & 1 ? 1 : -1;
+      corner[j * 2 + 1] = k >> 1;
+      seed[j] = s;
     }
     idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
   }
@@ -37,18 +46,42 @@ function quads(n, place) {
 }
 const shared = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o }); // 四角の 向き（うら・おもて）は 気にしない
 // 見える物に する（どこに あっても 消さない：場所は シェーダーで 決める）
-const add = (scene, mesh) => { mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 5; scene.add(mesh); return mesh; };
+const add = (scene, mesh) => {
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  mesh.renderOrder = 5;
+  scene.add(mesh);
+  return mesh;
+};
 
 export function createWeather({ scene, camera, renderer, world, fx, sfx }) {
-  const R = WC.rain, Wd = WC.wind, S = WC.storm;
-  const time = { value: 0 }, px = { value: 800 }, off = { value: new THREE.Vector2() };
+  const R = WC.rain,
+    Wd = WC.wind,
+    S = WC.storm;
+  const time = { value: 0 },
+    px = { value: 800 },
+    off = { value: new THREE.Vector2() };
 
   // ---------- 雨つぶ：上から 落ちて、下まで 来たら 上へ（mod）。カメラから 見て 細い 帯に なるよう、横は 画面の 向きで ひろげる ----------
-  const box = new THREE.Vector3(...R.box), at = new THREE.Vector3(R.at[0] - R.box[0] / 2, 0, R.at[1] - R.box[2] / 2);
-  const rain = add(scene, new THREE.Mesh(quads(R.count, (p) => p.set(Math.random() * box.x, Math.random() * box.y, Math.random() * box.z)), shared({
-    uniforms: { uTime: time, uBox: { value: box }, uAt: { value: at }, uSpeed: { value: R.speed }, uLen: { value: R.len },
-      uSlant: { value: new THREE.Vector2(R.slant, R.slant * 0.3) }, uWidth: { value: R.width }, uAlpha: { value: R.alpha }, uColor: { value: new THREE.Color(0xd2dceb) } },
-    vertexShader: `attribute vec2 aCorner; attribute float aSeed;
+  const box = new THREE.Vector3(...R.box),
+    at = new THREE.Vector3(R.at[0] - R.box[0] / 2, 0, R.at[1] - R.box[2] / 2);
+  const rain = add(
+    scene,
+    new THREE.Mesh(
+      quads(R.count, (p) => p.set(Math.random() * box.x, Math.random() * box.y, Math.random() * box.z)),
+      shared({
+        uniforms: {
+          uTime: time,
+          uBox: { value: box },
+          uAt: { value: at },
+          uSpeed: { value: R.speed },
+          uLen: { value: R.len },
+          uSlant: { value: new THREE.Vector2(R.slant, R.slant * 0.3) },
+          uWidth: { value: R.width },
+          uAlpha: { value: R.alpha },
+          uColor: { value: new THREE.Color(0xd2dceb) },
+        },
+        vertexShader: `attribute vec2 aCorner; attribute float aSeed;
 uniform float uTime, uSpeed, uLen, uWidth, uAlpha; uniform vec3 uBox, uAt; uniform vec2 uSlant;
 varying float vA; varying float vEnd;
 void main() {
@@ -64,14 +97,25 @@ void main() {
   vA = uAlpha * smoothstep(0.6, 2.5, z) * (1.0 - smoothstep(30.0, 55.0, z)) * (0.55 + 0.45 * aSeed);
   vEnd = aCorner.y;
 }`,
-    fragmentShader: `uniform vec3 uColor; varying float vA; varying float vEnd;
+        fragmentShader: `uniform vec3 uColor; varying float vA; varying float vEnd;
 void main() { gl_FragColor = vec4(uColor, vA * (1.0 - 0.75 * vEnd)); }`,
-  })));
+      }),
+    ),
+  );
 
   // ---------- 水の輪：コートの 上に ねかせた 四角。ぽつっと ひろがって 消える → つぎは 少し ずれた 所に ----------
-  const splash = add(scene, new THREE.Mesh(quads(R.splash, (p) => p.set(rnd(-13, 13), 0.02, rnd(-24, 24))), shared({
-    uniforms: { uTime: time, uSize: { value: 0.24 }, uAlpha: { value: R.splashAlpha }, uColor: { value: new THREE.Color(0xe6eefa) } },
-    vertexShader: `attribute vec2 aCorner; attribute float aSeed;
+  const splash = add(
+    scene,
+    new THREE.Mesh(
+      quads(R.splash, (p) => p.set(rnd(-13, 13), 0.02, rnd(-24, 24))),
+      shared({
+        uniforms: {
+          uTime: time,
+          uSize: { value: 0.24 },
+          uAlpha: { value: R.splashAlpha },
+          uColor: { value: new THREE.Color(0xe6eefa) },
+        },
+        vertexShader: `attribute vec2 aCorner; attribute float aSeed;
 uniform float uTime, uSize, uAlpha;
 varying vec2 vQ; varying float vA;
 float h(float n) { return fract(sin(n) * 43758.5453); }
@@ -84,23 +128,46 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vA = (f < 0.35 ? 1.0 - f / 0.35 : 0.0) * uAlpha * (1.0 - smoothstep(25.0, 45.0, -mv.z));
 }`,
-    fragmentShader: `uniform vec3 uColor; varying vec2 vQ; varying float vA;
+        fragmentShader: `uniform vec3 uColor; varying vec2 vQ; varying float vA;
 void main() {
   float r = length(vQ);
   float ring = smoothstep(0.5, 0.78, r) * (1.0 - smoothstep(0.82, 1.0, r));
   if (vA <= 0.0 || ring < 0.01) discard;
   gl_FragColor = vec4(uColor, ring * vA);
 }`,
-  })));
+      }),
+    ),
+  );
 
   // ---------- 木の葉：風の 向きに とんでいく（はこの はしで 反対へ もどる。はしは うすく）。くるくる 回る だ円 ----------
-  const lbox = new THREE.Vector3(64, 9, 64), lat = new THREE.Vector3(-32, 0.3, -36);
-  const lg = new THREE.BufferGeometry(), ln = Wd.leaves, lp = new Float32Array(ln * 3), ls = new Float32Array(ln);
-  for (let i = 0; i < ln; i++) { lp[i * 3] = Math.random() * lbox.x; lp[i * 3 + 1] = Math.random() * lbox.y; lp[i * 3 + 2] = Math.random() * lbox.z; ls[i] = Math.random(); }
-  lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aSeed', new THREE.BufferAttribute(ls, 1));
-  const leaves = add(scene, new THREE.Points(lg, shared({
-    uniforms: { uTime: time, uPx: px, uOff: off, uBox: { value: lbox }, uAt: { value: lat }, uSize: { value: Wd.size } },
-    vertexShader: `attribute float aSeed;
+  const lbox = new THREE.Vector3(64, 9, 64),
+    lat = new THREE.Vector3(-32, 0.3, -36);
+  const lg = new THREE.BufferGeometry(),
+    ln = Wd.leaves,
+    lp = new Float32Array(ln * 3),
+    ls = new Float32Array(ln);
+  for (let i = 0; i < ln; i++) {
+    lp[i * 3] = Math.random() * lbox.x;
+    lp[i * 3 + 1] = Math.random() * lbox.y;
+    lp[i * 3 + 2] = Math.random() * lbox.z;
+    ls[i] = Math.random();
+  }
+  lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+  lg.setAttribute('aSeed', new THREE.BufferAttribute(ls, 1));
+  const leaves = add(
+    scene,
+    new THREE.Points(
+      lg,
+      shared({
+        uniforms: {
+          uTime: time,
+          uPx: px,
+          uOff: off,
+          uBox: { value: lbox },
+          uAt: { value: lat },
+          uSize: { value: Wd.size },
+        },
+        vertexShader: `attribute float aSeed;
 uniform float uTime, uPx, uSize; uniform vec2 uOff; uniform vec3 uBox, uAt;
 varying float vRot; varying vec3 vCol; varying float vA;
 void main() {
@@ -115,7 +182,7 @@ void main() {
   vec2 e = min(p.xz, uBox.xz - p.xz);
   vA = smoothstep(0.0, 4.0, min(e.x, e.y)) * (1.0 - smoothstep(38.0, 60.0, -mv.z));
 }`,
-    fragmentShader: `varying float vRot; varying vec3 vCol; varying float vA;
+        fragmentShader: `varying float vRot; varying vec3 vCol; varying float vA;
 void main() {
   vec2 q = gl_PointCoord - 0.5; float c = cos(vRot), s = sin(vRot);
   q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.x *= 2.2;
@@ -123,7 +190,9 @@ void main() {
   if (r > 1.0 || vA <= 0.0) discard;
   gl_FragColor = vec4(vCol * (0.8 + 0.25 * (1.0 - r)), vA);
 }`,
-  })));
+      }),
+    ),
+  );
 
   // ---------- かぜ：向き 8つ × 強さ 3つ。右上の 矢印（画面の 右 ＝ +x、画面の 下 ＝ 手前 +z：試合の カメラは じぶんの うしろ）----------
   const st = { kind: null, dir: -1, level: 0, n: 0, t: 0, flashT: -1, nextFlash: 0, base: null, spin: 0 }; // spin：イベント球の かぜグルグル（1点 ごとに 8方向の いくつ まわるか。0 は なし）
@@ -133,16 +202,29 @@ void main() {
     hud.style.setProperty('--wa', `${Math.atan2(P.wind.z, P.wind.x).toFixed(3)}rad`);
     hud.style.setProperty('--ws', (0.75 + 0.2 * st.level).toFixed(2));
     hud.querySelector('.wn').textContent = STRENGTH[st.level] || '';
-    if (pulse) { hud.classList.remove('pulse'); void hud.offsetWidth; hud.classList.add('pulse'); }
+    if (pulse) {
+      hud.classList.remove('pulse');
+      void hud.offsetWidth;
+      hud.classList.add('pulse');
+    }
   }
   // turn：いまの 向きから まわす（かぜグルグル。強さは そのまま）。なし：向き・強さを くじで（かぜグルグルの 強さは level）
   function pickWind(pulse, turn = 0) {
     let d;
     if (turn && st.dir >= 0) d = (st.dir + turn) % 8;
-    else { do { d = Math.floor(Math.random() * 8); } while (d === st.dir); }
-    st.dir = d; st.level = st.spin ? Math.min(Wd.speeds.length, Math.max(1, CONFIG.happen.level)) : 1 + Math.floor(Math.random() * Wd.speeds.length);
-    const a = (d * Math.PI) / 4, sp = Wd.speeds[st.level - 1];
-    P.wind.x = Math.cos(a) * sp; P.wind.z = Math.sin(a) * sp;
+    else {
+      do {
+        d = Math.floor(Math.random() * 8);
+      } while (d === st.dir);
+    }
+    st.dir = d;
+    st.level = st.spin
+      ? Math.min(Wd.speeds.length, Math.max(1, CONFIG.happen.level))
+      : 1 + Math.floor(Math.random() * Wd.speeds.length);
+    const a = (d * Math.PI) / 4,
+      sp = Wd.speeds[st.level - 1];
+    P.wind.x = Math.cos(a) * sp;
+    P.wind.z = Math.sin(a) * sp;
     const k = st.level / Wd.speeds.length;
     setFlagWind(k);
     sfx.ambLoop('wind', Wd.sound * (0.45 + 0.55 * k));
@@ -160,7 +242,8 @@ void main() {
   }
   function endFlash() {
     if (st.flashT < 0) return;
-    world.hemi.intensity = st.base.hemi; world.sky.material.color.copy(st.base.sky);
+    world.hemi.intensity = st.base.hemi;
+    world.sky.material.color.copy(st.base.sky);
     st.flashT = -1;
   }
 
@@ -169,13 +252,22 @@ void main() {
   function setWindy() {
     const on = windy();
     leaves.visible = on;
-    if (on) { st.dir = -1; pickWind(false); } else { P.wind.x = P.wind.z = 0; setFlagWind(0); sfx.ambLoop('wind', 0); }
+    if (on) {
+      st.dir = -1;
+      pickWind(false);
+    } else {
+      P.wind.x = P.wind.z = 0;
+      setFlagWind(0);
+      sfx.ambLoop('wind', 0);
+    }
     document.body.classList.toggle('windy', on);
   }
 
   const v2 = new THREE.Vector2();
   return {
-    get kind() { return st.kind; },
+    get kind() {
+      return st.kind;
+    },
     // kind：null（ふつう）・'wind'・'rain'・'storm'
     set(kind = null) {
       if (kind === st.kind) return;
@@ -185,7 +277,10 @@ void main() {
       rain.visible = splash.visible = wet;
       setWindy();
       sfx.ambLoop('rain', wet ? (kind === 'storm' ? S.sound : R.sound) : 0);
-      if (kind === 'storm') { sfx.prepare('thunder'); st.nextFlash = st.t + rnd(2.5, 5); }
+      if (kind === 'storm') {
+        sfx.prepare('thunder');
+        st.nextFlash = st.t + rnd(2.5, 5);
+      }
     },
     // イベント球の かぜグルグル（turn：1点 ごとに まわる 向き。0 で やめる）。雨・かみなりとも いっしょに おきる
     spin(turn = 0) {
@@ -195,25 +290,34 @@ void main() {
       setWindy();
     },
     // 試合の はじめ：風を 新しく（矢印は ゆらさない）
-    start() { st.n = -1; if (windy()) pickWind(false); },
+    start() {
+      st.n = -1;
+      if (windy()) pickWind(false);
+    },
     // 1点 おわって つぎの サーブ（セカンドサーブは 数えない）：every 点ごとに 風が かわる → true（「かぜが かわった！」）
     //   かぜグルグル：1点 ごとに spin だけ まわる → 'turn'
     point() {
       if (!windy()) return false;
       if (++st.n <= 0) return false; // 試合の はじめの サーブは 数えない
-      if (st.spin) { pickWind(true, st.spin); return 'turn'; }
+      if (st.spin) {
+        pickWind(true, st.spin);
+        return 'turn';
+      }
       if (st.n % Wd.every) return false;
       pickWind(true);
       return true;
     },
     // active：試合中・デモ（かみなりの ピカッは そのときだけ）
     update(dt, active = true) {
-      st.t += dt; time.value = st.t % 1000;
+      st.t += dt;
+      time.value = st.t % 1000;
       if (windy()) {
         renderer.getDrawingBufferSize(v2);
         px.value = v2.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-        off.value.x = (off.value.x + P.wind.x * dt) % 6400; off.value.y = (off.value.y + P.wind.z * dt) % 6400;
-        world.sky.rotation.y += THREE.MathUtils.degToRad(Wd.sky * (st.level / Wd.speeds.length)) * dt * (P.wind.x >= 0 ? -1 : 1);
+        off.value.x = (off.value.x + P.wind.x * dt) % 6400;
+        off.value.y = (off.value.y + P.wind.z * dt) % 6400;
+        world.sky.rotation.y +=
+          THREE.MathUtils.degToRad(Wd.sky * (st.level / Wd.speeds.length)) * dt * (P.wind.x >= 0 ? -1 : 1);
       }
       if (st.kind === 'storm' && active && st.flashT < 0 && st.t >= st.nextFlash) startFlash();
       if (st.flashT >= 0) {
@@ -225,7 +329,18 @@ void main() {
       }
     },
     // 動作確認用
-    flash: () => { if (st.flashT < 0) startFlash(); },
-    state: () => ({ kind: st.kind, spin: st.spin, wind: { ...P.wind }, level: st.level, dir: st.dir, n: st.n, grip: P.grip, flashing: st.flashT >= 0 }),
+    flash: () => {
+      if (st.flashT < 0) startFlash();
+    },
+    state: () => ({
+      kind: st.kind,
+      spin: st.spin,
+      wind: { ...P.wind },
+      level: st.level,
+      dir: st.dir,
+      n: st.n,
+      grip: P.grip,
+      flashing: st.flashT >= 0,
+    }),
   };
 }

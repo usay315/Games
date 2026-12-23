@@ -32,8 +32,16 @@ export async function login(name) {
   const page = await ctx.newPage();
   await page.goto(r.meta.loginUrl || r.meta.url);
   log.info(`ブラウザでログインしてください。終わったらウィンドウを閉じる（${r.meta.title}）`);
-  await new Promise((res) => { page.on('close', res); browser.on('disconnected', res); });
-  try { await ctx.storageState({ path: stateFile(name) }); log.ok(`ログイン状態を保存：${stateFile(name)}`); } catch { log.warn('保存できなかった（ウィンドウを閉じる前にログインが終わっていたか確認）'); }
+  await new Promise((res) => {
+    page.on('close', res);
+    browser.on('disconnected', res);
+  });
+  try {
+    await ctx.storageState({ path: stateFile(name) });
+    log.ok(`ログイン状態を保存：${stateFile(name)}`);
+  } catch {
+    log.warn('保存できなかった（ウィンドウを閉じる前にログインが終わっていたか確認）');
+  }
   await browser.close().catch(() => {});
 }
 
@@ -43,7 +51,9 @@ export function record(name, url) {
   const args = ['playwright', 'codegen', '--target', 'javascript', '-o', out];
   if (exists(stateFile(name))) args.push('--load-storage', stateFile(name));
   args.push(url);
-  log.info(`記録を始める：${url}\n  操作が終わったらウィンドウを閉じる → ${path.relative(process.cwd(), out)} ができる`);
+  log.info(
+    `記録を始める：${url}\n  操作が終わったらウィンドウを閉じる → ${path.relative(process.cwd(), out)} ができる`,
+  );
   spawnSync('npx', args, { stdio: 'inherit', cwd: PIPE_DIR });
 }
 
@@ -52,9 +62,15 @@ export async function run(name, ids, { headed = false, noBuild = false } = {}) {
   const r = await loadRecipe(name);
   const m = await loadManifest();
   const assets = ids.length ? ids.map((id) => findAsset(m, id)) : m.assets.filter((a) => r.meta.accepts?.(a));
-  if (!assets.length) { log.info('対象の素材がない'); return []; }
+  if (!assets.length) {
+    log.info('対象の素材がない');
+    return [];
+  }
   const browser = await launch({ headless: !headed });
-  const ctx = await browser.newContext({ acceptDownloads: true, ...(exists(stateFile(name)) ? { storageState: stateFile(name) } : {}) });
+  const ctx = await browser.newContext({
+    acceptDownloads: true,
+    ...(exists(stateFile(name)) ? { storageState: stateFile(name) } : {}),
+  });
   ctx.setDefaultTimeout(r.meta.timeout || 60000);
   const done = [];
   try {
@@ -79,10 +95,14 @@ export async function run(name, ids, { headed = false, noBuild = false } = {}) {
         await ensureDir(path.dirname(shot));
         await page.screenshot({ path: shot }).catch(() => {});
         log.err(`${a.id}：${e.message}（そのときの画面：${path.relative(process.cwd(), shot)}）`);
-      } finally { await page.close(); }
+      } finally {
+        await page.close();
+      }
     }
     await ctx.storageState({ path: stateFile(name) }).catch(() => {}); // ログインの延長を保存
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
   if (done.length && !noBuild) await build(done, {});
   return done;
 }
@@ -99,5 +119,7 @@ export async function cli(args) {
     }
     return;
   }
-  throw new Error('使い方：pipe browser list | login <レシピ> | record <レシピ> [url] | run <レシピ> [素材id…] [--headed]');
+  throw new Error(
+    '使い方：pipe browser list | login <レシピ> | record <レシピ> [url] | run <レシピ> [素材id…] [--headed]',
+  );
 }
