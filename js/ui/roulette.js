@@ -1,11 +1,9 @@
-// 「おまかせ」のルーレット
+// 「おまかせ」のルーレット。カードを順番に光らせて、1枚を選ぶ
 import { CONFIG } from '../config.js';
 import { initSound, sfx } from '../sound.js';
 import { screens } from './screen-flow.js';
 
-// 🎲 おまかせ（じぶんの キャラ・コート・てんき）：カードを じゅんばんに 光らせて（だんだん ゆっくり）、いまと ちがう ランダムな 1まいで 止まり、その カードを おす
-//   カードの 数に かかわらず time 秒で 止まる。コートと てんきは いっしょに 回せる。数字は CONFIG.screens.roulette
-//   screen：その 画面を はなれたら やめる。手で カードを おしても やめる（stopRoulette）
+// 途中でやめる。手でカードを押したときと、画面を離れたときに呼ぶ
 export function stopRoulette(btn) {
   const r = btn._roll;
   if (!r) return;
@@ -15,6 +13,9 @@ export function stopRoulette(btn) {
   btn._roll = null;
 }
 
+// items のカードを順番に光らせ、だんだん遅くして、いまと違う1枚で止める。止まったら、そのカードを押す
+// カードが何枚でも、CONFIG.screens.roulette の time 秒で止まる
+// btn は「おまかせ」のボタン。ボタンごとに動くので、コートと天気を同時に回せる
 export function roulette(btn, screen, items) {
   if (btn._roll || items.length < 2) return;
   initSound();
@@ -26,9 +27,10 @@ export function roulette(btn, screen, items) {
   );
   const pool = [...Array(n).keys()].filter((i) => i !== start);
   const end = pool[Math.floor(Math.random() * pool.length)];
-  const steps = R.steps + ((((end - start - R.steps) % n) + n) % n); // ちょうど end で 止まる 回数
-  const gap = (k) => R.first + (R.last - R.first) * (k / steps) ** 2; // だんだん ゆっくり
-  const at = [0]; // k 回めに 光る 時刻（秒）。重い 端末で おくれても、time 秒で 止まるように 時計で きめる
+  const steps = R.steps + ((((end - start - R.steps) % n) + n) % n); // ちょうど end で止まる回数
+  const gap = (k) => R.first + (R.last - R.first) * (k / steps) ** 2; // 間隔の比。だんだん長くする
+  // k 回目に光る時刻。端末が重くて遅れても time 秒で止まるように、時計に合わせて進める
+  const at = [0];
   for (let k = 1; k <= steps; k++) at.push(at[k - 1] + gap(k));
   const scale = R.time / at[steps];
   const t0 = performance.now();

@@ -1,14 +1,11 @@
-// はじめての れんしゅう（チュートリアル。docs/tutorial.md）：ロボマルが 1つずつ 教える 7だんかい
-//   1 はしる → 2 うつ → 3 ジャスト → 4 ねらう → 5 ★と ひっさつ →（つづける？／しあいへ）→ 6 サーブ → 7 ミラクル
-// ・試合の 作り（球出し・サーブ・はねた所・ひっさつ）は js/main.js。ここは だんかいの 表・「できた」の 数え方・光る まる・ロボマルの ことば
-// ・main.js が よぶもの
-//   start(i)：はじめる（i だんかい目から）・begin()：つぎの だんかいを はじめる・feed()：ロボマルの 球出しの 球
-//   ball(res)：1きゅう おわった（はいったか・はねた所）→ つぎに すること { next, t }・update(dt)・skip()・stop()
-//   allow('charge' | 'special' | 'miracle')：れんしゅうでも ★を ためる・ひっさつ・ミラクルを ゆるすか
-// ・できごと係（js/events.js）の struck・shot・miracle・reset を 聞いて 数える
-// ・とまらない：できたら すぐ つぎへ。できなくても tries 回・give 秒で「だいじょうぶ、つぎ いくロボ！」
-// ・数字は CONFIG.tutorial。ことばは 1行（小2が 読める ひらがな）。{ロボ}・{ロボね} は 話す人の 語尾（js/navi.js）
-// ・「ポン」とは 言わない。見える物で 言う（わが かさなったら・トスの いちばん 上で・ジャスト）
+// 「はじめての練習」（チュートリアル）の進行
+//
+// 7つの段階を1つずつ教える。走る、打つ、ジャスト、ねらう、必殺ショット、サーブ、ミラクルカウンターの順。
+// 段階ごとに決めた数だけできたら次へ進む。できなくても、球数か秒数の上限に達したら次へ進み、途中で止まることはない。
+// サーブとミラクルカウンターは難しいので、その前に、続けるか試合へ行くかを選べる。
+//
+// 球出し、サーブ、着地の判定は js/game/practice-match.js にある。
+// ここで扱うのは、段階の進み方、できた数、コートの光る丸、ロボマルの言葉。数字は CONFIG.tutorial。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { clamp, rand, cssColor } from './util.js';
@@ -23,7 +20,9 @@ const TUT_STEPS = [
   { id: 'miracle', name: 'ミラクル', icon: 'shoot' },
 ];
 
-// やることの ことば：[タッチ, キーボード]（1つなら どちらも）
+// 段階ごとの指示の文。[タッチ用, キーボード用] で、1つだけなら両方で使う。
+// {ロボ}・{ロボね} は、話す人の語尾に置きかわる（js/navi.js）。
+// 小学2年生が読める1行にする。タイミングは「輪が重なったら」のように、画面で見える物で伝える。
 const SAY = {
   run: ['左の 指で 走る{ロボ}。光る 丸へ 行こう{ロボね}！', 'W・A・S・D で 走る{ロボ}。光る 丸へ 行こう{ロボね}！'],
   hit: ['ボールの 横に 立って、右を スワイプで 打つ{ロボ}！', 'ボールの 横に 立って、K で 打つ{ロボ}！'],
@@ -40,7 +39,7 @@ const SAY = {
   serve: ['右を タップで トス。一番 上で スワイプ{ロボね}！', 'スペースで トス。一番 上で K を おす{ロボ}！'],
   miracle: ['ぼくの ひっさつも、ジャストで 返せる{ロボ}！'],
 };
-// うまく いかなかった ときの ヒント（ジャストの ずれ：js/main.js の judge）
+// ジャストがずれたときの助言。キーは js/game/player-shot.js の judge が返す値
 const MISS = {
   early: 'もう少し 待って 打つ{ロボ}！',
   late: '少し 早めに 打つ{ロボ}！',
@@ -48,7 +47,7 @@ const MISS = {
   far: 'もっと ボールに 近づく{ロボ}！',
 };
 
-// 光る まる の 絵：外から 色・白・色・白（まん中）。ふちに うすい かげ（どのコートの 色でも 見えるように）
+// 光る丸の絵。外から色・白・色・白の順の輪で、どの色のコートでも見えるように、ふちに薄い影をつける
 function ringTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
@@ -74,7 +73,7 @@ function ringTex(color) {
   t.anisotropy = 8;
   return t;
 }
-// まわりの 光の かべ（下が こく、上へ すける。js/practice.js の マトと 同じ）
+// 光る丸を囲む壁の透け方。下が濃く、上へいくほど透ける
 let fade = null;
 function fadeTex() {
   if (fade) return fade;
@@ -90,7 +89,7 @@ function fadeTex() {
   fade = new THREE.CanvasTexture(cv);
   return fade;
 }
-// コートの 上の 光る まる 1つ：show（ぽんと 出る）・hit（はじけて きえる）・update
+// コートの上の光る丸。show で大きくなりながら現れ、hit ではじけて消える
 function makeSpot(scene, x, z, r, color, wallH) {
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(r, 48),
@@ -160,13 +159,25 @@ function makeSpot(scene, x, z, r, color, wallH) {
   return sp;
 }
 
-// api（js/main.js）：G・me・cpu・scene・bus・navi・sfx・fx・stadium・touch と、
-//   hold()：ロボマルが ボールを もって まつ・feedNow(delay)：球出しの じゅんび・serve()：じぶんの サーブ
-//   cut(t)：とんでいる ボールを とめて t 秒あと つぎの だんかい・over()：おわりの 画面・ask()：5 の あとの「つづける？」
-//   setJust(k)：ジャストの はばを k 倍・setCharge(n)：★の かず・msg・hud()・save(i)：つづきの だんかいを 覚える
+// api は js/ui/navigator.js が渡す。試合と画面の部品のほかに、次の関数を使う。
+//   hold()       相手がボールを持って待つ
+//   feedNow(d)   d 秒後に球を出す
+//   serve()      自分のサーブを始める
+//   cut(t)       飛んでいる球を止め、t 秒後に次の段階へ進む
+//   over()       結果の画面を出す
+//   ask()        続けるかどうかをたずねる
+//   setJust(k)   ジャストの幅を k 倍にする
+//   setCharge(n) ゲージの★を n 個にする
+//   save(i)      次に始める段階を保存する
 export function createTutorial(api) {
   const { scene, bus, navi, sfx, fx, stadium, G, me } = api;
   const C = CONFIG.tutorial;
+  // on は練習中、live は段階の途中（説明や結果の表示中は false）。i は今の段階、from は始めた段階（どちらも0から）。
+  // n はできた数、tries は終わった球の数、t は段階が始まってからの秒数。
+  // wait は begin() を呼ぶまでの残り秒数、adv が true なら次の begin() で1つ進む。asked は、続けるかをたずねたか。
+  // ok は今の球で目標を達成したか、struck は自分が打ったか。
+  // why は失敗の理由で、judge の戻り値か charged。charged は、今のジャストでゲージがいっぱいになったという意味。
+  // spot は走る段階で今光っている丸、said は出している指示の文、res は段階ごとの結果、jw0 はジャストの幅のもとの値。
   const S = {
     on: false,
     live: false,
@@ -201,8 +212,9 @@ export function createTutorial(api) {
     for (const sp of spots) sp.show(false);
   };
 
-  // やることの ふきだし（つぎの ひとことまで ずっと 出す）。★が いっぱいに なったら ことばを かえる
+  // 指示の文。ゲージがいっぱいになると、必殺ショットを打つ指示に変わる
   const instrText = () => (cur().id === 'special' && G.charge >= me.mod.charge ? text('special2') : text(cur().id));
+  // 指示のふきだしを、次の言葉が出るまで表示する。loud が false なら音と声を出さない
   function instr(loud) {
     S.said = instrText();
     const id = cur().id;
@@ -216,7 +228,7 @@ export function createTutorial(api) {
     navi.say(S.said, { mood: loud ? 'happy' : 'normal', hold: Infinity, quiet: !loud, voice });
   }
 
-  // できごと：うった（この 1きゅうで うったか）・うった けっか（ジャスト・ひっさつ）・ミラクル
+  // 試合の出来事を聞いて、今の球でできたかどうかを記録する
   bus.on('reset', () => {
     S.struck = false;
   });
@@ -234,7 +246,7 @@ export function createTutorial(api) {
       if (yes) {
         S.n++;
         S.ok = true;
-      } else S.why = id === 'special' && e.res === 'just' && S.said !== instrText() ? 'charged' : e.res; // charged：この ジャストで ★が いっぱいに なった
+      } else S.why = id === 'special' && e.res === 'just' && S.said !== instrText() ? 'charged' : e.res;
     } else if (id === 'miracle') S.why = e.res;
     api.hud();
   });
@@ -246,7 +258,8 @@ export function createTutorial(api) {
     }
   });
 
-  // だんかいが おわった（how：ok できた・give あきらめた・skip とばした）→ t 秒あと つぎ
+  // 段階を終える。how は ok（できた）、give（回数か時間の上限）、skip（とばした）。
+  // 戻り値は、次にすること（next）とそれまでの秒数（t）。
   function finish(how = 'ok') {
     const st = cur();
     const big = st.id === 'special' || st.id === 'miracle';
@@ -265,13 +278,14 @@ export function createTutorial(api) {
     api.hud();
     return { next: 'tut', t: how === 'skip' ? 0.6 : C.between };
   }
-  // ボールが とんでいない ときの「つぎへ」：ロボマルが ボールを もって まち、t 秒あと つぎの だんかい
+  // 球が飛んでいないときに段階を終える。相手がボールを持って待ち、しばらくしてから次の段階を始める
   function finishIdle(how) {
     const nx = finish(how);
     api.hold();
     S.wait = nx.t;
   }
 
+  // 今の段階を始める。前の段階が終わっていれば、1つ進めてから始める
   function begin() {
     if (!S.on) return;
     S.wait = 0;
@@ -286,7 +300,7 @@ export function createTutorial(api) {
       api.over();
       return;
     }
-    // 5 の あと：「つづける？／しあいへ」（6・7 は むずかしい 子は しなくて よい）
+    // 必殺ショットの段階を終えたら、続けるか試合へ行くかをたずねる。サーブから始めたときはたずねない
     if (S.i === C.checkpoint && !S.asked && S.from < C.checkpoint) {
       S.asked = true;
       api.save(S.i);
@@ -301,8 +315,10 @@ export function createTutorial(api) {
     S.ok = false;
     S.why = null;
     S.live = true;
-    api.setJust(S.i >= 2 ? C.justWin : 1); // 3 から：ジャストの はばを ひろく
-    api.setCharge(id === 'special' ? Math.max(0, me.mod.charge - 1) : 0); // 5：★を 1つ たりない ところから
+    // ジャストの段階からは、ジャストの幅を広げる
+    api.setJust(S.i >= 2 ? C.justWin : 1);
+    // 必殺ショットの段階は、ジャスト1回でゲージがいっぱいになる所から始める
+    api.setCharge(id === 'special' ? Math.max(0, me.mod.charge - 1) : 0);
     instr(true);
     if (id === 'run') {
       api.hold();
@@ -326,7 +342,7 @@ export function createTutorial(api) {
     get index() {
       return S.i;
     },
-    // i だんかい目から はじめる（つづきから：5 の あとで「しあいへ」を えらんだ 人は 6 から）
+    // i 番目の段階（0から）から始める。必殺ショットのあとで試合を選んだ人は、次はサーブから始まる
     start(i = 0) {
       S.on = true;
       S.live = false;
@@ -337,18 +353,21 @@ export function createTutorial(api) {
       S.res = [];
       S.jw0 = me.mod.justWin;
       hideSpots();
-      navi.setCast([me.key]); // ロボマルが 教える（じぶんが ロボマルなら ハル）
+      // 自分がロボマルのときは、別のキャラが教える
+      navi.setCast([me.key]);
       say(S.i ? 'つづきから やる{ロボ}！' : 'ピピッ！ いっしょに 練習する{ロボ}！', 'happy', 'hello', C.hello + 0.4);
       api.hold();
       S.wait = C.hello;
     },
     begin,
+    // 練習中にゲージをためる（charge）、必殺ショット（special）、ミラクルカウンター（miracle）を許すかどうか
     allow(what) {
       if (!S.live) return false;
       const id = cur().id;
       return what === 'miracle' ? id === 'miracle' : id === 'special' && (what === 'charge' || what === 'special');
     },
-    // ロボマルの 球出し：ゆっくり・あなたの よこへ（3 ジャストは もっと ゆっくり・7 ミラクルは ゆっくりの ひっさつ）
+    // 次に出す球。自分のいる所の近くへゆっくり出す。
+    // ジャストの段階はさらに遅くし、ミラクルカウンターの段階では遅い必殺ショットを出す。
     feed() {
       const F = C.feed;
       const id = cur().id;
@@ -359,7 +378,8 @@ export function createTutorial(api) {
       }
       return { x: x(F.x), z: rand(...F.z), time: id === 'just' ? rand(...C.slow) : rand(...F.time) };
     },
-    // 1きゅう おわった：r = { ok（あいての コート・サービスボックスに はいった）, x, z（はねた所）, why（ネット・アウト） }
+    // 1球が終わったときに呼ばれる。r は { ok: 相手のコートに入った, x, z: 着地点, why: 失敗の理由 }。
+    // 戻り値は finish と同じ形。
     ball(r) {
       if (!S.live) return { next: 'tut', t: 0.6 };
       const id = cur().id;
@@ -395,10 +415,11 @@ export function createTutorial(api) {
           1.8,
         );
       } else {
-        // ヒント：うたなかった → はしる。ジャストの ずれ → その なおし方
+        // 失敗したときの助言。打たなかったら走るように、ジャストがずれたら直し方を伝える
         const why = S.why;
         S.why = null;
-        if (why === 'charged') return { next: 'feed', t: CONFIG.practice.next }; // ★が いっぱい：やることの ふきだしが もう かわっている
+        // 必殺ショットを打つ指示がもう出ているので、助言は出さない
+        if (why === 'charged') return { next: 'feed', t: CONFIG.practice.next };
         const t =
           !S.struck && id !== 'serve'
             ? 'ボールの 方へ 走って 打つ{ロボ}！'
@@ -428,11 +449,11 @@ export function createTutorial(api) {
       if (!S.live) return;
       S.t += dt;
       const id = cur().id;
+      // ゲージがいっぱいになったら、必殺ショットを打つ指示に変える。ほめる言葉や助言が消えたあとは、指示を出しなおす
       if (id === 'special' && S.said !== instrText()) {
         instr(true);
-      } // ★が いっぱいに なった：「きんいろの ほうへ」
-      else if (!navi.showing) instr(false); // ほめた・ヒントの あと：やることを 出しなおす
-      // 1 はしる：光る まるに 入ったら はじけて、つぎの まる
+      } else if (!navi.showing) instr(false);
+      // 走る段階。光る丸に入ったら、次の丸を光らせる
       if (id === 'run' && G.phase === 'feed') {
         const sp = runSpots[S.spot];
         if (sp?.on && !sp.done && Math.hypot(me.pos.x - sp.x, me.pos.z - sp.z) < sp.r + 0.2) {
@@ -450,10 +471,10 @@ export function createTutorial(api) {
           api.hud();
         }
       }
-      // 時間で つぎへ（ボールが とんでいない ときだけ）
+      // 時間の上限。球が飛んでいないときだけ調べる
       if (conf().give && S.t > conf().give && (G.phase === 'feed' || G.phase === 'serve')) finishIdle('give');
     },
-    // 「つぎへ ▶」：いまの だんかいを とばす
+    // 「つぎへ」のボタン。今の段階をとばす
     skip() {
       if (!S.live) return false;
       if (G.live) {
@@ -473,11 +494,11 @@ export function createTutorial(api) {
         S.jw0 = null;
       }
     },
-    // ジャストの はばの もと（main.js の setJust）
+    // 広げる前のジャストの幅。練習していないときは null
     get justWin0() {
       return S.jw0;
     },
-    // てんの 板：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
+    // 画面の上に出す題名と段階、できた数（●○）。必殺ショットの段階ではゲージ（★☆）を出す
     hud() {
       const st = cur();
       const c = C[st.id];
@@ -494,7 +515,7 @@ export function createTutorial(api) {
         n: `${Math.min(S.i + 1, TUT_STEPS.length)}/${TUT_STEPS.length}`,
       };
     },
-    // けっか：できた だんかいの かず（とばした・あきらめた ものは 入れない）
+    // 結果。ok は自分でできた段階の数で、とばした段階と上限で終えた段階は数えない
     result() {
       const ok = S.res.filter((h) => h === 'ok').length;
       return { ok, done: S.res.filter(Boolean).length, total: TUT_STEPS.length, from: S.from };

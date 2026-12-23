@@ -1,12 +1,11 @@
-// UI-2 アイコン（docs/ui-look.md）：OS の 絵文字を やめて、ゲーム 自前の 絵に そろえる
-// ・きまり：48 ますの 絵。ふちは 紺（#131c31）で 外に 3。色は 2つ（明るい・かげ）＋ 白い 光
-//   ふち（bk）を ぜんぶ 先に 描いてから 色（fc）を のせるので、つながった 部品は 1まいの シールのように 見える
-// ・icon(name)：HTML に そのまま 入れる <svg>（大きさは 文字に あわせる：CSS の .ico）
-// ・iconAt(name, x, y, size)：<svg> の 中に 入れる（トーナメント表）
-// ・iconURL(name, px)：canvas に 描く ための 絵（スタジアムの 旗・ずかんの 名札）
-// ・fillIcons(root)：index.html の <i data-ic="名前"></i> に 絵を 入れる
-// ★☆♥●○▲ は 文字の まま（フォントの ふちどりが きく）
+// 画面で使うアイコン。絵文字は端末ごとに見た目が違うので、代わりに SVG の絵を使う
+//
+// 絵は 48×48 の座標で描く。縁は紺で、形の外側に3の太さで付く。
+// 縁（bk）を全部描いてから色（fc）を重ねるので、いくつかの形を組み合わせても輪郭は1つにつながる。
+// ★や♥などの記号は、文字の縁取りがそのまま使えるので、アイコンにせず文字で出す。
+// 縁の色
 const L = '#131c31';
+// 塗りの色。末尾に S が付くものは、同じ色の影
 const K = {
   y: '#ffd23f',
   yS: '#f0a416',
@@ -39,14 +38,15 @@ const K = {
   sandS: '#e9ad4f',
 };
 const n1 = (v) => +v.toFixed(2);
-// 形（path の d）
+// 形を path の d で返す関数。O は円、E は楕円、RR は角丸の四角、spark は四方に尖った光、drop はしずく
 const O = (cx, cy, r) => `M${n1(cx - r)} ${cy}a${r} ${r} 0 1 0 ${n1(2 * r)} 0a${r} ${r} 0 1 0 ${n1(-2 * r)} 0z`;
 const E = (cx, cy, rx, ry) =>
   `M${n1(cx - rx)} ${cy}a${rx} ${ry} 0 1 0 ${n1(2 * rx)} 0a${rx} ${ry} 0 1 0 ${n1(-2 * rx)} 0z`;
 const RR = (x, y, w, h, r) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+// 円の下側の影
 const low = (cx, cy, r, k = 0.55) =>
-  `M${n1(cx - r)} ${cy}a${r} ${r} 0 0 0 ${n1(2 * r)} 0a${r} ${n1(r * k)} 0 0 1 ${n1(-2 * r)} 0z`; // 丸の 下の かげ
+  `M${n1(cx - r)} ${cy}a${r} ${r} 0 0 0 ${n1(2 * r)} 0a${r} ${n1(r * k)} 0 0 1 ${n1(-2 * r)} 0z`;
 const pt = (cx, cy, r, deg) => {
   const a = (deg * Math.PI) / 180;
   return `${n1(cx + r * Math.cos(a))} ${n1(cy + r * Math.sin(a))}`;
@@ -56,24 +56,27 @@ const star = (cx, cy, R, r, n = 5, rot = -90) =>
   `M${Array.from({ length: n * 2 }, (_, i) => pt(cx, cy, i % 2 ? r : R, rot + (i * 180) / n)).join('L')}z`;
 const spark = (cx, cy, s) =>
   `M${cx} ${cy - s}Q${cx} ${cy} ${cx + s} ${cy}Q${cx} ${cy} ${cx} ${cy + s}Q${cx} ${cy} ${cx - s} ${cy}Q${cx} ${cy} ${cx} ${cy - s}z`;
+// 星の腕の片側だけを塗って、立体に見せる
 const bevel = (cx, cy, R, r, c) =>
   Array.from({ length: 5 }, (_, i) =>
     fc(`M${cx} ${cy}L${pt(cx, cy, R, -90 + i * 72)}L${pt(cx, cy, r, -54 + i * 72)}Z`, c),
-  ).join(''); // 星の うでの 半分を かげに
+  ).join('');
 const drop = (x, y) =>
   `M${x} ${y - 5}C${x + 4} ${y} ${x + 3.2} ${y + 4} ${x} ${y + 4}C${x - 3.2} ${y + 4} ${x - 4} ${y} ${x} ${y - 5}z`;
-// 描きかた
-const bk = (d) => `<path d="${d}" fill="${L}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`; // ふち（外に 3）
+// SVG の要素を返す関数。bk は縁、fc は塗り、ln は線、hl は白い光、dotO は縁つきの小さい円。
+// 太い線は、縁の tbB と色の tbF を重ねる。hiC は円の左上の光
+const bk = (d) => `<path d="${d}" fill="${L}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`;
 const fc = (d, c) => `<path d="${d}" fill="${c}"/>`;
 const ln = (d, w = 2.6, c = L, cap = 'round') =>
   `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
 const hl = (d, w = 2.6) => ln(d, w, '#fff');
-const tbB = (d, w) => ln(d, w + 6, L); // 太い 線の ふち
+const tbB = (d, w) => ln(d, w + 6, L);
 const tbF = (d, w, c) => ln(d, w, c);
 const dotO = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" stroke="${L}" stroke-width="2"/>`;
-const hiC = (cx, cy, r) => hl(arc(cx, cy, r * 0.7, 196, 248)); // 丸の 左上の 光
+const hiC = (cx, cy, r) => hl(arc(cx, cy, r * 0.7, 196, 248));
 
-// ---- 部品（いくつかの 絵で つかう） ----
+// ---------- いくつかの絵で使う部品 ----------
+// 縁（b）と色（f）を分けて返す。ほかの形と組み合わせるときに、縁だけを先に描くため。canopy も同じ
 const ballArt = (cx, cy, r) => ({
   b: bk(O(cx, cy, r)),
   f:
@@ -93,6 +96,7 @@ const ballArt = (cx, cy, r) => ({
     ) +
     hiC(cx, cy, r),
 });
+// メダルに描く 1・2・3 の線
 const NUM = {
   1: 'M21.6 26.6L25 24.4V35.6',
   2: 'M20.6 27.2Q21 24 24.6 24Q28.2 24 28.2 27Q28.2 29.6 20.6 35.6H28.6',
@@ -154,6 +158,7 @@ const lockArt = (open, body) => {
     L,
   )}${hl('M13 32V25.5Q13 24 14.5 24')}`;
 };
+// パラソルと傘の布
 const canopy = (c, stripe) => {
   const d = 'M6 22Q7 6 24 6Q41 6 42 22Q37.5 18.5 33 22Q28.5 18.5 24 22Q19.5 18.5 15 22Q10.5 18.5 6 22Z';
   return {
@@ -166,9 +171,9 @@ const canopy = (c, stripe) => {
   };
 };
 
-// ---- 絵（名前 → 中身） ----
+// ---------- アイコン（名前と、絵を返す関数） ----------
 const ICONS = {
-  // ボール・テニス
+  // ボールとラケット
   ball: () => {
     const a = ballArt(24, 24, 16.5);
     return a.b + a.f;
@@ -242,7 +247,7 @@ const ICONS = {
       hl('M12.8 21C13.8 17.5 16.5 15 20 14.4', 2)
     );
   },
-  // メニュー・ボタン
+  // メニューとボタン
   dice: () => {
     const r = RR(9, 9, 30, 30, 7);
     const pip = (x, y, c = L) => `<circle cx="${x}" cy="${y}" r="3.1" fill="${c}"/>`;
@@ -307,7 +312,7 @@ const ICONS = {
       dotO(27, 7, 2.2, K.sky)
     }<rect x="21" y="10" width="4.5" height="4.5" rx="1" transform="rotate(25 23 12)" fill="${K.r}" stroke="${L}" stroke-width="2"/>`;
   },
-  // コイン（js/coins.js）：金の まるに 星
+  // コイン、カプセル、チケット
   coin: () => {
     const d = O(24, 24, 18);
     return (
@@ -320,7 +325,6 @@ const ICONS = {
       hiC(24, 24, 18)
     );
   },
-  // なかまカプセル（js/capsule.js）：ななめの カプセル（上は 赤・下は 白・まん中に 紺の 帯）と キラッ
   capsule: () => {
     const d = O(24, 26, 16);
     const top = 'M8 26A16 16 0 0 1 40 26Z';
@@ -330,7 +334,6 @@ const ICONS = {
       `${ln('M8.6 26H39.4', 3.2)}${hiC(24, 26, 16)}</g>${bk(spark(39, 9, 6))}${fc(spark(39, 9, 6), K.y)}`
     );
   },
-  // へんしんチケット（12/14・カプセルの おまけ）：ななめの チケット（左右に まるい きりかけ）・ピンクと 金・星・きりとり線
   ticket: () => {
     const d = 'M6 14H42V20.5A3.5 3.5 0 0 0 42 27.5V34H6V27.5A3.5 3.5 0 0 0 6 20.5Z';
     const sh = 'M6 29H42V34H6Z';
@@ -341,7 +344,7 @@ const ICONS = {
       )}${fc(spark(40, 8, 5.5), K.y)}`
     );
   },
-  // メダル・カップ・おうかん
+  // メダル、カップ、王冠
   medal: () => medal(K.gd, K.gdS, 'star'),
   gold: () => medal(K.gd, K.gdS, 1),
   silver: () => medal(K.sv, K.svS, 2),
@@ -388,7 +391,7 @@ const ICONS = {
       hl(arc(24, 19, 6, 200, 250), 2)
     );
   },
-  // トロフィー
+  // トロフィーの絵柄
   burst: () => {
     const R = [19.5, 9, 17, 10, 20, 9, 16.5, 10, 19.5, 8.5, 17, 10, 20, 9, 16.5, 10];
     const out = `M${R.map((r, i) => pt(24, 24, r, -90 + i * 22.5)).join('L')}Z`;
@@ -500,7 +503,7 @@ const ICONS = {
     );
   },
   boss: () => {
-    // ボス たいじ：つのの ある ボスが 目を まわしている
+    // 目を回しているボス
     const hL = 'M13 15L8 4L20 10Z';
     const hR = 'M35 15L40 4L28 10Z';
     const face = O(24, 26, 16);
@@ -596,7 +599,7 @@ const ICONS = {
       fc(bolt, K.y)
     );
   },
-  // うちゅう（うちゅうコートの 天気）：わの ある 星。わの おくは 星の うしろ、手前は 星の 上
+  // 宇宙コートの天気。輪の奥側は星の下に、手前側は星の上に重ねる
   planet: () => {
     const P = O(24, 24, 12.5);
     const back = 'M4.03 30.49A21 6.5 -18 0 1 43.97 17.51';
@@ -615,7 +618,7 @@ const ICONS = {
       hl(arc(24, 24, 9, 200, 250), 2.2)
     );
   },
-  // チュートリアル
+  // はじめての練習
   shoe: () => {
     const up = 'M7 34V21Q7 16 12 16H17L20 21.5Q25 27 33 27.5Q41.5 28.5 42.5 34Z';
     const sole = RR(4.5, 32.5, 40, 8, 4);
@@ -645,15 +648,13 @@ const ICONS = {
       hl(`M${pt(31, 16.5, 7.5, 200)}L${pt(31, 16.5, 7.5, 230)}`, 2)
     );
   },
-  // イベント球（ハプニング。js/happenings.js）
-  // でかボール：大きな ボールと、くらべる 小さな ボール・ひろがる しるし
+  // ハプニング（js/happenings.js）。上から、でかボール、ふわふわ重力、ゴールデンタイム、かぜグルグル、ぽよんぽよん
   hapBig: () => {
     const B = ballArt(28, 28, 15.5);
     const s = ballArt(8.5, 10, 4.5);
     const m = 'M17 5.5L22 5.5M22 5.5L22 10.5M5 16.5L5 21.5M5 21.5L10 21.5';
     return tbB(m, 2.6) + s.b + B.b + tbF(m, 2.6, K.w) + s.f + B.f;
   },
-  // ふわふわ重力：うく ボールと、下の ふわっと した 線・キラッ
   hapFloat: () => {
     const B = ballArt(24, 18, 10.5);
     const f = 'M12 34Q24 30 36 34M16 40.5Q24 37.5 32 40.5';
@@ -668,7 +669,6 @@ const ICONS = {
       fc(spark(8, 24, 3.5), K.v)
     );
   },
-  // ゴールデンタイム：金の 大きな 星と キラキラ
   hapGold: () => {
     const s = star(24, 26, 18, 8);
     return (
@@ -683,21 +683,19 @@ const ICONS = {
       hl(`M${pt(24, 26, 12, 245)}L${pt(24, 26, 15, 260)}`, 2)
     );
   },
-  // かぜグルグル：ぐるっと まわる 風の 矢じるし
   hapSpin: () => {
     const c = 'M24 9.5A14.5 14.5 0 1 1 9.5 24';
     const a = 'M3.5 26.5L9.5 16.5L15.5 26.5Z';
     const w = 'M17 22H28M20 28H31';
     return tbB(c, 4.6) + bk(a) + tbB(w, 3) + tbF(c, 4.6, K.sky) + fc(a, K.sky) + tbF(w, 3, K.w);
   },
-  // ぽよんぽよん：はねる 線と ボール・地面
   hapHop: () => {
     const g = 'M4 43.5H44';
     const t = 'M5 41Q10 22 16.5 41Q24 12 31.5 27';
     const B = ballArt(34.5, 16, 8.5);
     return tbB(g, 3) + tbB(t, 3) + B.b + tbF(g, 3, K.sand) + tbF(t, 3, K.p) + B.f;
   },
-  // ミラクル新聞（js/newspaper.js）：新聞（赤い 見出し・写真・文字の 線）と うしろの 1まい
+  // ミラクル新聞と、写真の保存
   news: () => {
     const p = 'M9.5 7H34.5Q37 7 37 9.5V36Q37 40.5 41 40.5H10Q7 40.5 7 37.5V9.5Q7 7 9.5 7Z';
     const f = 'M37 14H40Q42.5 14 42.5 16.5V37.5Q42.5 40.5 40 40.5H37Z';
@@ -712,7 +710,6 @@ const ICONS = {
       ln('M27.5 22.5H32.5M27.5 26.5H32.5M27.5 30.5H32.5M11.5 35.5H32.5', 2.2, K.svS)
     );
   },
-  // しゃしんに ほぞん：下むきの 矢じるしと 受け皿
   save: () => {
     const a = 'M24 6V27M15 18.5L24 27.5L33 18.5';
     const t = 'M8 28V37Q8 41 12 41H36Q40 41 40 37V28';
@@ -724,18 +721,18 @@ const body = (name) => {
   if (!cache.has(name)) cache.set(name, ICONS[name] ? ICONS[name]() : '');
   return cache.get(name);
 };
-// HTML 用（.ico：大きさは 文字に あわせる）
+// HTML に入れる <svg>。大きさは文字に合わせる（CSS の .ico）。cls は追加のクラス名
 export const icon = (name, cls = '') =>
   ICONS[name]
     ? `<svg class="ico${cls ? ` ${cls}` : ''}" viewBox="0 0 48 48" aria-hidden="true">${body(name)}</svg>`
     : '';
-// <svg> の 中 用
+// ほかの <svg> の中に置く形
 export const iconAt = (name, x, y, size, cls = '') =>
   `<svg class="${cls}" x="${n1(x)}" y="${n1(y)}" width="${size}" height="${size}" viewBox="0 0 48 48">${body(name)}</svg>`;
-// canvas 用（data: の 絵）
+// canvas に描くための data: URL
 export const iconURL = (name, px = 96) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 48 48">${body(name)}</svg>`)}`;
-// index.html の <i data-ic="名前"></i>
+// data-ic="名前" の付いた要素に、アイコンを入れる
 export const fillIcons = (root = document) =>
   root.querySelectorAll('[data-ic]').forEach((el) => {
     el.innerHTML = icon(el.dataset.ic);

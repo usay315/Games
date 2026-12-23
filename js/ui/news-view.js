@@ -1,4 +1,5 @@
-// ミラクル新聞の画面
+// ミラクル新聞の画面。試合のあとに新聞を作って保存し、結果の画面とずかんで見せる
+// 紙面の描画と保存は js/newspaper.js
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { initSound, sfx } from '../sound.js';
@@ -23,12 +24,17 @@ import { stage } from '../game/scene-setup.js';
 import { G } from '../game/state.js';
 import { navi, naviPraise } from './navigator.js';
 
-export const reporter = createReporter(); // ミラクル新聞：自分が 取った すごい 点の 写真係（js/newspaper.js）
+// 自分が点を取った場面を撮り、試合ごとに一番よい写真を1枚残す
+export const reporter = createReporter();
+// 直前の試合の記事。新聞ができなかったときは null
 export let newsNow = null;
+// 大きな canvas に描いてある記事
 export let newsDrawn = null;
+// その記事の保存用の画像（JPEG）。用意ができるまで null
 export let newsBlob = null;
+// 結果の画面を離れるたびに増える番号。遅れて終わった描画が、次の画面に新聞を出すのを防ぐ
 export let newsTok = 0;
-// 記者（その ときの ふきだしの 人）と 2人の 顔
+// 紙面に入れる顔の絵。記者（robo）と、対戦した2人。記者がロボマルのときは、顔写真ではなく描いた顔を使う
 const newsArt = (e) => ({
   robo:
     e.repKey && e.repKey !== CONFIG.navi.who && portraits[e.repKey]
@@ -44,7 +50,8 @@ export function hideNews() {
   $('news').classList.remove('show');
 }
 
-// 新聞を 大きな canvas に 描いて、ほぞん用の 絵も 先に 作る（iPad は 押した すぐ あとで ないと 共有の 画面が 出ない）
+// 新聞を大きな canvas に描き、保存用の画像も先に作っておく
+// iPad では、共有の画面をボタンを押した直後の処理からしか開けないため
 async function paintNews(e) {
   if (newsDrawn === e) return $('newsCv');
   newsDrawn = null;
@@ -61,7 +68,7 @@ async function paintNews(e) {
   return cv;
 }
 
-// けっか：この しあいの いちばん すごい 写真から 新聞を 作って 保存し、カードの 右上に 小さく 出す（れんしゅうは なし）
+// 試合の結果の画面から呼ぶ。一番よい写真で新聞を作って保存し、カードの右上に小さく出す。練習では作らない
 export function overNews(won) {
   hideNews();
   newsNow = null;
@@ -113,7 +120,7 @@ export function overNews(won) {
     .catch((err) => console.warn('ミラクル新聞:', err));
 }
 
-// 大きく 見る（けっかの 画面・ずかんの「きろく」）
+// 新聞を大きく見せる。結果の画面と、ずかんの「きろく」から呼ぶ
 export async function openNews(e) {
   if (!e) return;
   initSound();
@@ -123,7 +130,7 @@ export async function openNews(e) {
   sfx.swoosh();
 }
 
-// ずかんの「きろく」：新しい 新聞（CONFIG.news.keep まい）
+// ずかんの「きろく」に、保存してある新聞を新しい順に並べる
 export function paintZukanNews() {
   const list = loadNews();
   $('zkNews').innerHTML = list.length

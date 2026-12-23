@@ -1,4 +1,4 @@
-// 画面の一覧と、行き来するときの準備・片づけ
+// 画面の一覧と、行き来するときの準備・片づけ。切りかえのしくみは js/screens.js
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
 import { createScreens } from '../screens.js';
@@ -26,14 +26,16 @@ import { zukan, enterZukan } from './zukan-screen.js';
 import { closeMidPracticePrompt } from './tutorial-dialog.js';
 import { enterMenu } from './menu-screen.js';
 
-let screensShown = false; // つぎのフレームで カメラの「シュッ」を始める（カメラは 描くところで 動かす）
+// 最初の画面を出したか。最初だけは、カメラの移動と効果音をつけない
+let screensShown = false;
 export let screens;
-// 試合をやめた・終わったあと：コートを片づける（ボールをかくす・光の演出を止める）
-// 風で 球が 曲がる 大きさ（CONFIG.physics.windK）：つぎに 打つ 球を うける 人の くつ（ウインドフェザー：来る 球が 曲がりにくい）
+// 次に打つ球が、風で曲がる強さを決める。recv は球を受ける人で、くつの効果で曲がりにくくなる
+// null ならふつうの強さにもどす
 export function windTo(recv) {
   CONFIG.physics.windK = recv?.gS?.windIn ?? 1;
 }
 
+// コートの片づけ。試合を途中で終えたときと、結果の画面からほかの画面へ移るときに呼ぶ
 export function clearCourt() {
   windTo(null);
   G.match = null;
@@ -42,8 +44,9 @@ export function clearCourt() {
   G.closeUp = null;
   G.paused = false;
   hideHapBand();
+  // ハプニングで変わった重力や風も、元にもどる
   setHap(null);
-  G.festa = false; // イベント球：もとの 物理・風に
+  G.festa = false;
   G.boss = null;
   bossMarks.show(false);
   document.body.classList.remove('bossing', 'bossShow');
@@ -78,8 +81,8 @@ export function initScreenFlow() {
       if (!screensShown) {
         screensShown = true;
         return;
-      } // さいしょの画面
-      if (name === 'over') return; // けっか：得点のカメラのまま
+      }
+      if (name === 'over') return; // 得点のカメラのまま見せる
       flow.swoop = CONFIG.screens.swoop;
       if (!wiped) sfx.swoosh();
     },
@@ -141,8 +144,8 @@ export function initScreenFlow() {
     .add('my', { el: $('my'), back: 'menu', enter: enterMy, exit: exitMy })
     .add('help', { el: $('help'), back: 'menu', group: 'menu', enter: () => helpTab(helpAt) })
     .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
-    .add('over', { el: $('over'), wipe: false }); // けっか：勝った人の アップの上に そのまま出す
-  // Esc：メニューでは「もどる」、試合中は「やめる？」（もう一度で つづける）
+    .add('over', { el: $('over'), wipe: false }); // 勝った人のアップの上に出す
+  // Esc キー。小窓が開いていれば閉じ、メニューなら前の画面へもどり、試合中なら「やめる？」を出す
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
     if ($('gearPop').style.display === 'flex') gearPop.close();

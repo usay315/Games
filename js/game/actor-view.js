@@ -1,4 +1,4 @@
-// キャラの見た目を、状態に合わせて更新する
+// キャラの見た目を、試合の状態に合わせて毎フレーム更新する
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
@@ -10,12 +10,14 @@ import { specials, entrance } from './scene-setup.js';
 import { G, ball } from './state.js';
 import { preview } from '../ui/preview.js';
 
+// 位置と向き、体の動き、足音、ギアの粒を更新する。a は me か cpu
 export function syncActor(a, dt) {
   a.char.root.position.copy(a.pos);
-  a.char.root.rotation.y = a.yaw + (a.spinY || 0); // spinY：キャラ選びで くるっと回す
+  a.char.root.rotation.y = a.yaw + (a.spinY || 0);
   const serving =
     (G.phase === 'serve' && !!G.match && currentServer(G.match) === (a === me ? 'me' : 'cpu')) || demo.serving(a);
-  // idle：待つ 間の くせ（VS-3b）を して よい とき。キャラ選び・ずかんの 台座（登場の あと）と、試合で サーブを 待つ 人（打つ 人は ボールを 持つので しない）
+  // 待つ間のしぐさをしてよいか。台座に立っているとき（登場の演出のあと）と、サーブを受けるとき。
+  // サーブを打つ人はボールを持っているのでしない
   const idle =
     (preview.on && a === me && !entrance.busy) ||
     (G.phase === 'serve' && !!G.match && !serving && !G.closeUp && !demo.on);
@@ -28,15 +30,16 @@ export function syncActor(a, dt) {
     idle,
     kime: kimeWeight(a),
   });
-  a.char.vfx?.update(dt, performance.now() / 1000); // ボスの光のつぶ・ふちの光
-  // 足音と、急に止まったり向きを変えたときのシューズの「キュッ」
+  // ボスや色ちがいの、体のまわりの光
+  a.char.vfx?.update(dt, performance.now() / 1000);
+  // 足音。走った距離が一定に達するたびに鳴らす。おばけは鳴らさない
   const spd = a.vel.length();
   a.stepT = (a.stepT ?? 1) - dt * spd * 0.55;
   if (spd > 1.8 && a.stepT <= 0) {
     a.stepT = 1;
     if (a.info.body !== 'ghost') sfx.step(a === me ? 1 : 0.35, a.pos);
-  } // おばけは 足音なし
-  // ギアの くつ：走ると 足元に つぶ（G-3。CONFIG.gear.stepFx・くつの step）。左右の 足を こうごに
+  }
+  // 粒の出るくつ。一定の距離を走るたびに、左右の足から交互に出す
   const st = a.gSd?.step;
   const SF = CONFIG.gear.stepFx;
   if (st && spd > SF.min && G.phase !== 'replay') {
@@ -47,6 +50,7 @@ export function syncActor(a, dt) {
       specials.foot(footAt(a, a.fxS), st, a.vel, a === me ? SF.n : SF.nCpu);
     }
   }
+  // 急に止まったり向きを変えたりしたときの、くつがこすれる音
   const acc = a.lastVel ? a.lastVel.distanceTo(a.vel) / Math.max(dt, 1e-3) : 0;
   a.lastVel = (a.lastVel || new THREE.Vector3()).copy(a.vel);
   a.squeakT = (a.squeakT ?? 0) - dt;
@@ -56,7 +60,8 @@ export function syncActor(a, dt) {
   }
 }
 
-// 足元の つぶを 出す 場所（G-3）：side＝走る 向きの 右（1）・左（-1）・まん中（0）。少し うしろ。おばけは 浮いた くつの 高さ
+// 足元の粒を出す位置。side は進む向きに対して右が 1、左が -1、中央が 0。体より少し後ろにずらす。
+// おばけは、浮いているくつの高さに合わせる
 const footV = new THREE.Vector3();
 function footAt(a, side = 0) {
   const r = a.char.root.position;
@@ -71,7 +76,7 @@ function footAt(a, side = 0) {
   );
 }
 
-// その場で ぱっと（とびこみ・おみせ・ギアの まどで はいた とき）
+// 足元に粒を n 個まとめて出す。飛びこんだときや、ギアを試着したときに使う
 export function footBurst(a, n) {
   const st = a.gSd?.step;
   if (st && a.char) specials.foot(footAt(a, 0), st, a.vel.lengthSq() > 0.01 ? a.vel : null, n);

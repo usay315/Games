@@ -1,4 +1,4 @@
-// ギア（ラケット・シューズ）をえらぶ小窓と、共通の表示部品
+// ギア（ラケット、くつ）を選ぶ窓（#gearPop）と、ギアの表示に使う部品
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { preloadShoes } from '../shoes.js';
@@ -14,7 +14,7 @@ export const gearCssColor = (d) =>
   d.color != null ? `#${new THREE.Color(d.color).getHexString()}` : 'rgba(255,255,255,.18)';
 export const gearIcon = (s) => icon(s === 'racket' ? 'racket' : 'shoe');
 export const gearNewTag = (fresh, s, id) => (fresh.includes(gearKey(s, id)) ? '<i class="gnw">NEW</i>' : '');
-// もって いる ギアの しるし（G-2b：VS・タワーの 地図・サバイバル・トーナメントの 次の 相手）：色の まる＋ラケット・くつ。names：名前も。ふつうの ものは 出さない
+// 身につけているギアの印。色の丸に、ラケットかくつの絵を入れる。names が true なら名前も出す。「いつもの」は出さない
 export const gearChips = (g, names = false) =>
   g
     ? GEAR_SLOTS.filter((s) => g[s] && g[s] !== 'std')
@@ -24,16 +24,19 @@ export const gearChips = (g, names = false) =>
         })
         .join('')
     : '';
+// くつのモデルを先に読む。VS の画面に間に合わせるため
 export const preloadGear = (g) => {
   if (g?.shoes && g.shoes !== 'std') preloadShoes(gearDef('shoes', g.shoes));
-}; // 次の 相手の くつを 先に 読む（VS の 絵に まにあう ように・G-3）
-// ギアの そうび（G-1・docs/gear.md）：ラケット・くつを えらぶ まど（#gearPop）。そうびは 全員の キャラで 同じ
-//   もって いる ものが 2つ いじょう ある とき だけ「ギア」の ボタンを 出す（G-2：おみせ・ごほうび・カプセルで ふえる）。新しい ものが あれば NEW
+};
+// 「いつもの」のほかにもギアを持っているか。持っているときだけ「ギア」のボタンを出す
 export const hasGearChoice = () => GEAR_SLOTS.some((s) => gearList(record, s, gearAll()).length > 1);
+// キャラの並びの最後に置く「ギア」のボタン
 export const gearBtn = () =>
   hasGearChoice()
     ? `<button class="chr gearOpen" data-gearopen="1"><i class="tkI">${icon('racket')}</i><div class="nm">ギア</div>${record.gearNew.length ? '<i class="gnw">NEW</i>' : ''}</button>`
-    : ''; // キャラの ならびの さいご
+    : '';
+// ギアを選ぶ窓。選んだギアは、全員のキャラで共通に使う。
+// 開いた時点で見たことにして記録するが、NEW の印は閉じるまで残す（fresh）
 export const gearPop = {
   slot: 'racket',
   fresh: [],
@@ -67,10 +70,11 @@ export const gearPop = {
     record.gear[this.slot] = id;
     saveRecord();
     this.paint();
+    // キャラ選びの 3D も着がえさせる。くつなら足元に粒を出す
     if (preview.on) {
       preview.show(me.key, true);
       if (this.slot === 'shoes') footBurst(me, CONFIG.gear.stepFx.shop);
-    } // キャラ選びの 3D：はきかえて 見せる（くつは 足元に つぶ）
+    }
   },
 };
 

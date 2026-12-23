@@ -1,4 +1,4 @@
-// 試合中の表示：得点板・メッセージ・操作の案内
+// 試合中の表示。得点板、メッセージ、操作の案内
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
@@ -15,14 +15,15 @@ import { G } from '../game/state.js';
 import { tutorial } from './navigator.js';
 
 let toastTimer = 0;
+// 短い知らせを 1.7 秒だけ出す。ic は文の前に付けるアイコンの名前（js/icons.js）
 export function toast(text, ic = '') {
-  // ic：前に つける アイコン（js/icons.js）
   $('toast').innerHTML = `${ic ? `${icon(ic)} ` : ''}${escapeHtml(text)}`;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
 }
 
+// 得点板、会場のスコアボード、★のゲージを、今の試合に合わせて描きなおす。試合の BGM もここで切りかえる
 export function updateHud() {
   const m = G.match;
   if (m) {
@@ -45,8 +46,8 @@ export function updateHud() {
     if (G.boss) paintBossHud();
     $('status').textContent = st;
     $('status').style.display = st ? 'block' : 'none';
-    // 試合の BGM：どちらかのマッチポイントのときは、もりあがる曲へ（決まったら、けっかの画面で切りかえる）
-    //   ボス戦は、ずっと ボスの曲（らんにゅうの あいだは まだ鳴らさない）
+    // どちらかのマッチポイントでは盛り上がる曲に変える。ボス戦はボスの曲のまま通す。
+    // VS の画面のあいだは変えない（ボスの乱入のときは、サイレンのあとで曲を始めるため）
     if (!m.winner && G.phase !== 'vs') {
       sfx.bgm(G.bossBgm ? 'boss' : st.includes('マッチポイント') ? 'matchpoint' : 'match', {
         vol: CONFIG.sound.matchBgm,
@@ -57,7 +58,7 @@ export function updateHud() {
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
   const P = G.practice;
   if (P?.kind === 'tut') {
-    // はじめての れんしゅう：「はじめての れんしゅう 3/7」と、できた かず（●○）・★
+    // はじめての練習。段階（3/7 など）と、できた数か★を出す
     const h = tutorial.hud();
     $('pBig').textContent = h.big;
     $('pSub').innerHTML = `${icon(h.ic)} ${escapeHtml(h.sub)}`;
@@ -66,7 +67,7 @@ export function updateHud() {
       [cpu.name, '-', '-'],
     ]);
   } else if (P) {
-    // れんしゅう：まん中の上に てん（かず）と のこり（ベスト）。点数板の かわり
+    // 練習では、得点板の代わりに、点か回数と、残りかベストを中央の上に出す
     const tg = P.kind === 'target';
     const v = tg ? P.score : P.count;
     const best = Math.max(P.best, v);
@@ -79,12 +80,12 @@ export function updateHud() {
       [cpu.name, '-', '-'],
     ]);
   } else if (G.boss) {
+    // ボスの HP バトルでは、会場のスコアボードにもハートと HP を出す
     stadium.setScore([
       [me.name, `♥${G.boss.hearts}`, '-'],
       [cpu.name, `HP${G.boss.hp}`, '-'],
     ]);
-  } // ⑤ ボス HP バトル：会場の 点数板も ハートと HP
-  else if (m) {
+  } else if (m) {
     const pl = pointLabels(m);
     stadium.setScore([
       [me.name, m.games.me, pl.me || '-'],
@@ -101,7 +102,8 @@ export function updateHud() {
   $('assistBtn').classList.toggle('on', G.assist);
 }
 
-// 操作の帯：はじめの サーブ2回だけ出して、うすく消える。しばらく さわらないと、また出る
+// 操作の案内の帯。初めのサーブのあいだ（CONFIG.ui.guideServes 回まで）出しておく。
+// そのあとは、CONFIG.ui.guideIdle 秒のあいだ操作がないときだけ出す
 let lastGuide = '';
 let servesSeen = 0;
 let lastInput = performance.now();
@@ -124,7 +126,8 @@ export function updateGuide() {
       ? '左：走る　右：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
       : '[WASD] 走る　[J K L] スピン　[M , .] スライス　[U I O] 強く　[Q] ロブ　[E] ドロップ';
   }
-  if (G.practice?.kind === 'tut' && p !== 'serve' && p !== 'toss') t = ''; // はじめての れんしゅう：やることは ロボマルの ふきだしで（サーブの 操作だけ 帯も）
+  // はじめての練習では、することを案内役のふきだしで教える。帯はサーブの操作だけ出す
+  if (G.practice?.kind === 'tut' && p !== 'serve' && p !== 'toss') t = '';
   if (t !== lastGuide) {
     $('guide').textContent = t;
     $('guide').style.display = t ? 'block' : 'none';
@@ -135,8 +138,8 @@ export function updateGuide() {
 }
 
 let msgTimer = 0;
-// vars：CSS の 色の 変数（合体ワザ：{ '--ca': 自分の 色, '--cb': あいての 色 }）
-// kt：生きている 文字の 動き（js/uifx.js の kinetic。'fire'・'wave rainbow' など）
+// 中央の大きな文字。sub は下に添える小さな文字で、文字列か { ic, text }。
+// vars は CSS の変数（合体ワザの2人の色など）、kt は文字の動き（js/uifx.js の kinetic に渡す種類）
 export function showMsg(text, cls = '', sub = '', vars = null, kt = '') {
   const m = $('msg');
   m.innerHTML = kt ? kinetic(text, kt) : '';
@@ -148,19 +151,20 @@ export function showMsg(text, cls = '', sub = '', vars = null, kt = '') {
     if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escapeHtml(sub.text)}`;
     else s.textContent = sub;
     m.append(s);
-  } // sub：文字 か { ic, text }
+  }
   m.className = '';
   void m.offsetWidth;
   m.className = `show ${cls}`;
   msgTimer = 1.6;
+  // 前の知らせが出ていれば消して、重ならないようにする
   if (tipTimer > 0) {
     tipTimer = 0;
     $('tip').className = '';
-  } // 前の おしらせは消す（重ねない）
+  }
 }
 
-// コツ・おしらせ：文字は1つずつ。点の文字（msg）が出ているあいだは待って、消えてから出す
-// コーチの文（コツ・ナイス・あいての ★）は ④ から ロボマルの ふきだし（coachSay・js/navi.js）
+// コツや知らせの短い文。中央の文字（showMsg）が出ているあいだは待ち、消えてから出す。
+// コーチの助言はここではなく、案内役のふきだしで出す（js/ui/navigator.js の coachSay）
 let tipTimer = 0;
 let tipWait = null;
 export function showTip(text, cls) {
@@ -176,18 +180,19 @@ export function showTip(text, cls) {
   tipTimer = 1.6;
 }
 
+// 「ジャスト」や「おしい！」の文字を出しておく残りの秒数。位置は js/game/just-timing.js が合わせる
 export let comboTimer = 0;
 export function showCombo(text, cls = 'just') {
-  if (cls === 'miss' && !G.coach) return; // 「おしい！」の ヒントは コーチ ON のときだけ
+  // 「おしい！」のヒントは、コーチ ON のときだけ出す
+  if (cls === 'miss' && !G.coach) return;
   if (cls === 'just' && text.startsWith('ジャスト')) {
     $('combo').innerHTML = kinetic(text, 'just');
-  } // ピカッと 光って はねる
-  else $('combo').textContent = text;
+  } else $('combo').textContent = text;
   $('combo').className = cls;
   comboTimer = 1.0;
 }
 
-// 時間がたったメッセージを消す。待っていた「コツ」は、メッセージが消えてから出す
+// 時間がたった文字を消す。待たせていた知らせがあれば、中央の文字が消えてから出す
 export function updateMessages(dt) {
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').className = '';
   if (tipTimer > 0 && (tipTimer -= dt) <= 0) $('tip').className = '';
@@ -199,13 +204,13 @@ export function updateMessages(dt) {
   if (comboTimer > 0) comboTimer -= dt;
 }
 
-// 3Dの位置に合わせて、画面の要素を置く
 const tmpPos = new THREE.Vector3();
+// 3D の位置（m）の真上に、画面の要素を重ねる
 export function placeOver(el, x, y, z) {
   tmpPos.set(x, y, z).project(camera);
   const W = window.innerWidth;
   const H = window.innerHeight;
-  // 画面の外にはみ出さない：長い文字は はばの半分だけ 内がわへ（はばは 文字が 変わったときだけ はかる）
+  // 画面の外にはみ出さないように、要素の幅の半分だけ内側に収める。幅を測るのは、文字が変わったときだけ
   if (el._hwText !== el.textContent || !el._hw) {
     el._hwText = el.textContent;
     el._hw = el.offsetWidth / 2;

@@ -1,4 +1,4 @@
-// タイトルのうしろで流れるデモ試合
+// タイトルの後ろで流れるデモ試合の準備。進行は js/demo.js にあり、ここでは試合の部品を渡す
 import { solveShot } from '../ball.js';
 import { CHARACTERS } from '../characters.js';
 import { sfx } from '../sound.js';
@@ -18,6 +18,7 @@ import { ball } from './state.js';
 
 const EFFECTS = CONFIG.fx;
 
+// デモの2人の名札。text があるときは、代わりに必殺ショットの名前を言うふきだしを出す
 function demoCast(a, b, text) {
   const el = $('demoCast');
   const face = (k, L) => `<img src="${portraits[k]?.face || ''}" alt=""${L ? ' class="flip"' : ''}>`;
@@ -39,8 +40,10 @@ export function initDemoMatch() {
     sfx,
     traj: trajectory,
     kindColor,
-    roster: () => ROSTER, // デモは CPU どうし：12人 みんな（まだ なかまに なっていない キャラも 見せる）
-    back: () => ({ me: canUse(sel.me) ? sel.me : 'yu' }), // タイトルを はなれたら：自分は えらんだ キャラ（メニューの 台座）
+    // まだなかまになっていないキャラも、デモでは見せる
+    roster: () => ROSTER,
+    // タイトルを離れたら、自分を選んでいるキャラに戻す
+    back: () => ({ me: canUse(sel.me) ? sel.me : 'yu' }),
     setChar,
     isFore: isForehand,
     moveActor,
@@ -50,7 +53,7 @@ export function initDemoMatch() {
     specOf: specialOf,
     shoot: (a, tx, tz, T, kind) => solveShot(ball.p, tx, tz, T, kind, curveSide(ball.p, tx, tz, curveOf(a, kind))),
     specialFx(a, sk) {
-      // ひっさつ：試合と 同じ 光・ゆれ・声（スローは なし）
+      // 必殺ショットの光と声。試合と同じものを使うが、スローにはしない
       sfx.special();
       sfx.voice(a.info.voice, a.cv || a.key, a.pos);
       fx.setSpecial(visibleOnCourt(sk));

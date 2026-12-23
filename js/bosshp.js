@@ -1,11 +1,11 @@
-// ⑤ ボス HP バトル（タワーの ちゅうボス：3かい きょだいロボマル・8かい ぼうそうレックス。js/stages.js の TOWER の hp）
-// ・点の かわりに ボスの HP と じぶんの ハート。ポイントを とると ボスに ダメージ、とられると ハートが 1つ へる
-// ・ボスの コートに マト（1つ。ポイントごとに 置きなおす）：じぶんの 球が はじめに はねた 所が マトの 中なら「クリティカル！」
-//   ボスは のけぞって かえせない（その ポイントは じぶんの もの・ダメージ ふえる）
-// ・HP が はんぶんを きると「いかりモード！」：ボスの コートに いかりゾーン（赤）。そこに はねると ボスが ひっさつで かえしてくる
-//   （ジャストで かえせば ミラクルカウンター＝大ダメージ）
-// ・試合の 流れ（ポイント・けっか・タワー）は js/main.js。ここは HP の 計算・マトと ゾーンの 見た目・置き場所
-// ・数字は CONFIG.bossHp
+// ボスの HP バトル（タワーの中ボス）の計算と、コートに出すマトといかりゾーン
+//
+// 点の代わりに、ボスの HP と自分のハートで勝負する。ポイントを取るとボスの HP が減り、取られるとハートが1つ減る。
+// 自分の球が最初に弾んだ所がマトの中なら「クリティカル」。ボスはその球を返せず、ダメージも増える。
+// HP が半分以下になると「いかりモード」に入り、ボスのコートに赤いいかりゾーンが出る。
+// そこに弾んだ球は、ボスが必殺ショットで返してくる。ジャストで返せばミラクルカウンターになり、大きなダメージが入る。
+//
+// 試合の進行は js/game/boss-battle.js、対象の階と HP は js/stages.js の TOWER、数字は CONFIG.bossHp。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
@@ -15,20 +15,21 @@ import { cssColor } from './util.js';
 const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 const rnd = (a, b, rand) => a + rand() * (b - a);
 
-// HP バトルの はじめ：hp（ボスの HP）・ease（タワーで まけて やさしく なっている）
+// バトルを始めるときの状態。hp はボスの HP
 export function newBossHp(hp) {
   const hearts = CONFIG.bossHp.hearts;
   return { hp, max: hp, hearts, maxHearts: hearts, rage: false };
 }
 
-// ポイントを とった ときの ダメージ：crit（マトに あたった）・special（じぶんの ひっさつで きめた）・miracle（ミラクルカウンター・合体ワザの 球で きめた）
+// 取ったポイントのダメージ。crit はマトに当てた、special は自分の必殺ショットで決めた、
+// miracle はミラクルカウンターか合体ワザで決めた。
 function bossDamage({ crit = false, special = false, miracle = false } = {}) {
   const D = CONFIG.bossHp.dmg;
   return D.base + (crit ? D.crit : 0) + (special ? D.special : 0) + (miracle ? D.miracle : 0);
 }
 
-// ポイントの けっか（b：newBossHp の 値を かきかえる）。winner：'me' | 'cpu'
-//   返り値：{ dmg, rage（いま いかりモードに なった）, match（おわった）, winner }
+// ポイントの結果を b（newBossHp の戻り値）に反映する。
+// 戻り値の rage は、このポイントでいかりモードに入ったときだけ true。match はバトルが終わったか。
 export function bossPoint(b, winner, hit = {}) {
   if (winner === 'cpu') {
     b.hearts = Math.max(0, b.hearts - 1);
@@ -41,8 +42,8 @@ export function bossPoint(b, winner, hit = {}) {
   return { dmg, rage: b.rage && !was, match: b.hp <= 0, winner };
 }
 
-// マト・ゾーンの 置き場所（ボスの コート：z が マイナス）。boss：ボスの いる 所 { x, z }。avoid：かさならない ように する 丸 { x, z, r }
-//   ボスの すぐ よこ・うしろは さける（minGap）。左右は ボスの いない がわを よく えらぶ
+// マトとゾーンの場所を選ぶ。ボスのコートの中で、ボスから離し、avoid { x, z, r } の丸とも重ならないようにする。
+// 左右は、ボスがいない側を7割の確率で選ぶ。60回試して見つからなければ、いちばんましな所を使う。
 function placeBossMark(boss, r, avoid = null, rand = Math.random) {
   const M = CONFIG.bossHp.mark;
   const xMax = HALF_W - r - 0.1;
@@ -64,7 +65,7 @@ function placeBossMark(boss, r, avoid = null, rand = Math.random) {
   return best;
 }
 
-// 上に うかぶ 字（マトの「ねらえ！」）
+// マトの上に浮かぶ文字。フォントが読みこまれる前にも一度描き、読みこみのあとで描きなおす
 function wordTex(text, color) {
   const cv = document.createElement('canvas');
   cv.width = 512;
@@ -95,7 +96,7 @@ function wordTex(text, color) {
     .catch(() => {});
   return t;
 }
-// いかりゾーンの 絵：赤い まる・ななめの しま・まん中に きいろい いなずま
+// いかりゾーンの絵。赤い丸に斜めのしまと、黄色い稲妻
 function zoneTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
@@ -149,7 +150,7 @@ function zoneTex(color) {
   return t;
 }
 
-// コートの 上の マト（1つ）と いかりゾーン（1つ）。show・place・check・hit・update
+// コートに置くマトといかりゾーンの3Dの部品。それぞれ1つずつ
 export function createBossMarks(scene) {
   const B = CONFIG.bossHp;
   const M = B.mark;
@@ -186,11 +187,11 @@ export function createBossMarks(scene) {
       }),
     );
     w.renderOrder = 1;
-    w.rotation.x = Math.PI / 2; // 円は ねかせてあるので、かべを たてに もどす
+    // 円は寝かせてあるので、壁を縦にもどす
+    w.rotation.x = Math.PI / 2;
     w.position.set(0, 0, h / 2);
     return w;
   };
-  // マト：練習の マトと 同じ 絵（オレンジ）・光の かべ・上に「ねらえ！」
   const mark = flat(M.r, markTex(M.color));
   const mWall = wallOf(M.r, M.color, CONFIG.practice.target.wall * 1.4);
   mark.add(mWall);
@@ -198,11 +199,12 @@ export function createBossMarks(scene) {
     new THREE.SpriteMaterial({ map: wordTex('ねらえ！', M.color), transparent: true, depthWrite: false }),
   );
   label.scale.set(M.label * 2, M.label / 2, 1);
-  // いかりゾーン：赤い しまの まる・いなずま・赤い かべ
   const zone = flat(Z.r, zoneTex(Z.color));
   const zWall = wallOf(Z.r, Z.color, 0.6);
   zone.add(zWall);
   group.add(mark, label, zone);
+  // mark と zone は今の場所 { x, z, r }。pop は当たって消える動き（0〜1、-1 は動いていない）、
+  // grow は現れる動き（0〜1）、zT はゾーンが強く光る残り（1〜0）。
   const st = { on: false, mark: null, zone: null, pop: -1, grow: 1, zT: 0 };
   return {
     get mark() {
@@ -217,7 +219,7 @@ export function createBossMarks(scene) {
         st.mark = st.zone = null;
       }
     },
-    // ポイントの はじめ：マトを（いかりモードなら ゾーンも）置きなおす。boss：ボスの いる 所
+    // ポイントの始めに、マトを置きなおす。いかりモード（rage）ならゾーンも置く。boss はボスの位置
     place(boss, rage, rand = Math.random) {
       const z = rage ? placeBossMark(boss, Z.r, null, rand) : null;
       st.zone = z ? { ...z, r: Z.r } : null;
@@ -232,22 +234,22 @@ export function createBossMarks(scene) {
       st.zT = 0;
       mark.visible = label.visible = true;
     },
-    // はねた 所：'crit'（マト）・'zone'（いかりゾーン）・null
+    // 着地点がマトの中なら 'crit'、いかりゾーンの中なら 'zone'、どちらでもなければ null
     check(x, z) {
       const pad = CONFIG.practice.target.hitPad;
       if (st.mark && st.pop < 0 && Math.hypot(x - st.mark.x, z - st.mark.z) <= st.mark.r + pad) return 'crit';
       if (st.zone && Math.hypot(x - st.zone.x, z - st.zone.z) <= st.zone.r) return 'zone';
       return null;
     },
-    // マトに あたった：はじけて きえる（つぎの ポイントで また 出る）
+    // マトをはじけさせて消す。次のポイントでまた出る
     hit() {
       st.pop = 0;
     },
-    // ゾーンに はねた：ぴかっと 光る
+    // ゾーンを一瞬強く光らせる
     flash() {
       st.zT = 1;
     },
-    // hide：アップ（カットイン）の 間は 見せない
+    // hide が true の間（ボスを大きく映すカットイン）は見せない
     update(dt, t, hide = false) {
       group.visible = st.on && !hide;
       if (!group.visible) return;
@@ -269,7 +271,7 @@ export function createBossMarks(scene) {
       label.position.y = M.labelY + 0.12 * Math.sin(t * 2.4);
       if (zone.visible) {
         st.zT = Math.max(0, st.zT - dt * 2);
-        const k = 0.75 + 0.25 * Math.sin(t * 6); // どくどく 光る
+        const k = 0.75 + 0.25 * Math.sin(t * 6);
         zone.material.opacity = Math.min(1, k + st.zT);
         zWall.material.opacity = 0.45 + 0.35 * Math.sin(t * 6) + st.zT * 0.5;
         zone.scale.setScalar(1 + st.zT * 0.25);

@@ -1,4 +1,4 @@
-// 自分と CPU のキャラ。見た目とステータスの入れかえ
+// 自分（me）と CPU（cpu）のキャラ。見た目とステータスの入れかえを受けもつ
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
@@ -18,10 +18,13 @@ import { scene, light } from './scene-setup.js';
 
 const SHOT = CONFIG.shot;
 
-export const avatars = new Map(); // 作ったキャラ（setChar）。'me.yu.R' → キャラ
-const shownChars = new Map(); // いま画面に出ているキャラ：'me' → 'yu'（setChar）
+// 作ったキャラの使い回し。'me.yu.R' のような文字列 → キャラの見た目
+export const avatars = new Map();
+// 画面に出ているキャラ。'me' → 'yu'
+const shownChars = new Map();
 export let me;
 export let cpu;
+// role は 'me' か 'cpu'。z は立つ位置（m）、yaw は体の向き（ラジアン）
 function makeActor(role, key, z, yaw) {
   const a = {
     role,
@@ -41,22 +44,26 @@ function makeActor(role, key, z, yaw) {
     dive: null,
     lastD: Infinity,
   };
-  setChar(a, key, null, 1, false, null); // 記録を読む前なので、なかよしレベル・ギア・色ちがいは付けない
+  // この時点では記録をまだ読んでいないので、なかよしレベル・ギア・色ちがいを付けない
+  setChar(a, key, null, 1, false, null);
   return a;
 }
 
-// キャラを入れかえる（見た目とステータス）
-// 一度作ったキャラは とっておいて使い回す（avatars。キャラ選びで何回も えらびなおしても、GPU のデータがふえつづけない）。自分・CPU・利き手で別々
-// variant：'gold' | 'dark' | 'giant' | 'rampage'（タワーのボス・ちゅうボス。js/variants.js。ふつうのキャラとは別に作る）
-//   自分の variant：ずかんの ボス・へんしんチケット（CONFIG.variants の me を 足す）。lv：なかよし Lv（わたさない ときは 自分の ふつうの キャラだけ）
-//   skin：いろちがい（K-1・スペシャルカプセル。'gold' | 'dark'）。自分の キャラの 色だけ（applyVariant の 色・光。強さ・名前は かえない）
-//     わたさない ときは 保存の つかう 色（record.skinOn）。variant が ある ときは つかわない。null：ふつうの 色
+// キャラを入れかえ、見た目とステータスを作りなおす。
+// 見た目は avatars に残して使い回す。選びなおすたびに作ると、GPU のデータが増え続けるため。
+//   variant  ボスなどの特別な姿（CONFIG.variants の gold・dark・giant・rampage）。
+//            自分に付くのは、へんしんチケットを使ったときと、ずかんで見るとき
+//   lv       なかよしレベル。null なら、自分のふつうのキャラだけ記録の値を使い、ほかは 1
+//   gear     ギア。自分は、null なら記録にある今のギア、false ならなし。CPU は、渡したときだけ付く
+//   skin     自分の色ちがい（gold・dark）。色だけで強さは変わらない。
+//            省くと記録で選んだ色、null ならもとの色。variant があるときは使わない
 export function setChar(a, key, variant = null, lv = null, gear = null, skin = undefined) {
   if (a.char) scene.remove(a.char.root);
   a.key = key;
   a.info = CHARACTERS[key];
-  a.cv = a.info.cv || key; // 掛け声の キャラ（マイせんしゅは えらんだ なかまの 声）
-  sfx.prepare(`cv_${a.cv}`); // キャラの 掛け声（えらんだ キャラだけ 読む）
+  // 掛け声に使うキャラ。マイせんしゅは、選んだキャラの声を借りる
+  a.cv = a.info.cv || key;
+  sfx.prepare(`cv_${a.cv}`);
   a.variant = CONFIG.variants[variant] ? variant : null;
   a.skin =
     a.role !== 'me' || a.variant || SIM
@@ -66,22 +73,21 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
           ? skin
           : null
         : skinFor(key);
-  a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name; // 画面に出す名前（ゴールドガク など）
+  // 画面に出す名前（「ゴールドガク」など）
+  a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name;
   a.hand = handOf(a.role, key);
-  // なかよし Lv（なかまカプセル）：自分の キャラだけ、とくいの ★が 少し ふえる（CPU・ボスは そのまま）
   a.lv = lv ?? (a.role === 'me' && !a.variant ? friendLv(key) : 1);
   a.mod = statMods(a.lv > 1 ? lvStats(a.info.stats, a.info.type, a.lv, CONFIG.capsule) : a.info.stats);
   const V = CONFIG.variants[a.variant];
-  if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x; // きょだい・ぼうそう：届く距離・速さ など
+  if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x;
   if (a.role === 'me' && V?.me) {
-    // へんしんチケット：★の 数（charge）・かける（mul）・足す（add）
+    // へんしんチケットで自分に付く効果。charge は必要な★の増減、mul は倍率、add は加算
     if (V.me.charge) a.mod.charge = Math.max(2, a.mod.charge + V.me.charge);
     for (const [k, x] of Object.entries(V.me.mul || {})) a.mod[k] *= x;
     for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
   }
-  a.size = V?.size || 1; // きょだい：カメラ・足元の影を 合わせる（体は applyVariant が大きくする）
-  // ギア（js/gears.js）：自分は そうび（バランス監査は startMatch の opt.gear）。タイトルの デモ（gear＝false）は なし
-  //   CPU は タワー・トーナメント・サバイバルの 相手だけ（G-2b：startMatch の opt.cpuGear・タワーの 階の gear）。フリー対戦・練習は なし
+  // 体の大きさの倍率。カメラと足元の影も、これに合わせる
+  a.size = V?.size || 1;
   a.gear =
     a.role === 'me'
       ? gear !== false
@@ -91,27 +97,29 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
         ? { racket: gear.racket || 'std', shoes: gear.shoes || 'std' }
         : null;
   if (a.gear) gearMods(a.mod, a.gear);
+  // gR・gS はギアの効き目の数字、gRd・gSd はギアの見た目。「いつもの」のギアなら、見た目は null
   a.gR = gearFx(a.gear, 'racket');
   a.gS = gearFx(a.gear, 'shoes');
-  a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null; // gRd：ラケットの 見た目（帯・つぶ）
-  a.gSd = a.gear && a.gear.shoes !== 'std' ? gearDef('shoes', a.gear.shoes) : null; // gSd：くつの 見た目（足元の つぶ。G-3）
+  a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null;
+  a.gSd = a.gear && a.gear.shoes !== 'std' ? gearDef('shoes', a.gear.shoes) : null;
   a.stepT = 0;
-  const look = a.variant || a.skin; // 色を かえる もの（ボス・チケット・いろちがい）
+  const look = a.variant || a.skin;
   const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : a.skin ? `.s-${a.skin}` : ''}`;
   a.char = avatars.get(ck);
   if (a.char) {
+    // 使い回す前に、勝利の決めポーズなどを止める
     a.char.holdPose(null);
-  } // 前の動き（勝利ダンスなど）を止める
-  else {
+  } else {
     a.char = createAvatar({ ...a.info, hand: a.hand });
     avatars.set(ck, a.char);
     patchTransparent(a.char.root);
     light?.patch(a.char.root);
     if (look) a.char.vfx = applyVariant(a.char, look, key);
   }
+  // くつのモデルを読みおわるまで待つための Promise。対戦前の画面（VS）で使う
   a.gearReady = a.char.setGear?.(
     a.gear ? { racket: gearDef('racket', a.gear.racket), shoes: gearDef('shoes', a.gear.shoes) } : null,
-  ); // ラケットの 色・大きさ・くつ（gearReady：くつを はきおわる まで。VS の 絵）
+  );
   a.spinY = 0;
   a.lookAt = null;
   a.char.root.rotation.y = a.yaw;
@@ -120,9 +128,9 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
   releaseChars();
 }
 
-// 画面に出ていないキャラ（Tripo のモデル）の絵を GPU からおろす
-// ・キャラ選びで何人も見ると、見たキャラの絵が GPU にたまる（10人ぶんで iPad のメモリをこえる）
-// ・おろしても、また出すときに three.js が のせなおす。GPU にのるのは、いつも自分と あいての2人ぶん
+// 画面に出ていないキャラのテクスチャを、GPU のメモリから外す。
+// キャラ選びで何人も見ると全員分がたまり、iPad のメモリを超えるため。
+// もう一度表示するときは three.js が自動で送りなおす
 function releaseChars() {
   const keep = new Set(shownChars.values());
   for (const [k, c] of Object.entries(CHARACTERS)) {
@@ -132,21 +140,27 @@ function releaseChars() {
   }
 }
 
-// ステータス（1〜5）が効くところ。3 がふつう
+// ステータス（1〜5、3 が標準）を、試合で使う数字に直す。ほとんどは標準が 1 の倍率
 function statMods(st) {
   return {
-    shotT: 1 - 0.06 * (st.power - 3), // パワー：球が届くまでの時間が短い＝速い球
-    speed: 1 + 0.06 * (st.speed - 3), // スピード：走る速さ
-    dive: 0.12 * (st.speed - 3), // スピード：飛びこめる距離
-    recover: 1 - 0.08 * (st.speed - 3), // スピード：起き上がりの速さ
-    justWin: SHOT.justWindow + 0.015 * (st.tech - 3), // テクニック：ジャストの判定の幅
-    shaky: 1 - 0.15 * (st.tech - 3), // テクニック：コースのずれ・ロブになる不安定さ
-    charge: st.tech >= 5 ? 2 : st.tech <= 1 ? 4 : 3, // テクニック：ひっさつゲージに必要なジャストの数
-    cpuErr: 1 - 0.12 * (st.tech - 3), // テクニック（CPU）：コースのブレ
-    curve: clamp(((st.curve ?? 3) - 3) / 2, 0, 1), // カーブ：スライス・ドロップの横回転（0＝なし、1＝いちばん曲がる。数字は config.js の shot.curveSpin）
-    reach: 1 + SHOT.reachStat * ((st.reach ?? 3) - 3), // リーチ：ラケットが届く距離にかける
-    diveR: SHOT.diveStat * ((st.reach ?? 3) - 3), // リーチ：飛びこめる距離に足す
-    special: 1, // 自分の ひっさつが とどく 時間に かける（へんしんチケットの ダーク）
+    // パワー。球が届くまでの時間の倍率。小さいほど速い球
+    shotT: 1 - 0.06 * (st.power - 3),
+    // スピード。走る速さ、飛びこめる距離（m を足す）、起き上がる時間
+    speed: 1 + 0.06 * (st.speed - 3),
+    dive: 0.12 * (st.speed - 3),
+    recover: 1 - 0.08 * (st.speed - 3),
+    // テクニック。ジャストと判定する幅（秒）、コースのずれ、必殺ショットに必要な★の数、CPU のコースのずれ
+    justWin: SHOT.justWindow + 0.015 * (st.tech - 3),
+    shaky: 1 - 0.15 * (st.tech - 3),
+    charge: st.tech >= 5 ? 2 : st.tech <= 1 ? 4 : 3,
+    cpuErr: 1 - 0.12 * (st.tech - 3),
+    // スライスとドロップの横回転。0 は曲がらず、1 で最大（量は CONFIG.shot.curveSpin）
+    curve: clamp(((st.curve ?? 3) - 3) / 2, 0, 1),
+    // リーチ。ラケットが届く距離の倍率と、飛びこめる距離（m を足す）
+    reach: 1 + SHOT.reachStat * ((st.reach ?? 3) - 3),
+    diveR: SHOT.diveStat * ((st.reach ?? 3) - 3),
+    // 自分の必殺ショットが届くまでの時間の倍率。へんしんチケットのダークで小さくなる
+    special: 1,
   };
 }
 

@@ -1,35 +1,42 @@
-// VS-3 顔の シール（docs/quality-up.md の VS-3）
-// ・Tripo の キャラの 顔は 体の 絵（テクスチャ）に かいて ある。目・口は 動かない
-// ・そこで、顔の 前に「表情の シール」を うつす（プロジェクターの ように、正面から 顔に 絵を のせる）
-//   シールの 絵：もとの 顔を 正面から 1回 とって（GPU）、目・口の まわりの はだの 色で 目・口を うめ、
-//   その 上に 線で 目・口を かく（まばたき・＾＾・＞＜・なみだ・o の 口）
-//   のせかた：体の 材質の シェーダーに 足す。体の 点の もとの 場所（骨で 動かす 前）で 決めるので、顔と いっしょに 動く
-// ・表情の 絵は モデル 1つに 1まい（576×384。試合などで はじめて 出た とき 作る）。光を なめらかに する「向きの 絵」（192×192）も いっしょに 作る
-//   キャラ ごとの 目・口の 場所は CONFIG.face.chars（道具：tools/face-sheet.html）
-// ・スイッチ：URL の ?vs=1（いつもは CONFIG.face.on）。?vs=0 で 切る
+// 顔の表情。体のテクスチャに描かれた顔の上に、表情の絵（シール）を重ねる
+//
+// Tripo のモデルは目と口がテクスチャの絵なので、動かせない。そこで体の材質のシェーダーに処理を足し、
+// まばたきや笑顔の絵を、正面から顔に投影する。投影の座標には骨で動かす前の頂点の位置を使うので、絵は顔についてくる。
+//
+// 絵は実行時に作る。もとの顔を GPU で正面から描いて読み出し、目と口を周りの肌の色で塗りつぶして、その上に線で描く。
+// モデル1つにつき、表情を並べた絵（576×384）と、塗りつぶした所の凹凸をならす法線の絵（192×192）ができる。
+//
+// 目と口の位置は、キャラごとに CONFIG.face.chars で決める。調整には tools/face-sheet.html を使う。
+// 有効にするかどうかは CONFIG.face.on で決まり、URL の ?vs=1 と ?vs=0 で切りかえられる。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { smoothstep } from './util.js';
 import { featureOn } from './url-params.js';
 
-// その ときの CONFIG.face.on を 見る（道具の ページは CONFIG.face.on を 入れてから キャラを 作る）
+// 道具のページが読みこんだあとに CONFIG.face.on を書きかえるので、キャラを作るたびに調べる
 const faceOn = () => featureOn(CONFIG.face);
 
-// 正面から とる 係（ゲームの renderer）。main.js・道具の ページが 入れる。ない ときは シールなし
+// 顔を正面から描くのに使う、ゲームの WebGLRenderer。setFaceRenderer で渡す。ないときは表情を出さない
 let R = null;
-let lastBuild = -1e9; // さいごに 絵を 作った 時（何体も いっしょに 作らない）
+// 最後に絵を作った時刻（performance.now の値）。何人もの絵を同じフレームで作らないために使う
+let lastBuild = -1e9;
 export function setFaceRenderer(r) {
   R = r;
 }
 
+// 表情の絵の並べ方。横3×縦2のマスに、EXPRS の順に入れる（最後の1マスは空き）
 const COLS = 3;
 const ROWS = 2;
 const EXPRS = ['blink', 'happy', 'effort', 'sad', 'surprised'];
 const TILE = Object.fromEntries(EXPRS.map((e, i) => [e, i]));
 
-// ── モデル ごとの 数（gltf.userData.face に おく）──────────────────────
-// 向き：モデルの 正面（glTF の +Z）・上（+Y）を、体の 点の 場所（メッシュの 中）の 向きに なおす。r＝正面から 見て 右
-// 頭の 骨の もとの 場所 O。顔の 四角：まん中（cx, cy）・半分の はば half（r・u の 向き）。zMin：これより うしろには はらない
+// ---------- モデルごとの値 ----------
+// 投影に使う値を一度だけ計算し、gltf.userData.face に置く。シールを使わないモデルは null。
+// 位置と向きは、メッシュの中の座標で表す。
+//   f・u・r       顔の前・上・右（正面から見て右）の単位ベクトル
+//   O             頭の骨の位置（骨で動かす前）。cx・cy・zMin は、ここから測る
+//   cx・cy・half  投影する正方形の中央と、1辺の長さの半分
+//   zMin          これより後ろの面には投影しない
 function modelData(gltf, key) {
   const ud = gltf.userData;
   if (ud.face !== undefined) return ud.face;
@@ -50,8 +57,9 @@ function modelData(gltf, key) {
   const r = new THREE.Vector3().crossVectors(u, f).normalize();
   const O = new THREE.Vector3()
     .setFromMatrixPosition(new THREE.Matrix4().copy(mesh.skeleton.boneInverses[hi]).invert())
-    .applyMatrix4(new THREE.Matrix4().copy(mesh.bindMatrix).invert()); // bindMatrixInverse は 体の いまの 場所の 逆（attached）なので つかわない
-  // 顔の 四角：目（線の はみ出し・なみだ）と 口が 入る 大きさ
+    // bindMatrixInverse は体の今の位置に合わせて変わる（bindMode が attached のため）ので、bindMatrix から作る
+    .applyMatrix4(new THREE.Matrix4().copy(mesh.bindMatrix).invert());
+  // 投影する正方形。目からはみ出す線や涙と、口が入る大きさにする
   const C = CONFIG.face;
   const cov = cfg.cover || C.cover;
   const [ex, ey, erx, ery] = cfg.eye;
@@ -65,7 +73,8 @@ function modelData(gltf, key) {
   const half = Math.max(x1, (yTop - yBot) / 2);
   const cx = cfg.cx || 0;
   const cy = (yTop + yBot) / 2;
-  // zMin：目・口の だ円の 中の 点の 前後の まん中 − depth（前髪が 目の 前に あっても、目の 面に はれる）
+  // zMin を決める。目と口の範囲ごとに頂点の奥行きの中央値を取り、いちばん後ろの値から depth だけ下げる。
+  // 最も前の頂点を使うと、目の前にある前髪が基準になってしまう
   const pos = mesh.geometry.attributes.position;
   const v = new THREE.Vector3();
   const d = new THREE.Vector3();
@@ -104,21 +113,24 @@ function modelData(gltf, key) {
   });
 }
 
-// ── 顔を 正面から とる（GPU。モデルの 絵は KTX2 で JS から 読めないので）──────────
-// もとの 絵の 色（sRGB）を そのまま 書く。返り値：T×T×4（上の 行から）。何も ない 所は a＝0
+// ---------- 顔を正面から描いて読み出す ----------
+// モデルのテクスチャは KTX2 で圧縮されていて JS から画素を読めないので、GPU で描いてから読む。
+//
+// テクスチャの色を、光を当てずに sRGB で書き出すシェーダー
 const FRONT_VS =
   'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const FRONT_FS = `uniform sampler2D map;
 varying vec2 vUv;
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() { gl_FragColor = vec4(toSRGB(texture2D(map, vUv).rgb), 1.0); }`;
-// 向き（法線）：顔の 右・上・前 の 3つの 向きで 0〜1 に（光を なめらかに する 絵の もと）
+// 法線を、顔の右・上・前の成分に直し、0〜1 で書き出すシェーダー
 const NRM_VS =
   'varying vec3 vN;\nvoid main() { vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const NRM_FS = `uniform vec3 uR; uniform vec3 uU; uniform vec3 uF;
 varying vec3 vN;
 void main() { vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(vec3(dot(n, uR), dot(n, uU), dot(n, uF)) * 0.5 + 0.5, 1.0); }`;
-// 返り値：{ col：色（sRGB）, nrm：向き } どちらも T×T×4・上の 行から
+// D は modelData の値、T は1辺の画素数。返り値の col は色（sRGB）、nrm は法線。
+// どちらも T×T×4 の配列で、上の行から並ぶ。モデルがない所は a が 0
 function renderFront(D, T) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: D.map } },
@@ -165,7 +177,7 @@ function renderFront(D, T) {
     mat.dispose();
     nmat.dispose();
   }
-  // GL は 下の 行から → 上の 行から に
+  // 読み出した画素は下の行から並ぶので、上の行からに直す
   const flip = (b) => {
     const out = new Uint8ClampedArray(T * T * 4);
     const row = T * 4;
@@ -175,12 +187,12 @@ function renderFront(D, T) {
   return { col: flip(buf), nrm: flip(nbuf) };
 }
 
-// ── 目・口を うめる（まわりの 色から なめらかに。ラプラスの うめかた）──────────
-// img：T×T×4・unk：うめる 画素の 番号・src：色を もらって よい 画素（1）。まゆ・まつげの こい 色は もらわない
-// img の unk の 色を 書きかえる
+// ---------- 目と口の塗りつぶし ----------
+// unk の画素の色を、周りの色からなめらかに補う（ラプラス方程式を解く）。img を書きかえる。
+// img は T×T×4 の画像、unk は補う画素の番号、src は参照してよい画素が 1 の配列
 function inpaint(img, unk, src, T) {
   const N = T * T;
-  const st = new Uint8Array(N); // 0：つかわない・1：わかって いる 色・2：うめる
+  const st = new Uint8Array(N); // 0 使わない、1 参照元、2 補う画素
   for (let i = 0; i < N; i++) st[i] = src[i] ? 1 : 0;
   for (const i of unk) st[i] = 2;
   const col = new Float32Array(N * 3);
@@ -189,7 +201,7 @@ function inpaint(img, unk, src, T) {
     col[i * 3 + 1] = img[i * 4 + 1];
     col[i * 3 + 2] = img[i * 4 + 2];
   }
-  // はじめ：上下左右で いちばん 近い わかって いる 色を、近さで まぜる
+  // 初期値。上下左右でいちばん近い参照元の色を、近いほど重くして平均する
   const DX = [1, -1, 0, 0];
   const DY = [0, 0, 1, -1];
   for (const i of unk) {
@@ -223,7 +235,7 @@ function inpaint(img, unk, src, T) {
       col[i * 3 + 2] = b0 / w;
     }
   }
-  // なめらかに（SOR）。となりは 「わかって いる」か「うめる」画素だけ
+  // SOR 法で40回くり返してならす。使わない画素（st が 0）は、隣にあっても計算に入れない
   const n = unk.length;
   for (let it = 0; it < 40; it++) {
     for (let q = 0; q < n; q++) {
@@ -273,7 +285,8 @@ function inpaint(img, unk, src, T) {
   }
 }
 
-// ── 表情の 絵（6まい ならべた 1まい）──────────────────────────────
+// ---------- 表情の絵を作る ----------
+// EXPRS の表情を並べたテクスチャを返す。法線の絵は D.ntex に入れる
 function buildAtlas(D) {
   const C = CONFIG.face;
   const cfg = D.cfg;
@@ -289,13 +302,14 @@ function buildAtlas(D) {
   const [ex, ey, erx, ery] = cfg.eye;
   const M = cfg.mouth;
   const cov = cfg.cover || C.cover;
-  const eyes = [-1, 1].map((s) => ({ s, X: px(D.cx + s * ex), Y: py(ey), A: pl(erx), B: pl(ery) })); // s：外がわの 向き（−1 は 絵の 左）
+  // X・Y は目の中央、A・B は横と縦の半径（画素）。s は顔の外側の向きで、絵の左の目が -1
+  const eyes = [-1, 1].map((s) => ({ s, X: px(D.cx + s * ex), Y: py(ey), A: pl(erx), B: pl(ery) }));
   const mouth = M ? { X: px(D.cx), Y: py(M[0]), A: pl(M[1]), B: pl(M[2]) } : null;
-  // かくす だ円（q＜1 を うめる。q 0.75〜1 で うすく して もとの 絵に つなぐ）
+  // もとの目と口を隠す楕円 [中央x, 中央y, 横半径, 縦半径]
   const eyeEl = eyes.map((e) => [e.X, e.Y, e.A * cov[0], e.B * cov[1]]);
   const mc = cfg.mouthCover || C.mouthCover;
   const mouthEl = mouth ? [[mouth.X, mouth.Y, mouth.A * mc[0], Math.max(mouth.B * mc[1], mouth.A * 0.35)]] : [];
-  // q：だ円の 中の 近さ（1 が ふち）→ a：かくす こさ
+  // 楕円の中心からの距離の2乗（ふちが 1）を、画素ごとに求める。どの楕円からも遠い画素は 9
   const qMap = (els) => {
     const q = new Float32Array(T * T).fill(9);
     for (const [X, Y, a, b] of els) {
@@ -308,8 +322,11 @@ function buildAtlas(D) {
     }
     return q;
   };
-  // 色を もらう 画素：だ円の そと（1〜1.6）の あかるさの まん中より ずっと こい もの（まゆ・まつげ・口の かげ）・ずっと 明るい もの（光る 目の にじみ）は もらわない
+  // 画素の明るさ（0〜255）
   const lum = (i) => 0.299 * base[i * 4] + 0.587 * base[i * 4 + 1] + 0.114 * base[i * 4 + 2];
+  // 楕円の中を周りの色で塗りつぶす。すぐ外側の明るさの中央値と比べ、暗すぎる画素（眉・まつげ・口の影）と
+  // 明るすぎる画素（光る目のにじみ）は、色の参照元にしない。
+  // 返り値の a は塗りつぶす濃さ。ふちの近くを薄くして、もとの絵につなぐ
   const fill = (q) => {
     const img = new Uint8ClampedArray(base);
     const unk = [];
@@ -321,7 +338,8 @@ function buildAtlas(D) {
     ring.sort((x, y) => x - y);
     const med = ring[ring.length >> 1] || 0;
     const lo = med * (cfg.dark ?? 0.62);
-    const hi = med * 2.2 + 40; // hi：光る 目の にじみ・画面の 光り（暗い 顔だけ 効く）
+    // 上限が効くのは、光る目がにじむ暗い顔だけ。明るい顔では 255 を超える
+    const hi = med * 2.2 + 40;
     const src = new Uint8Array(T * T);
     for (let i = 0; i < T * T; i++) {
       const l = lum(i);
@@ -336,7 +354,7 @@ function buildAtlas(D) {
   const qM = mouth ? qMap(mouthEl) : null;
   const eyeF = fill(qE);
   const mouthF = qM ? fill(qM) : null;
-  // 向き：目・口の だ円の 中を まわりの 向きで うめる（目の ふくらみ・まつげ・くちびるの でこぼこの ない 顔の 面）
+  // 法線も、目と口の範囲を周りから補う。目のふくらみや唇の凹凸のない面になる
   const nunk = [];
   const nsrc = new Uint8Array(T * T);
   for (let i = 0; i < T * T; i++) {
@@ -353,12 +371,13 @@ function buildAtlas(D) {
   D.ntex = ntex;
   const t2 = performance.now();
 
-  // 線の 絵（canvas。表情ごとに 1まいの 中の 場所へ）
+  // 目と口の線を canvas に描く。表情ごとに、1枚の中の決まったマスへ描く
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const g = cv.getContext('2d');
   g.lineCap = g.lineJoin = 'round';
+  // ロボのように顔が画面のキャラ。線を光らせ、頬の赤みはつけない
   const screen = cfg.style === 'screen';
   const ink = cfg.ink || C.ink;
   const lw = Math.max(1.6, Math.min(...eyes.map((e) => e.B)) * (screen ? 0.42 : 0.3));
@@ -389,7 +408,7 @@ function buildAtlas(D) {
         g.beginPath();
         g.moveTo(e.X + e.s * e.A * 0.9, e.Y + e.B * 0.1);
         g.lineTo(e.X + e.s * e.A * 1.18, e.Y - e.B * 0.22);
-        line(0.8); // まつげ
+        line(0.8); // 目じりのまつげ
       }
     },
     happy() {
@@ -403,7 +422,7 @@ function buildAtlas(D) {
     },
     effort() {
       for (const e of eyes) {
-        // ＞ ＜（とがった 方が 顔の まん中）
+        // 「＞＜」の形。とがった方が顔の内側
         g.beginPath();
         g.moveTo(e.X + e.s * e.A * 0.75, e.Y - e.B * 0.8);
         g.lineTo(e.X - e.s * e.A * 0.6, e.Y);
@@ -413,13 +432,13 @@ function buildAtlas(D) {
     },
     sad() {
       for (const e of eyes) {
-        // とじた 目（顔の まん中がわが 上がる）
+        // 閉じた目。顔の内側の端が上がる
         g.beginPath();
         g.moveTo(e.X + e.s * e.A * 0.9, e.Y + e.B * 0.45);
         g.quadraticCurveTo(e.X, e.Y + e.B * 0.75, e.X - e.s * e.A * 0.85, e.Y - e.B * 0.2);
         line(1.15);
       }
-      const e = eyes[1]; // なみだ（絵の 右の 目の 下）
+      const e = eyes[1]; // 絵の右側の目の下に、涙を描く
       const tx = e.X + e.s * e.A * 0.55;
       const ty = e.Y + e.B * 1.15;
       const tr = Math.max(2, e.B * 0.42);
@@ -434,7 +453,7 @@ function buildAtlas(D) {
       g.lineWidth = Math.max(1, lw * 0.4);
       g.stroke();
       if (mouth) {
-        // への字
+        // への字の口
         const h = mouth.A * 0.28;
         g.beginPath();
         g.moveTo(mouth.X - mouth.A * 0.5, mouth.Y + h * 0.7);
@@ -453,7 +472,7 @@ function buildAtlas(D) {
       if (!screen) line(0.7);
     },
   };
-  // かくす もの：目（まばたき・＾＾・＞＜・なみだ）・口（なみだ・びっくり）
+  // 表情ごとの、[目, 口] を塗りつぶすかどうか
   const hides = { blink: [1, 0], happy: [1, 0], effort: [1, 0], sad: [1, 1], surprised: [0, 1] };
   EXPRS.forEach((e, i) => {
     const ox = (i % COLS) * T;
@@ -469,7 +488,8 @@ function buildAtlas(D) {
   const ink2 = g.getImageData(0, 0, W, H).data;
   const t3 = performance.now();
 
-  // まとめ：かくす 色（うすく つなぐ）の 上に 線。a＝0 の 所の 色は もとの 絵（ぼかしで まわりが 黒く ならない）
+  // 塗りつぶした色の上に線を重ねて、1枚にまとめる。透明な所にも、もとの絵の色を入れておく。
+  // 黒のままだと、縮小して描くときに隣の画素と混ざり、ふちが黒くなる
   const out = new Uint8Array(W * H * 4);
   EXPRS.forEach((e, i) => {
     const ox = (i % COLS) * T;
@@ -518,11 +538,15 @@ function buildAtlas(D) {
   tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   tex.name = `face-${D.key}`;
-  D.ms = { front: t1 - t0, fill: t2 - t1, ink: t3 - t2, mix: performance.now() - t3 }; // 作る 時間（道具の ページで 見る）
+  // 作るのにかかった時間（ミリ秒）。tools/face-sheet.html に表示する
+  D.ms = { front: t1 - t0, fill: t2 - t1, ink: t3 - t2, mix: performance.now() - t3 };
   return tex;
 }
 
-// ── 体の 材質に シールを 足す（前の onBeforeCompile の あとに。shoes.js の patchCut と 同じ やり方）──
+// ---------- 体の材質への組みこみ ----------
+// 体の材質のシェーダーに、シールの投影を足す。もとの onBeforeCompile があれば、その後に処理する。
+//   uFaceBox    cx、cy、half、zMin
+//   uFaceTile   xy は表情のマスの位置、z は出すかどうか、w は凹凸をならす強さ
 const FRAG_HEAD = `varying vec3 vFaceP;
 varying vec3 vFaceN;
 varying vec3 vFaceAR;
@@ -563,7 +587,7 @@ function patch(m, U) {
         '#include <common>\nvarying vec3 vFaceP;\nvarying vec3 vFaceN;\nvarying vec3 vFaceAR;\nvarying vec3 vFaceAU;\nvarying vec3 vFaceAF;\nuniform vec3 uFaceR;\nuniform vec3 uFaceU;\nuniform vec3 uFaceF;',
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceP = position; vFaceN = normal;')
-      // 顔の 右・上・前の 向き（目に 見える 向き。骨で 動かす）
+      // 顔の右・上・前の向きを、骨で動かしたあとのカメラ座標で渡す
       .replace(
         '#include <skinnormal_vertex>',
         `#include <skinnormal_vertex>
@@ -577,7 +601,8 @@ function patch(m, U) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n  ${FRAG_MAP}`)
-      // シールの 下は 光を「でこぼこの ない 顔の 面」の 向きで（もとの 目・まつげ・くちびるが 線に 見えない よう。CONFIG.face.flat）
+      // シールを貼った所は、凹凸をならした法線で光を計算する（強さは CONFIG.face.flat）。
+      // そのままだと、もとの目やまつげ、唇の凹凸が線になって見える
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -593,8 +618,8 @@ function patch(m, U) {
   m.needsUpdate = true;
 }
 
-// model：{ gltf, info }（js/assets.js）・mix：createMixamoBody の 返り値
-// 返り値：{ set(expr, blink) } か null（シールの ない キャラ・スイッチ OFF）
+// キャラ1人分の表情を作る。シールを使わないキャラや、機能が OFF のときは null を返す。
+// model は { gltf, info }（js/assets.js の loadModel の返り値）、mix は createMixamoBody の返り値
 export function createFace(model, mix) {
   if (!faceOn() || !model?.gltf || !mix?.holder) return null;
   const key = String(model.info?.id || '')
@@ -623,9 +648,10 @@ export function createFace(model, mix) {
   const hasMouth = !!D.cfg.mouth;
   return {
     key,
-    // 表情（avatar.js の face.expr）と まばたき → シール。毎コマ よぶ
+    // 表情（expr）とまばたき（blink）に合うシールを出す。毎フレーム呼ぶ
     set(expr, blink) {
-      // 絵は 出てすぐ 作る（試合の とちゅうで 止まらない よう）。何体も いる ときは 間を あけて 1体ずつ
+      // 絵は、キャラを出してすぐに作る。必要になってから作ると、試合の途中で画面が止まるため。
+      // 何人もいるときは、gapMs ミリ秒ずつ間をあけて1人ずつ作る
       if (!D.tex && !D.failed && R && performance.now() - lastBuild > (CONFIG.face.gapMs ?? 150)) {
         try {
           D.tex = buildAtlas(D);
@@ -652,11 +678,11 @@ export function createFace(model, mix) {
         D.cfg.flat ?? CONFIG.face.flat ?? 0,
       );
     },
-    // 道具：いまの シール（なし は -1）
+    // 今のシールの番号（EXPRS の順）。出していなければ -1
     get tile() {
       return cur;
     },
-    // 目を とじた シール（びっくり いがい）を はって いる
+    // 目を閉じたシールを出しているか。「びっくり」だけは目を隠さない
     get eyesShut() {
       return curOn === 1 && cur !== TILE.surprised;
     },

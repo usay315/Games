@@ -1,10 +1,14 @@
-// ひっさつショット12種の「飛び方・見た目・はねたとき・返されたとき」（設計は docs/specials-12.md・数字は CONFIG.specialKinds）
-// ・出し方（ゲージ・光ったレーン・ジャスト）と、光・スロー・名前の表示は js/main.js（全員同じ）
-// ・ここは、打った瞬間の ねらい（launch）と、飛んでいる間（step：ゲームの時間で 1/120秒ごと）、はねたとき（bounce）、見た目（view：毎フレーム）
-// ・とちゅうで向きを変えるときは、いまの場所から 落ちる所へ のこりの時間で とどく速さを計算しなおす（solveShot）
-//   落ちる所の予測・ジャストの輪・CPU の動きは 毎フレーム ボールから計算しなおすので、そのまま ついてくる
-// ・だます飛び方（ジグザグ・ふわふわ・メテオ・ワープ・すりぬけ）は「ほんとうの道すじ」のボール（truth）も いっしょに進める
-//   CPU の動き（返せる確率を どの型でも同じに）と、自分のコートの「落ちる所の印」に使う
+// 必殺ショット12種の飛び方と見た目
+//
+// 型ごとの数字は CONFIG.specialKinds にある。ゲージなどの出し方と、スロー・カメラ・名前の表示は型によらず同じなので、js/game/ にある。
+// ここで決めるのは、打った瞬間のねらい（launch）、飛んでいる間の動き（step）、1回目のバウンド（bounce）、見た目（view）。
+//
+// 途中で向きを変えるときは、今の位置から落ちる場所へ、残り時間で届く速度を計算しなおす（solveShot）。
+// 落ちる場所の予測・ジャストの輪・CPU の動きは毎フレームボールから計算しなおしているので、合わせて変える必要はない。
+//
+// だます飛び方（zigzag、feather、meteor、warp、phase）では、最後に落ちる場所へ素直に飛ぶ見えないボール（truthBall）も
+// いっしょに進める。CPU の動きと、自分のコートに出す落ちる場所の印には、こちらを使う。
+// CPU が返せる確率を、どの型でも同じにするため。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, solveShot, stepBall, createBallState, timeK } from './ball.js';
@@ -13,7 +17,7 @@ import { clamp, smoothstep, rand } from './util.js';
 const R = CONFIG.physics.ballRadius;
 const EDGE = HALF_W - CONFIG.shot.edgeMargin;
 
-// まるい点の絵（光のつぶ・けむり・はね）
+// 縁がぼけた丸い点の絵。光・煙・羽の粒に使う
 function dotTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -28,7 +32,7 @@ function dotTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-// ねらいの印（ズバリ・ビーム）：二重の輪と十字
+// ねらいの印の絵。二重の輪と十字（pinpoint と charge で使う）
 function reticleTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -63,7 +67,7 @@ function reticleTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-// こげあと（メテオ・きょだい・おもい）：まん中が こく、ふちが うすい
+// こげあとの絵。中心ほど濃い（heavy、meteor、giant で使う）
 function scorchTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -75,7 +79,7 @@ function scorchTexture() {
   r.addColorStop(1, 'rgba(255,140,40,0)');
   g.fillStyle = r;
   g.fillRect(0, 0, 128, 128);
-  // ひび
+  // ひび割れ
   g.strokeStyle = 'rgba(10,6,2,.7)';
   g.lineWidth = 3;
   for (let i = 0; i < 9; i++) {
@@ -94,7 +98,7 @@ function scorchTexture() {
   return t;
 }
 
-// 光のつぶ（つぶごとに 大きさ・色・こさ）：Points 1つ（描画1回）
+// 光の粒。粒ごとに大きさ・色・濃さが違うが、1つの Points にまとめて描画を1回ですませる
 function createParticles(scene, N = 220) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(N * 3);
@@ -110,6 +114,7 @@ function createParticles(scene, N = 220) {
     transparent: true,
     depthWrite: false,
   });
+  // PointsMaterial は粒ごとの大きさを持てないので、シェーダーを書きかえて aSize を足す
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = `attribute float aSize;\n${sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;')}`;
   };
@@ -133,7 +138,7 @@ function createParticles(scene, N = 220) {
   let k = 0;
   let alive = 0;
   return {
-    // o = { v（速さ）, life（秒）, s（大きさ m）, c（色）, a（こさ）, g（重力）, d（空気のブレーキ）, grow（大きくなる はやさ） }
+    // o = { v（速度 m/s）, life（秒）, s（大きさ m）, c（色）, a（濃さ）, g（重力 m/s²）, d（空気抵抗）, grow（1秒に大きくなる量 m） }
     spawn(p, o) {
       const q = P[k++ % N];
       q.p.copy(p);
@@ -191,7 +196,7 @@ const ZERO = new THREE.Vector3();
 export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   const parts = createParticles(scene);
   const dot = dotTexture();
-  // にせもののボール（ぶんしん）：ほんものと同じ形・色。影は出さない
+  // clone の偽物。形も材質も本物と同じにして、影だけ出さない
   const fakes = [0, 1].map(() => {
     const m = new THREE.Mesh(ballView.mesh.geometry, ballView.mesh.material);
     m.castShadow = false;
@@ -199,7 +204,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
     scene.add(m);
     return m;
   });
-  // ボールのまわりの光（ためる・おもい・メテオ・すりぬけ）
+  // ボールのまわりの光（heavy、meteor、phase、giant と、charge でためている間）
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: dot,
@@ -212,7 +217,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   glow.visible = false;
   glow.renderOrder = 4;
   scene.add(glow);
-  // ねらう線（ビーム）
+  // charge が止まっている間に出す、ねらいの線
   const beamGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
   const beam = new THREE.Mesh(
     beamGeo,
@@ -227,7 +232,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   beam.renderOrder = 4;
   beam.frustumCulled = false;
   scene.add(beam);
-  // ねらいの印（地面）・こげあと（地面）
+  // 地面に置く絵（ねらいの印とこげあと）
   const flat = (tex, size) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(size, size),
@@ -243,9 +248,13 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   const scorch = flat(scorchTexture(), 1);
   const scorchState = { t: 0, max: 1 };
 
+  // だます飛び方の型で使う、最後に落ちる場所へ素直に飛ぶ見えないボール
   const truthBall = createBallState();
-  let S = null; // いま飛んでいる ひっさつ（打った人が かわると おわり）
-  let replay = null; // リプレイの いまのコマ（snapshot）
+  // 今飛んでいる必殺ショット。次にだれかが打つと null になる
+  let S = null;
+  // リプレイで表示中のフレームの見た目（snapshot の戻り値）
+  let replay = null;
+  // 1個に満たない粒の端数。emit が key ごとに持ち越す
   const emitAcc = {};
   const tv = new THREE.Vector3();
   const tv2 = new THREE.Vector3();
@@ -253,12 +262,13 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   const dirV = new THREE.Vector3();
   const ax1 = new THREE.Vector3();
   const ax2 = new THREE.Vector3();
+  // foot（足元の粒）用
   const fB = new THREE.Vector3();
   const fV = new THREE.Vector3();
-  const fP = new THREE.Vector3(); // 足元の つぶ（foot）
+  const fP = new THREE.Vector3();
 
   const solve = (from, x, z, T, throughNet = false) => solveShot(from, x, z, T, S.phys, S.spin, throughNet);
-  // ほんとうの道すじ（だます飛び方のとき）：いまの場所から 最後の落ちる所へ、のこりの時間で
+  // truthBall を、今の位置から (x, z) に残り T 秒で落ちるように飛ばす
   function setTruth(from, x, z, T) {
     const v = solveShot(from, x, z, Math.max(0.2, T), S.phys, S.spin, S.kd === 'phase');
     truthBall.p.copy(from);
@@ -271,15 +281,17 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
     truthBall.ghost = S.kd === 'phase';
     S.truth = true;
   }
-  // ジグザグ：いま（ts 秒・xs）から、つぎに まがる時（kt 秒）に「まっすぐの道 ＋ off」に いるための、仮の落ちる所（x）
+  // zigzag 用。次に曲がる時刻 kt に、まっすぐの道から横に off ずれた所を通るための、仮の落ちる場所の x を返す
+  // ts は今の時刻、xs は今の x。
   const zigX = (xs, ts, kt, off) =>
     xs + ((S.fx + (S.tx - S.fx) * (kt / S.T) + off - xs) * (S.T - ts)) / Math.max(0.05, kt - ts);
-  // いまの場所から (x, z) へ、のこり rem 秒で とどくように 向きを変える
+  // 今の位置から (x, z) に、残り rem 秒で届くように向きを変える
   function reaim(x, z, rem, throughNet = S.kd === 'phase') {
     const v = solve(ball.p, x, z, Math.max(0.12, rem), throughNet);
     ball.v.copy(v);
     ball.w.copy(v.w);
   }
+  // 粒を1秒に rate 個のペースで出す。端数を持ち越すので、フレームの長さが変わっても数がそろう
   const emit = (key, rate, dt, fn) => {
     emitAcc[key] = (emitAcc[key] || 0) + rate * dt;
     while (emitAcc[key] >= 1) {
@@ -294,8 +306,10 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
   const ring = (p, c, power = 1) => fx.ring?.(p, c, power);
 
   return {
-    // 打った瞬間（ひっさつ）：型ごとに ねらいを決めて、打ち出す速さを返す（.w に回転。.bounceK・.ghost も）
-    // o = { from（打った所）, tx, tz（ねらう所）, T（届くまでの秒）, side（受ける人のコート：1＝手前・-1＝奥）, recv（受ける人の場所）, cpu（CPU が打った） }
+    // 必殺ショットを打った瞬間に呼ぶ。型ごとのねらいを決めて、打ち出す速度を返す
+    // o = { from（打った位置）, tx・tz（ねらう場所）, T（届くまでの秒）, side（受ける人のコート。1 は手前、-1 は奥）,
+    //       recv（受ける人の位置）, cpu（CPU が打ったか） }
+    // 戻り値の .w は回転、.bounceK は1回目のバウンドの弾み方、.ghost はネットをすり抜けるかどうか。
     launch(sk, o) {
       const { from, side, recv } = o;
       let { tx, tz, T } = o;
@@ -320,8 +334,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       const kd = S.kd;
       let v;
       if (kd === 'zigzag') {
-        // 1回目は 横へ、2回目は 反対へ、さいごに ほんとうの所へ。横に ずれる はば（swing）は、まがる「その時」に とどく ずれ
-        //   （落ちる所を ずらすだけだと、まがる時には 少ししか ずれていない）→ その時に ずれるよう、仮の落ちる所を 遠くに おく
+        // 左右に1回ずつ振ってから、本来の場所へ落とす。swing は、曲がる瞬間のずれの幅（m）。
+        // 落ちる場所をずらすだけでは、曲がる瞬間にはまだ少ししかずれないので、zigX で仮の場所を遠くに置く
         const d = Math.abs(tx) > 1.2 ? -Math.sign(tx) : Math.random() < 0.5 ? -1 : 1;
         const A = sk.swing;
         S.offs = [d * A, -d * A * 0.9, 0];
@@ -336,22 +350,23 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         v = solve(from, tx, tz, T);
         setTruth(from, tx, tz, T);
       } else if (kd === 'clone') {
-        // ほんものは 左・まん中・右の どれか（はしに近ければ、にせものが コートの内がわに出る）
+        // 本物は左・中央・右のどれか。ねらいがコートの端に近ければ、偽物が内側に出る並びにする
         S.real = tx > 1.5 ? 1 : tx < -1.5 ? -1 : [-1, 0, 1][Math.floor(Math.random() * 3)];
         S.offs = [-1, 0, 1].filter((k) => k !== S.real).map((k) => k - S.real);
         v = solve(from, tx, tz, T);
       } else if (kd === 'meteor') {
-        // まず高く上がる（てっぺんが 落ちる所の apex の所になる、とおくへの ロブ）→ てっぺんから まっすぐ落ちる
+        // まず高く上げる。頂点の位置は、打った所から落ちる場所までの apex の割合の所。頂点に着いたら、落ちる場所へまっすぐ落とす
         const vx = from.x + (tx - from.x) / sk.apex;
         const vz = from.z + (tz - from.z) / sk.apex;
-        v = solve(from, vx, vz, sk.up * 2 * timeK()); // うちゅうコートでは ゆっくり（T は 打った 人が もう かけている）
+        // timeK はうちゅうコートで球をゆっくりにする倍率。T には呼ぶ側でかけてあるが、up と fall にはここでかける
+        v = solve(from, vx, vz, sk.up * 2 * timeK());
         S.fall = (o.cpu ? sk.cpuFall : sk.fall) * timeK();
-        // てっぺんまでの時間（重力だけの見当）
+        // 重力だけで見積もった、頂点までの時間
         const tApex = Math.max(0.3, v.y / CONFIG.physics.gravity);
         S.T = tApex + S.fall;
         setTruth(from, tx, tz, S.T);
       } else if (kd === 'warp') {
-        // あらわれる所：ねらった所から 反対がわへ shift（コートの中）
+        // 現れる場所。ねらった場所から反対側へ shift だけずらし、コートの中に収める
         S.dir = tx > 0.3 ? -1 : tx < -0.3 ? 1 : Math.random() < 0.5 ? -1 : 1;
         S.tx2 = clamp(tx + S.dir * sk.shift, -EDGE, EDGE);
         v = solve(from, tx, tz, T);
@@ -361,7 +376,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         v = solve(from, tx, tz, T);
         reticle.material.color.setHex(sk.color);
       } else if (kd === 'pinpoint') {
-        // 受ける人から いちばん遠い すみ（おく・てまえ × 左・右）
+        // 受ける人からいちばん遠い隅をねらう。候補は奥と手前、左と右の4か所
+        // 手前の隅は選ばれにくくするため、距離を 0.92 倍にして比べる
         const m = sk.margin;
         const xs = [-(HALF_W - m), HALF_W - m];
         const zs = [side * (HALF_L - m), side * sk.short];
@@ -386,20 +402,20 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         reticle.material.color.setHex(sk.color);
         S.ret = 0;
       } else if (kd === 'tornado') {
-        // サイドラインの近くへ。外へ出ていくように見えて、内がわへ まがる（横回転の向き）
+        // サイドラインの近くへ打つ。外へ出るように見えてから内側へ曲がる向きに、横回転をかける
         const sx = Math.sign(tx) || (Math.random() < 0.5 ? -1 : 1);
         tx = S.tx = sx * Math.max(Math.abs(tx), 2.4);
         S.spin = -sx * Math.sign(tz - from.z) * sk.side;
         v = solve(from, tx, tz, T);
         ring(from, sk.color, 1);
       } else if (kd === 'phase') {
-        // ひくく ネットを すりぬける：まず ネットの むこう 2.2m に向けて ひくく → ぬけたら 落ちる所へ
+        // まずネットの 2.2m 向こうへ低く飛ばしてネットをすり抜け、抜けたら落ちる場所へ向けなおす（step）
         tz = S.tz = side * rand(...sk.depth);
         const f = (Math.abs(from.z) + 2.2) / (Math.abs(from.z) + Math.abs(tz));
         v = solveShot(from, from.x + (tx - from.x) * f, side * 2.2, T * f, S.phys, 0, true);
         setTruth(from, tx, tz, T);
       } else {
-        // おもい・ソニック・きょだい：まっすぐ（はねかた・見た目・返されたときが ちがう）
+        // heavy、sonic、giant はまっすぐ飛ぶ。違うのは見た目とバウンドの弾み方
         v = solve(from, tx, tz, T);
         if (kd === 'sonic') ring(from, sk.color, 1);
       }
@@ -408,7 +424,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return v;
     },
 
-    // だれかが打った：飛んでいる ひっさつは おわり。返したのが「おもい」なら、その数字を返す（よわい球になる）
+    // だれかが打ったときに呼び、飛んでいる必殺ショットを終わらせる
+    // heavy が返されたときだけ、返した球を弱くする数字（specialKinds の back と push）を返す。
     struck() {
       const was = S;
       S = null;
@@ -419,7 +436,8 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return was?.kd === 'heavy' ? { ...was.sk.back, push: was.sk.push } : null;
     },
 
-    // 飛んでいる間（ゲームの時間）。向きを変えたら true（main.js が 軌道の線・落ちる所の印を かきなおす）
+    // 飛んでいる間に、試合の 1/120 秒きざみで呼ぶ
+    // 向きや見え方が変わったら true を返す。呼ぶ側は、軌道の線と落ちる場所の印を描きなおす（js/game/shot.js の onReaim）。
     step(dt) {
       if (!S) return false;
       S.t += dt;
@@ -506,7 +524,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           return true;
         }
       } else if (kd === 'charge') {
-        // ネットの手前（打った人の がわ）まで来たら止まる。速さは 止まったあとの速さを先に入れる（予測が ずれない）
+        // ネットの手前で止まり、hold 秒ためてから発射する。止めるときに発射後の速度を入れておくので、予測がずれない
         if (!S.held && (ball.p.z * -S.side <= sk.near || t >= 0.7 * S.T) && ball.p.z * S.side < 0.5) {
           S.held = true;
           S.fireAt = t + sk.hold;
@@ -538,7 +556,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return false;
     },
 
-    // 1回目のバウンド：型ごとの はじけ方。{ stun } を返すと、受ける人が よろける
+    // 1回目のバウンド。型ごとの音と粒を出す。{ stun } を返したときは、受ける人がよろける
     bounce(pos, vel) {
       if (!S || S.bounced) return null;
       S.bounced = true;
@@ -642,11 +660,11 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return null;
     },
 
-    // 飛ぶ計算に使うボール：だます飛び方のあいだは ほんとうの道すじ。ほかは いまのボール
+    // 落ちる場所の予測に使うボール。だます飛び方の間は truthBall、それ以外は本物のボール
     planBall() {
       return S?.truth ? truthBall : ball;
     },
-    // これからの道すじ（点線）を かくす：にせものが いる・消えている・てっぺんまで・ネットの前
+    // 予想の点線を隠すか。偽物がいる間、消えている間、頂点に着くまで、ネットを抜けるまでは隠す
     hidePath() {
       return (
         !!S &&
@@ -657,11 +675,12 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           (S.kd === 'phase' && !S.crossed))
       );
     },
+    // 今飛んでいる必殺ショットの型。なければ null
     active() {
       return S ? S.kd : null;
     },
 
-    // よろけている人の頭の上に ほし（main.js が よろけている間 毎フレーム）
+    // よろけている人の頭の上で回る星。よろけている間、毎フレーム呼ぶ。key は人ごとに変え、h は星を出す高さ（m）
     dizzy(key, p, h, gdt) {
       emit(`dizzy${key}`, 10, gdt, () => {
         const a = Math.random() * Math.PI * 2;
@@ -675,9 +694,9 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       });
     },
 
-    // 画面の 演出（キャラの 登場・つつく：js/entrance.js）：ひっさつと 同じ 光の つぶを 使う
-    //   sparkle：まわりに ぱっと ちる・puff：けむり（ふわっと ひろがって 大きくなる）
-    //   o = { up（上への 速さ）, sp（よこへの ひろがり）, s（大きさ）, life（秒）, grow }
+    // 登場の動きやカプセルなど、ほかのファイルからも使う粒
+    // sparkle はまわりに散る光、puff は広がりながら大きくなる煙。
+    // o = { up（上への速さ）, sp（横への広がり）, s（大きさ）, life（秒）, grow, a（濃さ） }
     sparkle(p, c, n = 12, sp = 2.5) {
       sparkle(p, c, n, sp);
     },
@@ -699,12 +718,13 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       }
     },
 
-    // 足元の つぶ（G-3・ギアの くつ）：p＝足元・st＝CONFIG.gear.shoes の step（kind・c・c2）・vel＝走る 向きと 速さ（null：その場）・n＝こ数
-    //   dirt 土けむり・wind 風の すじ・boing はねる つぶ・star 星くず・jet ふんしゃ・spark 火花・feather 羽
+    // くつのギアの、足元の粒。p は足元の位置、st は CONFIG.gear.shoes の step、vel は走る速度（null ならその場）、n は粒の数
+    // st.kind は dirt（土煙）、wind（風）、boing（はねる粒）、star（星）、jet（噴射）、spark（火花）、feather（羽）。
     foot(p, st, vel = null, n = 2) {
       const bk = fB.set(vel ? -vel.x : 0, 0, vel ? -vel.z : 0);
       const sp = bk.length();
-      if (sp > 1e-3) bk.multiplyScalar(1 / sp); // 走る 向きの 反対（うしろ）
+      // 走る向きの反対
+      if (sp > 1e-3) bk.multiplyScalar(1 / sp);
       for (let i = 0; i < n; i++) {
         const c = i % 2 && st.c2 != null ? st.c2 : st.c;
         const a = Math.random() * Math.PI * 2;
@@ -739,7 +759,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       }
     },
 
-    // リプレイの1コマ（ボールの大きさ・こさ・見える・にせもの）
+    // リプレイに記録する、1フレーム分の見た目。k は型、s は大きさ、a は濃さ、v は見えるか、f は偽物2つの位置
     snapshot() {
       if (!S) return null;
       const V = this.look();
@@ -760,6 +780,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           : null,
       };
     },
+    // リプレイで表示するフレームの見た目を渡す。これ以降、endReplay を呼ぶまで view は記録どおりに描く
     apply(sx) {
       replay = sx || { k: null };
     },
@@ -767,7 +788,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       replay = null;
     },
 
-    // いまの ボールの見た目（大きさ・こさ・見えるか・軌跡を出すか）
+    // 今のボールの見た目。scale は大きさ、alpha は濃さ、trail は軌跡を出すか、lift は大きくなった分だけ持ち上げる高さ（m）
     look() {
       const V = { scale: 1, alpha: 1, visible: true, trail: true, lift: 0 };
       if (!S) return V;
@@ -786,7 +807,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return V;
     },
 
-    // 毎フレーム：にせもの・光・線・印・つぶ。bp：ボールの絵の場所。返り値は look()
+    // 毎フレーム呼び、偽物・光・線・印・粒を更新する。bp はボールを描く位置。戻り値は look() と同じ
     view(gdt, bp) {
       parts.update(gdt);
       if (scorch.visible) {
@@ -795,7 +816,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         if (scorchState.t <= 0) scorch.visible = false;
       }
       if (replay) {
-        // リプレイ：記録した見た目だけ（光・線・印は出さない）
+        // リプレイでは記録した見た目だけを描き、光・線・印は出さない
         glow.visible = beam.visible = reticle.visible = false;
         const f = replay.f;
         fakes.forEach((m, i) => {
@@ -823,7 +844,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       const sk = S.sk;
       const kd = S.kd;
       const t = S.t;
-      // にせもの（ぶんしん）：横に わかれて、ほんものと同じ高さ・前後で とぶ
+      // 偽物は左右に分かれて、本物と同じ高さ・同じ前後の位置を飛ぶ
       if (kd === 'clone' && !S.poofed && !S.bounced) {
         const g = smoothstep(0, sk.grow * S.T, t);
         fakes.forEach((m, i) => {
@@ -836,7 +857,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
           m.visible = false;
         });
       }
-      // まわりの光
+      // ボールのまわりの光
       const glowOn =
         !S.bounced &&
         V.visible &&
@@ -860,7 +881,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         glow.scale.setScalar(base * V.scale * (1 + 0.12 * Math.sin(t * 30)));
         glow.material.opacity = kd === 'phase' ? 0.5 : 0.8;
       }
-      // ねらう線（ビーム）：止まっている間、ボールから 落ちる所へ
+      // charge が止まっている間、ボールから落ちる場所へ線を出す
       const beamOn = kd === 'charge' && S.held && !S.fired;
       beam.visible = beamOn;
       if (beamOn) {
@@ -871,7 +892,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         beam.material.color.setHex(sk.color);
         beam.material.opacity = 0.55 + 0.45 * (Math.sin(t * 50) > 0 ? 1 : 0.4);
       }
-      // ねらいの印（ズバリ：打ったときから・ビーム：止まっている間）
+      // ねらいの印。pinpoint は打ったときから、charge は止まっている間に出す
       const retOn = (kd === 'pinpoint' && (!S.bounced || S.ret > 0)) || beamOn;
       reticle.visible = retOn;
       if (retOn) {
@@ -889,7 +910,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       return V;
     },
 
-    // 飛んでいる間の つぶ（型ごと）。リプレイでも 同じに出す
+    // 飛んでいる間に型ごとの粒を出す。リプレイからも呼ばれる
     trailParticles(kd, bp, gdt, visible, t = performance.now() / 1000) {
       if (!kd || !visible || !gdt) return;
       const c = CONFIG.specialKinds[kd]?.color ?? 0xffffff;
@@ -951,12 +972,12 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         );
       } else if (kd === 'charge' && ball.hold > 0) {
         emit('c', 40, gdt, () => {
-          // ためている：まわりから ボールへ 光が すいこまれる
+          // ためている間は、まわりからボールへ光が吸いこまれる
           const d = rnd3(1).normalize().multiplyScalar(0.9);
           parts.spawn(tv.copy(bp).add(d), { v: d.clone().multiplyScalar(-3), c, s: 0.13, life: 0.28, a: 1 });
         });
       } else if (kd === 'tornado') {
-        // たつまき：進む向きの まわりを ぐるぐる回る風
+        // 進む向きのまわりを回る風
         const L = vel.length() || 1;
         dirV.copy(vel).divideScalar(L);
         ax1.crossVectors(dirV, up).normalize();
@@ -984,7 +1005,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       }
     },
 
-    // 1ポイントの はじめ・試合のあと：ぜんぶ もとに もどす
+    // ポイントの初めと試合の終わりに、すべて元に戻す
     clear() {
       S = null;
       replay = null;

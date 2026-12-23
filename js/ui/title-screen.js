@@ -19,9 +19,10 @@ const startGame = () => {
   if ($('title').classList.contains('loading')) return;
   initSound();
   sfx.bgm('menu');
-  if (screens.current === 'title' && !screens.busy) uifx.smash([$('logo'), $('startBtn')]); // ロゴと スタートが 打たれて 奥へ（ワイプと 重ねる）
+  // ロゴとボタンが、ラケットで打たれたように奥へ飛んでいく。画面の切りかえと同時に見せる
+  if (screens.current === 'title' && !screens.busy) uifx.smash([$('logo'), $('startBtn')]);
   screens.go('menu');
-  // はじめて ひらいた（保存が ない）：「はじめて？ れんしゅう してみる？」を 1回だけ
+  // まだ何も遊んでいない人に、「はじめての練習」を1回だけすすめる
   const fresh =
     !record.tutDone && !record.wins && !record.losses && !record.target && !record.rally && !(tower.top > 0);
   if (fresh && readText(TUTORIAL_ASKED_KEY) !== '1') {
@@ -41,8 +42,9 @@ export function initTitleScreen() {
     e.stopPropagation();
     startGame();
   });
-  $('title').addEventListener('click', startGame); // がめんの どこを タップしても はじまる
-  // おうちの かたへ：タイトルの みぎしたの かぎを 長押し（config.js の ui.unlockHold 秒）で、ぜんぶの キャラを かいほう。もう一度 長押しで もとにもどす
+  $('title').addEventListener('click', startGame); // 画面のどこを押しても始まる
+  // 保護者用の操作。右下のかぎを ui.unlockHold 秒長押しすると、すべてのキャラとギアが使える
+  // もう一度長押しすると、元にもどる
   {
     const b = $('unlockBtn');
     let t = 0;
@@ -69,7 +71,7 @@ export function initTitleScreen() {
       }, CONFIG.ui.unlockHold * 1000);
     });
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, cancel);
-    b.addEventListener('click', (e) => e.stopPropagation()); // 「どこでも タップで はじまる」にしない
+    b.addEventListener('click', (e) => e.stopPropagation()); // 押してもゲームを始めない
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   window.addEventListener('keydown', (e) => {
@@ -77,7 +79,7 @@ export function initTitleScreen() {
   });
 }
 
-// 読みこみが終わった。スタートを押せるようにして、デモ試合を始める
+// 読みこみが終わったら呼ぶ。スタートを押せるようにし、後ろのデモ試合を始める
 export function openTitle() {
   $('title').classList.remove('loading');
   flow.titleReady = true;

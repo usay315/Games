@@ -1,4 +1,4 @@
-// メニュー上部のおすすめカード
+// メニューのおすすめの帯。記録に合わせて、今すすめる遊びのカードを決める
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { towerCpu, CUPS } from '../stages.js';
@@ -21,7 +21,14 @@ import { towerFloor, bossWord, isHiddenFloor } from './tower-screen.js';
 
 const CAPSULE = CONFIG.capsule;
 
-// カード：id・go（画面）・opt（画面に わたす）・tile（光らせる タイル）・view（3D の 場所）・k（色）・t（見出し）・s（ひとこと）・img か ic（絵）・nw（NEW）
+// おすすめのカードを、優先する順に CONFIG.showcase.menu.cards 枚まで返す。カードの項目は次のとおり
+//   go・opt   押したときに開く画面と、その画面に渡す値
+//   tile      帯に出ているあいだ光らせる、メニューのタイル
+//   view      後ろに映す 3D の場所（CONFIG.showcase.view のキー）
+//   k         カードの色（CSS の .k-〇〇）
+//   t・s      見出しと、短い説明
+//   img・ic   絵。キャラの画像か、アイコンの名前。imgCls は画像に付けるクラス（影、変身の色、左右反転）
+//   nw        NEW の印を付けるか
 export function bandCards() {
   const M = CONFIG.showcase.menu;
   const out = [];
@@ -31,7 +38,7 @@ export function bandCards() {
   };
   const notOwned = ROSTER.filter((k) => !owned(k));
   const name = (k) => CHARACTERS[k].name;
-  // はじめての 子：まず 練習
+  // まだ一度も遊んでいなければ、練習をすすめる
   if (!record.tutDone && !record.wins && !record.losses) {
     add({
       id: 'tut',
@@ -45,7 +52,7 @@ export function bandCards() {
       nw: true,
     });
   }
-  // カプセル：スペシャルが 回せる → スペシャル。1回 回せる → ふつう（まだ いない 子の かげ）
+  // カプセルをまわせるとき。スペシャルカプセルを優先する。ふつうのカプセルでは、なかまでないキャラの影を見せる
   if (capCanPull('special')) {
     const top = ROSTER.filter((k) => CHARACTERS[k].rarity === CAPSULE.special.tier);
     const k = pickOne(top.filter((x) => !owned(x))) || pickOne(top);
@@ -73,7 +80,7 @@ export function bandCards() {
       ...(k ? { img: body(k), imgCls: 'hide' } : { ic: 'capsule' }),
     });
   }
-  // 新しく 手に 入れた ギア・新しい トロフィー
+  // まだ見ていない、新しいギアとトロフィー
   if (record.gearNew.length) {
     const { slot } = gearSplit(record.gearNew[0]);
     add({
@@ -103,7 +110,7 @@ export function bandCards() {
       nw: true,
     });
   }
-  // マイせんしゅ：まだ つくって いない
+  // マイせんしゅをまだ作っていないとき
   if (!hasMy()) {
     add({
       id: 'my',
@@ -117,7 +124,7 @@ export function bandCards() {
       nw: true,
     });
   }
-  // タワー：つぎの あいて（まだ 勝って いない ボスは かげ）
+  // タワーの次の相手。まだ勝っていないボスは影にする
   {
     const f = towerFloor();
     const key = towerCpu(f, chosenChar());
@@ -135,7 +142,7 @@ export function bandCards() {
       imgCls: hide ? 'hide' : f.variant ? `v-${f.variant}` : '',
     });
   }
-  // トーナメント：とちゅう → つづき。まだ ゆうしょう して いない カップ
+  // トーナメントは、途中なら続きから。途中でなければ、まだ優勝していないカップをすすめる
   {
     const c = cupRun && !cupRun.done ? cupOf(cupRun.cup) : CUPS.filter(cupOpen).find((x) => !cupWins(x.id));
     if (c) {
@@ -175,6 +182,7 @@ export function bandCards() {
   return out;
 }
 
+// 今のカードと、カードの枚数を示す点を描く
 export function paintBand() {
   const el = $('mBand');
   const c = tour.cards[tour.i];

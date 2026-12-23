@@ -1,17 +1,19 @@
-// うちゅうコート（12/9。docs/space-court.md）：星空・地球・わの ある 星・流れ星・月の 地面・遠くの 山と 基地
-// ・はじめて うちゅうを えらんだときに 作る（それまでは 何も 作らない）。素材は なし（ぜんぶ キャンバスに 描く）
-// ・コートの色・物理は js/stages.js の COURTS.space、空と 光は WEATHERS.space（空の 絵は ここの skyTex）。数字は CONFIG.space
-// ・描画：地球 2（球・大気の 光）・わの ある 星 2（球・わ）・流れ星 1。木は ぜんぶ かくす（js/scene.js の trees.setSpace）
+// うちゅうコートの景色。星空、地球、輪のある星、流れ星、月の地面、遠くの山と基地
+//
+// 画像の素材は使わず、すべてキャンバスに描く。初めてうちゅうコートを選んだときに作る。
+// 増える描画は5回（地球、大気の光、星、星の輪、流れ星）。ふだんの木は隠す（js/scene.js の trees.setSpace()）。
+// 動きは各メッシュの onBeforeRender で進めるので、毎フレーム呼ぶ関数はない。
+// コートの色と物理は js/stages.js の COURTS.space、光は WEATHERS.space、数値は CONFIG.space にある。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { TAU, clamp01, ease } from './util.js';
 
-// 毎回 同じ 絵に なる 乱数
+// 種を決めた乱数。毎回同じ絵になる
 function rng(seed) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
-// 左右が つながる なめらかな むら（0〜1）。w × h の 格子の 値を まぜる
+// なめらかなむら（0〜1）を返す関数を作る。w×h の格子に置いた乱数を補間する。左右と上下の端はつながる
 function noise2(w, h, seed) {
   const r = rng(seed);
   const g = Float32Array.from({ length: w * h }, r);
@@ -26,7 +28,8 @@ function noise2(w, h, seed) {
     return a + (b - a) * fy;
   };
 }
-// scale：[よこ, たて] の 倍率。描く 形は w×h の まま、絵の 点の 数だけ へらす（CONFIG.texSize・VS-1c）
+// キャンバスに描いた絵をテクスチャにする。draw は w×h の座標で描く。
+// 最後の引数 [横, 縦] は画素数の倍率（CONFIG.texSize）
 function canvas(w, h, draw, [sx, sy] = [1, 1]) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * sx);
@@ -40,7 +43,7 @@ function canvas(w, h, draw, [sx, sy] = [1, 1]) {
   return t;
 }
 
-// 空：こい 紺 → 黒。星（明るい 星は 十字の 光）・天の川の 帯・星雲。空の ドーム（上 半分の 球）に はる：上が てっぺん、下が 地平線
+// 星空。空のドーム（上半分の球）に貼るので、絵の上の端が真上、下の端が地平線になる。n は星の数
 function skyTexture(n) {
   return canvas(4096, 1024, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
@@ -50,7 +53,7 @@ function skyTexture(n) {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
     const r = rng(42);
-    // 星雲（むらさき・青・ピンクの ぼんやりした 光）
+    // 星雲。左右の端がつながるように、絵1枚分ずつずらした位置にも描く
     for (const [u, v, rad, c] of [
       [0.47, 0.55, 260, '120,80,200'],
       [0.56, 0.42, 200, '60,120,220'],
@@ -65,7 +68,7 @@ function skyTexture(n) {
         g.fillRect(u * w + dx - rad, v * h - rad, rad * 2, rad * 2);
       }
     }
-    // 天の川：ななめの 帯に こまかい 星を たくさん
+    // 天の川。波打つ帯の中に細かい星を散らす
     for (let i = 0; i < 5000; i++) {
       const u = r();
       const band = Math.sin(u * TAU * 1 + 0.6) * 0.22 + 0.5;
@@ -74,7 +77,7 @@ function skyTexture(n) {
       g.fillStyle = `rgba(220,225,255,${0.12 + r() * 0.3})`;
       g.fillRect(u * w, v * h, 1.4, 1.4);
     }
-    // 星：球の 上で だいたい 同じ こさに なるよう、地平線の 近くに 多め（てっぺんは 絵の はばが ちぢむ）
+    // 星。絵は真上に近いほど横に縮んで貼られるので、球の上で同じ密度になるように地平線の近くを多くする
     const tint = ['255,255,255', '255,240,210', '200,220,255', '255,210,200'];
     for (let i = 0; i < n; i++) {
       const u = r();
@@ -91,7 +94,7 @@ function skyTexture(n) {
       g.arc(x, y, s / 2, 0, TAU);
       g.fill();
       if (big) {
-        // 十字の 光
+        // 明るい星には十字の光を足す
         g.strokeStyle = `rgba(${c},${a * 0.55})`;
         g.lineWidth = 1;
         g.beginPath();
@@ -105,7 +108,7 @@ function skyTexture(n) {
   });
 }
 
-// 地球：海・大陸・氷・雲（左右が つながる 絵）
+// 地球。海、大陸、氷、雲を1画素ずつ塗る。左右の端はつながる
 function earthTexture() {
   return canvas(512, 256, (g, w, h) => {
     const img = g.createImageData(w, h);
@@ -121,16 +124,17 @@ function earthTexture() {
         const C = cloud[0](u * 8, v * 4) * 0.5 + cloud[1](u * 20, v * 10) * 0.32 + cloud[2](u * 40, v * 20) * 0.18;
         let c;
         if (lat > 0.86) {
+          // 氷
           c = [240, 246, 255];
-        } // 氷
-        else if (L > 0.56) {
+        } else if (L > 0.56) {
+          // 大陸（砂漠と森）
           c = L > 0.66 ? [176, 150, 98] : [86, 168, 82];
-        } // 大陸（さばく・森）
-        else {
+        } else {
+          // 海。浅い所は明るく、深い所は暗い
           const k = Math.min(1, (0.56 - L) * 4);
           c = [40 - 22 * k, 130 - 50 * k, 220 - 40 * k];
-        } // 海（あさい → ふかい）
-        const cl = clamp01((C - 0.55) * 4) * 0.85; // 雲
+        }
+        const cl = clamp01((C - 0.55) * 4) * 0.85; // 雲の濃さ
         const i = (y * w + x) * 4;
         d[i] = c[0] + (255 - c[0]) * cl;
         d[i + 1] = c[1] + (255 - c[1]) * cl;
@@ -141,7 +145,7 @@ function earthTexture() {
     g.putImageData(img, 0, 0);
   });
 }
-// わの ある 星：むらさき・ピンク・オレンジの しま
+// 輪のある星の、むらさき・ピンク・オレンジの縞
 function planetTexture() {
   return canvas(256, 128, (g, w, h) => {
     const n = noise2(8, 4, 31);
@@ -155,7 +159,8 @@ function planetTexture() {
     }
   });
 }
-// 星の わ（RingGeometry の UV は 平らな 四角：まん中から の きょりで しまを 描く）
+// 星の輪。RingGeometry の UV は四角い板と同じなので、絵の中心からの距離で縞を描く。
+// inner は、輪の外径を1としたときの内径
 function ringTexture(inner) {
   return canvas(256, 256, (g, w) => {
     const c = w / 2;
@@ -172,7 +177,7 @@ function ringTexture(inner) {
     }
   });
 }
-// 大気の 光・流れ星：まるい ぼかし・横に のびた 光
+// 地球をとりまく大気の光
 function glowTexture(rgb) {
   return canvas(128, 128, (g, w) => {
     const gr = g.createRadialGradient(w / 2, w / 2, w * 0.3, w / 2, w / 2, w / 2);
@@ -183,6 +188,7 @@ function glowTexture(rgb) {
     g.fillRect(0, 0, w, w);
   });
 }
+// 流れ星。右の端が明るい頭で、左へ尾が薄れていく
 function streakTexture() {
   return canvas(256, 16, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, 0);
@@ -199,7 +205,8 @@ function streakTexture() {
   });
 }
 
-// 月の 地面：灰色の こまかい むら＋クレーター（左上から 光：右下の ふちが 明るい）。1まいで tile m
+// 月の地面。灰色のむらの上に、クレーターを n 個描く。
+// 左上から光が当たって見えるように、右下のふちを明るく、左上のふちを暗くする
 function moonGround(n) {
   return canvas(512, 512, (g, w) => {
     const img = g.createImageData(w, w);
@@ -221,6 +228,7 @@ function moonGround(n) {
       const x = r() * w;
       const y = r() * w;
       const rad = 5 + Math.pow(r(), 2.2) * 60;
+      // 絵の端をまたぐクレーターは反対側にも描き、並べたときにつながるようにする
       for (const [dx, dy] of [
         [0, 0],
         [w, 0],
@@ -257,8 +265,8 @@ function moonGround(n) {
   });
 }
 
-// 遠くの 景色の 筒（js/scene.js の scenery と 同じ 形：半径 105・高さ 26。u＝0.5 が 相手の うしろ）：
-//   灰色の 山（とおい・ちかい）・ドームの 基地（窓の 光）・ロケットと 発射台・アンテナ。上は すきとおる（星空が 見える）
+// 遠くの景色の筒に貼る、月の山と基地の絵。上のほうは透明で、星空が見える。
+// 筒の大きさと u の向きは js/scene.js の scenery() と同じ（半径 105m、高さ 26m、u=0.5 が CPU のうしろ）
 function moonRingTex() {
   return canvas(
     4096,
@@ -281,6 +289,7 @@ function moonRingTex() {
         g.fill();
       };
       g.clearRect(0, 0, w, h);
+      // 遠くの山
       fill(
         '#4a4d5e',
         (u) =>
@@ -291,7 +300,8 @@ function moonRingTex() {
             [23, 1.2, 2.0],
             [51, 0.5, 0.4],
           ]),
-      ); // とおい 山（とがった 尾根）
+      );
+      // 近くの丘
       fill(
         '#6b6e7e',
         (u) =>
@@ -301,8 +311,8 @@ function moonRingTex() {
             [15, 0.9, 0.5],
             [37, 0.4, 1.7],
           ]),
-      ); // ちかい 丘
-      // ドームの 基地（u＝0.40〜0.46）：白い 半円・かげ・黄色い 窓・つなぐ 管
+      );
+      // ドームの基地（u は 0.40〜0.46）。白い半円に影と窓を付け、通路でつなぐ
       const dome = (u, r) => {
         const x = X(u);
         g.fillStyle = '#dfe4ef';
@@ -324,7 +334,7 @@ function moonRingTex() {
       dome(0.405, 3.2);
       dome(0.43, 4.6);
       dome(0.455, 2.6);
-      // ロケット（u＝0.585）と 発射台
+      // ロケットと発射台（u は 0.585）
       const rx = X(0.585);
       const rw = 1.6 * PX;
       g.strokeStyle = '#8c93a8';
@@ -360,7 +370,7 @@ function moonRingTex() {
       g.beginPath();
       g.arc(rx, Y(10.5), 0.5 * PX, 0, TAU);
       g.fill();
-      // アンテナ（u＝0.31）
+      // アンテナ（u は 0.31）
       const ax = X(0.31);
       g.strokeStyle = '#9aa1b5';
       g.lineWidth = 0.35 * PX;
@@ -376,7 +386,7 @@ function moonRingTex() {
       g.beginPath();
       g.arc(ax - 0.6 * PX, Y(7.4), 0.35 * PX, 0, TAU);
       g.fill();
-      // 地面と つなぐ 帯
+      // 下の端の、地面につながる帯
       g.fillStyle = '#7d808f';
       g.fillRect(0, Y(0.7), w, h - Y(0.7));
     },
@@ -384,7 +394,7 @@ function moonRingTex() {
   );
 }
 
-// world：createWorld の返り値（ground・ring・trees）
+// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色の絵を貼りかえ、木を隠す
 export function createSpace({ scene, world }) {
   const S = CONFIG.space;
   const gm = world.ground.material;
@@ -394,7 +404,7 @@ export function createSpace({ scene, world }) {
   let on = false;
   let sky = null;
 
-  // 方角（az：0＝相手の うしろ・－＝左）・高さ（el 度）・きょり → 場所
+  // 方角 az と高さ el（度）を、長さ1のベクトルにする。az は CPU のうしろが 0、左がマイナス
   const dir = (az, el) => {
     const a = THREE.MathUtils.degToRad(az);
     const e = THREE.MathUtils.degToRad(el);
@@ -404,7 +414,7 @@ export function createSpace({ scene, world }) {
   function build() {
     const group = new THREE.Group();
     group.visible = false;
-    // 地球：光は シーンの 太陽（ない がわも 少し 見える：emissive）・大気の 光
+    // 地球。シーンの太陽で照らし、emissive で影の側も少し見せる。halo は大気の光
     const E = S.earth;
     const eTex = earthTexture();
     const earth = new THREE.Mesh(
@@ -426,7 +436,7 @@ export function createSpace({ scene, world }) {
     );
     halo.position.copy(earth.position);
     halo.scale.setScalar(E.r * 2.9);
-    // わの ある 星
+    // 輪のある星
     const Pn = S.planet;
     const planet = new THREE.Mesh(
       new THREE.SphereGeometry(Pn.r, 32, 16),
@@ -448,7 +458,7 @@ export function createSpace({ scene, world }) {
     ring.lookAt(0, 0, 0);
     ring.rotateX(Math.PI / 2 - Pn.tilt);
     ring.rotateY(0.35);
-    // 流れ星：ときどき 空を ななめに 走る（S.meteor 秒ごと）
+    // 流れ星。CONFIG.space.meteor の秒数をあけて、空を斜めに走る
     const met = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
@@ -466,6 +476,7 @@ export function createSpace({ scene, world }) {
     const my = new THREE.Vector3();
     const mz = new THREE.Vector3();
     const basis = new THREE.Matrix4();
+    // 流れ始めてからの秒。マイナスの間は、次を待っている
     let mt = -2;
     let mLife = 1;
     let last = 0;
@@ -479,7 +490,7 @@ export function createSpace({ scene, world }) {
         return;
       }
       if (mt - dt < 0) {
-        // はじまり：場所・向き・長さを きめる
+        // 流れ始めに、場所、向き、長さを決める。ta と te は、その場所から見た横と上の向き
         const az = -60 + Math.random() * 120;
         const el = 22 + Math.random() * 22;
         const d = dir(az, el);
@@ -512,7 +523,8 @@ export function createSpace({ scene, world }) {
     scene.add(group);
     const gTex = moonGround(S.crater);
     gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping;
-    gTex.repeat.setScalar(2.5 / S.tile); // 地面の UV は 2.5 m ごと（js/scene.js の uvMeters）
+    // 地面の UV は 2.5m で画像1枚になっている（js/scene.js の uvMeters()）
+    gTex.repeat.setScalar(2.5 / S.tile);
     const rTex = moonRingTex();
     rTex.wrapS = THREE.RepeatWrapping;
     parts = { group, ground: gTex, ring: rTex };
@@ -534,13 +546,13 @@ export function createSpace({ scene, world }) {
   }
 
   return {
-    // うちゅうに する（true）・もどす（false）
+    // 月の景色を出す（true）、元にもどす（false）
     async set(v) {
       on = !!v;
       if (on && !parts) build();
       apply();
     },
-    // 空の 絵（js/stages.js の WEATHERS.space：sky.make）。はじめて よばれたときに 描く
+    // 星空の絵。js/stages.js が WEATHERS.space の空に使う。初めて呼ばれたときに描く
     skyTex() {
       return (sky ||= skyTexture(S.stars));
     },

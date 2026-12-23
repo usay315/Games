@@ -1,16 +1,17 @@
-// 骨と動きの入ったモデル（Tripo の自動の骨入れ＝Mixamo 形式の骨）を、ゲームのキャラとして動かす
-// ・待つ・走るは、モデルについてきた動き（AnimationMixer。idle・run を走る速さでまぜる）
-// ・テニスのスイング・飛びこみ・ガッツポーズなどは、いままでの手づくりの骨（avatar.js）のポーズを、
-//   骨ごとの「向き」としてこのモデルの骨に写す（リターゲット）。上半身だけ・全身を、重みで切りかえる
-// ・手づくりの骨は見えない「動きの元」として残る（リプレイの記録もそのまま）
+// 骨と動きの入ったモデル（Mixamo 形式の骨）を、ゲームのキャラとして動かす
+//
+// 待つ・走るは、モデルに入っている動き（idle・run）を、走る速さに合わせて混ぜる。
+// スイング・飛びこみ・ガッツポーズなどは、js/avatar.js が計算で動かす見えない骨（以下「手づくりの骨」）の向きを、
+// モデルの骨に写す。全身に写すか、上半身だけに写すかは、動きごとの重みで切りかえる。
+// リプレイも、記録した手づくりの骨の姿勢を同じ方法で写す。
 import * as THREE from 'three';
 import { bodyMaterial } from './look.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-// 骨の名前は「mixamorig:Hips」「mixamorigHips」などがあるので、頭の部分は無視して比べる
+// 骨の名前の先頭にある「mixamorig」や「mixamorig:」を取りのぞく。モデルによってつき方が違うため
 const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
 
-// Mixamo の骨 → 手づくりの骨（avatar.js の DEF）
+// Mixamo の骨に対応する、手づくりの骨（js/avatar.js の DEF）の名前
 const MAP = {
   Hips: 'hips',
   Spine: 'spine',
@@ -31,7 +32,8 @@ const MAP = {
   LeftLeg: 'lLL',
   LeftFoot: 'lF',
 };
-// どの重みで手づくりのポーズにするか：body＝いつも、arm＝腕、leg＝脚（ほか＝指など。モデルの動きのまま）
+// 骨ごとに、どの重みで手づくりのポーズに切りかえるか。body はいつも手づくり、arm は腕の重み、leg は脚の重みを使う。
+// ここにない骨（指など）は、モデルの動きのままにする
 const GROUP = {
   Hips: 'body',
   Spine: 'body',
@@ -54,7 +56,8 @@ const GROUP = {
   LeftLeg: 'leg',
   LeftFoot: 'leg',
 };
-// 休みの姿勢をそろえる骨：手づくりの骨の休みは「腕も脚もまっすぐ下」。モデルは T ポーズなので、骨→子の向きを下に向ける
+// 基準の姿勢をそろえる骨と、その先の骨。手づくりの骨は、腕も脚もまっすぐ下げた姿勢が基準になっている。
+// モデルは T ポーズなので、2つの骨を結ぶ向きを真下へ回してそろえる
 const CALIB = [
   ['RightArm', 'RightForeArm'],
   ['RightForeArm', 'RightHand'],
@@ -65,35 +68,39 @@ const CALIB = [
   ['LeftUpLeg', 'LeftLeg'],
   ['LeftLeg', 'LeftFoot'],
 ];
-// 全身を手づくりのポーズにする動き（ほかの動き＝スイングは上半身だけ。止まっているときは全身）
+// 全身を手づくりのポーズにする動き。ここにない動き（スイングなど）は、走っている間は上半身だけに写す
 const FULL = new Set(['dive', 'cheer', 'sad', 'pose', 'dance', 'split', 'serve', 'smash']);
-const RUN_CYCLE = 1.58; // run の動きの、1秒あたりの周回数（左右1歩ずつで1周。モデルの動きを調べた値）
+// run の動きを等倍で再生したときの、1秒あたりの周期の数（左右1歩ずつで1周期）。モデルの動きから測った値
+const RUN_CYCLE = 1.58;
 
-// モデルの絵（テクスチャ）をぜんぶ集める。画面に出ていないキャラの絵を GPU からおろすのに使う
-// （dispose しても、また描くときに three.js が のせなおす。10人ぶん のせたままだと iPad のメモリをこえる）
+// モデルのテクスチャをすべて集める。画面に出ていないキャラの分を、GPU から解放するのに使う。
+// dispose しても、また描くときに three.js が転送しなおす。全員分を載せたままにすると、iPad ではメモリが足りなくなる
 export function modelTextures(gltf) {
   const out = new Set();
   gltf?.scene?.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture) out.add(v);
   });
-  for (const t of [gltf?.userData?.face?.tex, gltf?.userData?.face?.ntex]) if (t) out.add(t); // 顔の シールの 絵・向きの 絵（js/face.js）
+  // 表情の絵と法線の絵（js/face.js）
+  for (const t of [gltf?.userData?.face?.tex, gltf?.userData?.face?.ntex]) if (t) out.add(t);
   return out;
 }
 
-// model：{ gltf, info }（js/assets.js の loadModel）。root：キャラの根っこ。bones：手づくりの骨
+// model は { gltf, info }（js/assets.js の loadModel の返り値）、root はキャラ全体の Group、bones は手づくりの骨。
+// height は身長（m）、blend は動きを切りかえる時間（秒）、grip は CONFIG.models.grip、
+// look は modelId（js/look.js がキャラごとのつやの強さを選ぶのに使う）
 export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip = null, look = '' } = {}) {
   const { gltf, info } = model;
   const scene = cloneSkinned(gltf.scene);
   const holder = new THREE.Group();
   holder.name = 'mixamo';
-  holder.rotation.y = Math.PI; // モデルの正面 +Z（glTF の決まり）→ ゲームのキャラの正面 -Z
+  // モデルの正面は +Z、ゲームのキャラの正面は -Z
+  holder.rotation.y = Math.PI;
   holder.scale.setScalar(height / (info.height || 1));
   holder.add(scene);
   root.add(holder);
 
-  // 材質：光の計算が軽い Lambert（色と凹凸の絵だけ）。ジャケットの内がわも見えるので両面
-  //   VS-5（?vs=1）：つやと ふちの 光の ある Phong（js/look.js。look：modelId）
+  // 材質を js/look.js のものに差しかえる。ジャケットの内側なども見えるので、両面を描く
   const mats = new Map();
   scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -103,10 +110,11 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     }
     o.material = mats.get(m);
     o.castShadow = true;
-    o.frustumCulled = false; // 骨で動くので、元の形の箱で見えない判定をしない
+    // 骨で動くと形が変わるので、もとの形の範囲では、画面の外にあるかどうかを判定できない
+    o.frustumCulled = false;
   });
 
-  // 骨
+  // B は骨を名前で引く表、order は親が先に来る順の配列
   const B = {};
   const order = [];
   scene.traverse((o) => {
@@ -114,11 +122,11 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
       B[core(o.name)] = o;
       order.push(o);
     }
-  }); // 親が先に来る順
+  });
   const hips = B.Hips;
   if (!hips) throw new Error('Mixamo 形式の骨（Hips）がない');
 
-  // キャラの根っこから見た向き・位置
+  // root から見た向き（rq）と位置（rpos）を求める
   const rootQi = new THREE.Quaternion();
   const _q = new THREE.Quaternion();
   const _p = new THREE.Vector3();
@@ -132,7 +140,7 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   root.matrixWorld.decompose(_p, rootQi, _s);
   rootQi.invert();
 
-  // 休みの姿勢をそろえる（腕・脚をまっすぐ下へ）
+  // 腕と脚をまっすぐ下げて、手づくりの骨と基準の姿勢をそろえる
   const down = new THREE.Vector3(0, -1, 0);
   for (const [a, b] of CALIB) {
     if (!B[a] || !B[b]) continue;
@@ -148,15 +156,17 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     rest.set(b, b.quaternion.clone());
     restRQ.set(b, rq(b));
   }
-  const baseQ = rq(hips.parent); // Hips の親（Armature）：動かない
+  // Hips の親（Armature）の向き。この骨は動かない
+  const baseQ = rq(hips.parent);
   const hipsRest = hips.position.clone();
-  // 脚の長さ：手づくりの骨（太もも・すね 0.41 m ずつ）とのちがい。腰を下げる量（hipY）を、この割合で写す（足が地面にうまったり、うかんだりしないように）
+  // 脚の長さが、手づくりの骨（太ももとすねで 0.82 m）の何倍か。腰を上下させる量（hipY）に掛けて、
+  // 足が地面に埋まったり浮いたりするのを防ぐ
   const legLen =
     B.RightUpLeg && B.RightLeg && B.RightFoot
       ? rpos(B.RightUpLeg).distanceTo(rpos(B.RightLeg)) + rpos(B.RightLeg).distanceTo(rpos(B.RightFoot))
       : 0.82;
   const legK = THREE.MathUtils.clamp(legLen / 0.82, 0.6, 1.4);
-  // 足を 地面に 止める（VS-2・js/feet.js）：立った ときの 足首・つま先の 高さ（根っこの 中）と、足首 → つま先 の 下がる 角度
+  // 立ったときの足首とつま先の高さ（root から見た値）と、足首からつま先への傾き（ラジアン）。js/feet.js で使う
   const ref = (() => {
     const f = B.LeftFoot;
     const t = B.LeftToeBase;
@@ -165,20 +175,23 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     const b = t ? rpos(t) : a.clone().add(new THREE.Vector3(0, -0.06, -0.12));
     return { ankle: a.y, toe: b.y, footEl: Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) };
   })();
-  // 根っこの「上へ 1m」が、Hips の親の中ではどれだけか
+  // root の上方向への 1 m を、Hips の親の座標で表したベクトル
   const upLocal = new THREE.Vector3(0, 1, 0).applyMatrix3(
     new THREE.Matrix3().setFromMatrix4(hips.parent.matrixWorld.clone().invert().multiply(root.matrixWorld)),
   );
 
-  // ラケットの にぎり方（CONFIG.models.grip）：手の 形から、指の 向き f・人さし指の 側 a・手の甲の 向き u・手のひらの 向き n を 出す（手の骨の 中で）
-  //   グリップは 手のひらを ななめに 横切って（f から a へ tilt 度）、まげた 指の 中に。ラケットの 向きを あまり かえない ように、その ぶん 手首を 小指の 側へ まげる
+  // ラケットの握り方（CONFIG.models.grip）。
+  // 右手の骨の座標で、指の向き f、人さし指の側 a、手の甲の向き u、手のひらの向き n を求める。
+  // グリップは f から a へ tilt 度傾け、手のひらを斜めに横切らせて、曲げた指の中に入れる。
+  // 傾けた分だけラケットの向きが変わるので、そのうち wrist の割合は、手首を小指の側へ曲げて打ち消す
   const GR = (() => {
     const RH = B.RightHand;
     const ks = ['Index1', 'Middle1', 'Ring1', 'Pinky1'].map((n) => B[`RightHand${n}`]);
     if (!grip || !RH || ks.some((b) => !b)) return null;
     root.updateMatrixWorld(true);
     const toHand = (o) => RH.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
-    const K = ks.reduce((v, b) => v.add(toHand(b)), new THREE.Vector3()).multiplyScalar(0.25); // 指の つけねの まん中
+    const K = ks.reduce((v, b) => v.add(toHand(b)), new THREE.Vector3()).multiplyScalar(0.25); // 指のつけねの中央
+    // 手首から指のつけねまでの長さ
     const L = K.length();
     const f = K.clone().normalize();
     const a = toHand(ks[0]).sub(toHand(ks[3]));
@@ -188,17 +201,18 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     const tilt = THREE.MathUtils.degToRad(grip.tilt || 0);
     const w = grip.wrist ?? 1;
     const handRQi = restRQ.get(RH).clone().invert();
-    // 指：つけねから 先へ、手のひらの 側に まげる（じくは 人さし指の 側 a。親の 骨が まがると 子の じくも いっしょに 回る）
+    // 指を手のひらの側へ曲げた向き。軸は人さし指の側 a で、親の骨を曲げると子の骨の軸も一緒に回る
     const curl = [];
     const bend = (name, angles, axis) =>
       angles.forEach((ang, i) => {
         const b = B[`RightHand${name}${i + 1}`];
         if (!b || !ang) return;
-        const local = axis.clone().applyQuaternion(handRQi.clone().multiply(restRQ.get(b)).invert()); // 手の じく → その骨の じく
+        const local = axis.clone().applyQuaternion(handRQi.clone().multiply(restRQ.get(b)).invert()); // 手の骨の軸を、指の骨の軸に直す
         curl.push([b, rest.get(b).clone().multiply(new THREE.Quaternion().setFromAxisAngle(local.normalize(), ang))]);
       });
     for (const nm of ['Index', 'Middle', 'Ring', 'Pinky']) bend(nm, grip.curl || [], a);
-    bend('Thumb', grip.thumb || [], f); // おや指：グリップに かぶせる（指の 向きの じくで まげる）
+    // 親指は、指の向き f を軸に曲げて、グリップにかぶせる
+    bend('Thumb', grip.thumb || [], f);
     return {
       L,
       f,
@@ -206,16 +220,18 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
       u,
       n,
       curl,
-      fix: new THREE.Quaternion().setFromAxisAngle(u, -tilt * w), // 手首を 小指の 側へ
-      adj: new THREE.Quaternion().setFromAxisAngle(u, tilt * (1 - w)), // ラケットの 向きの かわる ぶん
+      fix: new THREE.Quaternion().setFromAxisAngle(u, -tilt * w), // 手首を小指の側へ曲げる回転
+      adj: new THREE.Quaternion().setFromAxisAngle(u, tilt * (1 - w)), // 打ち消さずに残る、ラケットの傾き
       tilt,
     };
   })();
-  const handPre = new THREE.Quaternion(); // 手首を まげる 前の 右手の 向き（毎コマ ここから。動きの 中に 手の 骨が ないとき、まげ が たまらない ように）
+  // 手首を曲げる前の右手の向き。毎フレーム、ここにもどしてから計算する。
+  // モデルの動きに手の骨がないと向きが上書きされず、前のフレームに足した曲げが積み重なるため
+  const handPre = new THREE.Quaternion();
   let handPreSet = false;
 
-  // ラケット：手づくりの右手（休みの姿勢）と同じ向きのまま、モデルの右手の位置に移して、右手の骨につける
-  //   GR が あれば、手のひらの 中で にぎる（手首の まげ fix の ぶんだけ ラケットを 逆に 回して、向きは adj しか かわらない）
+  // ラケットを右手の骨に付ける。手づくりの右手に持たせたときの向きのまま、位置だけをモデルの右手に合わせる。
+  // GR があれば、手のひらの中で握る位置へ動かす。手首を曲げる分（fix）は先に逆へ回しておくので、傾くのは adj の分だけ
   function holdRacket(racket) {
     const hand = B.RightHand;
     if (!hand) return;
@@ -225,16 +241,18 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     hand.attach(racket);
     if (!GR) return;
     racket.quaternion.premultiply(GR.adj).premultiply(GR.fix.clone().invert());
-    // にぎる 場所 C（指の つけねの 近く・手のひらの 側）。グリップの はし（ラケットの 原点）は そこから 小指の 側へ
+    // C は握る位置で、指のつけねの近くの、手のひらの側にある。
+    // ラケットの原点（グリップの端）は、そこからラケットの頭と反対の向きへ離す
     const C = GR.f
       .clone()
       .multiplyScalar(grip.along * GR.L)
       .addScaledVector(GR.n, grip.palm * GR.L);
-    const head = new THREE.Vector3(0, -1, 0).applyQuaternion(racket.quaternion); // ラケットの 頭の 向き（手の 骨の 中で。ラケットの 頭は -Y）
+    // ラケットの頭の向き（手の骨の座標）。ラケットの座標では -Y
+    const head = new THREE.Vector3(0, -1, 0).applyQuaternion(racket.quaternion);
     racket.position.copy(C).addScaledVector(head, -grip.butt * GR.L);
   }
 
-  // 動き（待つ・走る）
+  // モデルに入っている動き
   const mixer = new THREE.AnimationMixer(scene);
   const clip = (name) =>
     gltf.animations.find((c) => c.name.toLowerCase() === name) ||
@@ -242,14 +260,15 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   const idle = clip('idle') && mixer.clipAction(clip('idle')).play();
   const run = clip('run') && mixer.clipAction(clip('run')).play();
   if (run) run.setEffectiveWeight(0);
-  // 走る 動きの 中で、地面に ついた 足が うしろへ 動く 速さ（再生 1倍・根っこの 中の m/s）。これと 走る 速さが 同じ に なる ように 再生の 速さを 決めると、足が すべらない
-  //   （VS-2。モデルごと・背の 高さごとに 1回だけ はかって とっておく）
+  // 走る動きを等倍で再生したとき、地面に着いた足が後ろへ動く速さ（m/s）。
+  // 再生の速さを「走る速さ ÷ この値」にすると、足がすべらない。モデルと身長の組ごとに一度だけ測り、gltf.userData.runU に残す
   const runU = (() => {
     if (!run || !B.LeftFoot || !B.RightFoot) return 0;
     const memo = (gltf.userData.runU ||= {});
     const key = height.toFixed(3);
     if (memo[key]) return memo[key];
-    const keep = order.map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]); // はかった あと、休みの 姿勢に もどす（ラケットを 持たせる 前なので）
+    // 測りおわったら、この姿勢にもどす。このあとラケットを持たせるときに、基準の姿勢でないとずれるため
+    const keep = order.map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
     if (idle) idle.setEffectiveWeight(0);
     run.setEffectiveWeight(1);
     run.setEffectiveTimeScale(1);
@@ -290,10 +309,10 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     return (memo[key] = cnt ? Math.max(0.5, sum / cnt) : 3.5);
   })();
 
-  // 手づくりの骨の、根っこから見た向き（休み＝回転なし）
+  // root から見た、手づくりの骨の向き。基準の姿勢では回転なし
   const PQ = {};
   for (const n of Object.keys(bones)) PQ[n] = new THREE.Quaternion();
-  const procNames = Object.keys(bones); // avatar.js の DEF の順（親が先）
+  const procNames = Object.keys(bones); // avatar.js の DEF の順。親が先
   const RQ = new Map(order.map((b) => [b, new THREE.Quaternion()]));
   const want = new THREE.Quaternion();
   const parentInv = new THREE.Quaternion();
@@ -304,7 +323,17 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
   let fullW = 0;
   let stepW = 0;
 
-  // pose：{ run（0〜1：走る速さ）, back（うしろに下がる）, speed（m/s）, step（0〜1：横歩き・うしろ歩き）, act（動きの名前）, hipY（腰の上下 m）, full（リプレイ：ぜんぶ手づくり） }
+  // 毎フレーム呼ぶ。pose の中身は次のとおり
+  //   run      走る動きの重み（0〜1）
+  //   step     横歩き・後ろ歩きの重み（0〜1）
+  //   back     true なら、走る動きを逆に再生する
+  //   speed    走る速さ（m/s）
+  //   ts       走る動きを再生する速さ。ないときは speed から決める
+  //   act      再生中の動きの名前
+  //   hipY     腰を上下させる量（m）
+  //   hipClip  走る動きの腰の向きを残す割合（0〜1）
+  //   kw       必殺ショットの前の決めポーズの重み（0〜1）
+  //   full     true なら、全身を手づくりの骨に合わせる（リプレイ用）
   function update(dt, pose) {
     if (GR && handPreSet) B.RightHand.quaternion.copy(handPre);
     const k = dt > 0 ? Math.min(1, dt / blend) : 1;
@@ -313,8 +342,8 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
     actW += ((pose.act ? 1 : 0) - actW) * ka;
     fullW += ((pose.act && FULL.has(pose.act) ? 1 : 0) - fullW) * ka;
     stepW += ((pose.step || 0) - stepW) * k;
-    // 止まっている・横歩き・うしろ歩きの脚は手づくり（待つ構え：ひざを曲げる）。走るときだけ、モデルの走る動き
-    const kw = pose.kw || 0; // 決めポーズ（VS-7）の 重さ：その ぶん 走る 動きを へらして 手づくりの 骨へ
+    // 止まっているとき・横歩き・後ろ歩きの脚は手づくりの骨に合わせ、走るときだけモデルの動きを使う
+    const kw = pose.kw || 0;
     let wArm = Math.max(actW, 1 - runW, kw);
     let wLeg = Math.max(fullW, 1 - runW, stepW, kw);
     if (pose.full) {
@@ -323,23 +352,24 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
       if (idle) idle.setEffectiveWeight(1 - runW);
       if (run) {
         run.setEffectiveWeight(runW);
-        const ts = pose.ts ?? Math.max(0.5, (5 + 2 * (pose.speed || 0)) / (2 * Math.PI * RUN_CYCLE)); // 手づくりの走りと同じ歩数（ts：足を 止める とき。走る 速さ ÷ runU）
+        // ts がないときは、手づくりの骨の走り方と歩数をそろえる
+        const ts = pose.ts ?? Math.max(0.5, (5 + 2 * (pose.speed || 0)) / (2 * Math.PI * RUN_CYCLE));
         run.setEffectiveTimeScale(pose.back ? -ts : ts);
       }
       mixer.update(dt);
     }
-    // 腰の位置：前後左右はいつも休みの場所（動きの中のずれを消す）。上下は、動きの値と手づくりの値を脚の重みでまぜる
+    // 腰の前後左右はいつも基準の位置にして、動きの中のずれを消す。上下は、モデルの動きと手づくりの値を脚の重みで混ぜる
     const clipY = pose.full ? hipsRest.y : hips.position.y;
     hips.position.copy(hipsRest).addScaledVector(upLocal, (pose.hipY || 0) * legK);
     hips.position.y = clipY + (hips.position.y - clipY) * wLeg;
 
-    // 手づくりの骨の向き（根っこから見た向き）
+    // root から見た、手づくりの骨の向きを求める
     for (const n of procNames) {
       const b = bones[n];
       if (b.parent === root) PQ[n].copy(b.quaternion);
       else PQ[n].multiplyQuaternions(PQ[b.parent.name], b.quaternion);
     }
-    // モデルの骨へ（親から順に）
+    // モデルの骨へ、親から順に写す
     for (const b of order) {
       const name = core(b.name);
       const g = GROUP[name];
@@ -348,32 +378,35 @@ export function createMixamoBody(model, root, bones, { height, blend = 0.2, grip
       if (w > 0) {
         const pn = MAP[name];
         if (pn) want.multiplyQuaternions(PQ[pn], restRQ.get(b)).premultiply(parentInv.copy(pq).invert());
-        else want.copy(rest.get(b)); // 肩：休みの向きへ
+        else want.copy(rest.get(b)); // 肩は対応する骨がないので、基準の向き
         if (b === hips && pose.hipClip > 0.001 && !pose.full) {
-          // VS-2：走る 動きの 腰の 向き（前かがみ・ゆれ）を 残す。手づくりの 腰の 向き（走る 向きへの ひねり）は その 外から かける
-          //   （まっすぐ 立った 腰に すると、脚の まわる 円ごと うしろへ 回って、ついた 足が 早く はなれ、前の 足が 地面に うまる）
+          // 走る動きの腰の向き（前かがみや揺れ）を残し、手づくりの腰の向き（走る向きへのひねり）を、その外側から掛ける。
+          // 腰をまっすぐ立てると、脚の回る円ごと後ろへ傾き、着いた足が早く離れて、前の足が地面に埋まる
           _ri.copy(rest.get(b)).invert();
-          dClip.multiplyQuaternions(b.quaternion, _ri); // 走る 動きの 腰の 回り（親の 中で）
+          dClip.multiplyQuaternions(b.quaternion, _ri); // 走る動きでの腰の回転
           want.multiply(_ri).multiply(_q.identity().slerp(dClip, pose.hipClip)).multiply(rest.get(b));
         }
         if (w >= 1) b.quaternion.copy(want);
         else b.quaternion.slerp(want, w);
       }
+      // 右手は、ラケットを握るために手首を曲げる
       if (GR && b === B.RightHand) {
         handPre.copy(b.quaternion);
         handPreSet = true;
         b.quaternion.multiply(GR.fix);
-      } // ラケットを にぎる 手首
+      }
       RQ.get(b).multiplyQuaternions(pq, b.quaternion);
     }
-    if (GR) for (const [b, q] of GR.curl) b.quaternion.copy(q); // 右手の 指で グリップを にぎる（モデルの 動きの 指は つかわない）
+    // 右手の指は、モデルの動きを使わず、グリップを握った形にする
+    if (GR) for (const [b, q] of GR.curl) b.quaternion.copy(q);
   }
 
-  // 腕をボールへのばすとき（js/avatar.js の IK）に回す骨：肩・ひじ・手首
+  // 腕をボールへ伸ばす IK（js/avatar.js）で回す骨。肩・ひじ・手首の順
   const armChain = [B.RightArm, B.RightForeArm, B.RightHand].every(Boolean)
     ? [B.RightArm, B.RightForeArm, B.RightHand]
     : null;
-  // ラケットを持たない手（待つ構えで、ラケットののどにそえる）。手のひらの目じるしは、中指のつけね（なければ手首）
+  // ラケットを持たない手。待つ構えで、ラケットののどに添える。
+  // offEff は手のひらの位置の目印で、中指か人さし指のつけねを使い、なければ手首にする
   const offChain = [B.LeftArm, B.LeftForeArm, B.LeftHand].every(Boolean)
     ? [B.LeftArm, B.LeftForeArm, B.LeftHand]
     : null;

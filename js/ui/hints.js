@@ -1,4 +1,4 @@
-// はじめての場面で出す説明と、必殺ゲージ・フィーバーリングの案内
+// はじめての場面で案内役が出す説明と、★のゲージ、フィーバーリングの案内
 import { readJSON, readList, writeJSON, removeItem } from '../storage.js';
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
@@ -12,10 +12,7 @@ import { updateHud, showCombo, placeOver } from './hud.js';
 import { navi } from './navigator.js';
 import { meetNote } from './notes-view.js';
 
-// はじめての ひとこと：新しい しくみが 出たとき、ロボマルが 1行（コーチ OFF でも。試合は 止めない）
-//   12/13：1回で おわりに しない。できるように なるまで（hintDone）、1しあいに 1回・CONFIG.hints.repeat 回まで くりかえす。once：1回だけ
-//   できた／もう 出さない ものは tennis.seen、出した 回数は tennis.hintN。せっていの「もう一度 出す」で わすれる
-//   出会った しくみは ひみつノート（ずかん）に 1ページ ふえる：meetNote
+// 端末に保存する記録。seen はもう出さない説明、hintCounts は説明ごとの出した回数
 const SEEN_KEY = 'tennis.seen';
 const HINT_COUNT_KEY = 'tennis.hintN';
 const seen = new Set(readList(SEEN_KEY));
@@ -24,7 +21,7 @@ function saveSeen() {
   writeJSON(SEEN_KEY, [...seen]);
   writeJSON(HINT_COUNT_KEY, hintCounts);
 }
-// 見せた記録を消して、はじめから出しなおす（設定の「もう一度 出す」）
+// 記録を消して、説明をはじめから出しなおす（設定の「もう一度 出す」）
 export function resetHints() {
   seen.clear();
   for (const k of Object.keys(hintCounts)) delete hintCounts[k];
@@ -32,7 +29,12 @@ export function resetHints() {
   removeItem(HINT_COUNT_KEY);
 }
 
-const NOTE_OF = { power: 'special', full: 'special' }; // ひとことの 名前 → ノートの ページ（同じ 名前は そのまま）
+// 説明の名前から、ひみつノートのページ名への対応。ここにない説明は同じ名前を使う
+const NOTE_OF = { power: 'special', full: 'special' };
+// はじめて出会ったしくみを、案内役が1行で説明する。コーチ OFF でも出し、試合は止めない。出したら true を返す。
+// 同じ説明は1試合に1回だけ。hintDone が呼ばれるか、CONFIG.hints.repeat 回出すまで、次の試合でもくり返す。
+// o.once が true なら1回で終える。o のほかの項目は navi.say に渡す。
+// ひみつノートのページは、説明を出さないときも増やす
 export function firstHint(key, text, o = {}) {
   meetNote(NOTE_OF[key] || key);
   if (seen.has(key) || G.practice || G.hinted?.has(key)) return false;
@@ -45,14 +47,14 @@ export function firstHint(key, text, o = {}) {
   return true;
 }
 
-// できるように なった：もう 出さない
+// できるようになったしくみの説明を、もう出さないようにする
 export function hintDone(key) {
   if (seen.has(key)) return;
   seen.add(key);
   saveSeen();
 }
 
-// フィーバーリングの 上の「ここを 通すと ★+1」：リングに ついて いく（frame から）
+// フィーバーリングの上に出す「ここを 通すと ★+1」。輪が動くので、毎フレーム置きなおす
 export function paintRingTag() {
   const el = $('ringTag');
   const r = fever.ring;
@@ -64,7 +66,7 @@ export function paintRingTag() {
   if (on) placeOver(el, r.position.x, r.position.y + CONFIG.fever.ring.r * r.scale.x + 0.3, r.position.z);
 }
 
-// ★の ゲージ（左上の「ひっさつ」）を タップ：★の ためかたと ひっさつの 打ち方（試合は 止めない。もう一度 タップか 数秒で きえる）
+// ★のゲージをタップすると出る、★のためかたの説明。もう一度タップするか、CONFIG.hints.starTip 秒たつと消える
 let starTipTimer = 0;
 export function hideStarTip() {
   clearTimeout(starTipTimer);
@@ -72,19 +74,20 @@ export function hideStarTip() {
 }
 
 export function initHints() {
-  // フィーバーリングを 自分の球が 通った：★+1（ひっさつの ゲージ。れんしゅうでは リングは 出ない）
+  // 自分の球がフィーバーリングを通った
   bus.on('feverBonus', ({ pos }) => {
     addCharge(1);
     updateHud();
     hintDone('fever');
     hintDone('ring');
-    G.ringTag = false; // フィーバーリングを 通せた：もう 教えない
+    G.ringTag = false;
     showCombo('フィーバーボーナス！ ★+1', 'just');
     sfx.feverBonus();
-    fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // setHex なので 数で わたす
+    fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // 色は数で渡す
     fx.burst(pos, 30, 0.7);
   });
-  // 5ラリー（ヒートアップ）：フィーバーと リングを 教える（リングを 通せるまで）。10ラリー（フィーバータイム）：リングの 上に「通すと ★+1」
+  // ヒートアップでは、フィーバーと輪のしくみを案内役が説明する。
+  // フィーバータイムでは、輪の上に「ここを 通すと ★+1」を出す。輪を通せるか、CONFIG.hints.ringTag 回出したら終える
   bus.on('struck', (e) => {
     if (e.practice) return;
     if (e.rally === CONFIG.fever.heat) {

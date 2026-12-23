@@ -12,7 +12,7 @@ import { G } from './state.js';
 const { lerp } = THREE.MathUtils;
 const CUTIN_COLOR = 0xfff4e8;
 
-// 光の数が変わると、シェーダーが作り直されて画面が一瞬止まる。はじめに1つ置いておき、使わないときは明るさを 0 にする
+// 光の数が変わると、シェーダーが作り直されて画面が一瞬止まる。最初に1つ置いておき、使わないときは明るさを 0 にする
 let fill;
 let rim = 0; // 台座のキャラを照らす強さ（0〜1）
 let studioOn = false;
@@ -33,10 +33,11 @@ export function updatePortraitLight(dt) {
   const onPedestal = G.phase === 'title' && (preview.on || cap.on);
   rim += ((onPedestal ? 1 : 0) - rim) * Math.min(1, dt * 3);
   studioLight(rim);
-  setLookStudio(Math.max(rim, cutin.who ? cutin.blend : 0)); // 前から照らしているあいだは、つやをおさえる
+  // 前から照らしているあいだは、つやを抑える
+  setLookStudio(Math.max(rim, cutin.who ? cutin.blend : 0));
 
   if (rim > 0.01 && cutin.blend < 0.01) {
-    // 台座のキャラ：うしろから、とくいタイプの色でふちを光らせる
+    // 台座のキャラは、後ろから得意タイプの色で照らして、ふちを光らせる
     fill.color.copy(showcase.theme);
     fill.position.set(me.pos.x + 1.4, me.pos.y + 3.4, me.pos.z + 3.6);
     fill.target.position.set(me.pos.x, me.pos.y + 1, me.pos.z);
@@ -47,9 +48,9 @@ export function updatePortraitLight(dt) {
   }
 }
 
-// 夕方や夜の天気でも、台座のキャラがはっきり見えるように、空と太陽の光を「はれ」に近づける。
+// 夕方や夜の天気でも台座のキャラがはっきり見えるように、空と太陽の光を晴れの設定に近づける。
 // 太陽はふだんキャラの背中側にあり、そのままでは前が影になるので、向きもカメラの左上へ寄せる。
-// k が 0 なら天気の設定のまま、1 なら「はれ」で前から照らす
+// k が 0 なら天気の設定のまま、1 なら晴れの光で前から照らす
 function studioLight(k) {
   if (!light || (k < 0.001 && !studioOn)) return;
   studioOn = k >= 0.001;

@@ -1,4 +1,4 @@
-// ハプニング（イベント球）の進行と帯。種類と物理は js/happenings.js
+// ハプニングの進行と、知らせる帯の表示。種類の表と、球への効果は js/happenings.js
 import { readText, writeText } from '../storage.js';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sound.js';
@@ -12,23 +12,28 @@ import { navi } from '../ui/navigator.js';
 
 const HAPPEN = CONFIG.happen;
 
-// ・サバイバル：ルーレットの 4つめの 枠で きまる（survPickNext の happen）→ VS の あとに 帯
-// ・フリーたいせんの「おまつりルール」（コート＆てんきの 画面の スイッチ。この 端末に 覚える）：試合の はじめと 1ゲーム ごとに ミニ ルーレット
-// ・G.hap：いまの ハプニング（null は ふだん）。点数板の 下に 小さな しるし（#hapRow）
+// おまつりルールの ON/OFF。コートを選ぶ画面で切りかえ、端末に保存する。
+// ON のフリー対戦では、試合の初めと1ゲームごとに、抽選でハプニングが変わる。
+// サバイバルでは、相手を決めるルーレットがハプニングも決める（js/ui/survival-screen.js）
 const FESTA_KEY = 'tennis.festa';
 export let festa = readText(FESTA_KEY) === 'on';
+// 帯を出すたびに増やす番号。前の帯のタイマーが残っていても、番号が違えば何もしない
 let hapToken = 0;
+// 確認用の API（js/debug-api.js）から切りかえる。端末には保存しない
 export function setFesta(on) {
   festa = !!on;
   paintFesta();
 }
+// ハプニングを始める。null なら、ふだんの状態に戻す
 export function setHap(key) {
   const k = HAPPENINGS[key] ? key : null;
   const H = HAPPENINGS[k];
   G.hap = k;
   if (k) G.hapPlayed = true;
-  stage.setMods(hapPhys(k)); // でかボール・ふわふわ重力・ぽよんぽよん（js/stages.js → js/ball.js。CPU の 読みも 同じ）
-  weather.spin(k === 'spin' ? HAPPEN.turn : 0); // かぜグルグル（js/weather.js）
+  // 球の大きさ、重力、弾み方を変える。CPU の先読みも同じ計算を使う
+  stage.setMods(hapPhys(k));
+  // 「かぜグルグル」では、1ポイントごとに風の向きを回す
+  weather.spin(k === 'spin' ? HAPPEN.turn : 0);
   $('hapRow').innerHTML = H ? `${icon(H.icon)}<b>${H.name}</b>` : '';
   document.body.classList.toggle('happening', !!k);
 }
@@ -44,8 +49,9 @@ function paintHapBand(k) {
   $('hbName').textContent = `${H.name}！`;
 }
 
-// 帯「ハプニング　でかボール！」。spin：ミニ ルーレット（アイコンと 名前が くるくる → だんだん ゆっくり → きまる）
-//   きまったら ハプニングを かえて、ロボマルの 1行。band 秒 たったら 帯を けして done（とちゅうで やめたら なにも しない）
+// ハプニングの名前を帯で知らせてから、効果を始める。
+// spin が true なら、先にルーレットを回す。候補がだんだん遅く入れかわり、最後に key で止まる。
+// CONFIG.happen.band 秒たったら帯を消して done を呼ぶ。途中で試合が中止されたら、何もしない
 export function showHapBand(key, spin, done) {
   const tok = ++hapToken;
   const m = G.match;
@@ -71,7 +77,8 @@ export function showHapBand(key, spin, done) {
   }
   const pool = happenList(stage.state.court);
   const R = HAPPEN.spin;
-  const at = [0]; // k 回めに かわる 時刻（サバイバルの ルーレットと 同じ）
+  // k 回目に候補が入れかわる時刻。サバイバルのルーレットと同じ計算
+  const at = [0];
   for (let k = 1; k <= R.steps; k++) at.push(at[k - 1] + R.first + (R.last - R.first) * (k / R.steps) ** 2);
   const scale = R.time / at[R.steps];
   const t0 = performance.now();
@@ -101,18 +108,20 @@ export function showHapBand(key, spin, done) {
   step();
 }
 
-// おまつりルール：ゲームが おわったら、つぎの サーブの 前に ミニ ルーレット（さっきと ちがう ハプニング）
+// おまつりルールで、次のサーブの前にハプニングを変える。直前と同じものは選ばない
 export function startNextHap() {
+  // 早送り（?sim=1）では、ルーレットを出さずに決める
   if (SIM) {
     setHap(happenFor(stage.state.court, G.hap));
     G.phase = 'point';
     G.next = 'serve';
     G.timer = 0.15;
     return;
-  } // バランス監査：ルーレットなしで きめる
+  }
   G.phase = 'point';
   G.next = 'serve';
-  G.timer = Infinity; // ルーレットの あいだは まつ
+  // ルーレットが止まるまで、サーブに進まないようにする
+  G.timer = Infinity;
   showHapBand(happenFor(stage.state.court, G.hap), true, () => {
     if (G.phase === 'point' && G.next === 'serve') G.timer = 0.15;
   });

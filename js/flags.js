@@ -1,12 +1,8 @@
-// 育つスタジアム（docs/screens-3d.md の E）：トロフィーの 絵・ゆれる 旗・観客席の 旗
-// ・トロフィーの 絵（trophyAtlas）：24こまでの トロフィーの アイコン（js/icons.js）を 1まいの 絵に ならべる（色つき・灰色）。旗と ずかんの 棚の 名札で 同じ 絵を つかう
-//   アイコンは SVG の 絵なので 読みこみを まってから 描く（それまでは 色の 丸だけ）
-//   灰色は 色つきを 写して 1つずつ 色を ぬく（Safari の canvas は filter が きかない）
-// ・旗（createFlagMesh）：ポールと 布を 1つの 形にして、何本でも まとめて1回で 描く（InstancedMesh）
-//   布は シェーダーの 中で 波のように ゆらす（CPU は 時計を 進めるだけ）。旗ごとに 波の ずれ（立つ 場所から）
-// ・観客席の 旗（createStadiumFlags）：とった トロフィー 1こに 1本（その アイコンの 旗）。おくの 観客席の うしろ（スコアボードの 横）から、横の 観客席の おく半分へ
-//   試合の カメラから 見える 所だけに 立てる（描く回数 +1）。新しく ふえた 旗は 地面から にょきっと 生える
-// ・数字は js/config.js の CONFIG.flags
+// トロフィーの旗。トロフィーを1つ取るごとに、観客席のうしろの旗が1本増える
+//
+//   trophyAtlas         トロフィーのアイコンを1枚の絵に並べる。旗と、ずかんの棚の名札で使う
+//   createFlagMesh      ポールと布の旗を何本でも1回でまとめて描く。布の揺れはシェーダーで計算する
+//   createStadiumFlags  観客席の旗。試合のカメラに映る所だけに立てる
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
@@ -14,14 +10,16 @@ import { iconURL } from './icons.js';
 import { clamp01 } from './util.js';
 
 const F = CONFIG.flags;
+// トロフィーの絵は横6、縦4の24個まで。PX は1個の大きさ（px）
 const TC = 6;
 const TR = 4;
-const PX = CONFIG.texSize?.flagPx || 128; // トロフィーは 6れつ × 4だん（24こまで。12/10 に 21こめを 足して 5れつ から ふやした）。1こまの 点の 数は CONFIG.texSize（VS-1c：128 → 64）
+const PX = CONFIG.texSize?.flagPx || 128;
+// 絵の左半分は色つき、右半分は灰色（まだ取っていないもの）。一番下の段は、白、ポールの色、丸い光
 const COLS = TC * 2;
-const ROWS = TR + 1; // 左の 6れつ：色つき、右の 6れつ：灰色（まだ とっていない）。いちばん下の だん：1色（白・ポール・まるい 光）
+const ROWS = TR + 1;
 const TROPHY_MAX = TC * TR;
 
-// trophies：js/trophies.js の TROPHIES（24こまで・6×4 に ならべる）
+// trophies は js/trophies.js の TROPHIES。25個目からは入らない
 export function trophyAtlas(trophies) {
   const cv = document.createElement('canvas');
   cv.width = COLS * PX;
@@ -38,7 +36,7 @@ export function trophyAtlas(trophies) {
     g.arc(x + PX / 2, y + PX / 2, PX * 0.37, 0, Math.PI * 2);
     g.fill();
   });
-  // 灰色：色つきを 写して、色を ぬいて 暗く
+  // 色つきの絵を右半分に写し、灰色にして暗くする。Safari の canvas は filter に対応していないので、画素ごとに計算する
   const gray = () => {
     const img = g.getImageData(0, 0, TC * PX, TR * PX);
     const d = img.data;
@@ -49,10 +47,10 @@ export function trophyAtlas(trophies) {
   };
   gray();
   g.fillStyle = '#ffffff';
-  g.fillRect(0, TR * PX, PX, PX); // 0：白
+  g.fillRect(0, TR * PX, PX, PX); // 白
   g.fillStyle = F.poleColor;
-  g.fillRect(PX, TR * PX, PX, PX); // 1：ポール
-  // 2：まるい 光（まん中が 明るく、まわりは うすく。ずかんの 棚の うしろの 光）
+  g.fillRect(PX, TR * PX, PX, PX); // ポールの色
+  // 丸い光。ずかんの棚で、くぼみの背景に使う
   const gr = g.createRadialGradient(2.5 * PX, (TR + 0.42) * PX, 0, 2.5 * PX, (TR + 0.42) * PX, PX * 0.62);
   gr.addColorStop(0, '#ffffff');
   gr.addColorStop(0.45, 'rgb(150,150,150)');
@@ -62,7 +60,7 @@ export function trophyAtlas(trophies) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  // アイコン（SVG）を 読んでから 白い 丸の 上に 描く → 灰色も 作りなおす
+  // アイコンの SVG は読みこみを待ってから描き、灰色の絵も作り直す。それまでは色の丸だけが見える
   const S = Math.round(PX * 0.6);
   Promise.all(
     list.map((t) => {
@@ -85,17 +83,18 @@ export function trophyAtlas(trophies) {
   return {
     tex,
     size: new THREE.Vector2(1 / COLS, 1 / ROWS),
-    // i ばんめの トロフィーの 絵の 左下（UV）。gray：灰色の 方
+    // i 番目のトロフィーの絵の左下（UV）。gray が true なら灰色の絵
     tile: (i, gray = false, out = new THREE.Vector2()) =>
       out.set(((i % TC) + (gray ? TC : 0)) / COLS, 1 - (Math.floor(i / TC) + 1) / ROWS),
-    // 1色の 所の まん中（0：白・1：ポール）
+    // 1色で塗った所の中心（UV）。k は 0 が白、1 がポールの色
     solid: (k, out = new THREE.Vector2()) => out.set((k + 0.5) / COLS, 0.5 / ROWS),
-    // まるい 光の 絵の 左下（UV）
+    // 丸い光の絵の左下（UV）
     halo: (out = new THREE.Vector2()) => out.set(2 / COLS, 0),
   };
 }
 
-// 旗の 時計（ぜんぶの 旗で 1つ）。かぜ（ハプニング天気：setFlagWind 0〜1）で 時計が はやく・波が 大きく（ゆっくり かわる）
+// 旗を揺らす時計。全部の旗で共通に使う。
+// 風が強いほど（setFlagWind に 0〜1 で渡す）速く進み、波も大きくなる。強さはゆっくり変わる
 const clock = { value: 0 };
 let wave = null;
 let windK = 0;
@@ -110,7 +109,8 @@ export const setFlagWind = (k) => {
   windWant = clamp01(k || 0);
 };
 
-// 形：ポール（根もと y=0）と 布（ポールの てっぺんから +X へ。表は +Z）。aFlag：布は 1・ポールは 0
+// 旗1本の形。ポールの根もとが原点で、布はポールの上端から +X へ伸びる（表は +Z）。
+// aFlag は布の頂点が 1、ポールの頂点が 0
 let baseGeo = null;
 function flagGeometry() {
   if (baseGeo) return baseGeo;
@@ -147,7 +147,7 @@ uniform float uTime;
 uniform vec2 uTile, uPole;
 uniform vec4 uWave;`,
       )
-      // 絵：布は その トロフィーの 絵（aTile.z < 0 は 左右を 入れかえる：うらから 見る 旗）。ポールは 1色
+      // 布にはトロフィーの絵、ポールには1色を貼る。aTile.z が負の旗は裏から見えるので、絵の左右を入れかえる
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
@@ -156,7 +156,7 @@ uniform vec4 uWave;`,
   vMapUv = aFlag > 0.5 ? aTile.xy + fuv * uTile : uPole;
 #endif`,
       )
-      // 波：ポールから はなれるほど 大きく（布の 向き ＝ 光の 当たり方も 波に あわせる）
+      // 布の波。ポールから離れるほど大きく揺れる。光の当たり方も変わるように、法線を波に合わせる
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
@@ -182,7 +182,8 @@ uniform vec4 uWave;`,
   return m;
 }
 
-// n 本の 旗（まだ 0本）。setFlag(k, 場所, 向き, トロフィーの 番号, うら, 大きさ)
+// 旗を n 本まで置けるメッシュ。最初は0本。
+// setFlag の引数は、何本目か、位置、向き、トロフィーの番号、裏から見えるか、大きさ、縦の伸び
 export function createFlagMesh(art, n) {
   const base = flagGeometry();
   const geo = new THREE.BufferGeometry();
@@ -209,18 +210,19 @@ export function createFlagMesh(art, n) {
   return mesh;
 }
 
-// 観客席の 旗：set(とった トロフィーの 番号の 列) で 本数が かわる
+// 観客席の旗。set に渡したトロフィーの数だけ立てる
 export function createStadiumFlags({ scene, art }) {
   const S = F.stand;
   const slots = [];
-  // 左右 こうごに。布は 手前（+Z）を 向いて 外へ なびく（右は 表、左は うらを 手前に 向けて 絵を 左右 入れかえる）
+  // 左右交互に並べる。布はどちらも外側へなびく。左の旗は裏が手前になるので、絵の左右を入れかえる
   for (const [x, z] of S.slots) {
     for (const side of [-1, 1]) {
       slots.push({ pos: new THREE.Vector3(side * x, 0, z), yaw: side < 0 ? Math.PI : 0, back: side < 0 });
     }
   }
   const mesh = createFlagMesh(art, slots.length);
-  mesh.frustumCulled = false; // 本数で 大きさが かわるので（観客席の ぐるりに いつも ある）
+  // 本数を変えても境界の球は計算し直されないので、視野の外なら描かない処理を切る
+  mesh.frustumCulled = false;
   scene.add(mesh);
   let list = [];
   let grow = [];
@@ -230,7 +232,7 @@ export function createStadiumFlags({ scene, art }) {
   };
   return {
     mesh,
-    // ids：トロフィーの 番号（0〜19）の 列。pop：ふえた 旗を 生やす
+    // ids はトロフィーの番号の配列。pop が true なら、増えた旗を0.25秒ずつずらして地面から生やす
     set(ids, { pop = false } = {}) {
       const before = mesh.count;
       list = ids.slice(0, slots.length);
@@ -249,7 +251,7 @@ export function createStadiumFlags({ scene, art }) {
       for (const g of grow) {
         g.t += dt;
         const u = Math.min(1, Math.max(0, g.t) / S.pop);
-        const e = u < 1 ? 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2) : 1; // ぐっと のびて 少し もどる
+        const e = u < 1 ? 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2) : 1; // 少し伸びすぎてから戻る
         place(g.k, Math.max(0.001, e));
       }
       grow = grow.filter((g) => g.t < S.pop);

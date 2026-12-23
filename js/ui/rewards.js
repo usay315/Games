@@ -1,4 +1,5 @@
-// トロフィー・ごほうび・合体ワザの「新しく手に入れた」表示
+// 新しく手に入れたトロフィー・ギア・合体ワザのお知らせと、ずかんの「NEW」の印
+// 名前が News で終わる関数は、結果の画面に出す HTML を返す。知らせることがなければ空の文字列を返す
 import { readList, writeJSON } from '../storage.js';
 import { sfx } from '../sound.js';
 import { TROPHIES, trophyStats, earnedTrophies } from '../trophies.js';
@@ -14,11 +15,9 @@ import { tower } from './tower-screen.js';
 
 const CAPSULE = CONFIG.capsule;
 
-// キャラ：10人＋タワーの ボス（たおすと 出る）。えらぶと 左に 大きく 3D（キャラ選びと同じ）。ステータス5つ・とくい・ひっさつ・この キャラの かち まけ
-// がったいワザ：はっけんした 合体ワザ（66とおり。js/combos.js）
-// きろく：しあい・タワー・れんしゅうの きろくと、トロフィー21こ（js/trophies.js。とれていない ものは とりかたを 見せる）
+// いま取っているトロフィーの id
 export const trophiesNow = (rec = record) => earnedTrophies(trophyStats(rec, tower, ROSTER));
-// 見た トロフィー（ずかんの 棚で）：とった じゅんに ならぶ。まだ 見ていない ものは「NEW」（メニューの ずかん・棚で 点めつ）
+// ずかんで見たトロフィーの id を、見た順に保存する。まだ見ていないものに「NEW」をつける
 const TROPHY_SEEN_KEY = 'tennis.trophySeen';
 const trophySeen = readList(TROPHY_SEEN_KEY);
 export const trophyFresh = () => trophiesNow().filter((id) => !trophySeen.includes(id));
@@ -29,7 +28,8 @@ export function markTrophiesSeen() {
   writeJSON(TROPHY_SEEN_KEY, trophySeen);
 }
 
-// 観客席の 旗：とった トロフィー 1こに 1本。見た じゅん → まだ 見ていない もの（ふえた 旗が いつも うしろに つく）。pop：ふえた 旗を 生やす
+// 観客席の旗を、トロフィー1つにつき1本立てる。pop なら、増えた旗が生える動きをつける
+// 見た順に並べ、まだ見ていないものを最後に置く。こうすると、増えた旗がいつも端につく
 export function growStadium(pop = true) {
   const got = trophiesNow();
   const order = [...trophySeen.filter((id) => got.includes(id)), ...got.filter((id) => !trophySeen.includes(id))];
@@ -39,7 +39,7 @@ export function growStadium(pop = true) {
   );
 }
 
-// しあい・練習の あと：新しく もらえた ギア → けっかの 画面の 文
+// 条件を満たしたギアを渡し、そのお知らせを返す
 export function gearNews() {
   const got = gearRewards(record, new Set(trophiesNow()));
   if (!got.length) return '';
@@ -52,7 +52,7 @@ export function gearNews() {
     .join('・')} ゲット！<small>「どうぐの おみせ」か、キャラを えらぶ 画面の「ギア」で そうび できるよ</small>`;
 }
 
-// 新しく とれた トロフィー（before：前の id）→ けっかの 画面の 文。観客席に 旗が 生える
+// 新しく取ったトロフィーのお知らせ。観客席の旗も増やす。before は試合前の id
 export function trophyNews(before) {
   const fresh = trophiesNow()
     .filter((id) => !before.includes(id))
@@ -63,18 +63,18 @@ export function trophyNews(before) {
   return `${icon('medal')} トロフィー ゲット！ ${fresh.map((t) => `<span style="white-space:nowrap">${icon(t.icon)}${t.name}</span>`).join('・')}<small>ずかんの たなに かざったよ！ スタジアムに はたも 立ったよ</small>`;
 }
 
-// コインが カプセル 1回ぶん（cost の かず）を こえた → けっかの 画面で「なかまカプセルを 回せるよ！」（coins0：しあいの 前）
+// カプセルを回せる回数が増えたときのお知らせ。coins0 は試合前のコイン
 export const capsuleNews = (coins0) =>
   !capsuleDone(record, CAPSULE, gearLeft(record)) &&
   Math.floor(coins0 / CAPSULE.cost) < Math.floor((record.coins || 0) / CAPSULE.cost)
     ? `${icon('capsule')} なかまカプセルを 回せるよ！<small>メニューの「なかま」の「なかまカプセル」（1回 コイン ${CAPSULE.cost}）</small>`
     : '';
-// この しあいで はっけんした 合体ワザ → けっかの 画面の 文
+// この試合で見つけた合体ワザのお知らせ
 export const comboNews = (found = []) =>
   found.length
     ? `${icon('puzzle')} 合体ワザ 発見！ ${found.map((c) => `<span style="white-space:nowrap">${c.name}</span>`).join('・')}<small>ずかんの「合体ワザ」で 見られるよ（${comboCount(record.combos)}/${COMBO_TOTAL}）</small>`
     : '';
-// 見た 合体ワザ（ずかんで）：まだ 見ていない ものは「NEW」
+// ずかんで見た合体ワザの key。まだ見ていないものに「NEW」をつける
 const COMBO_SEEN_KEY = 'tennis.comboSeen';
 const comboSeen = readList(COMBO_SEEN_KEY);
 export const comboFresh = () => (record.combos || []).filter((k) => !comboSeen.includes(k));
@@ -85,7 +85,7 @@ export function markCombosSeen() {
   writeJSON(COMBO_SEEN_KEY, comboSeen);
 }
 
-// とった トロフィー（before：前の id）の tier の ならび（コインの おまけ）
+// 新しく取ったトロフィーのランク（tier）。コインのおまけの計算に使う
 export const freshTiers = (before) =>
   trophiesNow()
     .filter((id) => !before.includes(id))
@@ -94,6 +94,7 @@ export const freshTiers = (before) =>
 
 export function initRewards() {
   growStadium(false);
-  // ギアの ごほうび（G-2・js/gears.js の gearRewards）：前に とった トロフィー・うちゅうの かち の ぶんも、ひらいた ときに わたす（NEW の しるし）
+  // 条件を満たしているのに渡していないギアを、起動したときに渡す
+  // ギアが追加される前に取ったトロフィーの分も、ここで届く
   if (gearRewards(record, new Set(trophiesNow())).length) saveRecord();
 }

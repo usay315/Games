@@ -1,4 +1,5 @@
-// 台座のキャラの表示。回す・つつく・ふきだし
+// 台座に立つキャラの表示。キャラ選び・ずかん・お店などの画面で使う
+// 横になぞると回り、つつくと動いてふきだしが出る
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
@@ -11,7 +12,9 @@ import { G } from '../game/state.js';
 import { clearCourt } from './screen-flow.js';
 import { placeOver } from './hud.js';
 
-// キャラ選びの3D：自分のキャラを コートの自分の場所に立たせて、ゆっくり左右に向きをかえる。画面のあいた所を ゆびで よこに なぞると回る
+// 自分のキャラ（me）を、コートの自分の位置に立たせて見せる。触らない間は、ゆっくり左右に向きを変える
+//   spin  なぞって回した角度（ラジアン）
+//   drag  なぞり始めの位置・角度・時刻。指が離れているときは null
 export const preview = {
   on: false,
   spin: 0,
@@ -31,27 +34,30 @@ export const preview = {
     entrance.stop();
     bubble.hide();
   },
+  // キャラを入れかえる。quiet なら登場の動きをつけない
+  // variant はずかんで見せるボスの姿。skin は色ちがいで、null なら元の色、省くと保存してある色を使う
   show(key, quiet = false, variant = null, skin = undefined) {
-    // variant：ずかんの ボス（ゴールド・ダーク）・skin：いろちがい（null：ふつうの 色。わたさない ときは つかう 色）
     entrance.stop();
     bubble.hide();
     me.pos.set(0, 0, HALF_L + 0.6);
     me.vel.set(0, 0, 0);
     me.target.copy(me.pos);
     setChar(me, key, variant, null, null, skin);
-    if (!quiet) entrance.play(me); // 台座へ 登場 → 決めポーズ（js/entrance.js）
+    if (!quiet) entrance.play(me);
     this.t = 0;
   },
   update(dt) {
     this.t += dt;
-    if (!this.drag) this.spin *= Math.exp(-dt * 0.8); // はなすと、正面へゆっくりもどる
+    if (!this.drag) this.spin *= Math.exp(-dt * 0.8); // 離すと、ゆっくり正面へもどる
     me.spinY = this.spin + Math.sin(this.t * 0.6) * CONFIG.screens.preview.sway;
-    if (!me.char.actName() && !entrance.busy) me.char.holdPose(SHOW_POSE, true); // 決めポーズのあとは、ラケットを横で立てて見せる（構えだと、前から見て顔にかかる）
+    // 登場の動きが終わったら、ラケットを横に立てたポーズで止める。試合の構えでは、ラケットが顔にかかる
+    if (!me.char.actName() && !entrance.busy) me.char.holdPose(SHOW_POSE, true);
   },
 };
-// 画面の (x, y) が 台座の キャラの 上か（足から 頭までの たての はばと、その 半分ほどの よこはば。小さい子の 指でも 当たるよう 広め）
+// 計算に使い回すベクトル
 const pv1 = new THREE.Vector3();
 const pv2 = new THREE.Vector3();
+// 画面の点 (x, y) が、台座のキャラの上にあるか。小さい子の指でも当たるように、見た目より広くとる
 export function overChar(x, y) {
   const r = me.char.root.position;
   const h = 1.8 * (me.size || 1) * (me.info.height || 1);
@@ -66,15 +72,16 @@ export function overChar(x, y) {
   return y > top - 24 && y < bot + 12 && Math.abs(x - cx) < w;
 }
 
-// つつくと 出る ふきだし（キャラの 頭の上。CONFIG.entrance.poke.bubble 秒）
+// つついたときに頭の上に出るふきだし。CONFIG.entrance.poke.bubble 秒で消える
 export const bubble = {
   t: 0,
-  // show：出るたびに ぽよん（animation を はじめから）
   show(text) {
     const el = $('bubble');
     el.textContent = text;
     el.style.display = 'block';
+    // 前の文字で測った幅を捨てる。placeOver が測り直す
     el._hw = 0;
+    // 弾むアニメーションを最初からやり直す
     el.style.animation = 'none';
     void el.offsetWidth;
     el.style.animation = '';
@@ -106,7 +113,8 @@ export function initPreview() {
   window.addEventListener('pointerup', (e) => {
     const d = preview.drag;
     preview.drag = null;
-    // つつく：指が ほとんど 動かず、すぐ はなした ときだけ（なぞって 回すのと 区別する）
+    // つついたとみなすのは、指がほとんど動かず（10px 未満）、すぐ離したとき（0.45秒未満）だけ
+    // なぞって回す操作と区別するため
     if (
       d &&
       preview.on &&

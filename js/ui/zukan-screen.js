@@ -1,4 +1,4 @@
-// ずかん（キャラ・記録・トロフィー・合体ワザ）
+// ずかん。キャラ・合体ワザ・きろくとトロフィー・ひみつノートの4つのタブがある
 import { CONFIG } from '../config.js';
 import { CHARACTERS, TYPE_COLOR } from '../characters.js';
 import { sfx } from '../sound.js';
@@ -25,6 +25,7 @@ import { trophiesNow, trophyFresh, markTrophiesSeen, comboFresh, markCombosSeen 
 import { survBest } from './survival-screen.js';
 import { tower } from './tower-screen.js';
 
+// タワーのボスも、キャラの並びに別の姿として加える。勝った階のボスだけ見られる
 const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({
   key: f.cpu,
   variant: f.variant,
@@ -32,8 +33,11 @@ const BOSSES = TOWER.filter((f) => f.variant).map((f) => ({
   mid: !!f.mid,
 }));
 const bossMet = (b) => (tower.top || 0) >= b.floor;
-export const zukan = { k: 'yu', v: null, tab: 'chars', fresh: [], cfresh: [], nk: 'just' }; // fresh・cfresh：この ずかんで 見せる「NEW」（トロフィー・合体ワザ）・nk：ひみつノートで ひらいて いる ページ
+// k は見ているキャラ、v はボスの姿（ボスでなければ null）、nk はひみつノートで開いているページ
+// fresh と cfresh は、この画面を開いている間「NEW」をつけるトロフィーと合体ワザ
+export const zukan = { k: 'yu', v: null, tab: 'chars', fresh: [], cfresh: [], nk: 'just' };
 export const STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
+// 4つのタブの中身をまとめて描き直す
 function paintZukan() {
   const ok = (k, v) => (v ? bossMet(BOSSES.find((b) => b.variant === v)) : canUse(k));
   const card = (k, v) => {
@@ -46,7 +50,7 @@ function paintZukan() {
   $('zkGrid').innerHTML =
     ROSTER.map((k) => card(k, null)).join('') + BOSSES.map((b) => card(b.key, b.variant)).join('');
   $('zkGrid').style.setProperty('--cols', 6);
-  // くわしい
+  // 選んだキャラの説明
   const c = CHARACTERS[zukan.k];
   const sp = c.special;
   const V = zukan.v ? CONFIG.variants[zukan.v] : null;
@@ -62,7 +66,7 @@ function paintZukan() {
     `<div class="gd"><span>とくい：<b>${c.good}</b></span> <span>ひっさつ：<b style="color:${cssColor(sp.color ?? CONFIG.specialKinds[sp.kind].color)}">${sp.name}</b></span></div>` +
     `<div class="sd">${CONFIG.specialKinds[sp.kind].desc}</div>` +
     `<div class="rc">${boss ? 'タワーで たおした！' : r.w + r.l ? `この キャラで 勝ち ${r.w}・負け ${r.l}` : 'まだ しあいに 出ていない'}</div>`;
-  // きろく・トロフィー
+  // きろくとトロフィー
   const S = trophyStats(record, tower, ROSTER);
   const got = new Set(earnedTrophies(S));
   $('zkStats').innerHTML = [
@@ -106,8 +110,7 @@ function paintZukan() {
   paintNotes();
 }
 
-// がったいワザ：12人の 顔（その キャラの はっけんした かず）→ えらんだ キャラと くむ 11の ワザ（はっけんした ものは 名前、まだは ？？？）
-//   3D は キャラの タブと 同じ（えらんだ キャラが 台座に）
+// 合体ワザのタブ。上のキャラを選ぶと、そのキャラと組む合体ワザが並ぶ。見つけていないものは「？？？」
 function paintCombos() {
   const got = new Set(record.combos || []);
   const k = COMBO_WORDS[zukan.k] ? zukan.k : 'yu';
@@ -134,16 +137,14 @@ export function enterZukan(o = {}) {
     zukan.k = 'yu';
     zukan.v = null;
   }
+  // 開くタブ。メニューのタイルでの指定がなければ、新しいものがあるタブを開く
   if (o.tab) {
     zukan.tab = o.tab;
-  } // メニューの タイル（キャラ・トロフィー・合体ワザ・ひみつノート）から
-  else if (trophyFresh().length) {
+  } else if (trophyFresh().length) {
     zukan.tab = 'rec';
-  } // 新しい トロフィーが あるときは 棚から
-  else if (comboFresh().length) {
+  } else if (comboFresh().length) {
     zukan.tab = 'combo';
-  } // 新しい 合体ワザ
-  else if (noteFresh().length) zukan.tab = 'note'; // 新しい ひみつノートの ページ
+  } else if (noteFresh().length) zukan.tab = 'note';
   if (zukan.tab === 'note') {
     const f = noteFresh();
     if (f.length) zukan.nk = f[0];
@@ -151,7 +152,7 @@ export function enterZukan(o = {}) {
   zukanTab(zukan.tab);
 }
 
-// タブ：キャラ（台座の キャラ）・きろく（トロフィー棚へ カメラ）
+// タブを切りかえる。「きろく」ではトロフィーの棚、ほかのタブでは台座のキャラを後ろに映す
 function zukanTab(tab) {
   zukan.tab = tab;
   if (tab === 'rec') {
@@ -176,7 +177,7 @@ function zukanTab(tab) {
         if (!COMBO_WORDS[zukan.k]) zukan.k = 'yu';
       }
     }
-    preview.start(zukan.k, zukan.v, null); // ずかんは ふつうの 色（いろちがいは つかわない）
+    preview.start(zukan.k, zukan.v, null); // 色ちがいは使わず、元の色で見せる
   }
   paintZukan();
 }
@@ -193,7 +194,7 @@ export function initZukanScreen() {
     }
     const nt = e.target.closest('#znList [data-nk]');
     if (nt) {
-      // ひみつノート：出会った ページは ひらく・まだの ページは 出会い方
+      // ひみつノート。出会ったページは開き、まだのページは出会い方を知らせる
       const n = NOTES.find((x) => x.key === nt.dataset.nk);
       if (!n) return;
       if (notes[n.key]) {
@@ -209,14 +210,14 @@ export function initZukanScreen() {
     }
     const tr = e.target.closest('#zkTrophies .tr');
     if (tr) {
-      // 一覧を タップ → 棚の その トロフィーが はねる・とりかた（スマホ たてでは 一覧に 出ない）
+      // トロフィー。押したものが棚の中ではねて、取り方が出る。小さい画面の一覧には、取り方が書かれていない
       const t = TROPHIES[+tr.dataset.i];
       showcase.focusShelf(+tr.dataset.i);
       sfx.spx('sparkle', 0.6);
       if (t) toast(`${t.name}：${trophiesNow().includes(t.id) ? 'ゲット！' : t.hint}`, t.icon);
       return;
     }
-    // がったいワザ：顔 → その キャラを 台座に。ワザ → はっけんした ものは 名前と 音、まだの ものは ためしかた
+    // 合体ワザ。顔を押すと、そのキャラが台座に立つ
     const cf = e.target.closest('#zkcFaces [data-ck]');
     if (cf) {
       zukan.k = cf.dataset.ck;
@@ -226,6 +227,7 @@ export function initZukanScreen() {
       return;
     }
     const cw = e.target.closest('#zkcList [data-key]');
+    // 見つけたワザは名前と音、まだのワザは出し方を知らせる
     if (cw) {
       const x = combosWith(zukan.k).find((c) => c.key === cw.dataset.key);
       const P = CHARACTERS[cw.dataset.p];

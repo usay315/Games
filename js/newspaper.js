@@ -1,16 +1,16 @@
-// ミラクル新聞（docs/gacha-events.md の 5）：その しあいで いちばん すごかった 点の 写真と 見出しの 新聞
-// ・写真：自分が 点を 取った あとの 得点の カメラ（カットイン）の 1コマ。すごい 点が 出た ときだけ 撮りなおす（1試合 CONFIG.news.shots まいまで）
-//   画面の 絵（WebGL の canvas）は、描いた すぐ あと（同じ フレーム）に うつす。あとから だと 消えて いる
-// ・新聞：ひらいた ときだけ canvas に 描く（1200×900）。けっかの 画面と ずかんの「きろく」から ひらく
-// ・新しい CONFIG.news.keep まいを この 端末に 保存（localStorage。写真は JPEG）。子どもの 名前は 入れない（キャラの 名前だけ）
+// ミラクル新聞。試合で一番すごかった点の写真に見出しを付けて、新聞の形の絵にする
+//
+// 写真は、自分が点を取ったあとのアップの画面（カットイン）の1フレーム。もっとすごい点が出たら撮り直す。
+// 端末に残すのは写真（JPEG）と文だけで、新しい順に CONFIG.news.keep 件まで。新聞の絵は、見せるたびに canvas へ描く。
+// 文に入れるのはキャラの名前だけで、子どもの名前を入れない。
 import { CONFIG } from './config.js';
 
 const KEY = 'tennis.news';
 const N = CONFIG.news;
 const PAPER = { w: 1200, h: 900 };
 
-// 点の すごさ：p = { combo, special, miracle, dive, match, rally }（combo・special は 名前）
-//   kind：見出しの 種類。rank：くらべる 数（同じ 種類なら ラリーが 長い ほう）
+// 点のすごさ。p は { combo, special, miracle, dive, match, rally } で、combo と special はワザの名前か null。
+// kind は見出しの種類、rank は比べる数。rally と special では、ラリーが長いほど大きくなる
 function newsScore(p) {
   const S = N.score;
   const long = p.rally >= N.minRally;
@@ -30,19 +30,20 @@ function newsScore(p) {
   return { kind, rank: S[kind] + (kind === 'rally' || kind === 'special' ? Math.min(p.rally, 40) * 0.5 : 0) };
 }
 
-// 1試合の 写真係
+// 1試合の中で、一番すごい点の写真を選んで持っておく。撮るのは CONFIG.news.shots 枚まで
 export function createReporter() {
   let best = null;
   let want = null;
   let shots = 0;
   return {
-    // 試合の はじめ
+    // 試合の始めに呼ぶ
     start() {
       best = null;
       want = null;
       shots = 0;
     },
-    // 自分が 点を 取った：撮る なら 予約して true。ふつうの 点は、まだ 1まいも ない ときだけ
+    // 自分が点を取ったときに呼ぶ。前の写真よりすごい点なら、撮影を予約して true を返す。
+    // ふつうの点（plain）は、まだ1枚もないときだけ撮る
     point(p) {
       const s = newsScore(p);
       want = null;
@@ -53,7 +54,8 @@ export function createReporter() {
     get want() {
       return want;
     },
-    // 描いた すぐ あとに よぶ（cv：画面の canvas）
+    // 予約があれば写真を撮る。cv は画面の canvas。
+    // WebGL の canvas は次のフレームで中身が消えるので、描いた直後に呼ぶ
     snap(cv) {
       if (!want) return false;
       try {
@@ -77,7 +79,7 @@ export function createReporter() {
   };
 }
 
-// 画面の まん中を 切りとって 小さく（横長は 16:9。たて長は 2:3 で 下より：足まで 入れる）
+// 画面を切り抜いて縮める。横長の画面は 16:9 で中央を、縦長の画面は 2:3 で足が入るように下寄りを使う
 function grabPhoto(cv) {
   const P = N.photo;
   const W = cv.width;
@@ -101,7 +103,7 @@ function grabPhoto(cv) {
   return { photo: c.toDataURL('image/jpeg', P.q), pw: ow, ph: oh };
 }
 
-// 見出し（M：自分の キャラ・C：あいて・sp：ひっさつ・combo：合体ワザ）
+// 見出し。e は保存する1件
 export function headline(e) {
   const M = e.meName;
   const C = e.cpuName;
@@ -125,7 +127,7 @@ export function headline(e) {
   }
 }
 
-// 保存（新しい じゅん）。いっぱいで 入らない ときは 古い ものから へらす
+// 保存した新聞を、新しい順に返す
 export function loadNews() {
   try {
     const a = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -134,6 +136,7 @@ export function loadNews() {
     return [];
   }
 }
+// 先頭に足して保存する。保存できる量を超えるときは、古いものから減らす。返すのは残した一覧
 export function saveNews(entry) {
   const list = [entry, ...loadNews()].slice(0, N.keep);
   for (let n = list.length; n >= 1; n--) {
@@ -141,14 +144,14 @@ export function saveNews(entry) {
       localStorage.setItem(KEY, JSON.stringify(list.slice(0, n)));
       return list.slice(0, n);
     } catch {
-      /* 入らない：1まい へらす */
+      /* 入りきらないので、1件減らしてもう一度試す */
     }
   }
   return [entry];
 }
 export const nextIssue = () => (loadNews()[0]?.no || 0) + 1;
 
-// ---------- 新聞を 描く ----------
+// ---------- 新聞を描く ----------
 const FONT = {
   head: "GHead, 'Dela Gothic One', 'Hiragino Maru Gothic ProN', sans-serif",
   body: "GBody, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif",
@@ -164,19 +167,19 @@ export const paperDate = (t) => {
 const loadImg = (src) =>
   new Promise((ok) => {
     if (!src) return ok(null);
-    if (typeof src !== 'string') return ok(src); // canvas（ロボマルの 顔）
+    if (typeof src !== 'string') return ok(src); // canvas はそのまま使う
     const i = new Image();
     i.onload = () => ok(i);
     i.onerror = () => ok(null);
     i.src = src;
   });
-// 文字を 幅で 折る（ことばの あいだの 空白で。長い ことばは 1字ずつ）
+// 文字を maxW の幅で折り返す。空白の所で折り、1語が幅に入らないときは1字ずつ折る
 function wrap(ctx, text, maxW) {
   const lines = [];
   for (const para of String(text).split('\n')) {
     let line = '';
+    // 空白は前の語に付けておく。正規表現の後読みは、古い Safari にないので使わない
     for (const word of para.split(' ').map((w, i, a) => (i < a.length - 1 ? `${w} ` : w))) {
-      // 古い Safari は 正規表現の 後読みが ない
       if (ctx.measureText(line + word).width <= maxW) {
         line += word;
         continue;
@@ -197,7 +200,7 @@ function wrap(ctx, text, maxW) {
   }
   return lines;
 }
-// 大きい 字から 小さく して、maxLines 行に 入る 大きさ
+// maxLines 行に収まるまで、字の大きさを big から small まで下げる。small でも収まらない行は捨てる
 function fit(ctx, text, maxW, maxLines, big, small, font, weight = '') {
   for (let s = big; s >= small; s -= 2) {
     ctx.font = `${weight} ${s}px ${font}`;
@@ -234,7 +237,8 @@ function face(ctx, img, x, y, r, ring = INK) {
   ctx.stroke();
 }
 
-// e：保存した 1まい（reporter：記者＝その ときの ふきだしの 人）。art：{ robo（記者の 顔。canvas か data:）, me, cpu（顔の data:）}
+// 新聞を cv に描く。e は保存した1件で、reporter は記者（吹き出しで話していたキャラ）の名前。
+// art は顔の絵。robo は記者の顔（canvas か画像の URL）、me と cpu は2人の顔の URL
 export async function drawNewspaper(cv, e, art = {}) {
   const sample = `${e.head}${e.praise}${e.sub}${e.place}${e.reporter || ''}フィーバー！ラリー しんぶん第号年月日写真ロボマル記者0123456789`;
   try {
@@ -244,7 +248,7 @@ export async function drawNewspaper(cv, e, art = {}) {
       document.fonts.load(`500 30px ${FONT.body}`, sample),
     ]);
   } catch {
-    /* ふつうの 字で 描く */
+    /* 読めなければ、端末のフォントで描く */
   }
   const [photo, robo, meF, cpuF] = await Promise.all([
     loadImg(e.photo),
@@ -257,7 +261,7 @@ export async function drawNewspaper(cv, e, art = {}) {
   cv.height = H;
   const ctx = cv.getContext('2d');
   ctx.textBaseline = 'alphabetic';
-  // 紙・ふち
+  // 紙と縁
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.85);
   g.addColorStop(0, '#fbf6e8');
   g.addColorStop(1, '#eadfc4');
@@ -266,7 +270,7 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.strokeRect(22, 22, W - 44, H - 44);
-  // 題字・号と 日付（題字の 下の 行）
+  // 題字、号数、日付
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   fit(ctx, 'フィーバー！ラリー しんぶん', W - 100, 1, 74, 50, FONT.head);
@@ -278,7 +282,7 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.textAlign = 'right';
   ctx.fillText(paperDate(e.t), W - 48, 153);
   ctx.fillRect(40, 166, W - 80, 2);
-  // 見出し（赤・2行まで）
+  // 見出し（2行まで）
   const hd = fit(ctx, e.head, W - 110, 2, 72, 44, FONT.head);
   ctx.textAlign = 'center';
   hd.lines.forEach((l, i) => {
@@ -291,12 +295,12 @@ export async function drawNewspaper(cv, e, art = {}) {
     ctx.fillText(l, W / 2, y);
   });
   const top = 166 + hd.size * 1.12 * hd.lines.length + 24;
-  // 小見出し：しあいの ようす
+  // 小見出し（試合のスコア）
   ctx.font = `800 30px ${FONT.body}`;
   ctx.fillStyle = INK;
   ctx.fillText(fit(ctx, e.sub, W - 120, 1, 30, 20, FONT.body, 800).lines[0] || '', W / 2, top + 8);
   ctx.fillRect(60, top + 26, W - 120, 2);
-  // 写真（左。白い わく・少し ななめ）
+  // 左の写真。白い枠を付けて、少し傾ける
   const y0 = top + 46;
   const boxW = 640;
   const boxH = H - 70 - y0;
@@ -328,7 +332,7 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   ctx.fillText(`写真：${e.reporter || 'ロボマル'}記者`, cx, Math.min(H - 52, cy + ph / 2 + 50));
-  // 右の らん：ロボマルの ひとこと
+  // 右の欄。記者のひとこと
   const rx = 44 + boxW + 30;
   const rw = W - 50 - rx;
   ctx.fillRect(rx - 16, y0, 2, H - 60 - y0);
@@ -358,7 +362,7 @@ export async function drawNewspaper(cv, e, art = {}) {
   ctx.fillRect(rx + 36, by + 2, 24, 5);
   ctx.fillStyle = INK;
   pr.lines.forEach((l, i) => ctx.fillText(l, rx + 22, by + 17 + pr.size * (1.05 + 1.32 * i)));
-  // 右の らん：しあいの けっか（2人の 顔・場所）
+  // 右の欄。試合の結果
   const ky = Math.max(by + bh + 34, H - 270);
   ctx.font = `26px ${FONT.head}`;
   ctx.textAlign = 'center';
@@ -383,15 +387,16 @@ export async function drawNewspaper(cv, e, art = {}) {
   return cv;
 }
 
-// 新聞の 絵（JPEG）。ひらいた ときに 先に 作っておく（iPad は ボタンを 押した すぐ あとで ないと 共有の 画面が 出ない）
+// 新聞の絵を JPEG にする。iPad ではボタンを押した直後でないと共有の画面が開かないので、
+// 新聞を描いたらすぐに作っておく
 export const paperBlob = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
-// しゃしんに ほぞん：iPad などは 共有の 画面（「画像を 保存」）。できない ときは ダウンロード
+// 端末に写真として保存する。共有の画面を開き、使えない端末ではダウンロードにする
 export function savePaper(blob, name) {
   if (!blob) return 'none';
   const file = new File([blob], name, { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [file] })) {
     navigator.share({ files: [file] }).catch(() => {
-      /* やめた */
+      /* 共有を取り消したとき */
     });
     return 'share';
   }

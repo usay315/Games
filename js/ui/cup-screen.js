@@ -1,4 +1,5 @@
-// トーナメント（8人・3試合。カップは3つ）
+// トーナメントの画面。8人・3試合で、カップは3つ。試合が終わるたびにこの画面へもどり、勝ち上がりを見せる。
+// 優勝の回数は record.cups に保存する。途中のトーナメントは保存しないので、ページを閉じると最初からになる
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { sfx } from '../sound.js';
@@ -19,14 +20,15 @@ import { meButtons, pickMe, holdTicket, returnTicket } from './me-picker.js';
 import { paintShowcase } from './menu-tour.js';
 import { screens, clearCourt } from './screen-flow.js';
 
-// 画面（'cup'）：やぐらの表・カップを えらぶ・じぶんの キャラ・「スタート」。しあいの あとは いつも ここへ もどって、かち上がりを 見せる
-// ゆうしょうの かずは record.cups（{ rookie: 1, ... }）。とちゅうの トーナメントは メモリだけ（ページを とじると さいしょから）
-export let cupRun = null; // いまの トーナメント。おわっても、つぎを えらぶまで のこす（だれが ゆうしょう したかを 見せる）
+// 今のトーナメント（js/tournament.js の newRun が作る）。終わっても、次を選ぶまでは残して優勝した人を見せる
+export let cupRun = null;
 export function setCupRun(run) {
   cupRun = run;
 }
-let cupSel = null; // えらんでいる カップの id
+let cupSel = null; // 選んでいるカップの id
+// 読みこみ中のコートの数。0 になるまで、ボタンに「じゅんび中…」と出す
 let cupLoading = 0;
+// 組み合わせを決める動きの途中なら 1
 let cupAnim = 0;
 export const cupOf = (id) => CUPS.find((c) => c.id === id) || CUPS[0];
 export const cupWins = (id) => record.cups?.[id] || 0;
@@ -45,7 +47,7 @@ function paintCupGo() {
         ? 'しあい スタート！'
         : run
           ? 'もう一度！'
-          : 'スタート！'; // 回の なまえは 上の「つぎの あいて」に
+          : 'スタート！';
 }
 
 function paintCup() {
@@ -53,7 +55,8 @@ function paintCup() {
   const live = !!run && !run.done;
   const cup = cupOf(run ? run.cup : cupSel);
   $('cupBracket').innerHTML = bracketSVG(run, { face: cupFaces, me: run ? run.me : sel.me, cup });
-  if (run) run.fresh = []; // いま かわった ところは 1回だけ ぽんと 出す
+  // 変わった所を強調するのは1回だけ
+  if (run) run.fresh = [];
   $('cupPick').style.display = live ? 'none' : '';
   $('cupNext').style.display = live ? '' : 'none';
   $('cupQuit').style.display = live ? '' : 'none';
@@ -84,7 +87,7 @@ function paintCup() {
   paintCupGo();
 }
 
-// その カップの コート・てんきを 読む（読みおわるまで「じぶんの しあい」は はじめない）
+// カップのコートと天気を読む
 function loadCupStage() {
   const c = cupOf(cupRun && !cupRun.done ? cupRun.cup : cupSel);
   cupLoading++;
@@ -98,7 +101,8 @@ export function enterCup(params = {}) {
   if (G.match || G.phase !== 'title') clearCourt();
   paintShowcase();
   const open = CUPS.filter(cupOpen);
-  if (!cupSel || !cupOpen(cupOf(cupSel))) cupSel = (open.find((c) => !cupWins(c.id)) || open.at(-1)).id; // まだ ゆうしょう していない カップから
+  // まだ優勝していないカップを選んでおく。すべて優勝していれば、最後のカップにする
+  if (!cupSel || !cupOpen(cupOf(cupSel))) cupSel = (open.find((c) => !cupWins(c.id)) || open.at(-1)).id;
   loadCupStage();
   paintCup();
   if (params.after === 'win') {
@@ -112,11 +116,12 @@ export function enterCup(params = {}) {
   }
 }
 
-// くみあわせ：あいての 顔が くるくる かわって、きまる（CONFIG.tournament.shuffle 秒）
+// 組み合わせを決める。結果は先に決まっていて、CONFIG.tournament.shuffle 秒のあいだ、相手の顔を入れかえて見せる
 function drawCup() {
   const tk = holdTicket();
-  const meKey = tk ? tk.k : sel.me; // へんしんチケット：この トーナメントの あいだ ずっと
-  const pool = ROSTER.filter((k) => k !== meKey); // 相手は 12人 みんな
+  // へんしんチケットを使うと、このトーナメントが終わるまで、そのキャラで戦う
+  const meKey = tk ? tk.k : sel.me;
+  const pool = ROSTER.filter((k) => k !== meKey); // なかまでないキャラも出る
   cupRun = newRun(cupSel, meKey, pool);
   cupRun.tk = tk;
   cupAnim = 1;
@@ -146,7 +151,7 @@ function drawCup() {
   step();
 }
 
-// 次の 相手の ギア（G-2b）：カップの 回ごとの 枠（CUPS の gear）× その キャラに にあう ギア
+// 次の相手のギア。カップと回ごとに決まった枠の数だけ、そのキャラに似合うギアを付ける
 const cupGear = (run) => cpuGear(opponentOf(run), cupOf(run.cup).gear?.[run.round] || 0);
 export function startCup() {
   const run = cupRun;
@@ -165,7 +170,7 @@ export function startCup() {
   });
 }
 
-// 試合のあと（showOver）：かち上がり・ほかの しあいを きめる。ゆうしょうしたら record.cups に 数える
+// 試合の結果を反映して、結果画面に出す HTML を返す。ほかの試合の勝敗も決め、優勝したら record.cups に数える
 export function cupResult(won) {
   const run = play.cup;
   const cup = cupOf(run.cup);
@@ -181,7 +186,7 @@ export function cupResult(won) {
   return `<small>トーナメントは ここまで。${CHARACTERS[run.champ].name}が ゆうしょう したよ</small>`;
 }
 
-// 画面をはなれたら、くじびきのアニメーションを止める
+// 画面をはなれたら、組み合わせを決める動きを止める
 export function stopCupAnim() {
   cupAnim = 0;
 }
@@ -196,7 +201,8 @@ export function initCupScreen() {
       return;
     }
     cupSel = c.id;
-    if (cupRun?.done) cupRun = null; // まえの けっかは けして、あたらしい カップの やぐらに
+    // 前の結果を消して、新しいカップの表にする
+    if (cupRun?.done) cupRun = null;
     loadCupStage();
     paintCup();
   };
@@ -209,11 +215,12 @@ export function initCupScreen() {
   };
   $('cupQuit').onclick = () => {
     if (!cupAnim) {
+      // 1試合も終わっていなければ、へんしんチケットを返す
       returnTicket(cupRun?.tk);
       cupRun = null;
       paintCup();
     }
-  }; // まだ しあいが 1つも おわって いない チケットは もどす
+  };
   $('cupGo').addEventListener('click', async () => {
     if (screens.current !== 'cup' || cupAnim) return;
     if (!cupRun || cupRun.done) {

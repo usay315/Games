@@ -1,13 +1,23 @@
-// トロフィー（ずかんの「きろく」）。21こ（12/6 に トーナメントの 2つ・ビーチの 1つ、12/8 に はじめての れんしゅう・合体ワザの 3つ、12/9 に ボス HP バトルの 1つ、12/10 に なかま コンプリートを 足した）。とれていない ものは、とりかた（hint）を見せる
-// ・ならびの じゅん ＝ 棚の くぼみ・旗の 絵の じゅん（js/showcase.js・js/flags.js。いまは 24こまで）。新しい ものは うしろに 足す
-// ・数えるもの（js/main.js の record・tower）
-//   record：wins・losses（しあい）、chars（キャラごとの { w, l }）、courts（コートごとの かち）、specials（ひっさつで とった ポイント）、
-//           target（マトあての ハイスコア）、rally（100かいラリーの ベスト）、cups（トーナメントの カップごとの ゆうしょうの かず）
-//           tutDone（はじめての れんしゅうを さいごまで やった）、combos（はっけんした 合体ワザ。js/combos.js）
-//           bossHp（ボス HP バトルで たおした かず。キャラごと { robo: 1, rex: 2 }）、owned（なかまカプセルで いる なかま。js/capsule.js）
-//   tower：top（勝った いちばん上の かい）・clears（ゆうしょうの かず）
-// ・れんしゅう は しあいの かち に 数えない
-// ・tier：ずかんの トロフィー棚での 色（bronze 銅・silver 銀・gold 金。js/showcase.js）
+// トロフィーの一覧と、取れたかどうかの判定
+//
+// 並び順は、トロフィー棚の置き場所（js/showcase.js）と旗の絵（js/flags.js）の順でもある。
+// 新しいトロフィーは最後に足す。棚と旗の絵に入るのは24個まで。
+// tier は棚で見せる色で、bronze は銅、silver は銀、gold は金。hint は、まだ取れていない人に見せる取り方。
+//
+// 数えるのは、端末に保存した記録（record、tower）の次の項目。練習は試合の勝ち数に入らない。
+//   record.wins      試合に勝った数
+//   record.specials  必殺ショットで取ったポイントの数
+//   record.chars     キャラごとの勝ち負け { w, l }
+//   record.courts    コートごとの勝ち数
+//   record.target    マト当ての最高点
+//   record.rally     100回ラリーの最高回数
+//   record.cups      トーナメントのカップごとの優勝の数
+//   record.tutDone   「はじめての練習」を最後まで終えたか
+//   record.combos    見つけた合体ワザ（js/combos.js）
+//   record.bossHp    HP バトルで倒した中ボスの数。キャラごと
+//   record.owned     なかまのキャラ（js/capsule.js）
+//   tower.top        タワーで勝ったいちばん上の階
+//   tower.clears     タワーを最上階まで勝ちぬいた数
 import { comboCount, COMBO_TOTAL } from './combos.js';
 
 export const TROPHIES = [
@@ -43,8 +53,9 @@ export const TROPHIES = [
     icon: 'stadium',
     name: 'コート マスター',
     hint: '3しゅるいの コートで 勝つ',
+    // コートを足しても3のままにする。増やすと、もう取れている人のトロフィーが消えてしまう
     ok: (s) => s.courts >= 3,
-  }, // ビーチが ふえても 3つの まま（とった トロフィーが きえないように）
+  },
   {
     id: 'beach',
     tier: 'silver',
@@ -167,7 +178,7 @@ export const TROPHIES = [
   },
 ];
 
-// record・tower → 数（roster：数える キャラの名前）
+// 記録から、トロフィーの判定に使う数を作る。roster は数える対象のキャラの一覧
 export function trophyStats(record = {}, tower = {}, roster = []) {
   const chars = record.chars || {};
   const courts = record.courts || {};
@@ -191,5 +202,5 @@ export function trophyStats(record = {}, tower = {}, roster = []) {
   };
 }
 
-// とれている トロフィーの id
+// 取れているトロフィーの id の一覧
 export const earnedTrophies = (stats) => TROPHIES.filter((t) => t.ok(stats)).map((t) => t.id);

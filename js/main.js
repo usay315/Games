@@ -1,9 +1,9 @@
 // ゲームの入り口。部品を順番に用意してから、メインループを始める
 //
 // js/game/ と js/ui/ のモジュールは、読みこんだだけでは何も始めない。シーンや画面に触る準備は、ここから init 関数を呼んで行う。
-// 先に作ったものを後の部品が使うので、呼ぶ順番には意味がある（たとえば initScene の前に、モデルの読みこみが終わっている必要がある）。
+// 後の部品が先に作ったものを使うので、呼ぶ順番を変えない（たとえば initScene の前に、モデルを読みおえている必要がある）。
 // トップレベルの await はこのファイルだけで使う。ほかのモジュールで使うと、Safari で読みこみが止まることがある。
-import './perf.js'; // WebGL の呼び出しを数えるため、描画の準備より先に読む
+import './perf.js'; // WebGL を数えるため、最初に読む
 import { preloadGear } from './ui/gear-popup.js';
 import { exposeDebugApi } from './debug-api.js';
 import { loadRoster, initPortraits } from './game/roster.js';
@@ -62,7 +62,7 @@ initHappening();
 initPortraits();
 initNavigator();
 
-// 保存してある記録と、えらんでいるキャラを読む
+// 保存した記録と、選んでいるキャラを読む
 initProfile();
 await initMyPlayer();
 initSelection();
@@ -94,7 +94,7 @@ initResultScreen();
 initQuitDialog();
 
 openTitle();
-preloadGear(equippedGear()); // VS の画面にくつが間に合うように
+preloadGear(equippedGear()); // VS の画面に間に合わせる
 post.recheck();
 initBench();
 initVsScreen();

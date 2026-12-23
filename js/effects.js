@@ -1,15 +1,19 @@
-// 演出：ボールの軌跡、紙ふぶき、画面フラッシュ、カメラのゆれ
-// ＋打った感じ（Phase 3）：ボールの帯の軌跡（球種の色・速さで太さ）、打点の輪、バウンドの砂ぼこり
+// 打球と得点の演出（帯、打点の輪、砂ぼこり、紙ふぶき、画面のフラッシュ、カメラのゆれ）
+//
+// createEffects は試合全体で1つ、createSwoosh（ラケットの光の帯）はキャラごとに作る。
+// 色と数は CONFIG.fx と CONFIG.traj。必殺ショットの飛んでいる途中の粒や光は js/specials.js が作る。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
 const FX = CONFIG.fx;
 const SPECIAL_COLOR = 0xffb020;
-const GLOW = 2.4; // 必殺ショットの帯・輪は明るさを 1 より上に（Bloom で光る）
+// 必殺ショットの帯と輪にかける明るさ。1 を超えた分が Bloom で光る
+const GLOW = 2.4;
 
+// 紙ふぶきと、にじ色の軌跡の色
 const COLORS = [0xff7a3d, 0xffd23f, 0x3dff8a, 0x4dd6ff, 0xff4d9a, 0xffffff];
 
-// まるい点の絵（砂ぼこりの粒）
+// 縁がぼけた丸い点の絵。砂ぼこりの粒に使う
 function dotTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -25,8 +29,9 @@ function dotTexture() {
   return t;
 }
 
-// ひっさつの帯・輪の色を、コートの上で 見えるように：色あいが コートと近い（CONFIG.traj.away.hue 度より）なら 明るくする
-//   色あいは そのまま（ほのおは オレンジ、レーザーは 水色のまま）。ほかの色は そのまま かえす
+// コートと色あいが近い色を明るくして返す。必殺ショットの帯と輪が、コートの上で見えるようにするため
+// color と ground は 0xrrggbb。色あいの差が A.hue 度より小さいときだけ、色あいを変えずに明るさを A.light まで上げる。
+// 灰色に近い色と、もともと明るい色は、そのまま返す。
 export function awayFrom(color, ground, A = CONFIG.traj.away) {
   const c = new THREE.Color(color);
   const a = {};
@@ -39,7 +44,7 @@ export function awayFrom(color, ground, A = CONFIG.traj.away) {
   return c.setHSL(a.h, a.s, A.light, THREE.SRGBColorSpace).getHex();
 }
 
-// 帯の よこの ふち：はしは こい紺、まん中は白（帯の色を かける）。コートと にた色の帯でも ふちで見える（CONFIG.traj）
+// 帯の幅方向の絵。両端を紺色、中央を白にして、帯の色をかける。コートと似た色の帯でも縁で見える
 function edgeTexture() {
   const T = CONFIG.traj;
   const c = document.createElement('canvas');
@@ -57,14 +62,15 @@ function edgeTexture() {
   return t;
 }
 
-// ボールの帯：通った点（時刻つき）を、カメラの方を向いた帯にする（描画1回）
+// ボールの帯。通った点を時刻つきで覚え、カメラの方を向いた1枚の帯にする
 function createRibbon(scene) {
   const N = 32;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(N * 2 * 3);
   const col = new Float32Array(N * 2 * 4);
   const uv = new Float32Array(N * 2 * 2);
-  for (let i = 0; i < N; i++) uv.set([i / (N - 1), 0, i / (N - 1), 1], i * 4); // v：帯の よこ（0 と 1 が ふち）
+  // v は帯の幅方向で、0 と 1 が縁
+  for (let i = 0; i < N; i++) uv.set([i / (N - 1), 0, i / (N - 1), 1], i * 4);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -88,9 +94,11 @@ function createRibbon(scene) {
   mesh.renderOrder = 3;
   mesh.visible = false;
   scene.add(mesh);
-  const pts = []; // { p, w（太さ）, c（色）, t（時刻） }
+  // 新しい順に並べた点 { p（位置）, w（太さ m）, c（色）, g（明るさの倍率）, t（時刻） }
+  const pts = [];
   let clock = 0;
-  let scale = 1; // scale：ふだんの帯の太さの倍率（ラリー・フィーバーで 太く）
+  // 必殺ショット以外の帯の太さの倍率。ラリー・フィーバーで太くする
+  let scale = 1;
   const tan = new THREE.Vector3();
   const side = new THREE.Vector3();
   const toCam = new THREE.Vector3();
@@ -102,6 +110,7 @@ function createRibbon(scene) {
     setScale(k) {
       scale = k;
     },
+    // show は帯を出すか、special は setSpecial で決めた必殺ショットの見た目（なければ null）
     update(dt, ballPos, ballVel, show, color, special, camera) {
       clock += dt;
       const spd = ballVel.length();
@@ -111,7 +120,7 @@ function createRibbon(scene) {
         const k = Math.min(1, Math.max(0, (spd - s0) / (s1 - s0)));
         const last = pts[0];
         if (!last || last.p.distanceToSquared(ballPos) > 0.0004) {
-          // 合体ワザ（color2）：2色が しまもように 入れかわる
+          // 合体ワザは2色をしま模様に入れかえる
           const c2 = special?.color2 != null && Math.floor(clock * (special.stripe || 9)) % 2;
           pts.unshift({
             p: ballPos.clone(),
@@ -154,7 +163,7 @@ function createRibbon(scene) {
   };
 }
 
-// 打点の輪：打った場所で、球種の色の輪がぱっと広がって消える
+// 打点の輪。打った場所で、球種の色の輪が広がって消える
 function createHitRings(scene) {
   const rings = Array.from({ length: 4 }, () => {
     const m = new THREE.Mesh(
@@ -195,7 +204,7 @@ function createHitRings(scene) {
   };
 }
 
-// バウンドの砂ぼこり：少ない数の粒（Points：描画1回）
+// バウンドの砂ぼこり。粒を1つの Points にまとめ、描画を1回ですませる
 function createDust(scene) {
   const M = 48;
   const geo = new THREE.BufferGeometry();
@@ -221,7 +230,7 @@ function createDust(scene) {
   let k = 0;
   let alive = 0;
   return {
-    // pos：バウンドした場所、vy：ぶつかった速さ（上下）、vel：ボールの速さ（向き）
+    // x、z はバウンドした場所、vy はぶつかった上下の速さ（m/s）、vel はボールの速度。粒は進む向きに少し流れる
     spawn(x, z, vy = 6, vel = null) {
       const n = Math.max(3, Math.round(FX.dust * Math.min(1, vy / 9)));
       for (let j = 0; j < n; j++) {
@@ -234,7 +243,8 @@ function createDust(scene) {
           q.v.x += vel.x * 0.06;
           q.v.z += vel.z * 0.06;
         }
-        q.max = q.life = (0.45 + Math.random() * 0.3) * (CONFIG.physics.timeK || 1); // うちゅうコート：ゆっくり まう
+        // うちゅうコートでは時間が延びるので、粒も長く舞う
+        q.max = q.life = (0.45 + Math.random() * 0.3) * (CONFIG.physics.timeK || 1);
       }
       alive = M;
     },
@@ -274,8 +284,8 @@ function createDust(scene) {
   };
 }
 
-// ラケットの光の帯（スウッシュ）：打ったあと swooshTime 秒、ラケットの「のど」から「先」までが通った面を、うすい帯で残す
-//   面はラケットが本当に通った所（カメラの向きに合わせない）。新しいほど濃く、swooshFade 秒で消える。ふたり分（描画は出ている間だけ）
+// ラケットの光の帯。打ったあと swooshTime 秒のあいだ、ラケットののど（ガットの下）から先までが通った面を薄く残す
+// ラケットが実際に通った面なので、カメラの方へは向けない。swooshFade 秒で消える。
 export function createSwoosh(scene) {
   const AN = CONFIG.anim;
   const N = 20;
@@ -298,21 +308,23 @@ export function createSwoosh(scene) {
   mesh.renderOrder = 3;
   mesh.visible = false;
   scene.add(mesh);
-  const pts = []; // { a（のど）, b（先）, t }
+  // 新しい順に並べた点 { a（のど）, b（先）, t（時刻） }
+  const pts = [];
   const c = new THREE.Color();
   const WHITE = new THREE.Color(0xffffff);
   let clock = 0;
   let color = 0xffffff;
   let on = false;
   return {
-    // since：当たってから何秒か（振っていなければ null）。a・b：いまのラケットの、のど・先（ワールド座標）
+    // since は当たってからの秒数で、振っていなければ null。a と b は今のラケットの、のどと先のワールド座標
     update(dt, since, a, b, kindColor) {
       clock += dt;
       const rec = since !== null && since >= 0 && since < AN.swooshTime;
+      // 新しく振りはじめたので、前の帯を消す
       if (rec && !on) {
         pts.length = 0;
         color = kindColor;
-      } // 新しく振った
+      }
       on = rec;
       if (rec) {
         pts.unshift({ a: a.clone(), b: b.clone(), t: clock });
@@ -328,7 +340,8 @@ export function createSwoosh(scene) {
         const age = rec ? i / Math.max(1, n - 1) : Math.min(1, (clock - q.t) / AN.swooshFade);
         const al = i < n ? 0.55 * (1 - age) * (1 - i / N) : 0;
         pos.set([q.a.x, q.a.y, q.a.z, q.b.x, q.b.y, q.b.z], i * 6);
-        col.set([c.r, c.g, c.b, al * 0.35, c.r, c.g, c.b, al], i * 8); // 先のほうを濃く
+        // 先のほうを濃くする
+        col.set([c.r, c.g, c.b, al * 0.35, c.r, c.g, c.b, al], i * 8);
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
@@ -341,7 +354,7 @@ export function createSwoosh(scene) {
   };
 }
 
-// いなずま（かみなりの ひっさつ）：空から打点まで ギザギザの線を一瞬だけ（描画1回）
+// いなずま。空から打点まで、ギザギザの線を一瞬だけ出す
 function createBolt(scene) {
   const P = 12;
   const pos = new Float32Array(P * 3);
@@ -369,7 +382,8 @@ function createBolt(scene) {
     update(dt) {
       if (!line.visible) return;
       t += dt / 0.25;
-      mat.opacity = t < 1 ? (Math.sin(t * 40) > -0.3 ? 1 - t : 0.2) : 0; // ちかちか
+      // ちかちかと点滅させる
+      mat.opacity = t < 1 ? (Math.sin(t * 40) > -0.3 ? 1 - t : 0.2) : 0;
       if (t >= 1) line.visible = false;
     },
   };
@@ -386,7 +400,7 @@ export function createEffects(scene) {
     return m;
   });
   const hist = [];
-  // 紙ふぶき：80枚を1つの InstancedMesh で（描画1回）。消えるときは小さくなる
+  // 紙ふぶき。80枚を1つの InstancedMesh にまとめ、描画を1回ですませる
   const CN = 80;
   const confMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(0.18, 0.11),
@@ -426,49 +440,51 @@ export function createEffects(scene) {
   const tc2 = new THREE.Color();
 
   return {
-    // ひっさつショットの見た目：sk＝{ kind, trail（軌跡の形：fire・drive・laser・star・dots・plain・combo）, color, color2（合体ワザの 2つめの 色）} か null。true は前の金色
+    // 帯・輪・小さな玉の軌跡を、必殺ショットの見た目にする。null か false で、ふつうの球の見た目に戻す
+    // sk = { kind, trail（軌跡の形）, color, color2（合体ワザの2つめの色）, stripe（2色が入れかわる速さ） }。true なら金色。
     setSpecial(sk) {
       special = sk === true ? { kind: 'gold', color: SPECIAL_COLOR } : sk || null;
     },
-    // 打った瞬間：打点の輪を出し、帯を新しく始める。power：0〜1
+    // 打った瞬間に、打点の輪を出して帯を新しく始める。power は球の速さから決めた輪の大きさ（0〜1）
     hit(pos, color, power = 0.5) {
       rings.spawn(pos, color, power, special);
       ribbon.reset();
     },
-    // 必殺ショットになった（打ち直しで決まったときも）：輪を型の色で出しなおす
+    // 必殺ショットに決まったときに、輪をその色で出しなおす
     specialHit(pos) {
       rings.spawn(pos, special?.color ?? SPECIAL_COLOR, 1, special || { color: SPECIAL_COLOR });
     },
-    // ひっさつの とちゅう・はねたとき（js/specials.js）：光る輪・空からの いなずま
+    // 必殺ショットの途中やバウンドで出す、光る輪といなずま
     ring(pos, color, power = 1) {
       rings.spawn(pos, color, power, { color });
     },
     strike(pos, color) {
       bolt.strike(pos, color);
     },
-    // ラリー・フィーバー（js/fever.js）：ふだんの帯の太さの倍率
+    // 必殺ショット以外の帯の太さの倍率（js/fever.js）
     setRibbonScale(k) {
       ribbon.setScale(k);
     },
-    // バウンド：砂ぼこり
+    // バウンドの砂ぼこり
     bounce(x, z, vy, vel) {
       dust.spawn(x, z, vy, vel);
     },
-    // 砂ぼこりの色（コートの種類：クレーは赤い土。js/stages.js）
+    // 砂ぼこりの色。コートの種類で変える（js/stages.js）
     setDust(hex = FX.dustColor) {
       dust.setColor(hex);
     },
-    // 毎フレーム（打った感じ）：帯・輪・砂ぼこり
+    // 毎フレーム呼ぶ。帯・輪・砂ぼこりを進める
     feel(dt, ballPos, ballVel, showRibbon, color, camera) {
       ribbon.update(dt, ballPos, ballVel, showRibbon, color, special, camera);
       rings.update(dt, camera);
       dust.update(dt);
     },
+    // カメラのゆれを始める。a はゆれの幅（m）。1秒に 0.8m ずつ小さくなる
     shake(a) {
       shake = Math.max(shake, a);
     },
-    // 一瞬だけ、カメラを小さく強くゆらす（ひっさつの当たった瞬間）。止まっている・スローのあいだも、ほんとうの時間で time 秒で消える
-    //   roll：カメラが 回る ゆれ（rad。VS-4a の 打った 感じ）
+    // カメラを一瞬だけ強くゆらす。スローやヒットストップの最中も、実際の時間で time 秒かけて消える
+    // a はゆれの幅（m）、roll は画面が回るゆれの大きさ（rad）。
     kick(a = FX.specialKick, time = FX.specialKickTime, roll = 0) {
       kickA = a;
       kickR = roll;
@@ -480,7 +496,7 @@ export function createEffects(scene) {
       void flashEl.offsetWidth;
       flashEl.className = 'show';
     },
-    // colors：紙の色（トランプは 白・赤など）
+    // 紙ふぶきを n 枚出す。80枚を使い回すので、それを超えた分は出ない。colors は紙の色
     burst(pos, n = 50, speed = 1, colors = COLORS) {
       for (let i = 0; i < n; i++) {
         const c = conf[ci++ % conf.length];
@@ -495,13 +511,16 @@ export function createEffects(scene) {
       confMesh.instanceColor.needsUpdate = true;
       confMesh.visible = true;
     },
-    // 毎フレーム。カメラのゆれ量（x, y）を返す。rdt：ほんとうの時間（スローでも そのまま進む。kick に使う）
+    // 毎フレーム呼ぶ。カメラのゆれ { x, y（m）, r（rad） } を返す
+    // rdt は実際の経過時間。スローでも遅くならず、kick に使う。
     update(dt, ballPos, showTrail, color = 0xffffff, rdt = dt) {
       clock += dt;
       hist.unshift(ballPos.clone());
       if (hist.length > N * 3) hist.pop();
-      // 小さな玉の軌跡（ひっさつショットのとき）：型ごとに形をかえる（CONFIG.specialKinds の trail）
-      //   drive＝間をあけた残像・laser＝細く長い光・star＝にじ色の星・fire＝赤から黄色へ・dots＝点々・plain＝型の色・combo＝2色 こうご（合体ワザ）
+      // 小さな玉の軌跡。見た目は必殺ショットの trail で決まる（CONFIG.specialKinds）
+      //   drive  間をあけた残像      laser  細くて長い光      star   6色が入れかわる
+      //   fire   黄色から型の色へ    dots   1つおきの点々     plain  型の色だけ
+      //   combo  合体ワザ。2色を交互に出す
       const kd = special?.trail ?? special?.kind;
       const step = kd === 'drive' ? 3 : 1;
       trail.forEach((m, i) => {
@@ -552,7 +571,7 @@ export function createEffects(scene) {
       kickLeft = Math.max(0, kickLeft - rdt);
       const f = kickT > 0 ? (kickLeft / kickT) ** 2 : 0;
       const a = shake + kickA * f;
-      // r：回る ゆれ（左右に 2〜3回 ゆれて 消える）
+      // r は左右に数回ゆれて消える
       return {
         x: (Math.random() - 0.5) * a,
         y: (Math.random() - 0.5) * a,

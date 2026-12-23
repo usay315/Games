@@ -1,4 +1,4 @@
-// なかまカプセル
+// なかまカプセルの画面。くじの中身は js/capsule.js、マシンの 3D は js/machine.js にある
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L } from '../ball.js';
@@ -40,21 +40,26 @@ import { STAT_NAME } from './zukan-screen.js';
 
 const CAPSULE = CONFIG.capsule;
 
-// まわす（ボタン・ハンドルを ゆびで ぐるっと なぞる）→ コインを はらって くじ（その とき 保存）→ カプセルが 台座へ → タップで パカッ → 出た キャラが 登場 → 結果の カード
-//   台座は はじめ 空っぽ（キャラは かくす）。画面を はなれたら えらんで いた キャラに もどす
-//   とちゅうで はなれた とき：結果は もう 保存して ある。もう一度 来たら お金を とらずに カプセルを 出しなおす（res・shown）
-//   phase：ready（まわせる）→ crank（ハンドルが 回る）→ roll（カプセルが ころがる）→ wait（あけるのを 待つ）→ open（パカッ）→ show（結果）
-//   kind（K-1・docs/kids-wishes.md）：one（1回）・multi（10回 まとめて）・special（スペシャルカプセル）
-//     multi：ハンドルが 2回 回る → 小さい カプセル 10こが 台座に ならぶ → 「ぜんぶ あける！」→ じゅんばんに パカッ（mopen。★★ いじょうは ゆっくり・★★★ は カメラが よる）
-//       → いちばん レアな キャラが 台座に 登場 → 10まいの カード（タップで 台座の キャラが かわる）。とちゅうで「はやく あける」
-//     special：マシンが 金色に 光る → にじいろの カプセル → パカッ（かみふぶき 多め）→ ★★★ の キャラ ＋ いろちがい（すぐ つかう 色に する）
-//     1000 コインの ときは 先に「1000コイン つかうよ。いい？」（ask）。1回（100）は いままで どおり すぐ まわす
+// 画面の状態。phase は次の順に進む
+//   ready  まわせる
+//   crank  ハンドルが回っている
+//   roll   カプセルが転がり出ている
+//   wait   台座の上で、開けるのを待っている
+//   open   カプセルが開いている（1回とスペシャル）
+//   mopen  10個を順に開けている（10回まとめて）
+//   show   出たキャラと結果を見せている
+// kind は、1回が 'one'、10回まとめてが 'multi'、スペシャルカプセルが 'special'。
+// コインの支払いと結果の保存は、くじを引いた時点で済ませる。結果を見る前に画面をはなれたら（shown が false）、
+// 次に来たとき、コインを取らずに同じ結果を出しなおす
 export const cap = {
   on: false,
   phase: 'ready',
   kind: 'one',
+  // くじの結果（js/capsule.js の戻り値）。10回まとめてなら { multi, list, tier, refund }
   res: null,
   shown: true,
+  // ハンドル。spun は指でなぞった長さ（px）、angle は今の角度、a0 は回りはじめの角度、turns は回る数。
+  // t と crankT は、回りはじめてからの秒数と、回りおわるまでの秒数。tick は、音を鳴らした目盛りの番号
   spun: 0,
   angle: 0,
   a0: 0,
@@ -62,27 +67,35 @@ export const cap = {
   t: 0,
   crankT: 0,
   tick: 0,
+  // 台座のキャラを隠しているか
   hide: false,
+  // near が true のあいだ、カメラが台座に寄る。focus は寄った割合（0〜1）
   near: false,
   focus: 0,
   drag: null,
+  // なかよしレベルのオーラの粒を次に出すまでの秒数（js/game/render.js で使う）
   aura: 0,
+  // 値段を確かめる窓で聞いている kind。窓を出していなければ null
   ask: null,
+  // 10回まとめて。mi は開けた数、fast は早く開けるか、pick は台座に出しているキャラのカードの番号
   mi: 0,
   fast: false,
   pick: 0,
 };
 const capCost = (kind) =>
   kind === 'multi' ? CAPSULE.multi.cost : kind === 'special' ? CAPSULE.special.cost : CAPSULE.cost;
+// まだ出る物が残っているか
 const capLeft = (kind = 'one') =>
-  kind === 'special' ? !specialDone(record, CAPSULE) : !capsuleDone(record, CAPSULE, gearLeft(record)); // まだ 出る ものが ある
+  kind === 'special' ? !specialDone(record, CAPSULE) : !capsuleDone(record, CAPSULE, gearLeft(record));
 export const capCanPull = (kind = 'one') => capLeft(kind) && (record.coins || 0) >= capCost(kind);
+// まわしはじめてから、結果が出るまでのあいだか
 const capBusy = () => cap.phase !== 'ready' && cap.phase !== 'show';
 function capHideMe(h) {
   cap.hide = h;
   me.char.root.visible = !h;
 }
 
+// 画面の文字とボタンを、今の状態に合わせて描きなおす
 function paintCapsule() {
   const coinsEl = $('capCoins');
   coinsEl.innerHTML = `${icon('coin')}<b>${record.coins || 0}</b>`;
@@ -137,7 +150,7 @@ function paintCapsule() {
     hint = `マシンの ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞっても まわせるよ`;
   }
   $('capHint').textContent = hint;
-  // 10回 まとめて・スペシャル（K-1）：でやすさ を ボタンに 書く。たりない ときは「あと ○○」
+  // 「10回 まとめて」と「スペシャル」のボタン。コインが足りないときは、足りない枚数を出す
   const more = (id, kind, title, note) => {
     const b = $(id);
     const n = capCost(kind) - (record.coins || 0);
@@ -156,7 +169,7 @@ function paintCapsule() {
   paintRun();
 }
 
-// 10回 まとめての とちゅう：あけた カプセルの 顔と、まだの カプセルの 色（10こ）
+// 10回まとめてで、開けている途中の10個の並び。開けた分はキャラの顔、まだの分はレア度の色にする
 function paintRun() {
   const el = $('capRun');
   const r = cap.res;
@@ -171,7 +184,7 @@ function paintRun() {
     .join('');
 }
 
-// おまけ・もどり：コイン（Lv MAX）・とくべつな ギア（G-2）
+// 戻ってきたコインと、おまけのギアを受け取る。チケットと色ちがいは、くじを引いたときに js/capsule.js が足している
 function capGive(d) {
   if (d.refund) record.coins += d.refund;
   if (d.gear) {
@@ -180,7 +193,7 @@ function capGive(d) {
   }
 }
 
-// 1000 コインの ときは 先に 聞く（K-1）。「つかう」で まわす・「やめる」で もどる
+// 値段の高いくじは、まわす前に確かめる窓を出す。まわせないときは窓を出さずに false を返す
 export function capAsk(kind) {
   if (capBusy()) return false;
   if (!capCanPull(kind)) {
@@ -204,7 +217,9 @@ export function capAskEnd(yes) {
   if (yes && kind) capPull(false, false, kind);
 }
 
-// まわす：はらって くじ → ハンドルが 回る（swipe：ゆびで もう 回した ので すぐ 出す）。again：前の 結果を 出しなおす（お金は とらない）
+// くじを引いて、ハンドルを回しはじめる。
+// swipe は指でハンドルを回しおえたとき。回る動きを省いて、すぐにカプセルを出す。
+// again は、まだ見ていない前の結果を出しなおすとき。コインは取らず、kind も前のまま（cap.kind）にする
 export function capPull(swipe = false, again = false, kind = 'one') {
   if (capBusy()) return false;
   if (!again) {
@@ -230,10 +245,11 @@ export function capPull(swipe = false, again = false, kind = 'one') {
           ? capsuleSpecial(record, CAPSULE, Math.random, gearLeft(record))
           : capsuleDraw(record, CAPSULE, Math.random, gearLeft(record));
       capGive(r);
+      // 出た色ちがいを、すぐに使う色にする。キャラ選びの画面でもとの色にもどせる
       if (r.skin) {
         const sk = tkSplit(r.skin);
         skinSet(record, sk.k, sk.v);
-      } // いろちがい：すぐ つかう 色に（キャラを えらぶ 画面で もどせる）
+      }
     }
     saveRecord();
     cap.res = r;
@@ -263,6 +279,7 @@ export function capPull(swipe = false, again = false, kind = 'one') {
   return true;
 }
 
+// カプセルをマシンから出す。台座に乗ると capLand が呼ばれる
 function capDispense() {
   cap.phase = 'roll';
   const r = cap.res;
@@ -290,7 +307,7 @@ function capLand() {
   if (!cap.on) return;
   const r = cap.res;
   cap.phase = 'wait';
-  cap.near = !r.multi && r.tier >= 3; // ★★★：カメラが よる
+  cap.near = !r.multi && r.tier >= 3; // ★★★はカメラを寄せる
   sfx.spx('thud', 0.35);
   if (r.multi) {
     if (r.tier >= 2) sfx.spx('sparkle', r.tier >= 3 ? 0.8 : 0.5);
@@ -306,6 +323,7 @@ function capLand() {
   paintCapsule();
 }
 
+// 台座のカプセルを開ける
 export function capOpen() {
   if (cap.phase !== 'wait') return;
   if (cap.res.multi) {
@@ -321,7 +339,7 @@ export function capOpen() {
   paintCapsule();
 }
 
-// 10回 まとめて：つぎの 1こを あける。★★ いじょうは ゆっくり・★★★ は カメラが 台座に よる。fast：「はやく あける」の あと
+// 10回まとめての、次の1個を開ける。★★以上はゆっくり開け、★★★はカメラも寄せる。cap.fast なら、どれも早く開ける
 function capNext() {
   if (!cap.on || cap.phase !== 'mopen') return;
   const list = cap.res.list;
@@ -349,11 +367,13 @@ function capNext() {
       setTimeout(capNext, (cap.fast ? 0.05 : d.tier >= 3 ? 0.7 : 0.18) * 1000);
     },
   });
-  if (!ok) setTimeout(capNext, 100); // まだ 台座に のって いない（さいごの 1こが のった あとなので ふつうは ない）
+  // まだ台座に乗っていなければ、少し待って試しなおす
+  if (!ok) setTimeout(capNext, 100);
 }
 
-// 10こ ぜんぶ あいた：いちばん レアな キャラ（同じなら NEW → Lv UP）が 台座に 登場 → 10まいの カード
+// 台座に出すキャラを選ぶための点数。レア度の高い順で、同じなら NEW、Lv UP の順
 const capScore = (d) => d.tier * 10 + (d.kind === 'new' ? 5 : d.kind === 'up' ? 2 : 0);
+// 10個とも開いたら、いちばんよかったキャラを台座に登場させて、結果のカードを出す
 function capMultiDone() {
   const list = cap.res.list;
   let best = 0;
@@ -376,7 +396,7 @@ function capMultiDone() {
   }, 700);
 }
 
-// パカッ：光と 紙ふぶき → 出た キャラが 台座へ 登場（js/entrance.js）。スペシャルは 紙ふぶき 多め・音も 高く 長く
+// カプセルが開いた瞬間。光と紙吹雪を出して、出たキャラを台座に登場させる（js/entrance.js）。スペシャルは派手にする
 function capBurst() {
   if (!cap.on) return;
   const r = cap.res;
@@ -405,7 +425,7 @@ function capBurst() {
   }, 700);
 }
 
-// 結果の 板の 下：つかって みる・もう1回（同じ まわし方。1000 コインは 聞いてから）
+// 結果のカードの下のボタン。右のボタンは同じくじをもう一度まわし、コインが足りないときは「とじる」になる
 const capButtons = () =>
   `<div class="formats"><button class="big" id="capUse" type="button">つかって みる</button><button class="big sub" id="capAgain" type="button">${capCanPull(cap.kind) ? (cap.kind === 'multi' ? 'もう10回' : 'もう1回') : 'とじる'}</button></div>`;
 const capGearHtml = (gears) =>
@@ -418,6 +438,7 @@ const capGearHtml = (gears) =>
         })
         .join('')}</div>`
     : '';
+// 1回とスペシャルの結果のカード
 function capResult() {
   machine.setSpecial(false);
   if (cap.res.multi) {
@@ -451,7 +472,7 @@ function capResult() {
           : r.kind === 'up'
             ? 'もっと なかよしに なった{ロボ}！'
             : 'コインが もどった{ロボ}！';
-  // いろちがい（スペシャル）：タップで 台座に その キャラ（その 色）
+  // スペシャルで出た色ちがい。押すと、その色のキャラを台座に出す
   const skin = !r.special
     ? ''
     : r.skin
@@ -482,7 +503,7 @@ function capResult() {
   }
 }
 
-// 10回 まとめての 結果：10まいの カード（タップで 台座の キャラが かわる）・まとめ（NEW・Lv UP・もどった コイン）・おまけ
+// 10回まとめての結果。10枚のカード、NEW や Lv UP の数、おまけを出す。カードを押すと、台座のキャラが変わる
 function capResultMulti() {
   const r = cap.res;
   const L = r.list;
@@ -536,11 +557,11 @@ export function enterCapsule() {
   me.pos.set(0, 0, HALF_L + 0.6);
   me.vel.set(0, 0, 0);
   me.target.copy(me.pos);
+  // 前の結果をまだ見ていなければ、コインを取らずに出しなおす
   if (cap.res && !cap.shown) {
     cap.phase = 'ready';
     capPull(false, true);
-  } // とちゅうで はなれた：もう一度 出す（お金は もう はらった）
-  else {
+  } else {
     cap.phase = 'ready';
     paintCapsule();
   }
@@ -555,30 +576,33 @@ export function exitCapsule() {
   entrance.stop();
   bubble.hide();
   capHideMe(false);
+  // 台座に出していたキャラから、選んでいるキャラにもどす
   if (me.key !== sel.me || me.variant || me.skin !== skinFor(sel.me)) setChar(me, sel.me);
   me.spinY = 0;
   me.lookAt = null;
 }
 
+// 10回まとめての残りを早く開ける
 const capFast = () => {
   if (cap.phase === 'mopen' && !cap.fast) {
     cap.fast = true;
     paintCapsule();
   }
-}; // 10回：のこりを はやく あける
-// まいコマ：ハンドル（カチッ）・カメラ（マシンと 台座が 板の ない あきに 入る。★★★ と 結果は 台座に よる）・なかよし Lv5 の キラキラ
+};
+// capsuleView で使いまわすベクトル
 const capView = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
-// レバーを回しているあいだの角度と音
+// ハンドルを回す。回りおわったらカプセルを出す。毎フレーム呼ぶ
 export function updateCrank(dt) {
   if (cap.phase === 'crank') {
     cap.t += dt;
     const u = cap.crankT > 0 ? Math.min(1, cap.t / cap.crankT) : 1;
     if (cap.crankT > 0) {
       cap.angle = cap.a0 + Math.PI * 2 * cap.turns * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
-    } // 10回 まとめては 2回 回る
+    }
     if (u >= 1) capDispense();
   }
   machine.setAngle(cap.angle);
+  // 45度回るごとに、カチッと鳴らす
   const k = Math.floor(cap.angle / (Math.PI / 4));
   if (k !== cap.tick) {
     if (k > cap.tick) sfx.crank(k);
@@ -586,7 +610,8 @@ export function updateCrank(dt) {
   }
 }
 
-// マシンと台座が、板にかくれずに入るカメラ。結果を見せるときは台座のキャラに寄る（cap.near）
+// カプセルの画面のカメラ。マシンと台座が、板に隠れていない範囲に収まる距離まで下がる。
+// cap.near のあいだは、台座だけが収まる距離まで寄る
 export function capsuleView(dt, camPos, lookPos) {
   const K = CAPSULE.cam;
   const r = freeRegion(dt);
@@ -594,9 +619,10 @@ export function capsuleView(dt, camPos, lookPos) {
   const th = tv * camera.aspect;
   cap.focus += ((cap.near ? 1 : 0) - cap.focus) * Math.min(1, dt * 2.2);
   const f = cap.focus;
+  // 映す範囲の左端（xl）と右端（xr）。このカメラでは +x が画面の左になる
   const mx = machine.root.position.x;
   const xl = THREE.MathUtils.lerp(mx + Math.max(0.75, machine.reach + K.pad), 1.05, f);
-  const xr = THREE.MathUtils.lerp(-1.45, -1.05, f); // 画面の 左（+x）〜 右（-x）
+  const xr = THREE.MathUtils.lerp(-1.45, -1.05, f);
   const w = xl - xr;
   const h = THREE.MathUtils.lerp(2.35, 2.25 * (me.size || 1), f);
   const cx = (xl + xr) / 2;
@@ -623,7 +649,7 @@ export function initCapsuleScreen() {
   $('capYes').addEventListener('click', () => capAskEnd(true));
   $('capNo').addEventListener('click', () => capAskEnd(false));
   $('capResult').addEventListener('click', (e) => {
-    const mc = e.target.closest('.mc[data-i]'); // 10回：カードの キャラを 台座に
+    const mc = e.target.closest('.mc[data-i]'); // 10回まとめてのカード
     if (mc) {
       cap.pick = +mc.dataset.i;
       for (const b of $('capResult').querySelectorAll('.mc')) b.classList.toggle('on', b === mc);
@@ -631,7 +657,7 @@ export function initCapsuleScreen() {
       preview.show(cap.res.list[cap.pick].key);
       return;
     }
-    const sh = e.target.closest('[data-show]'); // いろちがい：その キャラを 台座に
+    const sh = e.target.closest('[data-show]'); // 色ちがいのキャラ
     if (sh) {
       capHideMe(false);
       preview.show(sh.dataset.show);
@@ -659,7 +685,8 @@ export function initCapsuleScreen() {
       }
     }
   });
-  // ハンドルを ゆびで なぞる（板の ない 所）：なぞった 長さ ぶん 回る。CAP.turn で 1回 → まわす（1回の くじ）。タップ：カプセルを あける・キャラを つつく
+  // 板のない所の操作。なぞった長さだけハンドルが回り、CAPSULE.turn（px）に届くと1回まわす。
+  // 軽く押したときは、カプセルを開けるか、台座のキャラをつつく
   $('capsule').addEventListener('pointerdown', (e) => {
     if (e.target !== $('capsule') || cap.ask) return;
     cap.drag = { x: e.clientX, y: e.clientY, at: performance.now(), len: 0 };

@@ -1,4 +1,4 @@
-// 見た目づくり：コート、ネット、キャラクター、ボール
+// コート、ネット、看板、空、遠くの景色、木、ボールを作る
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W, netHeight } from './ball.js';
@@ -6,10 +6,13 @@ import { modelParts, instanced, place, manager, loadSky, pbrTexture } from './as
 
 const C = CONFIG.court;
 
-// 画像（Poly Haven の CC0：assets/tex/CREDITS.md）。ゲームでも tools のページでも同じ場所を指すように
+// 画像の置き場所。このファイルからの相対で引くので、ゲームでも tools のページでも同じ場所を指す。
+// 画像は Poly Haven の CC0（assets/tex/CREDITS.md）
 const TEX = (f) => new URL(`../assets/tex/${f}`, import.meta.url).href;
-const loader = new THREE.TextureLoader(manager); // 読みこみのバー（js/assets.js）にも数える
-// VS-1d：先に 読んだ KTX2（js/assets.js の preloadPBR）が あれば それ。onLoad で 画素を ぬりかえる 絵（芝生の 色）は JPG
+// 読みこみの進み具合に数えるため、js/assets.js の manager を渡す
+const loader = new THREE.TextureLoader(manager);
+// assets/tex/ の画像を、くり返して貼れるテクスチャにする。preloadPBR() が先に読んだ KTX2 があれば、それを使う。
+// KTX2 は画素を書きかえられないので、onLoad で塗りかえる画像（芝生の色）は JPG を読む
 function texture(f, { color = false, onLoad } = {}) {
   const k = !onLoad && pbrTexture(f);
   const t = k || loader.load(TEX(f), onLoad);
@@ -19,14 +22,14 @@ function texture(f, { color = false, onLoad } = {}) {
   else if (k) t.colorSpace = THREE.NoColorSpace;
   return t;
 }
-// 面の UV を「メートル÷tile」にする（同じ画像を、どの大きさの面にも同じ細かさでしきつめる）
+// 幅 w、高さ h（m）の面の UV を、tile（m）で1枚になるように書きかえる。面の大きさが変わっても、模様の細かさがそろう
 function uvMeters(geo, w, h, tile) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * h) / tile);
   return geo;
 }
-// キャンバスに描いた画像
-// scale：[よこ, たて] の 倍率。描く 形は w×h の まま（座標は そのまま）、絵の 点の 数だけ へらす（CONFIG.texSize・VS-1c）
+// キャンバスに描いた絵をテクスチャにする。draw は w×h の座標で描く。
+// scale（数か [横, 縦]）は画素数の倍率で、絵の形を変えずに GPU のメモリを減らす（CONFIG.texSize）
 function canvasTex(w, h, draw, { repeat = false, color = true, scale = [1, 1] } = {}) {
   const [sx, sy] = typeof scale === 'number' ? [scale, scale] : scale;
   const cv = document.createElement('canvas');
@@ -42,8 +45,8 @@ function canvasTex(w, h, draw, { repeat = false, color = true, scale = [1, 1] } 
   return t;
 }
 
-// 写真の絵の明るさのむらだけを使い、色はゲームの色（dark → light のグラデーション）にぬりかえる
-// （Poly Haven の芝生は茶色っぽいので、こまかい葉の感じだけをもらう）
+// 画像の明るさのむらだけを残し、色を dark から light の間に塗りかえる。
+// Poly Haven の芝生は茶色っぽいので、葉の模様だけを借りる。ビーチの砂（js/beach.js）にも使う
 export function gradientMap(tex, dark, light, contrast = 1.6) {
   const img = tex.image;
   const w = img.width;
@@ -72,7 +75,7 @@ export function gradientMap(tex, dark, light, contrast = 1.6) {
   tex.needsUpdate = true;
 }
 
-// 観客席などのコンクリート（色をつけて使う）
+// 観客席などのコンクリートの材質。画像は最初の1回だけ読み、材質どうしで共有する
 let concrete = null;
 export function concreteMaterial(color) {
   if (!concrete) {
@@ -92,17 +95,20 @@ export function concreteMaterial(color) {
   });
 }
 
-// models：{ 素材id: { gltf, info } | null }（js/assets.js の loadModels）。木のモデルがなければ今の形で描く
+// コートと景色をシーンに足し、光・空・地面・setCourt() などをまとめた world を返す。
+// models は loadModels()（js/assets.js）の結果 { 素材id: { gltf, info } | null }。
+// 木のモデルが1つもなければ、簡単な形の木を置く
 export function createWorld(scene, models = {}) {
   const DW = C.doublesWidth / 2;
   const SL = C.serviceLine;
+  // コートの外まわりの面（エプロン）の幅と長さ
   const AW = C.doublesWidth + 8;
-  const AL = C.length + 2 * (C.backRoom + 2); // コートのまわりの面（エプロン）
+  const AL = C.length + 2 * (C.backRoom + 2);
 
-  // ---------- 空：本物の空の写真をドームに ----------
+  // ---------- 空 ----------
   scene.background = new THREE.Color(0xb4bcca);
   scene.fog = new THREE.Fog(0xb4bcca, 70, 170);
-  // 空の絵（VS-1b）：となりに KTX2 が あれば それ（GPU に 縮めたまま 載る。js/assets.js の loadSky）。読みおわるまでは 霧の 色 1画素
+  // 空の絵を読みおわるまで貼っておく、霧と同じ色の1画素
   const skyHold = new THREE.DataTexture(new Uint8Array([180, 188, 202, 255]), 1, 1);
   skyHold.colorSpace = THREE.SRGBColorSpace;
   skyHold.needsUpdate = true;
@@ -110,7 +116,7 @@ export function createWorld(scene, models = {}) {
     new THREE.SphereGeometry(170, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshBasicMaterial({ map: skyHold, side: THREE.BackSide, fog: false, depthWrite: false }),
   );
-  // はれの 空：てんきを かえる 係（js/stages.js）も 同じ Promise を 待って 使う
+  // 晴れの空。天気を変えるとき（js/stages.js）も、この Promise を待って同じ絵を使う
   const daySky = loadSky('sky.day', 'assets/tex/sky.jpg').then((t) => {
     if (!t) return null;
     t.wrapS = THREE.RepeatWrapping;
@@ -119,16 +125,16 @@ export function createWorld(scene, models = {}) {
     if (sky.material.map === skyHold) sky.material.map = t;
     return t;
   });
-  sky.rotation.y = 2.2; // 雲の多い向きを奥に
+  sky.rotation.y = 2.2; // 雲の多い側を奥に向ける
   sky.renderOrder = -1;
   scene.add(sky);
 
-  // ---------- 遠くの景色：ぐるりと360°の山・丘・森・街のシルエット（キャンバスで描いた絵を、大きな筒の内がわに） ----------
-  //   前は観客席と木のむこうが、すぐ空と地平線だった。霧で少しかすむので、遠くに見える
+  // ---------- 遠くの景色 ----------
   const ring = scenery();
   scene.add(ring);
 
-  // ---------- 光：やわらかい空の光＋あたたかい太陽（向き・強さ・影の範囲は js/light.js が決めた値にする） ----------
+  // ---------- 光 ----------
+  // 空の光と太陽。向き・強さ・影の範囲は、あとから js/light.js が決めた値に変える
   const hemi = new THREE.HemisphereLight(0xd2e6fa, 0x5e8a50, 1.0);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2df, 1.75);
@@ -140,7 +146,8 @@ export function createWorld(scene, models = {}) {
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 20, bottom: -20, near: 1, far: 70 });
   scene.add(sun);
 
-  // ---------- 地面（芝生）：Poly Haven の芝生（assets/tex/pbr/grass）の葉のむら・凹凸。色はいままでの明るい緑 ----------
+  // ---------- 地面 ----------
+  // 芝生の画像（pbr/grass）から葉の模様と凹凸を借り、色は明るい緑に塗りかえる
   const grass = texture('pbr/grass/grass_diff.jpg', { color: true, onLoad: (t) => gradientMap(t, 0x4f9c45, 0x8fd06e) });
   const ground = new THREE.Mesh(
     uvMeters(new THREE.PlaneGeometry(220, 220), 220, 220, 2.5),
@@ -156,14 +163,15 @@ export function createWorld(scene, models = {}) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // 地面に重ねた面（芝生 → 外まわり → コート → すり減り → ライン）の前後：高さの差（数mm）だけだと、遠くや低い角度から見たとき
-  // 下の面がまだらに透けて見える（深さの精度が足りない）。描くときに少しずつ手前へずらして、必ず上の面が勝つようにする
+  // 地面に重ねる面の前後。n が大きいほど手前になる（外まわり1、コート2、すり減り3、ライン4）。
+  // 高さの差は数 mm しかない。ずらさないと、遠くや低い角度から見たときに深さの精度が足りず、下の面がまだらに透ける
   const layer = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -4 * n });
 
-  // ---------- コートの面：塗装（アクリル）のこまかい凹凸・つやのむら（assets/tex/pbr/court：512px。VS-1 で 1024 から。2.4m ごとに しきつめる） ----------
+  // ---------- コートの面 ----------
+  // 塗装（アクリル）の細かい凹凸とつやのむら。画像（pbr/court）は 2.4m で1枚
   const nor = texture('pbr/court/court_nor_gl.jpg');
   const rough = texture('pbr/court/court_rough.jpg');
-  const mott = texture('pbr/court/court_diff.jpg'); // 色のむら（光のかげりとして少しだけ）
+  const mott = texture('pbr/court/court_diff.jpg'); // 色のむら。aoMap で薄く重ねる
   const paint = (color) =>
     new THREE.MeshStandardMaterial({
       color,
@@ -175,7 +183,7 @@ export function createWorld(scene, models = {}) {
       aoMapIntensity: 0.55,
       ...layer(2),
     });
-  // コートの外まわり：同じ塗装に、アスファルト（assets/tex/pbr/apron）の下地の凹凸を少し
+  // 外まわりの面。凹凸とつやはアスファルト（pbr/apron）、色のむらはコートと同じ画像を使う
   const apronMat = new THREE.MeshStandardMaterial({
     color: 0x3a9a68,
     roughness: 0.82,
@@ -200,7 +208,8 @@ export function createWorld(scene, models = {}) {
   surface.receiveShadow = true;
   scene.add(surface);
 
-  // すり減り：選手がよく立つベースラインのまん中あたりと、サービスラインの前が少し白っぽい。ブレーキの黒い跡も少し
+  // すり減り。人がよく立つベースラインの中央と、サービスラインの前を白っぽくし、くつの黒い跡を散らす。
+  // X と Z は、コートの位置（m）をキャンバスの座標に直す
   const wear = canvasTex(256, 512, (g, w, h) => {
     const X = (x) => ((x + AW / 2) / AW) * w;
     const Z = (z) => ((z + AL / 2) / AL) * h;
@@ -224,7 +233,6 @@ export function createWorld(scene, models = {}) {
       blot(s * 0.8, s * (HALF_L + 0.6), 1.2, 0.8, '235,245,255', 0.1);
       blot(0, s * (SL - 0.6), 1.6, 1.2, '235,245,255', 0.07);
       for (let i = 0; i < 14; i++) {
-        // シューズの黒い跡
         g.strokeStyle = `rgba(20,24,40,${0.05 + Math.random() * 0.06})`;
         g.lineWidth = 1 + Math.random() * 1.5;
         const x = (Math.random() - 0.5) * 6;
@@ -250,7 +258,7 @@ export function createWorld(scene, models = {}) {
   wearMesh.receiveShadow = true;
   scene.add(wearMesh);
 
-  // ---------- ライン：白いペンキ（少し凹凸） ----------
+  // ---------- ライン ----------
   const lineMat = new THREE.MeshStandardMaterial({
     color: 0xf6f7f2,
     roughness: 0.62,
@@ -277,7 +285,7 @@ export function createWorld(scene, models = {}) {
   line(0, HALF_L - 0.15, 0, HALF_L);
   line(0, -HALF_L, 0, -HALF_L + 0.15);
 
-  // ---------- ネット：網目・白帯・まん中のストラップ・ポスト ----------
+  // ---------- ネット ----------
   const NW = DW + 0.914;
   const mesh = canvasTex(
     64,
@@ -295,8 +303,8 @@ export function createWorld(scene, models = {}) {
     },
     { repeat: true },
   );
-  mesh.repeat.set(1 / 0.07, 1 / 0.07); // 7cm の網目（ShapeGeometry の UV はメートル）
-  // 網の 形：たて 6段 × よこ 40列の 板（前は 外がわの 線だけの 形。VS-4a で 網を ゆらす ため。見た目と UV（メートル）は 同じ）
+  mesh.repeat.set(1 / 0.07, 1 / 0.07); // 網目は 7cm（UV は m 単位）
+  // 縦 NR 段、横 NC 列に分けた網。ボールが当たったときに、ふくらませて揺らすため
   const NR = 6;
   const NC = 40;
   const netPos = [];
@@ -337,14 +345,15 @@ export function createWorld(scene, models = {}) {
     }),
   );
   scene.add(net);
-  // ネットの 網の ゆれ（VS-4a・CONFIG.hitFeel.net）：hit で 当たった 所が ふくらみ、ゆれて もどる。上（白帯）と 下は 動かない
+  // 網の揺れ（CONFIG.hitFeel.net）。hit() で当たった所がふくらみ、揺れながらもどる。上の白帯と地面の高さは動かさない
   const netSway = (() => {
     const HN = CONFIG.hitFeel.net;
     const pos = netGeo.attributes.position;
     const hits = [];
     let moved = false;
     return {
-      // x：当たった 所・dir：ボールの 進む 向き（z）・speed：球の 速さ（m/s）・cord：白帯に かすった
+      // x は当たった位置、dir はボールの進む向き（z の符号）、speed は球の速さ（m/s）。
+      // cord は白帯をかすったときに true
       hit(x, dir, speed = 15, cord = false) {
         const amp = cord ? HN.cord : Math.min(HN.amp[1], Math.max(HN.amp[0], speed * HN.speed));
         hits.push({ x, a: amp * (dir || 1), t: 0 });
@@ -360,9 +369,9 @@ export function createWorld(scene, models = {}) {
           for (const h of hits) {
             const g = Math.exp(-(((x - h.x) / HN.width) ** 2));
             const k = Math.exp(-h.t / HN.decay);
-            d += h.a * g * k * Math.cos(Math.PI * 2 * HN.hz * h.t) * Math.min(1, h.t / 0.03); // 0.03秒で ふくらむ → ゆれて もどる
+            d += h.a * g * k * Math.cos(Math.PI * 2 * HN.hz * h.t) * Math.min(1, h.t / 0.03); // 0.03秒かけてふくらむ
           }
-          for (let j = 0; j <= NR; j++) pos.setZ(i * (NR + 1) + j, d * Math.sin((Math.PI * j) / NR)); // まん中の 高さが いちばん 動く
+          for (let j = 0; j <= NR; j++) pos.setZ(i * (NR + 1) + j, d * Math.sin((Math.PI * j) / NR)); // 中ほどの高さがいちばん動く
         }
         pos.needsUpdate = true;
         moved = hits.length > 0;
@@ -370,7 +379,7 @@ export function createWorld(scene, models = {}) {
     };
   })();
   const white = new THREE.MeshStandardMaterial({ color: 0xf8f8f4, roughness: 0.55, side: THREE.DoubleSide });
-  // 白帯（6cm の帯を、ネットのたるみにそって）
+  // 白帯。幅 6cm の帯を、ネットのたるみに沿わせる
   const band = [];
   const bandIdx = [];
   for (let i = 0; i <= 40; i++) {
@@ -404,7 +413,7 @@ export function createWorld(scene, models = {}) {
     white,
   );
   scene.add(cordTop);
-  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.05, C.netCenter), white); // まん中のストラップ
+  const strap = new THREE.Mesh(new THREE.PlaneGeometry(0.05, C.netCenter), white); // 中央のストラップ
   strap.position.set(0, C.netCenter / 2, 0);
   scene.add(strap);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1f3a2c, roughness: 0.45, metalness: 0.3 });
@@ -419,13 +428,12 @@ export function createWorld(scene, models = {}) {
     scene.add(post, cap, winch);
   }
 
-  // ---------- コートを囲む低い壁（オリジナルの看板） ----------
-  // 1区画に文字が収まるよう、はばを測って縮める（前は「テニスゲーム」「ひっさつショット」がはみ出して切れていた）
+  // ---------- コートを囲む低い壁と看板 ----------
   const boards = canvasTex(
     4096,
     256,
     (g, w, h) => {
-      // 名前はみな作りもの（本当の会社・大会の名前は使わない）
+      // どれも架空の名前にする。実在の会社や大会は出さない
       const items = [
         ['テニスゲーム', '#ffd23f'],
         ['JUST!', '#ffffff'],
@@ -443,6 +451,7 @@ export function createWorld(scene, models = {}) {
         let size = 96;
         const font = () => `900 ${size}px "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif`;
         g.font = font();
+        // 区画に収まるまで字を小さくする
         while (size > 20 && g.measureText(t).width > pw * 0.86) {
           size -= 2;
           g.font = font();
@@ -458,11 +467,12 @@ export function createWorld(scene, models = {}) {
     { repeat: true, scale: CONFIG.texSize.boards },
   );
   const wallH = 1.0;
-  // ラリー・フィーバー（js/fever.js）：看板の文字と、壁の上のふちが ネオンのように光る。ふだんは 光の色が黒（光らない）
-  //   光らせる絵（emissiveMap）は はじめから つけておく（あとから つけると、シェーダーの作り直しで止まる）。フィーバーでは 色の数字だけ変える
+  // ラリー・フィーバー（js/fever.js）で光らせる材質。boards は看板の文字、edges は壁の上のふち。
+  // ふだんは emissive が黒なので光らない。emissiveMap は初めから付けておく。
+  // あとから付けるとシェーダーが作り直され、画面が一瞬止まる
   const neon = { boards: [], edges: [] };
   const wall = (w, x, z, ry) => {
-    // 看板1組（8区画）は約16m。壁の長さにちょうど何組か入るよう、1組の長さを合わせる（はしで区画が切れない）
+    // 看板1組（8区画）は約 16m。壁の長さに整数の組が入るように1組の長さを合わせ、端で区画が切れないようにする
     const sets = Math.max(1, Math.round(w / 16));
     const geo = uvMeters(new THREE.PlaneGeometry(w, wallH), w, 1, w / sets);
     geo.attributes.uv.array.forEach((v, i, arr) => {
@@ -486,12 +496,13 @@ export function createWorld(scene, models = {}) {
     scene.add(m, back);
   };
   wall(AW, 0, -AL / 2, 0);
-  wall(AW, 0, AL / 2, Math.PI); // 手前（自分のうしろ）：ふだんのカメラより前だが低いので映らない。得点のアップで、自分のうしろに見える
+  // 手前（自分のうしろ）の壁。低いので試合中のカメラには映らず、得点のアップで自分のうしろに見える
+  wall(AW, 0, AL / 2, Math.PI);
   wall(AL, -AW / 2, 0, Math.PI / 2);
   wall(AL, AW / 2, 0, -Math.PI / 2);
 
-  // ---------- コートの種類（js/stages.js の COURTS）：面と外まわりの色・つや・すり減りの色・しばふの刈りあと ----------
-  //   形・線・描画の数は変えない。色と材質の数字だけを入れかえる
+  // ---------- コートの種類 ----------
+  // COURTS（js/stages.js）に合わせて、色・つや・すり減り・芝の刈りあとを変える。形と描画の回数は変えない
   const court0 = {
     surface: surface.material.color.getHex(),
     apron: apronMat.color.getHex(),
@@ -499,8 +510,9 @@ export function createWorld(scene, models = {}) {
     apronRough: apronMat.roughness,
   };
   let mow = null;
-  // 刈りあと：ネットと平行な、明るい帯と暗い帯。period（m）ごとに1組。ネットとベースラインが帯のさかいめに来る
-  //   面と外まわりは UV の始まりがちがうので、同じ絵を2枚（ずらす量を変えて）使い、帯がつながるようにする
+  // 芝の刈りあと。ネットと平行に、明るい帯と暗い帯が period（m）ごとに1組並ぶ。dark は暗い帯の明るさ（0〜255）。
+  // ネットとベースラインが帯の境目に来る。
+  // コートと外まわりは UV の原点がちがうので、同じ絵を別々の量だけずらし、帯がつながるようにする
   const mowTex = (period, dark) => {
     if (mow) return mow;
     const t0 = canvasTex(
@@ -515,7 +527,7 @@ export function createWorld(scene, models = {}) {
       { repeat: true },
     );
     const r = 2.4 / period;
-    const phase = (v) => -(((v * r) % 1) + 1) % 1; // その v を帯のさかいめに
+    const phase = (v) => -(((v * r) % 1) + 1) % 1; // v が境目に来るずらし量
     const onCourt = t0;
     const onApron = t0.clone();
     onCourt.repeat.set(1, r);
@@ -524,7 +536,7 @@ export function createWorld(scene, models = {}) {
     onApron.offset.set(0, phase(AL / 2 / 2.4));
     return (mow = { onCourt, onApron });
   };
-  // tex：絵を入れかえる（ビーチの砂：{ map, normal, rough }。js/beach.js が読む）。ないときは もとの塗装の絵
+  // 塗装の画像。S はコート、A は外まわり。ビーチからほかのコートへ移るときに、これにもどす
   const maps0 = {
     S: {
       normalMap: surface.material.normalMap,
@@ -533,6 +545,7 @@ export function createWorld(scene, models = {}) {
     },
     A: { normalMap: apronMat.normalMap, roughnessMap: apronMat.roughnessMap, aoMap: apronMat.aoMap },
   };
+  // tex（砂の画像 { map, normal, rough }。js/beach.js が読む）があれば貼りかえ、なければ m0 にもどす
   const setMaps = (M, m0, tex) => {
     const want = tex ? { normalMap: tex.normal, roughnessMap: tex.rough, aoMap: null } : m0;
     for (const k in want) {
@@ -542,7 +555,8 @@ export function createWorld(scene, models = {}) {
       }
     }
   };
-  // wet：ぬれ（0〜1。ハプニング天気の あめ）：ざらざらを へらして 空の 光が つやに うつる・色を 少し こく（うつりこみは 使わない）
+  // c は COURTS の1行。c.wet（0〜1）は雨のぬれ具合で、ざらつきを減らしてつやを出し、色を少し濃くする。
+  // 映りこみの計算は使わない
   function setCourt(c = {}) {
     const S = surface.material;
     const A = apronMat;
@@ -559,7 +573,7 @@ export function createWorld(scene, models = {}) {
       A.roughness *= 1 - W.gloss * wet;
     }
     lineMat.roughness = wet ? 0.62 * (1 - W.gloss * wet) : 0.62;
-    // うちゅう：ラインが 水色に 光る（Bloom で ぼんやり）
+    // うちゅうコートのラインは水色に光らせる。glow は [色, 強さ]
     lineMat.color.setHex(c.glow ? 0xc8f6ff : 0xf6f7f2);
     lineMat.emissive.setHex(c.glow ? c.glow[0] : 0x000000);
     lineMat.emissiveIntensity = c.glow ? c.glow[1] : 1;
@@ -578,14 +592,15 @@ export function createWorld(scene, models = {}) {
     setMaps(A, maps0.A, c.tex);
     wearMesh.material.color.setHex(c.wear ?? 0xffffff);
   }
-  // ground：まわりの地面（ビーチでは砂に・うちゅうでは月の砂に）、ring：遠くの景色の筒（ビーチでは海と島に・うちゅうでは月の山に）
-  // trees：木（ビーチではヤシだけに：setBeach・うちゅうでは ぜんぶ かくす：setSpace）
+  // ground はまわりの地面、ring は遠くの景色の筒、trees は木。
+  // ビーチとうちゅうコートでは、js/beach.js と js/space.js が ground と ring の絵を貼りかえ、木を入れかえたり隠したりする
   const world = { sun, hemi, sky, daySky, setCourt, ground, ring, trees: null, neon, net: netSway };
-  // ---------- 木（観客席の外） ----------
+  // ---------- 木 ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) {
     world.trees = tripoTrees(scene, models);
     return world;
   }
+  // モデルがないときの、幹と丸い葉だけの木
   const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
   const leaf = [0x3f8f45, 0x4b9e4c, 0x367f3c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
   for (let i = 0; i < 22; i++) {
@@ -604,8 +619,9 @@ export function createWorld(scene, models = {}) {
   return world;
 }
 
-// 遠くの景色の筒：半径 R・高さ H。絵は左右がつながる（u の 0 と 1 が同じ）ように、整数回の波を重ねて描く
-//   u＝0 は +Z（自分のうしろ）、u＝0.5 は -Z（相手のうしろ。ふだんのカメラの正面）。正面のむこうに街を少し
+// 遠くの景色（山・街・丘・森）を描いた筒。半径 R、高さ H、下の端が Y0（m）。霧で少しかすんで見える。
+// 左右の端がつながるように、整数回の波を重ねて描く。
+// u（絵の横の位置 0〜1）は、0 が +Z（自分のうしろ）、0.5 が -Z（CPU のうしろ。試合中のカメラの正面）
 function scenery() {
   const R = 105;
   const H = 26;
@@ -615,9 +631,9 @@ function scenery() {
     512,
     (g, w, h) => {
       const PX = h / H;
-      const base = h + Y0 * PX; // 地面の高さ（y＝0）がキャンバスのどこか
+      const base = h + Y0 * PX; // 地面（y=0）の高さ
       const TAU = Math.PI * 2;
-      // 波を重ねた尾根の線（m）。f：[回数, 大きさ, ずれ] のならび
+      // 波を重ねた尾根の高さ（m）。f は [回数, 振幅, 位相] の並び
       const ridge = (u, f) => f.reduce((y, [n, a, ph]) => y + a * Math.sin(TAU * n * u + ph), 0);
       const fill = (color, hAt) => {
         g.fillStyle = color;
@@ -629,7 +645,7 @@ function scenery() {
         g.fill();
       };
       g.clearRect(0, 0, w, h);
-      // 遠い山（青っぽく、とがった峰）
+      // 遠くの山。最後の項で、とがった峰を3つ足す
       fill(
         '#8ea6bf',
         (u) =>
@@ -642,17 +658,17 @@ function scenery() {
           ]) +
           4 * Math.pow(Math.max(0, Math.sin(TAU * 3 * u + 0.9)), 6),
       );
-      // 街：相手のうしろ（u＝0.4〜0.6）に、ビルの四角
+      // 街。CPU のうしろに四角いビルを並べる。bw は幅（キャンバスの座標）、bh は高さ（m）
       let seed = 7;
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (let u = 0.38; u < 0.62; u += 0.004 + rnd() * 0.006) {
-        const k = Math.sin((Math.PI * (u - 0.38)) / 0.24); // まん中ほど高い
+        const k = Math.sin((Math.PI * (u - 0.38)) / 0.24); // 中央ほど高い
         const bw = (4 + rnd() * 6) * (w / (TAU * R));
-        const bh = (3 + rnd() * 9) * k + 2; // はば（キャンバスの点）・高さ（m）
+        const bh = (3 + rnd() * 9) * k + 2;
         g.fillStyle = rnd() < 0.5 ? '#a7b6c6' : '#9aabbd';
         g.fillRect(u * w, base - bh * PX, bw, bh * PX);
       }
-      // 丘（青みどり）
+      // 丘
       fill(
         '#7d9f8c',
         (u) =>
@@ -663,7 +679,7 @@ function scenery() {
             [17, 0.5, 1.1],
           ]),
       );
-      // 森のふち（こい緑。木の頭の小さな丸）
+      // 森。木の頭を小さな丸で並べる
       g.fillStyle = '#5d8a5c';
       for (let x = 0; x < w; x += 9) {
         const u = x / w;
@@ -691,33 +707,33 @@ function scenery() {
   return ring;
 }
 
-// Tripo の木：種類ごとに InstancedMesh（材質ごとに描画1回）。向きと大きさを少しずつばらつかせる
-// 遠くにあるので影は落とさない（影の計算を減らす）
+// Tripo の木のモデルを、種類ごとに InstancedMesh で置く（描画は材質ごとに1回）。
+// 向きと大きさを少しばらつかせる。遠くにあるので影は落とさない
 function tripoTrees(scene, models) {
   const DW = C.doublesWidth / 2;
-  const zBack = -(HALF_L + C.backRoom + 2.6); // 奥の観客席（js/stadium.js と同じ）
-  const NS = CONFIG.models.nearStand; // 手前の観客席（js/stadium.js と同じ）
+  const zBack = -(HALF_L + C.backRoom + 2.6); // 奥の観客席の位置
+  const NS = CONFIG.models.nearStand; // 手前の観客席の位置
   const spots = {};
-  // 木の種類をまぜる（丸い木だけだと、形がそろって見えるので、とがった松・ヤシ・白い幹の木も）。モデルがない種類はとばす
+  // list のうちモデルがある種類を、順番に返す関数を作る。丸い木だけだと形がそろって見えるので、松・ヤシ・白樺も混ぜる
   const mix = (list) => {
     const ok = list.filter((id) => models[id]);
     return (i) => (ok.length ? ok[i % ok.length] : null);
   };
-  // group：まとめて描く単位。手前の木は別にする（ふだんのカメラには映らないので、画面の外として描かない）
+  // group はまとめて描く単位。手前の木を分けておくと、試合中は画面の外と判定され、描かずにすむ
   const put = (id, x, z, group = '') => {
     if (id) (spots[`${id}|${group}`] ||= []).push([x, z]);
   };
-  // 横：観客席の外に2〜3列
+  // 横。観客席の外に3列
   const side = mix(['tree.round', 'tree.pine', 'tree.tall', 'tree.birch', 'tree.pine', 'tree.round']);
   for (let i = 0; i < 22; i++) {
     put(side(i), (i % 2 ? 1 : -1) * (DW + 10.5 + (i % 3) * 2.6 + Math.random()), -26 + i * 2.6);
   }
-  // 奥：スコアボードのうしろに1列
+  // 奥。スコアボードのうしろに1列
   const back = mix(['tree.pine', 'tree.round', 'tree.palm', 'tree.tall', 'tree.birch', 'tree.pine']);
   for (let i = 0; i < 12; i++) {
     put(back(i), -24 + i * (48 / 11) + (Math.random() - 0.5) * 1.5, zBack - 8 - (i % 2) * 2.4 - Math.random());
   }
-  // 手前：手前の観客席のうしろに1列（得点のアップで、自分のうしろに見える）
+  // 手前。手前の観客席のうしろに1列。得点のアップで自分のうしろに見える
   const near = mix(['tree.palm', 'tree.pine', 'tree.round', 'tree.birch', 'tree.palm', 'tree.tall']);
   for (let i = 0; i < 10; i++) {
     put(
@@ -727,7 +743,7 @@ function tripoTrees(scene, models) {
       'near',
     );
   }
-  // 低い木：観客席と木のあいだ
+  // 低い木。観客席と木の間に置く
   for (let i = 0; i < 24; i++) {
     put(
       models['tree.shrub'] ? 'tree.shrub' : null,
@@ -737,24 +753,24 @@ function tripoTrees(scene, models) {
   }
   const meshes = [];
   const palmAt = { '': [], near: [] };
-  const grp = new THREE.Group(); // ぜんぶの 木（うちゅうでは まとめて かくす）
+  const grp = new THREE.Group(); // 木全体。うちゅうコートで隠す
   scene.add(grp);
   for (const [key, list] of Object.entries(spots)) {
     const [id, group] = key.split('|');
     const m = models[id];
     const mats = list.map(([x, z]) => place(x, 0, z, Math.random() * Math.PI * 2, 0.85 + Math.random() * 0.3));
     const ims = instanced(modelParts(m.gltf, { height: m.info.height }), mats, { receiveShadow: false });
+    // 低い木は三角形が多いので、画質「いちばん軽い」では隠す（js/ui/settings-screen.js）
     if (id === 'tree.shrub') {
       for (const im of ims) im.userData.liteHide = true;
-    } // 画質「いちばん軽い」では出さない（低い木。三角形が多い）
-    else {
+    } else {
       meshes.push(...ims);
       palmAt[group].push(...list);
     }
     grp.add(...ims);
   }
-  // ビーチ：低い木のほかは、同じ場所に ヤシの木だけ（はじめて ビーチに したときに作る。ふだんは 描かない）
-  //   ヤシは 1本 約2,000三角形と 重いので、3本に 1本 ぬく（三角形の 上限のため。あいだから 海も 見える）
+  // ビーチ用のヤシの木。低い木以外と同じ場所に、初めてビーチを選んだときに作る。
+  // 1本が約2,000三角形と重いので、3本に1本を抜く。間から海も見える
   let palms = null;
   const makePalms = () => {
     const m = models['tree.palm'];
@@ -786,9 +802,10 @@ function tripoTrees(scene, models) {
   };
 }
 
+// ボールと、その真下に出す丸い影
 export function createBall(scene) {
   const r = CONFIG.physics.ballRadius;
-  // ボールの縫い目（白いカーブ）をキャンバスに描いて貼る
+  // 縫い目の白い曲線を描いて貼る
   const cv = document.createElement('canvas');
   cv.width = 128;
   cv.height = 64;
@@ -807,12 +824,13 @@ export function createBall(scene) {
     new THREE.MeshPhysicalMaterial({
       map: tex,
       roughness: 0.85,
+      // フェルトの毛羽立ち
       sheen: 1,
       sheenRoughness: 0.45,
       sheenColor: new THREE.Color(0xf4ffb0),
       emissive: 0x2a3a00,
     }),
-  ); // フェルトの毛羽立ち
+  );
   mesh.castShadow = true;
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(r * 1.2, 16),
@@ -823,7 +841,7 @@ export function createBall(scene) {
   return { mesh, shadow };
 }
 
-// 地面のわっか（落下点の予告・バウンドの跡）
+// 地面に置く輪（落下点の予告、バウンドの跡）。作ったときは隠れている
 export function createRing(scene, color, radius = 0.35) {
   const m = new THREE.Mesh(
     new THREE.RingGeometry(radius * 0.7, radius, 32),

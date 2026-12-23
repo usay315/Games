@@ -1,14 +1,17 @@
-// ビーチコート（12/6）：砂のコート・まわりの 砂はま・海と 波うちぎわ・遠くの 島・ヤシの木・小物（見はり台・パラソル・サーフボード）
-// ・はじめて ビーチを えらんだときに 作る（マニフェストの "load": "select"：砂の絵・小物）。それまでは 何も 読まない・作らない
-// ・コートの色・物理は js/stages.js の COURTS.beach（コートの絵の 入れかえは js/scene.js の setCourt の tex）。数字は CONFIG.beach
-// ・描画：海 1・波うちぎわ 1・見はり台・パラソル・サーフボード（材質ごと）。ふだんの 木の かわりに ヤシの木（js/scene.js の trees.setBeach）
+// ビーチコートの景色。砂浜、海、波打ちぎわ、遠くの島、小物（見張り台・パラソル・サーフボード）
+//
+// 初めてビーチを選んだときに、素材を読んで作る（assets/pipeline.json の "load": "select"）。
+// コートの面に貼る砂は setCourt()、ヤシの木は trees.setBeach() で入れかえる（どちらも js/scene.js）。
+// 海と波の動きは各メッシュの onBeforeRender で進めるので、毎フレーム呼ぶ関数はない。
+// コートの色と物理は js/stages.js の COURTS.beach、数値は CONFIG.beach にある。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { assetInfo, loadTexture, loadPBR, loadModel, modelParts, instanced, single, place } from './assets.js';
 import { gradientMap } from './scene.js';
 import { TAU } from './util.js';
 
-// 波の 凹凸の絵（タイルに なる：整数回の 波を 重ねる）→ 法線の絵
+// 海の波の法線マップ。W は [横の回数, 縦の回数, 高さ, 位相] の並び。
+// 整数回の波だけを重ねるので、並べても継ぎ目が出ない
 function waveNormal(N = 256, strength = 9) {
   const W = [
     [1, 2, 0.6, 0.3],
@@ -48,7 +51,7 @@ function waveNormal(N = 256, strength = 9) {
   return t;
 }
 
-// あわの むら（白い つぶつぶ。タイル）
+// 波打ちぎわの泡の模様。端の粒は反対側にも描き、並べても継ぎ目が出ないようにする
 function foamTex(N = 128) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = N;
@@ -80,8 +83,8 @@ function foamTex(N = 128) {
   return t;
 }
 
-// 遠くの 景色の筒（js/scene.js の scenery と同じ 形：半径 105・高さ 26。u＝0.5 が 相手の うしろ）に はる 絵：
-//   山と 街の かわりに、海の 上の 小さな 島（ヤシ）・灯台・ヨット。あとは すきとおる（うしろの 海と 空が 見える）
+// 遠くの景色の筒に貼る、島・灯台・ヨットの絵。ほかの所は透明で、うしろの海と空が見える。
+// 筒の大きさと u の向きは js/scene.js の scenery() と同じ（半径 105m、高さ 26m、u=0.5 が CPU のうしろ）
 function islandsTex() {
   const w = 4096;
   const h = 512;
@@ -89,7 +92,8 @@ function islandsTex() {
   const Y0 = -1;
   const PX = h / H;
   const base = h + Y0 * PX;
-  const [sx, sy] = CONFIG.texSize.scenery; // 描く 形は 4096×512 の まま、絵の 点の 数だけ へらす（VS-1c）
+  // 描く座標は w×h のまま、画素数だけを減らす
+  const [sx, sy] = CONFIG.texSize.scenery;
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * sx);
   cv.height = Math.round(h * sy);
@@ -98,7 +102,7 @@ function islandsTex() {
   g.clearRect(0, 0, w, h);
   const X = (u) => u * w;
   const Y = (m) => base - m * PX;
-  // 島：はば（u）・高さ（m）。砂の ふち → 緑の 丘 → ヤシの かげ
+  // 島。砂のふち、緑の丘、ヤシの影の順に描く。u と wid は絵の横幅を1とした位置と幅、hgt は高さ（m）、palms はヤシの本数
   const isle = (u, wid, hgt, palms) => {
     const x0 = X(u - wid / 2);
     const x1 = X(u + wid / 2);
@@ -150,7 +154,7 @@ function islandsTex() {
       }
     }
   };
-  // ヨット（白い 帆と 赤い 船）
+  // ヨット。s は大きさの倍率
   const boat = (u, s) => {
     const x = X(u);
     g.fillStyle = '#d85a4a';
@@ -175,7 +179,7 @@ function islandsTex() {
     g.closePath();
     g.fill();
   };
-  // 灯台（白と 赤の しま）
+  // 灯台
   const lighthouse = (u) => {
     const x = X(u);
     const hh = 7;
@@ -227,7 +231,7 @@ function islandsTex() {
   return t;
 }
 
-// world：js/scene.js の createWorld の 返り値（ground・ring・trees・setCourt）
+// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色の絵を貼りかえ、木をヤシに替える
 export function createBeach({ scene, world }) {
   const B = CONFIG.beach;
   const gm = world.ground.material;
@@ -237,7 +241,7 @@ export function createBeach({ scene, world }) {
   let parts = null;
   let on = false;
 
-  // 海：島の まわりの 大きな わ。あさい所は 水色、とおくは こい青（頂点の色）。波の 凹凸の絵を ゆっくり ながす
+  // 海。砂浜を囲む大きな輪で、岸の近くは水色、沖は濃い青にする（頂点の色）。波の法線マップをゆっくり流す
   function sea() {
     const geo = new THREE.RingGeometry(B.shore - 1, B.seaOuter, 128, 16);
     const pos = geo.attributes.position;
@@ -275,7 +279,8 @@ export function createBeach({ scene, world }) {
     };
     return mesh;
   }
-  // 波うちぎわ：ぬれた 砂（少し こい）→ 白い あわ → 海。ゆっくり よせて かえす（わの 大きさを 少し かえる）
+  // 波打ちぎわ。内側から順に、ぬれた砂、白い泡、海へ消える薄い泡。rings は [半径, 色, 不透明度] の並び。
+  // 輪の大きさを少しだけ変えて、波が寄せて返すように見せる
   function shoreline() {
     const R = B.shore;
     const F = B.foam;
@@ -342,11 +347,12 @@ export function createBeach({ scene, world }) {
     const info = await assetInfo('tex.sand');
     const dir = info?.out || 'assets/tex/pbr/sand/';
     const n = info?.name || 'sand';
+    // 色の画像は gradientMap() で画素を塗りかえるので、JPG を読む。凹凸と粗さは、KTX2 があればそれを使う
     const [map, normal, rough] = await Promise.all([
       loadTexture(`${dir}${n}_diff.jpg`),
       loadPBR('tex.sand', 'nor_gl'),
       loadPBR('tex.sand', 'rough'),
-    ]); // 凹凸・粗さは KTX2（VS-1d）
+    ]);
     for (const t of [map, normal, rough]) {
       if (t) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -357,11 +363,11 @@ export function createBeach({ scene, world }) {
     const group = new THREE.Group();
     group.visible = false;
     group.add(sea(), shoreline());
-    // 小物（Tripo）：ないものは とばす
+    // 小物。読めなかったものは置かない
     const [lg, pa, sb] = await Promise.all(
       ['prop.lifeguard', 'prop.parasol', 'prop.surfboards'].map((id) => loadModel(id)),
     );
-    const face = (x, z) => Math.atan2(-x, -z); // 正面（+Z）を コートの まん中へ
+    const face = (x, z) => Math.atan2(-x, -z); // 正面（+Z）をコートの中央へ向ける角度
     if (lg) {
       const o = single(modelParts(lg.gltf, { height: lg.info.height }), { castShadow: false });
       o.position.set(B.lifeguard[0], 0, B.lifeguard[1]);
@@ -406,14 +412,14 @@ export function createBeach({ scene, world }) {
   }
 
   return {
-    // ビーチに する（true）・もどす（false）。はじめての ときは 読みこみが おわるまで まつ
+    // ビーチの景色を出す（true）、元にもどす（false）。初めてのときは、読みこみが終わるまで待つ
     async set(v) {
       on = !!v;
       if (on && !built) built = build().catch((e) => console.warn('ビーチを 作れなかった', e?.message || e));
       if (built) await built;
       apply();
     },
-    // コートの 砂の絵（js/scene.js の setCourt の tex）。まだ ないときは null
+    // コートの面に貼る砂の画像。js/stages.js が setCourt() に渡す。読みおわる前と、読めなかったときは null
     get tex() {
       return parts?.tex || null;
     },

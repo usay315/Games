@@ -1,24 +1,28 @@
-// くつの はきかえ（ギアの シューズ。12/14。docs/gear.md の 3）：Tripo の キャラは くつまで 1つの 形なので、
-// ・もとの くつを 描かない：もとの 姿勢（T ポーズ）で、脚の 骨（UpLeg・Leg・Foot・ToeBase・Toe_End）に ついた 点の うち、
-//   高さが「足の 点の いちばん上 ＋ 足の 高さ × CONFIG.gear.shoeCut」より 下の ところ（材質の シェーダーで すてる。足が 動いても ずれない）
-// ・新しい くつ：足の 骨の 子に つける。大きさ・向きは、もとの 足の 点（足の 骨から 見た 場所）と、きる 高さの 脚の 太さから きめる
-//   （キャラごとに 手で きめない）。はき口（collar）が きる 高さの 少し 上まで とどいて、脚の 切り口を かくす
-// ・くつの 形は Tripo の くつ（CONFIG.gear.shoes の model。名前に 合う 形と もよう）。はじめて はく ときに 読み、読めるまでは もとの くつの まま。
-//   足の 長さに 合わせて 大きさを きめ、上の はしが 脚の 切り口より 上に とどく ように たてに のばす（CONFIG.gear.shoeTop・shoeTall）。右足は 鏡うつし
-// ・読めない ときは プログラムで 作った かんたんな くつ（上・底・はき口・かざり）
-// ・骨の ない キャラ（おばけ）・足の 骨が ない キャラは null（はきかえない）
+// ギアのくつを、キャラにはかせる
+//
+// Tripo のキャラはくつまで1つの形なので、もとのくつを描かないようにして、新しいくつを足の骨に付ける。
+// もとのくつとみなすのは、脚の骨に付いた頂点のうち、基準の姿勢（T ポーズ）で一定の高さより下の部分。
+// その高さは CONFIG.gear.shoeCut で決め、材質のシェーダーで捨てる。基準の姿勢で判定するので、足が動いてもずれない。
+//
+// 新しいくつの大きさと向きは、足の頂点の位置から計算する。キャラごとに決める値はない。
+// くつの GLB（CONFIG.gear.shoes の model）は、初めてはくときに読む。読みおわるまでは、もとのくつのまま。
+// 読めなければ、図形を組み合わせた簡単なくつにする。
+//
+// 骨のないおばけには、floatShoes で、すその下に浮くくつを付ける。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts } from './assets.js';
-import { lookOf } from './look.js'; // VS-5：つやと ふちの 光（?vs=1）
+import { lookOf } from './look.js';
 
+// 骨の名前で、脚全体・足・つま先を見分ける
 const LEG = /(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
 const FOOT = /(Left|Right)(Foot|ToeBase|Toe_End)$/;
 const TOE = /(Left|Right)(ToeBase|Toe_End)$/;
 
-// 材質に「もとの くつを すてる」を 足す（前の onBeforeCompile の あとに）。U＝{ cut, on }（この キャラだけの 数）
-// （userData は clone で うつるので、しるしは WeakSet に）
+// 材質のシェーダーに、もとのくつを捨てる処理を足す。もとの onBeforeCompile があれば、その後に処理する。
+// U はキャラごとの値で、cut は捨てる高さ、on は捨てるかどうか（0 か 1）。
+// 処理ずみの印は WeakSet に入れる。userData に入れると、材質を clone したときに印まで写ってしまう
 const PATCHED = new WeakSet();
 function patchCut(m, U) {
   if (!m || PATCHED.has(m)) return;
@@ -48,7 +52,10 @@ function patchCut(m, U) {
   m.needsUpdate = true;
 }
 
-// 足の 測り（片足）：足の 骨・足の 骨から 見た 向き（r 右・u 上・f つまさき）・足の はこ（その 向きで）・きる 高さの 脚の 輪
+// 片足の位置・大きさ・向きを測る。足の頂点が少なすぎるときは null を返す。
+// rec は createShoes で調べたメッシュ、cut はもとのくつを捨てる高さ、fh は足の高さ。
+// 返り値の B は、足の骨の座標での向き（r 右、u 上、f つま先）を並べた行列。
+// box（足の範囲）・ring（切る高さの脚の範囲）・cutB（切る高さ）は、この向きの座標で表す
 function measure(rec, side, cut, fh) {
   const { m, dom, names } = rec;
   const fi = names.findIndex((n) => n.endsWith(`${side}Foot`));
@@ -77,10 +84,12 @@ function measure(rec, side, cut, fh) {
         nF++;
       }
     }
-    if (y > cut - fh * 0.15 && y < cut + fh * 0.3 && !/UpLeg$/.test(n)) ring.push(v.clone()); // はき口の 高さの すね（太ももは 入れない）
+    // はき口の高さにある、すねの頂点。太ももは入れない
+    if (y > cut - fh * 0.15 && y < cut + fh * 0.3 && !/UpLeg$/.test(n)) ring.push(v.clone());
   }
   if (foot.length < 8) return null;
-  // すねの 骨：はき口は すねに つける（ひざを まげても すねが はき口から 出ない）。もとの 姿勢で 足の 骨から すねの 骨へ うつす 行列
+  // 足の骨の座標を、すねの骨の座標に直す行列（基準の姿勢）。
+  // はき口はすねの骨に付ける。足の骨に付けると、ひざを曲げたときにすねがはみ出す
   const li = names.findIndex((n) => n.endsWith(`${side}Leg`));
   const toLeg =
     li >= 0
@@ -89,7 +98,8 @@ function measure(rec, side, cut, fh) {
           new THREE.Matrix4().copy(m.skeleton.boneInverses[fi]).invert(),
         )
       : null;
-  // 上：もとの 姿勢の 上（メッシュの +y）を 足の 骨から 見た 向き・つまさき：つま先の 点の まん中 − 足の 点の まん中
+  // 上の向きは、足の骨の座標で見たメッシュの +Y。
+  // つま先の向きは、足の頂点の中心から、つま先の頂点の中心へ向かう向き
   const u = new THREE.Vector3(0, 1, 0).transformDirection(toM);
   const f = nT && nF ? cT.multiplyScalar(1 / nT).sub(cF.multiplyScalar(1 / nF)) : new THREE.Vector3(0, 1, 0);
   f.addScaledVector(u, -f.dot(u)).normalize();
@@ -101,7 +111,7 @@ function measure(rec, side, cut, fh) {
   const rb = new THREE.Box3();
   for (const p of foot) box.expandByPoint(p.applyMatrix4(Bi));
   for (const p of ring) rb.expandByPoint(p.applyMatrix4(Bi));
-  const cutB = new THREE.Vector3(0, cut, 0).applyMatrix4(toM).applyMatrix4(Bi).y; // きる 高さ（この 向きで）
+  const cutB = new THREE.Vector3(0, cut, 0).applyMatrix4(toM).applyMatrix4(Bi).y;
   return {
     side,
     bone: m.skeleton.bones[fi],
@@ -114,8 +124,8 @@ function measure(rec, side, cut, fh) {
   };
 }
 
-// くつを 1つ 作る（足の 骨から 見た 場所に）。d：CONFIG.gear.shoes の 1つ・M：measure の けっか
-// 返り値：[くつ（足の 骨に つける）, はき口（すねの 骨に つける）]
+// 図形を組み合わせて、簡単なくつを片足分作る。d は CONFIG.gear.shoes の1つ、M は measure の返り値。
+// 返り値は [足の骨に付けるくつ, すねの骨に付けるはき口]
 function buildShoe(d, M) {
   const g = new THREE.Group();
   const gc = new THREE.Group();
@@ -142,15 +152,15 @@ function buildShoe(d, M) {
   const add = put(g);
   const addC = put(gc);
   const ball = new THREE.SphereGeometry(0.5, 20, 14);
-  add(ball, up, C.x, b.min.y + H * 0.52, C.z + L * 0.02, W, H * 1.05, L); // 上（まるい くつの 形）
+  add(ball, up, C.x, b.min.y + H * 0.52, C.z + L * 0.02, W, H * 1.05, L); // 足の甲
   add(ball, sole, C.x, b.min.y + H * 0.12, C.z + L * 0.02, W * 1.06, H * 0.3, L * 1.06); // 底
-  // はき口：きる 高さから 少し 上までの 脚より 少し 太く、その 上まで
+  // はき口。切る高さの脚より少し太く、少し上まで伸ばして、切り口を隠す。太さは足の大きさを上限にする
   const R = M.ring;
   const rc = R ? R.getCenter(new THREE.Vector3()) : new THREE.Vector3(C.x, b.max.y + H * 0.5, C.z - L * 0.15);
   const rs = R ? R.getSize(new THREE.Vector3()) : new THREE.Vector3(W * 0.6, 0, L * 0.4);
   const rad = Math.min(Math.max(rs.x, rs.z) * 0.5 * 1.18 + 0.002, Math.max(W, L) * 0.45);
   const y0 = b.min.y + H * 0.45;
-  const y1 = (R ? R.max.y : rc.y) + H * 0.08; // rad：足より 太くは しない
+  const y1 = (R ? R.max.y : rc.y) + H * 0.08;
   addC(
     new THREE.CylinderGeometry(rad, rad * 1.08, 1, 18),
     up,
@@ -161,16 +171,17 @@ function buildShoe(d, M) {
     y1 - y0,
     Math.max(1, (rs.z / Math.max(rs.x, 1e-4)) * 0.9),
   );
-  addC(new THREE.TorusGeometry(rad * 1.02, rad * 0.16, 8, 20), sole, rc.x, y1, rc.z).rotation.x = Math.PI / 2; // はき口の ふち
+  addC(new THREE.TorusGeometry(rad * 1.02, rad * 0.16, 8, 20), sole, rc.x, y1, rc.z).rotation.x = Math.PI / 2; // はき口のふち
   deco(d, add, addC, sole, { C, W, H, L, b, rc, rad, y1 });
   bake(g);
   bake(gc);
   if (M.toLeg) gc.applyMatrix4(M.toLeg);
-  else g.add(gc); // すねの 骨が ない ときは 足に
+  else g.add(gc); // すねの骨がないときは足に付ける
   return [g, gc];
 }
 
-// Tripo の くつの 形（素材 id ごとに 1回だけ 読む。キャラが かわっても 形と 材質は 使い回す）→ { parts, size } | null
+// くつの GLB を読み、{ parts, size, min, ctr } を Promise で返す。読めなければ null。
+// 素材 id ごとに1回だけ読み、形と材質はどのキャラでも使い回す
 const MODELS = new Map();
 function shoeModel(id) {
   if (!MODELS.has(id)) {
@@ -201,7 +212,8 @@ function shoeModel(id) {
   return MODELS.get(id);
 }
 
-// Tripo の くつを 1つ（足の 骨に つける）。形の 向き：つまさき ＋z・上 ＋y・底 y=0（道具の build で そろえてある）
+// GLB のくつを片足分作る。S は shoeModel の結果、M は measure の返り値。
+// GLB は、つま先が +Z、上が +Y、底が y=0 の左足。素材を build するときに、この向きにそろえてある
 function modelShoe(S, M) {
   const g = new THREE.Group();
   g.quaternion.setFromRotationMatrix(M.B);
@@ -209,13 +221,15 @@ function modelShoe(S, M) {
   const F = b.getSize(new THREE.Vector3());
   const C = b.getCenter(new THREE.Vector3());
   const k = CONFIG.gear.shoeFit;
-  const s = (F.z * k) / S.size.z; // 足の 長さに 合わせる
-  const sx = Math.min(Math.max(s, (F.x * k) / S.size.x), s * 1.25); // はばは 足より せまく しない（のばすのは 少しだけ）
+  const s = (F.z * k) / S.size.z; // 足の長さに合わせる
+  // 幅は足より狭くしない。ただし、横に広げるのは長さの倍率の 1.25 倍まで
+  const sx = Math.min(Math.max(s, (F.x * k) / S.size.x), s * 1.25);
   const base = b.min.y - F.y * 0.02;
   const top = M.cutB + F.y * CONFIG.gear.shoeTop;
-  const sy = Math.min(Math.max(s, (top - base) / S.size.y), s * CONFIG.gear.shoeTall); // 上の はしが 脚の 切り口より 上に
+  // 上の端が脚の切り口より上に来るまで、縦に伸ばす。上限は shoeTall 倍
+  const sy = Math.min(Math.max(s, (top - base) / S.size.y), s * CONFIG.gear.shoeTall);
   const inner = new THREE.Group();
-  inner.scale.set(sx * (M.side === 'Right' ? -1 : 1), sy, s); // 右足は 鏡うつし（左右 1足に なる）
+  inner.scale.set(sx * (M.side === 'Right' ? -1 : 1), sy, s); // 右足は左右を反転する
   inner.position.set(
     C.x - S.ctr.x * sx * (M.side === 'Right' ? -1 : 1),
     base - S.min.y * sy,
@@ -226,13 +240,14 @@ function modelShoe(S, M) {
   return g;
 }
 
-// 先に 読んで おく（G-3）：はいて いる くつは 起動の あとに 読む。VS の 絵を 撮る ときに まにあう ように
+// くつの GLB を先に読んでおく。VS 画面の絵を撮るときに間に合わせるため
 export function preloadShoes(d) {
   if (d?.model) shoeModel(d.model);
 }
 
-// おばけ（足が ない）の くつ（G-3）：すその 下に 浮く 1足。d：CONFIG.gear.shoes の 1つ・len：くつの 長さ（m）・x：左右の はなれ
-//   → Promise<Group | null>（子は 2つ。つまさき ＋z・底 y=0 の 向きで、左足は ＋x・右足は −x に 鏡うつし）。Tripo の くつが 読めない ときは null（はかない）
+// 足がないおばけのくつ。すその下に浮かべる1足を作り、Promise で返す。GLB を読めないときは null。
+// d は CONFIG.gear.shoes の1つ、len はくつの長さ（m）、x は中央から左右のくつまでの距離。
+// 返り値の Group の子は2つで、つま先は +Z、底は y=0。+X が左足、-X が右足
 export function floatShoes(d, len, x) {
   if (!d?.model) return Promise.resolve(null);
   return shoeModel(d.model).then(
@@ -243,7 +258,8 @@ export function floatShoes(d, len, x) {
       for (const side of [-1, 1]) {
         const one = new THREE.Group();
         const inner = new THREE.Group();
-        const m = side < 0 ? -1 : 1; // 右足（−x）は 鏡うつし（Tripo の くつは 左足）
+        // GLB は左足なので、右足は左右を反転する
+        const m = side < 0 ? -1 : 1;
         inner.scale.set(s * m, s, s);
         inner.position.set(-S.ctr.x * s * m, -S.min.y * s, -S.ctr.z * s);
         for (const p of S.parts) inner.add(new THREE.Mesh(p.geometry, lookOf(p.material)));
@@ -257,7 +273,9 @@ export function floatShoes(d, len, x) {
   );
 }
 
-// かざり：spike（底の とげ）・wing（はき口の よこの つばさ）・spring（かかとの ばね）・star（よこの 星）・jet（かかとの ふんしゃ口）・bolt（よこの いなずま）
+// 簡単なくつの飾り。種類は d.deco で選び、accent は飾りの材質、最後の引数は buildShoe で求めた寸法。
+//   spike 底のとげ、wing はき口の横の羽、spring かかとのばね、
+//   star 横の星、jet かかとの噴射口、bolt 横の稲妻
 function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
   if (d.deco === 'spike') {
     const cone = new THREE.ConeGeometry(Math.min(W, L) * 0.08, H * 0.25, 6);
@@ -319,7 +337,8 @@ function deco(d, add, addC, accent, { C, W, H, L, b, rc, rad, y1 }) {
   }
 }
 
-// 部品を 材質ごとに 1つの 形に まとめる（描く 回数を へらす：くつ 1足で 4〜5回）。影は 出さない（足元の 丸い 影が ある）
+// 部品を材質ごとに1つの形にまとめ、描画の回数を減らす。
+// 足元には別に丸い影を描いているので、くつの影は落とさない
 function bake(grp) {
   const by = new Map();
   for (const o of grp.children) {
@@ -332,14 +351,17 @@ function bake(grp) {
   for (const [mat, geos] of by) grp.add(new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat));
 }
 
-// キャラ（Tripo の 骨入りの 体 holder）に くつの しくみを つける。set(d)：d＝CONFIG.gear.shoes の 1つ（std・null は もとの くつ）
-//   set は Promise を 返す（Tripo の くつを 読みおわって はいたら おわる。VS の 絵を 撮る 前に 待つ）
+// キャラの体（createMixamoBody の holder）に、くつのはきかえを用意する。足の骨がなければ null を返す。
+//
+// set(d) の d は CONFIG.gear.shoes の1つ。null か std なら、もとのくつにもどす。
+// 返り値の Promise は、くつを読みこんで付けおわると解決する。VS 画面の絵を撮る前に待つのに使う
 export function createShoes(holder) {
   const meshes = [];
   holder.traverse((o) => {
     if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) meshes.push(o);
   });
   if (!meshes.length) return null;
+  // 足の頂点の、いちばん上といちばん下の高さ
   let footTop = -Infinity;
   let minY = Infinity;
   const recs = meshes.map((m) => {
@@ -348,6 +370,7 @@ export function createShoes(holder) {
     const si = g.attributes.skinIndex;
     const sw = g.attributes.skinWeight;
     const names = m.skeleton.bones.map((b) => b.name);
+    // dom は頂点ごとの、最も強く付いている骨の番号。leg は脚の骨に付いた頂点が 1
     const dom = new Int16Array(pos.count);
     const leg = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
@@ -369,7 +392,8 @@ export function createShoes(holder) {
         minY = Math.min(minY, y);
       }
     }
-    if (!g.attributes.aLeg) g.setAttribute('aLeg', new THREE.BufferAttribute(leg, 1)); // 同じ 形の ほかの キャラにも 同じ 数（形は 使い回し）
+    // 形は同じモデルのキャラどうしで使い回すので、属性がもうあれば作らない
+    if (!g.attributes.aLeg) g.setAttribute('aLeg', new THREE.BufferAttribute(leg, 1));
     return { m, dom, names };
   });
   if (!Number.isFinite(footTop) || footTop <= minY) return null;
@@ -386,11 +410,12 @@ export function createShoes(holder) {
     }
   }
   if (feet.length < 2) return null;
-  const built = new Map(); // くつの id → [左, 右（と はき口）]。読んで いる 間は Promise
+  // くつの名前ごとの、骨に付けた物の配列。読んでいる間は Promise が入る
+  const built = new Map();
   let cur = null;
   const show = () => {
     const objs = cur && built.get(cur);
-    U.on.value = Array.isArray(objs) ? 1 : 0; // 読みおわる までは もとの くつ
+    U.on.value = Array.isArray(objs) ? 1 : 0; // 読みおわるまではもとのくつ
     for (const [id, os] of built) if (Array.isArray(os)) for (const o of os) o.visible = id === cur;
   };
   const simple = (d) =>
@@ -403,7 +428,7 @@ export function createShoes(holder) {
   return {
     cut: U.cut.value,
     set(d) {
-      const id = d?.deco ? d.name : null; // いつもの（かざりなし）は もとの くつ
+      const id = d?.deco ? d.name : null; // 飾りのない std はもとのくつ
       if (id === cur) return Promise.resolve(built.get(id));
       cur = id;
       if (id) {

@@ -1,9 +1,12 @@
-// ひみつノート（12/13・docs/plan.md の「説明の 見直し」）：ずかんの タブ。新しい しくみに はじめて 出会うと 1ページ ふえる（NEW）
-// ・1ページ ＝ 名前・アイコン（js/icons.js）・絵の 行（pic）・2行の 説明（lines）。まだ 出会って いない ページは「？？？」と 出会い方（where）
-// ・pic：「 > 」で 区切ると 矢印で つなぐ。{名前} は アイコン。<b> で 強く
-// ・tile：ずかんの 小さな タイルで 2行に する ときの 切れ目（|）。ない ときは 名前の まま（空白で 切れる）
-// ・出会ったか（1）・ノートで 見たか（2）は この 端末に 覚える（tennis.notes）。せっていの「もう一度 出す」でも わすれない
-// ・lines の 数（★の 数・コイン）は main.js が {cost} などを 入れる（js/config.js の 数と そろえる）
+// ひみつノート（ずかんのタブ）のページ。新しい仕組みに初めて出会うと、1ページ増える
+//
+//   icon   アイコンの名前（js/icons.js）
+//   tile   一覧の小さいタイルに出す名前。「|」の所で2行に分ける。ないときは name を使う
+//   pic    絵で見せる流れ。「 > 」は矢印に、{名前} はアイコンになる
+//   lines  2行の説明
+//   where  まだ出会っていないページをタップしたときに出す、出会い方
+//
+// {cost}、{stamp}、{keep} には、js/ui/notes-view.js が CONFIG の数を入れる。
 export const NOTES = [
   {
     key: 'just',
@@ -194,7 +197,8 @@ export const NOTES = [
 ];
 export const NOTE_KEYS = new Set(NOTES.map((n) => n.key));
 
-// 保存（tennis.notes）：{ key: 1（出会った・NEW）| 2（ノートで 見た）}
+// 保存した状態（{ key: 1 か 2 }）。1 は出会っただけで、NEW が付く。2 はノートで読んだあと。
+// 設定の「もう一度 出す」で説明を出し直しても、ノートは消さない
 const NOTES_KEY = 'tennis.notes';
 export function loadNotes() {
   try {

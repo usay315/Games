@@ -1,8 +1,9 @@
-// れんしゅう（マトあて・100かいラリー）の部品
-// ・マトあて：あいてのコートに マトが3つ。打った球が はじめに はねた所が マトの中なら てん（小さい マトほど たかい）
-//   あたった マトは はじけて、べつの場所に 出なおす。まん中（金色）なら おまけ、つづけて あてると コンボ
-// ・試合の流れ（ロボマルが球を出す・はねた所を見る・おわり）は js/main.js。ここは マトの見た目・置き場所・てんの計算
-// ・数字は CONFIG.practice
+// マト当ての練習で使う、コートのマト
+//
+// 相手のコートにマトを3つ置く。打った球が最初に弾んだ所がマトの中なら点になり、小さいマトほど点が高い。
+// 当たったマトははじけて、別の場所に出なおす。真ん中の金色に当てるか、続けて当てるとおまけの点がつく。
+// 球出しと着地の判定は js/game/practice-match.js、数字は CONFIG.practice。
+// マトの絵と光の壁は、ボス戦のマト（js/bosshp.js）でも使う。
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { HALF_L, HALF_W } from './ball.js';
@@ -10,7 +11,7 @@ import { cssColor } from './util.js';
 
 const FONT = '"Dela Gothic One", "Hiragino Maru Gothic ProN", sans-serif';
 
-// マトの絵：外から 色・白・色・金（まん中）・白。ふちに うすい かげ（どのコートの色でも 見えるように）
+// マトの絵。外から色・白・色・金・白の順の輪で、どの色のコートでも見えるように、ふちに薄い影をつける
 export function markTex(color) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
@@ -38,7 +39,8 @@ export function markTex(color) {
   t.anisotropy = 8;
   return t;
 }
-// マトの まわりの 光の かべ（下が こく、上へ すける）。うしろから 見ると マトは うすい だ円なので、高さで 見やすく
+// マトを囲む光の壁の透け方。下が濃く、上へいくほど透ける。
+// 手前から見るとマトは平たい楕円に見えるので、壁の高さで場所をわかりやすくする。
 let wallTex = null;
 export function wallAlpha() {
   if (wallTex) return wallTex;
@@ -48,13 +50,14 @@ export function wallAlpha() {
   const g = cv.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, 64);
   gr.addColorStop(0, '#000000');
-  gr.addColorStop(1, '#ffffff'); // alphaMap は 明るさ（みどり）で すける
+  // alphaMap は絵の明るさ（緑の値）を不透明度として使う
+  gr.addColorStop(1, '#ffffff');
   g.fillStyle = gr;
   g.fillRect(0, 0, 4, 64);
   wallTex = new THREE.CanvasTexture(cv);
   return wallTex;
 }
-// 上に うかぶ てんの数字（太い字が 読みおわったら かきなおす）
+// マトの上に浮かぶ点数。フォントが読みこまれる前にも一度描き、読みこみのあとで描きなおす
 function labelTex(text, color) {
   const cv = document.createElement('canvas');
   cv.width = 256;
@@ -86,8 +89,8 @@ function labelTex(text, color) {
   return t;
 }
 
-// マトの置き場所（あいてのコート：z がマイナス）。ほかの マトと かさならない・前の場所から はなれた所
-//   marks：[{ r, deep, x, z }]（x・z は いまの場所。まだなら undefined）、i：置きなおす マト
+// マト i の新しい場所を選ぶ。ほかのマトと重ならず、前の場所からも離れた所にする。
+// 60回試して見つからなければ、いちばんましな所を使う。marks は [{ r, deep, x, z }] で、置く前の x・z は undefined。
 function placeMark(marks, i, rand = Math.random) {
   const T = CONFIG.practice.target;
   const m = marks[i];
@@ -103,7 +106,8 @@ function placeMark(marks, i, rand = Math.random) {
     marks.forEach((o, j) => {
       if (j !== i && o.x !== undefined) gap = Math.min(gap, Math.hypot(o.x - x, o.z - z) - o.r - m.r - 0.5);
     });
-    if (m.x !== undefined) gap = Math.min(gap, Math.hypot(m.x - x, m.z - z) - 1.5); // おなじ所には 出ない
+    // 前と同じ所には出さない
+    if (m.x !== undefined) gap = Math.min(gap, Math.hypot(m.x - x, m.z - z) - 1.5);
     if (gap >= 0) return { x, z };
     if (gap > bestGap) {
       bestGap = gap;
@@ -113,7 +117,7 @@ function placeMark(marks, i, rand = Math.random) {
   return best;
 }
 
-// あたった マト（なければ null）：{ i, pts, center }
+// 着地点 (x, z) に当たったマトを { i, pts, center } で返す。なければ null。重なっているときは小さいほうを選ぶ
 function hitMark(marks, x, z) {
   const T = CONFIG.practice.target;
   let hit = null;
@@ -127,7 +131,7 @@ function hitMark(marks, x, z) {
   return hit;
 }
 
-// てん：マトの てん ＋ まん中の おまけ ＋ コンボ（streak：つづけて あてた かず。この1こも入れる）
+// 1球の点数。マトの点に、真ん中のおまけとコンボを足す。streak は続けて当てた数で、この球も数える
 export function shotScore(hit, streak) {
   const T = CONFIG.practice.target;
   const combo = Math.min(T.comboMax, T.combo * Math.max(0, streak - 1));
@@ -139,7 +143,7 @@ export function shotScore(hit, streak) {
   };
 }
 
-// コートの上の マト（3D）。show・reset・check・hit・update
+// コートに置くマトの3Dの部品
 export function createTargets(scene) {
   const T = CONFIG.practice.target;
   const group = new THREE.Group();
@@ -171,7 +175,8 @@ export function createTargets(scene) {
     );
     wall.renderOrder = 1;
     disc.add(wall);
-    wall.rotation.x = Math.PI / 2; // disc は ねかせてあるので、かべを たてに もどす
+    // disc は寝かせてあるので、壁を縦にもどす
+    wall.rotation.x = Math.PI / 2;
     wall.position.set(0, 0, T.wall / 2);
     const label = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: labelTex(String(d.pts), d.color), transparent: true, depthWrite: false }),
@@ -203,7 +208,7 @@ export function createTargets(scene) {
       marks.forEach((m, i) => put(i));
     },
     check: (x, z) => hitMark(marks, x, z),
-    // あたった：はじけて（0.35秒）、べつの場所に 出なおす（0.3秒で 大きくなる）
+    // 当たったマトを消す。0.35秒ではじけて消え、別の場所に0.3秒で大きくなって出る
     hit(i) {
       const m = marks[i];
       m.pop = 0;
@@ -230,7 +235,7 @@ export function createTargets(scene) {
         }
         m.disc.scale.setScalar(Math.max(0.001, s));
         m.disc.material.opacity = a;
-        m.wall.material.opacity = a * (0.55 + 0.25 * Math.sin(t * 3 + i)); // ゆっくり 光る
+        m.wall.material.opacity = a * (0.55 + 0.25 * Math.sin(t * 3 + i));
         m.label.material.opacity = a;
         m.label.position.y = T.labelY + 0.12 * Math.sin(t * 2.4 + i * 2);
         m.label.scale.set(T.label * Math.max(0.001, s), (T.label / 2) * Math.max(0.001, s), 1);

@@ -1,4 +1,4 @@
-// この端末に保存する記録：勝ち数・コイン・なかま・ギア・マイせんしゅ
+// 端末に保存する記録。勝ち数、コイン、なかま、ギア、マイせんしゅなど
 import { BENCH } from '../perf.js';
 import { CONFIG } from '../config.js';
 import { bonusCoins, sumCoins } from '../coins.js';
@@ -15,14 +15,15 @@ const UNLOCK_KEY = 'tennis.unlockAll';
 export const record = readJSON(RECORD_KEY, {});
 
 export function saveRecord() {
-  if (BENCH) return; // ベンチの自動試合で、遊んでいる人の記録を変えない
+  // ベンチの自動試合で、遊んでいる人の記録を変えない
+  if (BENCH) return;
   writeJSON(RECORD_KEY, record);
 }
 
 export const profile = {
-  // 「ぜんぶ かいほう」：タイトルのかぎの長押しで切りかえる。すべてのキャラとギアが使える
+  // 「ぜんぶ かいほう」。タイトルの鍵の長押しで切りかえる。ON のあいだは、すべてのキャラとギアを使える
   unlockAll: readText(UNLOCK_KEY) === '1',
-  // お店で試着しているギア（{ racket, shoes }）。ないときは null
+  // お店で試着しているギア { racket, shoes }。していないときは null
   gearTry: null,
 };
 
@@ -31,7 +32,7 @@ export function setUnlockAll(on) {
   writeText(UNLOCK_KEY, on ? '1' : '0');
 }
 
-// コインをもらう。items は { label, n } の一覧（js/coins.js）。もらった合計を返す
+// コインを加えて保存する。items は { label, n } の一覧（js/coins.js）。加えた合計を返す
 export function coinAdd(items) {
   const n = sumCoins(items);
   if (n > 0) {
@@ -42,15 +43,15 @@ export function coinAdd(items) {
   return n;
 }
 
-// なかまになっているキャラか（js/capsule.js）。対戦相手には、なかまでないキャラも出る
+// なかまになっているキャラか（js/capsule.js）。CPU としては、なかまでないキャラも出る
 export const owned = (k) => record.owned.includes(k);
 export const hasMy = () => !!record.my;
-// 自分がえらべるキャラの並び。マイせんしゅがいれば先頭に置く
+// 自分が選べるキャラの並び。マイせんしゅがいれば先頭に置く
 export const meRoster = () => (hasMy() ? [MY, ...ROSTER] : ROSTER);
 export const canUse = (k) => (k === MY ? hasMy() : ROSTER.includes(k) && (profile.unlockAll || owned(k)));
 // なかよしレベル。なかまでないキャラは 1
 export const friendLv = (k) => lvOf(record, k) || 1;
-// 使っている色ちがい（'gold'・'dark'・null）
+// 使っている色ちがい（'gold'・'dark'）。もとの色なら null
 export const skinFor = (k) => skinOf(record, k);
 
 export const gearAll = () => profile.unlockAll;
@@ -58,12 +59,12 @@ export const equippedGear = () => ({
   racket: gearOn(record, 'racket', gearAll()),
   shoes: gearOn(record, 'shoes', gearAll()),
 });
-// いま身につけるギア。試着しているときは、そのギア
+// 今つけているギア。試着しているときは試着中のもの
 export const activeGear = () => profile.gearTry || equippedGear();
 
 // 足りない項目を補って、保存しなおす
 export function initProfile() {
-  // コインがなかったころから遊んでいる人には、これまでの勝ち数の分を一度だけ渡す
+  // コインの仕組みより前から遊んでいる人には、勝ち数に応じた分を一度だけ渡す
   if (record.coinBonus === undefined) {
     record.coinBonus = bonusCoins(COINS, record.wins || 0);
     if (!coinAdd([{ label: 'ごほうび', n: record.coinBonus }])) saveRecord();

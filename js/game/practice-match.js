@@ -1,4 +1,5 @@
-// 練習の進行：マトあて・ラリー・はじめての練習
+// 練習の進行。マト当て（target）、100回ラリー（rally）、はじめての練習（tut）の3つがある。
+// はじめての練習の段階と説明は js/tutorial.js が受けもつ
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { HALF_L, isIn, solveShot, timeK } from '../ball.js';
@@ -34,6 +35,7 @@ import { screens } from '../ui/screen-flow.js';
 
 const COINS = CONFIG.coins;
 
+// 練習を始める。kind は 'target'・'rally'・'tut'
 export function startPractice(kind) {
   initSound();
   play.tower = null;
@@ -45,12 +47,13 @@ export function startPractice(kind) {
   document.body.classList.remove('bossing', 'bossShow');
   hideHapBand();
   setHap(null);
-  G.festa = false; // 練習に イベント球は ない
+  G.festa = false;
   play.practice = kind;
   navi.hide();
   sfx.bgm('match', { vol: CONFIG.sound.matchBgm });
   screens.hide();
-  flow.swoop = { dur: CONFIG.screens.vsCam.dur, lift: 1.5, ease: 'inout' }; // れんしゅう：メニューの カメラから すーっと コートへ
+  // メニューのカメラから、コートへ滑らかに移す
+  flow.swoop = { dur: CONFIG.screens.vsCam.dur, lift: 1.5, ease: 'inout' };
   G.closeUp = null;
   G.paused = false;
   preview.on = false;
@@ -59,11 +62,15 @@ export function startPractice(kind) {
   setChar(me, sel.me);
   setChar(cpu, partnerKey());
   play.cpuLevel = { ...CONFIG.cpuLevels.normal, label: '練習', reaction: 0.4 };
+  // CPU が拾える球を増やし、ラリーを長く続けやすくする
   if (kind === 'rally') {
     cpu.mod.speed *= CONFIG.practice.rally.speed;
     cpu.mod.reach *= CONFIG.practice.rally.reach;
-  } // とりにくい球も ひろう
-  G.match = createMatch('game1', 'cpu'); // 点数は使わない（サーブの係・点数板が見るので、形だけ）
+  }
+  // 点数は使わないが、サーブの順番と点数板の処理が G.match を必要とするので作っておく
+  G.match = createMatch('game1', 'cpu');
+  // left は残りの球数、streak は続けて当てた数、hits は当てた数、count はラリーの回数。
+  // best は始める前の自己ベスト、done は100回を達成したか
   G.practice = {
     kind,
     left: CONFIG.practice.target.balls,
@@ -82,9 +89,10 @@ export function startPractice(kind) {
   document.body.classList.add('practicing');
   targets.reset();
   targets.show(kind === 'target');
-  $('shotBtns').style.display = TOUCH && kind !== 'tut' ? 'block' : 'none'; // はじめての れんしゅう：ロブ・ドロップの ボタンは 出さない（試合で はじめて 光ったときに 教える）
+  // はじめての練習では、ロブとドロップのボタンを出さない。試合で必要になったときに教える
+  $('shotBtns').style.display = TOUCH && kind !== 'tut' ? 'block' : 'none';
   if (kind === 'tut') {
-    // はじめての れんしゅう：ロボマルの あいさつ → 1 はしる（5 の あとで「しあいへ」を えらんだ 人は 6 サーブから）
+    // 途中（サーブの段階の前）で試合に進んだ人は、続きから始める
     document.body.classList.add('tutoring');
     tutorial.start(record.tutAt && !record.tutDone ? record.tutAt : 0);
     showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やってみよう`);
@@ -98,7 +106,7 @@ export function startPractice(kind) {
   );
 }
 
-// ロボマルが 球を出す じゅんび：コートの おくで、ボールを手に（delay 秒あと practiceFeed）
+// CPU がボールを持って構え、delay 秒後に practiceFeed で球を出す
 export function setupFeed(delay = CONFIG.practice.feed.delay) {
   resetRally();
   G.phase = 'feed';
@@ -107,14 +115,17 @@ export function setupFeed(delay = CONFIG.practice.feed.delay) {
   updateHud();
 }
 
+// 球を出す前のボールの位置。フォア側の腰の高さ
 export function holdFeedBall() {
   const hs = cpu.hand === 'L' ? -1 : 1;
-  ball.p.set(cpu.pos.x - 0.55 * hs, 0.95, cpu.pos.z + 0.35); // フォアの がわ・こしの 高さ
+  ball.p.set(cpu.pos.x - 0.55 * hs, 0.95, cpu.pos.z + 0.35);
 }
 
+// CPU から自分へ球を出す
 export function practiceFeed() {
   const F = CONFIG.practice.feed;
-  const tf = G.practice?.kind === 'tut' ? tutorial.feed() : null; // はじめての れんしゅう：ゆっくり・あなたの よこへ
+  // はじめての練習では、段階に合わせた場所と速さの球を出す
+  const tf = G.practice?.kind === 'tut' ? tutorial.feed() : null;
   holdFeedBall();
   if (tf?.special) return feedTutorialSpecial(tf);
   const v = tf
@@ -138,7 +149,7 @@ export function practiceFeed() {
   onBallStruck();
 }
 
-// マトあて：じぶんの球が はじめに はねた（あいての コート・外）
+// マト当てで、自分の球が最初に弾んだときに呼ぶ。マトに当たったかを調べて点を付ける
 export function practiceLand(x, z) {
   const P = G.practice;
   const inCourt = isIn(x, z, -1);
@@ -162,6 +173,7 @@ export function practiceLand(x, z) {
   nextBall();
 }
 
+// 次の球に進む。残りがなくなったら結果の画面へ
 function nextBall() {
   const P = G.practice;
   G.live = false;
@@ -179,7 +191,8 @@ function nextBall() {
   updateHud();
 }
 
-// はじめての れんしゅう 7 ミラクル：ロボマルが ゆっくりの ひっさつを 出す（とび方は まっすぐな「おもい」・CONFIG.tutorial.miracle）
+// はじめての練習のミラクルカウンターの段階で、CPU がゆっくりの必殺ショットを打つ。
+// 飛び方は CONFIG.tutorial.miracle の kind で決まる
 function feedTutorialSpecial(tf) {
   const key = CONFIG.specialKinds[tf.kind] ? tf.kind : 'heavy';
   const k = CONFIG.specialKinds[key];
@@ -216,7 +229,7 @@ function feedTutorialSpecial(tf) {
   onBallStruck();
 }
 
-// はじめての れんしゅう：じぶんの 球が はじめに はねた（サーブは サービスボックスに 入ったか）→ 1きゅう おわり
+// はじめての練習で、自分の球が最初に弾んだときに呼ぶ。ok は、コート（サーブならサービスボックス）に入ったか
 export function tutorialLand(x, z, ok) {
   const serve = G.serveFlight;
   if (!ok) {
@@ -226,7 +239,7 @@ export function tutorialLand(x, z, ok) {
   endTutorial({ ok, x, z, why: ok ? null : serve ? 'フォルト' : 'アウト！' });
 }
 
-// 1きゅう おわり → js/tutorial.js が 数えて、つぎ（球出し・サーブ・つぎの だんかい）を きめる
+// はじめての練習の1球の終わり。js/tutorial.js が結果を数え、次の場面と待ち時間を返す
 export function endTutorial(res) {
   G.live = false;
   G.serveFlight = false;
@@ -239,11 +252,12 @@ export function endTutorial(res) {
   updateHud();
 }
 
-// 1きゅう・ラリーが おわった（endPoint から。ネット・アウト・2かい はねた）
-//   winner・text は endPoint と同じ：打った人の球が ネット・アウトなら あいての かち、2かい はねたら 打った人の かち
+// 練習で1球が終わったとき（ネット、アウト、2回バウンド）に、js/game/points.js の endPoint から呼ばれる。
+// winner と text は endPoint の引数と同じ。打った球がネットかアウトなら打たれた側の勝ち、2回弾んだら打った側の勝ちになる
 export function practiceEnd(winner, text) {
   const P = G.practice;
-  const feedMiss = G.hitter === 'cpu' && G.rally <= 1 && winner === 'me'; // ロボマルの 出した球が ネット・アウト
+  // CPU の出した球がネットかアウトになったときは、数に入れずに出しなおす
+  const feedMiss = G.hitter === 'cpu' && G.rally <= 1 && winner === 'me';
   G.live = false;
   G.serveFlight = false;
   landMarker.visible = false;
@@ -252,15 +266,15 @@ export function practiceEnd(winner, text) {
     G.next = 'feed';
     G.timer = 0.6;
     return;
-  } // 数えないで もう1回
+  }
   const why = /ネット/.test(text) ? 'ネット！' : /アウト/.test(text) ? 'アウト！' : null;
-  if (P.kind === 'tut') return endTutorial({ ok: false, why }); // はじめての れんしゅう：ネット・とれなかった
+  if (P.kind === 'tut') return endTutorial({ ok: false, why });
   if (P.kind === 'target') {
     P.streak = 0;
     showTip(why || '取れなかった…', 'miss');
     return nextBall();
   }
-  // ラリー：おちたら おわり
+  // ラリーは、途切れたら終わり
   const n = P.count;
   const cn = cpu.name;
   const sub =
@@ -278,7 +292,8 @@ export function practiceEnd(winner, text) {
   updateHud();
 }
 
-// 100かいラリー：打つたびに 数える（ロボマルの 出した球は 数えない）。きりのいい数で おいわい・100かいで おわり
+// 100回ラリーで、打つたびに呼ぶ。CPU が出した最初の球は数えない。
+// 区切りの回数と自己ベスト更新を知らせ、目標の回数に届いたら終わりにする
 export function practiceStruck() {
   const P = G.practice;
   const R = CONFIG.practice.rally;
@@ -309,7 +324,7 @@ export function practiceStruck() {
   updateHud();
 }
 
-// マトに あたった てん（マトの上に うかんで きえる）
+// コートの (x, z) の上に点数を浮かべて消す。ボス HP バトルのダメージにも使う
 export function popScore(text, x, z, sub) {
   const el = $('pPop');
   el.innerHTML = '';
@@ -325,15 +340,15 @@ export function popScore(text, x, z, sub) {
   el.className = 'show';
 }
 
-// けっか：ハイスコア・ベストを 覚える。トロフィーが とれたら 知らせる
+// 練習の結果の画面。自己ベストを保存し、コインとトロフィーを渡す
 export function showPracticeOver() {
-  hideNews(); // ミラクル新聞は 試合だけ
+  hideNews();
   if (G.practice.kind === 'tut') return showTutOver();
   const P = G.practice;
   const before = trophiesNow();
   G.phase = 'over';
   $('overNavi').classList.add('off');
-  navi.hide(); // れんしゅうの けっかには ロボマルの ひとことは 出さない
+  navi.hide();
   G.closeUp = { who: me, t: 1 };
   G.overT = 0;
   const v = P.kind === 'target' ? P.score : P.count;
@@ -351,7 +366,7 @@ export function showPracticeOver() {
     $('overScore').textContent = `100回ラリー　${P.count}回`;
   }
   const bv = record[P.kind] || 0;
-  const best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`; // まだ きろくが なければ 出さない
+  const best = !bv ? '' : P.kind === 'target' ? `ハイスコア ${bv}点` : `ベスト ${bv}回`;
   const coins0 = record.coins || 0;
   showCoins([...practiceCoins(COINS, P.kind, v), ...extraCoins(COINS, freshTiers(before))]);
   $('overUnlock').innerHTML =
@@ -377,8 +392,7 @@ export function showPracticeOver() {
   sfx.bgm(nb || P.done ? 'victory' : null);
 }
 
-// はじめての れんしゅう の おわり：「ぜんぶ できた！」・トロフィー・ロボマルの ひとこと（声）
-//   ボタン：「しあいを してみる」（よわい CPU と 1ゲーム）・「メニューへ」
+// はじめての練習の結果の画面。「しあいを してみる」を押すと startFirstMatch へ進む
 function showTutOver() {
   hideNews();
   const before = trophiesNow();
@@ -389,11 +403,12 @@ function showTutOver() {
   G.overT = 0;
   record.tutDone = true;
   record.tutAt = 0;
-  saveRecord(); // トロフィー「はじめての れんしゅう」
+  saveRecord();
   tutorial.stop();
   document.body.classList.remove('tutoring');
   const n = Math.min(r.total, r.ok + r.from);
-  const all = n >= r.total; // つづきから した 人は、前に やった ぶんも 入れる
+  // 続きから始めた人は、前にできた段階も数に入れる
+  const all = n >= r.total;
   setOverTitle(all ? '全部 できた！' : 'さいごまで できた！');
   $('overScore').textContent = `はじめての 練習　${n}/${r.total} できた`;
   const coins0 = record.coins || 0;
@@ -427,7 +442,7 @@ function showTutOver() {
   sfx.bgm('victory');
 }
 
-// はじめての れんしゅうの あと：よわい CPU と 1ゲーム（コートは いまの ハード・はれ。あいては じぶんと ちがう 人）
+// はじめての練習のあとの、弱い CPU との1ゲーム。CPU のキャラは、自分と違うものにする
 export function startFirstMatch() {
   const M = CONFIG.tutorial.match;
   const opp = M.cpu.find((k) => k !== sel.me) || ROSTER.find((k) => k !== sel.me);

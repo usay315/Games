@@ -1,4 +1,4 @@
-// マイせんしゅのモデルを読みこみ、キャラの一覧に加える
+// マイせんしゅのモデルを読みこみ、キャラの一覧（CHARACTERS）に加える
 import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { makePortraits } from '../portraits.js';
@@ -11,9 +11,10 @@ import { portraits } from './roster.js';
 
 const MY_PLAYER = CONFIG.my;
 
-const myModels = {}; // char.my_* → { gltf, info } | null（読んだ 体）
+// 読みこんだ体。'char.my_*' → { gltf, info }。読めなかったものは null にして、もう一度読まない
+const myModels = {};
 export const NO_MODELS = query.has('nomodels');
-// 体と パーツを 読む（読みおわったら、applyMy で つける）
+// def の見た目に必要な体とパーツを読む。キャラへの反映は、読みおわってから applyMy で行う
 export function myLoad(def) {
   const L = myClean(def, MY_PLAYER.total).look;
   const id = `char.my_${L.body}`;
@@ -34,6 +35,8 @@ export function myLoad(def) {
   return Promise.all(jobs);
 }
 
+// マイせんしゅをキャラの一覧に加える。def が null なら一覧から外す。
+// 体のモデルがまだないときは、手づくりの体で表示する
 export function applyMy(def = record.my) {
   if (!def) {
     delete CHARACTERS[MY];
@@ -46,6 +49,7 @@ export function applyMy(def = record.my) {
   CHARACTERS[MY] = c;
 }
 
+// 保存したマイせんしゅがあれば、モデルを読んで一覧に加え、顔の絵を作る
 export async function initMyPlayer() {
   if (record.my) {
     record.my = myClean(record.my, MY_PLAYER.total);
