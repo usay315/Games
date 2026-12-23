@@ -1,0 +1,394 @@
+/* 画面の切りかえと、試合の前の演出（ボスの登場、VS） */
+
+/* ---------- ボスの登場 ---------- */
+/* 「けいこく！」の文字と、上下のしま模様の帯。小さい子がこわがらないように、明るい色にして短く出す */
+#warn {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: none;
+  pointer-events: none;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+}
+#warn.show {
+  display: flex;
+  animation: wflash 0.42s ease-in-out 3;
+}
+@keyframes wflash {
+  50% {
+    background: rgba(255, 90, 170, 0.22);
+  }
+}
+#warn .band {
+  height: clamp(26px, 7vh, 52px);
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #ff5ca8 20px 40px);
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.7);
+  animation:
+    wslide 0.5s linear infinite,
+    bandIn 0.25s ease-out;
+}
+/* 帯のしまの色は、ボスの種類で変える */
+#warn.dark .band {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #8a5cff 20px 40px);
+}
+#warn.giant .band {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #3dd68c 20px 40px);
+}
+#warn.rampage .band {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 20px, #ff7a3d 20px 40px);
+}
+@keyframes wslide {
+  to {
+    background-position: 56.6px 0;
+  }
+}
+@keyframes bandIn {
+  from {
+    transform: scaleX(0);
+  }
+}
+#warn .wt {
+  font-family: var(--shout);
+  font-size: clamp(56px, 11vw, 112px);
+  color: #ffd23f;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-align: center;
+  transform: rotate(-5deg);
+  animation:
+    wpop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1),
+    wblink 0.9s steps(2) 0.35s;
+  margin-top: -10vh;
+}
+@keyframes wpop {
+  0% {
+    transform: rotate(-5deg) scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-5deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes wblink {
+  50% {
+    opacity: 0.35;
+  }
+}
+#warn .ws {
+  font-family: var(--shout);
+  font-size: clamp(22px, 4.6vw, 42px);
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-align: center;
+  opacity: 0;
+  animation: wsub 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s forwards;
+  margin-bottom: 4vh;
+}
+@keyframes wsub {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- VS の画面 ---------- */
+/* id ではなくクラスで見た目をつける。画面を割る演出（js/transitions.js の shatter）が、この要素を複製してかけらにするため。
+   帯のしま模様は「けいこく！」の帯と同じで、ボスの種類で色が変わる */
+.vsBox {
+  position: fixed;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+.vsBox.show,
+.vsBox.shard {
+  display: block;
+}
+/* 左右の絵を、境目の帯に沿って斜めに切り分ける。幅は画面の56%で、下の端では44%（56 × 0.7857）になる */
+.vsBox .vsSide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.vsBox .vsSide.me {
+  left: 0;
+  padding-right: 6%;
+  -webkit-clip-path: polygon(0 0, 100% 0, 78.57% 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 78.57% 100%, 0 100%);
+}
+.vsBox .vsSide.cpu {
+  right: 0;
+  padding-left: 6%;
+  -webkit-clip-path: polygon(21.43% 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(21.43% 0, 100% 0, 100% 100%, 0 100%);
+}
+.vsBox.show .vsSide.me {
+  animation: inL 0.4s ease-out;
+}
+.vsBox.show .vsSide.cpu {
+  animation: inR 0.4s ease-out;
+}
+@keyframes inL {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes inR {
+  from {
+    transform: translateX(100%);
+  }
+}
+.vsBox img {
+  height: 62vh;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.2));
+}
+.vsBox .vsName {
+  font-family: var(--shout);
+  font-size: clamp(26px, 5vw, 44px);
+  color: #fff;
+  text-align: center;
+  font-style: italic;
+  /* 白いシャツなど、明るい絵に重なっても読めるように、ふちをつける */
+  -webkit-text-stroke: 6px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--line);
+}
+.vsBox .vsName small {
+  display: block;
+  font-size: 0.45em;
+  -webkit-text-stroke-width: 4px;
+  text-shadow: 0 2px 0 var(--line);
+}
+/* ギアの印 */
+.vsBox .vsName .gchs {
+  justify-content: center;
+  margin-top: 6px;
+  font-style: normal;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.vsBox .vsName .gch {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 999px;
+  padding: 2px 12px 2px 3px;
+  gap: 5px;
+}
+.vsBox .vsName .gdot {
+  width: 26px;
+  height: 26px;
+}
+.vsBox .vsName .gdot .ico {
+  width: 19px;
+  height: 19px;
+}
+.vsBox .vsName .gch em {
+  font-size: 14px;
+}
+/* 境目の帯。傾きは、js/transitions.js の vsLayout が画面の縦横比に合わせて入れなおす */
+.vsBox .vsSeam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(16px, 2.4vw, 28px);
+  height: 160vh;
+  transform: translate(-50%, -50%) rotate(7deg);
+}
+.vsBox .vsSeam i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 0;
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #ff5ca8 12px 24px);
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.7);
+}
+.vsBox.dark .vsSeam i {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #8a5cff 12px 24px);
+}
+.vsBox.giant .vsSeam i {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #3dd68c 12px 24px);
+}
+.vsBox.rampage .vsSeam i {
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #ff7a3d 12px 24px);
+}
+.vsBox .vsSeam::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+  border-radius: 99px;
+  background: #fff;
+  opacity: 0;
+  transform-origin: 50% 0;
+}
+.vsBox.show .vsSeam i {
+  animation: seamIn 0.2s cubic-bezier(0.3, 0, 0.2, 1) 0.12s backwards;
+}
+.vsBox.show .vsSeam::after {
+  animation: seamGlint 0.5s ease-out 0.12s backwards;
+}
+@keyframes seamIn {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes seamGlint {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  40% {
+    opacity: 0.95;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1) scaleX(3);
+  }
+}
+.vsBox .vsMark {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  font-size: clamp(60px, 12vw, 120px);
+  font-family: var(--shout);
+  color: #ffd23f;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+}
+.vsBox.show .vsMark {
+  animation: vspop 0.5s ease-out 0.1s backwards;
+}
+@keyframes vspop {
+  0% {
+    transform: translate(-50%, -50%) scale(3) rotate(-8deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+/* 割れたかけらの入れ物 */
+#vsShards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#vsShards .shardFlash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+
+/* ---------- ボールのワイプ ---------- */
+/* 帯の先を半円にして、その中央にテニスボールを転がす（js/transitions.js）。もどるときは左右を反転する（.rev） */
+#wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+#wipe.on {
+  display: block;
+  pointer-events: auto;
+}
+#wipe.rev {
+  transform: scaleX(-1);
+}
+#wipe .band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 0 50vh 50vh 0;
+  will-change: transform;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0 22px, transparent 22px 56px),
+    linear-gradient(90deg, #ff7a3d, #ffb13d 70%, #ffd23f);
+}
+#wipe .band i {
+  position: absolute;
+  right: 50vh;
+  height: 1.6vh;
+  min-height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.75);
+}
+#wipe .band i:nth-of-type(1) {
+  top: 16%;
+  width: 34vw;
+}
+#wipe .band i:nth-of-type(2) {
+  top: 80%;
+  width: 26vw;
+}
+#wipe .band i:nth-of-type(3) {
+  top: 92%;
+  width: 40vw;
+  right: 40vh;
+}
+#wipe .ball {
+  position: absolute;
+  filter: drop-shadow(0 6px 0 rgba(29, 42, 58, 0.35));
+}
+/* SVG は2枚重ねる。回るのは縫い目の絵だけで、光と影の絵は回らない */
+#wipe .ball svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 画面が入ってくる動き ---------- */
+/* js/transitions.js の panelIn が .in をつける。もどるときは --dx が負になり、左から入る */
+.screen.in > :not(#unlockBtn):not(#loading) {
+  animation: scrIn 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+.screen.in .mode {
+  animation: popIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+}
+.screen.in .mode:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.screen.in .mode:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.screen.in .mode:nth-child(4) {
+  animation-delay: 0.15s;
+}
+@keyframes scrIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--dx, 46px)) scale(0.97);
+  }
+}
+/* 小さく下から跳ねて出る。カプセルやサバイバルでも使う */
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.in > *,
+  .screen.in .mode {
+    animation: none !important;
+  }
+}

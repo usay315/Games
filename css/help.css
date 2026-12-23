@@ -1,0 +1,68 @@
+/* 遊び方の画面。上のボタンで、しくみごとのカードを切りかえる */
+
+#help .card.hp {
+  max-width: 620px;
+  padding: 14px 20px 14px;
+}
+#help .card.hp h1 {
+  margin-bottom: 6px;
+}
+#help .hTabs {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+#help .hTabs button {
+  font-size: 14px;
+  padding: 6px 12px;
+}
+#help .hc {
+  display: none;
+}
+#help .hc.on {
+  display: block;
+}
+#help .hc ul {
+  margin: 4px 0 8px;
+}
+/* しくみの流れを1行で見せる帯。ひみつノートのページでも使う */
+.hpic {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--edge);
+  font-weight: 800;
+  font-size: 14px;
+}
+.hpic b {
+  color: #ffd23f;
+}
+.hpic i {
+  font-style: normal;
+  color: #9fb0c9;
+}
+
+/* ---------- 高さの低い画面 ---------- */
+@media (max-height: 520px) {
+  #help .card.hp {
+    padding: 8px 14px;
+  }
+  #help .card.hp h1 {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  #help .hTabs button {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  #help .hc ul {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}

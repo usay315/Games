@@ -1,0 +1,445 @@
+/* ギア（ラケットとくつ）。ギアを選ぶ小窓と、どうぐのお店 */
+
+/* ---------- ギアを選ぶ小窓 ---------- */
+/* キャラ選びの「ギア」から開く */
+#gearPop {
+  display: none;
+  z-index: 40;
+  --band: linear-gradient(100deg, #4fc3ff, #2a6fd8);
+}
+#gearPop .card {
+  max-width: 560px;
+  padding: 14px 18px 14px;
+}
+#gearPop h1 {
+  margin-bottom: 6px;
+}
+#gearTabs {
+  margin: 0 0 8px;
+}
+/* ギアの一覧。お店と共通 */
+.gList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.gList .gi {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+  text-align: left;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  box-shadow: 0 3px 0 var(--line);
+}
+.gList .gi.on {
+  border-color: var(--good);
+  background: rgba(255, 210, 63, 0.2);
+  box-shadow:
+    0 3px 0 var(--line),
+    0 0 14px rgba(255, 210, 63, 0.45);
+}
+/* ギアの色（--gc）の丸に、ラケットかくつの印を入れる */
+.gList .gi .sw {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--gc);
+  border: 2px solid var(--line);
+}
+.gList .gi .sw .ico {
+  width: 24px;
+  height: 24px;
+}
+.gList .gi b {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#gearList .gi em {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+}
+#gearList .gi em .ico {
+  width: 18px;
+  height: 18px;
+}
+#gearDesc {
+  margin: 8px 0 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--edge);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+#gearDesc b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+  color: #fff;
+}
+#gearDesc span {
+  display: block;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* .gd はよい効果、.bd は弱くなるところ */
+#gearDesc .gd {
+  color: #bff3a8;
+}
+#gearDesc .bd {
+  color: #ffc9a8;
+}
+
+/* ---------- ギアを開くボタンと NEW ---------- */
+/* キャラの説明にある「ギア」のボタン。マイせんしゅの「なおす」も同じ形 */
+#pickInfo .gearChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 1px solid #5ac8ff;
+  background: rgba(79, 195, 255, 0.25);
+  font-size: 12px;
+  font-weight: 800;
+  color: #dff4ff;
+  cursor: pointer;
+}
+#pickInfo .gearChip .ico {
+  width: 16px;
+  height: 16px;
+}
+#pickInfo .gearChip {
+  position: relative;
+}
+#pickInfo .gearChip .gnw {
+  left: auto;
+  right: -12px;
+  top: -9px;
+}
+/* タワーなどの、自分のキャラの並びに置く「ギア」のカード */
+.chars .chr.gearOpen {
+  border-color: rgba(79, 195, 255, 0.75);
+  background: linear-gradient(rgba(79, 195, 255, 0.3), rgba(42, 111, 216, 0.14));
+}
+/* 新しく手に入れたギアの印 */
+.gnw {
+  position: absolute;
+  top: -7px;
+  left: -4px;
+  z-index: 1;
+  font-family: var(--display);
+  font-weight: 400;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 5px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gnw {
+    animation: none;
+  }
+}
+
+/* ---------- どうぐのお店 ---------- */
+/* 板を右に置き、左の台座のキャラにギアを着けて見せる */
+#shop {
+  --band: linear-gradient(100deg, #36d1a0, #1a8f8a);
+  justify-content: flex-end;
+  background:
+    radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.42)),
+    linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
+}
+#shop .card.shop {
+  max-width: 560px;
+  margin: auto 0;
+  padding: 12px 16px 12px;
+}
+#shop .card h1 {
+  font-size: 26px;
+  margin-bottom: 2px;
+}
+#shopCoins {
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--num);
+  font-size: 20px;
+  color: #ffe27a;
+  vertical-align: middle;
+  transform: skewX(8deg);
+}
+#shopCoins .ico {
+  width: 24px;
+  height: 24px;
+}
+#shopTabs {
+  margin: 2px 0 6px;
+}
+/* まだ持っていないギア */
+#shopList .gi.no {
+  border-style: dashed;
+  background: rgba(15, 23, 42, 0.35);
+}
+#shopList .gi.no .sw {
+  filter: saturate(0.55) brightness(0.85);
+}
+#shopList .gi.no b {
+  color: #d6deeb;
+}
+/* 値段、「そうび」、手に入れ方の印は、カードの右上にのせる。横に並べると名前の幅が足りず、長い名前が途中で切れる */
+#shopList {
+  row-gap: 10px;
+  padding-top: 6px;
+}
+#shopList .gi {
+  padding: 6px 6px;
+  gap: 5px;
+}
+#shopList .gi b {
+  font-size: 12.5px;
+}
+#shopList .gi em {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-style: normal;
+  font-family: var(--num);
+  font-size: 12px;
+  color: #ffe27a;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #1b2540;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+#shopList .gi em .ico {
+  width: 15px;
+  height: 15px;
+}
+/* コインが足りない値段は灰色にする */
+#shopList .gi em.pr:not(.ok) {
+  color: #c9d2e3;
+}
+#shopList .gi em.eq {
+  font-family: inherit;
+  font-weight: 900;
+  color: #1a1300;
+  background: var(--good);
+}
+#shopInfo .sd {
+  margin: 8px 0 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--edge);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+#shopInfo .sd b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+  color: #fff;
+}
+#shopInfo .sd span {
+  display: block;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#shopInfo .gd {
+  color: #bff3a8;
+}
+#shopInfo .bd {
+  color: #ffc9a8;
+}
+#shopInfo .how {
+  color: #ffe9a8;
+}
+#shopInfo .how .ico {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+#shopInfo .formats {
+  margin: 0;
+}
+#shopInfo .big {
+  min-width: 200px;
+}
+#shopInfo .big .ico {
+  width: 22px;
+  height: 22px;
+  vertical-align: -4px;
+}
+/* 買うボタンは、スタートと同じ金色にする */
+#shopInfo .big.buy {
+  --face: linear-gradient(#fff3a8, #ffd23f 45%, #ff9a1f);
+}
+#shopInfo .big:disabled {
+  filter: saturate(0.25) brightness(0.85);
+  cursor: default;
+}
+#shopCount {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+/* 縦長の画面では、上に台座のキャラが見えるように、一覧の高さを抑えてスクロールさせる */
+@media (orientation: portrait) {
+  #shop {
+    justify-content: center;
+    align-items: flex-end;
+    background:
+      radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.4)),
+      linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
+  #shop .card.shop {
+    margin: 0 auto;
+  }
+  #shopList {
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+}
+/* スマホの縦画面では、名前を1行に収める */
+@media (orientation: portrait) and (max-width: 520px) {
+  #shopList .gi b {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  #shopList .gi {
+    padding: 6px 5px;
+    gap: 4px;
+  }
+}
+
+/* ---------- 高さの低い画面 ---------- */
+/* どうぐのお店 */
+@media (max-height: 520px) {
+  #shop .card.shop {
+    max-width: 56vw;
+    padding: 6px 10px;
+    margin: 0;
+  }
+  #shop .card h1 {
+    font-size: 16px;
+  }
+  #shopCoins {
+    font-size: 15px;
+  }
+  #shopCoins .ico {
+    width: 18px;
+    height: 18px;
+  }
+  #shopTabs {
+    margin: 1px 0 3px;
+  }
+  #shopTabs button {
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+  #shopList .gi em {
+    font-size: 10px;
+    padding: 0 4px;
+    top: -6px;
+  }
+  #shopList .gi em .ico {
+    width: 12px;
+    height: 12px;
+  }
+  #shopList .gi b {
+    font-size: 11px;
+  }
+  /* 3列にして、買うボタンまで1画面に収める */
+  #shopList {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 8px;
+    padding-top: 5px;
+  }
+  #shopList .gi {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+  #shopInfo .sd {
+    margin: 4px 0 4px;
+    font-size: 11px;
+    padding: 3px 8px;
+    line-height: 1.35;
+  }
+  #shopInfo .sd b {
+    font-size: 13px;
+  }
+  #shopInfo .big {
+    min-width: 0;
+    font-size: 15px;
+    padding: 5px 18px;
+  }
+  #shopCount {
+    display: none;
+  }
+}
+/* ギアを選ぶ小窓 */
+@media (max-height: 520px) {
+  #gearPop .card {
+    padding: 8px 12px;
+  }
+  #gearPop h1 {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  .gList {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 4px;
+  }
+  .gList .gi {
+    padding: 3px 6px;
+  }
+  .gList .gi .sw {
+    width: 26px;
+    height: 26px;
+  }
+  .gList .gi .sw .ico {
+    width: 18px;
+    height: 18px;
+  }
+  .gList .gi b {
+    font-size: 11px;
+  }
+  #gearDesc {
+    margin: 4px 0 6px;
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  #gearDesc b {
+    font-size: 13px;
+  }
+}

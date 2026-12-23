@@ -1,0 +1,404 @@
+/* キャラ選び。フリー対戦の画面と、ほかの画面でも使うキャラのカード */
+
+details {
+  text-align: left;
+  margin: 4px 0 8px;
+}
+summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ---------- キャラのカード ---------- */
+.pickLabel {
+  font-weight: 900;
+  margin-top: 8px;
+  color: var(--fg2);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.chars {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+.chr {
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  padding: 4px 6px;
+  width: 106px;
+  font: inherit;
+  color: var(--fg);
+  box-shadow: 0 3px 0 var(--line);
+}
+.chr.on {
+  border-color: var(--good);
+  background: rgba(255, 210, 63, 0.2);
+  box-shadow:
+    0 3px 0 var(--line),
+    0 0 14px rgba(255, 210, 63, 0.45);
+}
+.chr img {
+  width: 64px;
+  height: 64px;
+  display: block;
+  margin: 0 auto;
+}
+.chr .nm {
+  font-family: var(--display);
+  font-size: 15px;
+}
+.chr .ty {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 7px;
+  display: inline-block;
+}
+/* 相手や、タワーなどで使う自分のキャラを選ぶときの小さいカード */
+.chars.small .chr {
+  width: 70px;
+}
+.chars.small img {
+  width: 44px;
+  height: 44px;
+}
+/* 「おまかせ」の「？」 */
+.chr .any {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 44px;
+}
+
+/* ---------- フリー対戦の画面 ---------- */
+/* 板を右に寄せ、左に台座のキャラを見せる。キャラのまわりだけを明るく残して、台座と光を目立たせる */
+#free {
+  justify-content: flex-end;
+  background:
+    radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.42)),
+    linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
+}
+#free .card.pick {
+  max-width: 600px;
+  margin: auto 0;
+  padding: 14px 18px;
+}
+#free .card.pick h1 {
+  font-size: 26px;
+  margin-bottom: 2px;
+}
+/* カードを格子に並べる。1段の数は --cols で決まる */
+.chars.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), 1fr);
+  gap: 6px;
+}
+.chars.grid .chr {
+  width: auto;
+  padding: 3px 2px 4px;
+  position: relative;
+  cursor: pointer;
+}
+.chars.grid .chr img {
+  width: 56px;
+  height: 56px;
+}
+.chars.grid .chr .nm {
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.chars.grid .chr .ty {
+  font-size: 10px;
+  padding: 0 6px;
+}
+/* まだ使えないキャラ。顔を影にして、手に入れ方（.lk）を書く */
+.chr.lock {
+  background: rgba(0, 0, 0, 0.25);
+  border-style: dashed;
+}
+.chr.lock img {
+  filter: brightness(0) opacity(0.55);
+}
+.chr .lk {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+.chars.small .chr .lk {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 10px;
+}
+.chars.small .chr {
+  position: relative;
+  cursor: pointer;
+}
+
+/* ---------- 選んだキャラの説明 ---------- */
+#pickInfo {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 2px 0 4px;
+  text-align: left;
+}
+#pickInfo .pi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#pickInfo .pi b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  color: #fff;
+}
+#pickInfo .ty {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 8px;
+}
+/* 利き手。押すと切りかわる */
+#pickInfo .hand,
+#cpuInfo .hand {
+  margin-left: auto;
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--fg2);
+  cursor: pointer;
+}
+#pickInfo .hand.L,
+#cpuInfo .hand.L {
+  border-color: #5aa8ff;
+  background: rgba(47, 140, 255, 0.25);
+  color: #cfe5ff;
+}
+#pickInfo .st {
+  font-size: 12px;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+#pickInfo .st i {
+  font-style: normal;
+  color: #ffd98a;
+  letter-spacing: 1px;
+}
+#pickInfo .gd {
+  font-size: 13px;
+  color: var(--fg2);
+}
+#pickInfo .gd b {
+  color: #ffe9a8;
+}
+/* 必殺ショットの飛び方 */
+#pickInfo .sd,
+#zkInfo .sd {
+  font-size: 12px;
+  color: #fff;
+  opacity: 0.85;
+  line-height: 1.3;
+}
+/* 色ちがいの選択（ふつう、ゴールド、ダーク） */
+#pickInfo .skins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--fg2);
+}
+#pickInfo .skins button {
+  min-height: 32px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--edge);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+#pickInfo .skins button.sk-gold {
+  background: linear-gradient(#ffe27a, #c98f1c);
+  color: #1a1300;
+}
+#pickInfo .skins button.sk-dark {
+  background: linear-gradient(#a874ff, #4b2f8f);
+}
+#pickInfo .skins button.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #ffd23f;
+}
+#pickInfo .skins small {
+  font-size: 10px;
+}
+/* 項目名と値のあいだでは改行しない */
+#pickInfo .st span,
+#pickInfo .gd span {
+  white-space: nowrap;
+  margin-right: 0.8em;
+}
+
+/* ---------- 相手の説明と、小さいカードの並び ---------- */
+#cpuInfo {
+  font-size: 13px;
+  color: var(--fg2);
+  margin: -2px 0 2px;
+}
+#cpuInfo b {
+  color: var(--fg);
+}
+#cpuInfo .hand {
+  margin-left: 6px;
+}
+/* 1列に収める。折り返す画面では、それぞれの CSS で flex-wrap を変える */
+.chars.small {
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+.chars.small .chr {
+  width: 46px;
+  flex: 0 1 46px;
+  min-width: 0;
+  padding: 2px 1px;
+}
+.chars.small img {
+  width: 34px;
+  height: 34px;
+}
+.chars.small .chr .nm {
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.chars.small .chr .any {
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  font-size: 20px;
+}
+
+/* ---------- 縦長の画面 ---------- */
+/* キャラを上、板を下に置く */
+@media (orientation: portrait) {
+  #free {
+    justify-content: center;
+    align-items: flex-end;
+    background:
+      radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.4)),
+      linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
+  #free .card.pick {
+    margin: 0 auto;
+  }
+  #pickInfo .st {
+    white-space: normal;
+  }
+}
+/* 左ききのキャラは、顔と全身の絵を左右反転して見せる */
+.flip {
+  transform: scaleX(-1);
+}
+
+/* ---------- なかよしレベルとレア度 ---------- */
+/* カードの右上、説明の名前の横、VS の画面の名前の横に出す。CONFIG.capsule.lv.gold 以上は金色（.gd） */
+.chr .lv {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-style: normal;
+  font-family: var(--num);
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  background: #3d8bff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  padding: 2px 5px;
+}
+.chr .lv.gd,
+.vsName .lv.gd {
+  background: #ffd23f;
+  color: #1a1300;
+}
+.vsName .lv {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+  font-style: normal;
+  font-family: var(--num);
+  font-size: 0.55em;
+  line-height: 1;
+  color: #fff;
+  background: #3d8bff;
+  border-radius: 999px;
+  padding: 3px 8px;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.lvb {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+/* なかよしレベルで上がった能力につける「UP」 */
+#pickInfo .st em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 0 4px;
+  margin-left: 2px;
+}
+/* レア度の★。r1〜r3 で色を変える */
+.rar {
+  font-style: normal;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.rar.r1,
+.r1 i {
+  color: #7ab8ff;
+}
+.rar.r2,
+.r2 i {
+  color: #e9eef7;
+}
+.rar.r3,
+.r3 i {
+  color: #ffd23f;
+}
+#zkInfo .rar {
+  font-size: 14px;
+}
