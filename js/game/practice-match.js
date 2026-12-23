@@ -133,14 +133,14 @@ export function practiceFeed() {
   const v = lesson
     ? solveShot(ball.p, lesson.x, lesson.z, lesson.time * timeK(), 'spin', 0)
     : solveShot(ball.p, rand(-FEED.x, FEED.x), rand(...FEED.z), rand(...FEED.time) * timeK(), 'spin', 0);
-  launchFeed(v, 'spin');
+  startFeedRally(v, 'spin');
   ball.bounceK = null;
   sfx.hit(0.45, { pos: ball.p, kind: 'spin' });
   onBallStruck();
 }
 
-// ボールを速さ v で飛ばし、CPU に打つ動きをさせる。v は solveShot か specials.launch の戻り値
-function launchFeed(v, kind) {
+// CPU の球出し。ボールを速さ v で飛ばし、CPU に打つ動きをさせて、ラリーを始める。v は solveShot か specials.launch の戻り値
+function startFeedRally(v, kind) {
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
@@ -177,7 +177,7 @@ function feedTutorialSpecial(lesson) {
     recv: me.pos,
     cpu: true,
   });
-  launchFeed(v, special.phys);
+  startFeedRally(v, special.phys);
   ball.bounceK = v.bounceK;
   ball.ghost = !!v.ghost;
   ball.hold = 0;
