@@ -1066,7 +1066,7 @@ async function visit(b, url, vp, map, part) {
       const { stage } = window.__mt.play;
       const m = stage.markOf(map === 'world' ? 'cairo' : 'himeji');
       const q = stage.project(m.frame, 1);
-      stage.ui.onTap(q.x, q.y);
+      stage.handlers.onTap(q.x, q.y);
     }, map);
     await p.waitForSelector('.sheet.lm');
     await shot('15b-landmark');

@@ -74,7 +74,7 @@ async function one(cfg, seed) {
         return sd / 2147483647;
       }; // CPUのまよいも毎回同じにする
       const T0 = performance.now();
-      const now_ = () => window.__mt.play.stage.stat.t;
+      const now_ = () => window.__mt.play.stage.stats.t;
       const out = [];
       const tr = [];
       const G = window.__mt.play;

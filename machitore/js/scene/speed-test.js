@@ -67,13 +67,13 @@ export async function measureSpeed({ createStage, canvas, mapData, url, font, on
   let draw = [0, 0];
   let i = 0;
   try {
-    st.look(st.tokens[0].pos.clone(), { dist: st.V.start, pitch: st.V.pitch, now: true });
+    st.look(st.tokens[0].pos.clone(), { dist: st.viewRange.start, pitch: st.viewRange.pitch, now: true });
     await sleep(900); // はじめの数コマは絵のじゅんびなので数えない
     for (const [k, , , ms] of SPEED_PARTS) {
       onPart?.(k);
       const end = performance.now() + ms;
       const on = () => performance.now() < end;
-      st.stat.log = [];
+      st.stats.log = [];
       const w = setInterval(() => {
         const r = st.renderer.info.render;
         draw = [Math.max(draw[0], r.calls), Math.max(draw[1], r.triangles)];
@@ -87,32 +87,32 @@ export async function measureSpeed({ createStage, canvas, mapData, url, font, on
       } else if (k === 'go') {
         let a = home;
         let p = 0;
-        st.lookP(0);
+        st.lookAtPlayer(0);
         while (on() && p < path.length) {
           const l = path.slice(p, p + 6);
           await st.travel(0, a, l, { step: 190 });
           a = l.at(-1);
           p += l.length;
-          st.lookP(0);
+          st.lookAtPlayer(0);
         }
       } else {
         let far = true;
         while (on()) {
           if (far) {
             st.look(st.geo.sphere ? { lon: board.nodes[home].lon, lat: 20 } : st.geo.home, {
-              dist: st.V.all,
+              dist: st.viewRange.all,
               pitch: 66,
             });
-          } else st.lookP(0);
+          } else st.lookAtPlayer(0);
           far = !far;
           await st.wait(850);
         }
       }
       clearInterval(w);
-      res[k] = summarizeFrames(st.stat.log);
-      st.stat.log = null;
+      res[k] = summarizeFrames(st.stats.log);
+      st.stats.log = null;
     }
-    const c = st.gfx();
+    const c = st.graphics();
     return {
       d: new Date().toISOString().slice(0, 10),
       map: mapData.id,
@@ -123,7 +123,7 @@ export async function measureSpeed({ createStage, canvas, mapData, url, font, on
       dpr: Math.round((devicePixelRatio || 1) * 100) / 100,
     };
   } finally {
-    st.stat.log = null;
+    st.stats.log = null;
     st.dispose();
   }
 }

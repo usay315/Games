@@ -129,14 +129,14 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   const wait = (ms) => tween(ms, () => {});
 
   // ---------- カメラ ----------
-  const V = geo.view;
+  const viewRange = geo.view;
   const cam = {
     p: new THREE.Vector3(),
     tp: new THREE.Vector3(),
-    dist: V.start,
-    td: V.start,
-    pitch: V.pitch,
-    tpitch: V.pitch,
+    dist: viewRange.start,
+    td: viewRange.start,
+    pitch: viewRange.pitch,
+    tpitch: viewRange.pitch,
     k: 4.2,
     off: 0,
     toff: 0,
@@ -148,7 +148,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   const fromLL = (lon, lat) => geo.pos(lon, lat, 0);
   function look(o, { dist, pitch, now, k } = {}) {
     cam.tp.copy(o.isVector3 ? o : fromLL(o.lon, o.lat));
-    if (dist) cam.td = clamp(dist, V.near * 0.6, V.far * 1.6);
+    if (dist) cam.td = clamp(dist, viewRange.near * 0.6, viewRange.far * 1.6);
     if (pitch) cam.tpitch = pitch;
     cam.k = k || 4.2;
     if (now) {
@@ -158,7 +158,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     }
   }
   const nodeP = (n) => map.nodeFrame[n].p;
-  function fit(nodes, { pad = 1.25, max = V.far, min = V.start * 0.8, k } = {}) {
+  function fit(nodes, { pad = 1.25, max = viewRange.far, min = viewRange.start * 0.8, k } = {}) {
     // ぜんぶ入るように
     const c = new THREE.Vector3();
     nodes.forEach((n) => c.add(nodeP(n)));
@@ -169,7 +169,11 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     nodes.forEach((n) => {
       r = Math.max(r, nodeP(n).distanceTo(c));
     });
-    look(c, { dist: clamp((r * 2.3 * pad) / Math.min(1, asp), min, max), pitch: Math.min(68, V.pitch + 10), k });
+    look(c, {
+      dist: clamp((r * 2.3 * pad) / Math.min(1, asp), min, max),
+      pitch: Math.min(68, viewRange.pitch + 10),
+      k,
+    });
   }
   const f0 = { up: new THREE.Vector3(), north: new THREE.Vector3() };
   function placeCam(dt) {
@@ -250,7 +254,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   let moved = 0;
   let downAt = 0;
   let pinch = 0;
-  const ui = { onTap: null, onDrag: null, lock: false };
+  const handlers = { onTap: null, onDrag: null, lock: false };
   function pan(dx, dy) {
     const k = (cam.dist * 1.35) / canvas.clientHeight;
     const e = -dx * k;
@@ -298,11 +302,11 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
       if (ptr.size === 2) {
         const [a, b] = [...ptr.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) cam.td = clamp((cam.td * pinch) / d, V.near * 0.7, V.far * 1.35);
+        if (pinch) cam.td = clamp((cam.td * pinch) / d, viewRange.near * 0.7, viewRange.far * 1.35);
         pinch = d;
       } else if (moved > 9) {
         pan(dx, dy);
-        ui.onDrag?.();
+        handlers.onDrag?.();
       }
     }),
     ...['pointerup', 'pointercancel'].map((t) =>
@@ -311,7 +315,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
         if (ptr.size < 2) pinch = 0;
         if (had && t === 'pointerup' && !ptr.size && moved <= 9 && performance.now() - downAt < 500) {
           const r = canvas.getBoundingClientRect();
-          ui.onTap?.(e.clientX - r.left, e.clientY - r.top);
+          handlers.onTap?.(e.clientX - r.left, e.clientY - r.top);
         }
       }),
     ),
@@ -320,8 +324,8 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
       'wheel',
       (e) => {
         e.preventDefault();
-        cam.td = clamp(cam.td * Math.exp(e.deltaY * 0.0012), V.near * 0.7, V.far * 1.35);
-        ui.onDrag?.();
+        cam.td = clamp(cam.td * Math.exp(e.deltaY * 0.0012), viewRange.near * 0.7, viewRange.far * 1.35);
+        handlers.onDrag?.();
       },
       { passive: false },
     ),
@@ -563,7 +567,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
 
   // ---------- ランドマーク（専用の 3D。つながるお店を買うと、足もとの輪が持ち主の色になる） ----------
   const lean = new THREE.Matrix4().makeShear(0, 0, 0, sphere ? -0.42 : -0.2, 0, 0); // 上から見ても正面がわかるように、上のほうを少しおくへずらす
-  const lms = map.marks.map((m) => {
+  const landmarks = map.marks.map((m) => {
     const g = new THREE.Mesh(landmarkGeometry(m.town), lmMat);
     const n = board.nodes[m.node];
     const f = m.frame;
@@ -589,13 +593,13 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     ).multiply(lean);
   }
   function syncMarks() {
-    for (const l of lms) {
+    for (const l of landmarks) {
       const o = l.shopId >= 0 ? (state.shops[l.shopId]?.o ?? -1) : -1;
       l.ring.visible = o >= 0;
       if (o >= 0) l.ring.material.color.set(PLAYER_COLORS[o]);
     }
   }
-  const markOf = (town) => lms.find((l) => l.town === town) || null;
+  const markOf = (town) => landmarks.find((l) => l.town === town) || null;
   const bounce = (l) =>
     tween(
       700,
@@ -604,7 +608,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     ).then(() => lmSize(l));
   const markAt = (x, y, max = 44) => {
     let b = null;
-    for (const l of lms) {
+    for (const l of landmarks) {
       const q = project(l.frame, 1);
       const d = Math.hypot(q.x - x, q.y - y);
       if (q.on && d < max && (!b || d < b.d)) b = { l, d };
@@ -613,7 +617,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   };
   {
     // 桜島のけむり
-    const l = lms.find((q) => SMOKE_POINTS[q.town]);
+    const l = landmarks.find((q) => SMOKE_POINTS[q.town]);
     if (l) {
       const N = 7;
       const m = new THREE.InstancedMesh(
@@ -926,7 +930,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     }
     if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
   }
-  const CONF = ['#ff4f9a', '#ffd23f', '#6ff7ff', '#8fe04a', '#ff7a3d', '#b89cff'];
+  const confettiColors = ['#ff4f9a', '#ffd23f', '#6ff7ff', '#8fe04a', '#ff7a3d', '#b89cff'];
 
   // 雪・花びら・落ち葉（季節）
   const FN = low ? 40 : 130;
@@ -1091,10 +1095,10 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     setShop(i, 1);
     syncMarks();
     {
-      const l = lms.find((q) => q.shopId === i);
+      const l = landmarks.find((q) => q.shopId === i);
       if (l) bounce(l);
     }
-    spray({ p: f.p, up: f.up, east: f0.east, north: f0.north }, 14, { colors: CONF, sp: 6 });
+    spray({ p: f.p, up: f.up, east: f0.east, north: f0.north }, 14, { colors: confettiColors, sp: 6 });
   }
   async function hop(p, n = 2) {
     const t = tokens[p];
@@ -1172,7 +1176,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
         },
         (x) => x,
       );
-      spray(map.nodeFrame[e.at], 40, { colors: CONF, speed: 12, life: 1.6 });
+      spray(map.nodeFrame[e.at], 40, { colors: confettiColors, speed: 12, life: 1.6 });
     } else if (act === 'bye' || act === 'catch') {
       if (!rb.on) return;
       await tween(700, (k) => {
@@ -1215,7 +1219,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
         (x) => x,
       );
       map.putDisc(n, 1);
-      spray(map.nodeFrame[n.i], 8, { colors: CONF, sp: 6 });
+      spray(map.nodeFrame[n.i], 8, { colors: confettiColors, sp: 6 });
     }
   }
   // もくてきちのルーレット：光がまちを走り、だんだんおそくなって止まる
@@ -1306,8 +1310,8 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   let dead = false;
   let dpr = light() ? 1 : q0.dpr;
   let slowN = 0;
-  const stat = { fps: 60, t: 0, log: null }; // q0：この回に軽くしたところまでは、つぎの遊びでもおぼえておく（はじめのカクカクをくり返さない）
-  function setGfx() {
+  const stats = { fps: 60, t: 0, log: null }; // q0：この回に軽くしたところまでは、つぎの遊びでもおぼえておく（はじめのカクカクをくり返さない）
+  function setGraphics() {
     slowN = 0;
     dpr = light() ? 1 : q0.dpr;
     if (!low) sun.castShadow = !light() && q0.shadow;
@@ -1325,7 +1329,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     dc.updateProjectionMatrix();
   }
   offs.push(on(window, 'resize', resize));
-  setGfx();
+  setGraphics();
   const q1 = new THREE.Quaternion();
   const e1 = new THREE.Euler();
   const s1 = new THREE.Vector3();
@@ -1340,7 +1344,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
   });
   let far = false;
   const farShadow = () => {
-    const on = cam.dist > V.all * (far ? 0.6 : 0.68);
+    const on = cam.dist > viewRange.all * (far ? 0.6 : 0.68);
     if (on !== far) {
       far = on;
       for (const m of tiny) m.castShadow = !far;
@@ -1353,14 +1357,14 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     if (dead) return;
     if (mc) mc.port2.postMessage(0);
     else raf = requestAnimationFrame(frame);
-    if (!mc && !stat.log && calmT > 0.8 && now - lastT < 29) return; // しずかなとき（人が考えている間）は 1びょう 30回に：電池と熱のため
+    if (!mc && !stats.log && calmT > 0.8 && now - lastT < 29) return; // しずかなとき（人が考えている間）は 1びょう 30回に：電池と熱のため
     const real = mc ? 1 / 60 : Math.min(0.1, (now - lastT) / 1000 || 0.016);
     const dt = Math.min(0.05, real);
-    if (stat.log && lastT) stat.log.push(now - lastT);
+    if (stats.log && lastT) stats.log.push(now - lastT);
     lastT = now;
     T += dt;
-    stat.t = T;
-    stat.fps += (1 / Math.max(0.001, real) - stat.fps) * 0.05;
+    stats.t = T;
+    stats.fps += (1 / Math.max(0.001, real) - stats.fps) * 0.05;
     if (!low && document.visibilityState === 'visible') {
       if (calmT > 0.8) slowN = 0;
       else if (real > 0.027) slowN++;
@@ -1543,7 +1547,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     map.update(dt, cam.p, cam.dist);
     map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
     if (mc && turn++ % 60) {
-      ui.onFrame?.(T);
+      handlers.onFrame?.(T);
       return;
     }
     pack();
@@ -1556,7 +1560,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
       renderer.clearDepth();
       renderer.render(ds, dc);
     }
-    ui.onFrame?.(T);
+    handlers.onFrame?.(T);
   }
   bits.count = PN;
   for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);
@@ -1591,7 +1595,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     geo,
     camera,
     renderer,
-    ui,
+    handlers,
     look,
     fit,
     project,
@@ -1607,7 +1611,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     markOf,
     markAt,
     bounce,
-    lms,
+    landmarks,
     syncStars,
     repaint,
     rest,
@@ -1619,7 +1623,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     setGoal,
     setRainbow,
     rainbow,
-    rbAt: () => (rb.on ? rb.n : -1),
+    rainbowNode: () => (rb.on ? rb.n : -1),
     openLine,
     roulette,
     setMarks,
@@ -1630,20 +1634,20 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     weather,
     dispose,
     tokens,
-    stat,
-    CONF,
-    setGfx,
-    gfx: () => ({ dpr: low ? 1 : dpr, shadow: !low && sun.castShadow, low }),
-    at: (p) => ({ p: tokens[p].pos.clone(), up: tokens[p].up, east: f0.east, north: f0.north }),
-    lookP: (p, o) => look(tokens[p].pos.clone(), { dist: V.start, pitch: V.pitch, ...o }),
-    V,
+    stats,
+    confettiColors,
+    setGraphics,
+    graphics: () => ({ dpr: low ? 1 : dpr, shadow: !low && sun.castShadow, low }),
+    tokenFrame: (p) => ({ p: tokens[p].pos.clone(), up: tokens[p].up, east: f0.east, north: f0.north }),
+    lookAtPlayer: (p, o) => look(tokens[p].pos.clone(), { dist: viewRange.start, pitch: viewRange.pitch, ...o }),
+    viewRange,
     get speed() {
       return speed;
     },
     set speed(v) {
       speed = v;
     },
-    setOff(v) {
+    setOffset(v) {
       cam.toff = v;
     },
     shift(x = 0, y = 0) {
@@ -1654,7 +1658,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
       map.season(m);
       weather(m);
     },
-    slotOf: (i) => slot[i],
+    shopFrame: (i) => slot[i],
     distFrom: (n) => distancesFrom(board, n),
   };
 }

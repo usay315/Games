@@ -40,10 +40,10 @@ async function startDemo() {
   demo = st;
   st.map.labels.visible = false;
   st.setPest(-1);
-  st.setOff(-0.1);
+  st.setOffset(-0.1);
   st.look({ lon, lat: 26 }, { dist: 158, pitch: 62, now: true });
   let last = 0;
-  st.ui.onFrame = (t) => {
+  st.handlers.onFrame = (t) => {
     const d = Math.min(0.1, t - last);
     last = t;
     lon += d * 3.2;

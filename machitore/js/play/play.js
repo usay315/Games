@@ -201,7 +201,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     const r = await menuPanel(panel, game, {
       onSpeed: refresh,
       onTune: bgm,
-      onGfx: stage.setGfx,
+      onGfx: stage.setGraphics,
       onYears: (y) => {
         game.setYears(y);
         hud.calendar();
@@ -259,11 +259,11 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         : state.regions || !g
           ? null
           : stage.geo.home;
-      if (m) stage.look(m, { dist: stage.V.all, pitch: 66 });
+      if (m) stage.look(m, { dist: stage.viewRange.all, pitch: 66 });
       else {
         stage.fit(
           board.townIds.map((t) => board.towns[t].node),
-          { max: stage.V.all },
+          { max: stage.viewRange.all },
         );
       }
     } else focus(state.turn);
@@ -276,7 +276,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
   };
   const focus = (p, o) => {
     closeMap();
-    stage.lookP(p, o);
+    stage.lookAtPlayer(p, o);
   };
   const pause = (ms) =>
     dead
@@ -318,7 +318,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
   });
   const arrow = htmlToElement('<div class="dirArrow" hidden><i></i></div>');
   float.append(arrow);
-  stage.ui.onFrame = () => {
+  stage.handlers.onFrame = () => {
     const now = performance.now();
     for (const f of fls) {
       const k = (now - f.t) / f.d;
@@ -421,7 +421,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         stage.rest(p.i, true);
         hud.count(p.i, e.each?.[p.i] ?? e.money, 900);
       });
-      stage.lookP(0, { dist: stage.V.start * 1.15 });
+      stage.lookAtPlayer(0, { dist: stage.viewRange.start * 1.15 });
       SE.whistle();
       await shout('しゅっぱつ！', 1500, `${withKana(t.name, t.kana)}から スタート`);
       if (!brief()) {
@@ -462,17 +462,17 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
           .slice(0, 18);
         const pickN = near.sort(() => Math.random() - 0.5).slice(0, 8);
         SE.capsule();
-        stage.fit([e.node, ...pickN], { k: 7, max: stage.V.far * 1.2 });
+        stage.fit([e.node, ...pickN], { k: 7, max: stage.viewRange.far * 1.2 });
         await pause(260);
         await stage.roulette(e.node, pickN, SE.spin);
       }
       stage.look(
         { lon: board.nodes[e.node].lon, lat: board.nodes[e.node].lat },
-        { dist: stage.V.start * 1.3, k: human ? 3 : 5 },
+        { dist: stage.viewRange.start * 1.3, k: human ? 3 : 5 },
       );
       await pause(stage.speed < 3 ? 320 : 700);
       SE.arrive();
-      stage.spray(stage.map.nodeFrame[e.node], 40, { colors: stage.CONF, speed: 13, life: 1.6 });
+      stage.spray(stage.map.nodeFrame[e.node], 40, { colors: stage.confettiColors, speed: 13, life: 1.6 });
       await shout(
         withKana(t.name, t.kana),
         1350,
@@ -597,9 +597,9 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
             wait.push(stage.pestTo(touch.to));
             floatText(k, '👛 うつった！', true);
           }
-          if (state.rb == null && stage.rbAt() === k) {
+          if (state.rb == null && stage.rainbowNode() === k) {
             SE.rainbow();
-            stage.spray(stage.map.nodeFrame[k], 40, { colors: stage.CONF, speed: 13, life: 1.6 });
+            stage.spray(stage.map.nodeFrame[k], 40, { colors: stage.confettiColors, speed: 13, life: 1.6 });
           }
         },
       });
@@ -662,7 +662,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       up ? SE.coin(e.why === 'goal' ? 8 : 3) : SE.lose();
       floatText(over(e.p), `${up ? '＋' : ''}${money(e.d)}`, !up);
       hud.count(e.p, e.left);
-      if (up) stage.spray(stage.at(e.p), Math.min(40, 8 + Math.floor(e.d / 80)));
+      if (up) stage.spray(stage.tokenFrame(e.p), Math.min(40, 8 + Math.floor(e.d / 80)));
       if (e.cat) toast('🐱 まねきねこ！ 3ばい', 1000);
       await pause(
         e.why === 'goal' ? 900 : ['local', 'trio', 'expo', 'rainbow', 'mission', 'fest'].includes(e.why) ? 420 : 620,
@@ -700,7 +700,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       hud.players();
       if (!P(e.p).human && stage.speed >= 3) return;
       SE.arrive();
-      stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 });
+      stage.spray(stage.tokenFrame(e.p), 34, { colors: stage.confettiColors, speed: 12, life: 1.6 });
       if (P(e.p).human) {
         await shout(
           'ミッション クリア！',
@@ -712,7 +712,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async onsen(e) {
       SE.heal?.() || SE.friend();
       hud.players();
-      stage.spray(stage.at(e.p), 24, { colors: ['#ffffff', '#ffe3d6', '#ffd0b8'], speed: 5, life: 1.8 });
+      stage.spray(stage.tokenFrame(e.p), 24, { colors: ['#ffffff', '#ffe3d6', '#ffd0b8'], speed: 5, life: 1.8 });
       stage.setPest();
       const t = townName(board.towns[e.town]);
       if (!P(e.p).human) {
@@ -744,7 +744,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       const s = jankenResultPanel(panel, game, e);
       if (e.win >= 0) {
         P(e.win).human ? SE.right() : SE.pop();
-        stage.spray(stage.at(e.win), 26, { colors: stage.CONF, speed: 11, life: 1.4 });
+        stage.spray(stage.tokenFrame(e.win), 26, { colors: stage.confettiColors, speed: 11, life: 1.4 });
       }
       await pause(e.end ? 1500 : 900);
       s.close();
@@ -771,7 +771,9 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       } else {
         e.all ? SE.arrive() : SE.star();
         const s = cupResultPanel(panel, game, e);
-        if (e.all) for (const r of e.rows) stage.spray(stage.at(r.p), 30, { colors: stage.CONF, speed: 12, life: 1.6 });
+        if (e.all)
+          for (const r of e.rows)
+            stage.spray(stage.tokenFrame(r.p), 30, { colors: stage.confettiColors, speed: 12, life: 1.6 });
         await pause(2800);
         s.close();
         emo.cpu(e.all ? 0 : 5);
@@ -781,7 +783,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async nori(e) {
       SE.fest();
       hud.players();
-      stage.spray(stage.at(e.p), 34, { colors: stage.CONF, speed: 12, life: 1.6 });
+      stage.spray(stage.tokenFrame(e.p), 34, { colors: stage.confettiColors, speed: 12, life: 1.6 });
       await first(
         'nori',
         `<b>ノリノリ</b>：はなれて まけて いる 人が なれる。3か月 さいころに <b>＋${CONFIG.party.nori.plus}</b>、赤の マスでも へらない！`,
@@ -802,7 +804,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       SE.special();
       const t = board.towns[e.town];
       const n = board.nodes[t.node];
-      stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.V.start * 1.2, k: 4 });
+      stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.viewRange.start * 1.2, k: 4 });
       await tell(
         `🪨 <b>ふしぎな 石</b>を <b>${townName(t)}</b>へ はこぼう！ さいころは 1 {減|へ}るけど、{宝物|たからもの}かも（あと ${game.dist(t.node, P(e.p).at)}マス）`,
         { emoji: '🔬' },
@@ -813,7 +815,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async treasure(e) {
       SE.special();
       hud.players();
-      stage.spray(stage.at(e.p), 50, { colors: ['#ffd23f', '#fff6c2', '#6ff7ff'], speed: 14, life: 1.9 });
+      stage.spray(stage.tokenFrame(e.p), 50, { colors: ['#ffd23f', '#fff6c2', '#6ff7ff'], speed: 14, life: 1.9 });
       await shout(
         '{宝物|たからもの}だった！',
         1700,
@@ -876,7 +878,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       const first = addLandmark(mapData.id, e.town);
       if (!first && !e.first) return;
       closeMap();
-      stage.look(m.frame.p, { dist: stage.V.start * 0.5, pitch: stage.V.pitch - 12, k: 3 });
+      stage.look(m.frame.p, { dist: stage.viewRange.start * 0.5, pitch: stage.viewRange.pitch - 12, k: 3 });
       SE.star();
       stage.bounce(m);
       await pause(first ? 800 : 300);
@@ -886,7 +888,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         return;
       }
       SE.special();
-      stage.spray(m.frame, 34, { colors: stage.CONF, speed: 12, life: 1.6 });
+      stage.spray(m.frame, 34, { colors: stage.confettiColors, speed: 12, life: 1.6 });
       const c = landmarkPanel(panel, game, mapData, m, { auto: true, first });
       await pause(3000);
       c.close();
@@ -894,7 +896,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async arrive(e) {
       const t = board.towns[board.nodes[e.node].town];
       const ar = board.areas[t.area];
-      focus(e.p, { dist: stage.V.start * 0.72 });
+      focus(e.p, { dist: stage.viewRange.start * 0.72 });
       SE.arrive();
       setTimeout(() => {
         if (!dead) {
@@ -911,7 +913,9 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       }, 350 / stage.speed);
       stage.hop(e.p, 3);
       for (let i = 0; i < 4; i++) {
-        stage.wait(i * 260).then(() => stage.spray(stage.at(e.p), 36, { colors: stage.CONF, speed: 14, life: 1.8 }));
+        stage
+          .wait(i * 260)
+          .then(() => stage.spray(stage.tokenFrame(e.p), 36, { colors: stage.confettiColors, speed: 14, life: 1.8 }));
       }
       emo.cpu(P(e.p).human ? 0 : 1, P(e.p).human ? e.p : -1, P(e.p).human ? null : e.p);
       await shout('とうちゃく！', 1500, `${P(e.p).name}が ${withKana(t.name, t.kana)}に 一番のり`);
@@ -937,7 +941,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       const t = board.towns[e.town];
       if (P(e.p).human) addToZukan('fests', `${mapData.id}:${e.town}`);
       SE.fest();
-      stage.spray(stage.at(e.p), 40, { colors: stage.CONF, speed: 12, life: 1.6 });
+      stage.spray(stage.tokenFrame(e.p), 40, { colors: stage.confettiColors, speed: 12, life: 1.6 });
       await shout(t.fest.name, 1300, `🏮 ${t.fest.m}月の おまつりに 来た！`);
     },
     async capsule(e) {
@@ -1057,7 +1061,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         gift: `${f}が おなかの お金を 少し くれた！`,
         sleep: `${f}は ぐっすり ねている`,
       }[e.act];
-      focus(e.p, { dist: stage.V.start * 0.8 });
+      focus(e.p, { dist: stage.viewRange.start * 0.8 });
       if (['eat', 'gobble', 'item'].includes(e.act)) {
         e.form === 'giga' ? SE.giga() : SE.bite();
         stage.pest.bite();
@@ -1066,7 +1070,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     },
     async shield(e) {
       SE.shield();
-      stage.spray(stage.at(e.p), 20, { colors: ['#6ff7ff', '#ffffff'], speed: 10 });
+      stage.spray(stage.tokenFrame(e.p), 20, { colors: ['#6ff7ff', '#ffffff'], speed: 10 });
       await tell(
         e.by === 'friend'
           ? `${game.happenings.friendOf(e.town).icon} なかまの「${game.happenings.friendOf(e.town).name}」が ${name(e.p)}を {守|まも}った！`
@@ -1141,7 +1145,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       if (P(e.p).human) countUp('star');
       stage.syncStars();
       SE.star();
-      stage.spray(stage.at(e.p), 40, { colors: stage.CONF, speed: 12, life: 1.5 });
+      stage.spray(stage.tokenFrame(e.p), 40, { colors: stage.confettiColors, speed: 12, life: 1.5 });
       await shout('まちの スター！', 1200, `${withKana(t.name, t.kana)}の お店が ぜんぶ そろった。もうけ 2{倍|ばい}`);
     },
     async discard(e) {
@@ -1225,7 +1229,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       const h = P(e.p).human;
       const isFirst = h && addToZukan('friends', `${mapData.id}:${e.town}`);
       SE.friend();
-      stage.spray(stage.at(e.p), 30, { colors: stage.CONF, speed: 11, life: 1.5 });
+      stage.spray(stage.tokenFrame(e.p), 30, { colors: stage.confettiColors, speed: 11, life: 1.5 });
       hud.players();
       await show(friendBody(f, board.towns[e.town], { stamp: '<span class="stamp">なかまに<br>なった！</span>' }), {
         human: h,
@@ -1277,7 +1281,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       );
       if (e.n === 3) {
         SE.arrive();
-        stage.spray(stage.at(e.p), 50, { colors: stage.CONF, speed: 13, life: 1.8 });
+        stage.spray(stage.tokenFrame(e.p), 50, { colors: stage.confettiColors, speed: 13, life: 1.8 });
         await shout('ぜんぶ めぐった！', 1500, `${t.icon} ${t.name}`);
       }
     },
@@ -1289,7 +1293,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       if (e.act === 'come') {
         const n = board.nodes[e.at];
         SE.rainbow();
-        stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.V.start * 1.1, k: 5 });
+        stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.viewRange.start * 1.1, k: 5 });
         await pause(500);
         await stage.rainbow('come', e);
         await shout('にじいろ{列車|れっしゃ}！', 1500, '🌈 {追|お}いついたら いい ことが あるよ');
@@ -1326,7 +1330,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       await show(newsBody(e, board), { human: state.players.some((p) => p.human), long: 4600, cls: 'nw' });
       if (e.town) {
         const n = board.nodes[board.towns[e.town].node];
-        stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.V.start });
+        stage.look({ lon: n.lon, lat: n.lat }, { dist: stage.viewRange.start });
         await pause(1000);
         focus(state.turn);
       }
@@ -1419,7 +1423,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async line(e) {
       const [a, b] = [board.towns[e.a], board.towns[e.b]];
       SE.whistle();
-      stage.fit([a.node, b.node], { k: 5, min: stage.V.start });
+      stage.fit([a.node, b.node], { k: 5, min: stage.viewRange.start });
       await pause(500);
       await stage.openLine(e.k);
       SE.build();
@@ -1438,7 +1442,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     },
     async bloom(e) {
       SE.star();
-      stage.spray(stage.at(e.p), 30, { colors: ['#ff8fb8', '#ffd23f', '#8fe04a'], speed: 11, life: 1.6 });
+      stage.spray(stage.tokenFrame(e.p), 30, { colors: ['#ff8fb8', '#ffd23f', '#8fe04a'], speed: 11, life: 1.6 });
       await tell(`${name(e.p)}の まほうの たねから、お金の 花が さいた！`, { emoji: '🌻' }, 1600);
     },
     async bought(e) {
@@ -1480,7 +1484,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       await pause(450);
       SE.fest();
       floatText(stageSlot(e.shop), '🎏 大売り出し！');
-      stage.spray({ ...stage.at(e.p), ...stageSlot(e.shop) }, 24, { colors: stage.CONF });
+      stage.spray({ ...stage.tokenFrame(e.p), ...stageSlot(e.shop) }, 24, { colors: stage.confettiColors });
       await pause(900);
       focus(e.p);
     },
@@ -1508,7 +1512,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     async dream(e) {
       if (P(e.p).human) countUp('dream');
       const b = board.shops[e.shop];
-      stage.look(stage.slotOf(e.shop).p, { dist: stage.V.start * 0.6, k: 3 });
+      stage.look(stage.shopFrame(e.shop).p, { dist: stage.viewRange.start * 0.6, k: 3 });
       await pause(700);
       SE.special();
       await stage.popShop(e.shop);
@@ -1517,7 +1521,11 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         stage
           .wait(i * 240)
           .then(() =>
-            stage.spray({ ...stage.at(e.p), ...stageSlot(e.shop) }, 44, { colors: stage.CONF, speed: 15, life: 2 }),
+            stage.spray({ ...stage.tokenFrame(e.p), ...stageSlot(e.shop) }, 44, {
+              colors: stage.confettiColors,
+              speed: 15,
+              life: 2,
+            }),
           );
       }
       hud.players();
@@ -1535,7 +1543,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     SE.pop();
     floatText(x.node, `${f ? f.icon : '📍'} ${ruby(areaName(a))}`);
   }
-  const stageSlot = (i) => ({ p: stage.slotOf(i).p, up: stage.slotOf(i).up });
+  const stageSlot = (i) => ({ p: stage.shopFrame(i).p, up: stage.shopFrame(i).up });
   let area = null;
   const far = (a, b) => {
     const A = stage.map.nodeFrame[a].p;
@@ -1559,11 +1567,11 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       if (dead) return;
       const e = ev[i];
       const h = P(state.turn).human;
-      const t = stage.stat.t;
+      const t = stage.stats.t;
       if (e.type === 'money' && e.why === 'goal') eye.goal();
       if (e.done) continue;
       await E[e.type]?.(e, { rest: ev.slice(i + 1), human: h });
-      trace?.push([e.type === 'money' ? `money:${e.why}` : e.type, e.p ?? -1, stage.stat.t - t]);
+      trace?.push([e.type === 'money' ? `money:${e.why}` : e.type, e.p ?? -1, stage.stats.t - t]);
     }
   } // trace：道具（tools/machitore/pace.mjs）が、何に何秒かかったか見る
 
@@ -1675,7 +1683,10 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       closeMap();
       stage.map.focusLabels([here, state.goal, ...list.map((m) => m.n)]);
       stage.shift(0, 0.05);
-      stage.fit([here, ...list.map((m) => m.n)], { min: stage.V.start * 0.85, max: stage.V.start * 2.6 });
+      stage.fit([here, ...list.map((m) => m.n)], {
+        min: stage.viewRange.start * 0.85,
+        max: stage.viewRange.start * 2.6,
+      });
       const info = (k) => {
         const N = board.nodes[k];
         const len = to.get(k).length;
@@ -1733,7 +1744,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         draw();
       };
       const done = (a) => {
-        stage.ui.onTap = null;
+        stage.handlers.onTap = null;
         document.removeEventListener('keydown', key);
         stage.setMarks([]);
         stage.setPath(0, null);
@@ -1756,7 +1767,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
         }
       };
       document.addEventListener('keydown', key);
-      stage.ui.onTap = (x, y) => {
+      stage.handlers.onTap = (x, y) => {
         const k = stage.nearest(
           x,
           y,
@@ -1785,9 +1796,9 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     const o = game.options();
     if (state.phase !== 'shop' || !shop) teach(state.phase);
     if (state.phase === 'roll') {
-      stage.ui.onTap = tapMap;
+      stage.handlers.onTap = tapMap;
       const a = await humanRoll(p);
-      stage.ui.onTap = null;
+      stage.handlers.onTap = null;
       $('.sheet.town .row [data-a="close"], .sheet.lm [data-x]', panel)?.click();
       return a;
     }
@@ -1807,7 +1818,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     if (state.phase === 'shop') {
       if (!shop) {
         const t = board.nodes[P(p).at].town;
-        stage.look(stage.at(p).p, { dist: stage.V.start * 0.62, pitch: stage.V.pitch - 6 });
+        stage.look(stage.tokenFrame(p).p, { dist: stage.viewRange.start * 0.62, pitch: stage.viewRange.pitch - 6 });
         stage.shift(...(innerWidth < innerHeight * 0.8 ? [0, 0.22] : [0.2, 0]));
         if (board.stores.has(P(p).at) && game.options().store) {
           await first(
