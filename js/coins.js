@@ -1,17 +1,18 @@
-// コイン（docs/gacha-events.md の 2）：遊んだ けっか → もらえる コインの 内わけ。数は CONFIG.coins
-// ・ここは 計算だけ（画面・保存は js/main.js）。どれも [{ label, n }] を かえす（けっかの 画面に 小さく 出す 内わけ）
-// ・ゲームの 中だけの コイン。本物の お金・広告は ない
+// 遊んだ結果からもらえるコインの計算。数字は CONFIG.coins
+//
+// matchCoins、practiceCoins、extraCoins は、結果の画面に出す内訳を [{ label, n }] の形で返す。
+// 保存は js/game/profile.js、表示は js/ui/coins-view.js。
+import { clamp } from './util.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-// しあいの けっか
-//   r.mode：'free'・'tower'・'cup'・'surv'
-//   r.won：勝った か
-//   tower：r.floor（階）・r.boss（ボスの 階）・r.final（10階）
-//   cup：r.final（決勝）・r.champ（ゆうしょう した）
-//   surv：r.boss（ボスに 勝った）
-//   r.happen：ハプニング（イベント球）の しあい だった（どの 遊びでも。勝つと C.happen を たす）
-//   r.mult：勝った ときの コインを 何ばいに するか（へんしんチケットの ゴールド。ふえた ぶんを「ゴールド」として たす）
+// 試合の結果からもらえるコイン。r の項目は次のとおり。
+//   mode    'free'、'tower'、'cup'、'surv'
+//   won     勝ったか
+//   floor   タワーの階
+//   boss    タワーのボスの階か、サバイバルのボスとの試合
+//   final   タワーの最上階か、トーナメントの決勝
+//   champ   トーナメントで優勝した
+//   happen  ハプニングのあった試合。勝つと C.happen が増える
+//   mult    勝ったときにコインを増やす倍率（ゴールドのへんしんチケット）。増えた分は「ゴールド」として別に出す
 export function matchCoins(C, r) {
   const out = baseCoins(C, r);
   if (r.won && r.happen && C.happen) out.push({ label: 'ハプニング', n: C.happen });
@@ -24,12 +25,15 @@ function baseCoins(C, r) {
     return [{ label: 'がんばった', n: C.lose }];
   }
   if (r.mode === 'tower') {
-    const T = C.tower, out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
+    const T = C.tower;
+    const out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
     if (r.boss) out.push({ label: 'ボス', n: T.boss });
     if (r.final) out.push({ label: 'てっぺん', n: T.final });
     return out;
   }
-  if (r.mode === 'cup') return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
+  if (r.mode === 'cup') {
+    return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
+  }
   if (r.mode === 'surv') {
     const out = [{ label: '勝ちぬき', n: C.surv.win }];
     if (r.boss) out.push({ label: 'ボス', n: C.surv.boss });
@@ -38,7 +42,8 @@ function baseCoins(C, r) {
   return [{ label: 'しょうり', n: C.free }];
 }
 
-// 練習：kind 'target'（v ＝ 点）・'rally'（v ＝ 回）・'tut'（first：はじめて 終えた）
+// 練習でもらえるコイン。v はマト当て（target）なら点数、ラリー（rally）なら回数。
+// first は「はじめての練習」（tut）を初めて終えたとき true。
 export function practiceCoins(C, kind, v = 0, first = false) {
   const P = C.practice;
   if (kind === 'tut') return [{ label: 'はじめての 練習', n: first ? P.tut : P.tutAgain }];
@@ -47,7 +52,7 @@ export function practiceCoins(C, kind, v = 0, first = false) {
   return [{ label: kind === 'target' ? 'マト当て' : 'ラリー', n: clamp(Math.floor(v / p.per), p.min, p.max) }];
 }
 
-// おまけ：トロフィー（tiers：とった トロフィーの tier の ならび）・合体ワザ（combos：はじめて 見つけた 数）
+// おまけのコイン。tiers は新しく取れたトロフィーの等級の一覧、combos は初めて見つけた合体ワザの数
 export function extraCoins(C, tiers = [], combos = 0) {
   const out = [];
   const t = tiers.reduce((s, k) => s + (C.trophy[k] || 0), 0);
@@ -56,7 +61,7 @@ export function extraCoins(C, tiers = [], combos = 0) {
   return out;
 }
 
-// コインが できる 前の しょうりの おまけ（いちど だけ）
+// コインの機能がなかったころの勝ち数に応じたおまけ。一度だけ渡す
 export const bonusCoins = (C, wins = 0) => clamp(Math.floor(wins) * C.bonus.perWin, 0, C.bonus.max);
 
 export const sumCoins = (items) => items.reduce((s, x) => s + x.n, 0);

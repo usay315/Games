@@ -1,0 +1,1102 @@
+/* チャンピオン・タワー、トーナメント、サバイバル、練習の画面と、ボスや色ちがいの絵の色 */
+
+/* ---------- チャンピオン・タワー ---------- */
+/* 板を右に置き、左にコートと空を見せる */
+#tower {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+}
+#tower .card {
+  max-width: 660px;
+  margin: auto 0;
+  padding: 12px 16px 14px;
+}
+#tower .card h1 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+#towerCups {
+  margin-left: 10px;
+  font-size: 0.7em;
+  color: var(--good);
+}
+#towerCups:empty {
+  display: none;
+}
+.tBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 12px;
+  align-items: start;
+}
+/* 階の一覧。1階を一番下に置く */
+#towerList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: min(66vh, 560px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 2px;
+}
+/* 1階分の行。左から、階、顔、名前、ギア、コート、天気、今の状態（クリアの印か「今」） */
+.fl {
+  display: grid;
+  grid-template-columns: 52px 34px minmax(0, 1fr) 38px 22px 22px 34px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  text-align: left;
+  min-height: 38px;
+}
+.fl .no {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 18px;
+  color: #fff;
+  white-space: nowrap;
+}
+.fl .no small {
+  font-size: 10px;
+  margin-left: 1px;
+}
+.fl img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.fl .nm {
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fl .nm small {
+  display: block;
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--fg2);
+}
+.fl .sw {
+  width: 20px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1.5px solid #fff;
+  background: var(--sw);
+}
+.fl .wi {
+  font-style: normal;
+  font-size: 16px;
+  text-align: center;
+}
+.fl .st {
+  font-weight: 900;
+  font-size: 12px;
+  text-align: center;
+  color: var(--good);
+}
+.fl.done {
+  opacity: 0.55;
+}
+.fl.done .st {
+  color: #7dffa0;
+  font-size: 16px;
+}
+.fl.now {
+  background: rgba(255, 210, 63, 0.18);
+  border-color: var(--good);
+  box-shadow: 0 0 14px rgba(255, 210, 63, 0.35);
+  opacity: 1;
+}
+.fl.now .st {
+  background: var(--good);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 1px 0;
+}
+/* ボスの階は、ボスの種類で色を分ける */
+.fl.boss.gold {
+  background: linear-gradient(90deg, rgba(255, 200, 60, 0.35), rgba(255, 200, 60, 0.08));
+  border-color: #ffd86a;
+}
+.fl.boss.dark {
+  background: linear-gradient(90deg, rgba(150, 100, 255, 0.4), rgba(150, 100, 255, 0.08));
+  border-color: #c98cff;
+}
+.fl.boss.giant {
+  background: linear-gradient(90deg, rgba(61, 214, 140, 0.32), rgba(61, 214, 140, 0.07));
+  border-color: #3dd68c;
+}
+.fl.boss.rampage {
+  background: linear-gradient(90deg, rgba(255, 122, 61, 0.36), rgba(255, 122, 61, 0.08));
+  border-color: #ff9a5c;
+}
+.fl.boss.now {
+  box-shadow: 0 0 18px rgba(255, 210, 63, 0.55);
+}
+/* 勝ってこの画面にもどったとき。クリアした階に印を押し、次の階を下から出す */
+.fl.justDone .st {
+  animation: stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both;
+}
+.fl.arrive {
+  animation: arrive 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) 0.35s both;
+}
+@keyframes stamp {
+  0% {
+    transform: scale(3);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes arrive {
+  0% {
+    transform: translateY(40px) scale(0.9);
+    opacity: 0.3;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* 正体を隠しているボスは影だけにする */
+img.hide {
+  filter: brightness(0) opacity(0.55);
+}
+.tSide {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* 次の相手 */
+#towerNext {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 6px 8px;
+  text-align: left;
+}
+#towerNext img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  flex: none;
+}
+#towerNext b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  color: #fff;
+  display: block;
+}
+#towerNext small {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fg2);
+}
+#towerNext .bossNote {
+  color: #ffd98a;
+}
+
+/* ---------- CPU のギアの印 ---------- */
+/* 色の丸に、ラケットかくつの印を入れる。VS や次の相手では名前もつけ、タワーの一覧では丸だけにする */
+.gch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+.gdot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gc);
+  border: 1.5px solid #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.gdot .ico {
+  width: 13px;
+  height: 13px;
+}
+.gch em {
+  font-style: normal;
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+}
+.gchs,
+#towerNext .gchs,
+#cupNext .gchs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  align-items: center;
+  margin-top: 3px;
+}
+.fl .gr {
+  display: flex;
+  gap: 2px;
+  justify-content: flex-end;
+}
+.fl .gdot {
+  width: 17px;
+  height: 17px;
+}
+.fl .gdot .ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- タワーの、自分のキャラと開始ボタン ---------- */
+/* カードは、指で押せるように幅を46px 取る */
+#towerMe {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+}
+#towerMe .chr {
+  flex: 0 0 46px;
+  width: 46px;
+}
+#towerMe .chr img {
+  width: 36px;
+  height: 36px;
+}
+#towerMe .chr .nm {
+  font-size: 10px;
+}
+#towerGo {
+  font-size: clamp(18px, 2.6vw, 24px);
+  padding: 12px 10px;
+  letter-spacing: 1px;
+  margin-top: 6px;
+}
+#towerGo.wait {
+  opacity: 0.6;
+}
+/* 「1階に／ちょうせん！」のように、言葉の切れ目だけで折り返す */
+#towerGo,
+#cupGo {
+  overflow-wrap: normal;
+  line-height: 1.2;
+}
+/* 縦長の画面 */
+@media (orientation: portrait) {
+  #tower {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  #tower .card {
+    margin: 0 auto;
+  }
+  .tBody {
+    grid-template-columns: 1fr;
+  }
+  #towerList {
+    max-height: 40vh;
+  }
+}
+/* スマホの縦画面。ギアの列に押されて名前が切れないように、ほかの列を狭くする */
+@media (orientation: portrait) and (max-width: 520px) {
+  .fl {
+    grid-template-columns: 38px 28px minmax(0, 1fr) auto 18px 18px 28px;
+    gap: 3px;
+    padding: 2px 5px;
+  }
+  .fl img {
+    width: 28px;
+    height: 28px;
+  }
+  .fl .no {
+    font-size: 16px;
+  }
+  .fl .nm {
+    font-size: 14px;
+  }
+  .fl .nm small {
+    font-size: 9px;
+  }
+  .fl .sw {
+    width: 17px;
+  }
+  .fl .gr {
+    gap: 1px;
+  }
+  .fl .gdot {
+    width: 15px;
+    height: 15px;
+  }
+  .fl .gdot .ico {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+/* ---------- トーナメント ---------- */
+/* 左に対戦表、右にカップ、自分のキャラ、ボタンを置く */
+#cup {
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0.1), rgba(8, 12, 24, 0.55));
+}
+#cup .card {
+  max-width: 1020px;
+  width: calc(100% - 24px);
+  margin: auto;
+  padding: 10px 16px 14px;
+}
+#cup .card h1 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+#cupMsg {
+  margin-left: 12px;
+  font-size: 0.7em;
+  color: var(--good);
+}
+#cupMsg:empty {
+  display: none;
+}
+.cBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 12px;
+  align-items: center;
+}
+#cupBracket svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(64vh, 480px);
+}
+.cSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#cupCups {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* カップ1つのボタン。--cc はカップの色 */
+.cupT {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: center;
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.cupT i {
+  grid-row: span 2;
+  font-style: normal;
+  font-size: 26px;
+  text-align: center;
+}
+.cupT b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--cc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cupT small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cupT.on {
+  border-color: var(--cc);
+  background: rgba(255, 255, 255, 0.17);
+}
+.cupT.lock {
+  opacity: 0.55;
+}
+.cupT.lock b {
+  color: #cbd5e1;
+}
+/* 次の相手 */
+#cupNext .cn {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--edge);
+}
+#cupNext img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+#cupNext b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+}
+#cupNext small {
+  font-size: 12px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+#cupMe {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 3px;
+}
+#cupMe .chr {
+  flex: 0 0 41px;
+  width: 41px;
+}
+#cupMe .chr img {
+  width: 32px;
+  height: 32px;
+}
+#cupMe .chr .nm {
+  font-size: 8px;
+}
+#cupGo {
+  font-size: clamp(18px, 2.6vw, 24px);
+  padding: 12px 10px;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+#cupGo.wait {
+  opacity: 0.6;
+}
+#cupQuit {
+  align-self: center;
+  font-size: 12px;
+  padding: 4px 12px;
+}
+/* 対戦表の SVG（js/tournament.js）。.sl は1回戦の名札、.nd は準決勝と決勝に進んだキャラ、.ch は優勝したキャラ。
+   自分が勝ち上がった線（.ln.me）は黄色にする */
+#cupBracket text {
+  font-family: var(--display);
+  fill: #fff;
+}
+#cupBracket .ln {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+#cupBracket .ln.win {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 4;
+}
+#cupBracket .ln.me {
+  stroke: #ffd23f;
+  stroke-width: 6;
+}
+#cupBracket .sl rect {
+  fill: rgba(15, 23, 42, 0.8);
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 2;
+}
+#cupBracket .sl.me rect {
+  fill: rgba(92, 70, 0, 0.75);
+  stroke: #ffd23f;
+  stroke-width: 3;
+}
+#cupBracket .nm {
+  font-size: 17px;
+}
+#cupBracket .you {
+  font-size: 11px;
+  fill: #ffd23f;
+}
+#cupBracket .q {
+  text-anchor: middle;
+  fill: rgba(255, 255, 255, 0.5);
+}
+#cupBracket .nd circle {
+  fill: rgba(15, 23, 42, 0.85);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 2;
+}
+#cupBracket .nd.me circle {
+  stroke: #ffd23f;
+  stroke-width: 4;
+}
+#cupBracket .ch circle {
+  fill: rgba(70, 52, 0, 0.8);
+  stroke: #ffd23f;
+  stroke-width: 3;
+}
+#cupBracket .lose {
+  opacity: 0.35;
+}
+#cupBracket .rl {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: #cbd5e1;
+}
+#cupBracket .cupN {
+  font-size: 19px;
+  text-anchor: middle;
+}
+/* 自分の次の試合の2人 */
+#cupBracket .cur rect,
+#cupBracket .cur circle {
+  animation: cupCur 1s ease-in-out infinite;
+}
+@keyframes cupCur {
+  50% {
+    stroke: #ff5ca8;
+    stroke-width: 5;
+  }
+}
+/* 新しく勝ち上がったキャラ */
+#cupBracket .pop {
+  animation: cupPop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes cupPop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+/* 高さの低い画面 */
+@media (max-height: 520px) {
+  #cup .card {
+    padding: 6px 12px 8px;
+  }
+  #cup .card h1 {
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+  .cBody {
+    grid-template-columns: minmax(0, 1fr) 216px;
+    gap: 8px;
+  }
+  #cupBracket svg {
+    max-height: calc(100vh - 56px);
+  }
+  .cSide {
+    gap: 3px;
+  }
+  .cupT {
+    padding: 1px 6px;
+  }
+  .cupT i {
+    font-size: 18px;
+  }
+  .cupT b {
+    font-size: 13px;
+  }
+  .cupT small {
+    font-size: 9px;
+  }
+  #cupNext img {
+    width: 40px;
+    height: 40px;
+  }
+  #cupNext b {
+    font-size: 15px;
+  }
+  #cupGo {
+    padding: 8px;
+    font-size: 16px;
+  }
+  #cupMe .chr {
+    flex-basis: 40px;
+    width: 40px;
+  }
+  #cupMe .chr img {
+    width: 28px;
+    height: 28px;
+  }
+}
+/* 縦長の画面 */
+@media (orientation: portrait) {
+  #cup {
+    align-items: flex-end;
+  }
+  .cBody {
+    grid-template-columns: 1fr;
+  }
+  #cupCups {
+    flex-direction: row;
+  }
+  .cupT {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .cupT i {
+    grid-row: auto;
+  }
+  .cupT b,
+  .cupT small {
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+
+/* ---------- サバイバル ---------- */
+/* 板を右に置き、左にコートを見せる */
+#surv {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+}
+#surv .card {
+  max-width: 600px;
+  margin: auto 0;
+  padding: 12px 16px 14px;
+}
+#surv .card h1 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+#survBest {
+  margin-left: 10px;
+  font-size: 0.62em;
+  color: var(--good);
+}
+#survBest:empty {
+  display: none;
+}
+.sBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 228px;
+  gap: 12px;
+  align-items: start;
+}
+.sMain,
+.sSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* 残りのハートと、勝ちぬいた数 */
+.sNow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+#survHearts {
+  white-space: nowrap;
+  line-height: 1;
+}
+#survHearts i {
+  display: inline-block;
+  font-style: normal;
+  font-size: 34px;
+  margin-right: 2px;
+  color: rgba(255, 255, 255, 0.18);
+}
+#survHearts i.on {
+  color: #ff4f7b;
+  text-shadow:
+    0 0 8px rgba(255, 79, 123, 0.6),
+    0 2px 0 rgba(0, 0, 0, 0.3);
+}
+#survHearts i.lost {
+  animation: heartLost 0.9s ease-out both;
+}
+#survHearts i.gain {
+  animation: heartGain 0.9s ease-out both;
+}
+@keyframes heartLost {
+  0% {
+    transform: scale(1.5);
+    color: #ff4f7b;
+  }
+  50% {
+    transform: scale(0.7) rotate(-15deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes heartGain {
+  0% {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(1.45);
+  }
+  100% {
+    transform: none;
+  }
+}
+#survWins {
+  text-align: right;
+  font-family: var(--display);
+  font-size: 30px;
+  color: #fff;
+  line-height: 1;
+}
+#survWins small {
+  display: block;
+  font-family: inherit;
+  font-size: 13px;
+  color: #e2e8f0;
+  margin-top: 3px;
+}
+#survWins.up {
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+/* 次の相手。ルーレットで決まるまでは「？」（.q）を出す */
+#survNext {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: left;
+}
+#survNext img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  grid-row: span 2;
+}
+#survNext .q {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 30px;
+  color: rgba(255, 255, 255, 0.55);
+}
+#survNext b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  color: #fff;
+  min-width: 0;
+}
+/* コート、天気、ボス、ハプニング、ギアの札 */
+#survNext .sp {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#survNext .sp > span {
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+#survNext .sp span.gr {
+  display: inline-flex;
+  gap: 8px;
+  padding-left: 4px;
+}
+#survNext .sp span.hap {
+  background: linear-gradient(90deg, rgba(255, 111, 174, 0.55), rgba(155, 107, 255, 0.5));
+  border-color: #ff9fcb;
+  color: #fff;
+}
+#survNext.spin {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+#survNext.boss {
+  border-color: #ffd23f;
+  box-shadow: 0 0 18px rgba(255, 210, 63, 0.35);
+}
+#survNext.land {
+  animation: popIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+#survMsg {
+  font-weight: 900;
+  font-size: 14px;
+  color: #ffd98a;
+}
+#survMsg:empty {
+  display: none;
+}
+#survMsg small {
+  display: block;
+  font-size: 12px;
+  color: var(--fg2);
+  margin-top: 2px;
+}
+#survMe {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+}
+#survMe .chr {
+  flex: 0 0 46px;
+  width: 46px;
+}
+#survMe .chr img {
+  width: 36px;
+  height: 36px;
+}
+#survMe .chr .nm {
+  font-size: 10px;
+}
+#survGo {
+  font-size: clamp(18px, 2.6vw, 24px);
+  padding: 12px 10px;
+  letter-spacing: 1px;
+  margin-top: 6px;
+  overflow-wrap: normal;
+  line-height: 1.2;
+}
+#survGo.wait {
+  opacity: 0.6;
+}
+#survQuit {
+  align-self: center;
+  font-size: 12px;
+  padding: 4px 12px;
+  /* 指で押せる高さにする */
+  min-height: 32px;
+}
+/* 高さの低い画面 */
+@media (max-height: 520px) {
+  #surv .card {
+    padding: 6px 12px 8px;
+  }
+  #surv .card h1 {
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+  .sBody {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    gap: 8px;
+  }
+  .sMain,
+  .sSide {
+    gap: 3px;
+  }
+  .sNow {
+    padding: 4px 10px;
+  }
+  #survHearts i {
+    font-size: 24px;
+  }
+  #survWins {
+    font-size: 22px;
+  }
+  #survNext {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 5px 8px;
+  }
+  #survNext img,
+  #survNext .q {
+    width: 44px;
+    height: 44px;
+  }
+  #survNext .q {
+    font-size: 22px;
+  }
+  #survNext b {
+    font-size: 16px;
+  }
+  #survGo {
+    padding: 8px;
+    font-size: 17px;
+  }
+  #survMe .chr {
+    flex-basis: 42px;
+    width: 42px;
+  }
+  #survMe .chr img {
+    width: 28px;
+    height: 28px;
+  }
+  #survMe .chr .nm {
+    font-size: 9px;
+  }
+}
+/* 縦長の画面 */
+@media (orientation: portrait) {
+  #surv {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  #surv .card {
+    margin: 0 auto;
+  }
+  .sBody {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- ボスと色ちがいの絵の色 ---------- */
+/* 顔と全身の絵に色をかけ、ふちを光らせる。
+   VS の画面の絵には .vsBox img の影がつくので、それに勝つように .vsBox をつけたセレクタも並べる */
+img.v-gold,
+.vsBox img.v-gold {
+  filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 6px #ffd86a);
+}
+img.v-dark,
+.vsBox img.v-dark {
+  filter: grayscale(0.4) sepia(0.6) hue-rotate(215deg) saturate(2) brightness(0.72) drop-shadow(0 0 8px #c98cff);
+}
+img.v-giant,
+.vsBox img.v-giant {
+  filter: drop-shadow(0 0 7px #3dd68c);
+}
+img.v-rampage,
+.vsBox img.v-rampage {
+  filter: sepia(0.45) saturate(2.2) hue-rotate(-18deg) brightness(1.05) drop-shadow(0 0 8px #ff7a3d);
+}
+
+/* ---------- 練習 ---------- */
+/* 板を右に置き、うしろのコートに立てたマトを見せる */
+#practice {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, rgba(8, 12, 24, 0) 35%, rgba(8, 12, 24, 0.5));
+}
+#practice .card {
+  max-width: 460px;
+  margin: auto 0;
+  padding: 12px 16px 14px;
+}
+#practice .card h1 {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+.pModes {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0;
+}
+/* 練習の種類を選ぶボタン */
+.pMode {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  column-gap: 10px;
+  text-align: left;
+  align-items: center;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 14px;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow:
+    0 6px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s var(--spring);
+}
+.pMode i {
+  grid-row: 1 / 4;
+  font-style: normal;
+  font-size: 40px;
+  text-align: center;
+}
+.pMode b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  -webkit-text-stroke: 5px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--line);
+}
+.pMode small {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.95;
+}
+.pMode .best {
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffe9a8;
+}
+.pMode.target {
+  background: linear-gradient(135deg, #ff7a5a, #e0404f);
+}
+.pMode.rally {
+  background: linear-gradient(135deg, #2fc4a0, #138a8a);
+}
+.pMode.tut {
+  background: linear-gradient(135deg, #ffb42e, #e8741a);
+  padding: 7px 14px;
+}
+.pMode.tut i {
+  font-size: 32px;
+}
+.pMode.tut b {
+  font-size: 20px;
+}
+.pMode:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 1px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  transition-duration: 0.04s;
+}
+.pMode.wait {
+  opacity: 0.6;
+}
+#practiceMe {
+  flex-wrap: wrap;
+}
+#practiceMe .chr {
+  flex: 0 0 42px;
+  width: 42px;
+}
+/* 縦長の画面 */
+@media (orientation: portrait) {
+  #practice {
+    justify-content: center;
+    align-items: flex-end;
+    background: linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
+  #practice .card {
+    margin: 0 auto;
+  }
+}

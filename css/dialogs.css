@@ -1,0 +1,54 @@
+/* 確認の小窓。はじめての練習の案内（#tutAsk）と、勝った数のごほうびのコイン（#coinGift） */
+
+#tutAsk,
+#coinGift {
+  display: none;
+  z-index: 40;
+}
+#tutAsk.show,
+#coinGift.show {
+  display: flex;
+}
+#tutAsk .card,
+#coinGift .card {
+  max-width: 440px;
+}
+#tutAskFace,
+#giftFace {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 2px;
+}
+#tutAskFace > *,
+#giftFace > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* ロボマルの顔は canvas でふちがいらないので、丸く切りぬくのは画像の顔だけ */
+#tutAskFace > img,
+#giftFace > img {
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ink);
+}
+#tutAskP,
+#giftP {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--fg);
+  margin: 4px 0 14px;
+}
+#giftN {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 40px;
+  color: #ffe27a;
+}
+#giftN .ico {
+  width: 46px;
+  height: 46px;
+}

@@ -1,0 +1,15 @@
+# まちトレ！（別のゲーム）
+machitore/
+tools/machitore/
+
+# 道具が書き出すもの・素材
+assets/
+models/
+manifest.webmanifest
+tools/pipeline/.cache/
+tools/pipeline/test/fixtures/
+
+# 手で書式をそろえるもの
+*.md
+*.html
+package-lock.json

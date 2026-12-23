@@ -1,17 +1,19 @@
-// タイトルのロゴ（SVG をコードで作る。画像ファイルなし・AI の絵なし）
-// ・名前は CONFIG.ui.title（日本語）と CONFIG.ui.titleEn（英字）。変えれば、ロゴもホーム画面のアイコンも変わる
-// ・文字は Dela Gothic One（assets/fonts/display.woff2。ゲームで使う文字だけにしぼってある）
-// ・アイコン（mode: 'icon'）は tools/pipeline の icon の段が、ブラウザで撮って PNG にする
+// タイトルのロゴと、ホーム画面のアイコンの SVG を作る
+//
+// 題名は CONFIG.ui の title、titleEn、short。変えると、ロゴとアイコンの両方が変わる。
+// 文字は Dela Gothic One（assets/fonts/display.woff2）。ゲームで使う文字だけを入れてあるので、
+// 題名に新しい字を使うときは tools/pipeline でフォントを作り直す。
+// アイコンの PNG は、tools/pipeline がこの SVG をブラウザで撮って作る。
 const FONT = "'Dela Gothic One', 'Hiragino Sans', sans-serif";
 const INK = '#14213a';
 
-// 「！」のあとで2行に分ける（なければ1行）
+// 題名を「！」のあとで2行に分ける。「！」が途中になければ1行のまま
 export function splitTitle(title) {
   const i = title.indexOf('！');
   return i > 0 && i < title.length - 1 ? [title.slice(0, i + 1), title.slice(i + 1)] : [title, ''];
 }
 
-// テニスボール（黄緑・白い線）と、うしろの いなずま
+// テニスボール。id は defs() のグラデーションの名前の前半
 function ball(cx, cy, r, id) {
   return `
   <g>
@@ -21,10 +23,15 @@ function ball(cx, cy, r, id) {
     <ellipse cx="${cx - r * 0.35}" cy="${cy - r * 0.45}" rx="${r * 0.28}" ry="${r * 0.16}" transform="rotate(-35 ${cx - r * 0.35} ${cy - r * 0.45})" fill="#fff" opacity=".55"/>
   </g>`;
 }
-const bolt = (x, y, s) => `<path d="M${x} ${y} l${s * 0.55} ${-s * 0.05} l${-s * 0.2} ${s * 0.42} l${s * 0.5} ${-s * 0.06} l${-s * 0.95} ${s * 0.7} l${s * 0.28} ${-s * 0.5} l${-s * 0.45} ${s * 0.05} z"
+// いなずま
+const bolt = (
+  x,
+  y,
+  s,
+) => `<path d="M${x} ${y} l${s * 0.55} ${-s * 0.05} l${-s * 0.2} ${s * 0.42} l${s * 0.5} ${-s * 0.06} l${-s * 0.95} ${s * 0.7} l${s * 0.28} ${-s * 0.5} l${-s * 0.45} ${s * 0.05} z"
   fill="#ff4f9a" stroke="${INK}" stroke-width="${s * 0.06}" stroke-linejoin="round"/>`;
 
-// 文字：うしろに影 → 太いふち → 色（グラデーション）
+// 影、縁取りした文字、光沢の順に重ねた文字。textLength で幅を width に合わせる
 function word(text, x, y, size, width, fill, id, stroke = 0.16) {
   const common = `x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" text-anchor="middle" textLength="${width}" lengthAdjust="spacingAndGlyphs"`;
   return `
@@ -33,14 +40,18 @@ function word(text, x, y, size, width, fill, id, stroke = 0.16) {
   <text ${common} fill="url(#${id}s)" opacity=".7">${text}</text>`;
 }
 
-// 1文字ずつの 部品（音階の ロゴ・js/uifx.js）：文字ごとに <g class="lgc" data-k="番号">。つつく 所は 文字の 四角
-//   1文字ずつ はばを そろえて ならべる（全角の 字は どれも 同じ はばなので、1行で 書いた ときと 同じ 見た目）
+// 1文字ずつ <g class="lgc" data-k="番号"> に分けた文字。つつくと音が鳴る仕組み（js/uifx.js）が、この番号で音を選ぶ。
+// 透明な四角を敷くのは、文字のすき間でもタップに反応させるため。k0 は先頭の文字の番号。
+// 全角の文字は幅がそろっているので、1行で書いたときと見た目は変わらない
 function letters(text, x, y, size, width, fill, id, k0) {
-  const cs = [...text], cw = width / cs.length;
-  return cs.map((c, i) => {
-    const cx = x - width / 2 + cw * (i + 0.5);
-    return `<g class="lgc" data-k="${k0 + i}"><rect x="${cx - cw / 2}" y="${y - size * 0.9}" width="${cw}" height="${size * 1.1}" fill="#000" fill-opacity="0"/>${word(c, cx, y, size, cw, fill, id)}</g>`;
-  }).join('');
+  const cs = [...text];
+  const cw = width / cs.length;
+  return cs
+    .map((c, i) => {
+      const cx = x - width / 2 + cw * (i + 0.5);
+      return `<g class="lgc" data-k="${k0 + i}"><rect x="${cx - cw / 2}" y="${y - size * 0.9}" width="${cw}" height="${size * 1.1}" fill="#000" fill-opacity="0"/>${word(c, cx, y, size, cw, fill, id)}</g>`;
+    })
+    .join('');
 }
 
 function defs(id) {
@@ -53,12 +64,14 @@ function defs(id) {
   </defs>`;
 }
 
-// mode：'title'（タイトル画面・横長）か 'icon'（ホーム画面のアイコン・正方形）
-// parts：タイトルの 文字を 1文字ずつの 部品に（音階の ロゴ。タイトル画面だけ）
+// mode は 'title'（横長のロゴ）か 'icon'（正方形のアイコン）。
+// parts を true にすると、ロゴの文字を1つずつの部品に分ける。
+// id は、同じページに2つ置くときに、グラデーションの名前が重ならないように変える
 export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 'lg', parts = false }) {
   if (mode === 'icon') {
-    // アイコンは みじかい名前を2行（「フィーバー」「カップ」）。角は端末が丸くするので、四角いまま
-    const s = short || title, k = s.lastIndexOf('ー');
+    // 短い名前を「ー」のあとで2行に分ける（「フィーバー」「カップ」）。角は端末が丸くするので、四角のままにする
+    const s = short || title;
+    const k = s.lastIndexOf('ー');
     const [a, b] = k > 0 && k < s.length - 1 ? [s.slice(0, k + 1), s.slice(k + 1)] : splitTitle(s);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs(id)}
   <rect width="512" height="512" fill="url(#${id}bg)"/>
@@ -72,7 +85,8 @@ export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 
 </svg>`;
   }
   const [l1, l2] = splitTitle(title);
-  const line = (t, x, y, size, width, fill, k0) => (parts ? letters(t, x, y, size, width, fill, id, k0) : word(t, x, y, size, width, fill, id));
+  const line = (t, x, y, size, width, fill, k0) =>
+    parts ? letters(t, x, y, size, width, fill, id, k0) : word(t, x, y, size, width, fill, id);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="${title}">${defs(id)}
   <g transform="rotate(-4 500 280)">
     ${bolt(70, 250, 190)}
@@ -81,10 +95,14 @@ export function logoSVG({ title, titleEn = '', short = '', mode = 'title', id = 
       ${line(l1, 600, l2 ? 235 : 330, 200, l2 ? 690 : 820, `url(#${id}g)`, 0)}
       ${l2 ? line(l2, 560, 420, 160, 800, `url(#${id}p)`, [...l1].length) : ''}
     </g>
-    ${titleEn ? `<g transform="translate(560 ${l2 ? 500 : 440})">
+    ${
+      titleEn
+        ? `<g transform="translate(560 ${l2 ? 500 : 440})">
       <rect x="-250" y="-40" width="500" height="64" rx="32" fill="${INK}" stroke="#ff4f9a" stroke-width="6"/>
       <text x="0" y="8" font-family="${FONT}" font-size="40" text-anchor="middle" fill="#fff" letter-spacing="10">${titleEn}</text>
-    </g>` : ''}
+    </g>`
+        : ''
+    }
   </g>
 </svg>`;
 }

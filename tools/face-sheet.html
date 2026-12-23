@@ -3,16 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>顔の シール（表情の 一覧）</title>
+<title>顔の表情の一覧</title>
 <style>
-  html, body { margin: 0; background: #15171c; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
-  header { padding: 8px 12px; font-size: 13px; color: #bbb; }
-  header b { color: #fff; font-size: 16px; margin-right: 10px; }
-  table { border-collapse: collapse; margin: 0 8px 24px; }
-  th { font-size: 12px; color: #aaa; font-weight: normal; padding: 4px; }
-  td { padding: 2px; }
-  td.k { font-size: 12px; color: #ccc; text-align: right; padding-right: 6px; white-space: nowrap; }
-  canvas.cell { display: block; border-radius: 6px; }
+  html,
+  body {
+    margin: 0;
+    background: #15171c;
+    color: #eee;
+    font-family: system-ui, "Hiragino Sans", sans-serif;
+  }
+  header {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #bbb;
+  }
+  header b {
+    color: #fff;
+    font-size: 16px;
+    margin-right: 10px;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0 8px 24px;
+  }
+  th {
+    font-size: 12px;
+    color: #aaa;
+    font-weight: normal;
+    padding: 4px;
+  }
+  td {
+    padding: 2px;
+  }
+  td.k {
+    font-size: 12px;
+    color: #ccc;
+    text-align: right;
+    padding-right: 6px;
+    white-space: nowrap;
+  }
+  canvas.cell {
+    display: block;
+    border-radius: 6px;
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -22,34 +55,40 @@
 </script>
 </head>
 <body>
-<header><b>顔の シール</b><span id="note">読みこみ中…</span></header>
+<header><b>顔の表情の一覧</b><span id="note">読みこみ中…</span></header>
 <table id="tbl"></table>
 <script type="module">
-// VS-3 の 顔の シール（js/face.js）を、キャラ × 表情 で ならべる。1列めの「ふつう」が もとの 絵の 顔
-//   ?chars=yu,gaku  キャラ（なし＝ぜんぶ 17体）
-//   ?size=180       1まいの 大きさ（画素）
-//   ?vs=0           シールなし（もとの 絵の まま。くらべる 用）
-//   ?dist=1.5       カメラの 遠さ（顔写真の 遠さ に かける）
-//   ?variant=dark   いろちがい（gold・dark。シールにも 色が かかるか・光る 目が とじて いる 間 消えるか）
-// ゲームでは ?vs=1 で 出る（js/face.js・CONFIG.face）。ゲームの 画面で 見る ときは ?vs=1 と ?vs=0 を くらべる
+// キャラの顔に重ねる表情の絵（js/face.js）を、キャラと表情の表にして確かめるページ。
+// 左端の「ふつう」は、モデルのテクスチャに描かれた元の顔。
+//
+// URL のパラメータ
+//   ?chars=yu,gaku  表示するキャラ。省略すると全員
+//   ?size=180       1枚の大きさ（px）
+//   ?dist=1.5       顔からカメラまでの距離（m）。頭の大きいキャラは faceFar の倍率がかかる
+//   ?variant=dark   色ちがい（gold・dark）。表情の絵にも色がかかるか、まばたき中に光る目が消えるかを確かめる
+//   ?vs=0           表情の絵を重ねない。元の顔と比べるときに使う
+//
+// ゲームの画面では、?vs=1 で表示、?vs=0 で非表示になる。
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, STYLES, setRacketModel, SHOW_POSE } from '../js/avatar.js';
+import { createAvatar, setRacketModel, SHOW_POSE } from '../js/avatar.js';
+import { CHARACTERS } from '../js/characters.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 import { setFaceRenderer } from '../js/face.js';
 import { applyVariant } from '../js/variants.js';
 
 const Q = new URLSearchParams(location.search);
-CONFIG.face.on = true; // ?vs=0 の ときは face.js が 切る
-CONFIG.face.gapMs = 0; // 道具では すぐ 作る（ゲームでは 何体も いっしょに 作らない よう 間を あける）
-const VAR = Q.get('variant'); // ?variant=gold・dark：いろちがい（js/variants.js）
+CONFIG.face.on = true; // ?vs=0 があればそちらが優先
+CONFIG.face.gapMs = 0; // 待たずに続けて絵を作る
+const VAR = Q.get('variant');
 const MY_KEYS = MY_LOOK.body.map(([b]) => `${MY}_${b}`);
 const ALL = ['yu', 'gaku', 'haru', 'rin', 'kage', 'rex', 'rui', 'robo', 'mio', 'king', 'dragon'].concat(MY_KEYS);
 const KEYS = Q.get('chars') ? Q.get('chars').split(',') : ALL;
 const S = +(Q.get('size') || 180), DIST = +(Q.get('dist') || 1.5);
-const COLS = [['normal', 'ふつう（もとの 絵）'], ['blink', 'まばたき'], ['happy', 'きめた ＾＾'], ['effort', '打つ ＞＜'], ['sad', 'ミス（くやしい）'], ['surprised', 'びっくり']];
+const COLS = [['normal', 'ふつう（元の顔）'], ['blink', 'まばたき'], ['happy', '喜び（＾＾）'], ['effort', '打球（＞＜）'], ['sad', 'ミス（悔しい）'], ['surprised', '驚き']];
 
+// モデルを読み、createAvatar に渡すキャラの設定を返す
 async function loadChar(key) {
   if (MY_KEYS.includes(key)) {
     const d = myDefault(), body = key.slice(MY.length + 1);
@@ -61,7 +100,8 @@ async function loadChar(key) {
     return { ...c, hand: 'R' };
   }
   const M = await loadModels([`char.${key}`, 'prop.racket']);
-  if (M[`char.${key}`]) CHARACTERS[key].mixamo = M[`char.${key}`];
+  // おばけのモデルには骨がないので、ゲーム（js/game/roster.js）と同じく ghostModel に入れる
+  if (M[`char.${key}`]) CHARACTERS[key][CHARACTERS[key].body === 'ghost' ? 'ghostModel' : 'mixamo'] = M[`char.${key}`];
   setRacketModel(M['prop.racket']);
   return { ...CHARACTERS[key], hand: 'R' };
 }
@@ -80,14 +120,16 @@ const tbl = document.getElementById('tbl'), note = document.getElementById('note
 tbl.innerHTML = `<tr><th></th>${COLS.map(([, n]) => `<th>${n}</th>`).join('')}</tr>`;
 const zero = new THREE.Vector3(), head = new THREE.Vector3();
 const info = [];
+// ブラウザのコンソールから調べるための値。info[].ms は、表情の絵を作るのにかかった時間の内訳（ms）
 window.__faces = { info, ready: false, avatars: {}, models: {} };
 for (const key of KEYS) {
   note.textContent = `読みこみ中… ${key}`;
   const c = await loadChar(key);
-  const a = createAvatar(c, STYLES.pop);
+  const a = createAvatar(c);
   scene.add(a.root);
   if (VAR) a.vfx = applyVariant(a, VAR, key);
   window.__faces.avatars[key] = a; window.__faces.models[key] = c.mixamo;
+  // 姿勢が落ち着くまで進めてから、顔の高さにカメラを合わせる
   a.holdPose(SHOW_POSE);
   for (let k = 0; k < 40; k++) a.update(1 / 60, { vel: zero, ball: new THREE.Vector3(0, 1.3, -3), rally: false, time: k / 60 });
   a.root.updateMatrixWorld(true);
@@ -96,14 +138,14 @@ for (const key of KEYS) {
   cam.position.set(0, hy, -DIST * far); cam.lookAt(0, hy, 0);
   const tr = document.createElement('tr');
   tr.innerHTML = `<td class="k">${key}</td>`;
-  const row = { key, build: null, tiles: {} };
+  const row = { key, build: null };
   for (const [e] of COLS) {
     a.setFace(e === 'blink' ? 'normal' : e, 99);
     a.forceBlink(e === 'blink');
     const t0 = performance.now();
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 1 });
     const ms = performance.now() - t0;
-    if (row.build == null && ms > 5) row.build = +ms.toFixed(1); // はじめて シールの 絵を 作った 時間（だいたい）
+    if (row.build == null && ms > 5) row.build = +ms.toFixed(1); // 表情の絵を作った回のおおよその時間（ms）
     a.root.updateMatrixWorld(true);
     r.render(scene, cam);
     const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.className = 'cell';
@@ -116,7 +158,7 @@ for (const key of KEYS) {
   info.push(row);
   scene.remove(a.root);
 }
-note.textContent = `${KEYS.length}体。1列めが もとの 絵の 顔。シールが ない 表情は もとの 絵の まま（${Q.get('vs') === '0' ? 'いまは ?vs=0：シールなし' : '?vs=0 で シールなし'}）`;
+note.textContent = `${KEYS.length}体。左端が元の顔。表情の絵がないキャラは、すべて元の顔で表示する（${Q.get('vs') === '0' ? '?vs=0 を指定中。表情の絵を重ねていない' : '?vs=0 を付けると表情の絵を重ねない'}）`;
 window.__faces.ready = true;
 </script>
 </body>

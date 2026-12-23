@@ -1,0 +1,699 @@
+/* メニュー画面。タブ、おすすめの帯、遊びのタイル、コインの枚数 */
+
+/* ---------- 持っているコインの枚数 ---------- */
+/* メニューの右上に出す */
+#coinPill {
+  position: fixed;
+  z-index: 30;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px 5px 8px;
+  min-height: 40px;
+  font-size: 22px;
+  color: #ffe27a;
+  pointer-events: none;
+}
+#coinPill .ico {
+  width: 28px;
+  height: 28px;
+}
+body[data-screen='menu'] #coinPill {
+  display: inline-flex;
+}
+#coinPill.pop {
+  animation: coinPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* ---------- メニューの配置 ---------- */
+/* 横長の画面では右に板を置き、左にうしろの3Dを見せる。縦長ではタブが上、帯とタイルが下で、あいだに3Dを見せる。
+   カメラの向きは、js/ui/menu-tour.js の menuShift が板の位置を測って合わせる */
+#menu {
+  justify-content: flex-end;
+  align-items: stretch;
+  overflow-y: auto;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) 14px;
+  background:
+    radial-gradient(ellipse 34% 70% at 24% 55%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.32)),
+    linear-gradient(90deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+}
+.menuWrap {
+  width: min(640px, 58vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.mTabs {
+  display: flex;
+  gap: 8px;
+  /* 右上のコインの枚数の分だけあける */
+  margin-right: 132px;
+}
+/* 板が画面より高くなっても縮めず、#menu をスクロールさせる */
+.mTabs,
+.mBand,
+.modes,
+.menuFoot {
+  flex: none;
+}
+
+/* ---------- タブ ---------- */
+.mTab {
+  flex: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 3px 8px;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  transform: skewX(-8deg);
+  font-family: var(--display);
+  font-size: 18px;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--line);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--gloss), rgba(30, 42, 72, 0.92);
+  box-shadow:
+    0 4px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s;
+}
+.mTab .ico {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.mTab.on {
+  background: var(--gloss), linear-gradient(#ffb066, #ff6a2b);
+  transform: skewX(-8deg) translateY(-2px);
+  box-shadow:
+    0 6px 0 var(--line),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 0 18px rgba(255, 140, 60, 0.5);
+}
+.mTab:active {
+  transform: skewX(-8deg) translateY(3px);
+  transition-duration: 0.04s;
+}
+/* 中に新しいものがあるときの印 */
+.mTab .dot {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffd23f;
+  border: 3px solid var(--line);
+  display: none;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+.mTab.nw .dot {
+  display: block;
+}
+.mBody {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* ---------- おすすめの帯 ---------- */
+/* カードが数秒ごとに入れかわり、右から滑りこむ（CONFIG.showcase.menu）。キャラの全身の絵は、カードの上へはみ出させる */
+.mBand {
+  position: relative;
+  height: clamp(120px, 23vh, 178px);
+  margin-top: 26px;
+}
+.bCard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 0 0 24px;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  transform: skewX(-6deg);
+  color: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  background: var(--bg, linear-gradient(120deg, #ff9a3d, #ff5a3d));
+  box-shadow:
+    0 7px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  animation: bIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  isolation: isolate;
+}
+.bCard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.22) 1.4px, rgba(255, 255, 255, 0) 2px) 0 0 / 10px 10px,
+    var(--stripe);
+  -webkit-mask: linear-gradient(110deg, transparent 30%, #000 100%);
+  mask: linear-gradient(110deg, transparent 30%, #000 100%);
+}
+.bCard::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 58% 0;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: -1;
+}
+.bCard:active {
+  transform: skewX(-6deg) translateY(5px);
+  box-shadow:
+    0 2px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.04s;
+}
+@keyframes bIn {
+  from {
+    opacity: 0;
+    transform: skewX(-6deg) translateX(40px);
+  }
+}
+.bArt {
+  position: absolute;
+  right: 13%;
+  bottom: 0;
+  height: 142%;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+  /* 上と左右のはみ出しは見せ、カードの下だけを切る */
+  clip-path: inset(-30% -30% 0 -30%);
+}
+.bArt img {
+  position: absolute;
+  left: 0;
+  bottom: -15%;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 0 rgba(19, 28, 49, 0.55));
+}
+.bArt img.flip {
+  transform: scaleX(-1);
+}
+/* キャラの絵がないカードには、アイコンを置く */
+.bArt.ic {
+  height: 100%;
+  right: 13%;
+  bottom: 10%;
+  aspect-ratio: 1;
+  clip-path: none;
+  transform: rotate(-10deg);
+}
+.bArt.ic .ico {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 5px 0 rgba(19, 28, 49, 0.55));
+}
+.bTxt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 60%;
+}
+.bTxt em {
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1.2;
+  color: #1a1300;
+  background: #ffd23f;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 10px;
+  box-shadow: 0 2px 0 var(--line);
+}
+.bTxt em.nw {
+  background: #fff;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+.bTxt b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(22px, 2.7vw, 32px);
+  line-height: 1.15;
+  -webkit-text-stroke: 6px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--line);
+}
+.bTxt small {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-shadow: 0 2px 0 rgba(19, 28, 49, 0.6);
+}
+.bGo {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-family: var(--display);
+  font-size: 16px;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--line);
+  paint-order: stroke fill;
+  padding: 2px 14px;
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  background: var(--gloss), linear-gradient(#fff3a8, #ffd23f 45%, #ff9a1f);
+  box-shadow: 0 3px 0 var(--line);
+}
+.bDots {
+  position: absolute;
+  left: 30px;
+  bottom: 10px;
+  display: flex;
+  gap: 7px;
+  pointer-events: none;
+  transform: skewX(-6deg);
+}
+.bDots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  border: 2px solid var(--line);
+  transition:
+    background 0.3s,
+    transform 0.3s;
+}
+.bDots i.on {
+  background: #ffd23f;
+  transform: scale(1.3);
+}
+/* カードの色 */
+.bCard.k-free {
+  --bg: linear-gradient(120deg, #ff9a3d, #ff5a3d);
+}
+.bCard.k-tower {
+  --bg: linear-gradient(120deg, #8a6cff, #5b3cd8);
+}
+.bCard.k-cup {
+  --bg: linear-gradient(120deg, #ff6fb1, #d6337a);
+}
+.bCard.k-surv {
+  --bg: linear-gradient(120deg, #ff6a4d, #b3123d);
+}
+.bCard.k-practice {
+  --bg: linear-gradient(120deg, #2fc4a0, #138a8a);
+}
+.bCard.k-capsule {
+  --bg: linear-gradient(120deg, #ffcf3d, #f08a12);
+}
+.bCard.k-special {
+  --bg: linear-gradient(110deg, #ff6fb1, #ffb13d 30%, #ffe14d 45%, #4dd6ff 70%, #8a6cff);
+}
+.bCard.k-shop {
+  --bg: linear-gradient(120deg, #36d1a0, #1a8f8a);
+}
+.bCard.k-my {
+  --bg: linear-gradient(120deg, #4dd6ff, #2a6fd8);
+}
+.bCard.k-rec {
+  --bg: linear-gradient(120deg, #3da0ff, #2160c8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bCard {
+    animation: none;
+  }
+}
+
+/* ---------- タイルの並び ---------- */
+/* 横長では6列2段。どのタブも2段に収まる幅にして、タブを切りかえても高さが変わらないようにする */
+.modes {
+  --tH: clamp(78px, 13.5vh, 112px);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, var(--tH));
+  gap: 12px;
+}
+.modes[hidden] {
+  display: none;
+}
+.modes .mode {
+  grid-column: span 2;
+}
+.modes .mode:is(.free, .tower),
+[data-mpane='team'] .mode:not(.capsule),
+[data-mpane='rec'] .mode:not(.trophy) {
+  grid-column: span 3;
+}
+[data-mpane='team'] .mode.capsule,
+[data-mpane='rec'] .mode.trophy {
+  grid-column: span 6;
+}
+[data-mpane='shop'] .mode {
+  grid-column: span 3;
+  grid-row: span 2;
+}
+.mode .tIc {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  width: 44px;
+  height: 44px;
+  opacity: 0.9;
+  transform: rotate(-10deg);
+  pointer-events: none;
+  z-index: -1;
+}
+.mode .tIc .ico {
+  width: 100%;
+  height: 100%;
+}
+[data-mpane='shop'] .mode .tIc {
+  width: 84px;
+  height: 84px;
+  right: 16px;
+  bottom: 14px;
+}
+/* 横長で1段に3つ並ぶ狭いタイル。名前と右上のバッジ（NEW やベスト記録）が重ならないように小さくする */
+@media (orientation: landscape) {
+  [data-mpane='play'] .mode:is(.cup, .surv, .practice) b {
+    font-size: clamp(15px, 1.7vw, 20px);
+  }
+  [data-mpane='play'] .mode:is(.cup, .surv, .practice) .prog {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    right: 9px;
+  }
+}
+
+/* ---------- 縦長の画面 ---------- */
+@media (orientation: portrait) {
+  #menu {
+    justify-content: center;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    background: linear-gradient(
+      180deg,
+      rgba(8, 12, 24, 0.3),
+      rgba(8, 12, 24, 0) 14%,
+      rgba(8, 12, 24, 0) 36%,
+      rgba(8, 12, 24, 0.55)
+    );
+  }
+  .menuWrap {
+    width: min(640px, 100%);
+  }
+  .mTabs {
+    margin-right: 0;
+  }
+  .mBody {
+    margin: auto 0 0;
+  }
+  .mBand {
+    height: clamp(120px, 17vh, 170px);
+  }
+  .modes {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(84px, auto);
+    gap: 10px;
+  }
+  #menu .modes .mode {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  #menu .modes .mode.free,
+  #menu [data-mpane='team'] .mode.capsule,
+  #menu [data-mpane='rec'] .mode.trophy {
+    grid-column: 1 / -1;
+  }
+  /* 右下のアイコンに文字が重ならないようにする */
+  #menu .modes .mode small {
+    padding-right: 34px;
+  }
+}
+
+/* ---------- タイル1枚 ---------- */
+.mode {
+  position: relative;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 26px 16px 12px;
+  min-height: 0;
+  color: #fff;
+  text-align: left;
+  overflow: hidden;
+  box-shadow:
+    0 7px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transform: skewX(-6deg);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s var(--spring);
+  isolation: isolate;
+}
+.mode::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 55% 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.mode:active {
+  transform: skewX(-6deg) translateY(5px);
+  box-shadow:
+    0 2px 0 var(--line),
+    inset 0 3px 0 rgba(255, 255, 255, 0.4);
+  transition-duration: 0.04s;
+}
+.mode b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(17px, 2vw, 24px);
+  -webkit-text-stroke: 5px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--line);
+}
+.mode small {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.95;
+}
+.mode.free {
+  background: linear-gradient(135deg, #ff9a3d, #ff5a3d);
+}
+.mode.tower {
+  background: linear-gradient(135deg, #8a6cff, #5b3cd8);
+}
+.mode.practice {
+  background: linear-gradient(135deg, #2fc4a0, #138a8a);
+}
+.mode.zukan {
+  background: linear-gradient(135deg, #3da0ff, #2160c8);
+}
+.mode.cup {
+  background: linear-gradient(135deg, #ff6fb1, #d6337a);
+}
+.mode.surv {
+  background: linear-gradient(135deg, #ff6a4d, #b3123d);
+}
+.mode.capsule {
+  background: linear-gradient(135deg, #ffcf3d, #f08a12);
+}
+.mode.my {
+  background: linear-gradient(135deg, #4dd6ff, #2a6fd8);
+}
+.mode.shop {
+  background: linear-gradient(135deg, #36d1a0, #1a8f8a);
+}
+/* 「くつ」のタイルは .shop もついているので、.shop よりあとに書く */
+.mode.shoes {
+  background: linear-gradient(135deg, #5fd36a, #1f8a4a);
+}
+.mode.trophy {
+  background: linear-gradient(135deg, #3d6bff, #2a2f9e);
+}
+.mode.combo {
+  background: linear-gradient(135deg, #c86cff, #7a2fc8);
+}
+.mode.note {
+  background: linear-gradient(135deg, #ff8a5c, #c8452a);
+}
+/* カプセルをまわせるだけのコインがあるとき */
+.mode.capsule.ready {
+  box-shadow:
+    0 7px 0 rgba(0, 0, 0, 0.35),
+    0 0 0 3px #fff3b0,
+    0 0 22px 6px rgba(255, 210, 63, 0.65);
+  animation: capGlow 1.3s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode.capsule.ready {
+    animation: none;
+  }
+}
+
+/* ---------- 帯と同じ遊びのタイルを光らせる ---------- */
+/* 今の帯に出ている遊びのタイルに、js/ui/menu-tour.js が .tease をつける。白いふちと、横切る光（::before）で目立たせる。
+   光は mask で左上を消し、右下へ行くほど強く見せる */
+.mode::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  background-size: 260% 100%;
+  -webkit-mask: linear-gradient(125deg, transparent 40%, #000 100%);
+  mask: linear-gradient(125deg, transparent 40%, #000 100%);
+}
+.mode.tease {
+  box-shadow:
+    0 7px 0 rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 255, 255, 0.92),
+    0 0 26px 6px rgba(255, 255, 255, 0.4);
+}
+.mode.tease::before {
+  opacity: 1;
+  animation: tease 1.6s ease-in-out infinite;
+}
+@keyframes tease {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode.tease::before {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* ---------- タイルの右上のバッジ ---------- */
+/* 進み具合、ベスト記録、NEW（.nw）を書く */
+.mode .prog {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 13px;
+}
+.mode .prog .nw {
+  display: inline-block;
+  margin-left: 4px;
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 10px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 6px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
+}
+
+/* ---------- 下の行（勝った数、遊び方、設定） ---------- */
+.menuFoot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.menuFoot button {
+  padding: 7px 18px;
+  font-weight: 900;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#record {
+  margin-right: auto;
+  font-family: var(--display);
+  font-size: 15px;
+  color: var(--good);
+  background: var(--glassS);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 3px 14px;
+}
+#record:empty {
+  display: none;
+}
+
+/* ---------- 幅の狭い画面 ---------- */
+@media (max-width: 480px) {
+  .menuFoot {
+    gap: 6px;
+  }
+  .menuFoot button {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .mTab {
+    font-size: 15px;
+    gap: 3px;
+    padding: 3px 4px;
+  }
+  .mTab .ico {
+    width: 20px;
+    height: 20px;
+  }
+  #menu .modes {
+    grid-auto-rows: minmax(96px, auto);
+  }
+  /* 名前が上のバッジと重ならないように、上の余白を広げる */
+  #menu .modes .mode {
+    padding: 30px 12px 10px;
+  }
+  #menu .modes .mode small {
+    font-size: 12px;
+  }
+  .bTxt b {
+    font-size: 21px;
+    -webkit-text-stroke-width: 5px;
+  }
+  .bTxt small {
+    font-size: 12px;
+  }
+  .bArt {
+    right: 6%;
+  }
+  .big.start {
+    white-space: nowrap;
+    font-size: 22px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

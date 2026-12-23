@@ -1,0 +1,260 @@
+/* 試合の結果の画面と、ミラクル新聞 */
+
+/* ---------- ロボマルのひとこと ---------- */
+/* ふきだしの形は、hud.css の #navi といっしょに書いてある */
+#overNavi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+#overNavi.off {
+  display: none;
+}
+#overNavi .face {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+#overNavi .face img {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: #fff;
+  box-sizing: border-box;
+}
+#overNavi p {
+  margin: 0;
+  font-size: 16px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  text-align: left;
+  white-space: pre-line;
+}
+
+/* ---------- もらったコイン ---------- */
+#overCoins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+#overCoins:empty {
+  display: none;
+}
+#overCoins .cn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 16px 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 210, 63, 0.16);
+  border: 2px solid rgba(255, 210, 63, 0.55);
+  font-size: 26px;
+  color: #ffe27a;
+}
+#overCoins .cn .ico {
+  width: 30px;
+  height: 30px;
+}
+#overCoins .cn.done {
+  animation: coinPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+#overCoins small {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--fg2);
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* ---------- 結果のカード ---------- */
+/* 勝ったキャラのアップが見えるように、画面の下に小さく置く */
+#over {
+  display: none;
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.55));
+  align-items: flex-end;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+#over .card {
+  max-width: 480px;
+  padding: 12px 20px 16px;
+}
+
+/* ---------- ミラクル新聞 ---------- */
+/* 小さい新聞（#newsBtn）を結果のカードの右上にのせ、押すと大きい新聞（#news）を開く */
+#over .overWrap {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+#newsBtn {
+  position: absolute;
+  right: 14px;
+  bottom: calc(100% - 8px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: rotate(6deg);
+  -webkit-tap-highlight-color: transparent;
+}
+#newsBtn.off {
+  display: none;
+}
+#newsBtn canvas {
+  display: block;
+  width: 104px;
+  height: 78px;
+  border: 4px solid #fff;
+  border-radius: 4px;
+  background: #f5eedb;
+  box-shadow:
+    0 4px 0 var(--line),
+    0 8px 16px rgba(0, 0, 0, 0.45);
+}
+#newsBtn b {
+  margin-top: -12px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #c8202a;
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 14px;
+  box-shadow: 0 2px 0 var(--line);
+}
+#newsBtn:active {
+  transform: rotate(6deg) scale(0.94);
+}
+#newsBtn.pop {
+  animation: newsSpin 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes newsSpin {
+  from {
+    transform: rotate(-354deg) scale(0.1);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(6deg) scale(1);
+    opacity: 1;
+  }
+}
+/* 大きい新聞 */
+#news {
+  display: none;
+  z-index: 45;
+  background: rgba(8, 12, 24, 0.82);
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+#news.show {
+  display: flex;
+}
+#news .newsIn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 100%;
+}
+#newsCv {
+  display: block;
+  /* dvh が使えない古いブラウザでは、先に書いた vh の指定が効く */
+  width: min(94vw, calc((100vh - 120px) * 4 / 3));
+  width: min(94vw, calc((100dvh - 120px) * 4 / 3));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  transform: rotate(-1.5deg);
+}
+#news.show #newsCv {
+  animation: paperIn 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes paperIn {
+  from {
+    transform: rotate(-722deg) scale(0.05);
+  }
+  to {
+    transform: rotate(-1.5deg) scale(1);
+  }
+}
+#news .formats {
+  flex-wrap: nowrap;
+}
+#news .big {
+  white-space: nowrap;
+}
+#newsSave .ico {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+}
+/* 高さの低い横画面では、ボタンを新聞の右に縦に並べる */
+@media (orientation: landscape) and (max-height: 520px) {
+  #news .newsIn {
+    flex-direction: row;
+    gap: 14px;
+  }
+  #newsCv {
+    width: auto;
+    height: calc(100vh - 28px);
+    height: calc(100dvh - 28px);
+    max-width: calc(100vw - 210px);
+    object-fit: contain;
+  }
+  #news .formats {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #news.show #newsCv,
+  #newsBtn.pop {
+    animation: none;
+  }
+}
+
+/* ---------- 見出しとスコア ---------- */
+#overTitle {
+  font-size: clamp(28px, 6vw, 44px);
+  margin-bottom: 2px;
+}
+#overScore {
+  font-family: var(--display);
+  font-size: 17px;
+  margin-bottom: 12px;
+  color: #fff;
+}
+
+/* ---------- 新しく手に入れたものと、次の知らせ ---------- */
+#overUnlock {
+  font-weight: 900;
+  color: var(--good);
+  margin: 2px 0 6px;
+}
+#overUnlock:empty {
+  display: none;
+}
+#overUnlock small {
+  display: block;
+  color: var(--fg2);
+  font-weight: 800;
+}
+/* 「▲ 次は 2階！」など、タワー、トーナメント、サバイバルの知らせ */
+#overUnlock .tw {
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+}

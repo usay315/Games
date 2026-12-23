@@ -5,19 +5,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>動きスタジオ（足すべり）</title>
 <style>
-  html, body { margin: 0; background: #15171c; color: #eee; font-family: system-ui, "Hiragino Sans", sans-serif; }
-  header { padding: 8px 12px; font-size: 13px; color: #bbb; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
-  header b { color: #fff; font-size: 16px; }
-  select, button { font: inherit; background: #262a33; color: #eee; border: 1px solid #3a3f4b; border-radius: 6px; padding: 4px 8px; }
-  #wrap { position: relative; }
-  canvas#c { display: block; width: 100%; }
-  .pane { position: absolute; top: 6px; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
-  table { border-collapse: collapse; margin: 10px 12px 24px; font-size: 13px; }
-  th, td { border-bottom: 1px solid #2a2d35; padding: 4px 10px; text-align: right; white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: #aaa; font-weight: normal; }
-  .ok { color: #7fe08a; } .ng { color: #ff8b6b; } .mid { color: #ffd166; }
-  #legend { margin: 0 12px; font-size: 12px; color: #aaa; line-height: 1.6; }
+  html,
+  body {
+    margin: 0;
+    background: #15171c;
+    color: #eee;
+    font-family: system-ui, "Hiragino Sans", sans-serif;
+  }
+  header {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #bbb;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  header b {
+    color: #fff;
+    font-size: 16px;
+  }
+  select,
+  button {
+    font: inherit;
+    background: #262a33;
+    color: #eee;
+    border: 1px solid #3a3f4b;
+    border-radius: 6px;
+    padding: 4px 8px;
+  }
+  #wrap {
+    position: relative;
+  }
+  canvas#c {
+    display: block;
+    width: 100%;
+  }
+  .pane {
+    position: absolute;
+    top: 6px;
+    font-size: 13px;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+    pointer-events: none;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 10px 12px 24px;
+    font-size: 13px;
+  }
+  th,
+  td {
+    border-bottom: 1px solid #2a2d35;
+    padding: 4px 10px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child,
+  td:first-child {
+    text-align: left;
+  }
+  th {
+    color: #aaa;
+    font-weight: normal;
+  }
+  .ok {
+    color: #7fe08a;
+  }
+  .ng {
+    color: #ff8b6b;
+  }
+  .mid {
+    color: #ffd166;
+  }
+  #legend {
+    margin: 0 12px;
+    font-size: 12px;
+    color: #aaa;
+    line-height: 1.6;
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -30,27 +96,32 @@
 <header><b>動きスタジオ</b>
   <label>キャラ <select id="selChar"></select></label>
   <label>動き <select id="selScn"></select></label>
-  <label>カメラ <select id="selCam"><option value="low">ななめ前・ひくい</option><option value="side">横・ひくい</option><option value="feet">足もと</option><option value="game">ゲーム（うしろ）</option><option value="top">真上</option><option value="front">正面</option></select></label>
+  <label>カメラ <select id="selCam"><option value="low">斜め前（低い位置）</option><option value="side">横（低い位置）</option><option value="feet">足元</option><option value="game">ゲーム（うしろ）</option><option value="top">真上</option><option value="front">正面</option></select></label>
   <button id="btnSlow">ゆっくり ×0.25</button>
   <span id="note">読みこみ中…</span>
 </header>
 <div id="wrap"><canvas id="c"></canvas><div class="pane" id="paneA" style="left:10px">前</div><div class="pane" id="paneB">後</div></div>
-<div id="legend">地面の 点＝足が ついて いる 所（緑＝止まって いる・黄＝少し すべる・赤＝すべる）。数字は 1/120秒ごとに ゲームと 同じ 加速で 走らせて 数えた（ふみ1回 ＝ 足が ついて から はなれる まで）。</div>
+<div id="legend">地面の点は、足が接地している位置。緑は静止、黄は少しすべっている、赤は大きくすべっている。表の数値は、ゲームと同じ加速で走らせ、1/120秒ごとに測ったもの。接地1回は、足が着いてから離れるまで。</div>
 <table id="tbl"></table>
 <script type="module">
-// 同じ動きを「前」（足を 地面に 止めない）と「後」（CONFIG.anim.feet）で ならべて 見る。足すべりを cm で 数える
-// 使い方：tools/motion-studio.html ?char=yu ?hand=L ?scn=cut ?cam=low|game|top|front ?sheet=1（コマ割りの 絵。道具の 撮影用）
-// ・道具：node tools/pipeline/cli.mjs shots --preset studio（window.__studio を 使う。数字は report の studio に）
-// ・足すべりの 数え方：足首（Foot の 骨）と つま先（ToeBase の 骨）の どちらかが、立った ときの 高さ ＋2.5cm より 低い 間を「ついている」。
-//   ついている 間に 動いた 横の 長さ（足首と つま先の うち 小さい 方。かかとから つま先へ ころがる ぶんは 数えない）を、ふみ1回ごとに 足す
+// 足の接地処理（js/feet.js）の効果を確かめるページ。同じ動きを、接地処理なしの「前」と、ありの「後」で左右に並べる。
+// 接地している足がすべった距離も測り、表に出す。自動撮影（shots --preset studio）でも使う。
+//
+// URL のパラメータ
+//   ?char=yu   キャラ。マイせんしゅの体は my_bear のように指定する
+//   ?hand=L    左ききにする
+//   ?scn=cut   動き。SCN の id か、くせなら q-spin のように書く
+//   ?cam=low   カメラ。low・side・feet・game・top・front
+//   ?sheet=1   画面での再生をしない。自動撮影がコマ割りを描くときに使う
 import * as THREE from 'three';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, STYLES, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
+import { createAvatar, setRacketModel, QUIRK_NAMES } from '../js/avatar.js';
+import { CHARACTERS } from '../js/characters.js';
 import { loadModels } from '../js/assets.js';
 import { MY, MY_LOOK, myChar, myDefault } from '../js/mychar.js';
 
 const Q = new URLSearchParams(location.search);
-// マイせんしゅの 体（K-3b）：my_bear など（Tripo の 体。パーツは つけない）
+// マイせんしゅは体の種類ごとに並べる。帽子などのパーツは付けない
 const MY_KEYS = MY_LOOK.body.map(([b]) => `${MY}_${b}`);
 const KEYS = ['yu', 'gaku', 'haru', 'rin', 'kage', 'rex', 'rui', 'robo', 'mio', 'king', 'dragon'].filter((k) => CHARACTERS[k]).concat(MY_KEYS);
 const KEY = KEYS.includes(Q.get('char')) ? Q.get('char') : 'yu';
@@ -59,28 +130,30 @@ const HAND = Q.get('hand') === 'L' ? 'L' : 'R';
 const DT = 1 / 120;
 const PL = CONFIG.player;
 
-// ---------- 動きの 台本：wish(t) ＝ スティックの 向き（大きさ 1 ＝ いちばん速い）。ゲームの moveActor と 同じ 加速で 走る ----------
+// ---------- 確かめる動き ----------
+// wish(t) は、時刻 t（秒）でのスティックの向き [x, z]。長さ1で最高速、z は負のほうがネット側。dur は長さ（秒）
 const fidget = (t) => (t > 0.3 && t < 2.0 ? [Math.sin(t * 9) > 0 ? 0.3 : -0.3, 0] : [0, 0]);
 const SCN = [
-  { id: 'wait', label: '待つ（構え）', note: 'ボールを 待つ・止まって いる', dur: 1.8, wish: () => [0, 0] },
-  { id: 'start-stop', label: '走り出し → 止まる', note: '右へ 1秒 → はなす', dur: 2.2, wish: (t) => (t > 0.3 && t < 1.3 ? [1, 0] : [0, 0]) },
-  { id: 'shuffle', label: '横歩き（右）', note: '3.5m/s・ネットを 向いた まま', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [3.5 / PL.speed, 0] : [0, 0]) },
-  { id: 'shuffle-l', label: '横歩き（左）', note: '3.5m/s', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [-3.5 / PL.speed, 0] : [0, 0]) },
-  { id: 'cut', label: '切りかえし', note: '右へ 走る → 左へ', dur: 2.4, wish: (t) => (t < 0.3 ? [0, 0] : t < 1.1 ? [1, 0] : t < 1.9 ? [-1, 0] : [0, 0]) },
-  { id: 'back', label: 'うしろ歩き', note: '2.5m/s・小また', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [0, 2.5 / PL.speed] : [0, 0]) },
-  { id: 'back-run', label: 'うしろへ 走る', note: 'いちばん 速く', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, 1] : [0, 0]) },
-  { id: 'fwd', label: '前へ 走る', note: 'ネットへ', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, -1] : [0, 0]) },
-  { id: 'diag', label: 'ななめ うしろ', note: '右うしろへ', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0.707, 0.707] : [0, 0]) },
-  { id: 'fidget', label: '小さく 動く', note: '左右に 少しずつ（ねらいを 合わせる）', dur: 2.4, wish: fidget },
+  { id: 'wait', label: '待つ（構え）', note: '止まってボールを待つ', dur: 1.8, wish: () => [0, 0] },
+  { id: 'start-stop', label: '走り出し → 止まる', note: '右へ1秒走り、スティックを離す', dur: 2.2, wish: (t) => (t > 0.3 && t < 1.3 ? [1, 0] : [0, 0]) },
+  { id: 'shuffle', label: '横歩き（右）', note: '3.5 m/s。ネットを向いたまま', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [3.5 / PL.speed, 0] : [0, 0]) },
+  { id: 'shuffle-l', label: '横歩き（左）', note: '3.5 m/s', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [-3.5 / PL.speed, 0] : [0, 0]) },
+  { id: 'cut', label: '切りかえし', note: '右へ走ってから左へ', dur: 2.4, wish: (t) => (t < 0.3 ? [0, 0] : t < 1.1 ? [1, 0] : t < 1.9 ? [-1, 0] : [0, 0]) },
+  { id: 'back', label: 'うしろ歩き', note: '2.5 m/s。小またで下がる', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.5 ? [0, 2.5 / PL.speed] : [0, 0]) },
+  { id: 'back-run', label: 'うしろへ走る', note: '最高速', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, 1] : [0, 0]) },
+  { id: 'fwd', label: '前へ走る', note: 'ネットへ向かう', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0, -1] : [0, 0]) },
+  { id: 'diag', label: '斜めうしろ', note: '右うしろへ走る', dur: 2.0, wish: (t) => (t > 0.3 && t < 1.3 ? [0.707, 0.707] : [0, 0]) },
+  { id: 'fidget', label: '小さく動く', note: '左右に少しずつ動いて位置を合わせる', dur: 2.4, wish: fidget },
 ];
-// 待つ 間の くせ（VS-3b・js/avatar.js の QUIRK）：えらぶ だけ（足すべりの 表には 入れない）。t＝0 で はじめる
-const QLABEL = { spin: 'ラケット くるくる', hop: 'ぴょんぴょん', flex: '力こぶ', stretch: 'のび', yawn: 'あくび', tap: 'くつを トントン', swing: 'すぶり', strings: 'ガットを なおす', bow: 'おじぎ', think: '考える', look: 'きょろきょろ', beep: 'カクカク 首' };
+// 待つ間のくせ（js/avatar/quirks.js の QUIRK）。時刻0で始める。再生だけで、足すべりの表には入れない
+const QLABEL = { spin: 'ラケットを回す', hop: 'その場で跳ねる', flex: '力こぶ', stretch: '腕を伸ばす', yawn: 'あくび', tap: 'ラケットでくつをたたく', swing: '素振り', strings: 'ガットを直す', bow: 'おじぎ', think: '考えこむ', look: '見回す', beep: 'ロボットの首振り' };
 const QSCN = QUIRK_NAMES.map((q) => ({ id: `q-${q}`, label: `くせ：${QLABEL[q] || q}`, note: `CONFIG.quirk（${q}）`, dur: 3.2, quirk: q, wish: () => [0, 0] }));
 const ALL = SCN.concat(QSCN);
 
 // ---------- キャラ ----------
+// モデルを読み、createAvatar に渡すキャラの設定を返す
 async function loadChar(key) {
-  if (MY_KEYS.includes(key)) { // マイせんしゅ：はじめの 形の 体だけ かえる（ゲームの applyMy と 同じ。顔の 位置は CONFIG.my.bodies）
+  if (MY_KEYS.includes(key)) { // 初期設定のマイせんしゅの体だけを入れかえる
     const d = myDefault(), body = key.slice(MY.length + 1);
     d.look = { ...d.look, body };
     const c = myChar(d, CONFIG.my.total), B = CONFIG.my.bodies[body] || {};
@@ -90,16 +163,18 @@ async function loadChar(key) {
     return { ...c, hand: HAND };
   }
   const M = await loadModels([`char.${key}`, 'prop.racket']);
-  if (M[`char.${key}`]) CHARACTERS[key].mixamo = M[`char.${key}`];
+  // おばけのモデルには骨がないので、ゲーム（js/game/roster.js）と同じく ghostModel に入れる
+  if (M[`char.${key}`]) CHARACTERS[key][CHARACTERS[key].body === 'ghost' ? 'ghostModel' : 'mixamo'] = M[`char.${key}`];
   setRacketModel(M['prop.racket']);
   return { ...CHARACTERS[key], hand: HAND };
 }
+// 骨の名前から、先頭の mixamorig: を外す
 const core = (n) => String(n).replace(/^mixamorig\d*[:_]?/i, '');
 
-// 1人ぶん：キャラ・速さ・足の 点・足あと
+// キャラ1体を動きのとおりに走らせ、足すべりを測る。feet は接地処理をするか。scene が null なら計測だけで描かない
 class Runner {
   constructor(info, feet, scene) {
-    this.c = createAvatar(info, STYLES.pop, { feet });
+    this.c = createAvatar(info, { feet });
     this.c.forceBlink(false);
     this.scene = scene;
     if (scene) scene.add(this.c.root);
@@ -112,7 +187,7 @@ class Runner {
     this.prints = [];
   }
   reset(off = new THREE.Vector3()) {
-    this.off = off.clone(); this.pos.set(0, 0, 0); this.vel.set(0, 0, 0); this.t = -0.5; // 0.5秒 立って から（立った ときの 高さを はかる）
+    this.off = off.clone(); this.pos.set(0, 0, 0); this.vel.set(0, 0, 0); this.t = -0.5; // 0.5秒立たせてから始める
     this.ref = null; this.prev = this.pts.map((f) => f.map(() => null)); this.stance = this.pts.map(() => null);
     this.stats = { stances: [], minY: Infinity, maxSlipV: 0 };
     this.prints.length = 0;
@@ -121,7 +196,7 @@ class Runner {
   step(dt, scn) {
     const w = this.t > 0 ? scn.wish(this.t) : [0, 0];
     this.wish.set(w[0], 0, w[1]);
-    // js/main.js の moveActor と 同じ
+    // 加速のしかたは js/game/movement.js の moveActor と同じ。ギアや雨の影響は入れない
     const dv = this.wish.clone().multiplyScalar(PL.speed).sub(this.vel);
     if (dv.length() > PL.accel * dt) dv.setLength(PL.accel * dt);
     this.vel.add(dv);
@@ -135,28 +210,34 @@ class Runner {
     this.measure(dt);
     this.t += dt;
   }
+  // 足首（Foot）とつま先（ToeBase）のどちらかの骨が、立ったときの高さから2.5cm未満にある間を接地とみなす。
+  // 接地中に水平に動いた距離を、接地1回ごとに足す。かかとからつま先への体重移動を数えないように、
+  // 足首とつま先の両方が接地しているときは、動きの小さいほうを使う
   measure(dt) {
     const P = this.pts.map((f) => f.map((b) => b.getWorldPosition(new THREE.Vector3())));
     if (this.t < -0.02) return;
-    if (!this.ref) { this.ref = P.map((f) => f.map((p) => p.y)); return; } // 立った ときの 高さ
+    if (!this.ref) { this.ref = P.map((f) => f.map((p) => p.y)); return; } // 立ったときの骨の高さ
     P.forEach((f, i) => {
       const on = f.map((p, j) => p.y - this.ref[i][j] < 0.025);
       for (let j = 0; j < f.length; j++) this.stats.minY = Math.min(this.stats.minY, f[j].y - this.ref[i][j]);
       if (on.some(Boolean)) {
-        if (!this.stance[i]) this.stance[i] = { slip: 0, n: 0, t0: this.t };
+        if (!this.stance[i]) this.stance[i] = { slip: 0, n: 0 };
         let d = Infinity;
         f.forEach((p, j) => { const q = this.prev[i][j]; if (on[j] && q && q.on) d = Math.min(d, Math.hypot(p.x - q.p.x, p.z - q.p.z)); });
         if (d < Infinity) { this.stance[i].slip += d; this.stance[i].n++; this.stats.maxSlipV = Math.max(this.stats.maxSlipV, d / dt); }
-        // 足あと（6コマに 1つ）：つま先の 下
+        // 地面の点は、6回に1回、つま先の真下に置く
         if (this.stance[i].n % 6 === 1) this.prints.push({ x: f[f.length - 1].x, z: f[f.length - 1].z, v: d < Infinity ? d / dt : 0 });
       } else if (this.stance[i]) { this.close(i); }
       this.prev[i] = f.map((p, j) => ({ p, on: on[j] }));
     });
   }
+  // 接地1回分の記録を終える。3回分（1/40秒）より短い接地は数えない
   close(i) { const s = this.stance[i]; if (s && s.n >= 3) this.stats.stances.push({ slip: s.slip, n: s.n }); this.stance[i] = null; }
   finish() { this.pts.forEach((_, i) => this.close(i)); return summary(this.stats); }
 }
 
+// 接地1回ごとのすべりをまとめる。steps は接地の回数、median・p90・max はすべり（cm）、perSec は接地1秒あたりのすべり（cm）、
+// sink は足が地面に沈んだ深さ（cm、負の値）、slipV はすべる速さの最大（m/s）
 function summary(st) {
   const s = st.stances.map((x) => x.slip * 100).sort((a, b) => a - b);
   const q = (k) => (s.length ? s[Math.min(s.length - 1, Math.floor(k * s.length))] : 0);
@@ -165,7 +246,8 @@ function summary(st) {
     perSec: +(time > 0 ? s.reduce((a, b) => a + b, 0) / time : 0).toFixed(1), sink: +(Math.min(0, st.minY) * 100).toFixed(1), slipV: +(st.maxSlipV).toFixed(2) };
 }
 
-// ---------- 数える（絵は 描かない） ----------
+// ---------- 計測 ----------
+// keys のキャラごとに、SCN のすべての動きを、接地処理なし（before）とあり（after）で測る。描画はしない
 async function measureAll(keys = [KEY]) {
   const out = {};
   for (const key of keys) {
@@ -188,8 +270,8 @@ function table(res) {
   const cls = (v) => (v <= 2 ? 'ok' : v <= 5 ? 'mid' : 'ng');
   const rows = [];
   for (const [key, R] of Object.entries(res)) {
-    rows.push(`<tr><th colspan="9" style="text-align:left;color:#fff;padding-top:10px">${charName(key)}　足すべり（ふみ1回・cm）　前 → 後</th></tr>`);
-    rows.push('<tr><th>動き</th><th>ふむ回数</th><th>まん中</th><th>多い方 10%</th><th>いちばん</th><th>1秒あたり</th><th>地面に うまる</th></tr>');
+    rows.push(`<tr><th colspan="7" style="text-align:left;color:#fff;padding-top:10px">${charName(key)}　接地1回あたりの足すべり（cm）　前 → 後</th></tr>`);
+    rows.push('<tr><th>動き</th><th>接地の回数</th><th>中央値</th><th>90パーセンタイル</th><th>最大</th><th>接地1秒あたり</th><th>地面への沈みこみ</th></tr>');
     for (const scn of SCN) {
       const a = R[scn.id].before, b = R[scn.id].after;
       const c = (k, f = cls) => `<span class="${f(a[k])}">${a[k]}</span> → <span class="${f(b[k])}">${b[k]}</span>`;
@@ -199,7 +281,8 @@ function table(res) {
   document.getElementById('tbl').innerHTML = rows.join('');
 }
 
-// ---------- 見る（前と 後を 左右に ならべて、同じ 動きを くり返す） ----------
+// ---------- 再生画面 ----------
+// 左に前、右に後を並べ、同じ動きをくり返す
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -219,18 +302,19 @@ scene.add(ground);
 const grid = new THREE.GridHelper(60, 120, 0xa8c8e8, 0x6890b8);
 grid.position.y = 0.002;
 scene.add(grid);
-// 足あと（点）
+// 接地した位置の点
 const MAXP = 4000;
 const dotGeo = new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2);
 const dots = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXP);
 dots.count = 0; dots.frustumCulled = false;
 scene.add(dots);
 const cams = [new THREE.PerspectiveCamera(32, 1, 0.1, 80), new THREE.PerspectiveCamera(32, 1, 0.1, 80)];
-const LANE = 6; // 前と 後の キャラを はなして 置く（たがいに 映らない ように）
+const LANE = 6; // 中央から各キャラまで（m）。互いの画面に映らない距離
+// c はカメラ、p はキャラの位置。キャラは -Z 側のネットを向く
 const CAM = {
-  low: (c, p) => { c.position.set(p.x + 3.7, 0.62, p.z - 2.9); c.lookAt(p.x, 0.78, p.z); }, // 右ななめ前から（キャラは −z の ネットを 向く）
+  low: (c, p) => { c.position.set(p.x + 3.7, 0.62, p.z - 2.9); c.lookAt(p.x, 0.78, p.z); },
   side: (c, p) => { c.position.set(p.x + 4.8, 0.55, p.z - 0.3); c.lookAt(p.x, 0.78, p.z); },
-  feet: (c, p) => { c.position.set(p.x + 2.2, 0.32, p.z - 1.7); c.lookAt(p.x, 0.18, p.z); }, // 足もとを 大きく
+  feet: (c, p) => { c.position.set(p.x + 2.2, 0.32, p.z - 1.7); c.lookAt(p.x, 0.18, p.z); },
   game: (c, p) => { c.position.set(p.x + 0.8, 3.2, p.z + 6.5); c.lookAt(p.x, 0.7, p.z - 0.5); },
   top: (c, p) => { c.position.set(p.x, 7, p.z + 0.01); c.lookAt(p.x, 0, p.z); },
   front: (c, p) => { c.position.set(p.x + 0.6, 0.9, p.z - 4.8); c.lookAt(p.x, 0.6, p.z); },
@@ -245,6 +329,7 @@ function setup() {
   dots.count = 0;
 }
 const col = new THREE.Color(), mtx = new THREE.Matrix4();
+// 接地した位置に点を描く。色は、すべる速さが 0.1 m/s 未満なら緑、0.5 m/s 未満なら黄、それ以上なら赤
 function paintPrints() {
   let n = 0;
   for (const R of runners) for (const p of R.prints) {
@@ -287,7 +372,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// ---------- コマ割り（道具の 撮影用）：動きごとに 1行、前 6コマ と 後 6コマ ----------
+// ---------- 自動撮影用のコマ割り ----------
+// 動きごとに1行、左に前、右に後のコマを cols 個ずつ描く。ページ全体の大きさと、行ごとの計測結果を返す
 async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => s.id) } = {}) {
   paused = true;
   const list = ALL.filter((s) => scns.includes(s.id)), LABEL = 170;
@@ -318,7 +404,7 @@ async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => 
     const a = runners[0].finish(), b = runners[1].finish();
     labels.push({ y: ri * cell, label: s.label, note: s.note, a, b });
   });
-  // 文字（行の 名前と 数字・前と 後）を 絵の 上に 重ねる
+  // 動きの名前、数値、前後の見出しを canvas の上に重ねる
   for (const id of ['paneA', 'paneB']) document.getElementById(id).style.display = 'none';
   document.getElementById('sheetText')?.remove();
   const ov = document.createElement('div'), cls = (v) => (v <= 2 ? 'ok' : v <= 5 ? 'mid' : 'ng');
@@ -326,14 +412,14 @@ async function sheet({ cell = 150, cols = 6, cam = 'low', scns = SCN.map((s) => 
   ov.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;font-size:12px;line-height:1.4;color:#ccc`;
   ov.innerHTML = labels.map((l) => `<div style="position:absolute;left:8px;top:${l.y + 8}px;width:${LABEL - 16}px">
       <b style="font-size:15px;color:#fff">${l.label}</b><br><span style="color:#999">${l.note}</span><br>
-      すべり（まん中）<br><span class="${cls(l.a.median)}">${l.a.median}</span> → <b class="${cls(l.b.median)}">${l.b.median}</b> cm<br>
-      いちばん <span class="${cls(l.a.max)}">${l.a.max}</span> → <span class="${cls(l.b.max)}">${l.b.max}</span></div>`).join('')
-    + ['前（足を 止めない）', '後（足を 地面に 止める）'].map((t, k) => `<div style="position:absolute;top:4px;left:${LABEL + k * (cell * cols + 12) + 6}px;color:#fff;font-size:13px;text-shadow:0 1px 2px #000">${t}</div>`).join('');
+      足すべりの中央値<br><span class="${cls(l.a.median)}">${l.a.median}</span> → <b class="${cls(l.b.median)}">${l.b.median}</b> cm<br>
+      最大 <span class="${cls(l.a.max)}">${l.a.max}</span> → <span class="${cls(l.b.max)}">${l.b.max}</span></div>`).join('')
+    + ['前（接地処理なし）', '後（接地処理あり）'].map((t, k) => `<div style="position:absolute;top:4px;left:${LABEL + k * (cell * cols + 12) + 6}px;color:#fff;font-size:13px;text-shadow:0 1px 2px #000">${t}</div>`).join('');
   document.getElementById('wrap').appendChild(ov);
   return { width: W, height: H, labels };
 }
 
-// ---------- 画面 ----------
+// ---------- 操作 ----------
 const selChar = document.getElementById('selChar'), selScn = document.getElementById('selScn'), selCam = document.getElementById('selCam');
 selChar.innerHTML = KEYS.map((k) => `<option value="${k}" ${k === KEY ? 'selected' : ''}>${charName(k)}</option>`).join('');
 selScn.innerHTML = ALL.map((s) => `<option value="${s.id}" ${s === scn ? 'selected' : ''}>${s.label}</option>`).join('');
@@ -341,9 +427,9 @@ selCam.value = camName;
 selChar.onchange = () => { Q.set('char', selChar.value); location.search = Q.toString(); };
 selScn.onchange = () => { scn = ALL.find((s) => s.id === selScn.value); setup(); };
 selCam.onchange = () => { camName = selCam.value; };
-document.getElementById('btnSlow').onclick = (e) => { speedK = speedK === 1 ? 0.25 : 1; e.target.textContent = speedK === 1 ? 'ゆっくり ×0.25' : 'ふつうの 速さ'; };
-document.getElementById('paneA').textContent = '前（足を 地面に 止めない）';
-document.getElementById('paneB').textContent = `後（足を 地面に 止める：CONFIG.anim.feet）`;
+document.getElementById('btnSlow').onclick = (e) => { speedK = speedK === 1 ? 0.25 : 1; e.target.textContent = speedK === 1 ? 'ゆっくり ×0.25' : '通常の速さ'; };
+document.getElementById('paneA').textContent = '前（接地処理なし）';
+document.getElementById('paneB').textContent = `後（接地処理あり：CONFIG.anim.feet）`;
 
 const results = await measureAll([KEY]);
 table(results);

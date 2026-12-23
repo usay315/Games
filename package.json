@@ -1,0 +1,22 @@
+{
+  "name": "fever-rally-cup",
+  "private": true,
+  "description": "フィーバー！ラリーカップ（子ども向けの3Dテニスゲーム）。ゲーム本体はビルドなしで動く。ここには開発用のコマンドだけを置く",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/pipeline/cli.mjs serve",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm --prefix tools/pipeline test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
+  }
+}

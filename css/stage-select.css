@@ -1,0 +1,241 @@
+/* コートと天気を選ぶ画面 */
+
+/* ---------- 画面 ---------- */
+/* 上にコートと空が見えるように、板を下に寄せる */
+#stage {
+  align-items: flex-end;
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.5));
+}
+#stage .card {
+  max-width: 620px;
+  padding: 10px 18px 14px;
+}
+#stage .card h1 {
+  font-size: 24px;
+  margin-bottom: 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+#pickCourt {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+/* うちゅうのコートの見本。星空に光る線を引く */
+.tile[data-court='space'] .sw {
+  background:
+    radial-gradient(circle at 22% 30%, #fff 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 70% 62%, #fff 0 1px, transparent 1.4px),
+    radial-gradient(circle at 84% 22%, #ffe9a8 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 38% 78%, #cfe0ff 0 1px, transparent 1.4px),
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      #6fe3ff calc(50% - 1px),
+      #6fe3ff calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    var(--sw);
+}
+/* うちゅうでは天気を選べない。カードを薄くして、中央にその理由を書く */
+.wxWrap {
+  position: relative;
+}
+#pickWeather.lock .tile {
+  opacity: 0.28;
+  filter: grayscale(0.7);
+  pointer-events: none;
+}
+#wxNote {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: var(--display);
+  font-size: 18px;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--line);
+}
+#wxNote[hidden] {
+  display: none;
+}
+.dice:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ---------- カード ---------- */
+.tile {
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  padding: 6px 4px;
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.tile.on {
+  border-color: var(--good);
+  background: rgba(255, 210, 63, 0.2);
+  box-shadow:
+    0 3px 0 var(--line),
+    0 0 14px rgba(255, 210, 63, 0.45);
+}
+.tile b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+}
+.tile small {
+  font-size: 11px;
+  color: var(--fg2);
+  font-weight: 800;
+}
+/* コートの小さな見本。面の色（--sw）に、白い中央の線を引く */
+.tile .sw {
+  width: 60px;
+  height: 30px;
+  border-radius: 4px;
+  border: 2px solid #fff;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      #fff calc(50% - 1px),
+      #fff calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    var(--sw);
+}
+.tile .ic {
+  font-style: normal;
+  font-size: 28px;
+  line-height: 1.1;
+}
+/* ハプニング天気（風、雨、かみなり） */
+.tile.hap {
+  background: rgba(127, 200, 255, 0.1);
+  border-style: dashed;
+}
+.tile.hap.on {
+  border-style: solid;
+}
+#stageGo.wait {
+  opacity: 0.6;
+}
+
+/* ---------- おまつりルールとスタート ---------- */
+.goRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.goRow #stageGo {
+  white-space: nowrap;
+  padding-left: 28px;
+  padding-right: 28px;
+  min-width: 0;
+}
+.festa {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 14px;
+  border: 3px solid var(--line);
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  color: var(--fg);
+  font: inherit;
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+}
+.festa .ico {
+  width: 30px;
+  height: 30px;
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+.festa b {
+  font-weight: 400;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--fg2);
+}
+.festa.on {
+  border-color: #ff6fae;
+  background: linear-gradient(100deg, rgba(255, 111, 174, 0.45), rgba(155, 107, 255, 0.4));
+  box-shadow:
+    0 3px 0 var(--line),
+    0 0 14px rgba(255, 111, 174, 0.55);
+}
+.festa.on .ico {
+  filter: none;
+  opacity: 1;
+}
+.festa.on b {
+  background: #ffd23f;
+  color: var(--ink);
+}
+
+/* ---------- 「おまかせ」のルーレット ---------- */
+/* 指で押せるように高さを32px 取る。上下の余白をマイナスにして、見出しの行の高さは広げない */
+.dice {
+  float: right;
+  min-height: 32px;
+  margin: -9px 0 -6px;
+  padding: 4px 14px 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--edge);
+  background: rgba(255, 255, 255, 0.12);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0;
+  color: var(--fg);
+  cursor: pointer;
+}
+.dice i {
+  display: inline-block;
+  font-style: normal;
+  margin-right: 3px;
+}
+/* 回っているあいだ */
+.dice.spin {
+  border-color: var(--good);
+  background: rgba(255, 210, 63, 0.2);
+}
+.dice.spin i {
+  animation: diceSpin 0.4s linear infinite;
+}
+@keyframes diceSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* ルーレットが今さしているカード */
+.chr.roll,
+.tile.roll {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.6);
+}

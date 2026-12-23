@@ -1,0 +1,1524 @@
+/* 試合中の表示。得点板、ボスの HP、知らせの文字、必殺ショットのゲージ、打つボタン、操作の説明など */
+
+/* ---------- 得点板 ---------- */
+#board {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  padding: 6px 10px;
+  pointer-events: none;
+  font-weight: 800;
+}
+#board .row {
+  display: grid;
+  grid-template-columns: 14px 28px 56px 26px 40px;
+  align-items: center;
+  line-height: 1.5;
+}
+#board .ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  object-fit: cover;
+}
+#board .srv {
+  color: #d8ff3d;
+  font-size: 12px;
+}
+/* 球種ごとの、軌道の線の色の見本 */
+#kindLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  max-width: 170px;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--fg2);
+}
+#kindLegend i {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  margin-right: 2px;
+  vertical-align: middle;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+#board .g {
+  text-align: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 6px;
+  margin: 1px 0;
+  font-family: var(--display);
+  font-weight: 400;
+}
+#board .p {
+  text-align: right;
+  font-size: 18px;
+  font-family: var(--display);
+  font-weight: 400;
+  color: #fff;
+}
+#board .me .name {
+  color: var(--meC);
+}
+#board .cpu .name {
+  color: var(--cpuC);
+}
+/* 上の中央。サーブやマッチポイントなどの今の状態（#status）と、ラリーの数（#rally）。
+   #rally の見た目は、下の「ラリー・フィーバー」にある */
+#top {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+#status {
+  display: none;
+  padding: 5px 14px;
+  font-family: var(--display);
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--hot);
+}
+#assistBtn {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  padding: 8px 12px;
+  font-weight: 800;
+  font-size: 14px;
+}
+#assistBtn.on {
+  background: var(--good);
+  color: var(--ink);
+}
+
+/* ---------- 風の向きと強さ ---------- */
+/* ハプニング天気のときに、右上のボタンの下へ出す。js/weather.js が矢印の向き（--wa）と大きさ（--ws）を入れ、
+   風が変わったときは .pulse で光らせる */
+#windHud {
+  display: none;
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+  right: max(10px, env(safe-area-inset-right));
+  padding: 3px 10px 3px 6px;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 13px;
+}
+body.windy #windHud {
+  display: flex;
+}
+#windHud svg {
+  width: 34px;
+  height: 34px;
+  transform: rotate(var(--wa, 0rad)) scale(var(--ws, 1));
+  transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#windHud .wl {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+#windHud .wl small {
+  font-size: 10px;
+  color: var(--fg2);
+}
+#windHud.pulse {
+  animation: windPulse 1.4s ease-out;
+}
+@keyframes windPulse {
+  0%,
+  45% {
+    box-shadow:
+      0 0 0 3px #7fe0ff,
+      0 0 18px #7fe0ff;
+  }
+  100% {
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  }
+}
+/* 幅の狭い画面では、得点板と重ならないように下げる */
+@media (max-width: 640px) {
+  #top {
+    top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  }
+  #assistBtn {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+
+/* ---------- ボスの HP ---------- */
+/* タワーのボス HP バトルで、上の中央にボスの HP と自分のハートを出す。そのあいだ、得点板の点の行は隠す。
+   中身は js/game/boss-battle.js の paintBossHud が入れる */
+#bossHud {
+  display: none;
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(340px, 46vw);
+  padding: 6px 12px 7px;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  /* 得点のあとのアップで出る黒い帯（#cine）より上に置く */
+  z-index: 2;
+}
+body.bossing #bossHud {
+  display: block;
+}
+body.bossing #board .row {
+  display: none;
+}
+body.bossing #top {
+  top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+}
+#bossHud .bhT {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+  font-size: 14px;
+}
+#bossHud img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.2);
+}
+#bhName {
+  flex: 1;
+  color: var(--cpuC);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#bhNum {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  color: #fff;
+}
+#bossHud .bhBar {
+  position: relative;
+  height: 14px;
+  margin: 4px 0 3px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+#bossHud .bhBar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+}
+#bhFill {
+  background: linear-gradient(#ffe066, #ff9d1f);
+  transition: width 0.35s ease-out;
+}
+/* 減った分をしばらく白く残してから縮める */
+#bhLag {
+  background: #fff;
+  transition: width 0.6s ease-in 0.45s;
+}
+#bossHud.rage #bhFill {
+  background: linear-gradient(#ff8a6a, #ff2d2d);
+  animation: fullglow 0.3s infinite alternate;
+}
+#bossHud.rage #bhName::after {
+  content: ' いかり！';
+  color: #ff5a4a;
+}
+#bossHud .bhMe {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--meC);
+}
+#bhHearts i {
+  font-style: normal;
+  font-size: 17px;
+  color: rgba(255, 255, 255, 0.25);
+  margin-left: 1px;
+}
+#bhHearts i.on {
+  color: #ff4f7b;
+  text-shadow: 0 0 6px rgba(255, 79, 123, 0.6);
+}
+#bossHud.pinch #bhHearts i.on {
+  animation: fullglow 0.35s infinite alternate;
+}
+#bossHud.hit {
+  animation: bhShake 0.35s;
+}
+@keyframes bhShake {
+  0%,
+  100% {
+    transform: translateX(-50%);
+  }
+  25% {
+    transform: translateX(calc(-50% - 6px));
+  }
+  75% {
+    transform: translateX(calc(-50% + 6px));
+  }
+}
+/* アップのあいだは隠す。ポイントが決まった直後のアップ（.bossShow）だけは、HP とハートの変化を見せる */
+body.cutin:not(.bossShow) #bossHud {
+  opacity: 0;
+}
+/* ボスに与えたダメージ */
+#bhDmg {
+  position: absolute;
+  right: 12px;
+  top: 100%;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  color: #ffd23f;
+  opacity: 0;
+  text-shadow:
+    0 2px 0 rgba(20, 10, 0, 0.6),
+    0 0 8px rgba(255, 160, 0, 0.6);
+}
+#bhDmg.crit {
+  color: #ff9d1f;
+  font-size: 30px;
+}
+#bhDmg.show {
+  animation: bhDmg 1.6s ease-out forwards;
+}
+@keyframes bhDmg {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.3);
+  }
+  25% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+body.menuing #bossHud {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  #bossHud {
+    top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+    width: min(300px, 80vw);
+  }
+  body.bossing #top {
+    top: calc(max(10px, env(safe-area-inset-top)) + 140px);
+  }
+  /* ロボマルのふきだしを、HP の表示の下へずらす */
+  body.bossing #navi {
+    margin-top: 64px;
+  }
+}
+/* スマホの横画面では、奥のボスを隠さないように2段に詰める */
+@media (max-height: 500px) {
+  #bossHud {
+    top: max(6px, env(safe-area-inset-top));
+    width: min(400px, 50vw);
+    padding: 3px 10px 5px;
+  }
+  body.bossing #bossHud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+  #bossHud .bhT {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #bossHud img {
+    width: 18px;
+    height: 18px;
+  }
+  #bhNum {
+    font-size: 13px;
+  }
+  #bossHud .bhMe {
+    font-size: 11px;
+  }
+  #bhHearts i {
+    font-size: 13px;
+  }
+  #bossHud .bhBar {
+    order: 3;
+    flex: 1 1 100%;
+    height: 9px;
+    margin: 2px 0 0;
+  }
+  #bhDmg {
+    font-size: 20px;
+  }
+  #bhDmg.crit {
+    font-size: 24px;
+  }
+  body.bossing #top {
+    top: calc(max(6px, env(safe-area-inset-top)) + 48px);
+  }
+}
+
+/* ---------- アップの黒い帯 ---------- */
+/* 得点のあとのアップでは、js/game/camera.js が body に .cutin をつける。
+   そのあいだは上下に黒い帯を出し、得点板、ボタン、操作の説明を隠す */
+#cine {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#cine::before,
+#cine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9vh;
+  background: #0b1020;
+  transform: scaleY(0);
+  transition: transform 0.28s ease-out;
+}
+#cine::before {
+  top: 0;
+  transform-origin: top;
+}
+#cine::after {
+  bottom: 0;
+  transform-origin: bottom;
+}
+body.cutin #cine::before,
+body.cutin #cine::after {
+  transform: scaleY(1);
+}
+
+/* ---------- 必殺ショットの集中線 ---------- */
+/* js/game/feel.js の spUpStart が .on をつける。動きの長さもそこで決め、色は --spc に入る */
+#spLines {
+  position: fixed;
+  inset: -12%;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 45%,
+    rgba(255, 255, 255, 0.5) 0deg 0.9deg,
+    rgba(255, 255, 255, 0) 0.9deg 7deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, transparent 0 36%, #000 78%);
+  mask-image: radial-gradient(circle at 50% 45%, transparent 0 36%, #000 78%);
+}
+#spLines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 30%, var(--spc, #ffb020) 95%);
+  opacity: 0.55;
+}
+#spLines.on {
+  animation: spIn 0.4s ease-out forwards;
+}
+@keyframes spIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+/* アップのあいだ隠すもの */
+body.cutin
+  :is(
+    #board,
+    #top,
+    #assistBtn,
+    #windHud,
+    #now,
+    #combo,
+    #trail,
+    #laneTag,
+    #chance,
+    #shotBtns,
+    #guide,
+    #joyBase,
+    #navi,
+    #starTip,
+    #ringTag
+  ) {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* ---------- 大きな文字と短い知らせ ---------- */
+/* #msg は得点や必殺ショットの名前、#tip は「アウト」などの短い知らせ */
+#msg,
+#tip {
+  position: fixed;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--shout);
+  font-weight: 400;
+  color: #fff;
+  white-space: nowrap;
+  text-align: center;
+  -webkit-text-stroke: 2px var(--ink);
+  text-shadow: 0 4px 0 var(--ink);
+}
+#msg {
+  top: 40%;
+  font-size: clamp(32px, 7vw, 64px);
+}
+#msg small {
+  display: block;
+  font-size: 0.5em;
+  margin-top: 6px;
+}
+#tip {
+  top: 26%;
+  font-size: clamp(20px, 4.5vw, 38px);
+}
+#msg.show {
+  animation: pop 1.6s ease-out forwards;
+}
+#tip.show {
+  animation: pop 1.1s ease-out forwards;
+}
+#msg.good {
+  color: var(--good);
+}
+#msg.bad {
+  color: var(--bad);
+}
+#msg.info {
+  color: #fff;
+}
+#tip.just {
+  color: var(--just);
+}
+#tip.miss {
+  color: #fff;
+}
+#msg.special {
+  color: #ffb020;
+  font-size: clamp(36px, 8vw, 72px);
+}
+/* ミラクルカウンター */
+#msg.miracle {
+  color: #6ff7ff;
+  font-size: clamp(36px, 8vw, 72px);
+  text-shadow:
+    0 0 18px rgba(111, 247, 255, 0.9),
+    0 0 42px rgba(255, 106, 213, 0.7);
+}
+/* 合体ワザ。組んだ2人の必殺ショットの色（--ca と --cb）で光る */
+#msg.combo {
+  font-size: clamp(24px, 6.4vw, 64px);
+  color: var(--ca, #6ff7ff);
+  text-shadow:
+    0 0 16px var(--cb, #ff6ad5),
+    0 0 40px var(--cb, #ff6ad5);
+  white-space: nowrap;
+}
+#msg.combo small {
+  color: #fff;
+}
+/* 自分のキャラの頭の上に出す「ジャスト！」「おしい！」 */
+#combo {
+  position: fixed;
+  display: none;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  font-family: var(--display);
+  font-size: 30px;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px var(--ink);
+  text-shadow: 0 3px 0 var(--ink);
+}
+/* ふちどりを文字の下に描く。上に描くと、日本語の細かい文字がつぶれて黒く見える */
+#msg,
+#tip,
+#now,
+#combo {
+  paint-order: stroke fill;
+  -webkit-text-stroke-width: 4px;
+}
+#combo.just {
+  color: #ffd23f;
+}
+#combo.miss {
+  color: #fff;
+  font-size: 20px;
+}
+
+/* ---------- キャラのふきだし ---------- */
+/* キャラ選びやずかんで、台座のキャラをつつくと頭の上に出る */
+#bubble {
+  position: fixed;
+  z-index: 20;
+  display: none;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(18px, 3.2vw, 26px);
+  box-shadow: 0 4px 0 rgba(8, 12, 24, 0.35);
+  animation: bubbleIn 0.22s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+#bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+}
+@keyframes bubbleIn {
+  from {
+    transform: translate(-50%, -100%) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---------- ロボマルのふきだし ---------- */
+/* 得点板の下の、画面の左端から滑り出る（js/navi.js）。結果の画面のひとこと（#overNavi）も同じ形 */
+#navi {
+  position: fixed;
+  z-index: 15;
+  left: max(10px, env(safe-area-inset-left));
+  top: 160px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(64vw, 540px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-115%);
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.2s;
+}
+#navi.show {
+  opacity: 1;
+  transform: none;
+}
+#navi .face {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(8, 12, 24, 0.35);
+}
+#navi .face > *,
+#overNavi .face > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* ロボマルの顔は canvas に描いた頭の絵なので、丸く切りぬかない */
+#navi.robo .face {
+  width: 66px;
+  height: 66px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  filter: drop-shadow(0 3px 0 rgba(8, 12, 24, 0.35));
+}
+#navi.show .face {
+  animation: naviBob 0.26s ease-in-out 4 alternate;
+}
+@keyframes naviBob {
+  to {
+    transform: translateY(-5px) rotate(-5deg);
+  }
+}
+#navi .say,
+#overNavi p {
+  position: relative;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--display);
+  line-height: 1.3;
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(8, 12, 24, 0.35);
+}
+#navi .say {
+  font-size: clamp(16px, 2.7vw, 23px);
+  padding: 7px 14px;
+  border-radius: 16px;
+}
+/* ふきだしの三角。::before がふち、::after が中の白 */
+#navi .say::before,
+#overNavi p::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  margin-top: -8px;
+  border: 8px solid transparent;
+  border-left: 0;
+  border-right: 12px solid var(--ink);
+}
+#navi .say::after,
+#overNavi p::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  margin-top: -6px;
+  border: 6px solid transparent;
+  border-left: 0;
+  border-right: 9px solid #fff;
+}
+
+/* ---------- ラリー・フィーバー ---------- */
+/* ラリーの数字は、5回で燃える色、10回でピンクになり、打つたびに跳ねる（js/fever.js）。
+   大きさは scale で変える。小さい画面用の font-size を上書きせず、跳ねる動きの transform とも重ねて効く */
+#rally {
+  font-family: var(--display);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  min-height: 1em;
+  transform-origin: 50% 0;
+  transition:
+    color 0.3s,
+    scale 0.3s;
+}
+#rally.heat {
+  color: #ffb020;
+  scale: 1.3;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 0 10px rgba(255, 110, 30, 0.85);
+}
+#rally.fever {
+  color: #ff8fe0;
+  scale: 1.6;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 0 12px #ff3fd2,
+    0 0 26px rgba(255, 63, 210, 0.7);
+}
+#rally.bump {
+  animation: rallyBump 0.3s ease-out;
+}
+@keyframes rallyBump {
+  0% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* 「ヒートアップ！」「フィーバータイム！」の文字 */
+#feverBanner {
+  position: fixed;
+  left: 50%;
+  top: 17%;
+  transform: translate(-50%, -50%) scale(0.5);
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--shout);
+  font-size: clamp(30px, 6.5vw, 60px);
+  white-space: nowrap;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+}
+#feverBanner.show {
+  animation: feverIn 1.7s ease-out forwards;
+}
+#feverBanner.heat {
+  color: #ffb020;
+}
+#feverBanner.fever {
+  color: #ff8fe0;
+  font-size: clamp(34px, 7.5vw, 70px);
+  text-shadow:
+    0 4px 0 var(--ink),
+    0 0 22px #ff3fd2;
+}
+@keyframes feverIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(-6deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18) rotate(2deg);
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(1.05);
+  }
+}
+body.menuing #feverBanner {
+  display: none;
+}
+body.cutin #feverBanner {
+  opacity: 0 !important;
+}
+/* 縦長の画面では、左上の得点板にかからないように、文字を下げて小さくする */
+@media (orientation: portrait) {
+  #feverBanner {
+    top: 33%;
+  }
+  #rally.heat {
+    scale: 1.15;
+  }
+  #rally.fever {
+    scale: 1.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rally.bump {
+    animation: none;
+  }
+}
+
+/* ---------- ハプニング ---------- */
+/* 得点板の下の札（#hapRow）と、始まりを知らせる斜めの帯（#hapBand）。中身は js/game/happening.js が入れる */
+#hapRow {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 1px 8px 1px 3px;
+  border-radius: 999px;
+  width: max-content;
+  background: linear-gradient(90deg, rgba(255, 111, 174, 0.5), rgba(155, 107, 255, 0.45));
+  font-family: var(--display);
+  font-size: 13px;
+  color: #fff;
+}
+#hapRow .ico {
+  width: 20px;
+  height: 20px;
+}
+#hapRow b {
+  font-weight: 400;
+}
+body.happening #hapRow {
+  display: flex;
+}
+/* ロボマルのふきだしを、札の下へずらす */
+body.happening #navi {
+  margin-top: 26px;
+}
+#hapBand {
+  position: fixed;
+  z-index: 16;
+  left: 0;
+  right: 0;
+  top: 27%;
+  height: 0;
+  display: none;
+  pointer-events: none;
+}
+#hapBand.show {
+  display: block;
+}
+#hapBand .hbIn {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%) skewX(-10deg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 48px 10px 36px;
+  white-space: nowrap;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow:
+    0 5px 0 var(--ink),
+    0 0 30px rgba(255, 111, 174, 0.55);
+  background: linear-gradient(100deg, #ff6fae, #9b6bff 55%, #3fa9ff);
+  animation: hbIn 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+#hapBand .hbIn > * {
+  transform: skewX(10deg);
+}
+#hapBand #hbIc .ico {
+  width: clamp(44px, 7vw, 64px);
+  height: clamp(44px, 7vw, 64px);
+  display: block;
+}
+#hapBand .hbT {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+#hapBand small {
+  font-family: var(--display);
+  font-size: clamp(13px, 2vw, 18px);
+  color: #fff3b0;
+  letter-spacing: 2px;
+}
+#hapBand b {
+  font-family: var(--shout);
+  font-weight: 400;
+  font-size: clamp(28px, 5.4vw, 52px);
+  color: #fff;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+}
+/* .spin はルーレットで名前が次々に変わっているあいだ、.land は決まったとき */
+#hapBand.spin b {
+  color: #e8eef8;
+}
+#hapBand.land b,
+#hapBand.land #hbIc {
+  animation: hbPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.6) both;
+}
+@keyframes hbIn {
+  from {
+    opacity: 0;
+    transform: translate(-130%, -50%) skewX(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) skewX(-10deg);
+  }
+}
+@keyframes hbPop {
+  0% {
+    transform: skewX(10deg) scale(0.6);
+  }
+  60% {
+    transform: skewX(10deg) scale(1.18);
+  }
+  100% {
+    transform: skewX(10deg) scale(1);
+  }
+}
+body.menuing #hapBand,
+body.menuing #hapRow {
+  display: none !important;
+}
+body.cutin #hapBand {
+  opacity: 0;
+}
+@media (orientation: portrait) {
+  #hapBand {
+    top: 36%;
+  }
+  #hapBand .hbIn {
+    padding: 6px 30px 8px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hapBand .hbIn,
+  #hapBand.land b,
+  #hapBand.land #hbIc {
+    animation: none;
+  }
+}
+
+/* ---------- 打つときの表示 ---------- */
+/* スワイプした指の跡 */
+#trail {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+/* 打ったコースと球種の札。スワイプした指の所に出る */
+#laneTag {
+  position: fixed;
+  transform: translate(-50%, -150%);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  background: var(--glassS);
+  border: 1px solid var(--edge);
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: 20px;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+#laneTag.show {
+  animation: tagpop 0.9s ease-out forwards;
+}
+#laneTag .arr {
+  display: inline-block;
+}
+@keyframes tagpop {
+  0% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* 「ひっさつチャンス！」など、次に打つとよい球の知らせ */
+#chance {
+  position: fixed;
+  top: max(104px, calc(env(safe-area-inset-top) + 94px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  pointer-events: none;
+  white-space: nowrap;
+  background: linear-gradient(#ffe066, #ffb300);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(18px, 3vw, 28px);
+  letter-spacing: 1px;
+  padding: 6px 22px;
+  border-radius: 10px;
+  box-shadow:
+    0 4px 0 #b37400,
+    0 0 18px rgba(255, 210, 63, 0.55);
+}
+#chance.power {
+  background: linear-gradient(#ff9a3d, #ff3d6e);
+  color: #fff;
+  box-shadow: 0 4px 0 #a8223f;
+}
+/* 追いこまれて、立て直すとき */
+#chance.pinch {
+  background: linear-gradient(#9fd6ff, #4d9be6);
+  color: #fff;
+  box-shadow: 0 4px 0 #2a5f99;
+}
+
+/* ---------- 必殺ショットのゲージ ---------- */
+#board .charge {
+  font-size: 13px;
+  color: #ffd23f;
+  margin-top: 2px;
+}
+#board .charge.full {
+  color: #ff5a1f;
+  animation: fullglow 0.3s infinite alternate;
+}
+#board .charge.cpu {
+  color: var(--cpuC);
+}
+#board .charge.cpu.full {
+  color: #e07bff;
+}
+/* 自分のゲージは、押すと★のためかた（#starTip）が出る。#board は指の操作を通すので、ここだけ受けるようにする */
+#board #chargeRow {
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-right: 2px;
+}
+#chargeRow .q {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  text-align: center;
+  color: #1a1300;
+  background: rgba(255, 210, 63, 0.85);
+  margin-left: 3px;
+}
+#starTip {
+  position: fixed;
+  z-index: 21;
+  display: none;
+  max-width: min(380px, 70vw);
+  padding: 8px 12px;
+  border-radius: 12px;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid #ffd23f;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+#starTip.show {
+  display: block;
+  animation: tipIn 0.2s ease-out;
+}
+#starTip b {
+  color: #ffd23f;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+}
+#starTip i {
+  font-style: normal;
+  color: #ffd23f;
+}
+#starTip .row {
+  color: #dfe6f2;
+}
+@keyframes tipIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* フィーバーリングの上に出す札。リングについて動き、下の三角でリングを指す */
+#ringTag {
+  position: fixed;
+  z-index: 15;
+  display: none;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ff5ce1;
+  color: #fff;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #a3238f;
+  animation: ringTagBob 0.6s ease-in-out infinite alternate;
+}
+#ringTag b {
+  color: #fff36b;
+}
+#ringTag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: #ff5ce1;
+}
+@keyframes ringTagBob {
+  from {
+    margin-top: 0;
+  }
+  to {
+    margin-top: -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ringTag {
+    animation: none;
+  }
+}
+/* ゲージが満タンのとき、残りのハートが1つのとき、ボスがいかりモードのときの点滅 */
+@keyframes fullglow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- ロブとドロップのボタン ---------- */
+/* タブレットやスマホで、右手の親指が届く所に置く */
+#shotBtns {
+  display: none;
+}
+.shotBtn {
+  position: fixed;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  padding: 0;
+  color: #fff;
+  font-weight: 900;
+  font-size: 16px;
+  touch-action: none;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.shotBtn.lob {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 150px;
+  background: rgba(170, 95, 240, 0.8);
+}
+.shotBtn.drop {
+  right: max(118px, calc(env(safe-area-inset-right) + 102px));
+  bottom: 70px;
+  background: rgba(40, 180, 105, 0.8);
+}
+/* 今打つとよいほうのボタンを光らせる */
+.shotBtn.glow {
+  border-color: #ffd23f;
+  animation: btnglow 0.35s infinite alternate;
+}
+@keyframes btnglow {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.95);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgba(255, 210, 63, 0);
+  }
+}
+
+/* ---------- 知らせの動き ---------- */
+#chance.show {
+  display: block;
+  animation: chance 0.4s infinite alternate;
+}
+@keyframes chance {
+  from {
+    transform: translateX(-50%) skewX(-8deg) scale(1);
+  }
+  to {
+    transform: translateX(-50%) skewX(-8deg) scale(1.08);
+  }
+}
+/* 画面全体を一瞬光らせる */
+#flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+#flash.show {
+  animation: flash 0.35s ease-out;
+}
+@keyframes flash {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(1);
+  }
+}
+/* 打つ瞬間に、自分のキャラの頭の上に出す「今！」 */
+#now {
+  position: fixed;
+  display: none;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  font-family: var(--display);
+  font-size: 38px;
+  color: #ffd23f;
+  -webkit-text-stroke: 1px #5a3b00;
+  text-shadow:
+    0 3px 0 #5a3b00,
+    0 0 14px rgba(255, 194, 26, 0.9);
+  animation: blink 0.25s infinite alternate;
+}
+@keyframes blink {
+  from {
+    transform: translate(-50%, -100%) scale(1);
+  }
+  to {
+    transform: translate(-50%, -100%) scale(1.15);
+  }
+}
+
+/* ---------- 操作の説明と移動のスティック ---------- */
+/* 操作の説明は、はじめの数回のサーブと、しばらく操作がないときだけ出す（CONFIG.ui の guideServes と guideIdle） */
+#guide {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  pointer-events: none;
+  background: var(--glassS);
+  border: 1px solid var(--edge);
+  color: var(--fg);
+  text-align: center;
+}
+#guide.on {
+  opacity: 1;
+}
+/* 左手の指を置いた所に出る、移動用のスティック */
+#joyBase {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  display: none;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.25);
+  border: 3px solid rgba(255, 255, 255, 0.7);
+}
+#joyKnob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  transform: translate(-50%, -50%);
+}
+/* 縦向きの端末に、横向きをすすめる文 */
+#rotateHint {
+  position: fixed;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  pointer-events: none;
+  background: var(--glassS);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* 試合中だけ出す。出したままだと、メニューのタイルのすき間から見える */
+body[data-screen]:not([data-screen='']) #rotateHint {
+  display: none !important;
+}
+
+/* ---------- 試合の外の画面で隠すもの ---------- */
+body.menuing
+  :is(
+    #board,
+    #top,
+    #assistBtn,
+    #windHud,
+    #quitBtn,
+    #now,
+    #combo,
+    #trail,
+    #laneTag,
+    #chance,
+    #shotBtns,
+    #guide,
+    #joyBase,
+    #msg,
+    #tip,
+    #navi,
+    #starTip,
+    #ringTag
+  ) {
+  display: none !important;
+}
+
+/* ---------- はじめての練習の「次へ」 ---------- */
+/* 「やめる」の下に置く */
+#tutSkip {
+  display: none;
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 80px);
+  right: max(10px, env(safe-area-inset-right));
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--fg2);
+}
+body.tutoring #tutSkip {
+  display: block;
+}
+body:is(.menuing, .cutin) #tutSkip {
+  display: none !important;
+}
+
+/* ---------- リプレイの札 ---------- */
+#replayTag {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) skewX(-8deg);
+  display: none;
+  pointer-events: none;
+  background: #e23b3b;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 22px;
+  padding: 4px 18px;
+  border-radius: 8px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+/* 「おすと とばす」は、飛ばせるとき（.skip）だけ出す */
+#replayTag small {
+  display: none;
+  font-size: 12px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+#replayTag.skip small {
+  display: block;
+}
+
+/* ---------- 練習の点数 ---------- */
+/* 練習では、得点板の代わりにこれを出す */
+#pHud {
+  display: none;
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 18px;
+  text-align: center;
+}
+body.practicing #pHud {
+  display: block;
+}
+body.practicing :is(#board, #top) {
+  display: none !important;
+}
+body.menuing :is(#pHud, #pPop) {
+  display: none !important;
+}
+body.cutin #pHud {
+  opacity: 0;
+}
+#pBig {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 26px;
+  color: #fff;
+  line-height: 1.2;
+}
+#pSub {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+/* はじめての練習では、できた数（●○）とゲージの★をここに書くので、大きくする */
+body.tutoring #pSub {
+  font-size: 16px;
+  color: #fff;
+  letter-spacing: 1px;
+}
+/* ボールが落ちた所に浮かぶ点数。ボスに与えたダメージにも使う */
+#pPop {
+  position: fixed;
+  z-index: 5;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  opacity: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 42px;
+  color: #ffd23f;
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px var(--ink);
+  text-shadow: 0 4px 0 var(--ink);
+}
+#pPop small {
+  display: block;
+  font-size: 0.5em;
+  color: #fff;
+}
+#pPop.show {
+  animation: rise 1.2s ease-out forwards;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1.15);
+  }
+  30% {
+    transform: translate(-50%, -100%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%);
+  }
+}

@@ -1,22 +1,31 @@
-// できごと係：試合の中の「できごと」を、演出（js/fever.js など）に つたえる（docs/next-ideas.md）
-// ・試合の作り（main.js）は emit するだけ。演出は on で 聞く。演出を足しても、試合の流れの 作りに 手を入れなくてよい
-// ・いまの できごと
-//   struck { by: 'me' | 'cpu', rally, practice }：ボールを打った（サーブも。rally は 打った数）
-//   pointEnd { winner, rally }：点が決まった（れんしゅうの ミスも）
-//   reset：ポイントの はじめ・試合を やめた・終わった
-//   feverBonus { pos }：ボールが フィーバーリングを 通った（js/fever.js が出す）
+// 試合の出来事を、演出や画面に知らせる
+// 試合の進行は emit で知らせるだけにして、受け取る側が on で登録する。演出を足しても、試合の処理は変えずにすむ。
+//
+//   struck { by, rally, practice }       ボールを打った。by は 'me' か 'cpu'、rally はサーブも入れて打った数
+//   shot { res, special, lane, kind, counter, practice }  自分が打った球の結果
+//   miracle { sk, pos, combo, found }    ミラクルカウンター。sk は返した必殺ショット、combo は合体ワザ（なければ null）
+//   pointEnd { winner, rally }           得点が決まった。練習で1球が終わったときも出す
+//   feverBonus { pos }                   自分の球がフィーバータイムの光の輪を通った
+//   reset                                ポイントの初めと、試合を終えたとき
+//   poke { key }                         キャラ選びの台座のキャラをつついた
 export function createEvents() {
   const list = {};
   return {
-    // 聞く。もどり値を よぶと やめる
+    // 登録する。戻り値の関数を呼ぶと解除する
     on(name, f) {
       (list[name] = list[name] || []).push(f);
-      return () => { list[name] = (list[name] || []).filter((g) => g !== f); };
+      return () => {
+        list[name] = (list[name] || []).filter((g) => g !== f);
+      };
     },
-    // つたえる。聞く側で まちがいが おきても、ほかの 聞く側と 試合は 止めない
+    // 知らせる。受け取る側で例外が出ても、試合とほかの受け取る側は止めない
     emit(name, data) {
       for (const f of list[name] || []) {
-        try { f(data); } catch (e) { console.error(`できごと ${name}:`, e); }
+        try {
+          f(data);
+        } catch (e) {
+          console.error(`できごと ${name}:`, e);
+        }
       }
     },
   };
