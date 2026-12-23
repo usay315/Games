@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bodyMaterial } from '../look.js';
 import { floatShoes } from '../shoes.js';
+import { softDotTexture } from '../textures.js';
 import { TAU } from '../util.js';
 import { toon } from './materials.js';
 
@@ -275,17 +276,11 @@ function createDots(map, count) {
 // 光と粒に使う、ふちがぼけた丸の絵。全員で1枚を使い回す
 let glowMap = null;
 function glowTexture() {
-  if (glowMap) return glowMap;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const g = canvas.getContext('2d');
-  const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(255,255,255,1)');
-  gradient.addColorStop(0.22, 'rgba(255,255,255,0.85)');
-  gradient.addColorStop(0.55, 'rgba(255,255,255,0.25)');
-  gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gradient;
-  g.fillRect(0, 0, 64, 64);
-  glowMap = new THREE.CanvasTexture(canvas);
+  glowMap ??= softDotTexture([
+    [0, 1],
+    [0.22, 0.85],
+    [0.55, 0.25],
+    [1, 0],
+  ]);
   return glowMap;
 }

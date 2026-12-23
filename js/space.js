@@ -178,7 +178,7 @@ function ringTexture(inner) {
   });
 }
 // 地球をとりまく大気の光
-function glowTexture(rgb) {
+function haloTexture(rgb) {
   return canvas(128, 128, (g, w) => {
     const gr = g.createRadialGradient(w / 2, w / 2, w * 0.3, w / 2, w / 2, w / 2);
     gr.addColorStop(0, `rgba(${rgb},0.75)`);
@@ -428,7 +428,7 @@ export function createSpace({ scene, world }) {
     };
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: glowTexture('110,180,255'),
+        map: haloTexture('110,180,255'),
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,

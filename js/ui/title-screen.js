@@ -56,7 +56,7 @@ function initUnlockButton() {
     release();
     refreshPicker();
     sfx.charge();
-    toast(profile.unlockAll ? '全部の キャラと ギアを かいほう しました' : 'かいほうを 元に もどしました');
+    toast(profile.unlockAll ? '全部の キャラと ギアを かいほうしました' : 'かいほうを 元に もどしました');
   };
   paint();
   btn.addEventListener('pointerdown', (e) => {

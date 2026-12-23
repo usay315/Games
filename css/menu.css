@@ -261,16 +261,12 @@ body[data-screen='menu'] #coinPill {
   -webkit-text-stroke: 6px var(--line);
   paint-order: stroke fill;
   text-shadow: 0 4px 0 var(--line);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 .bTxt small {
   font-size: 14px;
   font-weight: 800;
   line-height: 1.35;
   text-shadow: 0 2px 0 rgba(19, 28, 49, 0.6);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 .bGo {
   position: absolute;
@@ -504,11 +500,6 @@ body[data-screen='menu'] #coinPill {
   font-size: 14px;
   font-weight: 800;
   opacity: 0.95;
-}
-.mode b,
-.mode small {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 .mode.free {
   background: linear-gradient(135deg, #ff9a3d, #ff5a3d);

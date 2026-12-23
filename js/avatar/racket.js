@@ -15,7 +15,7 @@ export function setRacketModel(m) {
 
 // ラケットを作って handBone につける。
 //   group    ラケット全体
-//   tint     キャラやギアの色をかける材質
+//   setColor ギアの色をかける
 //   head     頭の中心の高さ cy と、高さの半分 b（m）
 //   tip・throat・sweetSpot   位置を知るための目印。頭の先と、のどの間に光の帯（js/effects.js）を出す。
 //                            芯は、腕を伸ばすときにボールへ合わせる点
@@ -23,7 +23,7 @@ export function createRacket(p, handBone) {
   const group = new THREE.Group();
   group.rotation.y = Math.PI / 2;
   handBone.add(group);
-  const { tint, head } = model ? addModelRacket(group, p) : addHandmadeRacket(group, p);
+  const { frames, head } = model ? addModelRacket(group, p) : addHandmadeRacket(group, p);
   const tip = new THREE.Object3D();
   const throat = new THREE.Object3D();
   const sweetSpot = new THREE.Object3D();
@@ -33,13 +33,27 @@ export function createRacket(p, handBone) {
   group.add(tip, throat, sweetSpot);
   // 頭の大きいキャラなので、本物の割合だとラケットが小さく見える。グリップを中心に大きくする
   group.scale.setScalar(CONFIG.anim.racketScale);
-  return { group, tint, head, tip, throat, sweetSpot };
+  return { group, setColor: createPainter(frames, p.racket ?? 0xffffff), head, tip, throat, sweetSpot };
+}
+
+// フレームの色を変える関数を返す。color を省くと、もとの色にもどす。
+// ゴールドなどの色ちがいのキャラは、js/variants.js が材質を入れかえて、ラケットも同じ色にする。
+// ギアの色はその材質では見えないので、色をかけるときだけ、もとの材質にもどす
+function createPainter(frames, baseColor) {
+  const parts = frames.map((mesh) => ({ mesh, plain: mesh.material, variant: null }));
+  return (color) => {
+    for (const part of parts) {
+      if (part.mesh.material !== part.plain) part.variant = part.mesh.material;
+      part.plain.color.set(color ?? baseColor);
+      part.mesh.material = color == null && part.variant ? part.variant : part.plain;
+    }
+  };
 }
 
 // 白いフレームにキャラの色をかける。黒いグリップは、色をかけても黒いまま。ガットは別に足す
 function addModelRacket(group, p) {
   const scene = model.clone(true);
-  const tint = [];
+  const frames = [];
   // a と b は頭の横と縦の半径（m）、k はそのうちガットを張る割合
   let head = { cy: -0.415, a: 0.154, b: 0.185, k: 0.9 };
   scene.traverse((o) => {
@@ -47,31 +61,24 @@ function addModelRacket(group, p) {
     if (!o.isMesh) return;
     o.material = o.material.clone();
     o.material.color.set(p.racket ?? 0xffffff);
-    tint.push(o.material);
+    frames.push(o);
     o.castShadow = true;
   });
   group.add(scene);
   addStrings(group, 1, [0, head.cy, 0], [head.a * head.k, head.b * head.k, 1]);
-  return { tint, head };
+  return { frames, head };
 }
 
 function addHandmadeRacket(group, p) {
   addPart(group, new THREE.CylinderGeometry(0.017, 0.016, 0.2, 10), toon(0x2b2b33), [0, -0.12, 0]);
   const frame = toon(p.racket);
-  for (const s of [-1, 1]) {
-    addPart(
-      group,
-      new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6),
-      frame,
-      [s * 0.03, -0.27, 0],
-      ONE,
-      [0, 0, s * 0.3],
-      false,
-    );
-  }
-  addPart(group, new THREE.TorusGeometry(0.112, 0.012, 8, 32), frame, [0, -0.46, 0], [1, 1.28, 1]);
+  const throats = [-1, 1].map((s) => {
+    const shape = new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6);
+    return addPart(group, shape, frame, [s * 0.03, -0.27, 0], ONE, [0, 0, s * 0.3], false);
+  });
+  const ring = addPart(group, new THREE.TorusGeometry(0.112, 0.012, 8, 32), frame, [0, -0.46, 0], [1, 1.28, 1]);
   addStrings(group, 0.108, [0, -0.46, 0], [1, 1.28, 1]);
-  return { tint: [frame], head: { cy: -0.46, b: 0.143 } };
+  return { frames: [...throats, ring], head: { cy: -0.46, b: 0.143 } };
 }
 
 function addStrings(group, radius, pos, scale) {

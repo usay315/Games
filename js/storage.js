@@ -2,7 +2,7 @@
 //
 // 保存している項目。キーを変えると、遊んでいる人の記録が読めなくなる
 //   tennis.record        勝ち数、コイン、なかま、ギア、マイせんしゅなど（js/game/profile.js）
-//   tennis.unlockAll     「ぜんぶ かいほう」が ON か（js/game/profile.js）
+//   tennis.unlockAll     保護者用の全解放が ON か（js/game/profile.js）
 //   tennis.sel           選んでいる自分と CPU のキャラ（js/game/selection.js）
 //   tennis.level         CPU の強さ（js/game/selection.js、js/ui/char-select.js）
 //   tennis.hand          キャラごとの利き手（js/game/hands.js）

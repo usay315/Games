@@ -5,6 +5,7 @@ import { towerCpu, CUPS } from '../stages.js';
 import { roundOf } from '../tournament.js';
 import { icon } from '../icons.js';
 import { gearSplit } from '../gears.js';
+import { skinLeft } from '../capsule.js';
 import { escapeHtml, pick } from '../util.js';
 import { $ } from '../dom.js';
 import { record, owned, hasMy, canUse } from '../game/profile.js';
@@ -56,7 +57,9 @@ function capsuleCard() {
       ...place,
       color: 'special',
       title: 'スペシャルカプセル',
-      note: owned(k) ? `★★★ かくてい ＋ いろちがい！` : `★★★ かくてい！ ${CHARACTERS[k].name}が 出るかも`,
+      note: owned(k)
+        ? `★★★ かくてい${skinLeft(record, CAPSULE).length ? ' ＋ いろちがい' : ''}！`
+        : `★★★ かくてい！ ${CHARACTERS[k].name}が 出るかも`,
       img: bodyImg(k),
       imgCls: owned(k) ? 'v-gold' : '',
     };
@@ -83,7 +86,7 @@ function gearCard() {
     view: 'menuFree',
     color: 'shop',
     title: '新しい ギア！',
-    note: 'おみせで そうび してみよう',
+    note: 'おみせで そうびして みよう',
     icon: slot === 'shoes' ? 'shoe' : 'racket',
     isNew: true,
   };
@@ -113,8 +116,8 @@ function myCard() {
     tile: '[data-mode="my"]',
     view: 'menuFree',
     color: 'my',
-    title: 'マイせんしゅを つくろう',
-    note: '見た目・つよさ・ひっさつを じぶんで',
+    title: 'マイせんしゅを 作ろう',
+    note: '見た目・強さ・ひっさつを 自分で',
     icon: 'dice',
     isNew: true,
   };
@@ -135,7 +138,7 @@ function towerCard() {
     title: `タワー ${floor.floor}階`,
     note: hidden
       ? `${bossWord(floor)}の 階！ だれが 来るかな？`
-      : `つぎの あいて：${variant ? variant.name : ''}${CHARACTERS[k].name}`,
+      : `次の 相手：${variant ? variant.name : ''}${CHARACTERS[k].name}`,
     img: bodyImg(k),
     imgCls: hidden ? 'hide' : variantCls,
   };

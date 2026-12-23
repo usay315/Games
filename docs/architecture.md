@@ -110,7 +110,7 @@ Node はこの検査と `tools/` のためだけに使う。はじめに直下�
 
 ### 画面の文
 
-小学生が読むので、漢字は小学3年生までに習うものだけを使い、単語の間に空白を入れる。`shots --preset tour` が、範囲を超えた漢字とはみ出しを知らせる。
+小学生が読むので、漢字は小学3年生までに習うものだけを使い、単語の間に空白を入れる。長い文は、この空白で折り返す（`base.css` の `word-break`）。`shots --preset tour` が、範囲を超えた漢字とはみ出しを知らせる。
 
 フォントは、使う文字だけを抜き出して作っている（`assets/fonts/`）。新しい文字を画面に出すときは作りなおす。
 
@@ -149,7 +149,7 @@ node tools/pipeline/cli.mjs build font.display font.head font.num font.body font
 
 ## はまりやすい所
 
-- `index.html` の `?v=` は、ゲームを変えるたびに新しくする（importmap、CSS、最後の script）。古いファイルと新しいファイルが混ざると止まる。値がそろっているかはテストが調べる
+- `index.html` の `?v=` は、ゲームを変えるたびに新しくする（importmap、CSS、最後の script）。古いファイルと新しいファイルが混ざると止まる。値は前の版と違えば何でもよい（いまの数字は通し番号で、日付ではない）。そろっているかはテストが調べる
 - トップレベルの `await` は `main.js` だけで使う。ほかのモジュールで使うと、Safari で読みこみが止まることがある
 - three.js は 0.160.0 に固定している。`scene.environmentIntensity` と `environmentRotation` はこの版にない。postprocessing は 6.36.7、n8ao は 1.10.3 を使う
 - 打球の速さは、狙った場所と飛ぶ秒数から計算する（`js/ball.js`）。重力や風を変えると、CPU の読みと軌道の線も同じ計算で変わる

@@ -183,6 +183,6 @@ function teachChance(chance) {
     firstHint('power', '金色の レーンへ ジャストで 打つ{ロボ}！', { voice: 'chance' });
   } else if (chance.type === 'lob' || chance.type === 'drop') {
     const key = chance.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ';
-    firstHint('lobdrop', TOUCH ? '光った ボタンを おしてみて{ロボね}！' : `${key}を 打ってみて{ロボね}！`);
+    firstHint('lobdrop', TOUCH ? '光った ボタンを おして みて{ロボね}！' : `${key}を 打って みて{ロボね}！`);
   }
 }

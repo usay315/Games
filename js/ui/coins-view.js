@@ -1,7 +1,7 @@
 // コインの表示。結果画面の数え上げ、メニューの枚数、勝ち数のごほうび
 import { initSound, sfx } from '../sound.js';
 import { icon } from '../icons.js';
-import { escapeHtml } from '../util.js';
+import { clamp, escapeHtml } from '../util.js';
 import { $ } from '../dom.js';
 import { CONFIG } from '../config.js';
 import { record, saveRecord, coinAdd } from '../game/profile.js';
@@ -22,7 +22,8 @@ export function countUp(el, from, to, time, fmt = (v) => `${v}`, done = null) {
   el.textContent = fmt(from);
   const step = (now) => {
     if (el._count !== id) return; // 次の数え上げが始まった
-    const t = Math.min(1, (now - t0) / (time * 1000));
+    // now はそのコマの始まりの時刻なので、最初のコマでは t0 より前のことがある
+    const t = clamp((now - t0) / (time * 1000), 0, 1);
     const v = Math.round(from + (to - from) * (1 - (1 - t) ** 2));
     if (v !== last) {
       el.textContent = fmt(v);
@@ -50,7 +51,7 @@ export function showCoins(items) {
     el.innerHTML = '';
     return;
   }
-  el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escapeHtml(x.label)} ${x.n}`).join('・')}<br>もっている ${record.coins}</small>`;
+  el.innerHTML = `<span class="cn">${icon('coin')}<b>+0</b></span><small>${items.map((x) => `${escapeHtml(x.label)} ${x.n}`).join('・')}<br>持って いる ${record.coins}</small>`;
   const cn = el.querySelector('.cn');
   const b = cn.querySelector('b');
   setTimeout(() => {

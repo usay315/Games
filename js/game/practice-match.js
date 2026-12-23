@@ -75,7 +75,7 @@ export function startPractice(kind) {
     // 途中（サーブの段階の前）で試合に進んだ人は、続きから始める
     document.body.classList.add('tutoring');
     tutorial.start(record.tutAt && !record.tutDone ? record.tutAt : 0);
-    showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やってみよう`);
+    showMsg('はじめての 練習', 'info', `${cpu.name}と 1つずつ やって みよう`);
     return;
   }
   setupFeed(PRACTICE.feed.delay + 0.8);
@@ -133,14 +133,14 @@ export function practiceFeed() {
   const v = lesson
     ? solveShot(ball.p, lesson.x, lesson.z, lesson.time * timeK(), 'spin', 0)
     : solveShot(ball.p, rand(-FEED.x, FEED.x), rand(...FEED.z), rand(...FEED.time) * timeK(), 'spin', 0);
-  launchFeed(v, 'spin');
+  startFeedRally(v, 'spin');
   ball.bounceK = null;
   sfx.hit(0.45, { pos: ball.p, kind: 'spin' });
   onBallStruck();
 }
 
-// ボールを速さ v で飛ばし、CPU に打つ動きをさせる。v は solveShot か specials.launch の戻り値
-function launchFeed(v, kind) {
+// CPU の球出し。ボールを速さ v で飛ばし、CPU に打つ動きをさせて、ラリーを始める。v は solveShot か specials.launch の戻り値
+function startFeedRally(v, kind) {
   ball.v.copy(v);
   ball.w.copy(v.w);
   ball.kind = kind;
@@ -177,7 +177,7 @@ function feedTutorialSpecial(lesson) {
     recv: me.pos,
     cpu: true,
   });
-  launchFeed(v, special.phys);
+  startFeedRally(v, special.phys);
   ball.bounceK = v.bounceK;
   ball.ghost = !!v.ghost;
   ball.hold = 0;
@@ -379,7 +379,7 @@ function bestNote(kind, old) {
   return `<small>${text}${old ? `（前は ${old}）` : ''}</small>`;
 }
 
-// はじめての練習の結果の画面。「しあいを してみる」を押すと startFirstMatch へ進む
+// はじめての練習の結果の画面。「しあいを して みる」を押すと startFirstMatch へ進む
 function showTutOver() {
   const trophies0 = trophiesNow();
   const result = tutorial.result();
@@ -398,10 +398,10 @@ function showTutOver() {
   giveRewards(
     practiceCoins(COINS, 'tut', 0, first),
     trophies0,
-    '<small>次は しあいで ジャストと ひっさつを ためしてみよう！</small>',
+    '<small>次は しあいで ジャストと ひっさつを ためして みよう！</small>',
   );
   praiseTutorial(all);
-  openResult({ again: 'しあいを してみる', menu: 'メニューへ', confetti: 3 });
+  openResult({ again: 'しあいを して みる', menu: 'メニューへ', confetti: 3 });
 }
 
 // 案内役が、結果の画面で最後までやったことをほめる

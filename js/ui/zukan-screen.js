@@ -100,7 +100,7 @@ function paintCharInfo() {
 
 function charRecordText(k) {
   const { w, l } = record.chars?.[k] || { w: 0, l: 0 };
-  return w + l ? `この キャラで 勝ち ${w}・負け ${l}` : 'まだ しあいに 出ていない';
+  return w + l ? `この キャラで 勝ち ${w}・負け ${l}` : 'まだ しあいに 出て いない';
 }
 
 // きろくのタブの、数の一覧
@@ -108,7 +108,7 @@ function paintRecords() {
   const { towerTop, courts } = trophyStats(record, tower, ROSTER);
   const cups = CUPS.filter((c) => cupWins(c.id)).map((c) => `${icon(c.icon)}×${cupWins(c.id)}`);
   const clears = tower.clears ? `　${icon('cup')}×${tower.clears}` : '';
-  const coinsTotal = record.coinsTotal ? `<small>（ぜんぶで ${record.coinsTotal}）</small>` : '';
+  const coinsTotal = record.coinsTotal ? `<small>（全部で ${record.coinsTotal}）</small>` : '';
   $('zkStats').innerHTML = [
     ['しあい', `勝ち ${record.wins || 0}・負け ${record.losses || 0}`],
     ['タワー', `${towerTop ? `${towerTop}階まで クリア` : 'まだ'}${clears}`],

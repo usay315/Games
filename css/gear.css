@@ -65,8 +65,6 @@
   font-size: 13px;
   font-weight: 900;
   line-height: 1.2;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 #gearList .gi em {
   position: absolute;
@@ -97,8 +95,6 @@
 }
 #gearDesc span {
   display: block;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 /* .gd はよい効果、.bd は弱くなるところ */
 #gearDesc .gd {
@@ -155,11 +151,6 @@
   border-radius: 999px;
   padding: 2px 5px;
   animation: nwPulse 1s ease-in-out infinite alternate;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gnw {
-    animation: none;
-  }
 }
 
 /* ---------- どうぐのお店 ---------- */
@@ -266,8 +257,6 @@
 }
 #shopInfo .sd span {
   display: block;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 #shopInfo .gd {
   color: #bff3a8;

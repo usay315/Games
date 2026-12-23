@@ -146,14 +146,14 @@ export function updateGuide() {
 function guideText() {
   const { phase } = G;
   if (phase === 'serve' || phase === 'toss') {
-    if (currentServer(G.match) !== 'me') return `${cpu.name}の サーブ。かまえて まとう`;
+    if (currentServer(G.match) !== 'me') return `${cpu.name}の サーブ。かまえて 待とう`;
     return TOUCH
       ? '右を タップで トス → 一番 上で ↖ ↑ ↗ に スワイプ'
       : '[A D] 立つ場所　[スペース] トス → 一番 上で [J K L] サーブ';
   }
   // はじめての練習では、サーブのほかは、することを案内役のふきだしで教える
   if (G.practice?.kind === 'tut') return '';
-  if (phase === 'feed') return `${cpu.name}が ボールを 出すよ。かまえて まとう`;
+  if (phase === 'feed') return `${cpu.name}が ボールを 出すよ。かまえて 待とう`;
   if (phase === 'rally' || phase === 'point') {
     return TOUCH
       ? '左：走る　右：↑スピン ↓スライス　ボタン：ロブ・ドロップ'

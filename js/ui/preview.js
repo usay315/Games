@@ -131,4 +131,8 @@ export function initPreview() {
     bubble.show(text);
     bus.emit('poke', { key: me.key });
   });
+  // 端末のスワイプ操作などで取り消されたときは、pointerup が来ない
+  window.addEventListener('pointercancel', () => {
+    preview.drag = null;
+  });
 }

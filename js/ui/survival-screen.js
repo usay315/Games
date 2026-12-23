@@ -128,7 +128,7 @@ function goLabel() {
   if (survLoading) return 'じゅんび中…';
   if (!survRun) return 'スタート！';
   if (survRun.over) return 'もう一度 ちょうせん！';
-  return survRun.next ? 'しあい スタート！' : '次の 相手を きめる！';
+  return survRun.next ? 'しあい スタート！' : '次の 相手を 決める！';
 }
 
 function paintSurv() {
@@ -164,7 +164,7 @@ function survMessage(run) {
     return `ハートが なくなるまで、何人 勝ちぬけるかな？<small>1ゲームずつ。${SURVIVAL.boss.every}人ごとに ボスが 来るよ</small>`;
   }
   if (run.over) {
-    return `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせん してみよう</small>`;
+    return `おしまい！ ${run.wins}人 勝ちぬき${run.newBest ? '　ベスト きろく！' : ''}<small>もう一度 ちょうせんして みよう</small>`;
   }
   if (run.next?.boss) return 'ボスが 来た！ 勝つと ハートが 1つ もどる';
   if (run.next?.happen) return `ハプニング！ 勝つと コイン ＋${COINS.happen}`;

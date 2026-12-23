@@ -71,7 +71,8 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
   // 体の大きさの倍率。カメラと足元の影も、これに合わせる
   a.size = variantDef?.size || 1;
   applyGear(a, gear);
-  a.stepT = 0;
+  a.stepT = 0; // 次の足音までの残り（js/game/actor-view.js）
+  a.dustT = 0; // 砂ぼこりを最後に上げてからの秒数（js/game/render.js）
   a.char = getAvatar(a);
   // くつのモデルを読みおわるまで待つための Promise。対戦前の画面（VS）で使う
   a.gearReady = a.char.setGear?.(

@@ -28,7 +28,7 @@ function gearHowText(slot, id) {
   if (how === 'reward') {
     return `${icon('medal')} ごほうび：${d.reward === 'space' ? CONFIG.gear.spaceHint : TROPHIES.find((t) => t.id === d.reward)?.hint || ''}`;
   }
-  return 'はじめから もって いる';
+  return 'はじめから 持って いる';
 }
 
 const coinsNow = () => record.coins || 0;
@@ -43,7 +43,7 @@ function paintShop() {
   $('shopCoins').innerHTML = `${icon('coin')}<b>${coinsNow()}</b>`;
   for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.sslot === slot);
   const count = gearCount(record, gearAll());
-  $('shopCount').textContent = `もって いる ギア ${count.own}/${count.total}`;
+  $('shopCount').textContent = `持って いる ギア ${count.own}/${count.total}`;
   $('shopList').innerHTML = gearIds(slot)
     .map((id) => gearCard(slot, id, worn))
     .join('');
@@ -82,12 +82,12 @@ function gearInfo(slot, id, worn) {
   );
 }
 
-// 「そうび する」か「買う」のボタン。お店で買えないギアにはつけない
+// 「そうびする」か「買う」のボタン。お店で買えないギアにはつけない
 function gearButton(slot, id, worn) {
   if (hasGear(slot, id)) {
     return id === worn
-      ? '<button class="big" type="button" disabled>そうび ちゅう</button>'
-      : '<button class="big" id="shopEquip" type="button">そうび する</button>';
+      ? '<button class="big" type="button" disabled>そうび中</button>'
+      : '<button class="big" id="shopEquip" type="button">そうびする</button>';
   }
   if (gearHow(slot, id) !== 'shop') return '';
   const price = gearDef(slot, id).shop;
@@ -130,7 +130,7 @@ function shopBuy() {
   sfx.spx('sparkle', 0.6);
   const p = me.char.root.position;
   specials.sparkle(new THREE.Vector3(p.x, p.y + 0.9, p.z), d.color ?? 0xffd23f, 26, 2.4);
-  toast(`${d.name} ゲット！ そうび したよ`, slot === 'racket' ? 'racket' : 'shoe');
+  toast(`${d.name} ゲット！ そうびしたよ`, slot === 'racket' ? 'racket' : 'shoe');
 }
 
 function shopEquip() {

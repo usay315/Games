@@ -101,8 +101,6 @@
   font-size: 11px;
   color: var(--fg2);
   font-weight: 800;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 /* コートの小さな見本。面の色（--sw）に、白い中央の線を引く */
 .tile .sw {

@@ -230,7 +230,7 @@ function face(ctx, img, x, y, r, ring = INK) {
 // 新聞を cv に描く。e は保存した1件で、reporter は記者（吹き出しで話していたキャラ）の名前。
 // art は顔の絵。robo は記者の顔（canvas か画像の URL）、me と cpu は2人の顔の URL
 export async function drawNewspaper(cv, e, art = {}) {
-  const sample = `${e.head}${e.praise}${e.sub}${e.place}${e.reporter || ''}フィーバー！ラリー しんぶん第号年月日写真ロボマル記者0123456789`;
+  const sample = `${e.head}${e.praise}${e.sub}${e.place}${e.reporter || ''}フィーバー！ラリー 新聞第号年月日写真ロボマル記者0123456789`;
   try {
     await Promise.all([
       document.fonts.load(`40px ${FONT.head}`, sample),
@@ -263,8 +263,8 @@ export async function drawNewspaper(cv, e, art = {}) {
   // 題字、号数、日付
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
-  fit(ctx, 'フィーバー！ラリー しんぶん', W - 100, 1, 74, 50, FONT.head);
-  ctx.fillText('フィーバー！ラリー しんぶん', W / 2, 98);
+  fit(ctx, 'フィーバー！ラリー 新聞', W - 100, 1, 74, 50, FONT.head);
+  ctx.fillText('フィーバー！ラリー 新聞', W / 2, 98);
   ctx.fillRect(40, 118, W - 80, 7);
   ctx.font = `800 25px ${FONT.body}`;
   ctx.textAlign = 'left';

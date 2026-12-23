@@ -62,7 +62,7 @@ function skinRow() {
     (v) =>
       `<button type="button" data-skin="${v}" class="sk-${v}${cur === v ? ' on' : ''}">${CONFIG.variants[v].name}</button>`,
   );
-  return `<div class="skins">いろ <button type="button" data-skin=""${!cur ? ' class="on"' : ''}>ふつう</button>${buttons.join('')}<small>見た目だけ</small></div>`;
+  return `<div class="skins">色 <button type="button" data-skin=""${!cur ? ' class="on"' : ''}>ふつう</button>${buttons.join('')}<small>見た目だけ</small></div>`;
 }
 
 // 選んだ2人の説明
@@ -110,11 +110,11 @@ function markSelected() {
 export function refreshPicker() {
   // 登場のときの声に間に合うように、全員の掛け声を先に読む（合わせて約 0.3MB）
   for (const k of ROSTER) sfx.prepare(`cv_${k}`);
-  // マイせんしゅは先頭に並ぶ。まだ作っていなければ、最後に「つくる」のカードを置く
+  // マイせんしゅは先頭に並ぶ。まだ作っていなければ、最後に「作る」のカードを置く
   const cards = meRoster().map((k) => charCard('me', k));
   if (!hasMy()) {
     cards.push(
-      `<button class="chr myNew" data-mynew="1"><i class="tkI">＋</i><div class="nm">マイせんしゅ</div><div class="ty myt">つくる</div></button>`,
+      `<button class="chr myNew" data-mynew="1"><i class="tkI">＋</i><div class="nm">マイせんしゅ</div><div class="ty myt">作る</div></button>`,
     );
   }
   $('pickMe').innerHTML = cards.join('');

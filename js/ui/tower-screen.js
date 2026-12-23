@@ -170,7 +170,7 @@ export function towerResult(won) {
   saveTower();
   if (won) {
     return f.final
-      ? `${icon('cup')} フィーバーカップ ゆうしょう！<small>タワーの てっぺん だよ。おめでとう！</small>`
+      ? `${icon('cup')} フィーバーカップ ゆうしょう！<small>タワーの てっぺんだよ。おめでとう！</small>`
       : `<span class="tw">▲ 次は ${f.floor + 1}階！</span>`;
   }
   return `<small>${f.floor}階から もう一度 できるよ</small>`;

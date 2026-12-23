@@ -47,6 +47,7 @@ export function addPart(parent, geo, mat, pos = [0, 0, 0], scale = [1, 1, 1], ro
   mesh.castShadow = outlined;
   parent.add(mesh);
   if (outlined) addOutline(mesh);
+  return mesh;
 }
 
 // 部品をまとめるグループを足す。scale は中の部品の大きさ

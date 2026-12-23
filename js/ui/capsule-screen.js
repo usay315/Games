@@ -75,6 +75,8 @@ export const cap = {
   drag: null,
   // なかよしレベルのオーラの粒を次に出すまでの秒数（js/game/render.js で使う）
   aura: 0,
+  // 画面に出しているコインの枚数
+  coins: null,
   // 値段を確かめる窓で聞いている kind。窓を出していなければ null
   ask: null,
   // 10回まとめて。opened は開けた数、fast は早く開けるか、pick は台座に出しているキャラのカードの番号
@@ -96,15 +98,26 @@ function capHideMe(h) {
 
 // 画面の文字とボタンを、今の状態に合わせて描きなおす
 function paintCapsule() {
-  $('capCoins').innerHTML = `${icon('coin')}<b>${record.coins || 0}</b>`;
+  paintCoinCount();
   $('capRates').innerHTML =
-    `でやすさ ${[1, 2, 3].map((t) => `<span class="r r${t}"><i>${'★'.repeat(t)}</i> ${CAPSULE.rates[t]}%</span>`).join('')}`;
-  paintFaces();
-  paintOwnedCounts();
-  paintStamps();
+    `出やすさ ${[1, 2, 3].map((t) => `<span class="r r${t}"><i>${'★'.repeat(t)}</i> ${CAPSULE.rates[t]}%</span>`).join('')}`;
+  // 記録にはもう結果が入っている。先に描くと、カプセルを開ける前に何が出たかわかってしまう
+  if (!capBusy()) {
+    paintFaces();
+    paintOwnedCounts();
+    paintStamps();
+  }
   paintPullButton();
   paintMoreButtons();
   paintRun();
+}
+
+// コインの枚数。払ったときに数え下げる途中（countUp）で描きなおさないように、枚数が変わったときだけ描く
+function paintCoinCount() {
+  const coins = record.coins || 0;
+  if (cap.coins === coins) return;
+  cap.coins = coins;
+  $('capCoins').innerHTML = `${icon('coin')}<b>${coins}</b>`;
 }
 
 // 全員の顔。なかまでないキャラは影にし、結果を見せているあいだは、出たキャラに印を付ける
@@ -125,7 +138,7 @@ function paintOwnedCounts() {
   const skinAll = CAPSULE.special.skins.length * ROSTER.length;
   const skinHave = skinAll - skinLeft(record, CAPSULE).length;
   const note = tickets
-    ? 'チケットは タワー・トーナメント・サバイバルで「自分の キャラ」の おわりから つかえる'
+    ? 'チケットは タワー・トーナメント・サバイバルで「自分の キャラ」の 終わりから 使える'
     : 'チケット・ギアは カプセルの おまけで ときどき 出る（★★★なら チケットは かならず）';
   $('capTk').innerHTML =
     `<span class="it">${icon('ticket')} へんしんチケット <b>${tickets}</b>まい</span><span class="it">${icon('racket')} とくべつな ギア <b>${gearHave}</b>/${gearAll}</span><span class="it">${icon('party')} いろちがい <b>${skinHave}</b>/${skinAll}</span><small>${note}</small>`;
@@ -142,8 +155,8 @@ function paintStamps() {
   const have = Math.min(need, record.stamps || 0);
   const note =
     have >= need
-      ? 'つぎは かならず 新しい なかま！'
-      : `新しい なかまが 出なかったら 1こ。${need}こで つぎは かならず 新しい なかま`;
+      ? '次は かならず 新しい なかま！'
+      : `新しい なかまが 出なかったら 1こ。${need}こで 次は かならず 新しい なかま`;
   $('capStamps').innerHTML =
     `スタンプ <span class="st">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</span><small>${note}</small>`;
 }
@@ -161,18 +174,18 @@ function paintPullButton() {
 function pullButtonState() {
   if (cap.phase === 'wait') {
     return {
-      label: cap.kind === 'multi' ? 'ぜんぶ あける！' : 'あける！',
+      label: cap.kind === 'multi' ? '全部 あける！' : 'あける！',
       hint: 'カプセルを タップしても あくよ',
     };
   }
   if (cap.phase === 'mopen') {
-    return { label: 'はやく あける', hint: `${cap.opened}/${cap.res.list.length} こ あけたよ`, disabled: cap.fast };
+    return { label: '早く あける', hint: `${cap.opened}/${cap.res.list.length} こ あけたよ`, disabled: cap.fast };
   }
-  if (capBusy()) return { label: '出てくるよ…', disabled: true };
+  if (capBusy()) return { label: '出て くるよ…', disabled: true };
   if (!capLeft()) {
     return {
       label: 'コンプリート！',
-      hint: 'みんな そろって なかよし Lv5、とくべつな ギアも ぜんぶ！',
+      hint: 'みんな そろって なかよし Lv5、とくべつな ギアも 全部！',
       disabled: true,
     };
   }
@@ -182,7 +195,7 @@ function pullButtonState() {
   }
   return {
     label: `${icon('coin')} ${CAPSULE.cost}で 1回 まわす`,
-    hint: `マシンの ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞっても まわせるよ`,
+    hint: `マシンの ハンドルを ${TOUCH ? '指' : 'マウス'}で ぐるっと なぞっても まわせるよ`,
   };
 }
 
@@ -244,7 +257,7 @@ function checkCanPull(kind) {
 export function capAsk(kind) {
   if (!checkCanPull(kind)) return false;
   cap.ask = kind;
-  $('capAskQ').innerHTML = `${icon('coin')} ${capCost(kind)}コイン つかうよ。いい？`;
+  $('capAskQ').innerHTML = `${icon('coin')} ${capCost(kind)}コイン 使うよ。いい？`;
   $('capAskN').textContent =
     kind === 'multi'
       ? '10回 まわすよ。10回めは かならず ★★ いじょう'
@@ -293,7 +306,8 @@ export function capPull(kind = 'one', swipe = false) {
   saveRecord();
   cap.shown = false;
   cap.kind = kind;
-  countUp($('capCoins').querySelector('b'), before, record.coins, 0.4, undefined, null);
+  cap.coins = record.coins;
+  countUp($('capCoins').querySelector('b'), before, record.coins, 0.4);
   startCrank(swipe);
   return true;
 }
@@ -492,7 +506,7 @@ function showResult({ cls, body, line, great, hasNew, hasTicket }) {
 // 結果のカードの下のボタン。右のボタンは同じくじをもう一度まわし、コインが足りないときは「とじる」になる
 function resultButtons() {
   const again = cap.kind === 'multi' ? 'もう10回' : 'もう1回';
-  return `<div class="formats"><button class="big" id="capUse" type="button">つかって みる</button><button class="big sub" id="capAgain" type="button">${capCanPull(cap.kind) ? again : 'とじる'}</button></div>`;
+  return `<div class="formats"><button class="big" id="capUse" type="button">使って みる</button><button class="big sub" id="capAgain" type="button">${capCanPull(cap.kind) ? again : 'とじる'}</button></div>`;
 }
 
 // 1回とスペシャルの結果のカード
@@ -519,7 +533,7 @@ function showSingleResult() {
 // なかまになったか、レベルが上がったかの説明
 function resultNote(r) {
   if (r.kind === 'new') {
-    return `あたらしい なかま！ フリーたいせんで えらべるよ${r.pity ? `<br>（スタンプ ${CAPSULE.stamp.need}こ たまって いたよ）` : ''}`;
+    return `新しい なかま！ フリーたいせんで えらべるよ${r.pity ? `<br>（スタンプ ${CAPSULE.stamp.need}こ たまって いたよ）` : ''}`;
   }
   if (r.kind === 'max') return `もう Lv${CAPSULE.lv.max}！ コインが <b>${r.refund}</b> もどったよ`;
   const stats = (CAPSULE.boost[CHARACTERS[r.key].type] || []).map((s) => STAT_NAME[s]).join('・');
@@ -536,18 +550,18 @@ function resultLine(r) {
       ? 'スペシャルだ{ロボ}！ いろちがいも 出た{ロボ}！ キャラの 色が かわる{ロボね}！'
       : 'スペシャルだ{ロボ}！ スーパーレアの なかま{ロボ}！';
   }
-  if (r.gear) return 'とくべつな ギアも 出た{ロボ}！ キャラを えらぶ 画面の「ギア」で そうび して みて{ロボね}！';
+  if (r.gear) return 'とくべつな ギアも 出た{ロボ}！ キャラを えらぶ 画面の「ギア」で そうびして みて{ロボね}！';
   if (r.kind === 'new') {
-    return r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : 'あたらしい なかまだ{ロボ}！';
+    return r.tier >= 3 ? 'スーパーレアだ{ロボ}！ すごい{ロボ}！' : '新しい なかまだ{ロボ}！';
   }
-  if (r.tickets?.length) return 'へんしんチケットも 出た{ロボ}！ タワーで つかって みて{ロボね}！';
+  if (r.tickets?.length) return 'へんしんチケットも 出た{ロボ}！ タワーで 使って みて{ロボね}！';
   return r.kind === 'up' ? 'もっと なかよしに なった{ロボ}！' : 'コインが もどった{ロボ}！';
 }
 
 // スペシャルで出た色ちがい。押すと、その色のキャラを台座に出す
 function skinBonus(skin) {
   if (!skin) {
-    return `<div class="tks skinB"><div class="tkH">${icon('party')} いろちがいは もう ぜんぶ もって いるよ</div></div>`;
+    return `<div class="tks skinB"><div class="tkH">${icon('party')} いろちがいは もう 全部 持って いるよ</div></div>`;
   }
   const { v, k } = tkSplit(skin);
   const note = owned(k)
@@ -597,7 +611,7 @@ function showMultiResult() {
     ? `<div class="tks"><div class="tkH">${icon('ticket')} おまけ！ へんしんチケット ×${tickets.length}</div><div class="tkRow">${tickets.map((key) => ticketFace(key)).join('')}</div></div>`
     : '';
   let line = 'みんな もっと なかよしに なった{ロボ}！';
-  if (newCount) line = `あたらしい なかまが ${newCount}人 来た{ロボ}！`;
+  if (newCount) line = `新しい なかまが ${newCount}人 来た{ロボ}！`;
   else if (best.tier >= 3) line = 'スーパーレアが 出た{ロボ}！';
   showResult({
     cls: `multi t${tier}`,
@@ -783,7 +797,7 @@ function onDragEnd(e) {
     const text = entrance.poke(me, performance.now() / 1000);
     if (text) bubble.show(text);
   } else if (cap.phase === 'ready' && capCanPull()) {
-    toast(`ハンドルを ${TOUCH ? 'ゆび' : 'マウス'}で ぐるっと なぞってね`);
+    toast(`ハンドルを ${TOUCH ? '指' : 'マウス'}で ぐるっと なぞってね`);
   }
 }
 

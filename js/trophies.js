@@ -93,7 +93,7 @@ export const TROPHIES = [
     tier: 'silver',
     icon: 'rosette',
     name: 'トーナメント ゆうしょう',
-    hint: 'トーナメントで ゆうしょう する',
+    hint: 'トーナメントで ゆうしょうする',
     ok: (s) => s.cupWins >= 1,
   },
   {
@@ -101,7 +101,7 @@ export const TROPHIES = [
     tier: 'gold',
     icon: 'crown',
     name: 'レジェンドカップ ゆうしょう',
-    hint: 'レジェンドカップで ゆうしょう する',
+    hint: 'レジェンドカップで ゆうしょうする',
     ok: (s) => s.legend >= 1,
   },
   {
@@ -149,7 +149,7 @@ export const TROPHIES = [
     tier: 'silver',
     icon: 'link',
     name: '合体ワザ 10こ',
-    hint: '合体ワザを 10こ 発見 する',
+    hint: '合体ワザを 10こ 発見する',
     ok: (s) => s.combos >= 10,
   },
   {
@@ -157,7 +157,7 @@ export const TROPHIES = [
     tier: 'gold',
     icon: 'bigstar',
     name: '合体ワザ コンプリート',
-    hint: '合体ワザを 66こ 全部 発見 する',
+    hint: '合体ワザを 66こ 全部 発見する',
     ok: (s) => s.combos >= COMBO_TOTAL,
   },
   {

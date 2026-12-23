@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from './config.js';
 import { loadModel, modelParts, single } from './assets.js';
-import { glowTexture } from './textures.js';
+import { softDotTexture } from './textures.js';
 import { clamp01 } from './util.js';
 import { query } from './url-params.js';
 
@@ -218,7 +218,14 @@ export function createMachine({ scene, ped }) {
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), capMat.top, capTop);
   mk(new THREE.TorusGeometry(R * 1.005, 0.018, 8, 40).rotateX(Math.PI / 2), capMat.band, capTop);
   mk(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), capMat.bot, capBot);
-  const glowTex = glowTexture(1, 0.35, 0.45);
+  const glowTex = softDotTexture(
+    [
+      [0, 1],
+      [0.35, 0.45],
+      [1, 0],
+    ],
+    { size: 128 },
+  );
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,
@@ -449,6 +456,7 @@ export function createMachine({ scene, ped }) {
       const n = tiers.length;
       const out = new THREE.Vector3();
       root.localToWorld(from.copy(P.chute));
+      const mid = root.localToWorld(P.chute.clone().addScaledVector(P.out, 0.3)).setY(rs);
       tiers.forEach((t, i) => {
         const g = new THREE.Group();
         const top = new THREE.Group();
@@ -477,7 +485,6 @@ export function createMachine({ scene, ped }) {
         g.add(top, bot, light);
         g.visible = false;
         scene.add(g);
-        const mid = from.clone().addScaledVector(P.out, 0.3).setY(rs);
         smalls.push({
           i,
           g,
@@ -489,7 +496,7 @@ export function createMachine({ scene, ped }) {
           t: 0,
           delay: i * 0.13,
           from: from.clone(),
-          mid,
+          mid: mid.clone(),
           to: slot(i, n, out).clone(),
           onLand: i === n - 1 ? onLand : null,
         });

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { concreteMaterial } from './scene.js';
 import { modelParts, instanced, single, place } from './assets.js';
+import { softDotTexture } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const C = CONFIG.court;
@@ -275,16 +276,11 @@ export function createStadium(scene, models = {}) {
   let lamps = null;
   const makeLamps = () => {
     const L = MD.lamps;
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 64;
-    const g = cv.getContext('2d');
-    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.25, 'rgba(255,255,255,0.8)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 64, 64);
-    const tex = new THREE.CanvasTexture(cv);
+    const tex = softDotTexture([
+      [0, 1],
+      [0.25, 0.8],
+      [1, 0],
+    ]);
     // 塔ごとに、ランプの面に cols × rows の芯を並べ、その前に光のぼかしを1つ置く。
     // d は塔からコートの中央への向き、s はそれと直角な横の向き。
     // coreT と haloT には、点がどの塔のものかを入れる。

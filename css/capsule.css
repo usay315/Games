@@ -30,9 +30,6 @@
   width: 24px;
   height: 24px;
 }
-#capCoins.pop {
-  animation: coinPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
 
 /* ---------- まわす前の表示 ---------- */
 /* レア度ごとの出やすさ */
@@ -156,8 +153,6 @@
   text-align: center;
   font-size: 11px;
   line-height: 1.3;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- 結果のおまけ ---------- */
@@ -230,8 +225,6 @@
   font-weight: 800;
   color: var(--fg2);
   line-height: 1.3;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- 自分のキャラの並びに置くへんしんチケット ---------- */
@@ -290,8 +283,6 @@
   border-radius: 10px;
   background: rgba(255, 210, 63, 0.12);
   border: 1px solid rgba(255, 210, 63, 0.45);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 .chars .tkInfo b {
   color: #ffe27a;
@@ -314,13 +305,6 @@
 }
 #capHint {
   margin: 6px 0 0;
-}
-/* 言葉の切れ目（空白）で折り返す */
-#capHint,
-#capStamps small,
-.cr .sub {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 #capResult {
   display: none;
@@ -392,8 +376,6 @@
   text-shadow:
     0 1px 0 var(--line),
     0 0 3px var(--line);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 #capMore .cm:disabled {
   filter: saturate(0.25) brightness(0.8);
@@ -470,8 +452,6 @@
 #capAsk .note {
   margin: 0 0 10px;
   font-size: 13px;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- 10回まとめての結果 ---------- */

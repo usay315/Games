@@ -244,8 +244,8 @@ function updateFootShadows(gdt) {
     if (a.slowT > 0 && G.phase !== 'replay') specials.dizzy(a.role, p, p.y + 1.85 * a.size, gdt);
     // 体の大きいボスは、走ると砂ぼこりが上がる
     const steps = CONFIG.variants[a.variant]?.steps;
-    if (steps && shadow.visible && Math.hypot(a.vel.x, a.vel.z) > 1.5 && (a.stepT += gdt) > steps.every) {
-      a.stepT = 0;
+    if (steps && shadow.visible && Math.hypot(a.vel.x, a.vel.z) > 1.5 && (a.dustT += gdt) > steps.every) {
+      a.dustT = 0;
       fx.bounce(p.x, p.z, steps.vy);
     }
   });

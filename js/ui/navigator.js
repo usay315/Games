@@ -48,7 +48,7 @@ function bestPlay(m, won) {
   if (m.maxRally >= PRAISE.rally) return `${m.maxRally}回の ラリー、つづいた{ロボね}！`;
   if (m.just >= PRAISE.just) return `ジャスト ${m.just}回！ いい タイミングだった{ロボ}！`;
   if (m.lobdrop) return 'ロブ・ドロップ、上手だった{ロボ}！';
-  if (m.maxRally >= PRAISE.minRally) return `一番 長い ラリーは ${m.maxRally}回 だった{ロボ}！`;
+  if (m.maxRally >= PRAISE.minRally) return `一番 長い ラリーは ${m.maxRally}回だった{ロボ}！`;
   return won ? '次も この 調子だ{ロボ}！' : '次は ジャストを ねらおう{ロボね}！';
 }
 
