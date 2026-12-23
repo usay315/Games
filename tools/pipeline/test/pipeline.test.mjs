@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Document } from '@gltf-transform/core';
 import { getBounds } from '@gltf-transform/functions';
@@ -1535,19 +1536,21 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   );
 });
 
-test('index.html：js の import は みな importmap に あり、?v= が ぜんぶ 同じ（VS-0 の js/perf.js も）', () => {
-  const root = new URL('../../../', import.meta.url);
-  const html = fs.readFileSync(new URL('index.html', root), 'utf8');
+test('index.html：js のモジュールはすべて importmap にあり、?v= がそろっている', () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
-  const vs = new Set([...html.matchAll(/\?v=([0-9a-z]+)/g)].map((m) => m[1]));
-  assert.equal(vs.size, 1, `?v= が ${[...vs].join('・')}`);
-  const [v] = vs;
-  assert.equal(map['./js/perf.js'], `./js/perf.js?v=${v}`);
-  for (const f of fs.readdirSync(new URL('js/', root)).filter((n) => n.endsWith('.js'))) {
-    const src = fs.readFileSync(new URL(`js/${f}`, root), 'utf8');
-    for (const m of src.matchAll(/^import[^'"]*['"](\.\/[\w-]+\.js)['"]/gm))
-      assert.ok(map[`./js/${m[1].slice(2)}`], `${f} の ${m[1]} が importmap に ない`);
-  }
+  const versions = new Set([...html.matchAll(/\?v=([0-9a-z]+)/g)].map((m) => m[1]));
+  assert.equal(versions.size, 1, `?v= が ${[...versions].join('・')}`);
+  const [v] = versions;
+
+  const modules = fs
+    .readdirSync(path.join(root, 'js'), { recursive: true })
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => `./js/${f.split(path.sep).join('/')}`);
+  for (const m of modules) assert.equal(map[m], `${m}?v=${v}`, `${m} が importmap にない`);
+  for (const m of Object.keys(map).filter((k) => k.startsWith('./js/')))
+    assert.ok(modules.includes(m), `importmap の ${m} はもうないファイル`);
 });
 
 test('動きスタジオの 表（VS-2・shots --preset studio）：めやす 2cm を こえた ものを 出す', () => {

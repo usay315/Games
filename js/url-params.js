@@ -17,6 +17,9 @@
 //   ?demo=0        タイトルの後ろのデモ試合を止める
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 
+// 描画せずに試合だけを早送りするとき true
+export const SIM = query.get('sim') === '1';
+
 // まだ ON にしていない機能のスイッチ。優先順は、その機能だけのパラメータ（own）→ ?vs → CONFIG の on
 export function featureOn(feature, own) {
   for (const key of [own, 'vs']) {

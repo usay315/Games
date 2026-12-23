@@ -3194,6 +3194,8 @@
         "from": [
           "index.html",
           "js/*.js",
+          "js/game/*.js",
+          "js/ui/*.js",
           "manifest.webmanifest"
         ],
         "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
@@ -3217,6 +3219,8 @@
         "from": [
           "index.html",
           "js/*.js",
+          "js/game/*.js",
+          "js/ui/*.js",
           "manifest.webmanifest"
         ],
         "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
@@ -3259,6 +3263,8 @@
         "from": [
           "index.html",
           "js/*.js",
+          "js/game/*.js",
+          "js/ui/*.js",
           "manifest.webmanifest"
         ],
         "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
@@ -3282,6 +3288,8 @@
         "from": [
           "index.html",
           "js/*.js",
+          "js/game/*.js",
+          "js/ui/*.js",
           "manifest.webmanifest"
         ],
         "extra": "★☆●→←↑↓↖↗×！？…・ー〜「」（）"
