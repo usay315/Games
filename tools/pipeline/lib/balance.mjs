@@ -1,11 +1,9 @@
-// 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
-//   node tools/pipeline/cli.mjs balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear,my] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
-// ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/url-params.js の SIM）→ lib/balance-bot.js を 入れて
-//   window.__balance.play / floor / climb / surv / cup を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
-// ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
-// ・カプセルは ブラウザ なしで js/capsule.js の くじを そのまま 回す。コインは js/coins.js の 計算を そのまま 使う
-// ・出す もの：assets/_report/balance/<日時>/balance.md・balance.json（コミットしない）
-// ・人の 子どもとは ちがう。「どこが 目立って 強い／弱いか」を 見つける ための 道具。数を 変える 前に、タブレットで 遊んで 確かめる
+// 自動バランス監査。本物の試合をボットで早送りし、強すぎる・弱すぎるキャラ、急に難しくなる所、コインのたまり方を調べる
+//   node tools/pipeline/cli.mjs balance [--suite chars,tower] [--scale 0.25] [--jobs 3] [--skills normal]
+// ゲームを ?sim=1（描画・音・演出なし）で開き、balance-bot.js を入れて window.__balance の関数を呼ぶ。
+// カプセルはブラウザを使わず、js/capsule.js のくじを直接引く。コインは js/coins.js で計算する。
+// 結果は assets/_report/balance/<日時>/ の balance.md と balance.json に書く。
+// ボットの遊び方は、子どもの遊び方とは違う。目立って強い・弱い所を見つける道具として使い、数字を変える前に人がタブレットで遊んで確かめる
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,9 +13,10 @@ import { startServer, routeCDN } from './server.mjs';
 
 export const SUITES = ['chars', 'tower', 'floor', 'surv', 'cup', 'happen', 'lv', 'coins', 'ticket', 'gear', 'my'];
 export const SKILLS = ['beginner', 'normal', 'good'];
-const SKILL_NAME = { beginner: 'はじめて', normal: 'ふつう', good: 'じょうず' };
+const SKILL_NAME = { beginner: '初心者', normal: 'ふつう', good: '上手' };
 
-// 1回の 監査の 数（--scale で まとめて かける）
+// 1つの条件（対戦の組み合わせ、階、腕前など）で試合をする回数。climb と surv は挑戦の回数、capsule はくじを引き終える人数。
+// --scale でまとめて増減する
 const N = {
   chars: 16,
   floor: 30,
@@ -32,10 +31,18 @@ const N = {
   gear: 80,
   my: 6,
 };
-// 本物の 時間の 見つもり（秒）：ゲームの 時計に 足す ぶん（VS・入場・けっか・コインを 数える・タワーの 地図 など）
-//   special：自分の ひっさつの リプレイ 1回・happen：イベント球の 帯
+// 早送りでは数えられない時間の見積もり（秒）。match は VS 画面・入場・結果などで1試合ごとに足す。
+// special は自分の必殺ショットのリプレイ1回ごと、happen はハプニングの試合ごとに足す
 export const REAL = { match: 12, special: 3, happen: 3 };
-// 気になる所の しきい（パーセントの 差）
+// 「気になる所」に出す基準。勝率の差の単位はポイント
+//   char, happen, gear, my  平均、ハプニングなし、標準のギア、最初の4人との勝率の差
+//   wall                    前の階や前の回から勝率が下がる幅
+//   lv                      なかよしレベルが 1 から 5 になって勝率が上がる幅
+//   survMin, survMax        サバイバルで勝ち抜く人数の平均
+//   hoursMin, hoursMax      キャラが全員そろうまでの時間
+//   matchMin                1試合の長さ（分）
+//   coinGap                 1時間のコインが最も多い遊びと、2番目の遊びの比
+//   tkMin, tkMax            へんしんで勝率が上がる幅。少ないと使う意味がなく、多いと簡単になりすぎる
 export const TH = {
   char: 12,
   wall: 25,
@@ -52,14 +59,12 @@ export const TH = {
   gear: 10,
   my: 12,
 };
-// へんしんチケット（--suite ticket）：むずかしい 階で、自分が へんしん した ときと しない ときを くらべる
-//   tkMin・tkMax：ふつうの 子の 勝率が へんしんで 何 ポイント 上がるか（4つの 階の へいきん）。少なすぎ：つかう 意味が ない・多すぎ：かんたんに なりすぎ
-//   階は「へんしん なし」で 勝ちきれない 所（ほぼ 100% の 階を まぜると 上がる 分が うすまる）。じょうずは どの 階も ほぼ 100% なので はかない
+// へんしんチケット（--suite ticket）を試す階と腕前。へんしんなしで勝ててしまう階を混ぜると効果が薄まるので、難しい階だけで比べる。
+// good はどの階もほぼ勝つので測らない
 const TICKET_FLOORS = [4, 7, 9, 10];
 const TICKET_SKILLS = ['beginner', 'normal'];
-// ギア（--suite gear・docs/gear.md）：ふつうの 子・ふつうの CPU・1ゲーム・はじめの 4人。1つずつ つけて「いつもの」と くらべる
-//   ハード・晴れ（みんな）と、効く 場所（その ギアと「いつもの」だけ）。TH.gear：「いつもの」との 差（ポイント）が これより 大きいと 気になる所
-//   （docs/gear.md の きまり：強さの 差は ★ 1つ ぶん まで・とくい な 場所でも ±10〜15% くらい）
+// ギア（--suite gear）を試すコートと天気。どのギアも GEAR_BASE で標準のギアと比べ、得意な場所があるギアは GEAR_HOME でも比べる。
+// ギアによる強さの差は、キャラの強さの★1つ分まで、得意な場所でも 10〜15% くらいまでに収める決まり
 export const GEAR_BASE = { court: 'hard', weather: 'sunny' };
 export const GEAR_HOME = {
   'shoes.spike': [
@@ -73,18 +78,17 @@ const COND_NAME = {
   'hard.sunny': 'ハード・晴れ',
   'clay.sunny': 'クレー・晴れ',
   'hard.rain': 'ハード・雨',
-  'space.space': 'うちゅう',
+  'space.space': '宇宙',
   'hard.wind': 'ハード・風',
 };
 const condKey = (c) => `${c.court}.${c.weather}`;
-// トーナメント（--suite cup・G-2b）：カップ × 回 × うでまえ。自分は はじめの 4人・相手は くじ（自分 いがい）。CPU の ギアは ゲームと 同じ（CUPS の gear）
+// トーナメントの表に出す、CPU がギアを着ける数（0〜2）の名前
 const GEAR_SLOTS_NAME = ['—', 'ラケット', 'ラケット・くつ'];
-// マイせんしゅ（--suite my・K-3・docs/kids-wishes.md）：15ポイントの かたよった 組み合わせ（1つ 2〜5・カーブ 3〜5：js/mychar.js の myRange）。ひっさつは ユウの（ひっさつの 差は chars で 見る）
-//   12/20：下を 1 に した とき「テクニック5・スピード4・パワー1」が 94%（はじめの 4人 77%・+17）だった → 下を 2 に した
-//   ふつうの 子・ふつうの CPU・1ゲーム・ハード・晴れ。相手は 12人 みんな。くらべる 物さしは「はじめの 4人」で 同じ 相手と やった 勝率
-//   TH.my：物さしとの 差（ポイント）が これより 大きく 強いと 気になる所（えらぶ だけで 勝てる 組み合わせを 見つける）
+// マイせんしゅ（--suite my）で試す、15ポイントを偏らせた組み合わせ。選ぶだけで勝てる組み合わせがないかを調べる
+// 強さは1つ 2〜5、カーブだけ 3〜5（js/mychar.js の myRange）。下限を 1 にすると、テクニック5・スピード4 が強くなりすぎる。
+// 最初の4人が同じ相手と戦ったときの勝率と比べる。必殺ショットの差が混ざらないように、どれもユウのものを使う
 export const MY_BUILDS = [
-  { key: 'bal', name: 'みんな 3', stats: { power: 3, speed: 3, tech: 3, curve: 3, reach: 3 } },
+  { key: 'bal', name: 'すべて 3', stats: { power: 3, speed: 3, tech: 3, curve: 3, reach: 3 } },
   { key: 'p5s3', name: 'パワー5・スピード3', stats: { power: 5, speed: 3, tech: 2, curve: 3, reach: 2 } },
   { key: 'p5t3', name: 'パワー5・テクニック3', stats: { power: 5, speed: 2, tech: 3, curve: 3, reach: 2 } },
   { key: 's5t3', name: 'スピード5・テクニック3', stats: { power: 2, speed: 5, tech: 3, curve: 3, reach: 2 } },
@@ -95,14 +99,14 @@ export const MY_BUILDS = [
   { key: 'c5t3', name: 'カーブ5・テクニック3', stats: { power: 2, speed: 2, tech: 3, curve: 5, reach: 3 } },
 ];
 export const myDef = (b) => ({ stats: { ...b.stats }, from: 'yu', cv: 'yu', look: {}, name: [0, 0] });
-// なかよし Lv を くらべる キャラ（タイプ 1人ずつ）
+// なかよしレベルを比べるキャラ。タイプごとに1人
 const LV_CHARS = ['yu', 'gaku', 'haru', 'rin', 'rui', 'robo'];
-// タワー・サバイバルの 1回の うちきり（試合の 数）
+// タワーとサバイバルを打ち切る試合数
 const CLIMB_CAP = 80;
 const SURV_CAP = 60;
 
-// ---------- 数の まとめ（ブラウザ なし。テストあり） ----------
-// 勝率の 95% の はば（ウィルソン）
+// ---------- 集計 ----------
+// 勝率の 95% 信頼区間（ウィルソンの方法）
 export function wilson(k, n, z = 1.96) {
   if (!n) return { p: 0, lo: 0, hi: 0 };
   const p = k / n;
@@ -130,9 +134,9 @@ const quant = (a, q) => {
   const s = [...a].sort((x, y) => x - y);
   return s[Math.min(s.length - 1, Math.floor(q * s.length))];
 };
-// 本物の 秒（見つもり）
+// 演出などを含めた、実際に遊ぶときの長さ（秒）
 export const realSecs = (r, R = REAL) => r.secs + R.match + R.special * (r.mySpecials || 0) + (r.happen ? R.happen : 0);
-// 試合の まとめ：勝率・はば・ラリー・ひっさつ・長さ
+// 試合の結果を平均する。勝率には信頼区間を付ける
 export function stat(rows, R = REAL) {
   const n = rows.length;
   const won = rows.filter((r) => r.won).length;
@@ -155,13 +159,15 @@ export function stat(rows, R = REAL) {
     unfinished: rows.filter((r) => !r.done).length,
   };
 }
-// 1試合の コイン（js/coins.js の matchCoins を そのまま）
+// 1試合でもらうコイン
 export const coinsOf = (matchCoins, CC, r, ctx) =>
   matchCoins(CC, { ...ctx, won: r.won, happen: !!r.happen }).reduce((s, x) => s + x.n, 0);
 
-// なかまカプセル：はじめの 4人から、全員 そろう・全員 Lv5 までの 回数と コイン（Lv5 の かぶりは コインが もどる）
-// how：まわし方（K-1）。one：1回ずつ・multi：10回 まとめて・special：まだ いない ★★★ を スペシャルで → あとは 10回 まとめて
-//   10回 まとめては とちゅうで ぜんいん そろっても 10回 まわしきる（その ぶんも 数える）
+// 最初の4人から始めて、キャラが全員そろうまでと、全員がレベル5になるまでに要る回数とコインを n 人分試す
+// how はカプセルの引き方。レベル5のキャラが出たときに戻るコインは差し引く
+//   one      1回ずつ
+//   multi    10回まとめて。途中で全員そろっても10回分を数える
+//   special  持っていない★★★がある間はスペシャルカプセル、そのあとは10回まとめて
 export function capsuleRuns(mod, C, n, rng = Math.random, how = 'one') {
   const out = [];
   const top = how === 'special' ? mod.byTier(C.special.tier) : [];
@@ -216,11 +222,11 @@ export function capsuleRuns(mod, C, n, rng = Math.random, how = 'one') {
   };
 }
 
-// 気になる所（しきいは TH）。rep は analyze の かえす 形
+// 基準（TH）を外れた「気になる所」を並べる。rep は analyze の戻り値
 export function flagsOf(rep, T = TH) {
   const out = [];
   const P = (x) => Math.round(x * 100);
-  // 数が 少なくて たまたま かも しれない ものは 出さない（95% の はばが 物さしの 数を ふくまない ときだけ）
+  // 試合数が少なく、偶然かもしれないものは出さない。信頼区間が基準の値を含まないときだけ true
   const sure = (st, ref) => st && st.n && (st.hi < ref || st.lo > ref);
   if (rep.chars) {
     const { avgMe, avgVs, rows } = rep.chars;
@@ -230,13 +236,13 @@ export function flagsOf(rep, T = TH) {
       if (Math.abs(dMe) > T.char && sure(c.me, avgMe)) {
         out.push({
           kind: 'chars',
-          text: `${c.name}（${c.type}）を 自分で 使うと 勝率 ${P(c.me.p)}%（へいきん ${P(avgMe)}%・${dMe > 0 ? '+' : ''}${dMe}）${dMe > 0 ? '：強すぎ かも' : '：弱すぎ かも'}`,
+          text: `${c.name}（${c.type}）を自分で使うと勝率 ${P(c.me.p)}%（平均 ${P(avgMe)}%、${dMe > 0 ? '+' : ''}${dMe}）。${dMe > 0 ? '強すぎるかもしれない' : '弱すぎるかもしれない'}`,
         });
       }
       if (Math.abs(dVs) > T.char && sure(c.vs, avgVs)) {
         out.push({
           kind: 'chars',
-          text: `CPU の ${c.name}に 勝てる 率 ${P(c.vs.p)}%（へいきん ${P(avgVs)}%・${dVs > 0 ? '+' : ''}${dVs}）${dVs < 0 ? '：CPU で 強すぎ かも' : '：CPU で 弱すぎ かも'}`,
+          text: `CPU の${c.name}に勝てる率 ${P(c.vs.p)}%（平均 ${P(avgVs)}%、${dVs > 0 ? '+' : ''}${dVs}）。${dVs < 0 ? 'CPU が使うと強すぎるかもしれない' : 'CPU が使うと弱すぎるかもしれない'}`,
         });
       }
     }
@@ -249,7 +255,7 @@ export function flagsOf(rep, T = TH) {
       if (a && b && P(a.p - b.p) > T.wall && b.hi < a.p) {
         out.push({
           kind: 'tower',
-          text: `タワー ${fl[i].floor}階で かべ：ふつうの 勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）`,
+          text: `タワーの${fl[i].floor}階で急に難しくなる：「ふつう」の勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）`,
         });
       }
     }
@@ -257,7 +263,7 @@ export function flagsOf(rep, T = TH) {
     if (f1 && f1.n && f1.hi < 0.5) {
       out.push({
         kind: 'tower',
-        text: `はじめての 子が タワー 1階で 勝てる 率 ${P(f1.p)}%：1階は 半分 以上 勝てる ように したい`,
+        text: `「初心者」がタワーの1階で勝てる率 ${P(f1.p)}%。1階は半分以上勝てるようにしたい`,
       });
     }
   }
@@ -269,7 +275,7 @@ export function flagsOf(rep, T = TH) {
         if (a && b && P(a.p - b.p) > T.wall && b.hi < a.p) {
           out.push({
             kind: 'cup',
-            text: `${c.name}の ${c.rounds[i].name}で かべ：ふつうの 勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）`,
+            text: `${c.name}の${c.rounds[i].name}で急に難しくなる：「ふつう」の勝率 ${P(a.p)}% → ${P(b.p)}%（${P(b.p - a.p)}）`,
           });
         }
       }
@@ -280,7 +286,7 @@ export function flagsOf(rep, T = TH) {
       if (c.skill === 'normal' && c.top < 0.5) {
         out.push({
           kind: 'tower',
-          text: `ふつうの 子が タワーの てっぺんまで 行ける 率 ${P(c.top)}%（いちばん 負けた 階：${c.stuck}階）`,
+          text: `「ふつう」がタワーの最上階まで勝ち抜ける率 ${P(c.top)}%（最も多く負けた階は ${c.stuck}階）`,
         });
       }
     }
@@ -290,13 +296,13 @@ export function flagsOf(rep, T = TH) {
       if (s.skill === 'normal' && s.mean < T.survMin) {
         out.push({
           kind: 'surv',
-          text: `サバイバル：ふつうの 子の 勝ちぬきが へいきん ${s.mean.toFixed(1)}人（${T.survMin}人 より 少ない：むずかしすぎ かも）`,
+          text: `サバイバルで「ふつう」が勝ち抜くのは平均 ${s.mean.toFixed(1)}人（${T.survMin}人より少ない）。難しすぎるかもしれない`,
         });
       }
       if (s.skill === 'normal' && s.mean > T.survMax) {
         out.push({
           kind: 'surv',
-          text: `サバイバル：ふつうの 子の 勝ちぬきが へいきん ${s.mean.toFixed(1)}人（${T.survMax}人 より 多い：おわらない かも）`,
+          text: `サバイバルで「ふつう」が勝ち抜くのは平均 ${s.mean.toFixed(1)}人（${T.survMax}人より多い）。なかなか終わらないかもしれない`,
         });
       }
     }
@@ -308,7 +314,7 @@ export function flagsOf(rep, T = TH) {
         if (h.key !== 'none' && Math.abs(P(h.p - none.p)) > T.happen && sure(h, none.p)) {
           out.push({
             kind: 'happen',
-            text: `ハプニング「${h.name}」の 勝率 ${P(h.p)}%（なし ${P(none.p)}%・${P(h.p - none.p) > 0 ? '+' : ''}${P(h.p - none.p)}）`,
+            text: `ハプニング「${h.name}」の勝率 ${P(h.p)}%（なしは ${P(none.p)}%、${P(h.p - none.p) > 0 ? '+' : ''}${P(h.p - none.p)}）`,
           });
         }
       }
@@ -319,7 +325,7 @@ export function flagsOf(rep, T = TH) {
       if (P(c.diff) > T.lv && c.lv5.lo > c.lv1.p) {
         out.push({
           kind: 'lv',
-          text: `なかよし Lv5 の ${c.name}（${c.type}）：勝率 +${P(c.diff)}（Lv1 ${P(c.lv1.p)}% → Lv5 ${P(c.lv5.p)}%）：強く なりすぎ かも`,
+          text: `${c.name}（${c.type}）はなかよしレベル5で勝率 +${P(c.diff)}（Lv1 ${P(c.lv1.p)}% → Lv5 ${P(c.lv5.p)}%）。強くなりすぎるかもしれない`,
         });
       }
     }
@@ -332,7 +338,7 @@ export function flagsOf(rep, T = TH) {
         if (Math.abs(d) > T.gear && sure(r, r.base.p)) {
           out.push({
             kind: 'gear',
-            text: `ギア「${r.name}」（${where}）：勝率 ${P(r.p)}%（いつもの ${P(r.base.p)}%・${d > 0 ? '+' : ''}${d}）${d > 0 ? '：強すぎ かも' : '：弱すぎ かも'}`,
+            text: `ギア「${r.name}」（${where}）の勝率 ${P(r.p)}%（標準のギアは ${P(r.base.p)}%、${d > 0 ? '+' : ''}${d}）。${d > 0 ? '強すぎるかもしれない' : '弱すぎるかもしれない'}`,
           });
         }
       }
@@ -345,7 +351,7 @@ export function flagsOf(rep, T = TH) {
         if (d > T.my && sure(r, r.base.p)) {
           out.push({
             kind: 'my',
-            text: `マイせんしゅ「${r.name}」：勝率 ${P(r.p)}%（はじめの 4人 ${P(r.base.p)}%・+${d}）：強すぎ かも`,
+            text: `マイせんしゅ「${r.name}」の勝率 ${P(r.p)}%（最初の4人は ${P(r.base.p)}%、+${d}）。強すぎるかもしれない`,
           });
         }
       }
@@ -358,27 +364,27 @@ export function flagsOf(rep, T = TH) {
         if (d > T.tkMax) {
           out.push({
             kind: 'ticket',
-            text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が +${d}（むずかしい 階 ${rep.ticket.floors.join('・')}の へいきん）：強すぎ かも`,
+            text: `へんしんチケット「${r.name}」で「ふつう」の勝率が +${d}（難しい階 ${rep.ticket.floors.join('・')} の平均）。強すぎるかもしれない`,
           });
         }
         if (d < T.tkMin) {
           out.push({
             kind: 'ticket',
-            text: `へんしんチケット「${r.name}」：ふつうの 子の 勝率が ${d >= 0 ? '+' : ''}${d}：つかう 意味が 少ない かも`,
+            text: `へんしんチケット「${r.name}」で「ふつう」の勝率が ${d >= 0 ? '+' : ''}${d}。使う意味が少ないかもしれない`,
           });
         }
       }
     }
   }
   if (rep.coins) {
-    // いちばん もうかる 遊びが ほかの 倍 ちかく：その 遊びばかりに なる かも
+    // 1つの遊びだけコインが多くたまると、その遊びばかりになるおそれがある
     const nm = rep.coins.modes
       .filter((m) => m.skill === 'normal' && m.coinsPerHour)
       .sort((a, b) => b.coinsPerHour - a.coinsPerHour);
     if (nm.length > 1 && nm[0].coinsPerHour > T.coinGap * nm[1].coinsPerHour) {
       out.push({
         kind: 'coins',
-        text: `ふつうの 子は ${nm[0].label}が いちばん コインが たまる（1時間 ${Math.round(nm[0].coinsPerHour)}・つぎは ${nm[1].label} ${Math.round(nm[1].coinsPerHour)}）：その 遊びばかりに なる かも`,
+        text: `「ふつう」は${nm[0].label}で最もコインがたまる（1時間に ${Math.round(nm[0].coinsPerHour)}。次は${nm[1].label}の ${Math.round(nm[1].coinsPerHour)}）。その遊びばかりになるかもしれない`,
       });
     }
     for (const m of rep.coins.modes) {
@@ -386,19 +392,19 @@ export function flagsOf(rep, T = TH) {
         if (m.hoursAll != null && m.hoursAll > T.hoursMax) {
           out.push({
             kind: 'coins',
-            text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMax} 時間 より 長い）`,
+            text: `${m.label}だけで遊ぶと、「ふつう」は全員そろうまで約 ${m.hoursAll.toFixed(1)}時間（${T.hoursMax}時間より長い）`,
           });
         }
         if (m.hoursAll != null && m.hoursAll < T.hoursMin) {
           out.push({
             kind: 'coins',
-            text: `${m.label}だけで 遊ぶと、ふつうの 子が 全員 そろうまで 約 ${m.hoursAll.toFixed(1)} 時間（${T.hoursMin} 時間 より 短い：すぐ そろいすぎ）`,
+            text: `${m.label}だけで遊ぶと、「ふつう」は全員そろうまで約 ${m.hoursAll.toFixed(1)}時間（${T.hoursMin}時間より短い）。早くそろいすぎる`,
           });
         }
         if (m.minPerMatch > T.matchMin) {
           out.push({
             kind: 'coins',
-            text: `${m.label}の 1試合が 約 ${m.minPerMatch.toFixed(1)} 分（${T.matchMin} 分 より 長い）`,
+            text: `${m.label}の1試合が約 ${m.minPerMatch.toFixed(1)}分（${T.matchMin}分より長い）`,
           });
         }
       }
@@ -407,8 +413,9 @@ export function flagsOf(rep, T = TH) {
   return out;
 }
 
-// ---------- 試合の 仕事を 作る ----------
+// ---------- 試合の一覧を作る ----------
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+// suites の監査に要る試合を並べる。meta は、ゲームから読んだキャラ・階・ギアなどの一覧
 export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   const n = (k) => Math.max(1, Math.round(N[k] * scale));
   const T = [];
@@ -429,7 +436,7 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
       }
     }
   }
-  if (suites.includes('cup') && meta.cups) {
+  if (suites.includes('cup')) {
     for (const skill of skills) {
       for (const c of meta.cups) {
         for (let r = 0; r < meta.rounds.length; r++) {
@@ -454,7 +461,7 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
       }
     }
   }
-  // floor：タワーの 階ごと だけ（1かいから のぼるのは なし。数を ふやして 階の 強さを 合わせる とき）
+  // floor は階ごとの試合だけをする。1階から登る試合を省いて数を増やし、階の強さを調整するときに使う
   if (suites.includes('tower') || suites.includes('floor')) {
     for (const skill of skills) {
       for (const f of meta.tower) {
@@ -512,7 +519,7 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   if (suites.includes('ticket')) {
     for (const skill of skills.filter((k) => TICKET_SKILLS.includes(k))) {
       for (const floor of TICKET_FLOORS.filter((f) => meta.tower.some((t) => t.floor === f))) {
-        for (const v of ['none', ...(meta.variants || [])]) {
+        for (const v of ['none', ...meta.variants]) {
           for (let i = 0; i < n('ticket'); i++) {
             T.push({
               suite: 'ticket',
@@ -525,8 +532,8 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
       }
     }
   }
-  if (suites.includes('gear') && meta.gear) {
-    // 仕事：場所（コート・天気）ごとに くらべる ギア。'std'（いつもの）・'racket.big'・'shoes.spike' …
+  if (suites.includes('gear')) {
+    // コートと天気ごとに、比べるギアを集める。キーは 'std'（標準）か 'racket.big' の形
     const items = [
       'std',
       ...['racket', 'shoes'].flatMap((s) =>
@@ -574,7 +581,7 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
     }
   }
   if (suites.includes('my')) {
-    // 組み合わせ × 相手（12人）× n ・物さし（はじめの 4人 × 相手 × n）
+    // 組み合わせと相手の総当たりに、比べる基準になる最初の4人の試合を加える
     const play = (tag, me, cpu, my = null) => ({
       suite: 'my',
       fn: 'play',
@@ -603,9 +610,11 @@ export function buildTasks(suites, meta, scale = 1, skills = SKILLS) {
   return T;
 }
 
-// ---------- まとめる ----------
+// ---------- 結果をまとめる ----------
 const P = (x) => `${Math.round(x * 100)}%`;
+// 勝率と信頼区間の表記
 const PR = (s) => (s && s.n ? `${P(s.p)} <small>(${Math.round(s.lo * 100)}–${Math.round(s.hi * 100)})</small>` : '—');
+// 試合の結果（tasks の r）を監査ごとに集計し、気になる所を付けて返す
 export function analyze(tasks, meta, game, capsule) {
   const ok = tasks.filter((t) => t.r);
   const by = groupBy(ok, (t) => t.suite);
@@ -770,13 +779,13 @@ export function analyze(tasks, meta, game, capsule) {
   }
   if (by.ticket) {
     const floors = TICKET_FLOORS.filter((f) => by.ticket.some((t) => t.o.floor === f));
-    const vs = ['none', ...(meta.variants || [])].filter((v) => by.ticket.some((t) => t.tag === v));
+    const vs = ['none', ...meta.variants].filter((v) => by.ticket.some((t) => t.tag === v));
     const cell = (v, f, s) =>
       stat(by.ticket.filter((t) => t.tag === v && t.o.floor === f && t.o.skill === s).map((t) => t.r));
     const skills = meta.skills.filter((s) => by.ticket.some((t) => t.o.skill === s));
     const rows = vs.map((v) => ({
       key: v,
-      name: v === 'none' ? 'へんしん なし' : meta.variantName?.[v] || v,
+      name: v === 'none' ? 'へんしんなし' : meta.variantName?.[v] || v,
       cells: Object.fromEntries(floors.map((f) => [f, Object.fromEntries(skills.map((s) => [s, cell(v, f, s)]))])),
     }));
     const avg = (r, s) => mean(floors.map((f) => r.cells[f][s].p).filter((x) => x != null));
@@ -821,7 +830,7 @@ export function analyze(tasks, meta, game, capsule) {
     const cost = game.CONFIG.capsule.cost;
     const modes = [];
     const need = capsule ? capsule.all.coins : 0;
-    // hoursAll・hoursDone：カプセルを 回して いない（--suite に coins が ない）ときは null（表は —・気になる所に 出さない）
+    // カプセルを引いていない（--suite に coins がない）ときは、そろうまでの時間を null にする
     const push = (label, skill, cph, spm, extra = {}) =>
       modes.push({
         label,
@@ -839,13 +848,13 @@ export function analyze(tasks, meta, game, capsule) {
         if (!rs.length) continue;
         const c = mean(rs.map((r) => coinsOf(game.matchCoins, CC, r, { mode: 'free' })));
         const sec = mean(rs.map((r) => realSecs(r)));
-        push('フリーたいせん（ふつうの CPU）', s, (c / sec) * 3600, sec, { win: stat(rs).p, coinsPerMatch: c });
+        push('フリー対戦（ふつうの CPU）', s, (c / sec) * 3600, sec, { win: stat(rs).p, coinsPerMatch: c });
       }
     }
     if (rep.tower?.climbs) {
       for (const c of rep.tower.climbs) {
         if (c.n) {
-          push('タワー（1かいから のぼる）', c.skill, c.coinsPerHour, c.secsPerMatch, {
+          push('タワー（1階から登る）', c.skill, c.coinsPerHour, c.secsPerMatch, {
             coinsPerMatch: c.coins / Math.max(1, c.matches),
           });
         }
@@ -866,31 +875,31 @@ export function analyze(tasks, meta, game, capsule) {
   return rep;
 }
 
-// ---------- 表（Markdown） ----------
+// ---------- 報告書（Markdown） ----------
 export function toMarkdown(rep, info) {
   const L = [];
   const sk = (s) => SKILL_NAME[s] || s;
   L.push('# 自動バランス監査', '');
   L.push(
-    `- 日時：${info.when}・試合 ${info.matches} 回（エラー ${info.errors}）・かかった 時間 ${info.minutes.toFixed(1)} 分・ページ ${info.jobs} つ`,
+    `- 日時：${info.when}・試合 ${info.matches}回（エラー ${info.errors}件）・かかった時間 ${info.minutes.toFixed(1)}分・同時に開いたページ ${info.jobs}つ`,
   );
   L.push(
-    `- 自動の 自分：うごきは いどうアシスト。押す 時刻 ＝ ジャスト ＋ ずれ（ふつう分布）。うでまえ：${info.skills.map((s) => `${sk(s.key)}（ずれ ±${s.sd}秒・おくれ ${s.bias}・押しわすれ ${P(s.skip)}・チャンスに 従う ${P(s.follow)}）`).join('／')}`,
+    `- 自分を動かすボット：動きは移動アシストに任せ、ジャストの時刻に正規分布のずれを足して押す。腕前は ${info.skills.map((s) => `${sk(s.key)}（ずれ ±${s.sd}秒・遅れ ${s.bias}秒・押し忘れ ${P(s.skip)}・チャンスに従う ${P(s.follow)}）`).join('、')}`,
   );
   L.push(
-    `- 本物の 時間の 見つもり：ゲームの 時計 ＋ 1試合 ${REAL.match}秒 ＋ ひっさつの リプレイ ${REAL.special}秒／回 ＋ イベント球の 帯 ${REAL.happen}秒`,
+    `- 実際の時間の見積もり：ゲームの時計に、1試合ごとに ${REAL.match}秒、必殺ショットのリプレイ1回ごとに ${REAL.special}秒、ハプニングの試合ごとに ${REAL.happen}秒を足す`,
   );
-  L.push('- 勝率の（ ）は 95% の はば。数が 少ない ところは はばが 広い', '');
+  L.push('- 勝率の（ ）は 95% 信頼区間。試合の数が少ないほど広くなる', '');
   L.push('## 気になる所', '');
   if (rep.flags.length) for (const f of rep.flags) L.push(`- ${f.text}`);
-  else L.push('- なし（しきいを こえた ところは ない）');
+  else L.push('- なし（基準を外れたものはない）');
   L.push('');
   if (rep.chars) {
     const c = rep.chars;
-    L.push('## キャラ（ふつうの 子・ふつうの CPU・1ゲーム・ハード・はれ）', '');
-    L.push(`ぜんぶで ${c.all.n} 試合・勝率 ${P(c.all.p)}・へいきん ラリー ${c.all.rally.toFixed(1)}`, '');
+    L.push('## キャラ（腕前「ふつう」・ふつうの CPU・1ゲーム・ハード・晴れ）', '');
+    L.push(`全部で ${c.all.n}試合・勝率 ${P(c.all.p)}・ラリーの平均 ${c.all.rally.toFixed(1)}回`, '');
     L.push(
-      '| キャラ | タイプ | 自分で 使って 勝つ | CPU の この キャラに 勝つ | ラリー | 自分の ひっさつ／試合 |',
+      '| キャラ | タイプ | 自分で使ったときの勝率 | CPU のこのキャラへの勝率 | ラリー | 自分の必殺ショット／試合 |',
       '|---|---|---|---|---|---|',
     );
     for (const r of [...c.rows].sort((a, b) => b.me.p - a.me.p)) {
@@ -898,7 +907,7 @@ export function toMarkdown(rep, info) {
         `| ${r.name} | ${r.type} | ${PR(r.me)} | ${PR(r.vs)} | ${r.me.rally.toFixed(1)} | ${r.me.sp.toFixed(2)} |`,
       );
     }
-    L.push('', '<details><summary>組み合わせ（たて：自分・よこ：CPU。自分の 勝率）</summary>', '');
+    L.push('', '<details><summary>組み合わせ（縦が自分、横が CPU。数字は自分の勝率）</summary>', '');
     const ks = rep.meta.roster;
     const nm = Object.fromEntries(c.rows.map((r) => [r.key, r.name]));
     L.push(`| | ${ks.map((k) => nm[k]).join(' | ')} |`, `|---|${ks.map(() => '---').join('|')}|`);
@@ -912,16 +921,14 @@ export function toMarkdown(rep, info) {
   if (rep.tower) {
     L.push('## タワー', '');
     if (rep.tower.floors) {
-      L.push('1つの 階ごとの 勝率（はじめの 4人で 遊んだ とき）', '');
+      L.push('階ごとの勝率（最初の4人で遊んだとき）', '');
       L.push(
-        `| 階 | 相手 | つよさ | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の 長さ（ふつう） |`,
+        `| 階 | 相手 | 強さ | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の長さ（ふつう） |`,
         `|---|---|---|${info.skills.map(() => '---').join('|')}|---|`,
       );
       for (const f of rep.tower.floors) {
         const tag = [
-          f.variant
-            ? { giant: 'きょだい', gold: 'ゴールド', rampage: 'ぼうそう', dark: 'ダーク' }[f.variant] || f.variant
-            : '',
+          f.variant ? { giant: '巨大', gold: 'ゴールド', rampage: '暴走', dark: 'ダーク' }[f.variant] || f.variant : '',
           f.hp ? 'HP' : '',
           f.format === 'game3' ? '3ゲーム' : '',
         ]
@@ -934,14 +941,14 @@ export function toMarkdown(rep, info) {
       L.push('');
     }
     if (rep.tower.climbs) {
-      L.push(`1かいから てっぺんまで（まけたら 同じ 階に もう一度）。${CLIMB_CAP} 試合で うちきり`, '');
+      L.push(`1階から最上階まで（負けたら同じ階をやりなおす）。${CLIMB_CAP}試合で打ち切り`, '');
       L.push(
-        '| うでまえ | てっぺんまで 行けた | 試合の 数 | 時間 | コイン | いちばん 負けた 階 | 階ごとの 負け |',
+        '| 腕前 | 最上階まで勝った率 | 試合の数 | 時間 | コイン | 最も多く負けた階 | 階ごとの負け |',
         '|---|---|---|---|---|---|---|',
       );
       for (const c of rep.tower.climbs) {
         L.push(
-          `| ${sk(c.skill)} | ${P(c.top)}（${c.n}回${c.capped ? `・うちきり ${c.capped}` : ''}） | ${c.matches.toFixed(1)} | ${c.minutes.toFixed(0)}分 | ${Math.round(c.coins)} | ${c.stuck} | ${
+          `| ${sk(c.skill)} | ${P(c.top)}（${c.n}回${c.capped ? `・打ち切り ${c.capped}` : ''}） | ${c.matches.toFixed(1)} | ${c.minutes.toFixed(0)}分 | ${Math.round(c.coins)} | ${c.stuck} | ${
             Object.entries(c.losses)
               .map(([f, k]) => `${f}階×${k}`)
               .join(' ') || '—'
@@ -954,7 +961,7 @@ export function toMarkdown(rep, info) {
   if (rep.surv) {
     L.push('## サバイバル', '');
     L.push(
-      '| うでまえ | 勝ちぬき へいきん | まん中 | 最高 | 1〜4人目 | 6〜9人目 | 11人目〜 | ボス | 1回の 時間 |',
+      '| 腕前 | 勝ち抜いた人数の平均 | 中央値 | 最高 | 1〜4人目 | 6〜9人目 | 11人目〜 | ボス | 1回の時間 |',
       '|---|---|---|---|---|---|---|---|---|',
     );
     for (const s of rep.surv.skills) {
@@ -964,14 +971,14 @@ export function toMarkdown(rep, info) {
     }
     L.push(
       '',
-      `ハプニングごとの 勝率（サバイバルの ボス 以外）：${rep.surv.happen.map((h) => `${h.name} ${P(h.p)}（${h.n}）`).join('・')}`,
+      `ハプニングごとの勝率（サバイバルのボス以外）：${rep.surv.happen.map((h) => `${h.name} ${P(h.p)}（${h.n}）`).join('・')}`,
       '',
     );
   }
   if (rep.cup) {
-    L.push('## トーナメント（はじめの 4人・相手は くじ。CPU の ギアは カップの 回ごと）', '');
+    L.push('## トーナメント（自分は最初の4人、相手はくじ。CPU のギアはカップの回ごとに決まる）', '');
     L.push(
-      `| カップ | 回 | つよさ | CPU の ギア | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の 長さ（ふつう） |`,
+      `| カップ | 回 | 強さ | CPU のギア | ${info.skills.map((s) => sk(s.key)).join(' | ')} | 試合の長さ（ふつう） |`,
       `|---|---|---|---|${info.skills.map(() => '---').join('|')}|---|`,
     );
     for (const c of rep.cup.cups) {
@@ -984,9 +991,9 @@ export function toMarkdown(rep, info) {
     L.push('');
   }
   if (rep.happen) {
-    L.push('## ハプニング（ふつうの 子・ふつうの CPU・1ゲーム・ハード）', '');
+    L.push('## ハプニング（腕前「ふつう」・ふつうの CPU・1ゲーム・ハード）', '');
     L.push(
-      '| ハプニング | 勝率 | ラリー | 自分の ひっさつ／試合 | CPU の ひっさつ／試合 | 試合の 長さ |',
+      '| ハプニング | 勝率 | ラリー | 自分の必殺ショット／試合 | CPU の必殺ショット／試合 | 試合の長さ |',
       '|---|---|---|---|---|---|',
     );
     for (const h of rep.happen.rows) {
@@ -997,7 +1004,7 @@ export function toMarkdown(rep, info) {
     L.push('');
   }
   if (rep.lv) {
-    L.push('## なかよし Lv（Lv1 と Lv5。ふつうの 子・ふつうの CPU）', '');
+    L.push('## なかよしレベル（Lv1 と Lv5。腕前「ふつう」・ふつうの CPU）', '');
     L.push('| キャラ | タイプ | Lv1 | Lv5 | 差 |', '|---|---|---|---|---|');
     for (const r of rep.lv.rows) {
       L.push(
@@ -1008,10 +1015,10 @@ export function toMarkdown(rep, info) {
   }
   if (rep.ticket) {
     const t = rep.ticket;
-    L.push('## へんしんチケット（タワーの むずかしい 階で 自分が へんしん。はじめの 4人）', '');
+    L.push('## へんしんチケット（最初の4人が、タワーの難しい階でへんしんする）', '');
     const ks = t.skills || info.skills.map((s) => s.key);
     L.push(
-      `| へんしん | ${t.floors.flatMap((f) => ks.map((s) => `${f}階 ${sk(s)}`)).join(' | ')} | ${ks.map((s) => `上がる（${sk(s)}）`).join(' | ')} |`,
+      `| へんしん | ${t.floors.flatMap((f) => ks.map((s) => `${f}階 ${sk(s)}`)).join(' | ')} | ${ks.map((s) => `上がった勝率（${sk(s)}）`).join(' | ')} |`,
       `|---|${t.floors.flatMap(() => ks.map(() => '---')).join('|')}|${ks.map(() => '---').join('|')}|`,
     );
     for (const r of t.rows) {
@@ -1022,9 +1029,9 @@ export function toMarkdown(rep, info) {
     L.push('');
   }
   if (rep.gear) {
-    L.push('## ギア（ふつうの 子・ふつうの CPU・1ゲーム・はじめの 4人。1つずつ つけて「いつもの」と くらべる）', '');
+    L.push('## ギア（腕前「ふつう」・ふつうの CPU・1ゲーム・最初の4人。1つずつ着けて標準のギアと比べる）', '');
     L.push(
-      '| ギア | コート・天気 | 勝率 | いつもの との 差 | ラリー | ジャスト／試合 | 自分の ひっさつ／試合 |',
+      '| ギア | コート・天気 | 勝率 | 標準のギアとの差 | ラリー | ジャスト／試合 | 自分の必殺ショット／試合 |',
       '|---|---|---|---|---|---|---|',
     );
     for (const r of rep.gear.rows) {
@@ -1036,10 +1043,13 @@ export function toMarkdown(rep, info) {
   }
   if (rep.my) {
     const st = (x) => ['power', 'speed', 'tech', 'curve', 'reach'].map((k) => x[k]).join('・');
-    L.push('## マイせんしゅ（15ポイントの 組み合わせ。ふつうの 子・ふつうの CPU・1ゲーム・ひっさつは ユウの）', '');
-    L.push(`- 物さし：はじめの 4人（同じ 相手と）${PR(rep.my.base)}`, '');
     L.push(
-      '| 組み合わせ | パワー・スピード・テクニック・カーブ・リーチ | 勝率 | はじめの 4人 との 差 | ラリー | ジャスト／試合 |',
+      '## マイせんしゅ（15ポイントの組み合わせ。腕前「ふつう」・ふつうの CPU・1ゲーム・必殺ショットはユウのもの）',
+      '',
+    );
+    L.push(`- 比べる基準：最初の4人が同じ相手と戦ったときの勝率 ${PR(rep.my.base)}`, '');
+    L.push(
+      '| 組み合わせ | パワー・スピード・テクニック・カーブ・リーチ | 勝率 | 最初の4人との差 | ラリー | ジャスト／試合 |',
       '|---|---|---|---|---|---|',
     );
     for (const r of rep.my.rows) {
@@ -1051,34 +1061,34 @@ export function toMarkdown(rep, info) {
   }
   if (rep.coins) {
     const c = rep.coins;
-    L.push('## コインと なかまカプセル', '');
+    L.push('## コインとカプセル', '');
     if (c.capsule) {
       L.push(
-        `- カプセル 1回 ${c.cost} コイン。はじめの 4人から 全員 そろう まで：へいきん ${c.capsule.all.mean.toFixed(1)} 回（10人に 9人は ${c.capsule.all.p90} 回 まで）・${Math.round(c.capsule.all.coins)} コイン`,
-        `- 全員 Lv5 まで：へいきん ${c.capsule.done.mean.toFixed(1)} 回（${c.capsule.done.p90} 回 まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 の かぶりは 半分 もどる）`,
-        `- へんしんチケット：1回 まわすと へいきん ${(c.capsule.tickets?.perPull || 0).toFixed(2)} まい`,
-        `- トロフィー・合体ワザ・練習の コインは 入れていない（その ぶん 早く たまる）`,
+        `- カプセルは1回 ${c.cost} コイン。最初の4人から全員そろうまで、平均 ${c.capsule.all.mean.toFixed(1)}回（10人に9人は ${c.capsule.all.p90}回まで）・${Math.round(c.capsule.all.coins)} コイン`,
+        `- 全員が Lv5 になるまで、平均 ${c.capsule.done.mean.toFixed(1)}回（10人に9人は ${c.capsule.done.p90}回まで）・${Math.round(c.capsule.done.coins)} コイン（Lv5 のキャラが出ると、コインが半分戻る）`,
+        `- へんしんチケットは、1回引くと平均 ${(c.capsule.tickets?.perPull || 0).toFixed(2)}枚`,
+        `- トロフィー・合体ワザ・練習のコインは入れていない（実際には、その分早くたまる）`,
         '',
       );
     }
-    // K-1：まわし方ごと（10回 まとめて・スペシャル）
+    // 引き方ごとの比較
     const hows = [
       ['1回ずつ', c.capsule],
-      ['10回 まとめて だけ', c.capsule?.multi],
-      ['★★★ を スペシャルで → 10回 まとめて', c.capsule?.special],
+      ['10回まとめてだけ', c.capsule?.multi],
+      ['★★★はスペシャルカプセル、そのあと10回まとめて', c.capsule?.special],
     ].filter(([, r]) => r);
     if (hows.length > 1) {
-      L.push('| まわし方 | 全員 そろう まで | 全員 Lv5 まで |', '|---|---|---|');
+      L.push('| 引き方 | 全員そろうまで | 全員 Lv5 まで |', '|---|---|---|');
       for (const [label, r] of hows) {
         L.push(
-          `| ${label} | ${Math.round(r.all.coins)} コイン（${r.all.mean.toFixed(1)} 回） | ${Math.round(r.done.coins)} コイン（${r.done.mean.toFixed(1)} 回） |`,
+          `| ${label} | ${Math.round(r.all.coins)} コイン（${r.all.mean.toFixed(1)}回） | ${Math.round(r.done.coins)} コイン（${r.done.mean.toFixed(1)}回） |`,
         );
       }
       L.push('');
     }
     if (c.modes.length) {
       L.push(
-        '| 遊び | うでまえ | 1試合の 時間 | 1試合の コイン | 1時間の コイン | 1時間の カプセル | 全員 そろう まで | 全員 Lv5 まで |',
+        '| 遊び | 腕前 | 1試合の時間 | 1試合のコイン | 1時間のコイン | 1時間に引けるカプセル | 全員そろうまで | 全員 Lv5 まで |',
         '|---|---|---|---|---|---|---|---|',
       );
       for (const m of c.modes) {
@@ -1089,17 +1099,15 @@ export function toMarkdown(rep, info) {
       L.push('');
     }
   }
-  L.push('## 読み方の 注意', '');
+  L.push('## 読み方の注意', '');
   L.push(
-    '- 自動の 自分は 子どもでは ない（うごきは アシスト・押す 時刻だけ ばらつく）。くらべる ための 物さし として 使う',
+    '- ボットは子どもではない（動きはアシスト任せで、押す時刻だけがばらつく）。勝率そのものではなく、条件どうしの差を見る',
   );
-  L.push(
-    '- 数を 変えたら もう一度 回して、前の balance.json と くらべる。変える かどうかは タブレットで 遊んで きめる',
-  );
+  L.push('- 数字を変えたら監査をやりなおし、前の balance.json と比べる。変えるかどうかは、タブレットで遊んで決める');
   return `${L.join('\n')}\n`;
 }
 
-// ---------- ブラウザで 回す ----------
+// ---------- ブラウザで試合をする ----------
 async function openPage(browser, url, bot) {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
   await routeCDN(ctx);
@@ -1111,7 +1119,7 @@ async function openPage(browser, url, bot) {
         JSON.stringify(['boss', 'bossHp', 'rage', 'combo', 'miracle', 'power', 'lobdrop', 'fever']),
       );
     } catch {
-      /* なくても 動く */
+      /* 保存できなくても動く */
     }
   });
   const page = await ctx.newPage();
@@ -1133,18 +1141,18 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
   const capMod = await import(pathToFileURL(abs('js/capsule.js')).href);
   const capN = Math.max(200, Math.round(N.capsule * scale));
   const capsule = suites.includes('coins') ? capsuleRuns(capMod, game.CONFIG.capsule, capN) : null;
-  if (capsule && capMod.capsuleMulti) {
+  if (capsule) {
     for (const how of ['multi', 'special']) {
       capsule[how] = capsuleRuns(capMod, game.CONFIG.capsule, capN, Math.random, how);
     }
-  } // K-1：10回 まとめて・スペシャル
+  }
   let tasks = [];
   let meta = null;
   let pages;
   const { server, url } = await startServer();
   const browser = await launch();
   try {
-    log.step(`ゲームを ${jobs} ページ ひらく（?sim=1）`);
+    log.step(`ゲームを ${jobs}ページ開く（?sim=1）`);
     const bot = path.join(PIPE_DIR, 'lib', 'balance-bot.js');
     pages = await Promise.all(Array.from({ length: jobs }, () => openPage(browser, url, bot)));
     meta = await pages[0].page.evaluate(() => {
@@ -1181,7 +1189,7 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
         skillDefs: B.SKILLS,
         gear: { racket: Object.keys(S.CONFIG.gear.racket), shoes: Object.keys(S.CONFIG.gear.shoes) },
         gearName: {
-          std: 'いつもの',
+          std: '標準',
           ...Object.fromEntries(
             ['racket', 'shoes'].flatMap((s) =>
               Object.entries(S.CONFIG.gear[s]).map(([id, d]) => [`${s}.${id}`, d.name]),
@@ -1193,7 +1201,7 @@ export async function run({ suites = SUITES, scale = 1, jobs = 3, skills = SKILL
     meta.skills = skills;
     tasks = buildTasks(suites, meta, scale, skills);
     log.step(
-      `試合の 仕事 ${tasks.length} こ（${Object.entries(groupBy(tasks, (t) => t.suite))
+      `試合を ${tasks.length}件する（${Object.entries(groupBy(tasks, (t) => t.suite))
         .map(([k, a]) => `${k} ${a.length}`)
         .join('・')}）`,
     );
@@ -1257,13 +1265,15 @@ export async function cli(args) {
     skills: list(args.skills, SKILLS).filter((s) => SKILLS.includes(s)),
     out: args.out,
   });
-  log.ok(`試合 ${r.info.matches} 回・${r.info.minutes.toFixed(1)} 分 → ${rel(r.dir)}/balance.md`);
+  log.ok(`試合 ${r.info.matches}回・${r.info.minutes.toFixed(1)}分 → ${rel(r.dir)}/balance.md`);
   if (r.errors.length || r.pageErrs.length) {
-    log.warn(`エラー：仕事 ${r.errors.length}・ページ ${r.pageErrs.length}（balance.json の errors）`);
+    log.warn(
+      `エラー：試合 ${r.errors.length}件・ページ ${r.pageErrs.length}件（balance.json の errors と pageErrors）`,
+    );
   }
   if (r.rep.flags.length) {
-    log.warn(`気になる所 ${r.rep.flags.length}`);
+    log.warn(`気になる所 ${r.rep.flags.length}件`);
     for (const f of r.rep.flags) log.info(`  - ${f.text}`);
-  } else log.ok('気になる所 なし');
+  } else log.ok('気になる所はない');
   if (r.pageErrs.length) process.exitCode = 1;
 }

@@ -1,10 +1,9 @@
-// 決まり（docs/ASSET_CONTRACT.md）に合っているかを、数字で自動チェックする
-// ・見た目の良し悪しは人が見る。ここでは「数字で決まること」だけを判定する
+// 素材が決まり（docs/ASSET_CONTRACT.md）に合うかを、数字で調べる。見た目のよし悪しは人が判断する
 import { getIO, inspectDoc } from './glb.mjs';
 import { abs, rel, log, exists, loadManifest, contractFor, fmtBytes } from './util.mjs';
 import fsp from 'node:fs/promises';
 
-// Mixamo 形式の骨（three.js の読みこみで「mixamorig:」「mixamorig_」は消えることがあるので、頭の部分は無視して比べる）
+// Mixamo 形式の骨。three.js で読むと名前の頭（mixamorig: など）が消えることがあるので、外して比べる
 export const MIXAMO_CORE = [
   'Hips',
   'Spine',
@@ -36,7 +35,7 @@ const PASS = 'pass';
 const WARN = 'warn';
 const FAIL = 'fail';
 
-// 1つのファイルを調べる。c＝決まり（contract）、expect＝{ height, align, top }（align: 'long' は長い物：マニフェストの optimize.align）
+// ファイルを1つ調べる。c は決まり（contract）、expect は { height, align, top }
 export async function validateFile(file, c = {}, expect = {}) {
   const checks = [];
   const add = (level, name, msg) => checks.push({ level, name, msg });
@@ -61,21 +60,21 @@ export async function validateFile(file, c = {}, expect = {}) {
   }
   const g = c.groundTol ?? 0.01;
   if (expect.align === 'long') {
-    // 長い物（ラケット）：原点はグリップの端の近く（いちばん上が y=top）。足元の決まりはない
+    // 長い物（ラケット）は、上端が y = top にあるかを調べる。足元は調べない
     const top = expect.top ?? 0;
     add(
       Math.abs(r.bounds.max[1] - top) <= g ? PASS : FAIL,
       'origin',
-      `いちばん上 y=${r.bounds.max[1]}（決まり ${top} ±${g}m：グリップの端）`,
+      `上端 y=${r.bounds.max[1]}（決まり ${top} ±${g}m：グリップの端）`,
     );
   } else {
-    add(Math.abs(r.bounds.min[1]) <= g ? PASS : FAIL, 'ground', `いちばん下 y=${r.bounds.min[1]}（決まり 0 ±${g}m）`);
+    add(Math.abs(r.bounds.min[1]) <= g ? PASS : FAIL, 'ground', `下端 y=${r.bounds.min[1]}（決まり 0 ±${g}m）`);
   }
   const cx = (r.bounds.min[0] + r.bounds.max[0]) / 2;
   const cz = (r.bounds.min[2] + r.bounds.max[2]) / 2;
   const off = Math.hypot(cx, cz);
   const lim = Math.max(0.02, 0.1 * Math.max(r.bounds.size[0], r.bounds.size[2]));
-  if (c.centered !== false) add(off <= lim ? PASS : WARN, 'center', `左右・前後のまん中のずれ ${off.toFixed(3)}m`);
+  if (c.centered !== false) add(off <= lim ? PASS : WARN, 'center', `左右・前後の中心のずれ ${off.toFixed(3)}m`);
 
   // 重さ
   if (c.maxTris) {
@@ -95,7 +94,7 @@ export async function validateFile(file, c = {}, expect = {}) {
       'texSize',
       big.length
         ? `絵が大きすぎる：${big.map((t) => `${t.w}x${t.h}`).join(', ')}（上限 ${c.maxTex}px）`
-        : `絵の大きさ OK（上限 ${c.maxTex}px）`,
+        : `テクスチャの大きさ OK（上限 ${c.maxTex}px）`,
     );
   }
   if (c.maxDraws) {
@@ -112,7 +111,7 @@ export async function validateFile(file, c = {}, expect = {}) {
     const ok = r.extensions.some((e) => e === 'KHR_draco_mesh_compression' || e === 'EXT_meshopt_compression');
     add(ok ? PASS : WARN, 'compressed', ok ? '形の圧縮あり' : '形の圧縮（draco / meshopt）がない');
   }
-  // テカリ（Tripo は粗さが低め・金属っぽく出やすい）
+  // つや。Tripo の出力は粗さが低く、金属っぽくなりやすい
   if (c.roughMin !== undefined) {
     const shiny = r.materials.filter((m) => !m.hasMR && m.rough < c.roughMin);
     add(
@@ -146,7 +145,7 @@ export async function validateFile(file, c = {}, expect = {}) {
           ? `足りない骨：${missing.join(', ')}`
           : `骨 ${names.size}本（必要な ${need.length}本はそろっている）`,
       );
-      // 正面が +Z か：キャラの左腕（LeftArm）が +X 側にあるはず（glTF の決まり：正面は +Z）
+      // 正面が +Z（glTF の決まり）なら、左腕は +X 側にある
       const world = (core) => {
         const n = doc
           .getRoot()
@@ -157,11 +156,11 @@ export async function validateFile(file, c = {}, expect = {}) {
       const L = world('LeftArm');
       const R = world('RightArm');
       if (L && R) {
-        // 右腕 → 左腕 の向き。+X が主なら正面は +Z。前後（Z）の方が大きければ横向き（Tripo は +X 向きで出ることがある）
+        // 右腕から左腕への向きで正面を求める。X より Z の差が大きければ横向き。Tripo の出力は +X を向くことがある
         const dx = L[12] - R[12];
         const dz = L[14] - R[14];
         const fix = Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? -90 : 90) : dx > 0 ? 0 : 180;
-        const where = { 0: '', 180: 'うしろ（-Z）', '-90': '横（+X）', 90: '横（-X）' }[fix];
+        const where = { 0: '', 180: '後ろ（-Z）', '-90': '横（+X）', 90: '横（-X）' }[fix];
         add(
           fix === 0 ? PASS : FAIL,
           'facing',
@@ -196,7 +195,7 @@ export function printResult(res) {
   for (const c of res.checks) if (c.level !== PASS || process.env.VERBOSE) log.info(`   ${icon[c.level]} ${c.msg}`);
 }
 
-// マニフェストの素材（out のファイル）を調べる
+// マニフェストの素材を調べる
 export async function validateAsset(m, a) {
   const c = contractFor(m, a);
   return validateFile(a.out, c, { height: a.height, align: a.optimize?.align, top: a.optimize?.top });
@@ -224,7 +223,7 @@ export async function cli(args) {
   }
   for (const r of results) printResult(r);
   const bad = results.filter((r) => !r.ok).length;
-  log.info(`\n${results.length}個中 ${results.length - bad}個 OK${bad ? `、${bad}個 だめ` : ''}`);
+  log.info(`\n${results.length}個のうち ${results.length - bad}個が合格${bad ? `、${bad}個が不合格` : ''}`);
   if (args.json) await fsp.writeFile(abs(args.json), JSON.stringify(results, null, 2));
   if (bad) process.exitCode = 1;
   return results;

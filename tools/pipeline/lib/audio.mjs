@@ -1,6 +1,6 @@
-// 音：ElevenLabs で効果音（/v1/sound-generation）・BGM（/v1/music）・声（/v1/text-to-speech）を作り、ffmpeg で後処理する
-// ・仕様の出どころ：公式 SDK @elevenlabs/elevenlabs-js 2.81.0（npm）の型定義（2026-12 時点）
-// ・Suno は公式の API がなく、利用規約で自動操作（ロボット）を禁じているので使わない。BGM も ElevenLabs Music で作る
+// 音を作る。ElevenLabs の API で効果音・BGM・声を作り、ffmpeg で後処理する
+// API の仕様は、公式 SDK（npm の @elevenlabs/elevenlabs-js 2.81.0）の型定義による。
+// Suno は公式の API がなく、利用規約で自動操作を禁じているので使わない
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
@@ -38,7 +38,7 @@ async function request(p, query, body) {
   return Buffer.from(await r.arrayBuffer());
 }
 
-// 効果音：text（英語で具体的に）、duration（0.5〜30秒）、promptInfluence（0〜1）、loop（つなぎ目なしのループ）
+// 効果音のリクエスト。text は英語で書く。duration は 0.5〜30秒、influence は 0〜1。loop を付けるとつなぎ目のないループになる
 export function sfxRequest(m, src) {
   return {
     path: '/v1/sound-generation',
@@ -52,7 +52,7 @@ export function sfxRequest(m, src) {
     },
   };
 }
-// BGM：prompt、length_ms（3000〜600000）、instrumental（歌なし）
+// BGM のリクエスト。length_ms は 3000〜600000。instrumental を false にしない限り、歌なしになる
 export function musicRequest(m, src) {
   return {
     path: '/v1/music',
@@ -66,10 +66,10 @@ export function musicRequest(m, src) {
   };
 }
 
-// 声（短いせりふ）：tts（読む文）、voice（声の id。GET /v1/voices の一覧から）、model、settings（stability・style など）
-//   効果音のモデルは、ことばを はっきり言えないので、せりふは声のモデルで作る
+// 声（短いせりふ）のリクエスト。tts は読む文、voice は声の id（GET /v1/voices で調べる）、settings は stability や style など
+// 効果音のモデルは言葉をはっきり発音できないので、せりふは声のモデルで作る
 export function ttsRequest(m, src) {
-  if (!src.voice) throw new Error('声の素材には voice（声の id）がいる');
+  if (!src.voice) throw new Error('声の素材には voice（声の id）が要る');
   return {
     path: `/v1/text-to-speech/${encodeURIComponent(src.voice)}`,
     query: { output_format: m.elevenlabs?.output_format || 'mp3_44100_128' },
@@ -102,7 +102,7 @@ export function duration(file) {
   });
   return Number(r.stdout.trim());
 }
-// 平均といちばん大きい所（dBFS）。短い音でも測れる
+// 平均の音量と最大の音量（dBFS）。短い音でも測れる
 export function levels(file) {
   const r = spawnSync(
     'ffmpeg',
@@ -112,7 +112,7 @@ export function levels(file) {
   const g = (k) => Number((r.stderr.match(new RegExp(`${k}:\\s+(-?[\\d.]+) dB`)) || [])[1]);
   return { mean: g('mean_volume'), max: g('max_volume') };
 }
-// 音の大きさ（LUFS）を測る（0.4秒未満の音は -70 になる＝測れない）
+// 音の大きさ（LUFS）とピーク（dBFS）。0.4秒未満の音の LUFS は測れず、-70 になる
 export function loudness(file) {
   const r = spawnSync(
     'ffmpeg',
@@ -127,12 +127,17 @@ export function loudness(file) {
   };
 }
 
-// ---------- 曲のループ（つなぎ目で拍がずれないように） ----------
-// 曲のはじめの近く（start）と終わりの近く（end）で、いちばん「同じに聞こえる所」を探す。start〜end だけを使ってくり返すと、
-// end のあとに来るはずの音 ≒ start のあとの音 なので、拍も和音もつながる
-// ・x：1チャンネルの音（Float32Array）、sr：1秒の数。sr を 11025 くらいに下げてから渡すと速い
-// ・比べるのは、低い・中くらい・高い音の大きさの動き（打楽器の拍と、音色のおおまかな形）
-// ・win：比べる長さ（秒）。startMax：start はこの秒より前。tail：end は「終わりから tail 秒」の中で探す
+// ---------- 曲のループ ----------
+// 曲をくり返しても拍がずれない区間（秒）を探す
+// 曲の初めの近く（start）と終わりの近く（end）から、最も似て聞こえる2か所を選ぶ。start〜end だけをくり返せば、
+// end の次に来る音と start の次の音がほぼ同じなので、拍も和音もつながる。
+// 似ているかは、低音・中音・高音それぞれの大きさの変化で比べる。
+//   x         1チャンネルの音（Float32Array）
+//   sr        1秒のサンプル数。11025 くらいに下げて渡すと速い
+//   win       比べる長さ（秒）
+//   startMax  start を探す範囲（曲の初めからの秒数）
+//   tail      end を探す範囲（曲の終わりからの秒数）
+//   hop       音の大きさを測る間隔（サンプル数）
 export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } = {}) {
   const n = Math.floor(x.length / hop);
   const F = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
@@ -157,7 +162,7 @@ export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } 
   }
   const W = Math.max(8, Math.round((win * sr) / hop));
   const corr = (a, b) => {
-    // 3つの帯の相関の平均（-1〜1）
+    // 3つの帯域の相関の平均（-1〜1）
     let s = 0;
     for (const B of F) {
       let ma = 0;
@@ -188,11 +193,11 @@ export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } 
   let best = { score: -Infinity, s: 0, e: eMax };
   for (let s = 0; s <= sMax; s++) {
     for (let e = eMin; e <= eMax; e++) {
-      const c = corr(s, e) + 1e-6 * (e - s); // 同じくらいなら、長いループ（ほんの少しだけ）
+      const c = corr(s, e) + 1e-6 * (e - s); // 同じくらいなら長いほうを選ぶ
       if (c > best.score) best = { score: c, s, e };
     }
   }
-  // 細かく合わせる：音の形（波）が重なる所まで、end を ±1 hop の中でずらす
+  // 波形が重なる位置まで、end を前後 1 hop の範囲でずらす
   const N = Math.min(hop * 8, x.length - best.e * hop - hop);
   let bk = 0;
   let bc = -Infinity;
@@ -217,7 +222,7 @@ export function findLoop(x, sr, { win = 4, startMax = 6, tail = 16, hop = 256 } 
   return { start: (best.s * hop) / sr, end: (best.e * hop + bk) / sr, score: +best.score.toFixed(3) };
 }
 
-// 音を PCM（f32le）で読む・書く（ffmpeg）
+// 音を PCM（f32le）で読む
 function readPCM(file, { sr = 44100, ch } = {}) {
   const args = [
     '-v',
@@ -244,7 +249,7 @@ function channels(file) {
   return Number(r.stdout.trim()) || 1;
 }
 
-// wav（file）を、findLoop の start〜end だけにして、はじめの xf 秒で end のあとの音から start の音へ移る（つなぎ目のプツッをなくす）
+// wav を findLoop の区間だけに切る。初めの xf 秒は end の先の音から start の音へ混ぜながら移り、つなぎ目の雑音を消す
 export function loopBest(file, opts = {}) {
   const ch = channels(file);
   const sr = 44100;
@@ -271,15 +276,19 @@ export function loopBest(file, opts = {}) {
   return { tmp, ...L };
 }
 
-// ロボットの声の フィルター（ffmpeg）：高さ × k（速さも 少し 上がる）・6ms と 11ms の 短い やまびこ（金属の 筒の ような ひびき）
+// ロボットの声にする ffmpeg のフィルター。高さを k 倍にし（速さも上がる）、6ms と 11ms の短い反響で金属の筒のような響きを付ける
 export function robotFilters(k = 1.08) {
   return [`asetrate=44100*${k}`, 'aresample=44100', 'aecho=0.8:0.6:6|11:0.32|0.22'];
 }
-// trim：前後の無音を切る / lufs：長い音の大きさをそろえる（歓声 -18、BGM -20 くらい） / peak：短い音のいちばん大きい所（既定 -1dBFS）
-// loop：true ＝ 終わりと始まりを重ねてなめらかにつなぐ（ざわめきなど、拍のない音）
-//       'best' ＝ 曲の中の「同じに聞こえる2か所」の間だけを使う（拍のある曲。findLoop）
-// mono：効果音は1チャンネルで軽く / kbps：mp3 のビットレート
-// robot：ロボットの声（true か 数＝高さの倍。声を 少し 高く、すこし 速く して、金属っぽい 短い ひびきを 重ねる）
+// 後処理をして outFile に書く。outFile の拡張子で形式が決まる
+//   trim     前後の無音を切る
+//   lufs     3秒以上の音をそろえる大きさ。歓声は -18、BGM は -20 くらい
+//   peak     短い音をそろえるピーク（dBFS）。省略すると -1
+//   loop     true なら終わりと初めを重ねてつなぐ（ざわめきなど、拍のない音）。'best' なら findLoop の区間を使う（拍のある曲）
+//   mono     1チャンネルにして軽くする。効果音で使う
+//   kbps     mp3 のビットレート
+//   fadeOut  終わりの何秒で小さくして消すか
+//   robot    ロボットの声にする。数なら高さの倍率、true なら 1.08
 export async function post(
   inFile,
   outFile,
@@ -294,8 +303,7 @@ export async function post(
     );
   }
   if (lufs !== undefined || peak !== undefined) {
-    // 3秒以上（BGM・歓声）は LUFS（人が感じる大きさ）でそろえる。
-    // 短い音（打球など）は LUFS が測れない（0.4秒未満は測定の対象外）ので、いちばん大きい所（ピーク）でそろえる
+    // 3秒以上の音は、人が感じる大きさ（LUFS）でそろえる。短い音は LUFS を正しく測れないので、ピークでそろえる
     const tmp = `${abs(outFile)}.measure.wav`;
     ff(['-i', abs(inFile), ...(filters.length ? ['-af', filters.join(',')] : []), tmp]);
     const d = duration(tmp);
@@ -303,7 +311,6 @@ export async function post(
     else filters.push(`volume=${((peak ?? -1) - levels(tmp).max).toFixed(2)}dB`);
     await fsp.rm(tmp, { force: true });
   }
-  if (fadeOut) filters.push(`afade=t=out:st=0:d=${fadeOut}`);
   const tmpOut = `${abs(outFile)}.tmp.wav`;
   ff(['-i', abs(inFile), ...(filters.length ? ['-af', filters.join(',')] : []), '-ar', '44100', tmpOut]);
   let loopInfo = null;
@@ -312,7 +319,7 @@ export async function post(
     await fsp.rename(r.tmp, tmpOut);
     loopInfo = { start: +r.start.toFixed(3), end: +r.end.toFixed(3), score: r.score };
   } else if (loop) {
-    // 最後の 0.5 秒と最初の 0.5 秒を重ねて（クロスフェード）、ループの継ぎ目のプツッをなくす
+    // 終わりの 0.5秒と初めの 0.5秒をクロスフェードで重ね、継ぎ目の雑音を消す
     const d = duration(tmpOut);
     const x = Math.min(0.5, d / 4);
     const looped = `${abs(outFile)}.loop.wav`;
@@ -327,6 +334,14 @@ export async function post(
       looped,
     ]);
     await fsp.rename(looped, tmpOut);
+  }
+  if (fadeOut) {
+    // 無音を切ったりつないだりしたあとの長さから、小さくし始める時刻を決める
+    const d = duration(tmpOut);
+    const len = Math.min(fadeOut, d);
+    const faded = `${abs(outFile)}.fade.wav`;
+    ff(['-i', tmpOut, '-af', `afade=t=out:st=${d - len}:d=${len}`, faded]);
+    await fsp.rename(faded, tmpOut);
   }
   const ext = path.extname(outFile).toLowerCase();
   const enc =
@@ -349,15 +364,16 @@ export async function post(
   };
 }
 
-// 1つの素材：variations の数だけ作る → raw に保存 → 後処理して out（special_hit0.mp3, special_hit1.mp3 …）
+// 元データと書き出し先のファイル名。variations が2以上なら、書き出し先に番号が付く（special_hit0.mp3、special_hit1.mp3 …）
 const rawName = (a, i) => abs(`assets/_raw/audio/${a.id}_${i}.mp3`);
 const outName = (a, i, n) => (n > 1 ? abs(a.out).replace(/(\.\w+)$/, `${i}$1`) : abs(a.out));
-// ゲーム用のファイル（いくつか作る音は、名前に 0・1・2 … がつく）。budget・status で使う
+// ゲームが読むファイルの一覧。budget と status で使う
 export const outFiles = (a) => {
   const n = a.source?.elevenlabs?.variations || 1;
   return Array.from({ length: n }, (_, i) => outName(a, i, n));
 };
 
+// 音を variations の数だけ作り、元データを assets/_raw/audio/ に保存する
 export async function generateAsset(m, a, { dryRun = false, force = false } = {}) {
   const src = a.source.elevenlabs;
   const n = src.variations || 1;
@@ -371,10 +387,11 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
   const raws = [];
   for (let i = 0; i < n; i++) {
     const f = rawName(a, i);
+    // 作ったものは使い回し、クレジットを節約する
     if (exists(f) && !force) {
       raws.push(f);
       continue;
-    } // 作ったものは使い回す（クレジットの節約）
+    }
     log.step(`${a.id} を作る（${i + 1}/${n}）`);
     const buf = await post_(req);
     await ensureDir(path.dirname(f));
@@ -385,6 +402,7 @@ export async function generateAsset(m, a, { dryRun = false, force = false } = {}
 }
 const post_ = (req) => request(req.path, req.query, req.body);
 
+// 元データを後処理して書き出し、ゲームが読む一覧と出典を更新する
 export async function processAsset(m, a) {
   const src = a.source?.elevenlabs || {};
   const n = src.variations || 1;
@@ -395,13 +413,13 @@ export async function processAsset(m, a) {
     const o = outName(a, i, n);
     outs.push(await post(raw, o, { mono: a.kind === 'sfx', ...(a.post || {}) }));
   }
-  // ゲームが読む一覧（assets/audio/manifest.json）：{ "special_hit": ["sfx/special_hit0.mp3", …] }
+  // ゲームが読む一覧。形は { "special_hit": ["sfx/special_hit0.mp3", …] }
   const mf = abs('assets/audio/manifest.json');
   const all = await readJSON(mf, {});
   const keyName = a.id.split('.').slice(1).join('_');
   all[keyName] = outs.map((o) => path.relative(abs('assets/audio'), abs(o.out)).split(path.sep).join('/'));
   if (outs.length) await writeJSON(mf, all);
-  // 出典：ElevenLabs で作った音（どの文で作ったか）
+  // どのモデルに、どの文を渡して作ったかを出典に残す
   const model = modelOf(m, a, src) + (src.tts && src.voiceName ? `・声 ${src.voiceName}` : '');
   for (const o of outs) {
     await addCredit({
@@ -421,7 +439,7 @@ export async function cli(args) {
   if (sub === 'post') {
     if (!a1 || !a2) {
       throw new Error(
-        '使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--loop | --loop best] [--mono] [--fade-out 秒] [--robot 1.08]',
+        '使い方：pipe audio post <in> <out> [--trim] [--lufs -16] [--peak -1] [--loop | --loop best] [--mono] [--kbps 96] [--fade-out 秒] [--robot 1.08]',
       );
     }
     const r = await post(a1, a2, {
@@ -459,5 +477,5 @@ export async function cli(args) {
     }
     return;
   }
-  throw new Error('使い方：pipe audio gen [素材id…] [--dry-run] | post <in> <out> … | measure <file>');
+  throw new Error('使い方：pipe audio gen [素材id…] [--dry-run] [--force] | post <in> <out> … | measure <file>');
 }

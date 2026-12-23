@@ -1,6 +1,5 @@
-// ライティング調整（lookdev）：本物のコート（js/scene.js・js/stadium.js）を使って、光・影・空・色・ポストプロセスを
-// スライダーで探し、いちばん良い値を JSON で保存する。ゲーム本体は変えない（ここで決めた値を、あとでゲームが読む）
-// ・URL：?reset（保存した値を使わない） ?post=0（ポストプロセスなし） ?gui=0（パネルなし）
+// ライティング調整ページ。本物のコート（js/scene.js、js/stadium.js）を使い、光・影・空・色・ポストプロセスの値をスライダーで探して JSON で保存する
+// ゲーム本体は変えない。URL の引数は ?reset（保存した値を使わない）、?post=0（ポストプロセスなし）、?gui=0（パネルなし）
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -25,11 +24,11 @@ import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../js/config.js';
 import { createWorld } from '../js/scene.js';
 import { createStadium } from '../js/stadium.js';
-import { ktx2Loader } from '../js/assets.js'; // KTX2 の 絵（VS-1b）：ゲームと 同じ 1つの 読みこみ係
+import { ktx2Loader } from '../js/assets.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
-const ROOT = new URL('../', import.meta.url).href; // リポジトリのいちばん上
+const ROOT = new URL('../', import.meta.url).href; // リポジトリの最上位
 const HALF_L = CONFIG.court.length / 2;
 const DW = CONFIG.court.doublesWidth / 2;
 const toast = (s) => {
@@ -93,7 +92,7 @@ const merge = (a, b) => {
   return a;
 };
 let S = clone(DEFAULTS);
-// 保存場所：1) ブラウザ（localStorage） 2) リポジトリの assets/lookdev/default.json（Claude がコミットした決定版）
+// リポジトリの assets/lookdev/default.json（決定版）に、ブラウザに保存した値を重ねる
 async function loadSettings() {
   if (Q.has('reset')) return;
   try {
@@ -111,7 +110,7 @@ const save = () => {
   } catch {}
 };
 
-// ---------- 描画の準備（js/game/scene-setup.js と同じ） ----------
+// ---------- 描画の準備（js/game/scene-setup.js とそろえる） ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -130,7 +129,7 @@ stadium.setScore([
 ]);
 stadium.update(0, 0);
 
-// ゲームが作った光と空を見つける（ゲームのコードは変えない）
+// ゲームが作った光と空を探す
 let sun = null;
 let hemi = null;
 let skyDome = null;
@@ -189,7 +188,7 @@ async function loadHDRI(path) {
   }
   return hdriCache.get(path);
 }
-// HDRI のいちばん明るい所＝太陽の向き（three.js の正距円筒の向きの決まり：u = atan2(z, x)/2π + 0.5、v = asin(y)/π + 0.5）
+// HDRI の最も明るい画素から、太陽の向きを求める。three.js の正距円筒図法では u = atan2(z, x)/2π + 0.5、v = asin(y)/π + 0.5
 function findSun(tex) {
   const { data, width: W, height: H } = tex.image;
   let best = -1;
@@ -204,7 +203,7 @@ function findSun(tex) {
   const col = bi % W;
   const row = Math.floor(bi / W);
   const u = (col + 0.5) / W;
-  const v = 1 - (row + 0.5) / H; // ファイルの1行目が上（空）
+  const v = 1 - (row + 0.5) / H; // 1行目が空の側
   const theta = (u - 0.5) * Math.PI * 2;
   const lat = (v - 0.5) * Math.PI;
   const d = new THREE.Vector3(Math.cos(lat) * Math.cos(theta), Math.sin(lat), Math.cos(lat) * Math.sin(theta));
@@ -229,7 +228,7 @@ const sunMarker = new THREE.Mesh(
 sunMarker.renderOrder = 10;
 scene.add(sunMarker);
 let shadowHelper = null;
-// 影のカメラ：コート（＋後ろに下がれる所）がちょうど入る大きさに絞る（影の細かさが上がる）。太陽の向きに合わせて計算
+// 影のカメラを、コートと後ろの余白がちょうど入る大きさに絞る。狭いほど影が細かくなる
 function fitShadow() {
   const d = sunDir();
   sun.position.copy(d).multiplyScalar(40);
@@ -238,7 +237,7 @@ function fitShadow() {
   sun.target.updateMatrixWorld();
   const halfX = DW + 2.5;
   const halfZ = HALF_L + CONFIG.court.backRoom + 1;
-  const top = 3.5; // 影を落とす物がある範囲（人・ネット・審判台）
+  const top = 3.5; // 影を落とす物の高さの上限
   const view = new THREE.Matrix4().lookAt(sun.position, sun.target.position, new THREE.Vector3(0, 1, 0));
   const inv = view.clone().invert();
   const box = new THREE.Box3();
@@ -260,7 +259,7 @@ function fitShadow() {
   c.updateProjectionMatrix();
 }
 
-// ---------- モデル（マニフェストの素材を、実際の大きさで並べる） ----------
+// ---------- モデル（マニフェストの素材を実際の大きさで並べる） ----------
 const gltf = new GLTFLoader()
   .setDRACOLoader(
     new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'),
@@ -290,7 +289,7 @@ async function loadModels() {
       /* まだない素材は飛ばす */
     }
   }
-  // 大きさ比べ用の人（1.75m）
+  // 大きさを比べるための人（1.75m）
   const ref = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.22, 1.75 - 0.44, 4, 12),
     new THREE.MeshStandardMaterial({ color: 0xff6b3d, roughness: 0.7 }),
@@ -312,7 +311,7 @@ async function loadModels() {
     lineup.add(o);
     modelInfo.push(`${a.id} ${size.y.toFixed(2)}m`);
   }
-  // 観客の差しかえ見本：ゲームの観客（カプセル）の席に、Tripo の観客を InstancedMesh で（種類ごとに描画1回）
+  // 観客を Tripo のモデルにした見本。ゲームの観客（カプセルの形）の席に、種類ごとの InstancedMesh で並べる
   const crowds = loaded.filter(({ a }) => a.id.startsWith('crowd.'));
   if (crowds.length && capsuleCrowd.length) {
     const body = capsuleCrowd[0];
@@ -350,7 +349,7 @@ function placeCrowd() {
   const up = new THREE.Vector3(0, 1, 0);
   for (const im of crowdGroup.children) {
     im.userData.seats.forEach((p, i) => {
-      // 席の向き：横の席はコートの方（±x）、奥の席は手前（+z）を向く。モデルの正面のずれは crowdYaw で直す
+      // 横の席はコートの方（±x）、奥の席は手前（+z）を向く。モデルの正面のずれは crowdYaw で直す
       const face = Math.abs(p.x) > DW + 4 && Math.abs(p.z) < HALF_L + 2 ? Math.atan2(-Math.sign(p.x), 0) : 0;
       q.setFromAxisAngle(up, face + THREE.MathUtils.degToRad(S.models.crowdYaw));
       m4.compose(p, q, s);
@@ -360,7 +359,7 @@ function placeCrowd() {
   }
 }
 
-// ---------- ポストプロセス（pmndrs/postprocessing ＋ N8AO） ----------
+// ---------- ポストプロセス（postprocessing と N8AO） ----------
 const TM = {
   None: THREE.NoToneMapping,
   Linear: THREE.LinearToneMapping,
@@ -384,7 +383,7 @@ function buildComposer() {
   const P = S.post;
   if (P.ao) {
     fx.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
-    fx.ao.configuration.gammaCorrection = false; // 色の変換はあとの EffectPass がする
+    fx.ao.configuration.gammaCorrection = false; // 色の変換はあとの EffectPass でする
     composer.addPass(fx.ao);
   } else fx.ao = null;
   const effects = [];
@@ -405,7 +404,7 @@ function buildComposer() {
     effects.push((fx.vig = new VignetteEffect({ offset: P.vignetteOffset, darkness: P.vignetteDarkness })));
   }
   composer.addPass(new EffectPass(camera, ...effects));
-  // SMAA は「まわりの画素を見る」効果なので、別の EffectPass に（色調整のあと）
+  // SMAA は周りの画素を見る効果なので、ほかの効果とは別の EffectPass に入れる
   if (P.smaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH })));
   composer.setSize(innerWidth, innerHeight);
 }
@@ -434,7 +433,7 @@ async function applyEnv() {
     }
   }
   scene.environment = envRT ? envRT.texture : null;
-  // three 0.160 には scene.environmentIntensity（r163〜）がないので、材質ごとに envMapIntensity を変える
+  // three.js 0.160 には scene.environmentIntensity がないので、材質ごとの envMapIntensity を変える
   for (const m of envMaterials()) m.envMapIntensity = E.intensity;
   const bgHDRI = E.background === 'hdri' && hdriTex;
   skyDome.visible = E.background === 'game';
@@ -656,7 +655,8 @@ function hud() {
 }
 function loop() {
   controls.update();
-  if (sunMarker.visible) sunMarker.position.copy(camera.position).addScaledVector(sunDir(), 160); // 空（無限遠）と同じに見えるよう、カメラから
+  // 無限遠の空と重なって見えるように、カメラから太陽の方向に置く
+  if (sunMarker.visible) sunMarker.position.copy(camera.position).addScaledVector(sunDir(), 160);
   renderer.info.autoReset = false;
   renderer.info.reset();
   if (S.post.on && composer) composer.render();
@@ -685,7 +685,7 @@ buildComposer();
 await applyEnv();
 await loadModels();
 apply();
-for (const m of envMaterials()) m.envMapIntensity = S.env.intensity; // あとから読んだモデルにも
+for (const m of envMaterials()) m.envMapIntensity = S.env.intensity; // あとから読んだモデルにも当てる
 if (Q.get('gui') !== '0') buildGUI(hdris);
 const views = $('views');
 for (const n of Object.keys(VIEWS)) {
@@ -697,7 +697,7 @@ for (const n of Object.keys(VIEWS)) {
 setView('テレビ（いつもの）');
 loop();
 
-// 自動撮影（tools/pipeline の shots）から使う
+// 自動撮影（shots --preset lookdev）から使う
 window.__lookdev = {
   ready: true,
   views: () => Object.keys(VIEWS),

@@ -1,9 +1,6 @@
-// 自動バランス監査の「自動の 自分」（docs/gacha-events.md の 6）
-// ?sim=1 で ひらいた ゲームに 道具（balance.mjs）が 入れる。window.__balance.play(o) で 1試合を 早送りして 数を 返す
-// ・うごき：いどうアシスト（G.assist）に まかせる。子どもの ちがいは「押す タイミング」で 出す
-// ・押す 時刻 ＝「ジャスト」の 時刻（G.justAt）＋ ずれ（ふつう分布。skill の sd・bias）。ときどき 押しわすれる（skip）
-// ・金色の レーン（ひっさつチャンス）・ロブ／ドロップ チャンスに 従う わり合い（follow）
-// ・ゲームの 中の 計算（ボール・CPU・ミス・ひっさつ・ミラクルカウンター・ボス HP）は 本物の まま。描かないだけ
+// 自動バランス監査のボット。balance.mjs が ?sim=1 のゲームに読みこませ、window.__balance の関数で試合を早送りして結果を受け取る
+// 動きは移動アシスト（G.assist）に任せ、腕前の違いは押すタイミングで表す。押す時刻は、ジャストの時刻（G.justAt）に正規分布のずれを足したもの。
+// ボール・CPU・ミス・必殺ショットなどの計算は、ゲームのものをそのまま使う
 (() => {
   const g = window.__game;
   const S = g.sim;
@@ -20,15 +17,20 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-  // 子どもの うでまえ（秒。ジャストの はばは だいたい ±0.1 秒）
-  //   sd：押す 時刻の ばらつき・bias：おくれぎみ（＋）・skip：押しわすれ・follow：チャンスに 従う・serveSd：サーブの トスの いちばん上との ずれ
+  // 腕前。時間は秒で、ジャストの幅は約 ±0.1秒
+  //   sd       押す時刻のばらつき
+  //   bias     押す時刻の遅れ
+  //   skip     押し忘れる割合
+  //   follow   チャンスの表示に従う割合
+  //   serveSd  サーブを打つ時刻の、トスが最も高い瞬間からのばらつき
+  //   power    打つ強さの範囲（0〜1）
   const SKILLS = {
-    beginner: { name: 'はじめて', sd: 0.17, bias: 0.04, skip: 0.12, follow: 0.3, serveSd: 0.22, power: [0.3, 0.7] },
+    beginner: { name: '初心者', sd: 0.17, bias: 0.04, skip: 0.12, follow: 0.3, serveSd: 0.22, power: [0.3, 0.7] },
     normal: { name: 'ふつう', sd: 0.11, bias: 0.02, skip: 0.05, follow: 0.6, serveSd: 0.14, power: [0.35, 0.8] },
-    good: { name: 'じょうず', sd: 0.06, bias: 0, skip: 0.02, follow: 0.9, serveSd: 0.08, power: [0.4, 0.9] },
+    good: { name: '上手', sd: 0.06, bias: 0, skip: 0.02, follow: 0.9, serveSd: 0.08, power: [0.4, 0.9] },
   };
 
-  // 打つ 向き・強さ・球種（チャンスが あれば、follow の わり合いで 従う）
+  // 打つ向き・強さ・球種を決める。チャンスが出ているときは、follow の割合で従う
   function shotFor(sk) {
     const ch = G.chance;
     const follow = ch && Math.random() < sk.follow;
@@ -36,21 +38,22 @@
       return { aim: ch.lane * rand(0.75, 1), lane: ch.lane, power: rand(0.55, 0.9), kind: 'spin' };
     }
     if (follow && (ch.type === 'lob' || ch.type === 'drop')) return { aim: 0, lane: 0, power: 0.5, kind: ch.type };
+    // ピンチのときは、深くクロスへ返す
     if (follow && ch.type === 'pinch') {
       const l = me.pos.x > 0 ? -1 : 1;
       return { aim: l * 0.6, lane: l, power: 0.45, kind: 'spin' };
-    } // ピンチ：深く クロス
+    }
     const lane = pick([-1, -1, 0, 1, 1]);
     return { aim: lane * rand(0.3, 1), lane, power: rand(...sk.power), kind: Math.random() < 0.12 ? 'slice' : 'spin' };
   }
 
-  // 1 コマ（1/120 秒）ごと
+  // 1コマ（1/120秒）ごとに呼ぶ。試合が終わったら false を返す
   function step(st, i) {
     const m = G.match;
     if (!m || m.winner || G.phase === 'over') return false;
     const srvMe = S.currentServer(m) === 'me';
     const sk = st.sk;
-    // サーブ：少し まって トス → トスの いちばん上 ＋ ずれ で 打つ
+    // サーブは、少し待ってからトスを上げ、トスが最も高い時刻にずれを足して打つ
     if (G.phase === 'serve' && srvMe) {
       if (st.serveAt === null) st.serveAt = G.clock + rand(0.3, 0.9);
       else if (G.clock >= st.serveAt) {
@@ -72,12 +75,13 @@
     }
     st.tossHit = null;
     const coming = G.live && G.hitter === 'cpu';
+    // 球が来ていないときは、描画側の updateSigns と同じようにチャンスを消す
     if (!coming) {
       st.key = null;
       G.chance = null;
       return;
-    } // updateSigns と 同じ：来ていない ときは チャンスなし
-    // 描く ところ（updateSigns）が する 2つ：ジャストの 時刻・チャンス（1/60 秒ごと）
+    }
+    // 描画を止めているので、updateSigns が毎フレームする2つ（ジャストの時刻とチャンスの更新）を、ここで 1/60秒ごとにする
     if (i % 2 === 0) {
       S.updateJust();
       if (!G.chance) G.chance = S.computeChance();
@@ -93,16 +97,30 @@
     let go;
     if (G.justAt !== null) go = G.clock >= G.justAt + st.off;
     else {
-      // ジャストに ならない 球（遠い・とびこみ）：とどきそうに なったら 押す
+      // ジャストの時刻が出ない球（遠い球、飛びこむ球）は、届きそうになったら押す
       const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
       go = ball.p.z > 0.2 && d < PL.reach * me.mod.reach * 1.25;
     }
     if (!go) return;
     S.onShot(shotFor(sk));
-    if (me.pending || G.hitter === 'me') st.done = true; // 飛びこんだ あとの 起き上がり中は 打てない：つぎの コマで もう一度
+    // 飛びこんだあとの起き上がり中は打てないので、次のコマでもう一度押す
+    if (me.pending || G.hitter === 'me') st.done = true;
   }
 
-  // 1試合：o = { me, cpu, format, lv（CPU の つよさの 数 or 形）, variant, floor（タワーの 1行）, happen, court, weather, skill, lvMe, meVariant（へんしんチケット）, gear（{ racket, shoes }。なし：いつもの）, cpuGear（CPU の ギア。タワーは floor の gear）, my（マイせんしゅの 形。me：'my'） }
+  // 1試合を早送りして、結果の数字を返す。o の中身は次のとおり
+  //   me, cpu    キャラ。me が 'my' ならマイせんしゅ
+  //   format     試合の形（'game1' など）
+  //   lv         CPU の強さ。タワーの強さの数か、CONFIG.cpuLevels の形
+  //   variant    CPU のへんしん
+  //   meVariant  自分のへんしん（へんしんチケット）
+  //   floor      タワーの階（S.TOWER の1つ）
+  //   happen     ハプニング
+  //   court      コート。weather は天気
+  //   skill      腕前
+  //   lvMe       自分のキャラのなかよしレベル
+  //   gear       自分のギア { racket, shoes }。なければ標準のギア
+  //   cpuGear    CPU のギア。タワーでは floor の gear が使われる
+  //   my         マイせんしゅの定義（myDef の形）
   async function play(o) {
     if (o.court || o.weather) {
       await g.stage.set({ court: o.court || g.stage.state.court, weather: o.weather || g.stage.state.weather });
@@ -112,9 +130,8 @@
     if (o.lvMe) {
       rec.owned = [...new Set([...(rec.owned || []), o.me])];
       rec.lv[o.me] = o.lvMe;
-    } // なかよし Lv（自分の キャラだけ）
-    else rec.lv[o.me] = 1; // 前の 試合の Lv を のこさない
-    if (o.my) S.setMy(o.my); // マイせんしゅ（--suite my）：つよさの 組み合わせを 入れてから
+    } else rec.lv[o.me] = 1; // 前の試合の値を残さない
+    if (o.my) S.setMy(o.my);
     const lv = typeof o.lv === 'number' ? S.towerLevel(o.lv) : o.lv || C.cpuLevels.normal;
     S.startMatch(o.format || 'game1', {
       me: o.me,
@@ -135,7 +152,8 @@
     const wall = performance.now();
     let i = 0;
     try {
-      for (let sec = 0; sec < 1800 && !G.match.winner && G.phase !== 'over'; sec++) g.advance(1, () => step(st, i++)); // 30分（ゲームの 時計）で うちきり
+      // ゲームの時計で30分たったら打ち切る
+      for (let sec = 0; sec < 1800 && !G.match.winner && G.phase !== 'over'; sec++) g.advance(1, () => step(st, i++));
     } finally {
       off();
     }
@@ -160,7 +178,7 @@
     };
   }
 
-  // タワーの 1つの 階（meVariant：へんしんチケット）
+  // タワーの階で1試合する
   function floor(o) {
     const f = S.TOWER[o.floor - 1];
     return play({
@@ -177,31 +195,21 @@
     });
   }
 
-  // タワーを 1かいから のぼる（まけたら 同じ 階に もう一度。つよさは かわらない）。cap 試合で うちきり
+  // タワーを1階から登る。負けたら同じ階をやりなおし、cap 試合で打ち切る
   async function climb(o) {
     const T = S.TOWER;
     const log = [];
-    let floor = 1;
-    while (floor <= T.length && log.length < (o.cap || 80)) {
-      const f = T[floor - 1];
-      const r = await play({
-        me: o.me,
-        cpu: S.towerCpu(f, o.me),
-        variant: f.variant,
-        format: f.format,
-        lv: f.level,
-        floor: f,
-        court: f.court,
-        weather: f.weather,
-        skill: o.skill,
-      });
-      log.push({ floor, won: r.won, secs: r.secs, sp: r.mySpecials, boss: !!f.boss, final: !!f.final });
-      if (r.won) floor++;
+    let n = 1;
+    while (n <= T.length && log.length < (o.cap || 80)) {
+      const f = T[n - 1];
+      const r = await floor({ me: o.me, floor: n, skill: o.skill });
+      log.push({ floor: n, won: r.won, secs: r.secs, sp: r.mySpecials, boss: !!f.boss, final: !!f.final });
+      if (r.won) n++;
     }
-    return { me: o.me, skill: o.skill, top: floor > T.length, floor: Math.min(floor, T.length), log };
+    return { me: o.me, skill: o.skill, top: n > T.length, floor: Math.min(n, T.length), log };
   }
 
-  // サバイバル：ハートが なくなるまで（相手・コート・天気・ハプニングは ゲームの ルーレットと 同じ きめ方）
+  // ハートがなくなるまでサバイバルを続ける。相手・コート・天気・ハプニングは、ゲームのルーレットと同じ決め方で選ぶ
   async function surv(o) {
     const SU = C.survival;
     const run = { me: o.me, wins: 0, hearts: SU.hearts, bag: [], next: null };
@@ -229,11 +237,11 @@
     return { me: o.me, skill: o.skill, wins: run.wins, log };
   }
 
-  // トーナメントの 1しあい（G-2b）：o = { me, cpu, cup（CUPS の id）, round（0〜2）, skill }。CPU の ギアは ゲームと 同じ（S.cpuGear が ない 前の 版は なし）
+  // トーナメントの1試合。cup は CUPS の id、round は 0〜2
   function cup(o) {
     const c = S.CUPS.find((x) => x.id === o.cup);
     const R = S.ROUNDS[o.round];
-    const gear = S.cpuGear ? S.cpuGear(o.cpu, c.gear?.[o.round] || 0) : null;
+    const gear = S.cpuGear(o.cpu, c.gear?.[o.round] || 0);
     return play({
       me: o.me,
       cpu: o.cpu,

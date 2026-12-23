@@ -1,5 +1,5 @@
-// Poly Haven（CC0）の素材を API で探す・取ってくる。ブラウザ操作は要らない（公式の公開 API）
-// API：https://api.polyhaven.com （User-Agent を付ける決まり。util.mjs の UA）
+// Poly Haven（CC0 の素材）を、公式の公開 API で探す・取ってくる
+// API は User-Agent を付ける決まりなので、util.mjs の UA を付ける
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import sharp from 'sharp';
@@ -14,7 +14,7 @@ const TYPES = {
   model: 'models',
   models: 'models',
 };
-// 呼び名 → Poly Haven の files の名前
+// 絵の呼び名から、Poly Haven の API での名前を引く
 const MAP_ALIAS = {
   diff: 'Diffuse',
   diffuse: 'Diffuse',
@@ -32,7 +32,7 @@ const MAP_ALIAS = {
   metal: 'Metal',
   bump: 'Bump',
 };
-// 保存するときの名前（いまの assets/tex と同じ「<id>_diff.jpg」の形）
+// 保存するファイル名に使う短い名前。<id>_diff.jpg の形になる
 const MAP_SHORT = {
   Diffuse: 'diff',
   nor_gl: 'nor_gl',
@@ -54,7 +54,7 @@ export async function files(id) {
 const kindOf = (inf) => ['hdri', 'texture', 'model'][inf.type];
 const authorsOf = (inf) => Object.keys(inf.authors || {}).join(', ');
 
-// 探す：種類・カテゴリ・言葉。ダウンロード数の多い順
+// 種類・カテゴリ・言葉で探し、ダウンロード数の多い順に返す
 export async function search({ type = 'hdris', categories = [], q = '', limit = 20 } = {}) {
   const t = TYPES[type] || type;
   const url = `${API}/assets?type=${t}${categories.length ? `&categories=${encodeURIComponent(categories.join(','))}` : ''}`;
@@ -80,7 +80,7 @@ export async function search({ type = 'hdris', categories = [], q = '', limit = 
     }));
 }
 
-// 候補を見比べる HTML（サムネイルは Poly Haven のサーバーから表示。iPad でも開ける）
+// 候補を見比べる HTML を作る。サムネイルは Poly Haven のサーバーから読む
 export async function searchGallery(results, outFile, title) {
   const cards = results
     .map(
@@ -92,13 +92,13 @@ export async function searchGallery(results, outFile, title) {
 <style>body{font-family:system-ui,sans-serif;margin:16px;background:#111;color:#eee}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .c{display:flex;flex-direction:column;background:#222;border-radius:10px;overflow:hidden;color:#eee;text-decoration:none}.c img{width:100%;aspect-ratio:2/1;object-fit:cover;background:#333}
 .c b{padding:6px 8px 0;font-family:monospace;font-size:12px;user-select:all}.c span{padding:0 8px}.c small{padding:0 8px 8px;color:#999}</style>
-<h1>${title}</h1><p>ID（等幅の文字）をコピーして、assets/pipeline.json の polyhaven に書くか、Claude に伝える</p><div class="g">${cards}</div>`;
+<h1>${title}</h1><p>ID（等幅の文字）をコピーして、assets/pipeline.json の polyhaven に書く</p><div class="g">${cards}</div>`;
   await ensureDir(path.dirname(outFile));
   await fsp.writeFile(outFile, html);
   return outFile;
 }
 
-// 取ってくる。HDRI は .hdr（と、あれば見た目確認用の小さい JPG）、テクスチャは指定の地図（diff/nor_gl/rough…）、モデルは glTF 一式
+// 素材を取ってくる。HDRI は .hdr、テクスチャは maps に書いた絵、モデルは glTF 一式
 export async function get(
   id,
   { res = '2k', maps = ['diff', 'nor_gl', 'rough'], format = 'jpg', out, name, note } = {},
@@ -145,7 +145,7 @@ export async function get(
     const g = f.gltf?.[res]?.gltf;
     if (!g) throw new Error(`${id} に ${res} の glTF がない`);
     const main = path.join(dir, `${base}.gltf`);
-    // .gltf の中の相対パス（.bin・textures/…）はそのまま使えるように、include の場所に置く
+    // .gltf の中の相対パスがそのまま使えるように、関連ファイルを include のパスどおりに置く
     await download(g.url, main, { md5: g.md5 });
     for (const [p, e] of Object.entries(g.include || {})) {
       done.push(await download(e.url, path.join(dir, p), { md5: e.md5 }));
@@ -159,12 +159,12 @@ export async function get(
   return { id, kind, name: inf.name, files: done.map((d) => rel(d.dest)) };
 }
 
-// ---------- 背景の空の絵（kind: sky）：てんきの背景（空のドームにはる JPG） ----------
-// Poly Haven の色調整ずみの JPG（tonemapped：HDR を見た目に合わせて JPG にしたもの）を元データに取る
+// ---------- 背景の空の絵（kind: sky） ----------
+// Poly Haven の色調整ずみの JPG（tonemapped）を、元データとして取ってくる
 export async function getSky(id, { out = 'assets/_raw/sky', name, note } = {}) {
   const inf = await info(id);
   const e = (await files(id)).tonemapped;
-  if (!e) throw new Error(`${id} に 色調整ずみの JPG（tonemapped）がない`);
+  if (!e) throw new Error(`${id} に色調整ずみの JPG（tonemapped）がない`);
   const dest = path.join(abs(out), `${name || id}.jpg`);
   const r = await download(e.url, dest, { md5: e.md5 });
   await addCredit({
@@ -179,8 +179,8 @@ export async function getSky(id, { out = 'assets/_raw/sky', name, note } = {}) {
   return { id, file: rel(dest) };
 }
 
-// レベル補正の表（色ごと 0〜255 → 0〜255）：black より暗い所は黒、white より明るい所は白、あいだは gamma のカーブ
-//   gamma が 1 より大きいと暗い所がより暗く（夜の空：空は紺に、月と星は明るいまま）
+// レベル補正の表（0〜255）を、色ごとに作る。black 以下は 0、white 以上は 255 になり、間は gamma の曲線で変わる
+// gamma を 1 より大きくすると、暗い所がさらに暗くなる。月と星の明るさを残して夜空を紺色にするときに使う
 export function levelsLUT({ black = 0, white = 255, gamma = 1 } = {}) {
   const ch = (v) => (Array.isArray(v) ? v : [v, v, v]);
   const B = ch(black);
@@ -194,8 +194,10 @@ export function levelsLUT({ black = 0, white = 255, gamma = 1 } = {}) {
   );
 }
 
-// 空の絵を作る：上の top（割合。0.5＝上半分＝地平線より上）を切り出し、はば width px に。色の調整は
-//   modulate：{ brightness, saturation, hue }（sharp）、tint：[r, g, b] をかける、levels：levelsLUT の値
+// 空の絵を作る。上から top の割合（0.5 なら地平線より上）を切り出し、幅を width（px）にして色を整える
+//   modulate  sharp の { brightness, saturation, hue }
+//   tint      掛ける色 [r, g, b]
+//   levels    levelsLUT に渡す値
 export async function makeSky(src, dst, { width = 4096, top = 0.5, quality = 82, modulate, tint, levels } = {}) {
   const m = await sharp(src).metadata();
   const h = Math.round(m.height * top);

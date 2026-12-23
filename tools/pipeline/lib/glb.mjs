@@ -1,5 +1,5 @@
-// GLB を調べる・軽くする・大きさをそろえる（gltf.report の中身と同じ glTF-Transform を、コマンドで使う）
-// ・ブラウザの gltf.report に手でドロップする代わり。設定をマニフェストに書けば、何度でも同じ結果になる
+// GLB を調べる・軽くする・大きさをそろえる。ブラウザの gltf.report と同じ glTF-Transform を使う
+// 設定はマニフェストに書くので、何度実行しても同じ結果になる
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { NodeIO, Logger } from '@gltf-transform/core';
@@ -48,7 +48,7 @@ export function getIO() {
   return ioP;
 }
 
-// 三角形の数（描くときの数。インスタンスは1回分）
+// 描くときの三角形の数
 function triCount(prim) {
   const idx = prim.getIndices();
   const pos = prim.getAttribute('POSITION');
@@ -74,7 +74,7 @@ async function imageSize(tex) {
   }
 }
 
-// 中身の数字（検査・レポートで使う）
+// モデルの中身の数字。検査と表示に使う
 export async function inspectDoc(doc, fileBytes) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() || root.listScenes()[0];
@@ -123,9 +123,8 @@ export async function inspectDoc(doc, fileBytes) {
     return { name: a.getName(), duration: +dur.toFixed(3), channels: a.listChannels().length };
   });
   const ext = root.listExtensionsUsed().map((e) => e.extensionName);
-  // GPU に載る絵の量（ミップマップで約 4/3 倍）
-  // ・JPG・PNG・WebP は広げて RGBA8（1画素 4バイト）
-  // ・KTX2（Basis ETC1S）は縮めたまま。PC の BC7・iPad の ETC2（すける絵）で 1バイト、iPad の ETC2（すけない絵）は 0.5バイト。多いほうで数える
+  // GPU に載る絵の量。mipmap を含めて 4/3 倍になる
+  // JPG・PNG・WebP は1画素4バイト（RGBA8）に広がる。KTX2 は端末の形式によって1画素 0.5〜1バイトなので、多いほうの1バイトで数える
   const texGPU = textures.reduce((s, t) => s + (t.w ? (t.w * t.h * (t.mime === 'image/ktx2' ? 1 : 4) * 4) / 3 : 0), 0);
   return {
     bytes: fileBytes,
@@ -162,7 +161,7 @@ export function printInspect(file, r) {
     `  三角形 ${r.tris.toLocaleString()}  頂点 ${r.verts.toLocaleString()}  描画 ${r.prims}回  メッシュ ${r.meshes}  ノード ${r.nodes}`,
   );
   log.info(
-    `  大きさ（m）幅 ${r.bounds.size[0]} × 高さ ${r.bounds.size[1]} × 奥 ${r.bounds.size[2]}   いちばん下 y=${r.bounds.min[1]}`,
+    `  大きさ（m）幅 ${r.bounds.size[0]} × 高さ ${r.bounds.size[1]} × 奥行き ${r.bounds.size[2]}   下端 y=${r.bounds.min[1]}`,
   );
   log.info(
     `  絵 ${r.textures.map((t) => `${t.w}x${t.h}${MIME_LABEL[t.mime] || 'jpg'}`).join(', ') || 'なし'}  GPU約 ${fmtBytes(r.texGPU)}`,
@@ -177,10 +176,9 @@ export function printInspect(file, r) {
   if (r.extensions.length) log.info(`  拡張 ${r.extensions.join(', ')}`);
 }
 
-// ---------- 大きさ・置き方をそろえる ----------
-// ・高さを height(m) に、足元（いちばん下）を y=0 に、左右・前後のまん中を原点に
-// ・いまある一番上のノードたちを、新しい親ノード（__normalize）の下に入れて、その親の変形で合わせる
-//   （骨入りのモデルも、骨ごと動くので安全）
+// ---------- 大きさと置き方をそろえる ----------
+// 高さを height（m）にし、足元を y=0、左右と前後の中心を原点に合わせる
+// 最上位のノードを新しい親（__normalize）の下に入れ、親の変形だけで合わせる。骨入りのモデルも骨ごと動くので、形がくずれない
 export function normalizeDoc(doc, { height, ground = true, center = true, yaw = 0 } = {}) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() || root.listScenes()[0];
@@ -193,7 +191,7 @@ export function normalizeDoc(doc, { height, ground = true, center = true, yaw = 
   const ty = ground ? -b.min[1] * s : 0;
   const tz = center ? -cz * s : 0;
   const parent = doc.createNode('__normalize').setScale([s, s, s]);
-  // まわす（y軸）：正面の向きをそろえる。まわしてから位置を合わせる
+  // y 軸まわりに回して正面の向きをそろえる。位置は、回したあとの向きで合わせる
   const q = [0, Math.sin((yaw * Math.PI) / 360), 0, Math.cos((yaw * Math.PI) / 360)];
   if (yaw) {
     parent.setRotation(q);
@@ -210,11 +208,9 @@ export function normalizeDoc(doc, { height, ground = true, center = true, yaw = 
 }
 
 // ---------- 長い物（ラケット）の向きをそろえる ----------
-// Tripo の出力は、置き方（寝かせる・立てる・ななめ）がばらばら。点のちらばり（主成分）で向きを決める
-// ・いちばん長い向き → Y。太い端（ラケットの頭）を -Y、細い端（グリップの端）を +Y に
-// ・いちばん薄い向き → Z（ラケットの面の向き）、残り（はば）→ X
-// ・長さ（Y の大きさ）を length(m) に、細い端を y = top に。X・Z はまん中を 0 に
-// ゲームでは、原点（グリップを握る所）を手の骨につけるだけでよい（docs/ASSET_CONTRACT.md）
+// Tripo の出力は置き方がばらばらなので、頂点の散らばり（主成分）から向きを決める
+// 最も長い向きを Y、最も薄い向きを Z（ラケットの面の向き）、残りを X にする。太い端（頭）が -Y、細い端（グリップ）が +Y になる。
+// 長さを length（m）にし、細い端を y = top に置く。ゲームでは、原点を手の骨に付けるだけでよい（docs/ASSET_CONTRACT.md）
 export function alignLongDoc(doc, { length, top = 0 } = {}) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() || root.listScenes()[0];
@@ -239,7 +235,7 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
       }
     }
   });
-  if (pts.length < 4) throw new Error('向きそろえ：形の点がない');
+  if (pts.length < 4) throw new Error('向きをそろえられない：頂点がない');
   const c = [0, 1, 2].map((k) => pts.reduce((a, p) => a + p[k], 0) / pts.length);
   const C = [
     [0, 0, 0],
@@ -248,11 +244,11 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
   ];
   for (const p of pts) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += (p[i] - c[i]) * (p[j] - c[j]);
   const { vals, vecs } = eigSym3(C);
-  const ord = [0, 1, 2].sort((a, b) => vals[b] - vals[a]); // 大きい順：長さ・はば・あつみ
+  const ord = [0, 1, 2].sort((a, b) => vals[b] - vals[a]); // 長さ、幅、厚みの順
   const u = vecs[ord[0]];
   const w = vecs[ord[1]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  // 太い端はどちらか：両はし 30% の点の、はばの向きの広がりをくらべる
+  // 両端から 30% までの頂点の幅を比べて、太い端を決める
   const t = pts.map((p) => dot(p, u));
   const tmin = Math.min(...t);
   const tmax = Math.max(...t);
@@ -280,7 +276,7 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
     parent.addChild(child);
   }
   scene.addChild(parent);
-  // 骨がなければ、変形を形の点に焼きこむ（ノードは回さない。three.js の箱の大きさ・当たりがそのまま正しくなる）
+  // 骨がなければ、変形を頂点に焼きこむ。ノードに回転が残らないので、three.js での大きさの計算や当たり判定にそのまま使える
   if (!root.listSkins().length) {
     const meshNodes = [];
     parent.traverse((n) => {
@@ -296,10 +292,10 @@ export function alignLongDoc(doc, { length, top = 0 } = {}) {
 }
 
 // ---------- ラケットの頭の内側（ガット）を抜く ----------
-// Tripo のガットは、軽くすると穴だらけ・ぼこぼこになる。頭の内側の三角形を消して、ゲームで透ける糸の絵をはる
-// 頭のだ円（まん中の y・はばの半分 a・高さの半分 b）は、y ごとの X のはばから決める。だ円の k 倍より内側の三角形を消す
-// 頭の大きさは、メッシュのノードの extras.racketHead に書く（three.js では userData.racketHead）
-// alignLongDoc のあと（頭が -Y・面が Z・変形が焼きこまれている）に使う
+// Tripo が作るガットは、軽くすると穴だらけになる。頭の内側の三角形を消し、ゲームで透ける糸の絵を貼る
+// 頭の形は、高さごとの幅から楕円（中心 cy、幅の半分 a、高さの半分 b）として求め、その k 倍より内側を消す。
+// 求めた楕円はノードの extras.racketHead に書く。three.js では userData.racketHead で読める。
+// alignLongDoc で向きをそろえ、変形を焼きこんだあとに使う
 export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
   const nodes = doc
     .getRoot()
@@ -319,7 +315,7 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
   const ymin = Math.min(...pos.map((p) => p[1]));
   const ymax = Math.max(...pos.map((p) => p[1]));
   const L = ymax - ymin;
-  // 下（頭のがわ）60% の中で、いちばんはばの広い高さ＝頭のまん中
+  // 頭がある下側 60% のうち、幅が最も広い高さを頭の中心とする
   const bins = new Map();
   for (const [x, y] of pos) {
     if (y > ymin + 0.6 * L) continue;
@@ -364,7 +360,7 @@ export function hollowHeadDoc(doc, { k = 0.86 } = {}) {
   return { ...head, removed };
 }
 
-// 3×3 の対称行列の固有値・固有ベクトル（ヤコビ法）
+// 3×3 の対称行列の固有値と固有ベクトル（ヤコビ法）
 function eigSym3(A) {
   const a = A.map((r) => r.slice());
   const V = [
@@ -407,7 +403,7 @@ function eigSym3(A) {
   return { vals: [a[0][0], a[1][1], a[2][2]], vecs: [0, 1, 2].map((j) => [V[0][j], V[1][j], V[2][j]]) };
 }
 
-// 回転の行列（行が新しい X・Y・Z の向き）→ クォータニオン [x, y, z, w]
+// 回転行列（行が新しい X・Y・Z の向き）をクォータニオン [x, y, z, w] にする
 function quatFromRows(R) {
   const [[m00, m01, m02], [m10, m11, m12], [m20, m21, m22]] = R;
   const tr = m00 + m11 + m22;
@@ -427,8 +423,8 @@ function quatFromRows(R) {
   return [(m02 + m20) / S, (m12 + m21) / S, 0.25 * S, (m10 - m01) / S];
 }
 
-// ---------- テカリを抑える ----------
-// 粗さの下限（roughness-min）・金属の上限（metal-max）。絵（metallicRoughness テクスチャ）があれば絵の画素も直す
+// ---------- つやを抑える ----------
+// 粗さの下限（roughMin）と金属の上限（metalMax）を当てる。粗さと金属のテクスチャがあれば、絵の画素も直す
 async function tameShine(doc, { roughMin, metalMax }) {
   if (roughMin === undefined && metalMax === undefined) return;
   const done = new Set();
@@ -440,7 +436,7 @@ async function tameShine(doc, { roughMin, metalMax }) {
     const t = m.getMetallicRoughnessTexture();
     if (!t || done.has(t)) continue;
     done.add(t);
-    // 絵の G＝粗さ、B＝金属。係数（factor）をかけた最終の値が下限・上限に収まるように画素を直す
+    // 絵の G が粗さ、B が金属。係数を掛けた最終の値が範囲に収まるように直す
     const rf = m.getRoughnessFactor() || 1;
     const mf = m.getMetallicFactor();
     const { data, info } = await sharp(Buffer.from(t.getImage()))
@@ -458,14 +454,24 @@ async function tameShine(doc, { roughMin, metalMax }) {
   }
 }
 
-// ---------- 軽くする（ひとまとめ） ----------
+// ---------- 軽くする ----------
 export const KTX2_DEFAULTS = { quality: 128, slots: 'baseColorTexture|normalTexture' };
-// opts: height, faces（三角形の上限）, tex（絵の一辺の上限 px）, compress（draco|meshopt|none）, format（webp|jpeg|png|keep）,
-//       roughMin, metalMax, yaw, keepAnimations, join（同じ材質のメッシュをまとめる）,
-//       align（'long'＝長い物の向きそろえ：ラケット。height を長さに使う）, top（align のとき、細い端の y）,
-//       hollow（align のあと、ラケットの頭の内側＝ガットを抜く。true か、だ円の何倍の内側か）,
-//       colorOnly（色の絵だけ残す。凹凸・粗さと金属・影の絵を外す：ゲームの軽い材質は色の絵しか使わないので、ファイルが軽くなる）
-//       ktx2（GPU に縮めたまま載る KTX2 にする。true か { quality（1〜255）, slots（どの使われ方の絵か） }。lib/ktx2.mjs）
+// GLB を軽くして書き出す。opts の中身は次のとおり
+//   height          高さ（m）。align が 'long' なら長さ
+//   ground, center  false なら、足元や中心を合わせない
+//   yaw             y 軸まわりの回転（度）
+//   faces           三角形の上限
+//   simplifyError   形のくずれの上限
+//   join            false なら、同じ材質のメッシュをまとめない
+//   tex             テクスチャの一辺の上限（px）
+//   format          絵の形式。webp（既定）、jpeg、png、keep（変えない）
+//   compress        形の圧縮。draco（既定）、meshopt、none
+//   roughMin        粗さの下限。metalMax は金属の上限
+//   align           'long' なら、長い物の向きをそろえて細い端を y = top に置く
+//   hollow          align のあとで、ラケットの頭の内側を抜く。数なら楕円の倍率
+//   colorOnly       色のテクスチャだけを残す
+//   ktx2            true か { quality（1〜255）, slots }。絵を KTX2 にする（ktx2.mjs）
+//   keepAnimations  false なら、動きのキーの間引きをしない
 export async function optimize(inFile, outFile, opts = {}) {
   const io = await getIO();
   const doc = await io.read(abs(inFile));
@@ -474,14 +480,14 @@ export async function optimize(inFile, outFile, opts = {}) {
   const skinned = doc.getRoot().listSkins().length > 0;
   const steps = [];
 
-  // 圧縮を一度ほどく（読み込み時に展開ずみ。書き出し時の拡張を外す）
+  // 圧縮の拡張を外す。中身は読みこんだときに展開されている
   for (const e of doc.getRoot().listExtensionsUsed()) {
     if (e instanceof KHRDracoMeshCompression || e instanceof EXTMeshoptCompression) e.dispose();
   }
 
   await doc.transform(dedup(), prune(), unpartition());
   steps.push('dedup+prune');
-  // Tripo の出力に付いてくる「体積（KHR_materials_volume）」は、透過（transmission）がないなら意味がなく、描画の負担だけ。外す
+  // Tripo の出力に付く KHR_materials_volume は、透過がなければ見た目に効かず、描画が重くなるだけなので外す
   for (const e of doc.getRoot().listExtensionsUsed()) {
     if (
       e.extensionName === 'KHR_materials_volume' &&
@@ -501,7 +507,7 @@ export async function optimize(inFile, outFile, opts = {}) {
   await doc.transform(weld({}));
   steps.push('weld');
 
-  // 三角形を減らす：上限 faces に向けて ratio を決める。形がくずれすぎないよう error の上限も付ける
+  // 三角形を上限 faces まで減らす。error の上限で、形がくずれすぎるのを防ぐ
   const tris = (await inspectDoc(doc, 0)).tris;
   if (opts.faces && tris > opts.faces) {
     const ratio = Math.max(0.01, opts.faces / tris);
@@ -513,19 +519,18 @@ export async function optimize(inFile, outFile, opts = {}) {
         lockBorder: false,
       }),
     );
-    // 法線の付け直し（減らしたあとの面に合わせる）は、元に法線があった時だけ
     steps.push(`simplify（${tris.toLocaleString()} → 目標 ${opts.faces.toLocaleString()}）`);
   }
-  // 大きさ・足元は、形を減らしたあとに合わせる（減らすと一番下の点が消えて、少し浮くことがあるため）
+  // 減らすと最も低い頂点が消えて少し浮くことがあるので、大きさと足元は、三角形を減らしたあとに合わせる
   if (opts.align === 'long') {
     const n = alignLongDoc(doc, { length: opts.height, top: opts.top ?? 0 });
     steps.push(`向きそろえ（長い物：×${n.scale.toFixed(4)}・${n.size.map((x) => x.toFixed(3)).join('×')}m）`);
     if (opts.hollow) {
       const h = hollowHeadDoc(doc, { k: opts.hollow === true ? undefined : opts.hollow });
       await doc.transform(prune());
-      steps.push(`頭の内側を抜く（三角形 ${h.removed}・頭 y=${h.cy} はば ${h.a} 高さ ${h.b}）`);
+      steps.push(`頭の内側を抜く（三角形 ${h.removed}・頭 y=${h.cy} 幅の半分 ${h.a} 高さの半分 ${h.b}）`);
     }
-  } else if (opts.height || opts.ground !== false) {
+  } else if (opts.height || opts.yaw || opts.ground !== false || opts.center !== false) {
     const n = normalizeDoc(doc, {
       height: opts.height,
       ground: opts.ground !== false,
@@ -536,7 +541,7 @@ export async function optimize(inFile, outFile, opts = {}) {
   }
   await tameShine(doc, { roughMin: opts.roughMin, metalMax: opts.metalMax });
   if (opts.roughMin !== undefined || opts.metalMax !== undefined) {
-    steps.push(`テカリ（粗さ≥${opts.roughMin ?? '-'}・金属≤${opts.metalMax ?? '-'}）`);
+    steps.push(`つや（粗さ≥${opts.roughMin ?? '-'}・金属≤${opts.metalMax ?? '-'}）`);
   }
 
   if (opts.keepAnimations !== false && doc.getRoot().listAnimations().length) {
@@ -553,24 +558,25 @@ export async function optimize(inFile, outFile, opts = {}) {
           n++;
         }
       }
-      m.setMetallicFactor(0).setRoughnessFactor(1); // 粗さ・金属の 絵が ないと 金属 1 の まま 暗く 見えるので、つや なしに（ゲームの Lambert と 同じ 見え方）
+      // 粗さと金属のテクスチャを外すと係数の 1 がそのまま効き、暗く見えるので、つやなしにする
+      m.setMetallicFactor(0).setRoughnessFactor(1);
     }
     await doc.transform(prune());
-    steps.push(`色の絵だけ（${n} まい外す）`);
+    steps.push(`色のテクスチャだけ（${n}枚外す）`);
   }
 
-  // 絵：一辺の上限＋形式（webp が軽い。iPad の Safari 14 以降は対応）
+  // 絵を縮小し、形式を変える。webp は軽く、iPad の Safari 14 以降で読める
   const fmt = opts.format || 'webp';
   const resize = opts.tex ? [opts.tex, opts.tex] : undefined;
-  // KTX2 にする絵は、先に大きさだけ合わせて PNG（画質の落ちない形）にしてから KTX2 に。WebP と KTX2 の 2回 画質を落とさないように
-  // （KTX2 になった絵は、このあとの textureCompress が 自分で とばす）
+  // KTX2 にする絵は、縮小して PNG にしてから KTX2 にする。WebP を経由すると画質が2回落ちるため。
+  // KTX2 になった絵は、あとの textureCompress が飛ばす
   if (opts.ktx2) {
     const k = { ...KTX2_DEFAULTS, ...(opts.ktx2 === true ? {} : opts.ktx2) };
     await doc.transform(
       textureCompress({ encoder: sharp, targetFormat: 'png', resize, slots: new RegExp(`^(${k.slots})$`) }),
     );
     const r = await ktx2Doc(doc, k);
-    if (r.n) steps.push(`KTX2 ${r.n}まい（q${k.quality}）`);
+    if (r.n) steps.push(`KTX2 ${r.n}枚（q${k.quality}）`);
   }
   if (opts.tex || fmt !== 'keep') {
     await doc.transform(
@@ -585,7 +591,7 @@ export async function optimize(inFile, outFile, opts = {}) {
   }
   await doc.transform(prune(), dedup());
 
-  // 形の圧縮。three.js 側は DRACOLoader（draco）か MeshoptDecoder（meshopt）が要る
+  // 形の圧縮。three.js では、draco は DRACOLoader、meshopt は MeshoptDecoder で読む
   const comp = opts.compress || 'draco';
   if (comp === 'draco') {
     await doc.transform(
@@ -616,7 +622,7 @@ export async function cli(args) {
   if (sub === 'optimize') {
     if (!a || !b) {
       throw new Error(
-        '使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--color-only] [--ktx2 [画質]]',
+        '使い方：pipe glb optimize <in.glb> <out.glb> [--height m] [--faces n] [--tex px] [--compress draco|meshopt|none] [--format webp|jpeg|png|keep] [--roughness-min r] [--metal-max m] [--yaw 度] [--align long --top m] [--no-ground] [--no-center] [--color-only] [--ktx2 [画質]]',
       );
     }
     const r = await optimize(a, b, {
@@ -630,17 +636,17 @@ export async function cli(args) {
       yaw: num(args.yaw, 0),
       align: args.align,
       top: num(args.top),
-      ground: args['no-ground'] ? false : true,
-      center: args['no-center'] ? false : true,
+      ground: !args['no-ground'],
+      center: !args['no-center'],
       colorOnly: !!args['color-only'],
       ktx2: args.ktx2 ? (args.ktx2 === true ? true : { quality: num(args.ktx2) }) : undefined,
     });
     log.ok(`${rel(abs(a))} → ${rel(abs(b))}`);
     log.info(`  手順：${r.steps.join(' → ')}`);
     log.info(
-      `  大きさ ${fmtBytes(r.before.bytes)} → ${fmtBytes(r.after.bytes)}（${((100 * r.after.bytes) / r.before.bytes).toFixed(0)}%）  三角形 ${r.before.tris.toLocaleString()} → ${r.after.tris.toLocaleString()}  GPUの絵 ${fmtBytes(r.before.texGPU)} → ${fmtBytes(r.after.texGPU)}`,
+      `  大きさ ${fmtBytes(r.before.bytes)} → ${fmtBytes(r.after.bytes)}（${((100 * r.after.bytes) / r.before.bytes).toFixed(0)}%）  三角形 ${r.before.tris.toLocaleString()} → ${r.after.tris.toLocaleString()}  GPUのテクスチャ ${fmtBytes(r.before.texGPU)} → ${fmtBytes(r.after.texGPU)}`,
     );
-    log.info(`  寸法 ${r.after.bounds.size.join(' × ')} m  いちばん下 y=${r.after.bounds.min[1]}`);
+    log.info(`  寸法 ${r.after.bounds.size.join(' × ')} m  下端 y=${r.after.bounds.min[1]}`);
     return r;
   }
   throw new Error('使い方：pipe glb inspect|optimize …');

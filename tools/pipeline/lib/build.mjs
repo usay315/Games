@@ -1,6 +1,6 @@
-// マニフェスト（assets/pipeline.json）どおりに、素材をまとめて「取る → 作る → 軽くする → 検査」する
-// ・すでにできている所は飛ばす（何度実行しても同じ結果。お金のかかる生成は記録を見て二度しない）
-// ・APIキーがない生成は「やることリスト」に出す（Studio に貼る文と、ダウンロードの置き場所）
+// マニフェスト（assets/pipeline.json）のとおりに、素材をまとめて取る・作る・軽くする・検査する
+// できている所は飛ばすので、何度実行しても結果は同じ。お金のかかる生成は送った記録を見て、二重に送らない。
+// API キーがなくて作れない素材は、人がすることの一覧に出す
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import crypto from 'node:crypto';
@@ -36,7 +36,7 @@ const STATE = abs('assets/_raw/.state.json');
 const INBOX = abs('assets/_inbox');
 const hash = (o) => crypto.createHash('md5').update(JSON.stringify(o)).digest('hex').slice(0, 12);
 
-// 受け取り箱（assets/_inbox）：Tripo Studio などから落としたファイルを「素材id.glb」か raw と同じ名前で置くと、raw に移す
+// 受け取り箱（assets/_inbox）のファイルを raw に移す。ファイル名は「素材id.glb」か、raw と同じ名前
 async function takeFromInbox(a) {
   if (!exists(INBOX) || !a.raw) return false;
   const ext = path.extname(a.raw);
@@ -52,11 +52,11 @@ async function takeFromInbox(a) {
   return false;
 }
 
-// raw を用意する：受け取り箱 → GitHub のリリース → Tripo API → 仮置き（placeholder）の順
-// ・仮置きで用意した raw は state に印をつけ、あとで Tripo のキーが使えるようになったら作り直す
+// 元データ（raw）を用意する。受け取り箱、GitHub のリリース、Tripo の API、仮置き（placeholder）の順に探す
+// 仮置きで用意した素材は state に印を付け、Tripo のキーが使えるようになったら作りなおす
 async function ensureRaw(m, a, opts, todo, state) {
   const releaseUrl = (rs) => `https://github.com/${m.repo || 'usay315/Games'}/releases/download/${rs.tag}/${rs.file}`;
-  // 元の絵がなくても、T ポーズの作り方（tpose）が書いてあれば Tripo で作れる
+  // 元の絵がなくても、T ポーズの絵の作り方（tpose）があれば Tripo で作れる
   const tripoReady =
     a.source?.tripo &&
     secret('TRIPO_API_KEY') &&
@@ -87,9 +87,9 @@ async function ensureRaw(m, a, opts, todo, state) {
   }
   if (a.source?.tripo) {
     if (tripoReady) {
-      // 前に送った仕事があれば使い回す（仮置きでも作り直しの二重払いはしない）。わざと作り直すのは tripo gen <id> --force
+      // 仮置きから作りなおすときも、前に送った仕事があれば使い回す。わざと作りなおすには tripo gen <id> --force を使う
       const r = await tripo.generateAsset(m, a, { dryRun: opts.dryRun });
-      // T ポーズの絵ができたところで止まった：人（か Claude）が絵を見てから、もう一度 build
+      // T ポーズの絵ができたら止める。人が絵を確かめてから、もう一度 build する
       if (r.review) {
         todo.push({ id: a.id, what: `T ポーズの絵 ${r.review} を見る。よければもう一度 build（3D・骨・動き）` });
         return false;
@@ -129,7 +129,7 @@ async function ensureRaw(m, a, opts, todo, state) {
   return false;
 }
 
-// モデルの出典：どこで作ったか（Tripo API の仕事・GitHub のリリース・仮置き・受け取り箱）を credits に書く
+// モデルをどこで作ったかを出典に書く
 async function modelCredit(m, a, state) {
   const rec = await tripo.taskRecord(a.id);
   const T = { ...(m.tripo || {}), ...(a.source?.tripo || {}) };
@@ -166,205 +166,200 @@ async function modelCredit(m, a, state) {
   await addCredit({ file: a.out, author: '', ...entry });
 }
 
+// 軽量化の設定。素材の optimize を優先し、なければ決まり（contract）の値を使う
 function optimizeOptions(m, a) {
   const c = contractFor(m, a);
   const o = a.optimize || {};
   return {
     height: a.height,
     faces: o.faces ?? (c.maxTris ? Math.floor(c.maxTris * 0.95) : undefined),
-    simplifyError: o.simplifyError, // 形のくずれの上限（既定は 0.01、骨入りは 0.005）。もっと減らしたいときに上げる
+    // 形のくずれの上限。既定は 0.01、骨入りは 0.005。三角形をもっと減らしたいときに上げる
+    simplifyError: o.simplifyError,
     tex: o.tex ?? c.maxTex,
     compress: o.compress ?? m.compress ?? 'draco',
     format: o.format ?? 'webp',
     roughMin: o.roughMin ?? c.roughMin,
     metalMax: o.metalMax ?? c.metalMax,
     yaw: o.yaw ?? 0,
-    align: o.align, // 'long'：長い物（ラケット）の向きそろえ。height を長さに使う
+    // 'long' なら、ラケットなど長い物の向きをそろえる。height は長さとして使う
+    align: o.align,
     top: o.top,
-    hollow: o.hollow, // ラケットの頭の内側（ガット）を抜く
-    colorOnly: o.colorOnly, // 色の絵だけ残す（ゲームが Lambert の 軽い 材質で 描く 小物。凹凸・粗さ・影の 絵を 外して 軽く）
-    ktx2: ktx2Options(m, o.ktx2, a.contract || a.kind), // GPU に 縮めたまま 載る KTX2 に（マニフェストの いちばん上の ktx2 が 全部の モデルの 決まり。ktx2.contracts で 種類ごとに 上書き）
+    hollow: o.hollow, // ラケットの頭の内側を抜く
+    // 色のテクスチャだけを残す。ゲームの小物の材質は法線・粗さ・陰（AO）のテクスチャを使わないので、外して軽くする
+    colorOnly: o.colorOnly,
+    // GPU に圧縮したまま載る KTX2 にする。設定の重ね方は ktx2.mjs の ktx2Options
+    ktx2: ktx2Options(m, o.ktx2, a.contract || a.kind),
   };
 }
 
+// その段階をするか。--only がなければ全部する
+const wants = (opts, step) => !opts.only || opts.only.includes(step);
+
+// Poly Haven の素材（光に使う空・背景の空・質感）を取り、ゲーム用に直す
+async function buildPolyhaven(m, a, opts, res) {
+  const s = a.source;
+  const name = a.name || a.id;
+  // 質感のテクスチャは元データ（assets/_raw/tex/）に取り、ゲーム用に縮小・変換して out に書く
+  const rawDir = a.kind === 'pbr' ? `assets/_raw/tex/${name}` : null;
+  // 空の絵は色調整ずみの JPG を assets/_raw/sky/ に取り、上半分を切り出して a.sky の設定で色を整える
+  const rawSky = a.kind === 'sky' ? `assets/_raw/sky/${name}.jpg` : null;
+  const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || rawSky || a.out;
+  if (wants(opts, 'fetch')) {
+    if (opts.dryRun) {
+      log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${rawSky ? '色調整ずみの JPG' : s.res} → ${out}`);
+    } else {
+      if (rawSky) await ph.getSky(s.polyhaven, { out: path.dirname(rawSky), name });
+      else await ph.get(s.polyhaven, { res: s.res || '1k', maps: s.maps, out, name: a.name });
+      res.steps.push('fetch');
+    }
+  }
+  if (!wants(opts, 'optimize')) return;
+  if (rawSky) await optimizeSky(m, a, rawSky, opts, res);
+  if (rawDir && !opts.dryRun && exists(abs(rawDir))) await optimizePBR(m, a, rawDir, res);
+}
+
+// 背景の空の絵。JPG を書き、隣に KTX2 も置く。ゲームは KTX2 を先に読み、読めなければ JPG を使う
+async function optimizeSky(m, a, rawSky, opts, res) {
+  const k = { width: 4096, top: 0.5, ...(a.sky || {}) };
+  const kx = ktx2Options(m, a.ktx2);
+  const dst = a.out.replace(/\.\w+$/, '.ktx2');
+  if (opts.dryRun) {
+    const { modulate, tint, levels } = k;
+    log.info(
+      `[dry-run] ${a.id}: 上 ${k.top * 100}% を切り出して幅 ${k.width}px に縮小、色の調整 ${JSON.stringify({ modulate, tint, levels })} → ${a.out}${kx ? `（と ${dst}）` : ''}`,
+    );
+    return;
+  }
+  if (!exists(abs(rawSky))) return;
+  const size = await ph.makeSky(abs(rawSky), abs(a.out), k);
+  const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rawSky);
+  if (credit) {
+    await addCredit({ ...credit, file: a.out, note: `色調整ずみの JPG の上 ${k.top * 100}%・${k.width}px・色を調整` });
+  }
+  log.ok(`${a.out}  ${fmtBytes(size)}`);
+  res.steps.push('sky');
+  if (!kx) return;
+  await writeKTX2(abs(a.out), abs(dst), { color: true, quality: kx.quality }, credit);
+  res.steps.push('ktx2');
+}
+
+// 質感のテクスチャ。縮小して JPG か WebP で書き、ゲームが KTX2 で読む絵は隣に KTX2 も置く（読む側は js/assets.js の loadPBR）
+async function optimizePBR(m, a, rawDir, res) {
+  const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };
+  const kx = ktx2Options(m, a.ktx2);
+  const kmaps = pbrKTX2Maps(m, a);
+  const prefix = new RegExp(`^${a.name || a.id}_`);
+  let nk = 0;
+  await ensureDir(abs(a.out));
+  for (const f of await fsp.readdir(abs(rawDir))) {
+    const isColor = /_diff\./.test(f);
+    const base = f.replace(/\.\w+$/, '');
+    const dst = path.join(abs(a.out), `${base}.${p.format}`);
+    let img = sharp(path.join(abs(rawDir), f)).resize(p.max, p.max, { fit: 'inside', withoutEnlargement: true });
+    // 法線や粗さは色ではないので、色の間引き（クロマサブサンプリング）をしない
+    img =
+      p.format === 'webp'
+        ? img.webp({ quality: p.quality, smartSubsample: isColor })
+        : img.jpeg({ quality: p.quality, chromaSubsampling: isColor ? '4:2:0' : '4:4:4', mozjpeg: true });
+    await img.toFile(dst);
+    const st = await fsp.stat(dst);
+    const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rel(path.join(abs(rawDir), f)));
+    if (credit) await addCredit({ ...credit, file: rel(dst), note: `${credit.note}→${p.max}px` });
+    log.ok(`${rel(dst)}  ${fmtBytes(st.size)}`);
+    const map = base.replace(prefix, '');
+    if (!kmaps.includes(map)) continue;
+    // ktx2.linear には、名前が _diff でも色として扱わない絵を書く。コートの陰（aoMap）がこれに当たる
+    const color = isColor && !(kx.linear || []).includes(map);
+    const kdst = path.join(abs(a.out), `${base}.ktx2`);
+    await writeKTX2(dst, kdst, { color, normal: /^nor/.test(map), quality: kx.quality }, credit);
+    nk++;
+  }
+  res.steps.push('resize');
+  if (nk) res.steps.push('ktx2');
+}
+
+// 絵を KTX2 にして書き、出典も足す。
+// ゲームは絵を上下逆に読む（flipY）が、KTX2 は読むときに反転できないので、作るときに反転しておく
+async function writeKTX2(src, dst, { quality = 128, ...o }, credit) {
+  const buf = await encodeImage(await fsp.readFile(src), { ...o, quality, flipY: true });
+  await fsp.writeFile(dst, buf);
+  if (credit) await addCredit({ ...credit, file: rel(dst), note: `${rel(src)} を KTX2（Basis ETC1S）に` });
+  log.ok(`${rel(dst)}  ${fmtBytes(buf.length)}`);
+}
+
+async function buildModel(m, a, opts, res, todo, state) {
+  if (wants(opts, 'fetch') || wants(opts, 'generate')) {
+    if (!(await ensureRaw(m, a, opts, todo, state))) return;
+  }
+  if (!exists(abs(a.raw))) return;
+  const o = optimizeOptions(m, a);
+  const st = await fsp.stat(abs(a.raw));
+  const key = hash({ o, raw: [st.size, st.mtimeMs] });
+  if (wants(opts, 'optimize')) {
+    if (state[a.id]?.key === key && exists(abs(a.out)) && !opts.force) log.info(`  ${a.id}：軽量化ずみ（変更なし）`);
+    else if (opts.dryRun) log.info(`[dry-run] ${a.id}: optimize ${a.raw} → ${a.out} ${JSON.stringify(o)}`);
+    else {
+      const r = await optimize(a.raw, a.out, o);
+      state[a.id] = {
+        ...(state[a.id] || {}),
+        key,
+        at: new Date().toISOString(),
+        bytes: r.after.bytes,
+        tris: r.after.tris,
+      };
+      log.ok(
+        `${a.id}：${fmtBytes(r.before.bytes)} → ${fmtBytes(r.after.bytes)}、三角形 ${r.before.tris.toLocaleString()} → ${r.after.tris.toLocaleString()}`,
+      );
+      res.steps.push('optimize');
+    }
+  }
+  if (wants(opts, 'validate') && exists(abs(a.out))) {
+    const v = await validateAsset(m, a);
+    printResult(v);
+    res.valid = v.ok;
+  }
+  if (exists(abs(a.out)) && !opts.dryRun) await modelCredit(m, a, state);
+}
+
+async function buildSound(m, a, opts, res, todo) {
+  const n = a.source?.elevenlabs?.variations || 1;
+  const have = Array.from({ length: n }, (_, i) => exists(abs(`assets/_raw/audio/${a.id}_${i}.mp3`))).every(Boolean);
+  if (!have) {
+    if (secret('ELEVENLABS_API_KEY') && opts.generate !== false && wants(opts, 'generate')) {
+      await audio.generateAsset(m, a, { dryRun: opts.dryRun });
+    } else {
+      todo.push({ id: a.id, what: `ElevenLabs で作る（キーを登録すれば自動：ELEVENLABS_API_KEY）` });
+      return;
+    }
+  }
+  if (wants(opts, 'optimize') && !opts.dryRun) {
+    const outs = await audio.processAsset(m, a);
+    res.steps.push(`post×${outs.length}`);
+  }
+}
+
+// 素材を1つ作る。opts.only があれば、その段階だけをする。人がすることは todo に、作った記録は state に足す
 export async function buildAsset(m, a, opts = {}, todo = [], state = {}) {
-  const only = opts.only;
-  const want = (s) => !only || only.includes(s);
   const res = { id: a.id, steps: [] };
-  if (a.source?.polyhaven) {
-    const s = a.source;
-    // テクスチャは元データ（assets/_raw/tex/…）に取ってから、ゲーム用に縮小・変換して out に書く
-    const rawDir = a.kind === 'pbr' ? `assets/_raw/tex/${a.name || a.id}` : null;
-    // 空の絵（kind: sky）：色調整ずみの JPG を assets/_raw/sky/ に取ってから、上半分を切り出して色を整える（a.sky）
-    const rawSky = a.kind === 'sky' ? `assets/_raw/sky/${a.name || a.id}.jpg` : null;
-    const out = a.kind === 'hdri' ? path.dirname(a.out) : rawDir || rawSky || a.out;
-    if (want('fetch')) {
-      if (opts.dryRun) {
-        log.info(`[dry-run] ${a.id}: Poly Haven ${s.polyhaven} ${rawSky ? '色調整ずみの JPG' : s.res} → ${out}`);
-      } else if (rawSky) {
-        await ph.getSky(s.polyhaven, { out: path.dirname(rawSky), name: a.name || a.id });
-        res.steps.push('fetch');
-      } else {
-        await ph.get(s.polyhaven, { res: s.res || '1k', maps: s.maps, out, name: a.name });
-        res.steps.push('fetch');
-      }
-    }
-    if (rawSky && want('optimize')) {
-      const k = { width: 4096, top: 0.5, ...(a.sky || {}) };
-      if (opts.dryRun) {
-        log.info(
-          `[dry-run] ${a.id}: 上 ${k.top * 100}% を はば ${k.width}px に・色の調整 ${JSON.stringify({ modulate: k.modulate, tint: k.tint, levels: k.levels })} → ${a.out}${ktx2Options(m, a.ktx2) ? `（と ${a.out.replace(/\.\w+$/, '.ktx2')}）` : ''}`,
-        );
-      } else if (exists(abs(rawSky))) {
-        const size = await ph.makeSky(abs(rawSky), abs(a.out), k);
-        const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rawSky);
-        if (credit) {
-          await addCredit({
-            ...credit,
-            file: a.out,
-            note: `色調整ずみの JPG の上 ${k.top * 100}%・${k.width}px・色を調整`,
-          });
-        }
-        log.ok(`${a.out}  ${fmtBytes(size)}`);
-        res.steps.push('sky');
-        // KTX2 の 空（JPG の となりに .ktx2）。ゲームは KTX2 を 先に 読み、読めなければ JPG。
-        // 空の ドームは 絵の 上下を 返して 読む（flipY）が、KTX2 は 読むときに 返せないので、作るときに 返しておく
-        const kx = ktx2Options(m, a.ktx2);
-        if (kx) {
-          const dst = a.out.replace(/\.\w+$/, '.ktx2');
-          const buf = await encodeImage(await fsp.readFile(abs(a.out)), {
-            color: true,
-            quality: kx.quality ?? 128,
-            flipY: true,
-          });
-          await fsp.writeFile(abs(dst), buf);
-          if (credit) await addCredit({ ...credit, file: dst, note: `${a.out} を KTX2（Basis ETC1S）に` });
-          log.ok(`${dst}  ${fmtBytes(buf.length)}`);
-          res.steps.push('ktx2');
-        }
-      }
-    }
-    if (rawDir && want('optimize') && !opts.dryRun && exists(abs(rawDir))) {
-      const p = { max: 1024, format: 'jpg', quality: 82, ...(a.post || {}) };
-      const kx = ktx2Options(m, a.ktx2);
-      const kmaps = pbrKTX2Maps(m, a);
-      let nk = 0;
-      await ensureDir(abs(a.out));
-      for (const f of await fsp.readdir(abs(rawDir))) {
-        const isColor = /_diff\./.test(f);
-        const dst = path.join(abs(a.out), f.replace(/\.\w+$/, `.${p.format}`));
-        let img = sharp(path.join(abs(rawDir), f)).resize(p.max, p.max, { fit: 'inside', withoutEnlargement: true });
-        // 法線・粗さは色ではないので、色の圧縮（クロマの間引き）をしない
-        img =
-          p.format === 'webp'
-            ? img.webp({ quality: p.quality, smartSubsample: isColor })
-            : img.jpeg({ quality: p.quality, chromaSubsampling: isColor ? '4:2:0' : '4:4:4', mozjpeg: true });
-        await img.toFile(dst);
-        const st = await fsp.stat(dst);
-        const credit = (await readJSON(CREDITS_JSON, [])).find((c) => c.file === rel(path.join(abs(rawDir), f)));
-        if (credit) await addCredit({ ...credit, file: rel(dst), note: `${credit.note}→${p.max}px` });
-        log.ok(`${rel(dst)}  ${fmtBytes(st.size)}`);
-        // KTX2 の 質感（VS-1d：JPG の となりに .ktx2）。ゲームは KTX2 を 先に 読み、読めなければ JPG（js/assets.js の loadPBR）
-        // ・JPG は 読むときに 上下を 返す（flipY）が、KTX2 は 返せないので、作るときに 返しておく（しきつめる 絵も 凹凸の 向きも 同じに なる）
-        // ・ktx2.linear：色の 名前（_diff）でも 色では なく 使う 絵（コートの かげり＝aoMap）は sRGB に しない
-        const map = path
-          .basename(f)
-          .replace(/\.\w+$/, '')
-          .replace(new RegExp(`^${a.name || a.id}_`), '');
-        if (kmaps.includes(map)) {
-          const kdst = dst.replace(/\.\w+$/, '.ktx2');
-          const buf = await encodeImage(await fsp.readFile(dst), {
-            color: isColor && !(kx.linear || []).includes(map),
-            normal: /^nor/.test(map),
-            quality: kx.quality ?? 128,
-            flipY: true,
-          });
-          await fsp.writeFile(kdst, buf);
-          if (credit) await addCredit({ ...credit, file: rel(kdst), note: `${rel(dst)} を KTX2（Basis ETC1S）に` });
-          log.ok(`${rel(kdst)}  ${fmtBytes(buf.length)}`);
-          nk++;
-        }
-      }
-      res.steps.push('resize');
-      if (nk) res.steps.push('ktx2');
-    }
-    return res;
-  }
-  if (a.kind === 'model') {
-    if (want('fetch') || want('generate')) {
-      if (!(await ensureRaw(m, a, opts, todo, state))) return res;
-    }
-    if (!exists(abs(a.raw))) return res;
-    const o = optimizeOptions(m, a);
-    const st = await fsp.stat(abs(a.raw));
-    const key = hash({ o, raw: [st.size, st.mtimeMs] });
-    if (want('optimize')) {
-      if (state[a.id]?.key === key && exists(abs(a.out)) && !opts.force) log.info(`  ${a.id}：軽量化ずみ（変更なし）`);
-      else if (opts.dryRun) log.info(`[dry-run] ${a.id}: optimize ${a.raw} → ${a.out} ${JSON.stringify(o)}`);
-      else {
-        const r = await optimize(a.raw, a.out, o);
-        state[a.id] = {
-          ...(state[a.id] || {}),
-          key,
-          at: new Date().toISOString(),
-          bytes: r.after.bytes,
-          tris: r.after.tris,
-        };
-        log.ok(
-          `${a.id}：${fmtBytes(r.before.bytes)} → ${fmtBytes(r.after.bytes)}、三角形 ${r.before.tris.toLocaleString()} → ${r.after.tris.toLocaleString()}`,
-        );
-        res.steps.push('optimize');
-      }
-    }
-    if (want('validate') && exists(abs(a.out))) {
-      const v = await validateAsset(m, a);
-      printResult(v);
-      res.valid = v.ok;
-    }
-    if (exists(abs(a.out)) && !opts.dryRun) await modelCredit(m, a, state);
-    return res;
-  }
-  if (a.kind === 'font') {
-    if (want('fetch') || want('optimize')) {
-      const r = await buildFont(m, a, opts, state);
-      if (!r.dryRun && !r.skipped) res.steps.push('subset');
-    }
-    return res;
-  }
-  if (a.kind === 'icon') {
-    if (want('fetch') || want('optimize')) {
-      const r = await buildIcon(m, a, opts, state);
-      if (!r.dryRun && !r.skipped) res.steps.push('icon');
-    }
-    return res;
-  }
-  if (a.kind === 'sfx' || a.kind === 'bgm') {
-    const n = a.source?.elevenlabs?.variations || 1;
-    const have = Array.from({ length: n }, (_, i) => exists(abs(`assets/_raw/audio/${a.id}_${i}.mp3`))).every(Boolean);
-    if (!have) {
-      if (secret('ELEVENLABS_API_KEY') && opts.generate !== false && want('generate')) {
-        await audio.generateAsset(m, a, { dryRun: opts.dryRun });
-      } else {
-        todo.push({ id: a.id, what: `ElevenLabs で作る（キーを登録すれば自動：ELEVENLABS_API_KEY）` });
-        return res;
-      }
-    }
-    if (want('optimize') && !opts.dryRun) {
-      const outs = await audio.processAsset(m, a);
-      res.steps.push(`post×${outs.length}`);
-    }
-    return res;
+  if (a.source?.polyhaven) await buildPolyhaven(m, a, opts, res);
+  else if (a.kind === 'model') await buildModel(m, a, opts, res, todo, state);
+  else if (a.kind === 'sfx' || a.kind === 'bgm') await buildSound(m, a, opts, res, todo);
+  else if ((a.kind === 'font' || a.kind === 'icon') && (wants(opts, 'fetch') || wants(opts, 'optimize'))) {
+    const r = await (a.kind === 'font' ? buildFont : buildIcon)(m, a, opts, state);
+    if (!r.dryRun && !r.skipped) res.steps.push(a.kind === 'font' ? 'subset' : 'icon');
   }
   return res;
 }
 
-// まとめて作る順番（manifest の batches）。例：build --batch 1
+// マニフェストの batches に書いた、まとめて作る素材の id
 export function batchIds(m, name) {
-  const b = (m.batches || {})[name];
-  if (!b) {
-    throw new Error(`batches に「${name}」がない（あるもの：${Object.keys(m.batches || {}).join(', ') || 'なし'}）`);
+  const batches = m.batches || {};
+  const ids = batches[name]?.ids;
+  if (!ids) {
+    const names = Object.keys(batches).filter((k) => batches[k].ids);
+    throw new Error(`batches に「${name}」がない（あるもの：${names.join(', ') || 'なし'}）`);
   }
-  return b.ids || b;
+  return ids;
 }
 
 export async function build(ids = [], opts = {}) {
@@ -375,9 +370,9 @@ export async function build(ids = [], opts = {}) {
   const pick = ids.length
     ? m.assets.filter((a) => ids.some((id) => a.id === id || a.id.startsWith(`${id}.`)))
     : m.assets;
-  // お金のかかる生成の上限（1回の実行で使ってよいクレジット）
+  // 1回の実行で、お金のかかる生成に使ってよい上限
   tripo.setBudget({
-    caps: m.tripo?.maxSpendPerRun ?? m.tripo?.maxCreditsPerRun,
+    caps: m.tripo?.maxSpendPerRun,
     override: opts.maxSpend,
     minBalance: m.tripo?.minBalance,
   });
@@ -412,31 +407,25 @@ export async function build(ids = [], opts = {}) {
   return { results, todo };
 }
 
-// どこまでできているか
+// status の「出どころ」に出す名前
+function sourceLabel(a) {
+  if (a.source?.polyhaven) return 'Poly Haven';
+  if (a.source?.release) return 'リリース';
+  if (a.source?.tripo) return 'Tripo';
+  if (a.source?.elevenlabs) return 'ElevenLabs';
+  return { font: 'フォント', icon: 'ロゴ（コード）' }[a.kind] ?? '?';
+}
+
+// 素材ごとに、元データとゲーム用のファイルがあるかを調べる。元データの場所が決まっていない素材は、raw を null にする
 export async function status() {
   const m = await loadManifest();
   const rows = [];
   for (const a of m.assets) {
-    const out = a.kind === 'sfx' || a.kind === 'bgm' ? audio.outFiles(a).every(exists) : exists(abs(a.out));
-    const raw = a.raw
-      ? exists(abs(a.raw))
-      : a.kind === 'sfx' || a.kind === 'bgm'
-        ? exists(abs(`assets/_raw/audio/${a.id}_0.mp3`))
-        : null;
-    const src = a.source?.polyhaven
-      ? 'Poly Haven'
-      : a.source?.release
-        ? 'リリース'
-        : a.source?.tripo
-          ? 'Tripo'
-          : a.source?.elevenlabs
-            ? 'ElevenLabs'
-            : a.kind === 'font'
-              ? 'フォント'
-              : a.kind === 'icon'
-                ? 'ロゴ（コード）'
-                : '?';
-    rows.push({ id: a.id, kind: a.kind, src, raw, out });
+    const isSound = a.kind === 'sfx' || a.kind === 'bgm';
+    const out = isSound ? audio.outFiles(a).every(exists) : exists(abs(a.out));
+    const rawFile = a.raw || (isSound ? `assets/_raw/audio/${a.id}_0.mp3` : null);
+    const raw = rawFile ? exists(abs(rawFile)) : null;
+    rows.push({ id: a.id, kind: a.kind, src: sourceLabel(a), raw, out });
   }
   return rows;
 }
@@ -451,7 +440,7 @@ export async function cli(args) {
       );
     }
     const done = rows.filter((r) => r.out).length;
-    log.info(`\n${rows.length}個中 ${done}個 できている`);
+    log.info(`\n${rows.length}個のうち ${done}個ができている`);
     return rows;
   }
   const ids = args._.slice(1);
@@ -459,9 +448,9 @@ export async function cli(args) {
     dryRun: !!args['dry-run'],
     force: !!args.force,
     only: args.only ? list(args.only) : null,
-    generate: args['no-generate'] ? false : true,
+    generate: !args['no-generate'],
     batch: args.batch,
-    maxSpend: args['max-spend'] ?? args['max-credits'],
+    maxSpend: args['max-spend'],
   });
   if (r.results.some((x) => x.error || x.valid === false)) process.exitCode = 1;
   return r;

@@ -1,14 +1,14 @@
 {
-  "_about": "素材の一覧表（マニフェスト）。ここに書いた素材を tools/pipeline が取る・作る・軽くする・検査する。人が読むメモは note に書く。くわしくは tools/pipeline/README.md と docs/ASSET_CONTRACT.md",
+  "_about": "素材の一覧表（マニフェスト）。ここに書いた素材を tools/pipeline が取得・生成・軽量化・検査する。人が読むメモは note と「_」で始まるキーに書く。使い方は tools/pipeline/README.md、素材の決まりは docs/ASSET_CONTRACT.md",
   "publicDir": ".",
   "style": {
-    "_note": "Tripo の全プロンプトの最後に必ず付ける一文（絵柄をそろえる）。変えたら全部作り直しになるので、決めたら固定する",
+    "_note": "絵柄をそろえるために、Tripo の全プロンプトの最後に付ける一文。変えると全部の素材を作り直すことになるので、固定しておく。",
     "suffix": ", stylized 3D game asset, bright friendly colors, soft rounded bevels, clean hand-painted PBR texture, matte materials, simple readable shapes, no photo grain, no text, no logos, single object, centered, neutral studio lighting, game-ready topology",
     "negative": "text, letters, logo, brand, watermark, photorealistic, noisy texture, extra limbs, floating parts, base plate, ground plane",
     "characterSuffix": ", full body, T-pose with arms 45 degrees away from the body, legs slightly apart, plain background, front view, stylized chibi proportions about 4 heads tall, clothing tight to the body"
   },
   "tripo": {
-    "_note": "Tripo API（v3）の既定値。Studio の画面で作るときも同じ設定にする。model_version は SDK の既定（v3.1）。キャラも同じ v3.1（P2 の版の名前は SDK に出てこないので使わない：2026-12 確認）",
+    "_note": "Tripo API（v3）の既定値。Studio の画面で作るときも同じ設定にする。model_version は SDK の既定（v3.1）で、キャラにも同じものを使う。P2 は SDK に版の名前がないので使わない。",
     "model_version": "v3.1-20260211",
     "texture_quality": "standard",
     "pbr": true,
@@ -28,17 +28,17 @@
     "retarget": {
       "export_with_geometry": true,
       "animate_in_place": true,
-      "_note": "動きつけ：形も一緒に出す（false だと動きだけのファイルになる）・その場で動く（走っても前に進まない）"
+      "_note": "export_with_geometry が false だと、形の入っていない動きだけのファイルになる。animate_in_place は、走る動きでも前に進まず、その場で動かす設定。"
     },
     "maxSpendPerRun": {
       "USD": 3,
       "credits": 300
     },
     "minBalance": 0,
-    "_noteBudget": "maxSpendPerRun：1回の build / tripo gen で使ってよい量の上限。残高の単位ごと（API の残高は USD で返ってくる：2026-12 確認）。残高の差で数える。その回だけ変えるなら --max-spend"
+    "_noteBudget": "maxSpendPerRun は、1回の build / tripo gen で使ってよい量の上限。残高の単位ごとに書き（API の残高は USD で返る）、残高の差で数える。その回だけ変えるときは --max-spend を使う。"
   },
   "elevenlabs": {
-    "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）、声（せりふ）は tts_model。商用は有料プランで",
+    "_note": "効果音は eleven_text_to_sound_v2、BGM は music_v1（v2 系も可）、せりふの声は tts_model で作る。商用で使うには有料プランが必要。",
     "sfx_model": "eleven_text_to_sound_v2",
     "music_model": "music_v1",
     "tts_model": "eleven_multilingual_v2",
@@ -100,7 +100,7 @@
     }
   },
   "budget": {
-    "_note": "iPad（Safari）で 60fps を目安にした、画面全体の上限",
+    "_note": "iPad の Safari で 60fps を目安にした、画面全体の上限",
     "maxTris": 400000,
     "maxDraws": 180,
     "maxTexGPU": 268435456,
@@ -111,27 +111,27 @@
       "prop.shoe_": 2,
       "prop.my_": 4
     },
-    "_onScreen": "同時に画面に出る数（id の頭 → 数）。キャラは10人いても、画面に出るのは自分と あいての2人（出ていないキャラの絵は js/main.js の releaseChars が GPU からおろす）。くつは 2人ぶん。マイせんしゅの パーツは あたま・かお・せなか・こしの 4つ。重い順に その数だけ数える",
-    "_noteDownload": "はじめに読む ぶんの 上限。25MB（12/8 に 23.84MB から上げた：表彰台の トロフィーを Tripo に したため・E 育つスタジアムの ぶん。12/20 から \"load\": \"select\" の 素材は 入れない）",
-    "_noteSelect": "えらんだときだけ読む（\"load\": \"select\"）素材の 合計の 上限。10MB（12/20 K-3b：マイせんしゅの 体と パーツを えらんだときだけ 読むため）"
+    "_onScreen": "同時に画面に出る数（id の先頭 → 数）。重い順に、その数だけを数える。キャラは何人いても、画面に出るのは自分と CPU の2人（出ていないキャラのテクスチャは js/game/actors.js の releaseChars が GPU から外す）。くつは2人分、マイせんしゅのパーツは頭・顔・背中・腰の4つ。",
+    "_noteDownload": "最初に読む分の上限（25MB）。\"load\": \"select\" の素材は含めない。",
+    "_noteSelect": "選んだときだけ読む素材（\"load\": \"select\"）の合計の上限（10MB）。マイせんしゅの体とパーツなどが入る。"
   },
   "ktx2": {
-    "_note": "VS-1b（12/15）：モデルの 絵（色・凹凸）と 空の 絵を、GPU に 縮めたまま 載る KTX2（Basis ETC1S）に する。JPG・WebP は GPU で 1画素 4バイトに 広がるが、KTX2 は iPad で 0.5〜1バイト。ゲームは three.js の KTX2Loader で 読む（js/assets.js）。素材ごとに optimize.ktx2（空は ktx2）を false に すると その素材だけ やめる",
+    "_note": "モデルのテクスチャ（色・凹凸）と空の絵を、圧縮したまま GPU に載る KTX2（Basis ETC1S）にする設定。JPG と WebP は GPU で1画素4バイトに広がるが、KTX2 は iPad で0.5〜1バイトですむ。ゲームでは js/assets.js が three.js の KTX2Loader で読む。素材ごとに optimize.ktx2（空は ktx2）を false にすると、その素材だけ変換しない。",
     "quality": 128,
-    "_quality": "ETC1S の 画質（1〜255）。128 で 小物・木・観客・凹凸の 絵は 試合の カメラで 見分けが つかない（VS-1b の 見比べ：docs/quality-up.md）",
+    "_quality": "ETC1S の画質（1〜255）。128 なら、小物・木・観客・凹凸のテクスチャは、試合のカメラでは元の絵と見分けがつかない。",
     "slots": "baseColorTexture|normalTexture",
-    "_slots": "KTX2 に する 絵の 使われ方。キャラは MeshLambertMaterial（色と 凹凸の 絵だけ）なので、粗さと 金属の 絵は WebP の まま（GPU には 載らない）",
+    "_slots": "KTX2 にするテクスチャの種類。キャラは色と凹凸だけを使う MeshLambertMaterial で描くので、粗さと金属のテクスチャは WebP のままにする（GPU には載らない）。",
     "contracts": {
       "character": {
         "slots": "normalTexture",
-        "_why": "キャラの 色の 絵は WebP の まま（元の 画質）。ETC1S は 顔の 大写し（キャラ選び・カットイン）で 目の ふちが ブロック状に なり、肌が まだらに なる（q255 でも 少し 残る）。UASTC なら 元と 同じだが 1人 +0.9MB で ダウンロードの 上限 25MB を こえる。凹凸の 絵は KTX2 で 見分けが つかない"
+        "_why": "キャラの色のテクスチャは WebP のままにする。ETC1S にすると、キャラ選びやカットインの顔の大写しで、目のふちがブロック状になり、肌がまだらになる（画質 255 でも少し残る）。UASTC なら元と同じ画質だが、1人あたり 0.9MB 増えてダウンロードの上限 25MB を超える。凹凸のテクスチャは KTX2 にしても見分けがつかない。"
       }
     }
   },
   "batches": {
-    "_note": "Tripo で作る順番（build --batch 1）。元のプロンプトの決まり「視界の面積が大きい物から」にしたがう",
+    "_note": "Tripo で作る順番（build --batch 1 のように番号で指定する）。画面に占める面積が大きい物から作る。",
     "1": {
-      "note": "木3種と、審判台・ベンチ・照明塔（いちばん目立つ物）",
+      "note": "木3種と、審判台・ベンチ・照明塔。いちばん目立つ物",
       "ids": [
         "tree.round",
         "tree.tall",
@@ -142,20 +142,20 @@
       ]
     },
     "2": {
-      "note": "スコアボード・ボールかご",
+      "note": "スコアボードとボールかご",
       "ids": [
         "prop.scoreboard",
         "prop.ball_basket"
       ]
     },
     "3": {
-      "note": "ユウ（前のデザイン画を T ポーズにしてから 3D・骨入れ・動き）。T ポーズの絵ができたら一度止まる",
+      "note": "ユウ。デザイン画を T ポーズに直してから、3D 化・骨入れ・動きつけをする。T ポーズの絵ができたら一度止まる。",
       "ids": [
         "char.yu"
       ]
     },
     "4": {
-      "note": "ガク・ハル・リン（ユウの絵柄で描き直した T ポーズの絵 → 3D・骨入れ・動き）。T ポーズの絵ができたら一度止まる",
+      "note": "ガク・ハル・リン。ユウの絵柄で描き直した T ポーズの絵から、3D 化・骨入れ・動きつけをする。T ポーズの絵ができたら一度止まる。",
       "ids": [
         "char.gaku",
         "char.haru",
@@ -167,7 +167,7 @@
     {
       "id": "env.day",
       "kind": "hdri",
-      "note": "昼の空の光（いまの空の写真と同じ場所の HDR 版）。光と映りこみに使う。背景は今の空の JPG のままでもよい",
+      "note": "昼の空の光と映りこみに使う HDR。背景の空（sky.day）と同じ場所の写真",
       "source": {
         "polyhaven": "kloofendal_48d_partly_cloudy_puresky",
         "res": "1k"
@@ -178,7 +178,7 @@
     {
       "id": "env.noon_alt",
       "kind": "hdri",
-      "note": "見比べ用の別の昼の空（lookdev で切りかえて選ぶ）",
+      "note": "tools/lookdev.html で見比べるための、別の昼の空。ゲームでは使わない。",
       "source": {
         "polyhaven": "sunflowers_puresky",
         "res": "1k"
@@ -190,7 +190,7 @@
       "id": "env.sunset",
       "kind": "hdri",
       "load": "select",
-      "note": "ゆうがたの空の光（てんき「ゆうがた」をえらんだときだけ読む）。背景の絵は sky.sunset",
+      "note": "夕方の空の光。天気で「夕方」を選んだときだけ読む。背景の絵は sky.sunset",
       "source": {
         "polyhaven": "belfast_sunset_puresky",
         "res": "1k"
@@ -201,7 +201,7 @@
     {
       "id": "sky.day",
       "kind": "sky",
-      "note": "はれの 背景の 空（空の ドームに はる。env.day と 同じ 空）。はじめは 手で 置いた JPG だった（VS-1b で マニフェストに 書き、道具で 作るように した。色の 調整は なし）",
+      "note": "晴れの背景の空。空のドームに貼る。env.day と同じ空で、色の調整はしない。",
       "source": {
         "polyhaven": "kloofendal_48d_partly_cloudy_puresky"
       },
@@ -215,7 +215,7 @@
       "id": "sky.sunset",
       "kind": "sky",
       "load": "select",
-      "note": "ゆうがたの背景の空（空のドームにはる。env.sunset と同じ空）。ピンクの雲とオレンジの地平線を少し強く",
+      "note": "夕方の背景の空。空のドームに貼る。env.sunset と同じ空で、ピンクの雲とオレンジの地平線を少し強くしている。",
       "source": {
         "polyhaven": "belfast_sunset_puresky"
       },
@@ -237,7 +237,7 @@
       "id": "sky.night",
       "kind": "sky",
       "load": "select",
-      "note": "よるの背景の空（月と星）。元の JPG は明るすぎるので、黒の位置とガンマで紺に（月と星は明るいまま）。光は昼の HDRI を弱めて使う（夜の HDRI は暗すぎて光にならない）",
+      "note": "夜の背景の空（月と星）。元の写真は明るすぎるので、月と星の明るさを残したまま、黒の位置とガンマで紺色に寄せる。夜の HDRI は暗すぎて光にならないため、光には昼の HDRI を弱めて使う。",
       "source": {
         "polyhaven": "kloppenheim_02_puresky"
       },
@@ -255,7 +255,7 @@
       "id": "sky.rain",
       "kind": "sky",
       "load": "select",
-      "note": "ハプニング天気（12/9）：あめ・かみなりの 背景の くもり空（はれの 空と 同じ 場所の くもりの日）。少し 暗く・色を うすく。光は 昼の HDRI を 弱めて 使う。2048 はば（くもりは こまかい 形が ないので 小さくてよい）",
+      "note": "雨とかみなりの背景のくもり空。晴れの空と同じ場所のくもりの日の写真を、少し暗く、色を薄くする。光は昼の HDRI を弱めて使う。くもり空には細かい形がないので、横 2048px で足りる。",
       "source": {
         "polyhaven": "kloofendal_overcast_puresky"
       },
@@ -276,7 +276,7 @@
     {
       "id": "tex.court",
       "kind": "pbr",
-      "note": "コート面の塗装（いまと同じ素材の 1k 版。lookdev で比べてから使う）",
+      "note": "コート面の塗装。細かい凹凸、つやのむら、色のむらに使う。",
       "source": {
         "polyhaven": "painted_concrete",
         "res": "1k",
@@ -288,18 +288,18 @@
       },
       "name": "court",
       "out": "assets/tex/pbr/court/",
-      "ktx2": {"linear": ["diff"], "_note": "VS-1d：court_diff は 色では なく 光の かげり（aoMap）に 使うので、色の 変換（sRGB）を しない"},
+      "ktx2": {"linear": ["diff"], "_note": "court_diff は色ではなく陰（aoMap）として使うので、sRGB の変換をしない。"},
       "post": {
         "max": 512,
         "format": "jpg",
         "quality": 85,
-        "_note": "VS-1（12/15）：2.4m ごとに しきつめるので、512px でも 1m あたり 213px。試合の カメラでは 1024 と 見分けが つかない（GPU の 絵 1枚 5.3MB → 1.3MB）"
+        "_note": "2.4m ごとに敷きつめるので、512px でも 1m あたり 213px ある。試合のカメラでは 1024px と見分けがつかず、GPU のメモリは1枚 5.3MB から 1.3MB に減る。"
       }
     },
     {
       "id": "tex.apron",
       "kind": "pbr",
-      "note": "コートの外まわり（アスファルト）",
+      "note": "コートの外まわりのアスファルト。凹凸とつやのむらに使う。",
       "source": {
         "polyhaven": "asphalt_02",
         "res": "1k",
@@ -311,7 +311,7 @@
       },
       "name": "apron",
       "out": "assets/tex/pbr/apron/",
-      "ktx2": {"skip": ["diff"], "_note": "VS-1d：apron_diff は ゲームで 使わない"},
+      "ktx2": {"skip": ["diff"], "_note": "apron_diff はゲームで使わない（色のむらは court_diff を使う）ので、KTX2 にしない。"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -321,7 +321,7 @@
     {
       "id": "tex.grass",
       "kind": "pbr",
-      "note": "会場のまわりの芝生（いまはキャンバスで描いた絵）",
+      "note": "会場のまわりの芝生。葉の模様と凹凸を使い、色はゲームで明るい緑に塗りかえる。",
       "source": {
         "polyhaven": "leafy_grass",
         "res": "1k",
@@ -333,7 +333,7 @@
       },
       "name": "grass",
       "out": "assets/tex/pbr/grass/",
-      "ktx2": {"skip": ["diff"], "_note": "VS-1d：grass_diff は 読んだ あと 画素を ぬりかえる（js/scene.js の gradientMap）ので JPG の まま"},
+      "ktx2": {"skip": ["diff"], "_note": "grass_diff は、読んだあとに js/scene.js の gradientMap が画素を塗りかえるので、JPG のままにする。"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -344,7 +344,7 @@
       "id": "tex.sand",
       "kind": "pbr",
       "load": "select",
-      "note": "ビーチコート（12/6）：コート・まわり・地面の 砂。こまかい つぶの むらと 凹凸だけ もらい、色は ゲームで 明るい 砂色に ぬりかえる",
+      "note": "ビーチのコート・外まわり・地面の砂。細かい粒のむらと凹凸を使い、色はゲームで明るい砂色に塗りかえる。",
       "source": {
         "polyhaven": "dense_sand",
         "res": "1k",
@@ -356,7 +356,7 @@
       },
       "name": "sand",
       "out": "assets/tex/pbr/sand/",
-      "ktx2": {"skip": ["diff"], "_note": "VS-1d：sand_diff は 読んだ あと 画素を ぬりかえる（js/beach.js の gradientMap）ので JPG の まま"},
+      "ktx2": {"skip": ["diff"], "_note": "sand_diff は、読んだあとに js/beach.js が gradientMap で画素を塗りかえるので、JPG のままにする。"},
       "post": {
         "max": 512,
         "format": "jpg",
@@ -370,7 +370,7 @@
       "height": 1.05,
       "count": 35,
       "instanced": true,
-      "note": "観客（すわって応援する子ども）。Tripo 1回目の小物（tripo-props-1）",
+      "note": "観客。すわって応援する子ども",
       "source": {
         "release": {
           "tag": "tripo-props-1",
@@ -387,7 +387,7 @@
       "optimize": {
         "faces": 500,
         "simplifyError": 0.05,
-        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+        "_note": "100人以上の観客を InstancedMesh で並べるので、1人を約500三角形まで減らす。遠くから見るので、形の差はほとんどわからない。"
       }
     },
     {
@@ -413,7 +413,7 @@
       "optimize": {
         "faces": 500,
         "simplifyError": 0.05,
-        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+        "_note": "100人以上の観客を InstancedMesh で並べるので、1人を約500三角形まで減らす。遠くから見るので、形の差はほとんどわからない。"
       }
     },
     {
@@ -439,7 +439,7 @@
       "optimize": {
         "faces": 500,
         "simplifyError": 0.05,
-        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+        "_note": "100人以上の観客を InstancedMesh で並べるので、1人を約500三角形まで減らす。遠くから見るので、形の差はほとんどわからない。"
       }
     },
     {
@@ -465,7 +465,7 @@
       "optimize": {
         "faces": 500,
         "simplifyError": 0.05,
-        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+        "_note": "100人以上の観客を InstancedMesh で並べるので、1人を約500三角形まで減らす。遠くから見るので、形の差はほとんどわからない。"
       }
     },
     {
@@ -491,7 +491,7 @@
       "optimize": {
         "faces": 500,
         "simplifyError": 0.05,
-        "_note": "軽い版（Phase 2）：観客は約135人を InstancedMesh で並べるので、1人 約500三角形に減らす。遠くから見るので形の差はほとんど見えない"
+        "_note": "100人以上の観客を InstancedMesh で並べるので、1人を約500三角形まで減らす。遠くから見るので、形の差はほとんどわからない。"
       }
     },
     {
@@ -500,7 +500,7 @@
       "contract": "prop",
       "height": 3.0,
       "count": 1,
-      "note": "審判台。1回目は色なしだったので、色つきで作り直す（Tripo で texture あり）。高さ 3.0m（かさの上まで）で席が約 1.8m。ゲームの審判がかさの下に入る大きさ（Phase 2）",
+      "note": "審判台。かさの上まで 3.0m、席の高さは約1.8m で、審判がかさの下に入る。大きさを変えたら、審判を座らせる位置（CONFIG.models.umpireSeat）も合わせる。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -510,7 +510,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.211.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/umpire_chair.glb",
@@ -519,7 +519,7 @@
         "tex": 512,
         "colorOnly": true,
         "yaw": -90,
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -537,7 +537,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.212.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/bench.glb",
@@ -546,7 +546,7 @@
         "tex": 512,
         "colorOnly": true,
         "yaw": -90,
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -564,7 +564,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.220.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/light_tower.glb",
@@ -580,7 +580,7 @@
       "contract": "prop",
       "height": 7.0,
       "count": 1,
-      "note": "画面はゲーム側で描く（CanvasTexture）ので、黒い無地の画面のモデル。高さ 7.0m で画面は 約5.1×2.5m（奥の観客席の上に出る高さ。Phase 2）",
+      "note": "スコアボード。画面の文字はゲームが CanvasTexture で描いて重ねるので、モデルの画面は黒い無地にする。高さ 7.0m で画面は約5.1×2.5m になり、奥の観客席の上に出る。大きさを変えたら CONFIG.models.scoreScreen も合わせる。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -590,7 +590,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.216.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/scoreboard.glb",
@@ -599,7 +599,7 @@
         "tex": 512,
         "colorOnly": true,
         "yaw": -90,
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -617,7 +617,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.215.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/ball_basket.glb",
@@ -629,7 +629,7 @@
       "contract": "smallprop",
       "height": 0.61,
       "count": 2,
-      "note": "選手が右手に持つラケット（Phase 5）。原点＝グリップの端、頭が -Y、面が Z（optimize.align: long で自動でそろえる）。白いフレームにして、ゲームでキャラの色をかける。ないときは手づくりのラケット",
+      "note": "キャラが右手に持つラケット。原点はグリップの端、頭は -Y、面は Z を向く（optimize.align の long で自動でそろえる）。ゲームでキャラの色をかけるので、フレームは白にする。読めないときは、コードで作ったラケットを使う。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -643,7 +643,7 @@
         "align": "long",
         "top": 0.01,
         "hollow": 0.9,
-        "_note": "長さ（height）0.61m は手づくりのラケット（js/avatar.js）と同じ。ゲームで anim.racketScale 倍"
+        "_note": "長さ（height）の 0.61m は、コードで作ったラケット（js/avatar.js）と同じ。ゲームでは CONFIG.anim.racketScale 倍で表示する。"
       }
     },
     {
@@ -653,7 +653,7 @@
       "height": 6.0,
       "count": 23,
       "instanced": true,
-      "note": "会場の外の木（3種）",
+      "note": "会場の外に置く丸い木",
       "source": {
         "tripo": {
           "mode": "text",
@@ -663,7 +663,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.219.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/tree_round.glb",
@@ -671,7 +671,7 @@
       "optimize": {
         "faces": 1200,
         "simplifyError": 0.04,
-        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -693,7 +693,7 @@
       "optimize": {
         "faces": 1200,
         "simplifyError": 0.04,
-        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -712,7 +712,7 @@
         "placeholder": {
           "tag": "tripo-props-1",
           "file": "x.218.glb",
-          "note": "1回目の Tripo（色なし）。Tripo で色つきを作るまでの仮"
+          "note": "色のない仮のモデル。Tripo で色つきを作るまで使う"
         }
       },
       "raw": "assets/_raw/models/shrub.glb",
@@ -720,7 +720,7 @@
       "optimize": {
         "faces": 600,
         "simplifyError": 0.04,
-        "_note": "ゲームでは遠くにたくさん並べるので軽くする（Phase 2）。木は全部で 約60本"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -730,7 +730,7 @@
       "height": 7.5,
       "count": 10,
       "instanced": true,
-      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "note": "松。丸い木だけだと形がそろって見えるので、ちがう形の木を混ぜる。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -743,7 +743,7 @@
       "optimize": {
         "faces": 1200,
         "simplifyError": 0.04,
-        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -753,7 +753,7 @@
       "height": 7.0,
       "count": 6,
       "instanced": true,
-      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "note": "ヤシの木。丸い木だけだと形がそろって見えるので、ちがう形の木を混ぜる。ビーチでは、低木以外の木をこのヤシに替える。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -766,7 +766,7 @@
       "optimize": {
         "faces": 1200,
         "simplifyError": 0.04,
-        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -776,7 +776,7 @@
       "height": 7.0,
       "count": 8,
       "instanced": true,
-      "note": "丸くない形の木（Phase 4：Gemini の「木がブロッコリーみたい」への対応）",
+      "note": "白樺。丸い木だけだと形がそろって見えるので、ちがう形の木を混ぜる。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -789,7 +789,7 @@
       "optimize": {
         "faces": 1200,
         "simplifyError": 0.04,
-        "_note": "遠くにたくさん並べるので軽くする（Phase 2 の木と同じ）"
+        "_note": "会場の外に、低木も入れて70本近い木を並べるので軽くする。"
       }
     },
     {
@@ -799,7 +799,7 @@
       "height": 4.5,
       "count": 1,
       "load": "select",
-      "note": "ビーチコート（12/6）：ライフガードの 見はり台。奥の 観客席の 横（試合の カメラから 見える）",
+      "note": "ビーチに置くライフガードの見張り台。奥の観客席の横に置き、試合のカメラに映る。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -814,7 +814,7 @@
         "tex": 512,
         "faces": 4000,
         "simplifyError": 0.02,
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -825,7 +825,7 @@
       "count": 6,
       "instanced": true,
       "load": "select",
-      "note": "ビーチコート（12/6）：パラソルと デッキチェア。観客席の 外の 砂はまに ならべる",
+      "note": "ビーチのパラソルとデッキチェア。観客席の外の砂浜に並べる。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -838,11 +838,11 @@
       "optimize": {
         "yaw": -90,
         "tex": 512,
-        "_noteTex": "遠くに 置くので 絵は 512px（GPU の 絵の 上限のため）",
+        "_noteTex": "遠くに置くので、テクスチャは 512px にして GPU のメモリを節約する。",
         "faces": 1800,
         "simplifyError": 0.03,
-        "_noteFaces": "いくつも ならべるので 軽く（4,000 → 約1,800。三角形の 上限 40万の ため）",
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_noteFaces": "いくつも並べるので、画面全体の上限（40万三角形）に収まるように、4,000 から約1,800三角形まで減らす。",
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -853,7 +853,7 @@
       "count": 4,
       "instanced": true,
       "load": "select",
-      "note": "ビーチコート（12/6）：サーフボードの たて置き。コートの まわりの 壁の 外",
+      "note": "ビーチのサーフボード。コートのまわりの壁の外に立てて置く。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -866,7 +866,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 512,
-        "_note": "Tripo の出力は正面が +X を向いていた（model-sheet ?view=side で確認）。-90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、-90° 回して +Z に向ける。向きは tools/model-sheet.html?view=side で確かめる。"
       }
     },
     {
@@ -875,7 +875,7 @@
       "contract": "smallprop",
       "height": 0.85,
       "count": 3,
-      "note": "表彰台の カップ（12/8：コードで作った カップから かえた）。白っぽい 銀の 形にして、ゲームで 金・銀・銅・灰色を かける（ラケットと 同じ やり方）。1い レジェンド・2い スター・3い ルーキーの 3つとも 同じ 形",
+      "note": "表彰台のカップと、トロフィー棚のトロフィー。1つの形を使い回し、ゲームで金・銀・銅・灰色をかけるので、白っぽい銀色で作る。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -887,7 +887,7 @@
       "out": "assets/models/props/trophy.glb",
       "optimize": {
         "yaw": 90,
-        "_note": "Tripo の出力は 取っ手が 前うしろ（Z）に あった（model-sheet で確認）。90° 回して 取っ手を 左右（X）に"
+        "_note": "Tripo の出力は取っ手が前後（Z）に付いているので、90° 回して左右（X）に向ける。"
       }
     },
     {
@@ -896,7 +896,7 @@
       "contract": "prop",
       "height": 2.3,
       "count": 1,
-      "note": "なかまカプセルの マシン（docs/gacha-events.md の 3・活用術 ③ の 主役の 小物）。メニュー・カプセルの 画面で 台座の となりに 1台。ハンドルは ゲームが 回すので、前の まん中は 丸い 金の 板だけ（js/machine.js が ハンドルを 重ねる）。中の カプセル・ガラスの 玉も この 形に 入れる",
+      "note": "なかまカプセルのマシン。メニューとカプセルの画面で、台座の隣に1台置く。回るハンドルは js/machine.js がコードで作って重ねるので、モデルのハンドルの位置は丸い金の板だけにする。ガラスの玉と中のカプセルは、このモデルに含める。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -917,7 +917,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「クレースパイク」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「クレースパイク」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -933,7 +933,7 @@
         "yaw": -36,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -943,7 +943,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「ウインドフェザー」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「ウインドフェザー」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -958,7 +958,7 @@
         "faces": 2500,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -968,7 +968,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「スプリングホッパー」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「スプリングホッパー」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -984,7 +984,7 @@
         "yaw": -127,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -994,7 +994,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「コスモブーツ」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「コスモブーツ」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -1010,7 +1010,7 @@
         "yaw": -90,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -1020,7 +1020,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「ロボジェット」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「ロボジェット」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -1036,7 +1036,7 @@
         "yaw": -90,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -1046,7 +1046,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「サンダーダッシュ」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「サンダーダッシュ」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -1061,7 +1061,7 @@
         "faces": 2500,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -1071,7 +1071,7 @@
       "height": 0.15,
       "count": 1,
       "load": "select",
-      "note": "ギアの くつ「ペガサスウイング」（12/14。docs/gear.md）。名前に 合う 形と 模様。足首まで（もとの くつを 消す 高さを かくす）。そうび した ときだけ 読む（js/shoes.js が 足の 骨に つけ、もとの 足の 大きさに 合わせる。右足は 左右 はんてん）",
+      "note": "ギアのくつ「ペガサスウイング」。装着したときだけ読む。js/shoes.js が足の骨に付けて元の足の大きさに合わせ、右足は左右を反転する。元のくつを消した切り口が隠れるように、足首までの形にする。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -1087,7 +1087,7 @@
         "yaw": -90,
         "colorOnly": true,
         "ktx2": false,
-        "_ktx2": "VS-1b：くつは 256px の 小さい 絵で、元の データ（assets/_raw）が この 箱に ないので WebP の まま（作りなおす ときに KTX2 に できる）"
+        "_ktx2": "変換に使う元データ（assets/_raw）が残っていないので、256px の WebP のままにする。作り直すときに KTX2 にできる。"
       }
     },
     {
@@ -1096,7 +1096,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ユウ（1体まるごと）。元の絵は前のデザイン画（models/tripo_yu_design.png）を Tripo の API で T ポーズに直したもの（docs/pipeline-review.md の 4）。テニスのスイングは Tripo のプリセットにないので、別に用意する",
+      "note": "ユウの全身。元の絵は、デザイン画（models/tripo_yu_design.png）を Tripo の API で T ポーズに直したもの。テニスのスイングは Tripo のプリセットにないので、別に用意する。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1104,7 +1104,7 @@
           "tpose": {
             "from": "models/tripo_yu_design.png",
             "template": "t_pose",
-            "_note": "image がなければ、Tripo API の image-to-image（t_pose テンプレート）で from を T ポーズにして image に置く。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "image の絵がないときは、Tripo の image-to-image（t_pose テンプレート）で from の絵を T ポーズに直し、image の場所に置く。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1116,7 +1116,7 @@
       "optimize": {
         "tex": 1024,
         "yaw": -90,
-        "_note": "Tripo の出力は正面が +X を向いていた（validate の facing と model-sheet ?view=front&anim=none で確認）。骨ごと -90° 回して +Z に"
+        "_note": "Tripo の出力は正面が +X を向いているので、骨ごと -90° 回して +Z に向ける。向きは validate の facing と tools/model-sheet.html?view=front&anim=none で確かめる。"
       }
     },
     {
@@ -1125,7 +1125,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ガク（パワー）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのガク（assets/_design/gaku_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "note": "ガク（パワー型）の全身。元の絵は、コードで作ったガク（assets/_design/gaku_ref.png）の色と髪形を、ユウの絵柄の T ポーズに描き直したもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1136,7 +1136,7 @@
               "assets/_design/gaku_ref.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a sturdy, confident boy tennis player with tan skin, short black spiky hair, a white headband, dark brown eyes and a bold grin; red sporty tennis shirt with black trim, black shorts, white wristbands, black sneakers with red accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "inputs の1枚目は絵柄の見本（ユウ）、2枚目はキャラの見本（コードで作ったキャラを正面から写した絵）。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1148,7 +1148,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。テクスチャは 1024px で足りる。2048px は GPU のメモリを4倍使うが、ゲームの距離では見分けがつかない。"
       }
     },
     {
@@ -1157,7 +1157,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ハル（スピード）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのハル（assets/_design/haru_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "note": "ハル（スピード型）の全身。元の絵は、コードで作ったハル（assets/_design/haru_ref.png）の色と髪形を、ユウの絵柄の T ポーズに描き直したもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1168,7 +1168,7 @@
               "assets/_design/haru_ref.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a slim, cheerful girl tennis player with fair skin, golden blonde hair in a high ponytail, blue eyes; purple sporty tennis shirt with cyan trim, white pleated tennis skirt, cyan wristbands, white sneakers with purple accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "inputs の1枚目は絵柄の見本（ユウ）、2枚目はキャラの見本（コードで作ったキャラを正面から写した絵）。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1180,7 +1180,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。テクスチャは 1024px で足りる。2048px は GPU のメモリを4倍使うが、ゲームの距離では見分けがつかない。"
       }
     },
     {
@@ -1189,7 +1189,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "リン（テクニック）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、ゲームの手づくりのリン（assets/_design/rin_ref.png：色・髪形）を描き直して T ポーズにしたもの",
+      "note": "リン（テクニック型）の全身。元の絵は、コードで作ったリン（assets/_design/rin_ref.png）の色と髪形を、ユウの絵柄の T ポーズに描き直したもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1200,7 +1200,7 @@
               "assets/_design/rin_ref.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character based on the second image (keep its hair style, hair color, outfit and colors): a calm, smart girl tennis player with light skin, a dark navy bob haircut, teal green eyes, a white sun visor; teal sporty tennis shirt with white trim, navy pleated tennis skirt, teal wristbands, white sneakers with teal accents. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）、2枚目＝キャラの見本（ゲームの手づくりのキャラを正面から描いた絵）。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "inputs の1枚目は絵柄の見本（ユウ）、2枚目はキャラの見本（コードで作ったキャラを正面から写した絵）。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1212,7 +1212,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "正面は +X で出てきた（ユウと同じ）。-90° 回して +Z に。絵は 1024px（2048px だと4人で GPU の絵が上限 256MB をこえる。ゲームの距離では見分けがつかない）"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。テクスチャは 1024px で足りる。2048px は GPU のメモリを4倍使うが、ゲームの距離では見分けがつかない。"
       }
     },
     {
@@ -1221,7 +1221,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "シノブ（12/5 に カゲから名前を変えた。スピード・にんじゃ）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "note": "シノブ（スピード型の忍者）の全身。id は kage だが、画面に出る名前はシノブ。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1231,7 +1231,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cool ninja kid tennis player, a boy with light skin, short spiky black hair, sharp energetic purple eyes and a confident smile, a dark navy headband with two short tails at the back, a short purple scarf around the neck, dark blue sleeveless sporty tennis shirt with purple trim, black shorts, purple wristbands, black and purple sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。コードで作った仮の見た目を見本にすると、違和感の強い絵になる。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1243,7 +1243,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1252,7 +1252,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "レックス（パワー・きょうりゅう）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "note": "レックス（パワー型の恐竜）の全身。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1262,7 +1262,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cute friendly orange dinosaur kid standing upright like a child, a round head with a short rounded snout, big round eyes and a happy grin, small rounded yellow spikes along the back of the head and back, a short thick tail that does not touch the ground, a red headband and red wristbands, white sporty tennis shirt with red trim, navy shorts, red sneakers. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。コードで作った仮の見た目を見本にすると、違和感の強い絵になる。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1274,7 +1274,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1283,7 +1283,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ルイ（トリッキー・マジシャン）（1体まるごと）。ピコ（うちゅうじん）の代わり（12/5：人の形の宇宙人は違和感が強い）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの",
+      "note": "ルイ（トリッキー型のマジシャン）の全身。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1293,7 +1293,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a cheerful magician boy about 9 years old with short dark-brown hair and a confident smile, a small black top hat with a red band, a very short black shoulder cape with red lining that covers only the shoulders and upper back (no long cape, nothing hanging behind the legs), a purple vest with small gold star buttons over a white shirt with a red bow tie, white gloves, dark navy shorts, black sneakers with red laces. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1305,7 +1305,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1314,7 +1314,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ロボマル（ディフェンス・ロボット）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "note": "ロボマル（ディフェンス型のロボット）の全身。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1324,7 +1324,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a friendly small robot kid with a round helmet-like head, a dark visor-shaped face screen showing two simple glowing cyan eyes and a smile, small round blue ear disks, rounded white armor with sky-blue racing stripes, dark navy shorts-like armor, round joints, blue boots. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。コードで作った仮の見た目を見本にすると、違和感の強い絵になる。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1336,7 +1336,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1345,7 +1345,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "ミオ（テクニック・めいたんてい）（1体まるごと）。ミケ（ねこ）の代わり（12/5：人の大きさで直立する ねこは、身近だからこそ違和感）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの",
+      "note": "ミオ（テクニック型の名探偵）の全身。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1355,7 +1355,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a smart detective girl about 9 years old with a short caramel-brown bob and big curious eyes, a small brown-and-beige checkered detective cap, a short beige cape over a white blouse with a tiny gold magnifying-glass brooch, a brown-and-beige checkered tennis skirt, white knee socks, brown sneakers with gold laces. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1367,7 +1367,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1376,7 +1376,7 @@
       "contract": "character",
       "height": 1.45,
       "count": 1,
-      "note": "キング（パワー・ゴリラ。3しょうで解放）（1体まるごと）。元の絵は、ユウのデザイン画の絵柄で、文章のキャラを T ポーズに描いたもの（ゲームの手づくりの仮の見た目は見本にしない：違和感が強いため。12/5）",
+      "note": "キング（パワー型のゴリラ）の全身。元の絵は、文章で指定したキャラをユウの絵柄の T ポーズで描いたもの。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1386,7 +1386,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW character: a big friendly gorilla champion with dark gray fur and a lighter tan face, a confident grin, a golden sun visor (no crown), an orange tennis jersey with gold trim and a big gold star on the chest, white shorts, white wristbands, black sneakers with gold accents. Two arms and two legs with the same length as a human child, hands like a child's, empty hands (no racket). Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。コードで作った仮の見た目を見本にすると、違和感の強い絵になる。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1398,7 +1398,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "いまの4人と同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）。出てきた向きは validate の facing で確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける（向きは validate の facing で確かめる）。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1407,7 +1407,7 @@
       "contract": "character",
       "height": 1.5,
       "count": 1,
-      "note": "タツ（ドラゴン・つばさ）（1体まるごと。12/6）。レックス（オレンジ・ずんぐり・Tシャツ）・キング（ゴリラ）と見分けがつくよう、青い うろこ・背が高く 肩はばの広い 筋肉の体（太っていない）・長めの顔・大きな金の角・せなかの つばさ・ノースリーブ。つばさは うでと はなして 上に たてる（骨を入れるとき、うでに くっつかないように）。12/6：子どもの声「もっと つよそうで 大きく たくましく」で 作りなおし",
+      "note": "タツ（翼のあるドラゴン）の全身。レックスやキングと見分けがつくように、青いうろこ、背が高く肩幅の広い筋肉質の体、長めの顔、大きな金の角、ノースリーブにする。翼は、骨を入れるときに腕とくっつかないように、腕から離して上に立てる。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1417,7 +1417,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, face style, soft lighting and level of detail. Draw a NEW character: a strong, tall young dragon warrior with a big powerful heroic body (about 5 heads tall, taller and bigger than a child): broad shoulders, a wide muscular chest, a V-shaped athletic torso (strong and fit, not fat, not chubby), thick muscular arms and legs, big strong hands and feet. Sky-blue scales with cream-colored armored belly plates, a fierce but friendly face with a longer pointed snout, two large curved golden horns pointing backward, a row of small fins down the back of the head, bright amber eyes and a confident grin showing small fangs, two medium-sized bat-like wings with light-blue membranes on the upper back, folded and raised straight up in a narrow V shape behind the head (wing tips above the head); the lowest point of each wing is at the top of the shoulders, with clear empty space between the wings and the arms, nothing behind or under the arms, a thick strong tail with a small arrow-shaped tip curving to one side behind the legs, not touching the ground. A navy sleeveless tennis vest with gold trim, white shorts, gold wristbands, navy sneakers with gold accents. Two arms and two legs, empty hands (no racket). Full body, front view, T-pose with both arms straight out horizontally at shoulder height, legs slightly apart, plain light gray background, no text.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。できたら止まるので、絵を見てからもう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -1429,7 +1429,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ほかのキャラと同じ（正面は +X で出てくる → -90° 回して +Z に。絵は 1024px）"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。テクスチャは、ほかのキャラと同じ 1024px。"
       }
     },
     {
@@ -1438,7 +1438,7 @@
       "contract": "prop",
       "height": 1.05,
       "count": 1,
-      "note": "フワリ（おばけ）の体（12/6）。足のない形は Tripo の骨入れ（2本足の人の形）に合わないので、骨も動きも入れない「動かない体」。ゲームでは、手づくりの骨の胸に つけて動かす。うで・手は なし（子どもの声：ラケットは 念力で うかせて 振る）。すその下は からっぽ＝うかんで 見える",
+      "note": "フワリ（おばけ）の体。足のない形は Tripo の骨入れ（2本足の人の形）に合わないので、骨も動きも入れず、js/avatar.js の骨の胸に付けて動かす。腕と手はなく、ラケットは念力で浮かせて振る。すその下は空けて、浮いて見えるようにする。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -1448,7 +1448,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, face style, soft lighting and level of detail. Draw a NEW character: a cute friendly little ghost floating in the air, shaped like a soft bedsheet ghost: a big rounded dome head that flows down into a bell-shaped body as wide as the head, ending in a wavy scalloped hem with four soft rounded points; nothing under the hem (no legs, no feet) and no arms (smooth rounded sides). Pale lavender-white color with a faint mint tint near the hem, big round shiny dark eyes with white highlights, rosy pink cheeks, a small happy open mouth, a bright orange sports headband with a small white star across the forehead. Full body, front view, floating, plain light gray background, no text, no shadow.",
-            "_note": "1枚目＝絵柄の見本（ユウ）だけ。キャラは文章で。うで・足は かかない（ラケットは ゲームで 念力で うかせる）"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。ラケットはゲームで浮かせるので、腕と足は描かない。"
           },
           "face_limit": 8000
         }
@@ -1458,18 +1458,18 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ほかのキャラと同じ向きの直し（出てきた向きは model-sheet で確かめる）",
+        "_note": "ほかのキャラと同じく -90° 回して +Z に向ける。骨がなく、validate では向きを調べられないので、tools/model-sheet.html で確かめる。",
         "ktx2": {
           "slots": "normalTexture"
         },
-        "_ktx2": "顔の ある キャラなので、ほかの キャラ（ktx2.contracts.character）と 同じく 色の 絵は WebP の まま"
+        "_ktx2": "contract は prop だが顔のあるキャラなので、ほかのキャラ（ktx2.contracts.character）と同じく、色のテクスチャは WebP のままにする。"
       }
     },
     {
       "id": "sfx.special_charge",
       "kind": "sfx",
       "count": 1,
-      "note": "必殺ショットのため（いまは合成音）。打球・バウンドなどは Freesound の本物の録音（assets/sfx）を使い続ける",
+      "note": "必殺ショットのチャンスなどで鳴る、力がたまる音。打球やバウンドの音は、ここでは作らず Freesound の録音（assets/sfx）を使う。",
       "source": {
         "elevenlabs": {
           "text": "magical energy charging up, rising shimmering whoosh, bright and playful, game sound effect",
@@ -1538,7 +1538,7 @@
       "id": "sfx.ui_ok",
       "kind": "sfx",
       "count": 1,
-      "note": "UI-3：決める ボタンの「ポンッ」（ラケットで 打つ 音に 近い）",
+      "note": "決定ボタンの「ポンッ」。ラケットで打つ音に似せる。",
       "source": {
         "elevenlabs": {
           "text": "bright bouncy pop of a tennis ball hit by a racket string bed, short punchy plucky pong, cheerful kids game menu confirm button",
@@ -1556,7 +1556,7 @@
       "id": "sfx.ui_back",
       "kind": "sfx",
       "count": 1,
-      "note": "UI-3：もどる ボタンの「ポフッ」（かるい）",
+      "note": "戻るボタンの軽い「ポフッ」",
       "source": {
         "elevenlabs": {
           "text": "soft muffled puff, light cushion pof, gentle short airy thump, kids game menu back button",
@@ -1574,7 +1574,7 @@
       "id": "sfx.ui_toggle",
       "kind": "sfx",
       "count": 1,
-      "note": "UI-3：切りかえ（ON/OFF・タブ・キャラえらび）の「カチッ」",
+      "note": "ON/OFF・タブ・キャラ選びの切りかえの「カチッ」",
       "source": {
         "elevenlabs": {
           "text": "small crisp plastic click of a toggle switch, clean short tick, kids game menu",
@@ -1592,7 +1592,7 @@
       "id": "sfx.ui_text",
       "kind": "sfx",
       "count": 1,
-      "note": "UI-3：大きな 文字が 出る ときの「シャキーン」",
+      "note": "大きな文字が出るときの「シャキーン」",
       "source": {
         "elevenlabs": {
           "text": "bright metallic shing with sparkle glitter, short swift sword-like ring, kids cartoon game title text appears",
@@ -1643,7 +1643,7 @@
       "id": "sfx.crowd_bed",
       "kind": "sfx",
       "count": 1,
-      "note": "6-B：観客のざわめき（前の録音は人の声がくり返して聞こえた）。2つ作って子どもと選ぶ（?crowd=0 / 1）。ステレオで残す",
+      "note": "観客のざわめき。声が聞き取れる録音だとループのくり返しに気づくので、遠くのぼんやりしたざわめきにする。2つのうち、使うほうを CONFIG.sound.crowd で選ぶ（?crowd=0 / 1 で聞き比べられる）。ステレオのまま残す。",
       "source": {
         "elevenlabs": {
           "text": "a smooth wash of indistinct distant crowd murmur in a huge outdoor tennis stadium, thousands of people talking softly far away, blurred together, steady, calm, ambient background bed",
@@ -1665,7 +1665,7 @@
       "id": "sfx.just",
       "kind": "sfx",
       "count": 1,
-      "note": "6-B：ジャストの音（毎回ちがう通り）。打つ音に重ねる",
+      "note": "ジャストの「きらっ」。打つ音に重ねる。",
       "source": {
         "elevenlabs": {
           "text": "bright magical sparkle chime, a short crisp twinkle with a shiny bell tone, rewarding perfect timing sound for a kids game",
@@ -1683,7 +1683,7 @@
       "id": "sfx.hit_smash",
       "kind": "sfx",
       "count": 1,
-      "note": "6-B：球種ごとの打つ音（録音の打つ音に重ねる）。0.5秒だと音がほぼ入らない通りがあったので 1秒で作って前後を切る",
+      "note": "スマッシュの打つ音。録音の打つ音に重ねる。0.5秒で作ると音がほとんど入らないことがあるので、1秒で作って前後の無音を切る。",
       "source": {
         "elevenlabs": {
           "text": "powerful tennis overhead smash, a hard crisp crack of tight racket strings hitting the ball with a sharp whoosh, close up, single hit, dry",
@@ -1755,7 +1755,7 @@
       "id": "bgm.match",
       "kind": "bgm",
       "count": 1,
-      "note": "6-B：試合中の BGM。効果音より小さく鳴らす",
+      "note": "試合中の BGM。ゲームでは効果音より小さく鳴らす（CONFIG.sound.matchBgm）。",
       "source": {
         "elevenlabs": {
           "prompt": "light cheerful instrumental background music for a kids tennis video game during a match, soft marimba melody, plucked acoustic guitar, light shaker and finger snaps, warm round bass, 108 bpm, C major, calm and steady, sits quietly under sound effects, seamless loop, no vocals",
@@ -1773,7 +1773,7 @@
       "id": "bgm.matchpoint",
       "kind": "bgm",
       "count": 1,
-      "note": "6-B：マッチポイントの BGM（試合の曲のもりあがる版）。1.5秒かけて切りかえ",
+      "note": "マッチポイントの BGM。試合の曲を盛り上げた版で、1.5秒かけて切りかえる（CONFIG.sound.mpFade）。",
       "source": {
         "elevenlabs": {
           "prompt": "exciting instrumental music for match point in a kids tennis video game, bright marimba and plucked acoustic guitar like a calm match theme, now faster at 128 bpm, C major, driving taiko drums and snare rolls added, rising tension but still fun and playful, seamless loop, no vocals",
@@ -1791,7 +1791,7 @@
       "id": "sfx.boss_siren",
       "kind": "sfx",
       "count": 1,
-      "note": "タワー：ボスの らんにゅう（「けいこく！」）のサイレン。小さい子が こわがらないよう、明るく短く",
+      "note": "ボスが乱入するときの「けいこく！」のサイレン。小さい子がこわがらないように、明るく短くする。",
       "source": {
         "elevenlabs": {
           "text": "bright cartoon arcade warning alarm, two-tone beeping siren that rises in pitch, playful and exciting, not scary, clean game sound effect, no voice",
@@ -1810,7 +1810,7 @@
       "id": "sfx.boss_voice",
       "kind": "sfx",
       "count": 1,
-      "note": "タワー：ボスの らんにゅうの声「チャレンジャー！」。元気な声で、こわくない（いまの鍵は声のモデル text_to_speech が使えないので、効果音のモデルで作る）",
+      "note": "ボスが乱入するときの「チャレンジャー！」の声。こわくないように元気な声にする。せりふ用の声のモデルではなく、効果音のモデルで作る。",
       "source": {
         "elevenlabs": {
           "text": "cheerful energetic young male video game announcer shouts one word \"Challenger!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
@@ -1829,7 +1829,7 @@
       "id": "sfx.boss_hurt",
       "kind": "sfx",
       "count": 1,
-      "note": "⑤ ボス HP 戦：ボスが ダメージを うけた ときの「いたっ！」。おもしろく、こわくない",
+      "note": "ボス HP バトルで、ボスがダメージを受けたときの「いたっ！」。こわくない、おもしろい声にする。",
       "source": {
         "elevenlabs": {
           "text": "comedic cartoon giant monster grunts \"Ouch!\" in a funny deep goofy voice, short playful video game voice clip for kids, not scary, no music, no echo",
@@ -1848,7 +1848,7 @@
       "id": "sfx.boss_rage",
       "kind": "sfx",
       "count": 1,
-      "note": "⑤ ボス HP 戦：HP が はんぶんを きって「いかりモード！」に なる ときの ほえる声。おもしろく、こわくない",
+      "note": "ボス HP バトルで、HP が半分を切って「いかりモード！」になるときのほえる声。こわくない、おもしろい声にする。",
       "source": {
         "elevenlabs": {
           "text": "funny cartoon monster gets angry and roars \"Grrrah!\" then huffs, playful kids video game boss powering up, goofy not scary, short, no music",
@@ -1867,7 +1867,7 @@
       "id": "sfx.boss_down",
       "kind": "sfx",
       "count": 1,
-      "note": "⑤ ボス HP 戦：ボスの HP が 0 に なった ときの「うわぁ〜」。目が まわって たおれる おもしろい 声",
+      "note": "ボス HP バトルで、ボスの HP が 0 になったときの「うわぁ〜」。目を回して倒れる、おもしろい声にする。",
       "source": {
         "elevenlabs": {
           "text": "comedic cartoon boss is defeated and cries \"Waaah!\" with descending pitch and a dizzy wobble, funny and light kids video game voice clip, not scary, no music",
@@ -1886,7 +1886,7 @@
       "id": "sfx.tower_up",
       "kind": "sfx",
       "count": 1,
-      "note": "タワー：地図で1つ上の階へ のぼるときの音",
+      "note": "タワー・トーナメント・サバイバルの画面で、次の相手へ進むときの音",
       "source": {
         "elevenlabs": {
           "text": "short cheerful ascending magical chime arpeggio, climbing up, sparkly and happy, kids video game level up sound",
@@ -1904,7 +1904,7 @@
       "id": "sfx.ui_wipe",
       "kind": "sfx",
       "count": 1,
-      "note": "画面のつなぎ：テニスボールが 画面を ころがって 横切る（ワイプ）",
+      "note": "画面の切りかえ（ワイプ）で、テニスボールが転がって画面を横切る音",
       "source": {
         "elevenlabs": {
           "text": "quick playful whoosh of a tennis ball rolling fast across, short bright swish with a soft bounce, kids cartoon game menu transition",
@@ -1922,7 +1922,7 @@
       "id": "sfx.ui_swoosh",
       "kind": "sfx",
       "count": 1,
-      "note": "画面のつなぎ：カメラが すーっと 動く",
+      "note": "画面の切りかえなどで、カメラがなめらかに動く音",
       "source": {
         "elevenlabs": {
           "text": "soft airy swoosh, gentle quick whoosh gliding past, light and friendly, kids game menu camera move",
@@ -1940,7 +1940,7 @@
       "id": "sfx.capsule_crank",
       "kind": "sfx",
       "count": 1,
-      "note": "なかまカプセル：ハンドルが 回る「カチッ」（1回転で 8回 鳴らす。少しずつ 高く）",
+      "note": "カプセルマシンのハンドルの「カチッ」。1回転で8回鳴らし、少しずつ高くする。",
       "source": {
         "elevenlabs": {
           "text": "single crisp ratchet click of a toy capsule vending machine handle turning, small plastic gear clack, short and clean",
@@ -1958,7 +1958,7 @@
       "id": "sfx.capsule_drop",
       "kind": "sfx",
       "count": 1,
-      "note": "なかまカプセル：カプセルが 出口から ごとんと 出て、ころころ 台座へ",
+      "note": "カプセルが出口から落ちて、台座まで転がる音",
       "source": {
         "elevenlabs": {
           "text": "a plastic toy capsule drops out of a vending machine chute with a hollow clunk, then rolls and bounces lightly on a hard floor, cartoon kids game",
@@ -1976,7 +1976,7 @@
       "id": "sfx.capsule_open",
       "kind": "sfx",
       "count": 1,
-      "note": "なかまカプセル：パカッと ひらいて、光が あふれる（★★・★★★ は ゲームが キラキラを 足す）",
+      "note": "カプセルが開いて光があふれる音。★★と★★★では、ゲームがきらきらした音を足す。",
       "source": {
         "elevenlabs": {
           "text": "a plastic toy capsule pops open with a bright snap, followed by a short magical sparkly reveal chime, cheerful and exciting, kids game",
@@ -1994,7 +1994,7 @@
       "id": "sfx.vs_slash",
       "kind": "sfx",
       "count": 1,
-      "note": "VS の画面：ななめに 切りこむ",
+      "note": "VS 画面で、帯が斜めに切りこむ音",
       "source": {
         "elevenlabs": {
           "text": "fast sharp whoosh slash with a bright sparkle ring at the end, energetic and fun, kids cartoon game versus screen",
@@ -2012,7 +2012,7 @@
       "id": "sfx.vs_shatter",
       "kind": "sfx",
       "count": 1,
-      "note": "VS の画面が われて 試合へ",
+      "note": "VS 画面が割れて、試合に移る音",
       "source": {
         "elevenlabs": {
           "text": "bright playful glass shatter bursting into sparkles, cheerful not scary, cartoon kids game, quick",
@@ -2030,7 +2030,7 @@
       "id": "sfx.fever_clap",
       "kind": "sfx",
       "count": 1,
-      "note": "ラリー・フィーバー：5ラリーから 観客の手拍子（くり返し。ラリー中の 静けさの かわり）",
+      "note": "ラリー・フィーバーで、5ラリーから鳴る観客の手拍子（ループ）。観客の声が静かになるラリー中を盛り上げる。",
       "source": {
         "elevenlabs": {
           "text": "a big stadium crowd clapping hands together in unison to a steady upbeat rhythm, cheerful and excited, rhythmic group clapping, no music, no voices",
@@ -2052,7 +2052,7 @@
       "id": "sfx.fever_heat",
       "kind": "sfx",
       "count": 1,
-      "note": "ラリー・フィーバー：5ラリー「ヒートアップ！」",
+      "note": "ラリー・フィーバーで、5ラリー続いて「ヒートアップ！」になったときの音",
       "source": {
         "elevenlabs": {
           "text": "short exciting rising whoosh with crackling sparks and a bright swell, heating up, energetic kids video game",
@@ -2070,7 +2070,7 @@
       "id": "sfx.fever_start",
       "kind": "sfx",
       "count": 1,
-      "note": "ラリー・フィーバー：10ラリー「フィーバータイム！」の ファンファーレ（声なし）",
+      "note": "ラリー・フィーバーで、10ラリー続いて「フィーバータイム！」が始まるときのファンファーレ。声は fever_voice を別に重ねる。",
       "source": {
         "elevenlabs": {
           "text": "short festive party fanfare with bright brass stabs, party horns and confetti pops, big crowd cheer, joyful kids video game, no voice",
@@ -2089,7 +2089,7 @@
       "id": "sfx.fever_voice",
       "kind": "sfx",
       "count": 1,
-      "note": "ラリー・フィーバー：「フィーバータイム！」の声（ボスの声と同じく 効果音のモデルで作る）",
+      "note": "「フィーバータイム！」の声。boss_voice と同じく、効果音のモデルで作る。",
       "source": {
         "elevenlabs": {
           "text": "cheerful energetic young male video game announcer shouts \"Fever Time!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
@@ -2108,7 +2108,7 @@
       "id": "sfx.fever_bonus",
       "kind": "sfx",
       "count": 1,
-      "note": "ラリー・フィーバー：ボールが フィーバーリングを 通った（ボーナス ★+1）",
+      "note": "ボールがフィーバーリングを通り、ボーナスで★が1つ増えたときの音",
       "source": {
         "elevenlabs": {
           "text": "bright magical chime as a ball zips through a glowing ring, sparkly ascending bonus sound, kids video game",
@@ -2126,7 +2126,7 @@
       "id": "sfx.lamp_on",
       "kind": "sfx",
       "count": 1,
-      "note": "画面ごとの場所（B）：よるの スタジアムの 照明塔が 1本ずつ 点く「ガチャン」",
+      "note": "夜のスタジアムで、照明塔が1本ずつ点く「ガチャン」",
       "source": {
         "elevenlabs": {
           "text": "single heavy stadium floodlight switching on, deep electrical relay clunk with a short hum, no music",
@@ -2144,7 +2144,7 @@
       "id": "sfx.miracle",
       "kind": "sfx",
       "count": 1,
-      "note": "ミラクルカウンター（②）：あいての ひっさつを ポンで 返した。時間が 止まる きらめき → 力強い 一発（声なし）",
+      "note": "ミラクルカウンターで CPU の必殺ショットを返したときの音。時間が止まるきらめきのあとに、力強い一発が続く。声は miracle_voice を別に重ねる。",
       "source": {
         "elevenlabs": {
           "text": "magical time freeze shimmer with a rising reversed cymbal, then a powerful bright tennis ball impact with a sparkling burst, heroic kids video game, no voice, no music",
@@ -2163,7 +2163,7 @@
       "id": "sfx.miracle_voice",
       "kind": "sfx",
       "count": 1,
-      "note": "ミラクルカウンター（②）：「ミラクル カウンター！」の声（フィーバー・ボスの声と同じく 効果音のモデルで作る）",
+      "note": "「ミラクルカウンター！」の声。boss_voice と同じく、効果音のモデルで作る。",
       "source": {
         "elevenlabs": {
           "text": "cheerful energetic young male video game announcer shouts \"Miracle Counter!\" loudly and clearly, excited and friendly, short voice clip, no music, no echo",
@@ -2182,7 +2182,7 @@
       "id": "sfx.navi_nice",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：ナイス（コーチの ほめる ひとこと）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。ほめる一言（ナイス）。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "ナイスだロボ！",
@@ -2207,7 +2207,7 @@
       "id": "sfx.navi_great",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：すごい（ミラクル・ひっさつなど）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。必殺ショットやミラクルカウンターなどが決まったとき（すごい）。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "すごいロボ！",
@@ -2232,7 +2232,7 @@
       "id": "sfx.navi_chance",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：チャンス（ひだり・みぎに ふると チャンス）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。左右に振るコツなど、チャンスを教えるとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "チャンスだロボ！",
@@ -2257,7 +2257,7 @@
       "id": "sfx.navi_careful",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：あいての ★が たまった。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。CPU のゲージがたまったときや、ボス戦で注意をうながすとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "きをつけるロボ！",
@@ -2282,7 +2282,7 @@
       "id": "sfx.navi_just",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：はじめて あいてが ひっさつを 打った（ミラクルの ヒント）。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。CPU がはじめて必殺ショットを打ったときの、ミラクルカウンターのヒント。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "ジャストで うちかえすロボ！",
@@ -2307,7 +2307,7 @@
       "id": "sfx.navi_win",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：けっか：かった。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。結果の画面で、勝ったとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "やったロボ！ おめでとうロボ！",
@@ -2332,7 +2332,7 @@
       "id": "sfx.navi_lose",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：けっか：まけた。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。結果の画面で、負けたとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "ドンマイロボ！ つぎは かてるロボ！",
@@ -2357,7 +2357,7 @@
       "id": "sfx.navi_hello",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：はじめ。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。「はじめての練習」の始まり。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "ピピッ！ いっしょに れんしゅうするロボ！",
@@ -2382,7 +2382,7 @@
       "id": "sfx.navi_done",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：だんかいが できた。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。「はじめての練習」で、1つの段階ができたとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "できたロボ！",
@@ -2407,7 +2407,7 @@
       "id": "sfx.navi_next",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：できなくても 次へ。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。「はじめての練習」で、できないまま次へ進むとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "だいじょうぶ、つぎ いくロボ！",
@@ -2432,7 +2432,7 @@
       "id": "sfx.navi_clear",
       "kind": "sfx",
       "count": 1,
-      "note": "④ ロボマルの ふきだしの 声：はじめての れんしゅう：おわり。日本語の 声で 読んで、道具で ロボットの 声に（post.robot）",
+      "note": "ロボマルのふきだしの声。「はじめての練習」が全部終わったとき。日本語で読み上げた声を、post.robot でロボットの声に加工する。",
       "source": {
         "elevenlabs": {
           "tts": "ぜんぶ できたロボ！ すごいロボ！",
@@ -2457,7 +2457,7 @@
       "id": "bgm.boss",
       "kind": "bgm",
       "count": 1,
-      "note": "タワー：ボス戦（5かい・10かい）の BGM。もりあがるけれど、こわくない",
+      "note": "ボス戦の BGM。タワーのボスの階のほか、トーナメントの決勝とサバイバルのボスでも流す。盛り上がるが、こわくない曲にする。",
       "source": {
         "elevenlabs": {
           "prompt": "energetic heroic boss battle music for a kids tennis video game, bright brass stabs and fast plucked strings, driving drums and claps, 138 bpm, D minor turning to F major, exciting and determined but fun, not scary or dark, seamless loop, no vocals",
@@ -2476,7 +2476,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "ビーチコート（12/6）：波の音（観客の ざわめきの 下に 小さく。ループ）",
+      "note": "ビーチの波の音（ループ）。観客のざわめきの下に小さく流す。",
       "source": {
         "elevenlabs": {
           "text": "gentle ocean waves rolling onto a sandy beach, soft surf wash and fizzing foam, calm and steady, a few distant seagulls, seamless ambient background loop, no music, no voices",
@@ -2499,7 +2499,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "ハプニング天気（12/9）：あめの 音（観客の ざわめきの 下に。ループ）。かみなりの ときも",
+      "note": "雨の音（ループ）。観客のざわめきの下に流す。天気が「雨」と「かみなり」のときに使う。",
       "source": {
         "elevenlabs": {
           "text": "steady gentle rain falling on an outdoor tennis stadium, soft even pattering on the court and seats, calm and soothing, no thunder, seamless ambient background loop, no music, no voices",
@@ -2522,7 +2522,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "ハプニング天気（12/9）：かぜの 音（ふいたり やんだり。ループ）",
+      "note": "天気が「風」のときの、強くなったり弱くなったりする風の音（ループ）",
       "source": {
         "elevenlabs": {
           "text": "outdoor wind blowing across an open stadium, soft whooshing gusts that rise and fall, gentle flag flapping, airy and calm, seamless ambient background loop, no music, no voices",
@@ -2545,7 +2545,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "ハプニング天気（12/9）：かみなりの「ゴロゴロ」（ピカッの 少し あと）。遠くの 低い 音で、小さい子が こわがらない 大きさ。2つから かわりばんこ",
+      "note": "天気が「かみなり」のときの、稲光の少しあとに鳴る「ゴロゴロ」。小さい子がこわがらないように、遠くの低い音にする。2つを交互に使う。",
       "source": {
         "elevenlabs": {
           "text": "distant rolling thunder, a soft deep rumble far away that slowly fades, no sharp crack, no rain, no music",
@@ -2567,7 +2567,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ユウ（元気な 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ユウ（元気な男の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cheerful energetic young boy cartoon tennis player gives one short sharp effort shout \"hah!\" as he hits the ball, bright and friendly, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2589,7 +2589,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ガク（がっしりした パワーの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ガク（がっしりした力持ちの男の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a sturdy confident boy cartoon tennis player gives one short powerful effort shout \"hyah!\" as he smashes the ball, bold and strong, slightly lower voice, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2611,7 +2611,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ハル（足の 速い 元気な 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ハル（足の速い元気な女の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cheerful energetic girl cartoon tennis player gives one short bright effort shout \"yah!\" as she hits the ball, quick and sporty, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2633,7 +2633,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：リン（おちついた 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "リン（落ち着いた女の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a calm smart girl cartoon tennis player gives one short crisp focused effort shout \"hah!\" as she hits the ball, soft but clear, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2655,7 +2655,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：シノブ（にんじゃの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "シノブ（忍者の男の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cool ninja boy cartoon character gives one short sharp martial arts kiai shout \"hah!\" as he hits a tennis ball, quick and crisp, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2677,7 +2677,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：レックス（恐竜の 子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "レックス（恐竜の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cute friendly little dinosaur cartoon character gives one short playful growly effort shout \"rawr!\" as it hits a tennis ball, small and cute, not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2699,7 +2699,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ルイ（マジシャンの 男の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ルイ（マジシャンの男の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cheerful magician boy cartoon character gives one short playful theatrical effort shout \"hup!\" as he hits a tennis ball, light and confident, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2721,7 +2721,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ロボマル（ロボット）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ロボマル（ロボット）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a friendly small robot cartoon character gives one short electronic effort voice \"bee-dah!\" as it hits a tennis ball, cute synthesized robotic voice with a quick digital bleep, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2743,7 +2743,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：ミオ（めいたんていの 女の子）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "ミオ（名探偵の女の子）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a smart detective girl cartoon character gives one short clever confident effort shout \"ei!\" as she hits a tennis ball, crisp and bright, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2765,7 +2765,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：キング（ゴリラの チャンピオン）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "キング（ゴリラのチャンピオン）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a big friendly gorilla champion cartoon character gives one short deep powerful effort grunt \"hoh!\" as he smashes a tennis ball, deep chesty and strong but friendly, not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2787,7 +2787,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：タツ（ドラゴン）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "タツ（ドラゴン）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a strong friendly young dragon warrior cartoon character gives one short heroic effort shout \"haah!\" with a slight growl as he hits a tennis ball, deep and powerful, heroic not scary, no echo, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2809,7 +2809,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "キャラの 掛け声（12/9）：フワリ（おばけ）。強打・スマッシュ・ひっさつ・登場で 鳴る（いままでは その場で 作る 音）。3通りから かわりばんこ。えらんだ キャラだけ 読む",
+      "note": "フワリ（おばけ）の掛け声。強打・スマッシュ・必殺ショット・登場で鳴らす。3つから選んで鳴らし、使うキャラの分だけ読む。読みこむまでは合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a cute friendly little ghost cartoon character gives one short airy playful voice \"fuwa!\" as it swings at a tennis ball, soft breathy and floaty with a light shimmer, not scary, single short vocal effort sound, close mic, dry, no music, no background noise",
@@ -2831,7 +2831,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：クレーで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "note": "クレーコートでボールがはねる音。ふつうのバウンドの録音に重ねる。クレーのときだけ読む。",
       "source": {
         "elevenlabs": {
           "text": "a single tennis ball bouncing once on a red clay tennis court, a soft dull thud with a gritty crunch of loose clay grains, one bounce only, close up, dry, no music, no voices, no background noise",
@@ -2853,7 +2853,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：しばふで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "note": "しばふのコートでボールがはねる音。ふつうのバウンドの録音に重ねる。しばふのときだけ読む。",
       "source": {
         "elevenlabs": {
           "text": "a single tennis ball bouncing once on a short-cut grass lawn tennis court, a soft muffled low thump with a faint swish of grass blades, one bounce only, close up, dry, no music, no voices, no background noise",
@@ -2875,7 +2875,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ビーチの 砂で ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "note": "ビーチの砂でボールがはねる音。ふつうのバウンドの録音に重ねる。ビーチのときだけ読む。",
       "source": {
         "elevenlabs": {
           "text": "a single tennis ball bouncing once on soft dry beach sand, a very dull soft whump with a light sandy crunch and a few grains scattering, one bounce only, close up, dry, no music, no voices, no background noise",
@@ -2897,7 +2897,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：雨の 日の ぬれた コートで ボールが はねる 音（いまの ボールの 音に 重ねる）。その コートの ときだけ 読む",
+      "note": "雨でぬれたコートでボールがはねる音。ふつうのバウンドの録音に重ねる。天気が「雨」か「かみなり」のときだけ読む。",
       "source": {
         "elevenlabs": {
           "text": "a single tennis ball bouncing once on a wet rain-soaked hard tennis court with thin puddles, a rubbery bounce with a small splash of water spray, one bounce only, close up, dry, no music, no voices, no background noise",
@@ -2919,7 +2919,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：うちゅうコートで ボールが はねる 音（ふわっと 「ぽよん」）。うちゅうコートの ときだけ 読む",
+      "note": "うちゅうコートでボールがはねる「ぽよん」。ふつうのバウンドの録音に重ねる。うちゅうコートのときだけ読む。",
       "source": {
         "elevenlabs": {
           "text": "a single cartoon rubber ball bouncing once in low gravity on the moon, a soft springy boing with a gentle shimmering sci-fi sparkle tail, playful kids game, one bounce only, close up, dry, no music, no voices, no background noise",
@@ -2941,7 +2941,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ハードの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "ハードコートの足音。4つから選んで鳴らす。ハードのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a tennis sneaker on a hard acrylic tennis court, a short soft rubber tap, one step only, close up, dry, no music, no voices, no background noise",
@@ -2963,7 +2963,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：クレーの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "クレーコートの足音。4つから選んで鳴らす。クレーのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a tennis shoe on a red clay court, a short gritty crunchy scuff of loose clay, one step only, close up, dry, no music, no voices, no background noise",
@@ -2985,7 +2985,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：しばふの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "しばふのコートの足音。4つから選んで鳴らす。しばふのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a tennis shoe on a short grass lawn, a soft muffled swishy thud, one step only, close up, dry, no music, no voices, no background noise",
@@ -3007,7 +3007,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ビーチの 砂の 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "ビーチの砂の足音。4つから選んで鳴らす。ビーチのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a bare foot sinking in dry soft beach sand, a soft crunchy squish, one step only, close up, dry, no music, no voices, no background noise",
@@ -3029,7 +3029,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ぬれた コートの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "雨でぬれたコートの足音。4つから選んで鳴らす。天気が「雨」か「かみなり」のときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a sneaker on a wet puddled tennis court, a small splashy slap of water, one step only, close up, dry, no music, no voices, no background noise",
@@ -3051,7 +3051,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：うちゅうの 足音（いまは その場で 作る 音）。4通りから かわりばんこ。その コートの ときだけ 読む",
+      "note": "うちゅうコートの足音。3つから選んで鳴らす。うちゅうコートのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "one single footstep of a puffy cartoon space boot in low gravity on the moon, a muffled cushioned bouncy thump with a faint airy hiss, playful, one step only, close up, dry, no music, no voices, no background noise",
@@ -3073,7 +3073,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ハードで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "note": "ハードコートで飛びこむ音。ハードと、専用の録音がないうちゅうコートで読む。録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a tennis player diving and landing on a hard court, a soft body thump with a short rubbery shoe skid, single action, close up, dry, no music, no voices, no background noise",
@@ -3095,7 +3095,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：クレーで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "note": "クレーコートで飛びこむ音。クレーのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a tennis player sliding on a red clay court, a long gritty scraping slide through loose clay ending with a soft thump, single action, close up, dry, no music, no voices, no background noise",
@@ -3117,7 +3117,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：しばふで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "note": "しばふのコートで飛びこむ音。しばふのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a tennis player diving onto a grass lawn, a soft body thump with a swishy slide over grass, single action, close up, dry, no music, no voices, no background noise",
@@ -3139,7 +3139,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ビーチの 砂で 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "note": "ビーチの砂で飛びこむ音。ビーチのときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a person diving into soft beach sand, a heavy soft whump with sand spraying and scattering, single action, close up, dry, no music, no voices, no background noise",
@@ -3161,7 +3161,7 @@
       "kind": "sfx",
       "count": 1,
       "load": "select",
-      "note": "S-2 コートの 地面（12/14）：ぬれた コートで 飛びこむ 音（いまは その場で 作る 音）。その コートの ときだけ 読む",
+      "note": "雨でぬれたコートで飛びこむ音。天気が「雨」か「かみなり」のときだけ読み、録音がなければ合成音で代用する。",
       "source": {
         "elevenlabs": {
           "text": "a tennis player sliding on a wet rain-soaked court, a splashy water slide ending with a soft thump, single action, close up, dry, no music, no voices, no background noise",
@@ -3181,7 +3181,7 @@
     {
       "id": "font.display",
       "kind": "font",
-      "note": "叫びの太い字（ひっさつの名前・ボスの けいこく・VS・フィーバー）とロゴ（6-A）。見出し・ボタンは font.head（UI-1・12/9）",
+      "note": "必殺ショットの名前、ボスの警告、VS、フィーバーなどの大きな叫びの文字と、ロゴに使う太い字。見出しとボタンには font.head を使う。",
       "source": {
         "family": "Dela Gothic One",
         "author": "artakana（The Dela Gothic Project Authors）",
@@ -3193,6 +3193,7 @@
       "chars": {
         "from": [
           "index.html",
+          "css/*.css",
           "js/*.js",
           "js/game/*.js",
           "js/ui/*.js",
@@ -3206,7 +3207,7 @@
     {
       "id": "font.head",
       "kind": "font",
-      "note": "見出し・ボタン・バッジの丸い太い字（UI-1・12/9。見くらべの C）。英数字は font.num に まかせる（CSS の unicode-range）",
+      "note": "見出し・ボタン・バッジに使う、丸くて太い字。英数字は、CSS の unicode-range で font.num に任せる。",
       "source": {
         "family": "Mochiy Pop One",
         "author": "FONTDASU",
@@ -3218,6 +3219,7 @@
       "chars": {
         "from": [
           "index.html",
+          "css/*.css",
           "js/*.js",
           "js/game/*.js",
           "js/ui/*.js",
@@ -3231,7 +3233,7 @@
     {
       "id": "font.num",
       "kind": "font",
-      "note": "見出し・点数の 英数字（UI-1・12/9）。英数字だけ（ASCII ＋ extra）",
+      "note": "見出しと点数の英数字。ASCII と、extra に書いた文字だけを入れる。",
       "source": {
         "family": "Titan One",
         "author": "Rodrigo Fuenzalida",
@@ -3250,7 +3252,7 @@
     {
       "id": "font.body",
       "kind": "font",
-      "note": "説明・セリフの 丸ゴシック 太さ 700（UI-1・12/9）。どの 端末でも 同じ 字に",
+      "note": "説明とせりふに使う丸ゴシック（太さ 700）。どの端末でも同じ字で出るように、フォントを同梱する。",
       "source": {
         "family": "M PLUS Rounded 1c",
         "author": "Coji Morishita, M+ Fonts Project",
@@ -3262,6 +3264,7 @@
       "chars": {
         "from": [
           "index.html",
+          "css/*.css",
           "js/*.js",
           "js/game/*.js",
           "js/ui/*.js",
@@ -3275,7 +3278,7 @@
     {
       "id": "font.bodyX",
       "kind": "font",
-      "note": "説明・セリフの 丸ゴシック 太さ 800（太字の 所）（UI-1・12/9）",
+      "note": "説明とせりふの太字に使う丸ゴシック（太さ 800）",
       "source": {
         "family": "M PLUS Rounded 1c",
         "author": "Coji Morishita, M+ Fonts Project",
@@ -3287,6 +3290,7 @@
       "chars": {
         "from": [
           "index.html",
+          "css/*.css",
           "js/*.js",
           "js/game/*.js",
           "js/ui/*.js",
@@ -3300,7 +3304,7 @@
     {
       "id": "icon.app",
       "kind": "icon",
-      "note": "ホーム画面・タブのアイコン（6-A）。ゲームのロゴ（js/logo.js の SVG・名前は CONFIG.ui）をブラウザで撮って PNG に。先に font.display",
+      "note": "ホーム画面とタブのアイコン。ゲームのロゴ（js/logo.js の SVG。名前は CONFIG.ui）をブラウザで描いて PNG にする。ロゴの字に使う font.display を先に作っておく。",
       "source": {
         "logo": "js/logo.js",
         "config": "js/config.js",
@@ -3320,7 +3324,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「くまの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「くま」。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3330,7 +3334,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a sturdy friendly bear cub kid standing upright like a person, round fluffy brown fur face with small round ears, a light tan muzzle, wearing a green sporty tennis shirt with white trim and white shorts, green wristbands, white sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3342,7 +3346,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3352,7 +3356,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「きつねの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「きつね」。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3362,7 +3366,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a clever kid tennis player with pointed orange fox ears and a big fluffy fox tail with a white tip, orange-red hair in a short ponytail, a purple and white sporty tennis outfit with a zigzag trim, purple wristbands, white sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3374,7 +3378,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3384,7 +3388,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「うちゅうの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「うちゅう」。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3394,7 +3398,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a brave kid tennis player in a sleek white and sky blue space explorer sports suit with orange stripes and a round collar ring (no helmet), short dark curly hair, a small star badge on the chest, chunky white boots. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3406,7 +3410,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3416,7 +3420,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「ヒーローの 子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「ヒーロー」。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3426,7 +3430,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: a confident kid tennis player in a bright red and gold superhero-style sports suit with a simple white star on the chest (original design, no existing hero logo), a short blue eye mask, spiky black hair, red boots. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3438,7 +3442,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3448,7 +3452,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「スポーツの 男の子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「いなずま」（スポーツの男の子）。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3458,7 +3462,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: an energetic boy tennis player with spiky bright blue hair, a yellow and navy tennis shirt with a lightning bolt pattern, navy shorts, a white sweatband on the forehead, blue sneakers. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3470,7 +3474,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3480,7 +3484,7 @@
       "height": 1.45,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの 体「スポーツの 女の子」（K-3b・12/20。docs/kids-wishes.md）。ユウの デザイン画の 絵柄で 文から 描いた T ポーズの 絵 → 3D・骨・動き。えらんだ ときだけ 読む",
+      "note": "マイせんしゅの体「ツインテール」（スポーツの女の子）。文章で指定したキャラをユウの絵柄の T ポーズで描き、3D 化・骨入れ・動きつけをする。選んだときだけ読む。",
       "source": {
         "tripo": {
           "mode": "image",
@@ -3490,7 +3494,7 @@
               "models/tripo_yu_design.png"
             ],
             "prompt": "Use the first image only as the art style reference: same stylized 3D-render look, proportions (about 4 heads tall), face style, soft lighting and level of detail. Draw a NEW original character: an energetic girl tennis player with long purple twin tails tied with star hair clips, a mint green and white tennis dress with a small star pattern, mint wristbands, white sneakers with mint laces. Full body, front view, T-pose with both arms straight out to the sides, legs slightly apart, empty hands (no racket), plain light gray background, no text.",
-            "_note": "1枚＝絵柄の 見本（ユウ）。キャラは 文だけで 描く。できたら 止まるので、絵を 見てから もう一度 build"
+            "_note": "見本に渡すのは絵柄（ユウ）だけで、キャラの特徴は prompt の文章で指定する。絵ができたら止まるので、確かめてからもう一度 build する。"
           },
           "face_limit": 15000,
           "rig": true,
@@ -3502,7 +3506,7 @@
       "optimize": {
         "yaw": -90,
         "tex": 1024,
-        "_note": "ユウ・リンと 同じ（正面が +X で 出てくるので -90°）。作った あと validate の facing で 確かめる"
+        "_note": "出力の正面が +X なので、-90° 回して +Z に向ける。向きは validate の facing で確かめる。"
       }
     },
     {
@@ -3512,7 +3516,7 @@
       "height": 0.14,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ぼうし」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ぼうし」。頭の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3536,7 +3540,7 @@
       "height": 0.14,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「おうかん」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「おうかん」。頭の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3559,7 +3563,7 @@
       "height": 0.2,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ユニコーンの つの」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ユニコーンのつの」。頭の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3582,7 +3586,7 @@
       "height": 0.22,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ヘッドホン」（あたま。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ヘッドホン」。頭の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3606,7 +3610,7 @@
       "height": 0.07,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ほしの サングラス」（かお。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ほしのサングラス」。顔の前に来るように頭の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3630,7 +3634,7 @@
       "height": 0.5,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「てんしの はね」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「てんしのはね」。背中に来るように胸の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3654,7 +3658,7 @@
       "height": 0.42,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ジェットパック」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ジェットパック」。背中に来るように胸の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3677,7 +3681,7 @@
       "height": 0.6,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「ヒーローの マント」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ヒーローのマント」。背中に来るように胸の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3701,7 +3705,7 @@
       "height": 0.32,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「テニスボールの リュック」（せなか。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「ボールのリュック」（テニスボールの形）。背中に来るように胸の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
@@ -3725,7 +3729,7 @@
       "height": 0.5,
       "count": 1,
       "load": "select",
-      "note": "マイせんしゅの パーツ「きょうりゅうの しっぽ」（こし。K-3b・12/20。docs/kids-wishes.md）。つけた ときだけ 読む（体の 骨に つけ、体の 大きさに 合わせる）",
+      "note": "マイせんしゅのパーツ「きょうりゅうのしっぽ」。腰の骨に付け、大きさは体に合わせる。つけたときだけ読む。",
       "source": {
         "tripo": {
           "mode": "text",
