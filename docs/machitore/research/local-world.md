@@ -6,7 +6,7 @@
 
 ## ごとうち出来事（40）
 
-| id | 書いた こと | 確かめた こと | 出典 | 確かめ方 |
+| id | 書いたこと | 確かめたこと | 出典 | 確かめ方 |
 |---|---|---|---|---|
 | japan | **島を数え直したら**：2023年に日本の島を数え直したら1万4125。前に言われていた数の2ばいより多かった。 | 14,125島。前の公表は6,852島（1987年）。新しい島が見つかったのではなく、地図がくわしくなったため | [国土地理院](https://www.gsi.go.jp/kihonjohochousa/pressrelease20230228.html) | 検索の要約 |
 | korea | **文字のたん生日**：10月9日は「ハングルの日」。むかしの王さまがみんなのために作った文字をお祝いする休みの日。 | 10月9日。1446年に世宗大王が公布した訓民正音を記念する韓国の祝日 | [The Korea Herald](https://www.koreaherald.com/article/2117339)・[MIT Languages](https://languages.mit.edu/happy-hangeul-day-2/) | 検索の要約 |
@@ -51,7 +51,7 @@
 
 ## まちのなかま（12）
 
-| id | 書いた こと | 確かめた こと | 出典 | 確かめ方 |
+| id | 書いたこと | 確かめたこと | 出典 | 確かめ方 |
 |---|---|---|---|---|
 | ulaanbaatar | **野生の馬タヒ**：一度は野生からすがたをけした馬。1992年に外国からふるさとに帰り、今は近くの草原を走っている。 | 野生で絶滅（最後の確認は1969年）。1992年6月5日にホスタイ国立公園へ。首都から約100km | [IUCN](https://www.iucn.org/news/commission-ecosystem-management/201803/extinction-free-ranging-successful-reintroduction)・[スミソニアン国立動物園](https://nationalzoo.si.edu/animals/news/taking-closer-look-takhi-national-day-horse) | 検索の要約 |
 | bali | **ガムランの名人**：青銅のがっきを二つ組にして、音の高さをほんの少しずらす。いっしょにたたくと音がゆらめく。 | 2台1組で音を少しずらす「オンバック」。ガムランは2021年に無形文化遺産 | [スミソニアン国立アジア美術館](https://asia-archive.si.edu/essays/article-baumbusch/)・[ユネスコの申請書](https://ich.unesco.org/doc/src/47516-EN.pdf) | 検索の要約 |
@@ -68,30 +68,30 @@
 
 ## 三大〇〇めぐり（日本6・世界4）
 
-| id | 書いた こと | 確かめた こと | 出典 | 確かめ方 |
+| id | 書いたこと | 確かめたこと | 出典 | 確かめ方 |
 |---|---|---|---|---|
-| sankei | **日本三景**：江戸時代の学者林春斎が、1643年に書いた本で、三つをならべてほめたのがはじまりといわれる。 | 林春斎（林鵞峰と同じ人）が1643年の『日本国事跡考』で3つをならべた。「日本三景」という言葉そのものの始まりは、もっと後という見方もある | [観光庁 解説文データベース「天橋立」](https://www.mlit.go.jp/tagengo-db/R2-01553.html)・[同「観瀾亭」](https://www.mlit.go.jp/tagengo-db/R2-01044.html)・[ニッポン旅マガジン（年と本）](https://tabi-mag.jp/threeviews-japan/) | 選んだ人は本文／1643年と本の名前は検索の要約 |
+| sankei | **日本三景**：江戸時代の学者林春斎が、1643年に書いた本で、三つをならべてほめたのがはじまりといわれる。 | 林春斎（林鵞峰と同じ人）が1643年の『日本国事跡考』で3つをならべた。「日本三景」という言葉そのものの始まりは、もっと後という見方もある | [観光庁解説文データベース「天橋立」](https://www.mlit.go.jp/tagengo-db/R2-01553.html)・[同「観瀾亭」](https://www.mlit.go.jp/tagengo-db/R2-01044.html)・[ニッポン旅マガジン（年と本）](https://tabi-mag.jp/threeviews-japan/) | 選んだ人は本文／1643年と本の名前は検索の要約 |
 | meien | **日本三名園**：三つとも江戸時代のとのさまが作った庭。明治の後半には三名園とよばれていた。だれがえらんだかは分からない。 | 1891年に正岡子規が「日本三公園ノ一」、1899年・1904年の本に「三名園」。だれが選んだかは不明 | [nippon.com](https://www.nippon.com/ja/japan-data/h00672/)・[ニッポン旅マガジン](https://tabi-mag.jp/3-great-gardens/) | 検索の要約 |
-| meisen | **日本三名泉**：500年ほど前におぼうさんが三つをほめ、江戸時代の学者林羅山も書いて有名になった。 | 万里集九（1500年ごろ）が3つを最上とし、林羅山（17世紀）が「三大名泉」とならべて広まった | [観光庁 解説文データベース「林羅山」](https://www.mlit.go.jp/tagengo-db/common/001637498.pdf) | 本文 |
+| meisen | **日本三名泉**：500年ほど前におぼうさんが三つをほめ、江戸時代の学者林羅山も書いて有名になった。 | 万里集九（1500年ごろ）が3つを最上とし、林羅山（17世紀）が「三大名泉」とならべて広まった | [観光庁解説文データベース「林羅山」](https://www.mlit.go.jp/tagengo-db/common/001637498.pdf) | 本文 |
 | yakei | **日本三大夜景**：むかしからの言い方で、だれが決めたかは分からない。3年ごとにまちをえらぶ「新三大夜景」とはべつのもの。 | 函館山・摩耶山・稲佐山。いつだれが選んだかは不明。「新日本三大夜景」（2003年）と、3年ごとに都市を選ぶ「日本新三大夜景」（2015年から）は別のもの | [nippon.com](https://www.nippon.com/ja/japan-data/h00402/)・[まっぷる](https://www.mapple.net/original/532868/) | 検索の要約 |
 | shonyudo | **日本三大しょうにゅうどう**：水が岩をとかしてできた三つのどうくつ。龍河洞では、2000年ほど前の人がつかったあとも見つかった。 | 龍泉洞・秋芳洞・龍河洞。3つの組み合わせに別の説はない、という説明がある。龍河洞に弥生時代の遺跡。だれが言い出したかは確かめられず | [るるぶKids](https://kids.rurubu.jp/article/212841/)・[ニッポン旅マガジン](https://tabi-mag.jp/big3limestonecave/) | 検索の要約 |
-| kyuryu | **日本三大急流**：けわしい山の間を走る、ながれのはやい三つの川。国の「日本の川」のしょうかいにもそう書いてある。 | 最上川「日本三大急流の一つ」、球磨川「最上川・富士川とならんで日本三急流の一つ」 | [国土交通省「日本の川」最上川](https://www.mlit.go.jp/river/toukei_chousa/kasen/jiten/nihon_kawa/0211_mogami/0211_mogami_00.html)・[同 球磨川](https://www.mlit.go.jp/river/toukei_chousa/kasen/jiten/nihon_kawa/0911_kumagawa/0911_kumagawa_00.html) | 本文 |
-| sekai_ryori | **世界三大料理**：だれが決めたかは分からない。王さまの宮殿でみがかれた料理だから、というせつがある。 | 由来は分からない。宮廷料理として発達したから、は記事の書き手の説 | [神戸大学 経済経営研究所](https://www.rieb.kobe-u.ac.jp/research/publication/newsletter/column_back-issues/file/column115.pdf)・[マイネ王の記事（宮廷料理の説）](https://king.mineo.jp/reports/322295) | 検索の要約 |
+| kyuryu | **日本三大急流**：けわしい山の間を走る、ながれのはやい三つの川。国の「日本の川」のしょうかいにもそう書いてある。 | 最上川「日本三大急流の一つ」、球磨川「最上川・富士川とならんで日本三急流の一つ」 | [国土交通省「日本の川」最上川](https://www.mlit.go.jp/river/toukei_chousa/kasen/jiten/nihon_kawa/0211_mogami/0211_mogami_00.html)・[同球磨川](https://www.mlit.go.jp/river/toukei_chousa/kasen/jiten/nihon_kawa/0911_kumagawa/0911_kumagawa_00.html) | 本文 |
+| sekai_ryori | **世界三大料理**：だれが決めたかは分からない。王さまの宮殿でみがかれた料理だから、というせつがある。 | 由来は分からない。宮廷料理として発達したから、は記事の書き手の説 | [神戸大学経済経営研究所](https://www.rieb.kobe-u.ac.jp/research/publication/newsletter/column_back-issues/file/column115.pdf)・[マイネ王の記事（宮廷料理の説）](https://king.mineo.jp/reports/322295) | 検索の要約 |
 | sekai_biko | **世界三大美港**：けしきのうつくしい港として、日本でよくしょうかいされる三つ。ナポリは、ローマから南へ行った海べの町。 | シドニー・リオデジャネイロ・ナポリが通説。日本語の旅行記事だけで確認。だれの説かは分からない | [楽天トラベル](https://travel.rakuten.co.jp/mytrip/amazing/world-big3)・[ニッポン旅マガジン](https://tabi-mag.jp/3mostbeautifulports/) | 検索の要約 |
 | sekai_kawa | **世界の長い川三つ**：ナイル川6695キロ、アマゾン川6516キロ、長江6380キロ。はかり方によって、数字は少しかわる。 | 外務省の表の数字。別の資料ではナイル6670km・アマゾン6450kmなど。「三大河川」という言い方ではなく、長さの1〜3位 | [キッズ外務省](https://www.mofa.go.jp/mofaj/kids/ranking/river.html)・[日本河川協会](https://www.japanriver.or.jp/merumaga/koborebanashi/bn/no53.pdf) | 検索の要約 |
 | ~~sekai_unga~~（入れていない） | **世界三大うんが**：海と海をつなぐ、人がほった水の道。スエズは1869年、キールは1895年、パナマは1914年にできた。 | スエズ1869年11月、キール1895年、パナマ1914年8月。「世界三大運河」は日本語の解説での言い方 | [Smithsonian（スエズ）](https://www.smithsonianmag.com/smart-news/how-the-groundbreaking-suez-canal-forever-transformed-the-worlds-shipping-routes-180985273/)・[EBSCO（キール）](https://www.ebsco.com/research-starters/history/germanys-kiel-canal-opens)・[現代ビジネス（パナマ）](https://gendai.media/articles/-/66383) | 検索の要約 |
 
-## 三大〇〇の まちの えらび方
+## 三大〇〇のまちのえらび方
 
-| 三大 | スポット → まち | メモ |
+| 三大 | スポット→まち | メモ |
 |---|---|---|
-| 日本三景 | 天橋立（宮津市）→ 舞鶴、宮島（廿日市市）→ 広島 | どちらも近くの市 |
-| 三名泉 | 下呂 → 高山 | 同じ岐阜県。岐阜市より近い |
-| 鍾乳洞 | 龍泉洞（岩泉町）→ 宮古、秋芳洞（美祢市）→ 山口、龍河洞（香美市）→ 高知 | |
-| 急流 | 最上川 → 酒田（海に出る所）、富士川 → 静岡、球磨川 → 熊本 | 富士川と球磨川は、市の中ではなく同じ県の川 |
-| 美港 | ナポリ → ローマ | 同じ国で約190km。文に「ローマから南」と書いた |
-| 運河 | スエズ → カイロ、キール → ベルリン | **キールとベルリンは約300km**。ドイツのまちはベルリンだけ |
-| 長い川 | ナイル → ルクソール、アマゾン → マナウス、長江 → 上海 | 3つとも川のそば |
+| 日本三景 | 天橋立（宮津市）→舞鶴、宮島（廿日市市）→広島 | どちらも近くの市 |
+| 三名泉 | 下呂→高山 | 同じ岐阜県。岐阜市より近い |
+| 鍾乳洞 | 龍泉洞（岩泉町）→宮古、秋芳洞（美祢市）→山口、龍河洞（香美市）→高知 | |
+| 急流 | 最上川→酒田（海に出る所）、富士川→静岡、球磨川→熊本 | 富士川と球磨川は、市の中ではなく同じ県の川 |
+| 美港 | ナポリ→ローマ | 同じ国で約190km。文に「ローマから南」と書いた |
+| 運河 | スエズ→カイロ、キール→ベルリン | **キールとベルリンは約300km**。ドイツのまちはベルリンだけ |
+| 長い川 | ナイル→ルクソール、アマゾン→マナウス、長江→上海 | 3つとも川のそば |
 
 まちと場所の近さは、出典ではなく地図の知識で決めた。
 
@@ -121,7 +121,7 @@
 
 ### 出来事（28）
 
-| id | 書いた こと | 確かめた こと | 出典 | 確かめ方 |
+| id | 書いたこと | 確かめたこと | 出典 | 確かめ方 |
 |---|---|---|---|---|
 | china | **川をさかのぼる大なみ**：杭州の川では、海の水がかべのように立って、川をさかのぼる。9月から10月ごろがとくに大きい。 | 銭塘江（杭州）の逆流。旧暦8月18日のころ（9〜10月）が一番の見ごろ。高さは最大9mとする資料から0.3mの年まで幅があるので、数字は書いていない | [杭州市](https://www.ehangzhou.gov.cn/2024-09/20/c_290958.htm)・[National Geographic](https://www.nationalgeographic.com/science/article/tidal-bores-qiantang-china-rivers-environment-spd) | 検索の要約 |
 | nepal | **犬にありがとうの日**：「ティハール」のお祭りには犬の日がある。首に花のわをかけて、ごちそうをあげる。のら犬にも同じようにする。 | ククル・ティハール。5日間の祭りの2日目（10〜11月）。飼い犬にも、のら犬にも花輪とごちそう | [NBC News](https://www.nbcnews.com/news/world/nepal-good-dogs-are-worshipped-rcna178350)・[アメリカンケネルクラブ](https://www.akc.org/expert-advice/news/kuku-tihar/) | 検索の要約 |
@@ -154,7 +154,7 @@
 
 ### なかま（18）
 
-| id | 書いた こと | 確かめた こと | 出典 | 確かめ方 |
+| id | 書いたこと | 確かめたこと | 出典 | 確かめ方 |
 |---|---|---|---|---|
 | samarkand | **ウルグ・ベク**：600年ほど前の星ずきの王さま。大きな天文台をたてて、望遠鏡がないころに、1018この星の場所をまとめた。 | 1428年ごろに天文台ができた。星の表は1018（994と数える資料もある）。昔の表から写した星もあるので「まとめた」と書いた。1449年に死去。望遠鏡が世に出たのは17世紀はじめ（一般知識） | [セント・アンドルーズ大学](https://mathshistory.st-andrews.ac.uk/DSB/Ulugh_Beg.pdf)・[arXiv「Ulugh Beg, Prince of Stars」](https://arxiv.org/abs/1804.08352) | 検索の要約 |
 | hanoi | **水上人形の名人**：こしまで水につかって、竹のすだれのうしろにかくれる。長いさおとひもで木の人形をおどらせる。15キロの人形もある。 | こしまで水に入り、竹のすだれのうしろから、さおとひもで動かす。人形は15kgになるものも。紅河デルタの村の田んぼがはじまり | [ベトナム政府観光局](https://vietnam.travel/index.php/things-to-do/vietnam-water-puppets)・[国際人形劇連盟](https://wepa.unima.org/en/?p=5804) | 検索の要約 |
