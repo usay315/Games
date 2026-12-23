@@ -327,8 +327,6 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         truth: false,
         bounced: false,
         step: 0,
-        by: o.cpu ? 'cpu' : 'me',
-        color: sk.color,
       };
       for (const k in emitAcc) emitAcc[k] = 0;
       const kd = S.kd;
@@ -338,7 +336,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
         // 落ちる場所をずらすだけでは、曲がる瞬間にはまだ少ししかずれないので、zigX で仮の場所を遠くに置く
         const d = Math.abs(tx) > 1.2 ? -Math.sign(tx) : Math.random() < 0.5 ? -1 : 1;
         const A = sk.swing;
-        S.offs = [d * A, -d * A * 0.9, 0];
+        S.offs = [d * A, -d * A * 0.9];
         S.kinks = sk.at.map((f) => f * T);
         S.fx = from.x;
         v = solve(from, zigX(from.x, 0, S.kinks[0], S.offs[0]), tz, T);
@@ -449,8 +447,7 @@ export function createSpecials({ scene, ball, ballView, fx, sfx }) {
       if (kd === 'zigzag') {
         if (S.step < S.kinks.length && t >= S.kinks[S.step]) {
           S.step++;
-          const off = S.offs[S.step];
-          if (S.step < S.kinks.length) reaim(zigX(ball.p.x, t, S.kinks[S.step], off), S.tz, S.T - t);
+          if (S.step < S.kinks.length) reaim(zigX(ball.p.x, t, S.kinks[S.step], S.offs[S.step]), S.tz, S.T - t);
           else {
             reaim(S.tx, S.tz, S.T - t);
             S.truth = false;

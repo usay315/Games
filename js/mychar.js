@@ -231,7 +231,7 @@ export function myType(st) {
 export const myRange = (k) => (k === 'curve' ? [3, 5] : [2, 5]);
 export const mySum = (st) => MY_STATS.reduce((s, k) => s + (st[k] || 0), 0);
 // 能力 k をまだ上げられるか。上限に届いておらず、ポイントが残っているとき true
-export const myCanUp = (st, k, total = 15) => st[k] < myRange(k)[1] && mySum(st) < total;
+export const myCanUp = (st, k, total) => st[k] < myRange(k)[1] && mySum(st) < total;
 
 // 最初のマイせんしゅ。能力はすべて3
 export function myDefault() {
@@ -245,7 +245,7 @@ export function myDefault() {
 }
 
 // 保存した値を点検し、壊れた値や、もうない選択肢を最初の値に置きかえる。total は分けるポイントの合計
-export function myClean(def, total = 15) {
+export function myClean(def, total) {
   const d0 = myDefault();
   const d = def && typeof def === 'object' ? def : {};
   const st = {};
@@ -273,7 +273,7 @@ export const myChoices = (owned = [], all = false) =>
   Object.keys(CHARACTERS).filter((k) => k !== MY && (all || START.includes(k) || owned.includes(k)));
 
 // CHARACTERS.my に入れる形（js/characters.js の1人分と同じ形）に変換する
-export function myChar(def, total = 15) {
+export function myChar(def, total) {
   const d = myClean(def, total);
   const src = CHARACTERS[d.from];
   const vc = CHARACTERS[d.cv];

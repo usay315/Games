@@ -39,18 +39,23 @@ export function clearCourt() {
   G.next = null;
   G.closeUp = null;
   G.paused = false;
+
   hideHapBand();
   // ハプニングで変わった重力や風も、元にもどる
   setHap(null);
   G.festa = false;
+
   G.boss = null;
   bossMarks.show(false);
   document.body.classList.remove('bossing', 'bossShow');
+
   G.practice = null;
   targets.show(false);
   document.body.classList.remove('practicing', 'tutoring');
   tutorial.stop();
   closeMidPracticePrompt();
+
+  // 必殺ショットと、カウンターのスローの演出
   G.special = false;
   G.specialBy = null;
   fx.setSpecial(false);
@@ -62,10 +67,31 @@ export function clearCourt() {
   G.slowNext = null;
   G.spUp = null;
   $('spLines').className = '';
+
   ball.p.set(0, -10, 0);
   ball.v.set(0, 0, 0);
   trajectory.clear();
   bus.emit('reset');
+}
+
+// 画面が切りかわるときの、カメラの移動と効果音。wiped は、画面をおおう切りかえだったか（音は別に鳴る）
+function onScreenChange(name, prev, { wiped }) {
+  if (!screensShown) {
+    screensShown = true;
+    return;
+  }
+  if (name === 'over') return; // 得点のカメラのまま見せる
+  flow.swoop = CONFIG.screens.swoop;
+  if (!wiped) sfx.swoosh();
+}
+
+// Esc キー。小窓が開いていれば閉じ、メニューなら前の画面へもどり、試合中なら「やめる？」を出す
+function onEscape(e) {
+  if (e.code !== 'Escape') return;
+  if ($('gearPop').style.display === 'flex') gearPop.close();
+  else if ($('quitAsk').style.display === 'flex') $('quitNo').click();
+  else if (screens.current) screens.back();
+  else $('quitBtn').click();
 }
 
 export function initScreenFlow() {
@@ -73,15 +99,7 @@ export function initScreenFlow() {
     backBtn: $('backBtn'),
     wipeEl: $('wipe'),
     wipeSound: () => sfx.wipe(),
-    onChange(name, prev, { wiped }) {
-      if (!screensShown) {
-        screensShown = true;
-        return;
-      }
-      if (name === 'over') return; // 得点のカメラのまま見せる
-      flow.swoop = CONFIG.screens.swoop;
-      if (!wiped) sfx.swoosh();
-    },
+    onChange: onScreenChange,
   });
   screens
     .add('title', {
@@ -141,12 +159,5 @@ export function initScreenFlow() {
     .add('help', { el: $('help'), back: 'menu', group: 'menu', enter: () => helpTab(helpAt) })
     .add('settings', { el: $('settings'), back: 'menu', group: 'menu', enter: buildSettings })
     .add('over', { el: $('over'), wipe: false }); // 勝った人のアップの上に出す
-  // Esc キー。小窓が開いていれば閉じ、メニューなら前の画面へもどり、試合中なら「やめる？」を出す
-  window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape') return;
-    if ($('gearPop').style.display === 'flex') gearPop.close();
-    else if ($('quitAsk').style.display === 'flex') $('quitNo').click();
-    else if (screens.current) screens.back();
-    else $('quitBtn').click();
-  });
+  window.addEventListener('keydown', onEscape);
 }

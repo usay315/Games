@@ -341,18 +341,18 @@ const MB = (b) => `${Math.round(b / 1048576)}MB`;
 const man = (v) => (v >= 10000 ? `${f1(v / 10000)}万` : `${Math.round(v)}`);
 function sceneLine(name, s) {
   const fps = s.time ? (s.n * 1000) / s.time : 0;
-  return `[${name}] ${f1(s.time / 1000)}秒 ${s.n}コマ  平均 ${f1(fps)}fps  ふつう ${f1(med(s.iv))}ms  おそい5% ${f1(pct(s.iv, 0.95))}ms  おそい1% ${f1(pct(s.iv, 0.99))}ms  ${LONG}ms超 ${s.long}回（1分 ${f1((s.long * 60000) / Math.max(1, s.time))}回）  JS ふつう ${f1(med(s.js))}ms 5% ${f1(pct(s.js, 0.95))}ms  描く ${Math.round(med(s.draws))}回  三角形 ${man(med(s.tris))}`;
+  return `[${name}] ${f1(s.time / 1000)}秒 ${s.n}コマ  平均 ${f1(fps)}fps  中央値 ${f1(med(s.iv))}ms  遅い5% ${f1(pct(s.iv, 0.95))}ms  遅い1% ${f1(pct(s.iv, 0.99))}ms  ${LONG}ms超 ${s.long}回（1分 ${f1((s.long * 60000) / Math.max(1, s.time))}回）  JS 中央値 ${f1(med(s.js))}ms 遅い5% ${f1(pct(s.js, 0.95))}ms  描画 ${Math.round(med(s.draws))}回  三角形 ${man(med(s.tris))}`;
 }
 export function report() {
   const i = infoFn() || {};
   const lines = [
-    `フィーバー！ラリーカップ 重さの きろく ${new Date().toLocaleString('ja-JP')}${bench.on ? `（ベンチ ${BENCH_OPT.me}×${BENCH_OPT.cpu}・${BENCH_OPT.court}・${BENCH_OPT.weather}・${BENCH_OPT.seconds}秒）` : ''}`,
+    `フィーバー！ラリーカップ 重さの記録 ${new Date().toLocaleString('ja-JP')}${bench.on ? `（ベンチ ${BENCH_OPT.me}×${BENCH_OPT.cpu}・${BENCH_OPT.court}・${BENCH_OPT.weather}・${BENCH_OPT.seconds}秒）` : ''}`,
     `v=${VERSION || '?'}  画面 ${innerWidth}×${innerHeight}  dpr ${window.devicePixelRatio || 1}  タッチ ${navigator.maxTouchPoints || 0}  コア ${navigator.hardwareConcurrency || '?'}`,
     `ブラウザ ${navigator.userAgent}`,
-    `がしつ ${i.label || '?'}（えらんだ：${i.choice || '?'}）  細かさ ${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''}  描く 画素 ${i.size || '?'}${i.gpu ? `  GPU ${i.gpu}` : ''}`,
-    `GPU の 絵 いま ${MB(gl.texBytes)}（ほかの 描き先 ${MB(gl.rbBytes)}）  いちばん 多い とき ${MB(gl.peak)}`,
+    `画質 ${i.label || '?'}（設定：${i.choice || '?'}）  細かさ ${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''}  描画サイズ ${i.size || '?'}${i.gpu ? `  GPU ${i.gpu}` : ''}`,
+    `GPU の画像 ${MB(gl.texBytes)}（ほかの描画先 ${MB(gl.rbBytes)}）  最大 ${MB(gl.peak)}`,
     ...[...scenes].sort((a, b) => b[1].time - a[1].time).map(([n, s]) => sceneLine(n, s)),
-    `はかった 時間 ${f1((Date.now() - startedAt) / 1000)}秒`,
+    `計測時間 ${f1((Date.now() - startedAt) / 1000)}秒`,
   ];
   return lines.join('\n');
 }
@@ -508,7 +508,7 @@ function paint() {
   const long = r.filter((x) => x.iv > LONG).length;
   const a = `${f1(fps)}fps  5%:${f1(pct(iv, 0.95))}ms  1%:${f1(pct(iv, 0.99))}ms  長いコマ ${long}`;
   const b = `JS ${f1(med(r.map((x) => x.js)))}ms  ${Math.round(med(r.map((x) => x.draws)))}回  ${man(med(r.map((x) => x.tris)))}△  GPU ${MB(gl.texBytes + gl.rbBytes)}`;
-  const c = `${i.label || '?'} ×${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''} ${i.size || ''}  ${r.at(-1)?.name || ''}${bench.on ? `  ベンチ ${bench.done ? 'おわり' : bench.t < BENCH_OPT.warmup ? 'じゅんび' : `${Math.max(0, Math.ceil(BENCH_OPT.warmup + BENCH_OPT.seconds - bench.t))}秒`}` : ''}`;
+  const c = `${i.label || '?'} ×${i.ratio ?? '?'}${i.scale < 1 ? `（動的 ×${i.scale}）` : ''} ${i.size || ''}  ${r.at(-1)?.name || ''}${bench.on ? `  ベンチ ${bench.done ? '終了' : bench.t < BENCH_OPT.warmup ? '準備中' : `${Math.max(0, Math.ceil(BENCH_OPT.warmup + BENCH_OPT.seconds - bench.t))}秒`}` : ''}`;
   box.querySelector('.pt').textContent = small ? a : `${a}\n${b}\n${c}`;
 }
 function finishBench() {
@@ -522,12 +522,12 @@ function finishBench() {
   const h = el(
     'div',
     'font-size:16px;margin-bottom:8px;',
-    'ベンチ おわり：「コピー」か「送る」で、数字を 送ってください',
+    '計測が終わりました。「コピー」か「送る」で結果を送ってください',
   );
   // コピーできないときは、長押しで選べる
   const t = el('div', SELECTABLE, bench.result);
   const b1 = el('button', BTN, 'コピー');
-  const b2 = el('button', BTN, 'もどる（ふつうの ゲーム）');
+  const b2 = el('button', BTN, 'ゲームに戻る');
   b1.addEventListener('click', () => copy(bench.result, b1));
   b2.addEventListener('click', () => {
     location.href = location.pathname;

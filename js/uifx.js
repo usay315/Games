@@ -238,5 +238,5 @@ export function createUiFx({ sfx, initSound }) {
     });
   }
 
-  return { smash, logoNotes, popBalls };
+  return { smash, logoNotes };
 }

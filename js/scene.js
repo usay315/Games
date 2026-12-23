@@ -593,7 +593,7 @@ export function createWorld(scene, models = {}) {
     wearMesh.material.color.setHex(c.wear ?? 0xffffff);
   }
   // ground はまわりの地面、ring は遠くの景色の筒、trees は木。
-  // ビーチとうちゅうコートでは、js/beach.js と js/space.js が ground と ring の絵を貼りかえ、木を入れかえたり隠したりする
+  // ビーチとうちゅうコートでは、js/beach.js と js/space.js が ground と ring のテクスチャを貼りかえ、木を入れかえたり隠したりする
   const world = { sun, hemi, sky, daySky, setCourt, ground, ring, trees: null, neon, net: netSway };
   // ---------- 木 ----------
   if (['tree.round', 'tree.tall', 'tree.pine', 'tree.palm', 'tree.birch'].some((id) => models[id])) {

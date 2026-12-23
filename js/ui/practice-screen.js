@@ -17,13 +17,14 @@ export const partnerKey = () => (sel.me === CONFIG.practice.partner ? CONFIG.pra
 // 読みこみ中のコートの数。0 になるまで、練習のボタンを待ちの表示にする
 export let practiceLoading = 0;
 function paintPractice() {
-  const pn = CHARACTERS[partnerKey()].name;
+  const partner = CHARACTERS[partnerKey()].name;
   $('bestTarget').textContent = record.target ? `ハイスコア ${record.target}点` : 'まだ きろく なし';
   $('bestRally').textContent = record.rally ? `ベスト ${record.rally}回` : 'まだ きろく なし';
-  $('practiceTargetSub').textContent = `${pn}の ボールを 打って マトに 当てよう（${CONFIG.practice.target.balls}球）`;
-  $('practiceRallySub').textContent = `${pn}と いっしょに 長く つづけよう`;
+  $('practiceTargetSub').textContent =
+    `${partner}の ボールを 打って マトに 当てよう（${CONFIG.practice.target.balls}球）`;
+  $('practiceRallySub').textContent = `${partner}と いっしょに 長く つづけよう`;
   $('practiceTutSub').textContent =
-    record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${pn}が 1つずつ 教えるよ（4〜5分）`;
+    record.tutAt && !record.tutDone ? 'つづきから：サーブ・ミラクル' : `${partner}が 1つずつ 教えるよ（4〜5分）`;
   $('bestTut').innerHTML = record.tutDone ? `${icon('beginner')} クリア！` : '';
   $('practiceMe').innerHTML = charButtons(sel.me) + gearBtn();
   for (const b of document.querySelectorAll('[data-practice]')) b.classList.toggle('wait', practiceLoading > 0);

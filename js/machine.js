@@ -318,7 +318,7 @@ export function createMachine({ scene, ped }) {
   const tierMat = {};
   const topMat = (t) => {
     if (tierMat[t]) return tierMat[t];
-    const m = std(C.tier[t]?.top || 0xffffff, t >= 2 ? 0.18 : 0.25, t >= 2 ? 0.75 : 0.35);
+    const m = std(C.tier[t].top, t >= 2 ? 0.18 : 0.25, t >= 2 ? 0.75 : 0.35);
     m.emissive.set(t >= 3 ? 0x5a3c00 : t === 2 ? 0x223040 : 0x000000);
     return (tierMat[t] = m);
   };
@@ -422,21 +422,8 @@ export function createMachine({ scene, ped }) {
 
   return {
     root,
-    get phase() {
-      return st.phase;
-    },
-    get angle() {
-      return st.angle;
-    },
-    get tier() {
-      return st.tier;
-    },
     get reach() {
       return reach;
-    },
-    // マシンの中央の位置（world 座標）
-    center(out) {
-      return root.localToWorld(out.set(0, 0.95, 0));
     },
     capPos(out) {
       return out.copy(cap.position);
@@ -518,10 +505,6 @@ export function createMachine({ scene, ped }) {
       s.onPop = onPop || null;
       return true;
     },
-    smallPos(i, out) {
-      const s = smalls[i];
-      return s ? out.copy(s.to) : out.set(ped.x, ped.y, ped.z);
-    },
     // ハンドルの角度（ラジアン）。回した分だけマシンが揺れ、中のカプセルも回る
     setAngle(a) {
       st.rattle = Math.min(1, st.rattle + Math.abs(a - st.angle) * 1.5);
@@ -565,18 +548,6 @@ export function createMachine({ scene, ped }) {
       aura.material.opacity = 0;
       resetCap();
       clearSmalls();
-    },
-    // 画面の点 (x, y) がカプセルの近くか。小さい子の指でも当たるように、見た目より広くとる
-    near(camera, x, y, W, H) {
-      if (!cap.visible) return false;
-      v1.copy(cap.position).project(camera);
-      v2.copy(cap.position)
-        .setY(cap.position.y + R * 2)
-        .project(camera);
-      const px = ((v1.x + 1) / 2) * W;
-      const py = ((1 - v1.y) / 2) * H;
-      const r = Math.max(56, Math.abs(((v2.y - v1.y) / 2) * H) * 2.2);
-      return Math.hypot(x - px, y - py) < r;
     },
     update(dt, clock) {
       if (!root.visible) return;

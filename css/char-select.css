@@ -1,14 +1,5 @@
 /* キャラ選び。フリー対戦の画面と、ほかの画面でも使うキャラのカード */
 
-details {
-  text-align: left;
-  margin: 4px 0 8px;
-}
-summary {
-  font-weight: 800;
-  cursor: pointer;
-}
-
 /* ---------- キャラのカード ---------- */
 .pickLabel {
   font-weight: 900;
@@ -59,33 +50,16 @@ summary {
   padding: 0 7px;
   display: inline-block;
 }
-/* 相手や、タワーなどで使う自分のキャラを選ぶときの小さいカード */
-.chars.small .chr {
-  width: 70px;
-}
-.chars.small img {
-  width: 44px;
-  height: 44px;
-}
-/* 「おまかせ」の「？」 */
-.chr .any {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  font-family: var(--display);
-  font-size: 26px;
-  line-height: 44px;
+/* 左ききのキャラは、顔と全身の絵を左右反転して見せる */
+.flip {
+  transform: scaleX(-1);
 }
 
 /* ---------- フリー対戦の画面 ---------- */
-/* 板を右に寄せ、左に台座のキャラを見せる。キャラのまわりだけを明るく残して、台座と光を目立たせる */
+/* 板を右に寄せ、左に台座のキャラを見せる */
 #free {
   justify-content: flex-end;
-  background:
-    radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.42)),
-    linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
+  background: var(--pedShade);
 }
 #free .card.pick {
   max-width: 600px;
@@ -136,16 +110,6 @@ summary {
   font-weight: 900;
   color: var(--fg2);
   white-space: nowrap;
-}
-.chars.small .chr .lk {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  font-size: 10px;
-}
-.chars.small .chr {
-  position: relative;
-  cursor: pointer;
 }
 
 /* ---------- 選んだキャラの説明 ---------- */
@@ -276,12 +240,15 @@ summary {
 #cpuInfo .hand {
   margin-left: 6px;
 }
-/* 1列に収める。折り返す画面では、それぞれの CSS で flex-wrap を変える */
+/* 相手や、タワーなどで使う自分のキャラを選ぶときの小さいカード。
+   1列に収める。折り返す画面では、それぞれの CSS で flex-wrap を変える */
 .chars.small {
   gap: 3px;
   flex-wrap: nowrap;
 }
 .chars.small .chr {
+  position: relative;
+  cursor: pointer;
   width: 46px;
   flex: 0 1 46px;
   min-width: 0;
@@ -296,11 +263,22 @@ summary {
   white-space: nowrap;
   overflow: hidden;
 }
+.chars.small .chr .lk {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 10px;
+}
+/* 「おまかせ」の「？」 */
 .chars.small .chr .any {
   width: 34px;
   height: 34px;
-  line-height: 34px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-family: var(--display);
   font-size: 20px;
+  line-height: 34px;
 }
 
 /* ---------- 縦長の画面 ---------- */
@@ -309,9 +287,6 @@ summary {
   #free {
     justify-content: center;
     align-items: flex-end;
-    background:
-      radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.4)),
-      linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
   }
   #free .card.pick {
     margin: 0 auto;
@@ -319,10 +294,6 @@ summary {
   #pickInfo .st {
     white-space: normal;
   }
-}
-/* 左ききのキャラは、顔と全身の絵を左右反転して見せる */
-.flip {
-  transform: scaleX(-1);
 }
 
 /* ---------- なかよしレベルとレア度 ---------- */
@@ -332,7 +303,6 @@ summary {
   top: 2px;
   right: 2px;
   font-style: normal;
-  font-family: var(--num);
   font-size: 11px;
   line-height: 1;
   color: #fff;
@@ -351,7 +321,6 @@ summary {
   vertical-align: middle;
   margin-left: 8px;
   font-style: normal;
-  font-family: var(--num);
   font-size: 0.55em;
   line-height: 1;
   color: #fff;

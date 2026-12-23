@@ -15,7 +15,7 @@
 //   modelId   モデルの素材 id（assets/pipeline.json）。読みこんだモデルは、js/game/roster.js が
 //             mixamo に入れる。おばけだけは ghostModel に入れる
 //   rarity    カプセルのレア度（1 ノーマル、2 レア、3 スーパーレア）。変わるのは出やすさと演出で、強さは同じ
-//   pose      キャラ選びと、勝ったときの決めポーズ（js/avatar.js の POSES）
+//   pose      キャラ選びと、勝ったときの決めポーズ（js/avatar/poses.js の POSES）
 //   entrance  台座への登場のしかた（js/entrance.js。数字は CONFIG.entrance）
 //   lines     台座のキャラをさわったときのせりふ。順番に使う
 //   build・height・voice   体の太さ、身長、声の高さの倍率
@@ -23,7 +23,7 @@
 // 残りは、色や髪型などの見た目。おもに、モデルを読めないときの手づくりの体に使う。
 //   racket    ラケットの色。モデルがあるときも使う
 //   shirt     服の色。VS 画面の背景と、登場の光のつぶにも使う
-//   extras    小物（js/avatar.js の addExtras）
+//   extras    小物（js/avatar/outfit.js の addExtras）
 //   faceSkin  顔のまわりだけを別の色にする
 //   face      'screen' で、ロボのように画面の顔にする
 export const CHARACTERS = {

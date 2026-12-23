@@ -231,7 +231,7 @@ function islandsTex() {
   return t;
 }
 
-// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色の絵を貼りかえ、木をヤシに替える
+// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色のテクスチャを貼りかえ、木をヤシに替える
 export function createBeach({ scene, world }) {
   const B = CONFIG.beach;
   const gm = world.ground.material;
@@ -415,7 +415,7 @@ export function createBeach({ scene, world }) {
     // ビーチの景色を出す（true）、元にもどす（false）。初めてのときは、読みこみが終わるまで待つ
     async set(v) {
       on = !!v;
-      if (on && !built) built = build().catch((e) => console.warn('ビーチを 作れなかった', e?.message || e));
+      if (on && !built) built = build().catch((e) => console.warn('ビーチを作れなかった', e?.message || e));
       if (built) await built;
       apply();
     },

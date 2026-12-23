@@ -350,7 +350,6 @@ const ICONS = {
   silver: () => medal(K.sv, K.svS, 2),
   bronze: () => medal(K.bz, K.bzS, 3),
   cup: () => cupArt(K.gd, K.gdS),
-  cupG: () => cupArt(K.gd, K.gdS),
   cupS: () => cupArt(K.sv, K.svS),
   cupB: () => cupArt(K.bz, K.bzS),
   crown: () => {

@@ -38,7 +38,7 @@ export function askTutorial(kind) {
           startFirstMatch();
         },
       }
-    : { yes: () => goTutorial(), no: () => toast('練習の「はじめての 練習」で いつでも できるよ') };
+    : { yes: goTutorial, no: () => toast('練習の「はじめての 練習」で いつでも できるよ') };
   if (mid) G.paused = true;
   $('tutAsk').classList.add('show');
 }
@@ -46,11 +46,11 @@ export function askTutorial(kind) {
 // 練習の画面へ移り、読みこみが終わったら「はじめての練習」を始める
 function goTutorial() {
   screens.go('practice');
-  const go = () => {
-    if (screens.busy || practiceLoading > 0) return void setTimeout(go, 120);
+  const begin = () => {
+    if (screens.busy || practiceLoading > 0) return void setTimeout(begin, 120);
     if (screens.current === 'practice') startPractice('tut');
   };
-  setTimeout(go, 150);
+  setTimeout(begin, 150);
 }
 
 // 練習の途中に出した確認を閉じる。コートを片づけるとき（clearCourt）に呼ぶ
@@ -60,23 +60,21 @@ export function closeMidPracticePrompt() {
   askKind = null;
 }
 
+function answer(e, key) {
+  e.stopPropagation();
+  initSound();
+  if (key === 'yes') sfx.ok();
+  else sfx.back();
+  $('tutAsk').classList.remove('show');
+  const run = askFn?.[key];
+  askKind = null;
+  askFn = null;
+  run?.();
+}
+
 export function initTutorialDialog() {
-  for (const [id, k] of [
-    ['tutYes', 'yes'],
-    ['tutNo', 'no'],
-  ]) {
-    $(id).addEventListener('click', (e) => {
-      e.stopPropagation();
-      initSound();
-      if (k === 'yes') sfx.ok();
-      else sfx.back();
-      $('tutAsk').classList.remove('show');
-      const f = askFn?.[k];
-      askKind = null;
-      askFn = null;
-      f?.();
-    });
-  }
+  $('tutYes').addEventListener('click', (e) => answer(e, 'yes'));
+  $('tutNo').addEventListener('click', (e) => answer(e, 'no'));
   // 「次へ」のボタン。いまの段階をとばす
   $('tutSkip').addEventListener('click', (e) => {
     e.stopPropagation();

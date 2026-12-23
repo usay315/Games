@@ -6,7 +6,7 @@
 import { CONFIG } from './config.js';
 import { drawScreenFace } from './avatar.js';
 
-// ロボマルの顔を canvas に描く。st は js/avatar.js の drawScreenFace に渡す表情
+// ロボマルの顔を canvas に描く。st は js/avatar/face-texture.js の drawScreenFace に渡す表情
 function drawRobo(cv, st) {
   const g = cv.getContext('2d');
   const S = cv.width;

@@ -394,7 +394,7 @@ function moonRingTex() {
   );
 }
 
-// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色の絵を貼りかえ、木を隠す
+// world は createWorld()（js/scene.js）の返り値。地面と遠くの景色のテクスチャを貼りかえ、木を隠す
 export function createSpace({ scene, world }) {
   const S = CONFIG.space;
   const gm = world.ground.material;
@@ -555,9 +555,6 @@ export function createSpace({ scene, world }) {
     // 星空の絵。js/stages.js が WEATHERS.space の空に使う。初めて呼ばれたときに描く
     skyTex() {
       return (sky ||= skyTexture(S.stars));
-    },
-    get on() {
-      return on;
     },
   };
 }

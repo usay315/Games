@@ -78,16 +78,14 @@ let menuOffsetTimer = 0;
 export function menuShift(dt) {
   if ((menuOffsetTimer -= dt) > 0) return menuOffset;
   menuOffsetTimer = 0.25;
-  const W = innerWidth;
-  const H = innerHeight;
-  const b = $('menu').querySelector('.mBody')?.getBoundingClientRect();
-  const t = $('menu').querySelector('.mTabs')?.getBoundingClientRect();
+  const panel = $('menu').querySelector('.mBody')?.getBoundingClientRect();
+  const tabs = $('menu').querySelector('.mTabs')?.getBoundingClientRect();
   menuOffset.fx = menuOffset.fy = null;
-  if (!b || !b.width) return menuOffset;
+  if (!panel || !panel.width) return menuOffset;
   // 横長の画面では、左端から板までの中央。縦長の画面では、タブと板の間の中央。
   // 30px は、板の上にはみ出すカードの絵の分
   if (!view.portrait) {
-    menuOffset.fx = Math.max(-0.8, ((2 * b.left) / W - 2) / 2);
-  } else menuOffset.fy = Math.min(0.8, 1 - ((t ? t.bottom : 60) + b.top - 30) / H);
+    menuOffset.fx = Math.max(-0.8, ((2 * panel.left) / innerWidth - 2) / 2);
+  } else menuOffset.fy = Math.min(0.8, 1 - ((tabs ? tabs.bottom : 60) + panel.top - 30) / innerHeight);
   return menuOffset;
 }

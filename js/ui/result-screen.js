@@ -18,7 +18,7 @@ import { cupOf, cupResult } from './cup-screen.js';
 import { spendTicket } from './me-picker.js';
 import { showNaviPraise } from './navigator.js';
 import { hideNews, overNews } from './news-view.js';
-import { trophiesNow, gearNews, trophyNews, capsuleNews, comboNews, freshTiers } from './rewards.js';
+import { trophiesNow, grantGears, celebrateTrophies, capsuleNews, comboNews, freshTiers } from './rewards.js';
 import { screens } from './screen-flow.js';
 import { survResult } from './survival-screen.js';
 import { startTower, towerResult } from './tower-screen.js';
@@ -34,32 +34,75 @@ export function setOverTitle(text) {
 // 試合が終わったときに呼ぶ。練習のときは showPracticeOver に任せる
 export function showOver() {
   if (G.practice) return showPracticeOver();
-  // 試合前に取っていたトロフィー。合体ワザは試合中に記録されるので、この試合で見つけた分を除いて数える
-  const found = G.ms?.found || [];
-  const trophies0 = trophiesNow(
-    found.length ? { ...record, combos: (record.combos || []).filter((k) => !found.some((c) => c.key === k)) } : record,
-  );
+  const found = G.ms?.found || []; // この試合で見つけた合体ワザ
+  const trophiesBefore = trophiesWithout(found);
+  const won = G.match.winner === 'me';
+  // この2つは、applyResult でトーナメントとサバイバルが先へ進む前に調べておく
+  const cupFinal = !!play.cup && won && isLastRound(play.cup); // トーナメントで優勝した
+  const survBoss = !!play.surv?.next?.boss;
+
   G.phase = 'over';
-  const m = G.match;
-  const won = m.winner === 'me';
-  // 勝った人をアップで映す。overT を 0 にすると、js/game/render.js が喜ぶ動きを始める
+  // 勝った人をアップで映す。overActed を false にすると、js/game/render.js が喜ぶ動きを始める
   G.closeUp = { who: won ? me : cpu, t: 1 };
-  G.overT = 0;
-  const cupFinal = play.cup && won && play.cup.round === ROUNDS.length - 1; // トーナメントで優勝した
+  G.overActed = false;
   setOverTitle(won ? (play.tower?.final || cupFinal ? 'ゆうしょう！' : 'しょうり！') : `${cpu.name}の 勝ち`);
-  $('overScore').textContent =
-    `${play.tower ? `タワー ${play.tower.floor}階　` : play.cup ? `${cupOf(play.cup.cup).name} ${roundOf(play.cup).name}　` : play.surv?.next ? `サバイバル ${play.surv.next.n}人目　` : ''}${m.f.label}　${
-      G.boss
-        ? won
-          ? `のこり ハート ${G.boss.hearts}`
-          : `${cpu.name}の HP のこり ${G.boss.hp}`
-        : `${me.name} ${m.games.me} - ${m.games.cpu} ${cpu.name}`
-    }`;
-  record[won ? 'wins' : 'losses'] = (record[won ? 'wins' : 'losses'] || 0) + 1;
-  // ずかんに出す記録。キャラごとの勝ち負けと、コートごとの勝ち数
+  $('overScore').textContent = `${modeText()}${G.match.f.label}　${scoreText(won)}`;
+
+  addToRecord(won);
+  const mode = coinMode(cupFinal, survBoss);
+  // へんしんチケットは、試合が1つ終わったら使ったことになり、もう返さない
+  for (const t of [play.tower && play.towerTicket, play.cup?.tk, play.surv?.tk]) spendTicket(t);
+  const resultNews = applyResult(won);
+  showNaviPraise(won);
+  overNews(won);
+  const coinsBefore = record.coins || 0;
+  // happen はハプニングのある試合だったか、mult はゴールドに変身しているときのコインの倍率
+  showCoins([
+    ...matchCoins(COINS, { ...mode, won, happen: G.hapPlayed, mult: CONFIG.variants[me.variant]?.me?.coins || 1 }),
+    ...extraCoins(COINS, freshTiers(trophiesBefore), found.length),
+  ]);
+  $('overUnlock').innerHTML =
+    resultNews + comboNews(found) + celebrateTrophies(trophiesBefore) + grantGears() + capsuleNews(coinsBefore);
+
+  play.won = won;
+  $('againBtn').textContent = againLabel(won);
+  $('menuBtn').textContent = play.tower && !won ? 'タワーへ' : 'メニューへ';
+  if (won && (play.tower?.final || cupFinal || G.boss || survBoss)) throwConfetti();
+  screens.go('over');
+  $('shotBtns').style.display = 'none';
+  sfx.bgm(won ? 'victory' : null); // 負けたら BGM を止める
+}
+
+const isLastRound = (cup) => cup.round === ROUNDS.length - 1;
+
+// 試合前に取っていたトロフィー。合体ワザは試合中に記録されるので、この試合で見つけた分を除いて数える
+function trophiesWithout(found) {
+  if (!found.length) return trophiesNow();
+  const combos = (record.combos || []).filter((k) => !found.some((c) => c.key === k));
+  return trophiesNow({ ...record, combos });
+}
+
+function modeText() {
+  if (play.tower) return `タワー ${play.tower.floor}階　`;
+  if (play.cup) return `${cupOf(play.cup.cup).name} ${roundOf(play.cup).name}　`;
+  if (play.surv?.next) return `サバイバル ${play.surv.next.n}人目　`;
+  return '';
+}
+
+// 取ったゲーム数。ボス HP バトルでは、勝った側に残ったハートか HP
+function scoreText(won) {
+  const { games } = G.match;
+  if (!G.boss) return `${me.name} ${games.me} - ${games.cpu} ${cpu.name}`;
+  return won ? `のこり ハート ${G.boss.hearts}` : `${cpu.name}の HP のこり ${G.boss.hp}`;
+}
+
+// 勝ち負けを記録して保存する。キャラごとの勝ち負けとコートごとの勝ち数は、ずかんに出す
+function addToRecord(won) {
+  const total = won ? 'wins' : 'losses';
+  record[total] = (record[total] || 0) + 1;
   record.chars = record.chars || {};
-  const cr = (record.chars[me.key] = record.chars[me.key] || { w: 0, l: 0 });
-  cr[won ? 'w' : 'l']++;
+  const mine = (record.chars[me.key] = record.chars[me.key] || { w: 0, l: 0 });
+  mine[won ? 'w' : 'l']++;
   if (won) {
     record.courts = record.courts || {};
     record.courts[stage.state.court] = (record.courts[stage.state.court] || 0) + 1;
@@ -70,86 +113,78 @@ export function showOver() {
     record.bossHp[cpu.key] = (record.bossHp[cpu.key] || 0) + 1;
   }
   saveRecord();
-  const survBoss = !!play.surv?.next?.boss;
-  // コインの計算に渡す、遊んだモードと結果
-  const coinRun = play.tower
-    ? { mode: 'tower', floor: play.tower.floor, boss: !!play.tower.boss, final: !!play.tower.final }
-    : play.cup
-      ? { mode: 'cup', final: play.cup.round === ROUNDS.length - 1, champ: cupFinal }
-      : play.surv
-        ? { mode: 'surv', boss: survBoss }
-        : { mode: 'free' };
-  // へんしんチケットは、試合が1つ終わったら使ったことになり、もう返さない
-  for (const t of [play.tower && play.towerTicket, play.cup?.tk, play.surv?.tk]) spendTicket(t);
-  const tw = play.tower ? towerResult(won) : play.cup ? cupResult(won) : play.surv ? survResult(won) : '';
-  showNaviPraise(won);
-  overNews(won);
-  const coins0 = record.coins || 0;
-  // happen はハプニングのある試合だったか、mult はゴールドに変身しているときのコインの倍率
-  showCoins([
-    ...matchCoins(COINS, { ...coinRun, won, happen: G.hapPlayed, mult: CONFIG.variants[me.variant]?.me?.coins || 1 }),
-    ...extraCoins(COINS, freshTiers(trophies0), found.length),
-  ]);
-  $('overUnlock').innerHTML = tw + comboNews(found) + trophyNews(trophies0) + gearNews() + capsuleNews(coins0);
-  // ボタンの文字。タワーは、勝つと次の階へ進み、負けるともう一度同じ階に挑戦できる
-  play.won = won;
-  $('againBtn').textContent =
-    play.tower && won
-      ? play.tower.final
-        ? 'タワーへ'
-        : '次の 階へ'
-      : play.cup
-        ? won && !play.cup.done
-          ? '次の しあいへ'
-          : 'トーナメントへ'
-        : play.surv
-          ? play.surv.over
-            ? 'サバイバルへ'
-            : '次の しあいへ'
-          : 'もう一度';
-  $('menuBtn').textContent = play.tower && !won ? 'タワーへ' : 'メニューへ';
-  // 優勝したときとボスに勝ったときは、紙ふぶきを3回出す
-  if (won && (play.tower?.final || cupFinal || G.boss || survBoss)) {
-    for (let i = 0; i < 3; i++) {
-      setTimeout(
-        () => {
-          if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
-        },
-        500 + i * 700,
-      );
-    }
+}
+
+// コインの計算（matchCoins）に渡す、遊んだモードと結果
+function coinMode(cupFinal, survBoss) {
+  if (play.tower) {
+    return { mode: 'tower', floor: play.tower.floor, boss: !!play.tower.boss, final: !!play.tower.final };
   }
-  screens.go('over');
-  $('shotBtns').style.display = 'none';
-  sfx.bgm(won ? 'victory' : null); // 負けたら BGM を止める
+  if (play.cup) return { mode: 'cup', final: isLastRound(play.cup), champ: cupFinal };
+  if (play.surv) return { mode: 'surv', boss: survBoss };
+  return { mode: 'free' };
+}
+
+// 遊んでいたモードを先へ進め、そのお知らせの HTML を返す
+function applyResult(won) {
+  if (play.tower) return towerResult(won);
+  if (play.cup) return cupResult(won);
+  if (play.surv) return survResult(won);
+  return '';
+}
+
+// 「もう一度」のボタンの文字。タワーは、勝つと次の階へ進み、負けるともう一度同じ階に挑戦できる
+function againLabel(won) {
+  if (play.tower && won) return play.tower.final ? 'タワーへ' : '次の 階へ';
+  if (play.cup) return won && !play.cup.done ? '次の しあいへ' : 'トーナメントへ';
+  if (play.surv) return play.surv.over ? 'サバイバルへ' : '次の しあいへ';
+  return 'もう一度';
+}
+
+// 優勝したときとボスに勝ったときの紙ふぶき。3回に分けて出す
+function throwConfetti() {
+  for (let i = 0; i < 3; i++) {
+    setTimeout(
+      () => {
+        if (G.phase === 'over') fx.burst(new THREE.Vector3(me.pos.x, 2.8, me.pos.z), CONFIG.cutin.confetti, 0.8);
+      },
+      500 + i * 700,
+    );
+  }
+}
+
+// 「もう一度」や「次の しあいへ」を押したとき
+function playAgain() {
+  hideNews();
+  if (play.practice === 'tut') return startFirstMatch(); // 「はじめての練習」の次は試合へ
+  if (play.practice) return startPractice(play.practice);
+  if (play.cup) {
+    sfx.bgm('menu');
+    // トーナメント表へもどり、勝ち上がりを見せる
+    return screens.go('cup', { after: play.cup.champ === play.cup.me ? 'champ' : play.won ? 'win' : 'lose' });
+  }
+  if (play.surv) {
+    sfx.bgm('menu');
+    // 残りのハートを見せてから、次の相手をルーレットで決める
+    return screens.go('surv', { after: play.won ? 'win' : play.surv.over ? 'over' : 'lose' });
+  }
+  if (!play.tower) return startMatch(play.format);
+  if (!play.won) return startTower();
+  sfx.bgm('menu');
+  screens.go('tower', { climb: !play.tower.final, champion: !!play.tower.final });
+}
+
+// 「メニューへ」を押したときの行き先
+function menuTarget() {
+  if (play.practice) return play.practice === 'tut' ? 'menu' : 'practice';
+  return play.tower && !play.won ? 'tower' : 'menu';
 }
 
 export function initResultScreen() {
-  $('againBtn').addEventListener('click', () => {
-    hideNews();
-    if (play.practice === 'tut') return startFirstMatch(); // 「はじめての練習」の次は試合へ
-    if (play.practice) return startPractice(play.practice);
-    if (play.cup) {
-      sfx.bgm('menu');
-      // トーナメント表へもどり、勝ち上がりを見せる
-      return screens.go('cup', { after: play.cup.champ === play.cup.me ? 'champ' : play.won ? 'win' : 'lose' });
-    }
-    if (play.surv) {
-      sfx.bgm('menu');
-      // 残りのハートを見せてから、次の相手をルーレットで決める
-      return screens.go('surv', { after: play.won ? 'win' : play.surv.over ? 'over' : 'lose' });
-    }
-    if (!play.tower) return startMatch(play.format);
-    if (play.won) {
-      sfx.bgm('menu');
-      screens.go('tower', { climb: !play.tower.final, champion: !!play.tower.final });
-    } else startTower();
-  });
+  $('againBtn').addEventListener('click', playAgain);
   $('menuBtn').addEventListener('click', () => {
     hideNews();
     sfx.bgm('menu');
-    screens.go(
-      play.practice === 'tut' ? 'menu' : play.practice ? 'practice' : play.tower && !play.won ? 'tower' : 'menu',
-    );
+    screens.go(menuTarget());
   });
 }

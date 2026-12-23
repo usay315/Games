@@ -5,9 +5,7 @@
 #my {
   --band: linear-gradient(100deg, #4dd6ff, #2a6fd8);
   justify-content: flex-end;
-  background:
-    radial-gradient(ellipse 38% 75% at 26% 58%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.42)),
-    linear-gradient(90deg, rgba(8, 12, 24, 0) 25%, rgba(8, 12, 24, 0.5));
+  background: var(--pedShade);
 }
 #my .card.myc {
   width: min(560px, 100%);
@@ -59,7 +57,6 @@
   margin: 2px 0 6px;
 }
 .myLeft b {
-  font-family: var(--num);
   font-size: 26px;
   color: #ffe27a;
   margin: 0 2px;
@@ -296,9 +293,6 @@
   #my {
     justify-content: center;
     align-items: flex-end;
-    background:
-      radial-gradient(ellipse 70% 32% at 50% 24%, rgba(8, 12, 24, 0) 45%, rgba(8, 12, 24, 0.4)),
-      linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
   }
   #my .card.myc {
     margin: 0 auto;

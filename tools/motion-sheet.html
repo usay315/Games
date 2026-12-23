@@ -109,7 +109,8 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CONFIG } from '../js/config.js';
-import { createAvatar, CHARACTERS, POSE_LIB, setRacketModel } from '../js/avatar.js';
+import { createAvatar, POSE_LIB, setRacketModel } from '../js/avatar.js';
+import { CHARACTERS } from '../js/characters.js';
 import { loadModels } from '../js/assets.js';
 
 const Q = new URLSearchParams(location.search);
@@ -124,7 +125,8 @@ let model = null;
 if (!Q.has('nomodels')) {
   const M = await loadModels([`char.${KEY}`, 'prop.racket']);
   model = M[`char.${KEY}`];
-  if (model) CHARACTERS[KEY].mixamo = model;
+  // おばけのモデルには骨がないので、ゲーム（js/game/roster.js）と同じく ghostModel に入れる
+  if (model) CHARACTERS[KEY][CHARACTERS[KEY].body === 'ghost' ? 'ghostModel' : 'mixamo'] = model;
   setRacketModel(M['prop.racket']);
 }
 const info = { ...CHARACTERS[KEY], hand: HAND };

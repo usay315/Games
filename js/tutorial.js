@@ -305,12 +305,6 @@ export function createTutorial(api) {
     get on() {
       return S.on;
     },
-    get step() {
-      return S.on ? cur() : null;
-    },
-    get index() {
-      return S.i;
-    },
     // i 番目の段階（0から）から始める。必殺ショットのあとで試合を選んだ人は、次はサーブから始まる
     start(i = 0) {
       S.on = true;

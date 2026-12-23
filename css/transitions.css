@@ -379,13 +379,6 @@
     transform: translateX(var(--dx, 46px)) scale(0.97);
   }
 }
-/* 小さく下から跳ねて出る。カプセルやサバイバルでも使う */
-@keyframes popIn {
-  from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.9);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .screen.in > *,
   .screen.in .mode {

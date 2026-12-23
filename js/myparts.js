@@ -271,8 +271,6 @@ export function createMyParts(holder, body = {}) {
   B.hatUp = body.hatUp ?? 0;
   const made = new Map(); // キーは「slot.name」
   return (holder.userData.myParts = {
-    // 測った値。動作を確認するときに見る
-    measure: B,
     set(sel = {}) {
       for (const g of made.values()) g.visible = false;
       for (const slot of ['head', 'face', 'back', 'hip']) {

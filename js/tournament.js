@@ -12,7 +12,7 @@ import { escapeHtml } from './util.js';
 // 能力の★の合計
 const power = (k) => Object.values(CHARACTERS[k]?.stats || {}).reduce((a, b) => a + b, 0);
 // CPU どうしの試合で a が勝つ確率。★の合計が多いほど上がるが、CONFIG.tournament.odds の範囲に収める
-export function odds(a, b, T = CONFIG.tournament) {
+function odds(a, b, T = CONFIG.tournament) {
   return Math.min(T.odds[1], Math.max(T.odds[0], 0.5 + (power(a) - power(b)) * T.edge));
 }
 const sim = (a, b, rnd) => (rnd() < odds(a, b) ? a : b);
@@ -120,13 +120,12 @@ export function bracketSVG(run, o) {
     const y = YS[i % 4];
     const k = L[0][i];
     const x = right ? W - BOX.x - BOX.w : BOX.x;
-    const fy = y;
     out.push(
       `<g class="sl ${cls(0, i, k)}"><rect x="${x}" y="${y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="12"/>${face(
         `c0${i}`,
         k,
         x + 30,
-        fy,
+        y,
         24,
       )}${
         k === o.me ? `<text class="you" x="${x + 60}" y="${y - 9}">あなた</text>` : ''

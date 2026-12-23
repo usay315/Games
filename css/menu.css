@@ -1,13 +1,5 @@
 /* メニュー画面。タブ、おすすめの帯、遊びのタイル、コインの枚数 */
 
-/* お店とマイせんしゅのタイルの色。ほかのタイルの色は、下の「タイル1枚」にある */
-.mode.shop {
-  background: linear-gradient(135deg, #36d1a0, #1a8f8a);
-}
-.mode.my {
-  background: linear-gradient(135deg, #4dd6ff, #2a6fd8);
-}
-
 /* ---------- 持っているコインの枚数 ---------- */
 /* メニューの右上に出す */
 #coinPill {
@@ -20,7 +12,6 @@
   gap: 6px;
   padding: 5px 14px 5px 8px;
   min-height: 40px;
-  font-family: var(--num);
   font-size: 22px;
   color: #ffe27a;
   pointer-events: none;
@@ -34,11 +25,6 @@ body[data-screen='menu'] #coinPill {
 }
 #coinPill.pop {
   animation: coinPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-@keyframes coinPop {
-  40% {
-    transform: scale(1.18);
-  }
 }
 
 /* ---------- メニューの配置 ---------- */
@@ -389,9 +375,6 @@ body[data-screen='menu'] #coinPill {
   grid-column: span 3;
   grid-row: span 2;
 }
-.modes .mode b {
-  font-size: clamp(17px, 2vw, 24px);
-}
 .mode .tIc {
   position: absolute;
   right: 10px;
@@ -470,10 +453,6 @@ body[data-screen='menu'] #coinPill {
   #menu .modes .mode small {
     padding-right: 34px;
   }
-  /* 左上の「もどる」と見出しが重ならないようにする */
-  .screen:not(#title) {
-    padding-top: calc(max(10px, env(safe-area-inset-top)) + 48px);
-  }
 }
 
 /* ---------- タイル1枚 ---------- */
@@ -481,8 +460,8 @@ body[data-screen='menu'] #coinPill {
   position: relative;
   border: 3px solid var(--line);
   border-radius: 16px;
-  padding: 22px 18px;
-  min-height: 120px;
+  padding: 26px 16px 12px;
+  min-height: 0;
   color: #fff;
   text-align: left;
   overflow: hidden;
@@ -498,19 +477,6 @@ body[data-screen='menu'] #coinPill {
     transform 0.3s var(--spring),
     box-shadow 0.3s var(--spring);
   isolation: isolate;
-}
-.modes .mode {
-  min-height: 0;
-  padding: 26px 16px 12px;
-}
-.mode::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(rgba(255, 255, 255, 0.2) 1.3px, rgba(255, 255, 255, 0) 1.8px) 0 0 / 9px 9px;
-  -webkit-mask: linear-gradient(125deg, transparent 40%, #000 100%);
-  mask: linear-gradient(125deg, transparent 40%, #000 100%);
 }
 .mode::after {
   content: '';
@@ -529,7 +495,7 @@ body[data-screen='menu'] #coinPill {
 .mode b {
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(18px, 2.6vw, 27px);
+  font-size: clamp(17px, 2vw, 24px);
   -webkit-text-stroke: 5px var(--line);
   paint-order: stroke fill;
   text-shadow: 0 3px 0 var(--line);
@@ -565,6 +531,13 @@ body[data-screen='menu'] #coinPill {
 .mode.capsule {
   background: linear-gradient(135deg, #ffcf3d, #f08a12);
 }
+.mode.my {
+  background: linear-gradient(135deg, #4dd6ff, #2a6fd8);
+}
+.mode.shop {
+  background: linear-gradient(135deg, #36d1a0, #1a8f8a);
+}
+/* 「くつ」のタイルは .shop もついているので、.shop よりあとに書く */
 .mode.shoes {
   background: linear-gradient(135deg, #5fd36a, #1f8a4a);
 }
@@ -585,38 +558,15 @@ body[data-screen='menu'] #coinPill {
     0 0 22px 6px rgba(255, 210, 63, 0.65);
   animation: capGlow 1.3s ease-in-out infinite alternate;
 }
-@keyframes capGlow {
-  from {
-    filter: brightness(1);
-  }
-  to {
-    filter: brightness(1.18);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .mode.capsule.ready {
     animation: none;
   }
 }
-.mode .prog .nw {
-  display: inline-block;
-  margin-left: 4px;
-  font-style: normal;
-  font-family: var(--display);
-  font-size: 10px;
-  line-height: 1;
-  color: #1a1300;
-  background: #ffd23f;
-  border-radius: 999px;
-  padding: 2px 6px;
-  animation: nwPulse 1s ease-in-out infinite alternate;
-}
-.mode.soon {
-  filter: saturate(0.55);
-}
 
 /* ---------- 帯と同じ遊びのタイルを光らせる ---------- */
-/* 今の帯に出ている遊びのタイルに、js/ui/menu-tour.js が .tease をつける。白いふちと、横切る光で目立たせる */
+/* 今の帯に出ている遊びのタイルに、js/ui/menu-tour.js が .tease をつける。白いふちと、横切る光（::before）で目立たせる。
+   光は mask で左上を消し、右下へ行くほど強く見せる */
 .mode::before {
   content: '';
   position: absolute;
@@ -626,6 +576,8 @@ body[data-screen='menu'] #coinPill {
   transition: opacity 0.3s;
   background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
   background-size: 260% 100%;
+  -webkit-mask: linear-gradient(125deg, transparent 40%, #000 100%);
+  mask: linear-gradient(125deg, transparent 40%, #000 100%);
 }
 .mode.tease {
   box-shadow:
@@ -651,28 +603,34 @@ body[data-screen='menu'] #coinPill {
     opacity: 0;
   }
 }
-.mode i {
-  position: absolute;
-  top: 12px;
-  right: -34px;
-  transform: rotate(35deg);
-  background: var(--glass);
-  color: #fff;
-  font-style: normal;
-  font-weight: 900;
-  font-size: 12px;
-  padding: 3px 40px;
-}
-/* 右上のバッジ。進み具合、ベスト記録、NEW を書く */
+
+/* ---------- タイルの右上のバッジ ---------- */
+/* 進み具合、ベスト記録、NEW（.nw）を書く */
 .mode .prog {
+  position: absolute;
   top: 8px;
   right: 12px;
-  transform: none;
   padding: 3px 12px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-style: normal;
+  font-weight: 900;
   font-size: 13px;
+}
+.mode .prog .nw {
+  display: inline-block;
+  margin-left: 4px;
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 10px;
+  line-height: 1;
+  color: #1a1300;
+  background: #ffd23f;
+  border-radius: 999px;
+  padding: 2px 6px;
+  animation: nwPulse 1s ease-in-out infinite alternate;
 }
 
 /* ---------- 下の行（勝った数、遊び方、設定） ---------- */
@@ -711,12 +669,6 @@ body[data-screen='menu'] #coinPill {
   .menuFoot button {
     padding: 7px 10px;
     font-size: 13px;
-  }
-  .mode {
-    padding: 14px 12px;
-  }
-  .mode b {
-    font-size: 18px;
   }
   .mTab {
     font-size: 15px;

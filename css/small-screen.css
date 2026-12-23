@@ -829,10 +829,6 @@
     font-size: 15px;
     padding: 5px 10px;
   }
-  details {
-    margin: 0 0 2px;
-    font-size: 12px;
-  }
   /* 「おまかせ」は float で右に置いてある。flow-root でその高さを見出しの行に含めないと、下のカードに重なる */
   .pickLabel {
     font-size: 12px;
@@ -890,9 +886,6 @@
   }
   #pickInfo .pi b {
     font-size: 15px;
-  }
-  #pickInfo .st {
-    font-size: 10px;
   }
   #pickInfo .gd {
     font-size: 11px;

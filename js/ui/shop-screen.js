@@ -14,15 +14,15 @@ import { sel } from '../game/selection.js';
 import { countUp } from './coins-view.js';
 import { gearCssColor, gearIcon, gearNewTag } from './gear-popup.js';
 import { toast } from './hud.js';
-import { preview } from './preview.js';
+import { preview, dragToSpin } from './preview.js';
 
 // slot は開いている棚（'racket' か 'shoes'）。id は見ているギアで、null なら装備中のギアを見せる
 // fresh は、この画面を開いている間だけ「NEW」をつけるギア
 const shop = { slot: 'racket', id: null, fresh: [] };
 // ギアの手に入れ方の文
-function gearHowText(s, id) {
-  const d = gearDef(s, id);
-  const how = gearHow(s, id);
+function gearHowText(slot, id) {
+  const d = gearDef(slot, id);
+  const how = gearHow(slot, id);
   if (how === 'shop') return `${icon('coin')} おみせで ${d.shop}`;
   if (how === 'capsule') return `${icon('capsule')} なかまカプセルの おまけで ときどき 出る`;
   if (how === 'reward') {
@@ -31,60 +31,83 @@ function gearHowText(s, id) {
   return 'はじめから もって いる';
 }
 
+const coinsNow = () => record.coins || 0;
+// 装備できるか。「いつもの」は、いつでも装備できる
+const hasGear = (slot, id) => id === 'std' || gearHas(record, slot, id, gearAll());
+
 // 一覧と、選んだギアの説明・ボタンを描く。まだ持っていないギアも並べ、試着できるようにする
 function paintShop() {
-  const all = gearAll();
-  const s = shop.slot;
-  const cur = gearOn(record, s, all);
-  const coins = record.coins || 0;
-  if (!shop.id || !gearIds(s).includes(shop.id)) shop.id = profile.gearTry?.[s] || cur;
-  $('shopCoins').innerHTML = `${icon('coin')}<b>${coins}</b>`;
-  for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.sslot === s);
-  const c = gearCount(record, all);
-  $('shopCount').textContent = `もって いる ギア ${c.own}/${c.total}`;
-  $('shopList').innerHTML = gearIds(s)
-    .map((id) => {
-      const d = gearDef(s, id);
-      const has = gearHas(record, s, id, all) || id === 'std';
-      const how = gearHow(s, id);
-      const tag = has
-        ? id === cur
-          ? `<em class="eq">そうび</em>`
-          : ''
-        : how === 'shop'
-          ? `<em class="pr${coins >= d.shop ? ' ok' : ''}">${icon('coin')}${d.shop}</em>`
-          : `<em class="lk">${icon(how === 'capsule' ? 'capsule' : 'medal')}</em>`;
-      return `<button class="gi${id === shop.id ? ' on' : ''}${has ? '' : ' no'}" data-sid="${id}" style="--gc:${gearCssColor(d)}"><i class="sw">${gearIcon(s)}</i><b>${d.name}</b>${tag}${gearNewTag(shop.fresh, s, id)}</button>`;
-    })
+  const { slot } = shop;
+  const worn = gearOn(record, slot, gearAll());
+  if (!shop.id || !gearIds(slot).includes(shop.id)) shop.id = profile.gearTry?.[slot] || worn;
+  $('shopCoins').innerHTML = `${icon('coin')}<b>${coinsNow()}</b>`;
+  for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.sslot === slot);
+  const count = gearCount(record, gearAll());
+  $('shopCount').textContent = `もって いる ギア ${count.own}/${count.total}`;
+  $('shopList').innerHTML = gearIds(slot)
+    .map((id) => gearCard(slot, id, worn))
     .join('');
-  const id = shop.id;
-  const d = gearDef(s, id);
-  const has = gearHas(record, s, id, all) || id === 'std';
-  const how = gearHow(s, id);
-  let btn = '';
-  if (has) {
-    btn =
-      id === cur
-        ? '<button class="big" type="button" disabled>そうび ちゅう</button>'
-        : '<button class="big" id="shopEquip" type="button">そうび する</button>';
-  } else if (how === 'shop') {
-    btn =
-      coins >= d.shop
-        ? `<button class="big buy" id="shopBuy" type="button">${icon('coin')} ${d.shop}で 買う</button>`
-        : `<button class="big" type="button" disabled>${icon('coin')} あと ${d.shop - coins}</button>`;
-  }
-  $('shopInfo').innerHTML =
-    `<div class="sd"><b>${d.name}</b><span class="gd">◎ ${d.good}</span>${d.bad ? `<span class="bd">△ ${d.bad}</span>` : ''}${has || how === 'shop' ? '' : `<span class="how">${gearHowText(s, id)}</span>`}</div>${
-      btn ? `<div class="formats">${btn}</div>` : ''
-    }`;
+  $('shopInfo').innerHTML = gearInfo(slot, shop.id, worn);
 }
 
-// 台座のキャラに試着させる。ラケットもくつも装備中のものにもどったら、試着を終える
+// 一覧の1枚。worn は装備中のギア
+function gearCard(slot, id, worn) {
+  const d = gearDef(slot, id);
+  const cls = `gi${id === shop.id ? ' on' : ''}${hasGear(slot, id) ? '' : ' no'}`;
+  return (
+    `<button class="${cls}" data-sid="${id}" style="--gc:${gearCssColor(d)}"><i class="sw">${gearIcon(slot)}</i><b>${d.name}</b>` +
+    `${gearTag(slot, id, worn)}${gearNewTag(shop.fresh, slot, id)}</button>`
+  );
+}
+
+// 一覧の札。装備中か、値段か、お店で買えない印
+function gearTag(slot, id, worn) {
+  if (hasGear(slot, id)) return id === worn ? `<em class="eq">そうび</em>` : '';
+  const how = gearHow(slot, id);
+  if (how !== 'shop') return `<em class="lk">${icon(how === 'capsule' ? 'capsule' : 'medal')}</em>`;
+  const price = gearDef(slot, id).shop;
+  return `<em class="pr${coinsNow() >= price ? ' ok' : ''}">${icon('coin')}${price}</em>`;
+}
+
+// 選んだギアの説明。お店で買えないギアには、手に入れ方を書く
+function gearInfo(slot, id, worn) {
+  const d = gearDef(slot, id);
+  const bad = d.bad ? `<span class="bd">△ ${d.bad}</span>` : '';
+  const how =
+    hasGear(slot, id) || gearHow(slot, id) === 'shop' ? '' : `<span class="how">${gearHowText(slot, id)}</span>`;
+  const btn = gearButton(slot, id, worn);
+  return (
+    `<div class="sd"><b>${d.name}</b><span class="gd">◎ ${d.good}</span>${bad}${how}</div>` +
+    `${btn ? `<div class="formats">${btn}</div>` : ''}`
+  );
+}
+
+// 「そうび する」か「買う」のボタン。お店で買えないギアにはつけない
+function gearButton(slot, id, worn) {
+  if (hasGear(slot, id)) {
+    return id === worn
+      ? '<button class="big" type="button" disabled>そうび ちゅう</button>'
+      : '<button class="big" id="shopEquip" type="button">そうび する</button>';
+  }
+  if (gearHow(slot, id) !== 'shop') return '';
+  const price = gearDef(slot, id).shop;
+  return coinsNow() >= price
+    ? `<button class="big buy" id="shopBuy" type="button">${icon('coin')} ${price}で 買う</button>`
+    : `<button class="big" type="button" disabled>${icon('coin')} あと ${price - coinsNow()}</button>`;
+}
+
+// ラケットもくつも装備中のものと同じなら、試着を終える
+function endTryIfWorn() {
+  const worn = equippedGear();
+  const trying = profile.gearTry;
+  if (trying && trying.racket === worn.racket && trying.shoes === worn.shoes) profile.gearTry = null;
+}
+
+// 台座のキャラに試着させる
 function shopTry(id) {
   shop.id = id;
-  const now = equippedGear();
-  profile.gearTry = { ...now, ...(profile.gearTry || {}), [shop.slot]: id };
-  if (profile.gearTry.racket === now.racket && profile.gearTry.shoes === now.shoes) profile.gearTry = null;
+  profile.gearTry = { ...equippedGear(), ...(profile.gearTry || {}), [shop.slot]: id };
+  endTryIfWorn();
   preview.show(me.key, true);
   if (shop.slot === 'shoes') footBurst(me, CONFIG.gear.stepFx.shop); // 足元に粒を出す
   paintShop();
@@ -92,42 +115,35 @@ function shopTry(id) {
 
 // コインで買い、すぐに装備する
 function shopBuy() {
-  const s = shop.slot;
-  const id = shop.id;
-  const d = gearDef(s, id);
-  const c0 = record.coins || 0;
-  if (!gearBuy(record, s, id)) return;
-  record.gear[s] = id;
+  const { slot, id } = shop;
+  const d = gearDef(slot, id);
+  const coinsBefore = coinsNow();
+  if (!gearBuy(record, slot, id)) return;
+  record.gear[slot] = id;
   saveRecord();
-  if (profile.gearTry) {
-    profile.gearTry[s] = id;
-    const now = equippedGear();
-    if (profile.gearTry.racket === now.racket && profile.gearTry.shoes === now.shoes) profile.gearTry = null;
-  }
+  if (profile.gearTry) profile.gearTry[slot] = id;
+  endTryIfWorn();
   preview.show(me.key, true);
   paintShop();
-  countUp($('shopCoins').querySelector('b'), c0, record.coins, 0.4, undefined, null);
+  countUp($('shopCoins').querySelector('b'), coinsBefore, record.coins, 0.4, undefined, null);
   sfx.charge();
   sfx.spx('sparkle', 0.6);
   const p = me.char.root.position;
   specials.sparkle(new THREE.Vector3(p.x, p.y + 0.9, p.z), d.color ?? 0xffd23f, 26, 2.4);
-  toast(`${d.name} ゲット！ そうび したよ`, s === 'racket' ? 'racket' : 'shoe');
+  toast(`${d.name} ゲット！ そうび したよ`, slot === 'racket' ? 'racket' : 'shoe');
 }
 
 function shopEquip() {
   record.gear[shop.slot] = shop.id;
   saveRecord();
-  if (profile.gearTry) {
-    const now = equippedGear();
-    if (profile.gearTry.racket === now.racket && profile.gearTry.shoes === now.shoes) profile.gearTry = null;
-  }
+  endTryIfWorn();
   preview.show(me.key, true);
   paintShop();
   sfx.spx('sparkle', 0.4);
 }
 
-export function enterShop(o = {}) {
-  if (o.slot) shop.slot = o.slot; // メニューのタイルから来たとき
+export function enterShop({ slot } = {}) {
+  if (slot) shop.slot = slot; // メニューのタイルから来たとき
   shop.fresh = [...record.gearNew];
   if (gearSeen(record)) saveRecord();
   shop.id = null;
@@ -148,24 +164,18 @@ export function exitShop() {
 
 export function initShopScreen() {
   $('shop').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-sslot]');
-    if (t) {
-      if (t.dataset.sslot !== shop.slot) {
-        shop.slot = t.dataset.sslot;
-        shop.id = null;
-        paintShop();
-      }
+    const tab = e.target.closest('[data-sslot]');
+    if (tab) {
+      if (tab.dataset.sslot === shop.slot) return;
+      shop.slot = tab.dataset.sslot;
+      shop.id = null;
+      paintShop();
       return;
     }
-    const g = e.target.closest('[data-sid]');
-    if (g) {
-      shopTry(g.dataset.sid);
-      return;
-    }
-    if (e.target.closest('#shopBuy')) shopBuy();
+    const card = e.target.closest('[data-sid]');
+    if (card) shopTry(card.dataset.sid);
+    else if (e.target.closest('#shopBuy')) shopBuy();
     else if (e.target.closest('#shopEquip')) shopEquip();
   });
-  $('shop').addEventListener('pointerdown', (e) => {
-    if (e.target === $('shop')) preview.drag = { x: e.clientX, y: e.clientY, s: preview.spin, at: performance.now() };
-  });
+  dragToSpin($('shop'));
 }

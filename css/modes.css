@@ -299,13 +299,6 @@ img.hide {
   overflow-wrap: normal;
   line-height: 1.2;
 }
-/* 試合の結果の画面に出す「▲ 次は 2階！」などの知らせ */
-#overUnlock .tw {
-  color: #fff;
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 20px;
-}
 /* 縦長の画面 */
 @media (orientation: portrait) {
   #tower {
@@ -1100,4 +1093,15 @@ img.v-rampage,
 #practiceMe .chr {
   flex: 0 0 42px;
   width: 42px;
+}
+/* 縦長の画面 */
+@media (orientation: portrait) {
+  #practice {
+    justify-content: center;
+    align-items: flex-end;
+    background: linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
+  }
+  #practice .card {
+    margin: 0 auto;
+  }
 }

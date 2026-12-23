@@ -13,7 +13,7 @@ const F = CONFIG.flags;
 // トロフィーの絵は横6、縦4の24個まで。PX は1個の大きさ（px）
 const TC = 6;
 const TR = 4;
-const PX = CONFIG.texSize?.flagPx || 128;
+const PX = CONFIG.texSize.flagPx;
 // 絵の左半分は色つき、右半分は灰色（まだ取っていないもの）。一番下の段は、白、ポールの色、丸い光
 const COLS = TC * 2;
 const ROWS = TR + 1;

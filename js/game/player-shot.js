@@ -14,6 +14,7 @@ import { clamp } from '../util.js';
 import { me, cpu } from './actors.js';
 import { skipCutin } from './camera.js';
 import { HIT_FEEL_ON, SP_SHOW_ON, feelTier, hitFeel } from './feel.js';
+import { inPlayerZone, playerReach } from './hit-range.js';
 import { knockBack, isForehand, startSwing } from './movement.js';
 import { predictPath, interceptSpot } from './prediction.js';
 import { renderer, fx, trajectory, specials } from './scene-setup.js';
@@ -30,6 +31,7 @@ import { meetNote } from '../ui/notes-view.js';
 const PLAYER = CONFIG.player;
 const SHOT = CONFIG.shot;
 const SPECIAL = CONFIG.special;
+const TACTICS = CONFIG.tactics;
 
 // 仮に打った球を、スワイプの向きに合わせて打ち直せる秒数
 const REAIM = 0.45;
@@ -79,28 +81,32 @@ export function onShot(shot) {
     return;
   }
   if (shot.touch && G.prov && G.clock - G.prov.at < REAIM) {
-    // 指がふれたときの構えで、もう打っていた。スワイプの向きに打ち直す
-    const o = {
-      ...G.prov.o,
-      lane: shot.lane,
-      aim: shot.aim,
-      power: shot.power,
-      kind: shot.kind,
-      elapsed: G.clock - G.prov.at,
-    };
-    // 高めの球を強くスワイプしていたら、ジャンプショットにする
-    if (!o.smash && !o.jump && shot.power >= 0.75 && G.prov.hitY > SHOT.jumpShotHeight) {
-      o.jump = true;
-      me.char.jump(0.4);
-    }
-    G.prov = null;
-    finishShot(o, shootTo(o));
-    trajectory.update2(kindColor(ball.kind), predictPath());
-    cpu.planTimer = 0;
+    redirectShot(shot);
     return;
   }
   startSwing(me, isForehand(me, ball.p.x), shot.aim ?? shot.lane);
   me.pending = { ...shot, window: PLAYER.swingWindow };
+}
+
+// 向きが決まる前に仮に打った球を、スワイプの向きに打ち直す
+function redirectShot(shot) {
+  const o = {
+    ...G.prov.o,
+    lane: shot.lane,
+    aim: shot.aim,
+    power: shot.power,
+    kind: shot.kind,
+    elapsed: G.clock - G.prov.at,
+  };
+  // 高めの球を強くスワイプしていたら、ジャンプショットにする
+  if (!o.smash && !o.jump && shot.power >= SHOT.strongPower && G.prov.hitY > SHOT.jumpShotHeight) {
+    o.jump = true;
+    me.char.jump(0.4);
+  }
+  G.prov = null;
+  finishShot(o, shootTo(o));
+  trajectory.redirect(kindColor(ball.kind), predictPath());
+  cpu.planTimer = 0;
 }
 
 // 画面の右側に指がふれた瞬間に呼ばれる。球が来ていれば、向きが決まっていなくても構えに入る
@@ -158,9 +164,6 @@ export function justWindowNow() {
   );
 }
 
-// 球が打てる状態にあるか（距離は見ない）
-const hittable = () =>
-  G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveFlight && ball.p.z > 0.2 && ball.p.y < SHOT.reachHigh;
 // 構えているあいだに球が届いたら打つ。1/120 秒ごとに呼ぶ（js/game/loop.js）
 export function tryPlayerHit(dt) {
   if (G.prov && G.clock - G.prov.at >= REAIM) {
@@ -168,114 +171,133 @@ export function tryPlayerHit(dt) {
     finishShot({ ...G.prov.o, lane: 0, aim: 0 }, G.prov.r);
     G.prov = null;
   }
-  const p = me.pending;
-  if (!p) return;
+  const swing = me.pending;
+  if (!swing) return;
   // 構えは一定の時間で終わる。それまでに球が届かなければ空振りになる
-  p.window -= dt;
+  swing.window -= dt;
+  const contact = findContact(swing);
+  if (contact) hitBall(swing, contact);
+  else if (swing.window <= 0) me.pending = null;
+}
+
+// 球が届いていれば、打ち方と、体と球の水平距離 d を返す。届いていなければ null
+function findContact(swing) {
   const d = Math.hypot(ball.p.x - me.pos.x, ball.p.z - me.pos.z);
-  const lastD = p.lastD ?? Infinity;
-  p.lastD = d;
-  const ok = hittable();
-  const smash = ball.p.y > SHOT.smashHeight; // 高い球はスマッシュになる
-  // もっと高い球には、ジャンプしてスマッシュする。強く振ったときは、少し高いだけの球もジャンプショットになる
-  const jump = ball.p.y > SHOT.jumpHeight || (!smash && p.power >= 0.75 && ball.p.y > SHOT.jumpShotHeight);
+  const lastD = swing.lastD ?? Infinity;
+  swing.lastD = d;
+  if (!(G.live && G.hitter === 'cpu' && !ball.netHit && !G.serveFlight && inPlayerZone(ball.p))) return null;
   // 届く範囲なら打つ。少し届かなくても、遠ざかっていく球には飛びこむ
-  const reach = PLAYER.reach * me.mod.reach * CONFIG.physics.reachK;
-  const dive = ok && d >= reach && d < reach + PLAYER.diveReach + me.mod.dive + me.mod.diveR && d > lastD;
-  if (ok && (d < reach || dive)) {
-    me.pending = null;
-    const chance = G.chance;
-    // タイミングは、押した瞬間とジャストの時刻（G.justAt）のずれで判定する。時刻を予測できなかったときは、距離で判定する
-    let res;
-    let q;
-    let good = false;
-    if (dive) {
-      res = 'far';
-      q = 0.35;
-    } else if (G.justAt !== null) {
-      const off = p.pressAt - G.justAt;
-      const jw = justWindowNow();
-      good = Math.abs(off) <= jw;
-      res = Math.abs(off) <= jw ? 'just' : off < 0 ? 'early' : 'late';
-      q = clamp(1 - Math.max(0, Math.abs(off) - jw) / 0.3, 0.2, 1);
-    } else {
-      res = judge(ball.p, ball.v, d);
-      q = clamp(1 - Math.max(0, Math.abs(d - PLAYER.sweetSpot) - PLAYER.justTol) / 0.8, 0.2, 1);
-    }
-    if (res === 'near') q = Math.min(q, 0.45);
-    const backSpecial = G.special && G.specialBy === 'cpu'; // CPU の必殺ショットを返した
-    // ミラクルカウンターは、CPU の必殺ショットをジャストで返したとき
-    const miracle = backSpecial && res === 'just' && (!G.practice || tutorial.allow('miracle'));
-    const csk = backSpecial ? G.sk : null;
-    if (backSpecial) {
-      G.special = false;
-      G.specialBy = null;
-      fx.setSpecial(false);
-    }
-    // 飛んでいた必殺ショットはここで終わる。「ファイアショット」を返すとはじかれるが、ミラクルカウンターならはじかれない
-    const struck = specials.struck();
-    const heavy = miracle ? null : struck;
-    if (heavy) knockBack(me, heavy.push);
-    G.hitter = 'me';
-    me.lastHitZ = me.pos.z;
-    me.home = null;
-    G.bounces = 0;
-    const inSpeed = ball.v.length(); // 来た球の速さ（m/s）
-    sfx.hit(p.power, { pos: ball.p, kind: p.kind, hard: smash || jump, smash, speed: inSpeed });
-    sfx.swing(p.power, me.pos);
-    if (HIT_FEEL_ON) {
-      hitFeel(feelTier({ res, power: p.power, smash, jump, kind: p.kind, dive }), me, ball.p, { stop: !miracle });
-    }
-    if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]);
-    if (dive) {
-      startDive(me, ball.p);
-      if (G.pt) G.pt.dive = true;
-    } else if (smash) {
-      me.char.act('smash');
-      me.char.hit(ball.p);
-      if (jump) me.char.jump();
-    } else {
-      // スマッシュの構えで待っていたが、球がふつうの高さだったときは振りを変える
-      if (me.char.actName() === 'smash') me.char.act(isForehand(me, ball.p.x) ? 'fore' : 'back');
-      me.char.hit(ball.p);
-      if (jump) me.char.jump(0.4);
-    }
-    snapBall(me);
-    const o = {
-      lane: p.lane,
-      aim: p.aim,
-      power: p.power,
-      kind: p.kind,
-      res,
-      q,
-      elapsed: 0,
-      allowSpecial: !dive && (!G.practice || tutorial.allow('special')) && !miracle,
-      good,
-      chance,
-      dive,
-      smash: smash && !miracle,
-      jump: jump && !miracle,
-      heavy,
-      counter: miracle,
-      inSpeed,
-      hitY: ball.p.y,
-    };
-    if (p.lane === null) {
-      // スワイプの向きがまだ決まっていないので、いったんまっすぐ打つ。ミスも、向きが決まって打ち直すときに決める
-      const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false, noMiss: true });
-      G.special = false;
-      G.prov = { o, r, at: G.clock, hitY: ball.p.y };
-    } else {
-      finishShot(o, shootTo(o));
-    }
-    onBallStruck();
-    if (miracle) miracleCounter(csk);
-    else if (backSpecial) {
-      showCombo(heavy ? '重い！ はじかれた' : 'ひっさつを 返した！', heavy ? 'miss' : 'just');
-      sfx.crowd(1.1);
-    }
-  } else if (p.window <= 0) {
-    me.pending = null;
+  const reach = playerReach();
+  const dive = d >= reach && d < reach + PLAYER.diveReach + me.mod.dive + me.mod.diveR && d > lastD;
+  if (!(d < reach || dive)) return null;
+  const height = ball.p.y;
+  const smash = height > SHOT.smashHeight; // 高い球はスマッシュになる
+  // もっと高い球には、ジャンプしてスマッシュする。強く振ったときは、少し高いだけの球もジャンプショットになる
+  const jump = height > SHOT.jumpHeight || (!smash && swing.power >= SHOT.strongPower && height > SHOT.jumpShotHeight);
+  return { d, dive, smash, jump };
+}
+
+// 構え swing の向きと強さで、届いた球を打つ
+function hitBall(swing, { d, dive, smash, jump }) {
+  me.pending = null;
+  const { chance } = G;
+  const { res, q, good } = judgeTiming(swing.pressAt, d, dive);
+  const returned = G.special && G.specialBy === 'cpu' ? G.sk : null; // 返した CPU の必殺ショット
+  // ミラクルカウンターは、CPU の必殺ショットをジャストで返したとき
+  const miracle = !!returned && res === 'just' && (!G.practice || tutorial.allow('miracle'));
+  if (returned) {
+    G.special = false;
+    G.specialBy = null;
+    fx.setSpecial(false);
+  }
+  // 飛んでいた必殺ショットはここで終わる。「ファイアショット」を返すとはじかれるが、ミラクルカウンターならはじかれない
+  const struck = specials.struck();
+  const heavy = miracle ? null : struck;
+  if (heavy) knockBack(me, heavy.push);
+  G.hitter = 'me';
+  me.lastHitZ = me.pos.z;
+  me.home = null;
+  G.bounces = 0;
+  const inSpeed = ball.v.length(); // 来た球の速さ（m/s）
+  sfx.hit(swing.power, { pos: ball.p, kind: swing.kind, hard: smash || jump, smash, speed: inSpeed });
+  sfx.swing(swing.power, me.pos);
+  if (HIT_FEEL_ON) {
+    const tier = feelTier({ res, power: swing.power, smash, jump, kind: swing.kind, dive });
+    hitFeel(tier, me, ball.p, { stop: !miracle });
+  }
+  if (me.gRd?.spark) fx.burst(ball.p, CONFIG.gear.sparkN, 0.35, [me.gRd.spark, 0xffffff]);
+  swingAtBall(dive, smash, jump);
+  snapBall(me);
+  launchShot({
+    lane: swing.lane,
+    aim: swing.aim,
+    power: swing.power,
+    kind: swing.kind,
+    res,
+    q,
+    elapsed: 0,
+    allowSpecial: !dive && (!G.practice || tutorial.allow('special')) && !miracle,
+    good,
+    chance,
+    dive,
+    smash: smash && !miracle,
+    jump: jump && !miracle,
+    heavy,
+    counter: miracle,
+    inSpeed,
+    hitY: ball.p.y,
+  });
+  onBallStruck();
+  if (miracle) miracleCounter(returned);
+  else if (returned) {
+    showCombo(heavy ? '重い！ はじかれた' : 'ひっさつを 返した！', heavy ? 'miss' : 'just');
+    sfx.crowd(1.1);
+  }
+}
+
+// タイミングの判定。res は結果の種類、q は当たりの良さ（0〜1）、good はジャストの範囲で押したか。
+// 押した瞬間とジャストの時刻（G.justAt）のずれで判定し、時刻を予測できなかったときは距離で判定する
+function judgeTiming(pressAt, d, dive) {
+  if (dive) return { res: 'far', q: 0.35, good: false };
+  if (G.justAt !== null) {
+    const off = pressAt - G.justAt;
+    const justWindow = justWindowNow();
+    const good = Math.abs(off) <= justWindow;
+    const wrong = off < 0 ? 'early' : 'late';
+    return { res: good ? 'just' : wrong, q: clamp(1 - Math.max(0, Math.abs(off) - justWindow) / 0.3, 0.2, 1), good };
+  }
+  const res = judge(ball.p, ball.v, d);
+  const q = clamp(1 - Math.max(0, Math.abs(d - PLAYER.sweetSpot) - PLAYER.justTol) / 0.8, 0.2, 1);
+  return { res, q: res === 'near' ? Math.min(q, 0.45) : q, good: false };
+}
+
+// 打つ瞬間の体の動き
+function swingAtBall(dive, smash, jump) {
+  if (dive) {
+    startDive(me, ball.p);
+    if (G.pt) G.pt.dive = true;
+    return;
+  }
+  if (smash) {
+    me.char.act('smash');
+  } else if (me.char.actName() === 'smash') {
+    // スマッシュの構えで待っていたが、球がふつうの高さだったので振りを変える
+    me.char.act(isForehand(me, ball.p.x) ? 'fore' : 'back');
+  }
+  me.char.hit(ball.p);
+  if (jump && smash) me.char.jump();
+  else if (jump) me.char.jump(0.4);
+}
+
+// 球を打ち出す。o は shootTo に渡す値
+function launchShot(o) {
+  if (o.lane === null) {
+    // スワイプの向きがまだ決まっていないので、いったんまっすぐ打つ。ミスも、向きが決まって打ち直すときに決める
+    const r = shootTo({ ...o, lane: 0, aim: 0, kind: 'spin', res: 'just', allowSpecial: false, noMiss: true });
+    G.special = false;
+    G.prov = { o, r, at: G.clock, hitY: o.hitY };
+  } else {
+    finishShot(o, shootTo(o));
   }
 }
 
@@ -290,9 +312,8 @@ export function tryPlayerHit(dt) {
 export function computeChance() {
   if (G.practice) return tutChance();
   if (!(G.live && G.hitter === 'cpu' && !G.serveFlight && G.rally >= 2 && ball.p.z > 0)) return null;
-  const TC = CONFIG.tactics;
-  const pr = predict(ball, 1);
-  if (!pr) return null;
+  const path = predict(ball, 1);
+  if (!path) return null;
   // CPU からいちばん遠いレーンと、その距離
   let best = 0;
   let gap = -1;
@@ -304,23 +325,23 @@ export function computeChance() {
     }
   }
   const power = G.charge >= me.mod.charge;
-  const sp = interceptSpot(me, 1, PLAYER.speed * me.mod.speed, 0, PLAYER.sweetSpot);
-  const pinch = !!sp && Math.hypot(sp.x - me.pos.x, sp.z - me.pos.z) > TC.pinchDist;
+  const spot = interceptSpot(me, 1, PLAYER.speed * me.mod.speed, PLAYER.sweetSpot);
+  const pinch = !!spot && Math.hypot(spot.x - me.pos.x, spot.z - me.pos.z) > TACTICS.pinchDist;
   // ネットへ走っているときは、いまの位置ではなく行き先で考える
   const oppZ = Math.max(cpu.pos.z, cpu.target.z);
-  const atNet = oppZ > -TC.netZ;
-  const closeNet = oppZ > -TC.closeNetZ;
+  const atNet = oppZ > -TACTICS.netZ;
+  const closeNet = oppZ > -TACTICS.closeNetZ;
   if (pinch) return atNet ? { type: 'lob', why: 'defense', lane: 0 } : { type: 'pinch', lane: 0 };
   if (atNet) {
     return closeNet ? { type: 'lob', why: 'offense', lane: 0 } : { type: 'lane', why: 'pass', lane: best, power };
   }
-  if (pr.bounce.z < TC.shortBounce) {
-    if (cpu.pos.z < -TC.deepZ && cpu.recover <= 0) return { type: 'drop', why: 'drop', lane: 0 };
+  if (path.bounce.z < TACTICS.shortBounce) {
+    if (cpu.pos.z < -TACTICS.deepZ && cpu.recover <= 0) return { type: 'drop', why: 'drop', lane: 0 };
     return { type: 'lane', why: 'attack', lane: best, power };
   }
   // 直前の2球を違うレーンに打ち、最後が左右どちらかなら、CPU を振ったとみなす
-  const h = G.myLanes;
-  const swung = h.length >= 2 && h[0] !== h[1] && Math.abs(h[1]) === 1;
+  const [first, last] = G.myLanes;
+  const swung = G.myLanes.length >= 2 && first !== last && Math.abs(last) === 1;
   if ((swung && gap >= SPECIAL.gap) || G.cpuStretch > SPECIAL.weakStretch) {
     return { type: 'lane', why: 'open', lane: best, power };
   }

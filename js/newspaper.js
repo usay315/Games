@@ -63,19 +63,13 @@ export function createReporter() {
         best = { ...want, ...grabPhoto(cv) };
         shots++;
       } catch (e) {
-        console.warn('新聞の 写真:', e);
+        console.warn('新聞の写真を撮れなかった', e);
       }
       want = null;
       return true;
     },
-    drop() {
-      want = null;
-    },
     get best() {
       return best;
-    },
-    get shots() {
-      return shots;
     },
   };
 }

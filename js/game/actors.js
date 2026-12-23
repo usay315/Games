@@ -60,58 +60,19 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
   // 掛け声に使うキャラ。マイせんしゅは、選んだキャラの声を借りる
   a.cv = a.info.cv || key;
   sfx.prepare(`cv_${a.cv}`);
-  a.variant = CONFIG.variants[variant] ? variant : null;
-  a.skin =
-    a.role !== 'me' || a.variant || SIM
-      ? null
-      : skin !== undefined
-        ? CONFIG.variants[skin]?.tint != null
-          ? skin
-          : null
-        : skinFor(key);
+  const variantDef = CONFIG.variants[variant];
+  a.variant = variantDef ? variant : null;
+  a.skin = pickSkin(a, skin);
   // 画面に出す名前（「ゴールドガク」など）
-  a.name = a.variant ? `${CONFIG.variants[a.variant].name}${a.info.name}` : a.info.name;
+  a.name = variantDef ? `${variantDef.name}${a.info.name}` : a.info.name;
   a.hand = handOf(a.role, key);
   a.lv = lv ?? (a.role === 'me' && !a.variant ? friendLv(key) : 1);
-  a.mod = statMods(a.lv > 1 ? lvStats(a.info.stats, a.info.type, a.lv, CONFIG.capsule) : a.info.stats);
-  const V = CONFIG.variants[a.variant];
-  if (V?.mods) for (const [k, x] of Object.entries(V.mods)) a.mod[k] *= x;
-  if (a.role === 'me' && V?.me) {
-    // へんしんチケットで自分に付く効果。charge は必要な★の増減、mul は倍率、add は加算
-    if (V.me.charge) a.mod.charge = Math.max(2, a.mod.charge + V.me.charge);
-    for (const [k, x] of Object.entries(V.me.mul || {})) a.mod[k] *= x;
-    for (const [k, x] of Object.entries(V.me.add || {})) a.mod[k] += x;
-  }
+  a.mod = buildMods(a, variantDef);
   // 体の大きさの倍率。カメラと足元の影も、これに合わせる
-  a.size = V?.size || 1;
-  a.gear =
-    a.role === 'me'
-      ? gear !== false
-        ? gear || activeGear()
-        : null
-      : gear
-        ? { racket: gear.racket || 'std', shoes: gear.shoes || 'std' }
-        : null;
-  if (a.gear) gearMods(a.mod, a.gear);
-  // gR・gS はギアの効き目の数字、gRd・gSd はギアの見た目。「いつもの」のギアなら、見た目は null
-  a.gR = gearFx(a.gear, 'racket');
-  a.gS = gearFx(a.gear, 'shoes');
-  a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null;
-  a.gSd = a.gear && a.gear.shoes !== 'std' ? gearDef('shoes', a.gear.shoes) : null;
+  a.size = variantDef?.size || 1;
+  applyGear(a, gear);
   a.stepT = 0;
-  const look = a.variant || a.skin;
-  const ck = `${a.role}.${key}.${a.hand}${a.variant ? `.${a.variant}` : a.skin ? `.s-${a.skin}` : ''}`;
-  a.char = avatars.get(ck);
-  if (a.char) {
-    // 使い回す前に、勝利の決めポーズなどを止める
-    a.char.holdPose(null);
-  } else {
-    a.char = createAvatar({ ...a.info, hand: a.hand });
-    avatars.set(ck, a.char);
-    patchTransparent(a.char.root);
-    light?.patch(a.char.root);
-    if (look) a.char.vfx = applyVariant(a.char, look, key);
-  }
+  a.char = getAvatar(a);
   // くつのモデルを読みおわるまで待つための Promise。対戦前の画面（VS）で使う
   a.gearReady = a.char.setGear?.(
     a.gear ? { racket: gearDef('racket', a.gear.racket), shoes: gearDef('shoes', a.gear.shoes) } : null,
@@ -122,6 +83,63 @@ export function setChar(a, key, variant = null, lv = null, gear = null, skin = u
   scene.add(a.char.root);
   shownChars.set(a.role, key);
   releaseChars();
+}
+
+// 付ける色ちがい。CPU と、特別な姿のとき、早送り（?sim=1）では付けない
+function pickSkin(a, skin) {
+  if (a.role !== 'me' || a.variant || SIM) return null;
+  if (skin === undefined) return skinFor(a.key);
+  return CONFIG.variants[skin]?.tint != null ? skin : null;
+}
+
+// 試合で使う数字。なかよしレベルで上がったステータスに、特別な姿の効果を重ねる。ギアの分は applyGear で足す
+function buildMods(a, variantDef) {
+  const mod = statMods(a.lv > 1 ? lvStats(a.info.stats, a.info.type, a.lv, CONFIG.capsule) : a.info.stats);
+  for (const [k, x] of Object.entries(variantDef?.mods || {})) mod[k] *= x;
+  // へんしんチケットで自分に付く効果。charge は必要な★の増減、mul は倍率、add は加算
+  const ticket = a.role === 'me' && variantDef?.me;
+  if (ticket) {
+    if (ticket.charge) mod.charge = Math.max(2, mod.charge + ticket.charge);
+    for (const [k, x] of Object.entries(ticket.mul || {})) mod[k] *= x;
+    for (const [k, x] of Object.entries(ticket.add || {})) mod[k] += x;
+  }
+  return mod;
+}
+
+// ギアを付け、効き目を a.mod に足す
+function applyGear(a, gear) {
+  a.gear = pickGear(a.role, gear);
+  if (a.gear) gearMods(a.mod, a.gear);
+  // gR・gS はギアの効き目の数字、gRd・gSd はギアの見た目。「いつもの」のギアなら、見た目は null
+  a.gR = gearFx(a.gear, 'racket');
+  a.gS = gearFx(a.gear, 'shoes');
+  a.gRd = a.gear && a.gear.racket !== 'std' ? gearDef('racket', a.gear.racket) : null;
+  a.gSd = a.gear && a.gear.shoes !== 'std' ? gearDef('shoes', a.gear.shoes) : null;
+}
+
+function pickGear(role, gear) {
+  if (role === 'me') return gear === false ? null : gear || activeGear();
+  return gear ? { racket: gear.racket || 'std', shoes: gear.shoes || 'std' } : null;
+}
+
+// a の見た目を avatars から探し、なければ作る
+function getAvatar(a) {
+  let id = `${a.role}.${a.key}.${a.hand}`;
+  if (a.variant) id += `.${a.variant}`;
+  else if (a.skin) id += `.s-${a.skin}`;
+  const saved = avatars.get(id);
+  if (saved) {
+    // 使い回す前に、勝利の決めポーズなどを止める
+    saved.holdPose(null);
+    return saved;
+  }
+  const char = createAvatar({ ...a.info, hand: a.hand });
+  avatars.set(id, char);
+  patchTransparent(char.root);
+  light?.patch(char.root);
+  const look = a.variant || a.skin;
+  if (look) char.vfx = applyVariant(char, look, a.key);
+  return char;
 }
 
 // 画面に出ていないキャラのテクスチャを、GPU のメモリから外す。

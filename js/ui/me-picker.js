@@ -3,10 +3,10 @@ import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
 import { icon } from '../icons.js';
 import { tkSplit, tkList, tkCount, tkGive, tkUse } from '../capsule.js';
-import { handOf } from '../game/hands.js';
 import { record, saveRecord, meRoster, canUse } from '../game/profile.js';
-import { ROSTER, portraits } from '../game/roster.js';
+import { ROSTER } from '../game/roster.js';
 import { sel, saveSel } from '../game/selection.js';
+import { faceImg, flipIfLefty } from './char-select.js';
 import { gearBtn, gearPop } from './gear-popup.js';
 
 const TICKETS = CONFIG.capsule.tickets;
@@ -17,7 +17,7 @@ export const charButtons = (cur) =>
     .filter(canUse)
     .map(
       (k) =>
-        `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}"><img src="${portraits[k]?.face || ''}" alt=""${handOf('me', k) === 'L' ? ' class="flip"' : ''}><div class="nm">${CHARACTERS[k].name}</div></button>`,
+        `<button class="chr${k === cur ? ' on' : ''}" data-k="${k}">${faceImg(k, flipIfLefty('me', k))}<div class="nm">${CHARACTERS[k].name}</div></button>`,
     )
     .join('');
 // へんしんチケットは、1枚で1人のキャラを変身（ゴールド、ダーク、きょだい、ぼうそう）させる。
@@ -36,32 +36,30 @@ export const ticketName = (key) => {
 };
 export const ticketFace = (key) => {
   const { v, k } = tkSplit(key);
-  return `<img src="${portraits[k]?.face || ''}" alt="" class="v-${v}">`;
+  return faceImg(k, `v-${v}`);
 };
 // 「自分の キャラ」の並び。チケットの一覧を開いているあいだは、キャラの代わりにチケットを並べる
 export function meButtons() {
   if (sel.tk && !hasTicket(sel.tk)) sel.tk = null;
-  const list = tkList(record, TICKETS.order).filter((t) => hasTicket(t.key));
+  const tickets = tkList(record, TICKETS.order).filter((t) => hasTicket(t.key));
   const info = sel.tk
     ? `<div class="tkInfo"><b>${ticketName(sel.tk)}</b>${CONFIG.variants[tkSplit(sel.tk).v].meDesc}<small>タワーは 1しあい、トーナメントと サバイバルは さいごまで。つかうと なくなるよ</small></div>`
     : '';
-  if (ticketPanel.open && list.length) {
-    return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>${list
-      .map(
-        (t) =>
-          `<button class="chr tk${t.key === sel.tk ? ' on' : ''}" data-tk="${t.key}">${ticketFace(t.key)}<div class="nm">${CONFIG.variants[t.v].name}</div>${t.n > 1 ? `<i class="tkN">${t.n}</i>` : ''}</button>`,
-      )
-      .join('')}${info}`;
+  if (ticketPanel.open && tickets.length) {
+    return `<button class="chr tkBack" data-tkback="1"><i class="tkI">←</i><div class="nm">もどる</div></button>${tickets.map(ticketButton).join('')}${info}`;
   }
   ticketPanel.open = false;
-  return (
-    charButtons(sel.tk ? null : sel.me) +
-    (list.length
-      ? `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${sel.tk ? ticketFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`}<div class="nm">${sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット'}</div><i class="tkN">${tkCount(record)}</i></button>`
-      : '') +
-    gearBtn() +
-    info
-  );
+  return charButtons(sel.tk ? null : sel.me) + (tickets.length ? openTicketsButton() : '') + gearBtn() + info;
+}
+
+const ticketButton = ({ key, v, n }) =>
+  `<button class="chr tk${key === sel.tk ? ' on' : ''}" data-tk="${key}">${ticketFace(key)}<div class="nm">${CONFIG.variants[v].name}</div>${n > 1 ? `<i class="tkN">${n}</i>` : ''}</button>`;
+
+// チケットの一覧を開くボタン。チケットを選んでいるときは、変身したキャラの顔を出す
+function openTicketsButton() {
+  const face = sel.tk ? ticketFace(sel.tk) : `<i class="tkI">${icon('ticket')}</i>`;
+  const name = sel.tk ? CONFIG.variants[tkSplit(sel.tk).v].name : 'チケット';
+  return `<button class="chr tkOpen${sel.tk ? ' on' : ''}" data-tkopen="1">${face}<div class="nm">${name}</div><i class="tkN">${tkCount(record)}</i></button>`;
 }
 
 // 並びのどこが押されたかを調べて、選択を変える。戻り値は、チケットの一覧を開け閉めしたら 'ui'、

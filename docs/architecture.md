@@ -30,6 +30,7 @@ Node はこの検査と `tools/` のためだけに使う。はじめに直下�
 | `js/game/` | 試合の進行、カメラ、描画 |
 | `js/ui/` | 画面と試合中の表示 |
 | `js/*.js` | 部品とデータ。物理、音、演出、3D の舞台、キャラの表、設定値など |
+| `js/avatar/` | キャラの体と動きの中身。`js/avatar.js` だけが読む |
 | `assets/`、`models/` | 素材。`assets/pipeline.json` の一覧をもとに `tools/pipeline` が作る |
 | `tools/` | 素材づくりと検査の道具。ゲームからは読まない |
 | `machitore/`、`tools/machitore/` | 別のゲーム「まちトレ！」。キャラの絵と音だけを共有する |
@@ -39,15 +40,17 @@ Node はこの検査と `tools/` のためだけに使う。はじめに直下�
 | 分類 | ファイル |
 |---|---|
 | 調整する数字と表 | `config.js`、`characters.js`、`stages.js`（コート・天気・タワー・トーナメントの対戦表） |
-| 計算だけで画面を持たない | `ball.js`（物理）、`match.js`（得点）、`miss.js`、`capsule.js`、`coins.js`、`gears.js`、`mychar.js`、`tournament.js`、`combos.js`、`happenings.js` |
-| キャラの体 | `avatar.js`（骨・動き・見た目）、`mixamo.js`（Tripo の骨入りモデル）、`face.js`、`feet.js`、`shoes.js`、`myparts.js`、`variants.js`、`entrance.js` |
-| 舞台 | `scene.js`、`stadium.js`、`beach.js`、`space.js`、`weather.js`、`light.js`、`showcase.js`、`machine.js`、`flags.js` |
-| 演出 | `effects.js`、`specials.js`、`trajectory.js`、`fever.js`、`bosshp.js`、`transitions.js`、`uifx.js` |
+| 計算だけで画面を持たない | `ball.js`（物理）、`match.js`（得点）、`miss.js`、`capsule.js`、`coins.js`、`gears.js`、`mychar.js`、`tournament.js`、`combos.js`、`happenings.js`、`roulette-times.js` |
+| キャラの体 | `avatar.js`（組み立てと毎フレームの動き。ポーズや部品は `js/avatar/` に分けてある）、`mixamo.js`（Tripo の骨入りモデル）、`face.js`、`feet.js`、`shoes.js`、`myparts.js`、`variants.js`、`entrance.js`、`look.js`（光とつや）、`portraits.js`（顔写真） |
+| 舞台 | `scene.js`、`stadium.js`、`beach.js`、`space.js`、`weather.js`、`light.js`、`showcase.js`、`machine.js`、`flags.js`、`signs.js`（コートに置く目印） |
+| 演出 | `effects.js`、`specials.js`、`trajectory.js`、`fever.js`、`bosshp.js`、`transitions.js`、`director.js`（画面の切りかえのカメラ）、`uifx.js`、`replay.js` |
+| 画面に出す中身 | `navi.js`（ロボマルの吹き出し）、`notes.js`（ひみつノート）、`newspaper.js`（ミラクル新聞）、`trophies.js`、`icons.js`、`logo.js` |
+| 試合以外の進行 | `demo.js`（タイトルのデモ試合）、`tutorial.js`（はじめての練習）、`practice.js`（マト当て） |
 | 音 | `sound.js` |
-| 土台 | `assets.js`（素材の読みこみ）、`post.js`（画質と仕上げ）、`input.js`、`storage.js`、`url-params.js`、`screens.js`、`events.js`、`dom.js`、`util.js` |
+| 土台 | `assets.js`（素材の読みこみ）、`post.js`（画質と仕上げ）、`input.js`、`storage.js`、`url-params.js`、`screens.js`、`events.js`、`dom.js`、`textures.js`、`util.js` |
 | 計測と確認 | `perf.js`、`debug-api.js` |
 
-「計算だけで画面を持たない」ファイルは three.js にも DOM にも触らない。`tools/pipeline/test/` のテストが Node で直接読むので、この性質をくずさない。
+「計算だけで画面を持たない」ファイルは、描画にも DOM にも触らない（`ball.js` は three.js のベクトルだけを使う）。`tools/pipeline/test/` のテストが Node で直接読むので、この性質をくずさない。
 
 ## 起動の流れ
 

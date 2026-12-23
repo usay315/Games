@@ -277,8 +277,7 @@ function previewView(dt) {
 
 // 横長の画面で、キャラが右側のパネルに隠れないように、カメラを横へずらす量（m）。
 // スマホの横画面ではパネルが画面の半分より広いので、パネルの位置を 0.25 秒ごとに測って決める
-// パネルの左端。画面の幅に対する割合
-let panelLeft = 1;
+let panelLeft = 1; // パネルの左端。画面の幅に対する割合
 let panelTimer = 0;
 function previewSide(size, dt) {
   const PREVIEW = CONFIG.screens.preview;

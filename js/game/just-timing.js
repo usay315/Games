@@ -6,6 +6,7 @@ import { $, TOUCH } from '../dom.js';
 import { CONFIG } from '../config.js';
 import { me } from './actors.js';
 import { SP_SHOW_ON, chargeFx } from './feel.js';
+import { inPlayerZone } from './hit-range.js';
 import { judge, justWindowNow, computeChance } from './player-shot.js';
 import { signs } from './scene-setup.js';
 import { G, ball } from './state.js';
@@ -13,7 +14,6 @@ import { firstHint } from '../ui/hints.js';
 import { comboTimer, placeOver } from '../ui/hud.js';
 
 const PLAYER = CONFIG.player;
-const SHOT = CONFIG.shot;
 const SERVE = CONFIG.serve;
 const SIGNS = CONFIG.signs;
 
@@ -34,7 +34,7 @@ function timeToJust() {
     if (simB.netHit) break;
     for (const e of simEv) if (e.type === 'bounce') bounces++;
     if (bounces >= 2) break;
-    if (simB.p.z <= 0.2 || simB.p.y >= SHOT.reachHigh || (G.serveFlight && bounces === 0)) continue;
+    if (!inPlayerZone(simB.p) || (G.serveFlight && bounces === 0)) continue;
     const d = Math.hypot(simB.p.x - me.pos.x, simB.p.z - me.pos.z);
     // ちょうどの距離まで来た。体に近すぎる球（near）は、ジャストにならないので null
     if (d <= PLAYER.sweetSpot) return judge(simB.p, simB.v, d) === 'near' ? null : t;
@@ -72,41 +72,9 @@ function beepFor(t) {
 }
 
 export function updateSigns(dt) {
-  const s = signs;
-  const rallyView = G.phase === 'rally' || G.phase === 'point';
-  const coming = G.live && G.hitter === 'cpu';
-  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 110);
-
-  updateJust();
-  const srvToss = G.phase === 'toss' && currentServer(G.match) === 'me';
-  // ジャストまでの秒数。自分のサーブでは、トスの最高点までの秒数
-  let ringT = null;
-  if (srvToss) ringT = G.tossAt + tossApex() - G.clock;
-  else if (coming && G.justAt !== null) ringT = G.justAt - G.clock;
-  const win = srvToss ? SERVE.apexWindow : justWindowNow();
-  const isJust = ringT !== null && Math.abs(ringT) <= win;
-
-  // 体のまわりの白い輪に、黄色い輪が縮んで重なる。ジャストのあいだは両方とも金色にする
-  s.target.visible = rallyView || srvToss;
-  s.target.position.set(me.pos.x, 0.021, me.pos.z);
-  s.target.material.color.set(isJust ? 0xffb300 : 0xffffff);
-  s.target.material.opacity = isJust ? 1 : 0.55;
-  s.target.scale.setScalar(isJust ? 1.1 + 0.12 * pulse : 1);
-  s.approach.visible = ringT !== null && ringT > -win && ringT < SIGNS.showTime;
-  if (s.approach.visible) {
-    s.approach.position.set(me.pos.x, 0.023, me.pos.z);
-    s.approach.scale.setScalar(PLAYER.sweetSpot + Math.max(0, ringT) * SIGNS.ringSpeed);
-    s.approach.material.color.set(isJust ? 0xffb300 : 0xffe14d);
-    beepFor(ringT);
-  }
-  // ジャストで打てたら、金色の輪が広がる
-  if (G.burstT < 0.5) {
-    G.burstT += dt;
-    s.burst.visible = true;
-    s.burst.position.set(me.pos.x, 0.025, me.pos.z);
-    s.burst.scale.setScalar(PLAYER.sweetSpot + G.burstT * 7);
-    s.burst.material.opacity = Math.max(0, 1 - G.burstT * 2);
-  } else s.burst.visible = false;
+  const coming = G.live && G.hitter === 'cpu'; // CPU の球が来ているか
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 110); // 点滅（0〜1）
+  const isJust = updateRings(dt, coming, pulse);
 
   // 「いま！」の文字はコーチ ON のときだけ出す。輪と音はいつも出す
   const nowOn = isJust && G.coach;
@@ -117,60 +85,104 @@ export function updateSigns(dt) {
 
   // チャンスは、一度出たら自分が打つまで消さない。条件の境目で点滅しないようにするため
   if (!(coming && G.chance)) G.chance = computeChance();
-  const ch = G.chance;
-  if (ch) G.chanceSeen = true;
-  const chKey = ch ? ch.type + ch.lane + (ch.power ? 'p' : '') : '';
-  if (chKey !== G.chanceWas) {
-    // チャンスが変わったときだけ、文字を書きかえる。コーチ OFF のときは、必殺ショットのチャンスだけを出す
-    const power = ch && ch.type === 'lane' && ch.power;
-    if (ch && (G.coach || power)) {
-      const LOB = TOUCH ? '' : '（Q）';
-      const DROP = TOUCH ? '' : '（E）';
-      $('chance').textContent = power
-        ? 'ひっさつチャンス！'
-        : ch.type === 'pinch'
-          ? 'ピンチ！ 深く クロス'
-          : ch.type === 'lob'
-            ? ch.why === 'defense'
-              ? `ピンチ！ ロブ${LOB}`
-              : `ロブ チャンス！${LOB}`
-            : ch.type === 'drop'
-              ? `ドロップ チャンス！${DROP}`
-              : ch.why === 'attack'
-                ? 'チャンス！ せめよう'
-                : ch.why === 'pass'
-                  ? 'パッシング チャンス！'
-                  : 'チャンス！';
-      $('chance').className = power
-        ? 'show power'
-        : ch.type === 'pinch' || ch.why === 'defense'
-          ? 'show pinch'
-          : 'show';
-      if (power) sfx.charge();
-      else sfx.chance();
-    } else $('chance').className = '';
-    // 必殺ショットのチャンスと、ロブ・ドロップのチャンスが初めて出たときは、打ち方を教える
-    if (ch && ch.type === 'lane' && ch.power) {
-      firstHint('power', '金色の レーンへ ジャストで 打つ{ロボ}！', { voice: 'chance' });
-    } else if (ch && (ch.type === 'lob' || ch.type === 'drop')) {
-      firstHint(
-        'lobdrop',
-        TOUCH
-          ? '光った ボタンを おしてみて{ロボね}！'
-          : `${ch.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ'}を 打ってみて{ロボね}！`,
-      );
-    }
-    G.chanceWas = chKey;
+  const { chance } = G;
+  if (chance) G.chanceSeen = true;
+  const key = chance ? chance.type + chance.lane + (chance.power ? 'p' : '') : '';
+  if (key !== G.chanceWas) {
+    showChance(chance);
+    teachChance(chance);
+    G.chanceWas = key;
   }
-  $('btnLob').classList.toggle('glow', ch?.type === 'lob');
-  $('btnDrop').classList.toggle('glow', ch?.type === 'drop');
-  if (SP_SHOW_ON) chargeFx(dt, ch, coming);
-  const open = ch && ch.type === 'lane' ? ch.lane : null;
-  for (const L of s.lanes) {
-    L.flash = Math.max(0, L.flash - dt * 2.5);
-    const isOpen = open === L.l;
-    L.m.material.color.set(isOpen ? 0xffb300 : 0xffffff);
-    L.m.material.opacity = isOpen ? 0.45 + 0.25 * pulse : 0.07 + L.flash * 0.35;
+  $('btnLob').classList.toggle('glow', chance?.type === 'lob');
+  $('btnDrop').classList.toggle('glow', chance?.type === 'drop');
+  if (SP_SHOW_ON) chargeFx(dt, chance, coming);
+
+  // 空いたレーンを金色に点滅させる
+  const openLane = chance?.type === 'lane' ? chance.lane : null;
+  for (const lane of signs.lanes) {
+    lane.flash = Math.max(0, lane.flash - dt * 2.5);
+    const isOpen = openLane === lane.side;
+    lane.mesh.material.color.set(isOpen ? 0xffb300 : 0xffffff);
+    lane.mesh.material.opacity = isOpen ? 0.45 + 0.25 * pulse : 0.07 + lane.flash * 0.35;
   }
-  s.boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
+  signs.boxHi.visible = G.phase === 'serve' || G.phase === 'toss' || G.serveFlight;
+}
+
+// ジャストを教える輪と音を更新し、いまがジャストかを返す。
+// 体のまわりの白い輪に、黄色い輪が縮んで重なる。ジャストのあいだは両方とも金色にする
+function updateRings(dt, coming, pulse) {
+  const { target, approach, burst } = signs;
+  updateJust();
+  const myToss = G.phase === 'toss' && currentServer(G.match) === 'me';
+  // ジャストまでの秒数。自分のサーブでは、トスの最高点までの秒数
+  let timeLeft = null;
+  if (myToss) timeLeft = G.tossAt + tossApex() - G.clock;
+  else if (coming && G.justAt !== null) timeLeft = G.justAt - G.clock;
+  const justWindow = myToss ? SERVE.apexWindow : justWindowNow();
+  const isJust = timeLeft !== null && Math.abs(timeLeft) <= justWindow;
+
+  target.visible = G.phase === 'rally' || G.phase === 'point' || myToss;
+  target.position.set(me.pos.x, 0.021, me.pos.z);
+  target.material.color.set(isJust ? 0xffb300 : 0xffffff);
+  target.material.opacity = isJust ? 1 : 0.55;
+  target.scale.setScalar(isJust ? 1.1 + 0.12 * pulse : 1);
+  approach.visible = timeLeft !== null && timeLeft > -justWindow && timeLeft < SIGNS.showTime;
+  if (approach.visible) {
+    approach.position.set(me.pos.x, 0.023, me.pos.z);
+    approach.scale.setScalar(PLAYER.sweetSpot + Math.max(0, timeLeft) * SIGNS.ringSpeed);
+    approach.material.color.set(isJust ? 0xffb300 : 0xffe14d);
+    beepFor(timeLeft);
+  }
+  // ジャストで打てたら、金色の輪が広がる
+  burst.visible = G.burstT < 0.5;
+  if (burst.visible) {
+    G.burstT += dt;
+    burst.position.set(me.pos.x, 0.025, me.pos.z);
+    burst.scale.setScalar(PLAYER.sweetSpot + G.burstT * 7);
+    burst.material.opacity = Math.max(0, 1 - G.burstT * 2);
+  }
+  return isJust;
+}
+
+// チャンスの文字を書きかえる。コーチ OFF のときは、必殺ショットのチャンスだけを出す
+function showChance(chance) {
+  if (!chance || !(G.coach || canUseSpecial(chance))) {
+    $('chance').className = '';
+    return;
+  }
+  $('chance').textContent = chanceText(chance);
+  if (canUseSpecial(chance)) {
+    $('chance').className = 'show power';
+    sfx.charge();
+  } else {
+    $('chance').className = chance.type === 'pinch' || chance.why === 'defense' ? 'show pinch' : 'show';
+    sfx.chance();
+  }
+}
+
+// 光ったレーンへジャストで打つと、必殺ショットになるチャンスか
+const canUseSpecial = (chance) => chance.type === 'lane' && chance.power;
+
+function chanceText(chance) {
+  const { type, why } = chance;
+  if (canUseSpecial(chance)) return 'ひっさつチャンス！';
+  if (type === 'pinch') return 'ピンチ！ 深く クロス';
+  const LOB = TOUCH ? '' : '（Q）';
+  const DROP = TOUCH ? '' : '（E）';
+  if (type === 'lob') return why === 'defense' ? `ピンチ！ ロブ${LOB}` : `ロブ チャンス！${LOB}`;
+  if (type === 'drop') return `ドロップ チャンス！${DROP}`;
+  if (why === 'attack') return 'チャンス！ せめよう';
+  if (why === 'pass') return 'パッシング チャンス！';
+  return 'チャンス！';
+}
+
+// 必殺ショットのチャンスと、ロブ・ドロップのチャンスが初めて出たときは、打ち方を教える
+function teachChance(chance) {
+  if (!chance) return;
+  if (canUseSpecial(chance)) {
+    firstHint('power', '金色の レーンへ ジャストで 打つ{ロボ}！', { voice: 'chance' });
+  } else if (chance.type === 'lob' || chance.type === 'drop') {
+    const key = chance.type === 'lob' ? 'Q で ロブ' : 'E で ドロップ';
+    firstHint('lobdrop', TOUCH ? '光った ボタンを おしてみて{ロボね}！' : `${key}を 打ってみて{ロボね}！`);
+  }
 }

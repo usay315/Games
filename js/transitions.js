@@ -17,9 +17,6 @@ export function createWipe(el, { sound } = {}) {
   const spin = ball.querySelector('.spin') || ball;
   let anim = [];
   return {
-    get busy() {
-      return el.classList.contains('on');
-    },
     run(dir, mid, end) {
       if (!canAnimate()) {
         mid();
@@ -66,7 +63,7 @@ export function createWipe(el, { sound } = {}) {
   };
 }
 
-// 画面の中身を、少しずれた所から滑りこませる。dir が 1 なら右から、-1 なら左から。動きは index.html の .screen.in にある
+// 画面の中身を、少しずれた所から滑りこませる。dir が 1 なら右から、-1 なら左から。動きは css/transitions.css の .screen.in にある
 export function panelIn(el, dir = 1) {
   if (!el || reducedMotion()) return;
   el.classList.remove('in');

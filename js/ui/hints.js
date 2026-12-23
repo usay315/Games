@@ -73,55 +73,66 @@ export function hideStarTip() {
   $('starTip').classList.remove('show');
 }
 
+// ★のゲージの下に、★のためかたを出す。出ていれば消す
+function toggleStarTip() {
+  const tip = $('starTip');
+  if (tip.classList.contains('show')) {
+    hideStarTip();
+    return;
+  }
+  meetNote('star');
+  const board = $('board').getBoundingClientRect();
+  tip.style.top = `${Math.round(board.bottom + 6)}px`;
+  tip.style.left = `${Math.round(board.left)}px`;
+  tip.innerHTML =
+    `<b>★の ためかた</b>` +
+    `<div class="row">ジャスト <i>★+1</i>・フィーバーリング <i>★+1</i>・ミラクルカウンター <i>★+2</i></div>` +
+    `<div>★が ${me.mod.charge}こ たまったら、相手を 左・右に ふると <i>金色の レーン</i>。そこへ ジャストで ひっさつ！</div>`;
+  tip.classList.add('show');
+  clearTimeout(starTipTimer);
+  starTipTimer = setTimeout(hideStarTip, CONFIG.hints.starTip * 1000);
+}
+
+// 自分の球がフィーバーリングを通った
+function onFeverBonus({ pos }) {
+  addCharge(1);
+  updateHud();
+  hintDone('fever');
+  hintDone('ring');
+  G.ringTag = false;
+  showCombo('フィーバーボーナス！ ★+1', 'just');
+  sfx.feverBonus();
+  fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // 色は数で渡す
+  fx.burst(pos, 30, 0.7);
+}
+
+// ヒートアップでは、フィーバーと輪のしくみを案内役が説明する。
+// フィーバータイムでは、輪の上に「ここを 通すと ★+1」を出す。輪を通せるか、CONFIG.hints.ringTag 回出したら終える
+function onStruck({ practice, rally }) {
+  if (practice) return;
+  if (rally === CONFIG.fever.heat) {
+    firstHint('fever', 'ラリーが 10回 つづくと フィーバータイム{ロボ}！ ピンクの わに 通すと ★+1{ロボね}！', {
+      delay: 0.4,
+    });
+  }
+  if (rally !== CONFIG.fever.at) return;
+  meetNote('ring');
+  if (seen.has('ring')) return;
+  hintCounts.ring = (hintCounts.ring || 0) + 1;
+  if (hintCounts.ring >= CONFIG.hints.ringTag) seen.add('ring');
+  saveSeen();
+  G.ringTag = true;
+}
+
 export function initHints() {
-  // 自分の球がフィーバーリングを通った
-  bus.on('feverBonus', ({ pos }) => {
-    addCharge(1);
-    updateHud();
-    hintDone('fever');
-    hintDone('ring');
-    G.ringTag = false;
-    showCombo('フィーバーボーナス！ ★+1', 'just');
-    sfx.feverBonus();
-    fx.ring(pos, new THREE.Color(CONFIG.fever.ring.color).getHex(), 1.2); // 色は数で渡す
-    fx.burst(pos, 30, 0.7);
-  });
-  // ヒートアップでは、フィーバーと輪のしくみを案内役が説明する。
-  // フィーバータイムでは、輪の上に「ここを 通すと ★+1」を出す。輪を通せるか、CONFIG.hints.ringTag 回出したら終える
-  bus.on('struck', (e) => {
-    if (e.practice) return;
-    if (e.rally === CONFIG.fever.heat) {
-      firstHint('fever', 'ラリーが 10回 つづくと フィーバータイム{ロボ}！ ピンクの わに 通すと ★+1{ロボね}！', {
-        delay: 0.4,
-      });
-    }
-    if (e.rally === CONFIG.fever.at) {
-      meetNote('ring');
-      if (!seen.has('ring')) {
-        hintCounts.ring = (hintCounts.ring || 0) + 1;
-        if (hintCounts.ring >= CONFIG.hints.ringTag) seen.add('ring');
-        saveSeen();
-        G.ringTag = true;
-      }
-    }
-  });
+  bus.on('feverBonus', onFeverBonus);
+  bus.on('struck', onStruck);
   bus.on('pointEnd', () => {
     G.ringTag = false;
   });
   $('chargeRow').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if ($('starTip').classList.contains('show')) return hideStarTip();
-    meetNote('star');
-    const b = $('board').getBoundingClientRect();
-    $('starTip').style.top = `${Math.round(b.bottom + 6)}px`;
-    $('starTip').style.left = `${Math.round(b.left)}px`;
-    $('starTip').innerHTML =
-      `<b>★の ためかた</b>` +
-      `<div class="row">ジャスト <i>★+1</i>・フィーバーリング <i>★+1</i>・ミラクルカウンター <i>★+2</i></div>` +
-      `<div>★が ${me.mod.charge}こ たまったら、相手を 左・右に ふると <i>金色の レーン</i>。そこへ ジャストで ひっさつ！</div>`;
-    $('starTip').classList.add('show');
-    clearTimeout(starTipTimer);
-    starTipTimer = setTimeout(hideStarTip, CONFIG.hints.starTip * 1000);
+    toggleStarTip();
   });
 }

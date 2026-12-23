@@ -25,81 +25,103 @@ export function toast(text, ic = '') {
 
 // 得点板、会場のスコアボード、★のゲージを、今の試合に合わせて描きなおす。試合の BGM もここで切りかえる
 export function updateHud() {
-  const m = G.match;
-  if (m) {
-    const pl = pointLabels(m);
-    $('gMe').textContent = m.games.me;
-    $('gCpu').textContent = m.games.cpu;
-    $('pMe').textContent = pl.me;
-    $('pCpu').textContent = pl.cpu;
-    const s = currentServer(m);
-    $('srvMe').style.visibility = s === 'me' ? 'visible' : 'hidden';
-    $('srvCpu').style.visibility = s === 'cpu' ? 'visible' : 'hidden';
-    const st = G.boss
-      ? [
-          G.boss.rage ? 'いかりモード！' : G.boss.hearts === 1 && !m.winner ? 'ピンチ！ ハート のこり 1' : '',
-          m.faults ? 'セカンドサーブ' : '',
-        ]
-          .filter(Boolean)
-          .join('・')
-      : [statusText(m), m.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・');
-    if (G.boss) paintBossHud();
-    $('status').textContent = st;
-    $('status').style.display = st ? 'block' : 'none';
-    // どちらかのマッチポイントでは盛り上がる曲に変える。ボス戦はボスの曲のまま通す。
-    // VS の画面のあいだは変えない（ボスの乱入のときは、サイレンのあとで曲を始めるため）
-    if (!m.winner && G.phase !== 'vs') {
-      sfx.bgm(G.bossBgm ? 'boss' : st.includes('マッチポイント') ? 'matchpoint' : 'match', {
-        vol: CONFIG.sound.matchBgm,
-        fade: CONFIG.sound.mpFade,
-      });
-    }
+  const { match, practice } = G;
+  if (match) {
+    const status = matchStatus(match);
+    paintBoard(match, status);
+    playMatchBgm(match, status);
   }
   $('rally').textContent = G.rally >= 2 ? `ラリー ${G.rally}` : '';
-  const P = G.practice;
-  if (P?.kind === 'tut') {
-    // はじめての練習。段階（3/7 など）と、できた数か★を出す
+  if (practice) paintPracticeBoard(practice);
+  else if (match) paintStadiumBoard(match);
+  paintGauges();
+  $('assistBtn').textContent = `いどうアシスト：${G.assist ? 'ON' : 'OFF'}`;
+  $('assistBtn').classList.toggle('on', G.assist);
+}
+
+// 得点板に添える状況の文（マッチポイント、セカンドサーブなど）
+function matchStatus(match) {
+  let main = statusText(match);
+  if (G.boss?.rage) main = 'いかりモード！';
+  else if (G.boss) main = G.boss.hearts === 1 && !match.winner ? 'ピンチ！ ハート のこり 1' : '';
+  return [main, match.faults ? 'セカンドサーブ' : ''].filter(Boolean).join('・');
+}
+
+// 左上の得点板。サーブをする人に印を付ける
+function paintBoard(match, status) {
+  const points = pointLabels(match);
+  const server = currentServer(match);
+  $('gMe').textContent = match.games.me;
+  $('gCpu').textContent = match.games.cpu;
+  $('pMe').textContent = points.me;
+  $('pCpu').textContent = points.cpu;
+  $('srvMe').style.visibility = server === 'me' ? 'visible' : 'hidden';
+  $('srvCpu').style.visibility = server === 'cpu' ? 'visible' : 'hidden';
+  if (G.boss) paintBossHud();
+  $('status').textContent = status;
+  $('status').style.display = status ? 'block' : 'none';
+}
+
+// どちらかのマッチポイントでは盛り上がる曲に変える。ボス戦はボスの曲のまま通す。
+// VS の画面のあいだは変えない（ボスの乱入のときは、サイレンのあとで曲を始めるため）
+function playMatchBgm(match, status) {
+  if (match.winner || G.phase === 'vs') return;
+  let song = 'match';
+  if (G.bossBgm) song = 'boss';
+  else if (status.includes('マッチポイント')) song = 'matchpoint';
+  sfx.bgm(song, { vol: CONFIG.sound.matchBgm, fade: CONFIG.sound.mpFade });
+}
+
+// 練習では、得点板の代わりに、点か回数と、残りかベストを中央の上に出す。
+// はじめての練習では、段階（3/7 など）と、できた数か★を出す
+function paintPracticeBoard(practice) {
+  let score;
+  if (practice.kind === 'tut') {
     const h = tutorial.hud();
+    score = h.n;
     $('pBig').textContent = h.big;
     $('pSub').innerHTML = `${icon(h.ic)} ${escapeHtml(h.sub)}`;
-    stadium.setScore([
-      [me.name, h.n, '-'],
-      [cpu.name, '-', '-'],
-    ]);
-  } else if (P) {
-    // 練習では、得点板の代わりに、点か回数と、残りかベストを中央の上に出す
-    const tg = P.kind === 'target';
-    const v = tg ? P.score : P.count;
-    const best = Math.max(P.best, v);
-    $('pBig').innerHTML = tg ? `${icon('target')} ${P.score}点` : `${icon('loop')} ${P.count}回`;
-    $('pSub').textContent = tg
-      ? `のこり ${P.left}球${P.best ? `　ハイスコア ${best}` : ''}`
-      : `ベスト ${best}回　目指せ ${CONFIG.practice.rally.goal}回`;
-    stadium.setScore([
-      [me.name, v, '-'],
-      [cpu.name, '-', '-'],
-    ]);
-  } else if (G.boss) {
-    // ボスの HP バトルでは、会場のスコアボードにもハートと HP を出す
+  } else if (practice.kind === 'target') {
+    score = practice.score;
+    $('pBig').innerHTML = `${icon('target')} ${score}点`;
+    const best = practice.best ? `　ハイスコア ${Math.max(practice.best, score)}` : '';
+    $('pSub').textContent = `のこり ${practice.left}球${best}`;
+  } else {
+    score = practice.count;
+    $('pBig').innerHTML = `${icon('loop')} ${score}回`;
+    $('pSub').textContent = `ベスト ${Math.max(practice.best, score)}回　目指せ ${CONFIG.practice.rally.goal}回`;
+  }
+  stadium.setScore([
+    [me.name, score, '-'],
+    [cpu.name, '-', '-'],
+  ]);
+}
+
+// 会場のスコアボード。ボスの HP バトルでは、点の代わりにハートと HP を出す
+function paintStadiumBoard(match) {
+  if (G.boss) {
     stadium.setScore([
       [me.name, `♥${G.boss.hearts}`, '-'],
       [cpu.name, `HP${G.boss.hp}`, '-'],
     ]);
-  } else if (m) {
-    const pl = pointLabels(m);
-    stadium.setScore([
-      [me.name, m.games.me, pl.me || '-'],
-      [cpu.name, m.games.cpu, pl.cpu || '-'],
-    ]);
+    return;
   }
-  $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, me.mod.charge - G.charge));
-  $('chargeRow').classList.toggle('full', G.charge >= me.mod.charge);
-  const cn = cpuSpecialNeed();
-  $('cpuCharge').textContent =
-    '★'.repeat(Math.min(cn, G.cpuCharge || 0)) + '☆'.repeat(Math.max(0, cn - (G.cpuCharge || 0)));
-  $('cpuChargeRow').classList.toggle('full', (G.cpuCharge || 0) >= cn);
-  $('assistBtn').textContent = `いどうアシスト：${G.assist ? 'ON' : 'OFF'}`;
-  $('assistBtn').classList.toggle('on', G.assist);
+  const points = pointLabels(match);
+  stadium.setScore([
+    [me.name, match.games.me, points.me || '-'],
+    [cpu.name, match.games.cpu, points.cpu || '-'],
+  ]);
+}
+
+// 2人の★のゲージ。いっぱいになったら光らせる
+function paintGauges() {
+  const need = me.mod.charge;
+  $('charge').textContent = '★'.repeat(G.charge) + '☆'.repeat(Math.max(0, need - G.charge));
+  $('chargeRow').classList.toggle('full', G.charge >= need);
+  const cpuNeed = cpuSpecialNeed();
+  const cpuCharge = G.cpuCharge || 0;
+  $('cpuCharge').textContent = '★'.repeat(Math.min(cpuNeed, cpuCharge)) + '☆'.repeat(Math.max(0, cpuNeed - cpuCharge));
+  $('cpuChargeRow').classList.toggle('full', cpuCharge >= cpuNeed);
 }
 
 // 操作の案内の帯。初めのサーブのあいだ（CONFIG.ui.guideServes 回まで）出しておく。
@@ -111,50 +133,53 @@ export function countServe() {
   servesSeen++;
 }
 export function updateGuide() {
-  const p = G.phase;
-  let t = '';
-  if (p === 'serve' || p === 'toss') {
-    if (currentServer(G.match) === 'me') {
-      t = TOUCH
-        ? '右を タップで トス → 一番 上で ↖ ↑ ↗ に スワイプ'
-        : '[A D] 立つ場所　[スペース] トス → 一番 上で [J K L] サーブ';
-    } else t = `${cpu.name}の サーブ。かまえて まとう`;
-  } else if (p === 'feed') {
-    t = `${cpu.name}が ボールを 出すよ。かまえて まとう`;
-  } else if (p === 'rally' || p === 'point') {
-    t = TOUCH
+  const text = guideText();
+  if (text !== lastGuide) {
+    $('guide').textContent = text;
+    $('guide').style.display = text ? 'block' : 'none';
+    lastGuide = text;
+  }
+  const idle = (performance.now() - lastInput) / 1000 > CONFIG.ui.guideIdle;
+  $('guide').classList.toggle('on', !!text && (servesSeen <= CONFIG.ui.guideServes || idle));
+}
+
+function guideText() {
+  const { phase } = G;
+  if (phase === 'serve' || phase === 'toss') {
+    if (currentServer(G.match) !== 'me') return `${cpu.name}の サーブ。かまえて まとう`;
+    return TOUCH
+      ? '右を タップで トス → 一番 上で ↖ ↑ ↗ に スワイプ'
+      : '[A D] 立つ場所　[スペース] トス → 一番 上で [J K L] サーブ';
+  }
+  // はじめての練習では、サーブのほかは、することを案内役のふきだしで教える
+  if (G.practice?.kind === 'tut') return '';
+  if (phase === 'feed') return `${cpu.name}が ボールを 出すよ。かまえて まとう`;
+  if (phase === 'rally' || phase === 'point') {
+    return TOUCH
       ? '左：走る　右：↑スピン ↓スライス　ボタン：ロブ・ドロップ'
       : '[WASD] 走る　[J K L] スピン　[M , .] スライス　[U I O] 強く　[Q] ロブ　[E] ドロップ';
   }
-  // はじめての練習では、することを案内役のふきだしで教える。帯はサーブの操作だけ出す
-  if (G.practice?.kind === 'tut' && p !== 'serve' && p !== 'toss') t = '';
-  if (t !== lastGuide) {
-    $('guide').textContent = t;
-    $('guide').style.display = t ? 'block' : 'none';
-    lastGuide = t;
-  }
-  const idle = (performance.now() - lastInput) / 1000 > CONFIG.ui.guideIdle;
-  $('guide').classList.toggle('on', !!t && (servesSeen <= CONFIG.ui.guideServes || idle));
+  return '';
 }
 
 let msgTimer = 0;
 // 中央の大きな文字。sub は下に添える小さな文字で、文字列か { ic, text }。
-// vars は CSS の変数（合体ワザの2人の色など）、kt は文字の動き（js/uifx.js の kinetic に渡す種類）
-export function showMsg(text, cls = '', sub = '', vars = null, kt = '') {
-  const m = $('msg');
-  m.innerHTML = kt ? kinetic(text, kt) : '';
-  m.style.cssText = '';
-  if (vars) for (const [k, v] of Object.entries(vars)) m.style.setProperty(k, v);
-  if (!kt) m.append(text);
+// vars は CSS の変数（合体ワザの2人の色など）、motion は文字の動き（js/uifx.js の kinetic に渡す種類）
+export function showMsg(text, cls = '', sub = '', vars = null, motion = '') {
+  const el = $('msg');
+  el.innerHTML = motion ? kinetic(text, motion) : '';
+  el.style.cssText = '';
+  if (vars) for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  if (!motion) el.append(text);
   if (sub) {
-    const s = document.createElement('small');
-    if (sub.ic) s.innerHTML = `${icon(sub.ic)} ${escapeHtml(sub.text)}`;
-    else s.textContent = sub;
-    m.append(s);
+    const small = document.createElement('small');
+    if (sub.ic) small.innerHTML = `${icon(sub.ic)} ${escapeHtml(sub.text)}`;
+    else small.textContent = sub;
+    el.append(small);
   }
-  m.className = '';
-  void m.offsetWidth;
-  m.className = `show ${cls}`;
+  el.className = '';
+  void el.offsetWidth;
+  el.className = `show ${cls}`;
   msgTimer = 1.6;
   // 前の知らせが出ていれば消して、重ならないようにする
   if (tipTimer > 0) {

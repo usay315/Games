@@ -420,9 +420,6 @@ export function createStadium(scene, models = {}) {
     },
     // 塔が1つ点くたびに呼ばれる。音を鳴らすために js/game/scene-setup.js が入れる
     onLamp: null,
-    get lampSeq() {
-      return lampSeq;
-    },
     update(dt, t) {
       if (lampSeq) {
         lampSeq.t += dt;

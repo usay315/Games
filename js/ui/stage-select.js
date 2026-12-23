@@ -28,10 +28,10 @@ function paintStage() {
   for (const b of $('pickCourt').children) b.classList.toggle('on', b.dataset.court === stageSel.court);
   for (const b of $('pickWeather').children) b.classList.toggle('on', b.dataset.weather === stageSel.weather);
   // 宇宙のコートでは天気を選べない。選んであった天気は残し、ほかのコートにもどすと元にもどる
-  const noWx = !!COURTS[stageSel.court]?.weather;
-  $('pickWeather').classList.toggle('lock', noWx);
-  $('rollWeather').disabled = noWx;
-  $('wxNote').hidden = !noWx;
+  const noWeather = !!COURTS[stageSel.court]?.weather;
+  $('pickWeather').classList.toggle('lock', noWeather);
+  $('rollWeather').disabled = noWeather;
+  $('wxNote').hidden = !noWeather;
   $('stageGo').classList.toggle('wait', stageLoading > 0);
   $('stageGo').textContent = stageLoading > 0 ? 'じゅんび中…' : 'しあい スタート！';
   paintFesta();
@@ -56,11 +56,10 @@ export function enterStage() {
     )
     .join('');
   $('pickWeather').innerHTML = pickWeathers()
-    .map((k) => [k, WEATHERS[k]])
-    .map(
-      ([k, w]) =>
-        `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`,
-    )
+    .map((k) => {
+      const w = WEATHERS[k];
+      return `<button class="tile${w.happen ? ' hap' : ''}" data-weather="${k}"><i class="ic">${icon(w.icon)}</i><b>${w.name}</b>${w.sub ? `<small>${w.sub}</small>` : ''}</button>`;
+    })
     .join('');
   applyStage();
 }

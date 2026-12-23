@@ -315,7 +315,7 @@ export const CUPS = [
   {
     id: 'legend',
     name: 'レジェンドカップ',
-    icon: 'cupG',
+    icon: 'cup',
     color: '#ffd23f',
     court: 'grass',
     weather: 'night',
@@ -457,7 +457,7 @@ export function createStage({
           apply();
         }
       })
-      .catch((e) => console.warn('コートを 変えられなかった', e?.message || e));
+      .catch((e) => console.warn('コートを変えられなかった', e?.message || e));
   }
 
   // 天気を切りかえる。続けて押されても順番に読みこみ、最後に選んだものになる。読めなかった空や光は、晴れのままにする
@@ -507,9 +507,6 @@ export function createStage({
     setMods(m) {
       mods = m || {};
       applyMods();
-    },
-    get mods() {
-      return mods;
     },
   };
 }

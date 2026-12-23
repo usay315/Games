@@ -452,7 +452,10 @@
 }
 
 /* ---------- トロフィー ---------- */
+/* 押すと、3Dの棚にあるトロフィーが跳ねて、取り方が出る */
 #zkTrophies .tr {
+  position: relative;
+  cursor: pointer;
   border: 1px dashed var(--edge);
   border-radius: 12px;
   padding: 6px 4px;
@@ -495,13 +498,11 @@
 #zkTrophies .tr.got small {
   color: var(--good);
 }
-/* 押すと、3Dの棚にあるトロフィーが跳ねて、取り方が出る */
-#zkTrophies .tr {
-  position: relative;
-  cursor: pointer;
-}
 #zkTrophies .tr.new::after {
   content: 'NEW';
+  position: absolute;
+  top: -6px;
+  right: -4px;
   font-family: var(--display);
   font-weight: 400;
   font-size: 11px;
@@ -510,33 +511,16 @@
   background: #ffd23f;
   border-radius: 999px;
   padding: 2px 6px;
-}
-#zkTrophies .tr.new::after {
-  position: absolute;
-  top: -6px;
-  right: -4px;
   animation: nwPulse 1s ease-in-out infinite alternate;
-}
-/* NEW の印の動き。ほかの画面でも使う */
-@keyframes nwPulse {
-  from {
-    transform: scale(0.92);
-  }
-  to {
-    transform: scale(1.08);
-  }
 }
 
 /* ---------- 縦長の画面 ---------- */
-/* 練習の画面も、ここで板を下に置く */
 @media (orientation: portrait) {
-  #practice,
   #zukan {
     justify-content: center;
     align-items: flex-end;
     background: linear-gradient(180deg, rgba(8, 12, 24, 0) 30%, rgba(8, 12, 24, 0.5));
   }
-  #practice .card,
   #zukan .card.zk {
     margin: 0 auto;
   }

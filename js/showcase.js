@@ -550,24 +550,6 @@ export function createShowcase({ scene, home, art = null, trophies = [] }) {
   return {
     root,
     pedTop: PD.h,
-    get pedestal() {
-      return ped;
-    },
-    get tower() {
-      return tower;
-    },
-    get podium() {
-      return podium;
-    },
-    get cups() {
-      return cups;
-    },
-    get shelf() {
-      return shelf;
-    },
-    get towerFlag() {
-      return towerFlag;
-    },
     setVisible(on) {
       root.visible = !!on;
     },

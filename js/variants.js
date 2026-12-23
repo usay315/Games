@@ -285,7 +285,6 @@ export function applyVariant(av, name, key) {
 
   const U = V.rim ? uniformsOf(name) : null;
   return {
-    name,
     update(dt, t) {
       if (U) U.vK.value.w = V.rim.k * (1 - V.rim.pulse + V.rim.pulse * (0.5 + 0.5 * Math.sin(t * V.rim.speed)));
       if (mark) mark.scale.setScalar(mark.userData.base * (1 + 0.18 * Math.abs(Math.sin(t * 5))));

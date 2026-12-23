@@ -6,9 +6,13 @@ import { canUse } from './profile.js';
 import { ROSTER } from './roster.js';
 import { play } from './state.js';
 
-// cpu は 'random'（おまかせ）かキャラのキー。level は CONFIG.cpuLevels のキー。
-// 選んだへんしんチケットも js/ui/me-picker.js が tk に入れるが、保存はしない
-export const sel = { me: 'yu', cpu: 'random', level: 'normal' };
+export const sel = {
+  me: 'yu',
+  cpu: 'random', // 'random' はおまかせ
+  level: 'normal', // CONFIG.cpuLevels のキー
+  // 選んだへんしんチケット（'gold.rin' など）。js/ui/me-picker.js が入れる。端末には保存しない
+  tk: null,
+};
 
 export const saveSel = () => writeJSON('tennis.sel', { me: sel.me, cpu: sel.cpu });
 

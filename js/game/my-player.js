@@ -16,8 +16,8 @@ const myModels = {};
 export const NO_MODELS = query.has('nomodels');
 // def の見た目に必要な体とパーツを読む。キャラへの反映は、読みおわってから applyMy で行う
 export function myLoad(def) {
-  const L = myClean(def, MY_PLAYER.total).look;
-  const id = `char.my_${L.body}`;
+  const { look } = myClean(def, MY_PLAYER.total);
+  const id = `char.my_${look.body}`;
   const jobs = [];
   if (!NO_MODELS && !(id in myModels)) {
     jobs.push(
@@ -31,7 +31,7 @@ export function myLoad(def) {
       ),
     );
   }
-  for (const k of MY_SLOTS) if (L[k] !== 'none') jobs.push(loadMyPart(L[k]));
+  for (const k of MY_SLOTS) if (look[k] !== 'none') jobs.push(loadMyPart(look[k]));
   return Promise.all(jobs);
 }
 
@@ -42,11 +42,11 @@ export function applyMy(def = record.my) {
     delete CHARACTERS[MY];
     return;
   }
-  const c = myChar(def, MY_PLAYER.total);
-  const m = myModels[c.modelId];
-  const B = MY_PLAYER.bodies[c.myBody] || {};
-  if (m) Object.assign(c, { mixamo: m, faceDY: B.faceDY, faceFar: B.faceFar });
-  CHARACTERS[MY] = c;
+  const char = myChar(def, MY_PLAYER.total);
+  const model = myModels[char.modelId];
+  const body = MY_PLAYER.bodies[char.myBody] || {};
+  if (model) Object.assign(char, { mixamo: model, faceDY: body.faceDY, faceFar: body.faceFar });
+  CHARACTERS[MY] = char;
 }
 
 // 保存したマイせんしゅがあれば、モデルを読んで一覧に加え、顔の絵を作る

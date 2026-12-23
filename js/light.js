@@ -70,7 +70,7 @@ export function sunDir(S) {
 
 // 空の光の絵（HDRI）を、幅が width になるまで縮める。隣りあう画素の平均をとるので、明るさの合計は変わらない。
 // 映りこみ用の絵（PMREM）の大きさは HDRI の幅で決まり、幅を半分にすると GPU のメモリは4分の1になる。
-// 背景に出す絵には、縮める前の HDRI を使う。対象は半精度の浮動小数の絵だけで、それ以外はそのまま返す
+// 背景に出す絵には、縮める前の HDRI を使う。対象は半精度の浮動小数のテクスチャだけで、それ以外はそのまま返す
 function shrinkHDR(tex, width) {
   const im = tex.image;
   const f = width ? Math.round((im?.width || 0) / width) : 0;
@@ -117,7 +117,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
   let envRT = null;
   let hdriTex = null;
   let hdriPath = null;
-  // 影の絵の大きさの上限。画質（CONFIG.post.quality の shadowSize）に合わせて、js/ui/settings-screen.js の applyDetail が決める
+  // シャドウマップの大きさの上限。画質（CONFIG.post.quality の shadowSize）に合わせて、js/ui/settings-screen.js の applyDetail が決める
   let shadowCap = Infinity;
   const aimV = new THREE.Vector3();
 
@@ -166,7 +166,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     const E = S.env;
     if (E.on && E.hdri && E.hdri !== hdriPath) {
       try {
-        // HalfFloat にするのは、iPad の Safari が 32bit の浮動小数の絵をなめらかに拡大縮小できないため
+        // HalfFloat にするのは、iPad の Safari が 32bit の浮動小数のテクスチャをなめらかに拡大縮小できないため
         const tex = await new RGBELoader(manager).setDataType(THREE.HalfFloatType).loadAsync(ROOT(E.hdri));
         tex.mapping = THREE.EquirectangularReflectionMapping;
         envRT?.dispose();
@@ -195,7 +195,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
     patch(scene);
   }
 
-  // 影の絵の大きさは、設定の値（S.sun.mapSize）と画質の上限の小さいほう。変わったら影の絵を作りなおす
+  // シャドウマップの大きさは、設定の値（S.sun.mapSize）と画質の上限の小さいほう。変わったらシャドウマップを作りなおす
   function shadowSize() {
     const n = Math.min(S.sun.mapSize, shadowCap);
     if (sun.shadow.mapSize.x !== n) {
@@ -232,7 +232,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
       await applyEnv();
       apply();
     },
-    // 影の絵の大きさの上限を決める。0 や省略なら上限なし
+    // シャドウマップの大きさの上限を決める。0 や省略なら上限なし
     shadowCap(n) {
       shadowCap = n > 0 ? n : Infinity;
       shadowSize();
@@ -274,7 +274,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
       fS.add(S.sun, 'intensity', 0, 6, 0.01).name('強さ').onChange(on);
       fS.addColor(S.sun, 'color').name('色').onChange(on);
       fS.add(S.sun, 'radius', 0, 10, 0.1).name('影のふちのやわらかさ').onChange(on);
-      fS.add(S.sun, 'fit', 0, 1.6, 0.01).name('影の範囲（0＝前の範囲）').onChange(on);
+      fS.add(S.sun, 'fit', 0, 1.6, 0.01).name('影の範囲（0 なら固定）').onChange(on);
       fS.add(S.sun, 'bias', -0.003, 0.001, 0.0001).name('bias').onChange(on);
       fS.add(S.sun, 'normalBias', 0, 0.1, 0.001).name('normalBias').onChange(on);
       const fF = gui.addFolder('霧');
@@ -289,7 +289,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
               const txt = JSON.stringify(S, null, 2);
               try {
                 await navigator.clipboard.writeText(txt);
-                alert('コピーしました。Claude に貼りつけて「これを決定版に」と伝えてください');
+                alert('コピーしました。採用する値は js/config.js の light に書いてください');
               } catch {
                 prompt('この文字をコピーしてください', txt);
               }
@@ -297,7 +297,7 @@ export async function createLight(scene, renderer, world, { onTone } = {}) {
           },
           'cp',
         )
-        .name('📋 値を JSON でコピー');
+        .name('値を JSON でコピー');
       for (const f of [fE, fS, fF]) f.close();
       return gui;
     },

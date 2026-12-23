@@ -17,7 +17,8 @@ export function startReplay() {
   G.phase = 'replay';
   // [何秒前から, 再生の速さ]。CONFIG.spShow が ON なら、その試合で最初に決めたときだけ長めに見せる。
   // OFF なら毎回同じ長さで、途中で飛ばすこともできない
-  const [sec, speed] = SP_SHOW_ON ? SP_SHOW.replay[(G.ms?.specials || 1) <= 1 ? 'first' : 'next'] : [2.8, 0.4];
+  const isFirst = (G.ms?.specials || 1) <= 1;
+  const [sec, speed] = SP_SHOW_ON ? SP_SHOW.replay[isFirst ? 'first' : 'next'] : [2.8, 0.4];
   G.rp = { frames: replayBuffer.last(sec), time: 0, dir: 0, speed, real: 0 };
   trajectory.clear();
   G.closeUp = null;
@@ -28,26 +29,27 @@ export function startReplay() {
 
 // 毎フレーム呼び、記録した姿勢とボールをキャラに当てはめる。最後まで来たら終える
 export function playReplay(dt) {
-  const fr = G.rp.frames;
-  G.rp.real += dt;
-  G.rp.time += dt * G.rp.speed;
-  const t = fr.length ? fr[0].t + G.rp.time : 0;
-  const f = fr.find((x) => x.t >= t);
-  if (!f) {
+  const { rp } = G;
+  const { frames } = rp;
+  rp.real += dt;
+  rp.time += dt * rp.speed;
+  const t = frames.length ? frames[0].t + rp.time : 0;
+  const i = frames.findIndex((f) => f.t >= t);
+  if (i < 0) {
     endReplay();
     return;
   }
-  me.char.apply(f.me);
-  cpu.char.apply(f.cpu);
-  ball.p.fromArray(f.b);
-  ball.kind = f.bk;
-  specials.apply(f.sx);
+  const frame = frames[i];
+  me.char.apply(frame.me);
+  cpu.char.apply(frame.cpu);
+  ball.p.fromArray(frame.b);
+  ball.kind = frame.bk;
+  specials.apply(frame.sx);
   // ボールの進む向きが変わったら、誰かが打ったとみなして軌道の線を引きなおす
-  const i = fr.indexOf(f);
-  const pv = fr[Math.max(0, i - 1)];
-  const dir = Math.sign(f.b[2] - pv.b[2]);
-  if (dir && dir !== G.rp.dir) {
-    G.rp.dir = dir;
+  const prev = frames[Math.max(0, i - 1)];
+  const dir = Math.sign(frame.b[2] - prev.b[2]);
+  if (dir && dir !== rp.dir) {
+    rp.dir = dir;
     trajectory.start(ball.p, kindColor(ball.kind));
   }
 }
