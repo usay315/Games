@@ -55,6 +55,7 @@
   - 送った仕事は `assets/_raw/tripo-tasks.json` に記録され、同じものは二度送らない
   - Tripo は API のクレジットで動かす（Studio の手作業はしない）。1回の上限は `tripo.maxSpendPerRun`（API の残高は USD。いまは $3）。上げるときは人に聞く
   - クラウドでは `TRIPO_API_KEY=proxy`（仮の値）で動かす。本物の鍵は作業環境のネットワークの秘密にあり、通信の途中で差しかわる
+- 元データ（`assets/_raw/`）の保管場所は、非公開リポジトリ `usay315/games-raw-assets`。素材を作ったら、その日のうちに `assets/_raw` の中で commit して push する
 - 出典は `assets/credits.json`・`assets/CREDITS.md` に自動で書かれる。手で直さない
 - プロンプトの絵柄の一文（`style.suffix`）は全素材で同じものを使う。既存のゲームやブランドの名前・絵柄は入れない
 

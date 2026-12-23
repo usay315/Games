@@ -29,7 +29,7 @@ assets/pipeline.json（素材の一覧表）
     │  tools/pipeline の build が読む
     ▼
 取る・作る … Poly Haven、Tripo、ElevenLabs、GitHub のリリース、assets/_inbox
-    │  assets/_raw/（元データ。git に入らない）
+    │  assets/_raw/（元データ。非公開リポジトリに保管）
     ▼
 軽くする … 大きさと向きをそろえる、面を減らす、絵と音を縮める
     ▼
