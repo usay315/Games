@@ -54,7 +54,7 @@ export function createPlayLog(state, { day = new Date(), save = true } = {}) {
     const s = Math.min(60, (now - hear.t) / 1000);
     const p = P(hear.p);
     p.read += s;
-    if (s < CONFIG.watch.quick) p.fast++;
+    if (s < CONFIG.playLog.quick) p.fast++;
     hear = null;
   };
   return {
@@ -104,7 +104,7 @@ export function createPlayLog(state, { day = new Date(), save = true } = {}) {
 
 // 数→「こうだったら、こうする」。ok：そのままでよい・do：すること（せっていの名前）
 export function advise(w) {
-  const C = CONFIG.watch;
+  const C = CONFIG.playLog;
   const happenings = w.p.filter((p) => p.h);
   const out = [];
   const add = (icon, name, val, ok, todo) => out.push({ icon, name, val, ok, todo: ok ? '' : todo });

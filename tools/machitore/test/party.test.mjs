@@ -69,7 +69,7 @@ test('じゃんけん：出会うと おきる・まけても へらない・同
         assert.ok([e.p, e.q].includes(x.p));
       }
       if (e.win >= 0) assert.ok(m.find((x) => x.p === e.win).d > m.find((x) => x.p !== e.win).d);
-      else assert.ok(e.n === C.jan.ties);
+      else assert.ok(e.n === C.janken.ties);
     }
   }
   assert.ok(n > 5, `${n}回`);

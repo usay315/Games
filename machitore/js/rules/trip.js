@@ -107,8 +107,12 @@ export function createTrip(context) {
     pl.ms = null;
     pl.n.ms++;
     emit('msdone', { p, m: { ...m }, last });
-    money(p, r10(mult(C.trip.ms, C.trip.msYear) * (last ? C.trip.last : 1)), 'mission');
-    if (pl.n.ms % C.trip.capsule === 0) capsule(p, 'mission');
+    money(
+      p,
+      r10(mult(C.trip.missionReward, C.trip.missionRewardPerYear) * (last ? C.trip.lastPlaceRate : 1)),
+      'mission',
+    );
+    if (pl.n.ms % C.trip.capsuleEvery === 0) capsule(p, 'mission');
   }
 
   // ---------- 県（国）スタンプ：通るだけで 1つ。5つごとにごほうび ----------

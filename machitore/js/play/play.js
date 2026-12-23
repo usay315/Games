@@ -240,7 +240,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     if (!learnFeature(f) || !html) return null;
     const t = performance.now();
     return tell(`<span class="badge">あたらしい！</span> ${html}`, { emoji }, 4200).then(() => {
-      eye.note(performance.now() - t < CONFIG.watch.quick * 1000);
+      eye.note(performance.now() - t < CONFIG.playLog.quick * 1000);
       return true;
     });
   }; // 新しい遊びは、出たときに 1回だけせつめい

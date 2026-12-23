@@ -78,7 +78,7 @@ export function createHappenings(context) {
     const e = (mapData.events || []).find((x) => x.area === a);
     if (!e || pl.local[a] === state.year) return;
     const none = !Object.values(pl.local).includes(state.year);
-    if (!(none && (state.month >= 9 || state.month <= 3)) && nextRandom(state) > C.local.p) return;
+    if (!(none && (state.month >= 9 || state.month <= 3)) && nextRandom(state) > C.local.chance) return;
     pl.local[a] = state.year;
     pl.n.local++;
     const hot = !!e.m?.includes(state.month);
@@ -130,7 +130,7 @@ export function createHappenings(context) {
     state.rb = null;
     P[p].n.rb++;
     emit('rainbow', { act: 'catch', p, last });
-    money(p, mult(C.rainbow.money, C.rainbow.perYear) * (last ? C.rainbow.last : 1), 'rainbow');
+    money(p, mult(C.rainbow.money, C.rainbow.perYear) * (last ? C.rainbow.lastPlaceRate : 1), 'rainbow');
     give(p, 'capsule', 'rainbow');
   }
 
@@ -146,8 +146,8 @@ export function createHappenings(context) {
     const n = { id, got: [] };
     state.newsUsed.push(id);
     if (id === 'boom') {
-      const cats = Object.keys(C.cat.months)
-        .flatMap((m) => C.cat.months[m])
+      const cats = Object.keys(C.shopEvent.months)
+        .flatMap((m) => C.shopEvent.months[m])
         .filter((k) => board.shops.some((s) => s.cat === k));
       n.cat = pickOne(state, cats);
     }
@@ -176,7 +176,7 @@ export function createHappenings(context) {
 
   // ---------- お店の種類の出来事（畑は豊作・海は大漁…） ----------
   function catDay() {
-    const l = C.cat.months[state.month];
+    const l = C.shopEvent.months[state.month];
     if (!l || !has('cat') || (state.month === 5 && state.year === 1 && has('news'))) return;
     const own = l.filter((c) => state.shops.some((s, i) => s.o >= 0 && board.shops[i].cat === c));
     if (!own.length) return;
@@ -186,7 +186,12 @@ export function createHappenings(context) {
       return {
         p: p.i,
         shops: s,
-        d: s.length ? Math.max(mult(C.cat.min, C.cat.min), r10(s.reduce((v, i) => v + income(i), 0) * C.cat.rate)) : 0,
+        d: s.length
+          ? Math.max(
+              mult(C.shopEvent.min, C.shopEvent.min),
+              r10(s.reduce((v, i) => v + income(i), 0) * C.shopEvent.rate),
+            )
+          : 0,
       };
     }).filter((r) => r.d);
     emit('catday', { cat, month: state.month, rows });
@@ -311,18 +316,18 @@ export function createHappenings(context) {
     (state.opts.feat === 'all' || (state.opts.feat | 0) > 0 || state.year > 1
       ? true
       : state.month >= C.store.from || state.month <= 3);
-  const itemPrice = (id) => r10(ITEMS[id].p * (1 + C.store.perYear * yr()));
+  const itemPrice = (id) => r10(ITEMS[id].price * (1 + C.store.perYear * yr()));
   function stock(node) {
     // ならべる 4つ：よくつかうもの 1つ・進むもの 1つ・あとはちがう種類から
     if (!board.stores.has(node) || !storeOpen()) return null;
-    const ok = context.usable().filter((k) => ITEMS[k].p > 0);
+    const ok = context.usable().filter((k) => ITEMS[k].price > 0);
     const out = [];
     const put = (f) => {
       const c = ok.filter((k) => f(ITEMS[k]) && !out.includes(k));
       if (c.length) out.push(pickOne(state, c));
     };
-    put((I) => I.kind === 'move' && I.p <= 220);
-    put((I) => I.kind === 'move' && I.p > 220);
+    put((I) => I.kind === 'move' && I.price <= 220);
+    put((I) => I.kind === 'move' && I.price > 220);
     put((I) => I.kind === 'money');
     put((I) => I.kind !== 'move');
     return out;

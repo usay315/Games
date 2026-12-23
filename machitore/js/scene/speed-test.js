@@ -21,7 +21,11 @@ export function summarizeFrames(ms) {
   return { fps: Math.round((l.length * 1000) / t), low: Math.round(1000 / slow), n: l.length };
 }
 export const gradeOf = (r) =>
-  r.fps >= CONFIG.speed.good && r.low >= CONFIG.speed.ok ? 'good' : r.fps >= CONFIG.speed.ok ? 'ok' : 'slow';
+  r.fps >= CONFIG.speedTest.good && r.low >= CONFIG.speedTest.ok
+    ? 'good'
+    : r.fps >= CONFIG.speedTest.ok
+      ? 'ok'
+      : 'slow';
 export const GRADE = { good: ['◎', 'なめらか'], ok: ['○', 'あそべる'], slow: ['△', 'おそい'] };
 
 // 長いひと筆の道：同じマスにもどらないように進む（移動をはかるため）

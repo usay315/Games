@@ -127,7 +127,7 @@ test('おたすけ：はじめの お金と カプセルが ふえる・ほか�
   const it = g.state.players.map((p) => p.items.length);
   assert.deepEqual(
     m,
-    [1, CONFIG.start.plus[1], CONFIG.start.plus[2]].map((k) => k * CONFIG.start.money),
+    [1, CONFIG.start.handicapRates[1], CONFIG.start.handicapRates[2]].map((k) => k * CONFIG.start.money),
   );
   assert.deepEqual(it, [1, 2, 3]);
 });

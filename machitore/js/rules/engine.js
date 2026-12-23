@@ -158,7 +158,7 @@ export function createGame(mapData, optsOrState) {
   const worth = (p) =>
     state.players[p].money +
     state.players[p].bank +
-    (state.players[p].fx.seed ? ITEMS.seed.p : 0) +
+    (state.players[p].fx.seed ? ITEMS.seed.price : 0) +
     shopsOf(p).reduce((s, i) => s + board.shops[i].price * (1 + (state.shops[i].l - 1) * C.shop.growCost), 0);
   const ranking = () =>
     state.players
@@ -249,7 +249,9 @@ export function createGame(mapData, optsOrState) {
     if (state.opts.map > 1) {
       const l = c.length ? c : all;
       const w = trioWish();
-      c = l.flatMap((n) => Array(w[board.nodes[n].town] || (famous.has(board.nodes[n].town) ? C.named : 1)).fill(n));
+      c = l.flatMap((n) =>
+        Array(w[board.nodes[n].town] || (famous.has(board.nodes[n].town) ? C.famousTownRate : 1)).fill(n),
+      );
     }
     state.goal = pickOne(state, c.length ? c : all);
     state.goalFrom = d[state.goal];
@@ -402,7 +404,7 @@ export function createGame(mapData, optsOrState) {
     const last = state.players.length > 1 && rankOf(p) === state.players.length - 1;
     return give(
       p,
-      pickWeighted(state, usable(p), (k) => ITEMS[k].w * (last ? 1 + ITEMS[k].good * C.catchup.capsule * 4 : 1)),
+      pickWeighted(state, usable(p), (k) => ITEMS[k].weight * (last ? 1 + ITEMS[k].good * C.catchup.capsule * 4 : 1)),
       why,
       last,
     );
@@ -417,7 +419,7 @@ export function createGame(mapData, optsOrState) {
       if (p !== state.turn || monthly) {
         let k = 0;
         pl.items.forEach((x, i) => {
-          if (ITEMS[x].w > ITEMS[pl.items[k]].w) k = i;
+          if (ITEMS[x].weight > ITEMS[pl.items[k]].weight) k = i;
         });
         const out = pl.items.splice(k, 1)[0];
         emit('discard', { p, item: out, auto: true });
@@ -874,7 +876,7 @@ export function createGame(mapData, optsOrState) {
       const duel = state.opts.duel;
       for (const p of state.players) {
         p.at = board.towns[cap].node;
-        p.money = C.start.money * short * C.start.plus[p.plus || 0] + (p.carry?.money || 0);
+        p.money = C.start.money * short * C.start.handicapRates[p.plus || 0] + (p.carry?.money || 0);
         p.areas[board.towns[cap].area] = 1;
         p.visited[cap] = 1;
         p.trail = [cap];

@@ -47,7 +47,7 @@ export function chooseAction(g, rand = rnd) {
     // いちばん出やすい（ありふれた）物をすてる
     let k = 0;
     o.items.forEach((id, i) => {
-      if (ITEMS[id].w > ITEMS[o.items[k]].w) k = i;
+      if (ITEMS[id].weight > ITEMS[o.items[k]].weight) k = i;
     });
     return { type: 'discard', index: k };
   }
