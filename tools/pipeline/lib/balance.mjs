@@ -1,6 +1,6 @@
 // 自動バランス監査（docs/gacha-events.md の 6）：本物の 試合を「自動の 自分」で 早送りして、強すぎ・弱すぎ・かべ・コインの たまり方を 数える
 //   node tools/pipeline/cli.mjs balance [--suite chars,tower,floor,surv,cup,happen,lv,coins,ticket,gear,my] [--scale 0.25] [--jobs 3] [--skills beginner,normal,good] [--out dir]
-// ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/main.js）→ lib/balance-bot.js を 入れて
+// ・ゲームを ?sim=1 で ひらく（描かない・音なし・VS／リプレイ／けっかの 画面を とばす。js/url-params.js の SIM）→ lib/balance-bot.js を 入れて
 //   window.__balance.play / floor / climb / surv / cup を よぶ。ボール・CPU・ミス・ひっさつ・ボス HP は 本物の まま
 // ・自動の 自分：うごきは いどうアシスト、押す 時刻は「ジャスト」± ずれ（うでまえ 3つ：はじめて・ふつう・じょうず）
 // ・カプセルは ブラウザ なしで js/capsule.js の くじを そのまま 回す。コインは js/coins.js の 計算を そのまま 使う

@@ -112,7 +112,7 @@ const ROWS = [
     vel: (t) => [-Math.min(6.2, Math.max(0, 32 * (t - 0.9))), 0, 0], frames: [0.6, 0.7, 0.8, 0.86, 0.9, 0.94, 0.98, 1.02, 1.08, 1.14, 1.22, 1.3] },
   { id: 'wait', label: '待つ（構え）', note: 'ボールを待つ・止まっている', vel: [0, 0, 0], frames: Array.from({ length: 12 }, (_, i) => 0.6 + i * 0.1) },
   { id: 'split', label: 'スプリットステップ', note: '相手が打った瞬間', act: 'split', noHit: true, frames: [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.28, 0.32, 0.36] },
-  // 得点の あと（js/main.js の pointEnd）：ガッツポーズか 決めポーズ（とくいで 4しゅるい）。ラケットを 持つ 手の 向きを 見る
+  // 得点の あと（js/game/points.js の endPoint）：ガッツポーズか 決めポーズ（とくいで 4しゅるい）。ラケットを 持つ 手の 向きを 見る
   { id: 'cheer', label: 'ガッツポーズ', note: "act('cheer')・得点の あと", act: 'cheer', noHit: true, frames: [0, 0.08, 0.15, 0.25, 0.4, 0.5, 0.6, 0.72, 0.85, 1.0, 1.15, 1.3] },
   { id: 'pose', label: '決めポーズ', note: "act('pose')・得点の あと（とくいで 4しゅるい）", act: 'pose', noHit: true, frames: [0, 0.08, 0.18, 0.26, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.45, 1.6] },
   { id: 'side-r', label: '横へ（右）', note: '3.5 m/s・ネットを向いたまま', vel: [3.5, 0, 0], frames: RUN_T },
@@ -245,7 +245,7 @@ function runRow(r, ri) {
     t = k * DT;
     // ゲームと同じ順：構える → （ボールが届いたら）打ち出す
     if (r.act && !acted && t >= (r.c ? -r.lead : 0) - 1e-9) { c.act(r.act, r.o || {}); acted = true; }
-    // 先読み：ゲーム（js/main.js）と同じく、当たる 0.25秒前から毎コマ「あと何秒・どこ」を知らせる（サーブ・すぐ打つは先読みなし）
+    // 先読み：ゲーム（js/game/swing-timing.js）と同じく、当たる 0.25秒前から毎コマ「あと何秒・どこ」を知らせる（サーブ・すぐ打つは先読みなし）
     if (r.c && acted && !hitDone && r.predict !== false && t < 0 && -t <= 0.25 && c.expect) c.expect(-t, ballAt(r, 0, new THREE.Vector3()));
     if (r.c && !hitDone && t >= -1e-9) {
       hitDone = true;
@@ -258,7 +258,7 @@ function runRow(r, ri) {
       if (d < best.d) best = { d, t };
       if (k === 0) atHit = d;
     }
-    // 当たるコマ：ゲーム（js/main.js の ballDrawPos）は、ラケットが当たるまでボールを打ち出した場所に止めて描く。そのときのずれ
+    // 当たるコマ：ゲーム（js/game/swing-timing.js の ballDrawPos）は、ラケットが当たるまでボールを打ち出した場所に止めて描く。そのときのずれ
     if (isBall && hitDone && !atC && c.contactIn) {
       const u = c.contactIn();
       if (u == null || u <= 1e-6) atC = { d: racketCenter(c, center).distanceTo(ballAt(r, 0, tmpA)), t };

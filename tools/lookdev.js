@@ -111,7 +111,7 @@ const save = () => {
   } catch {}
 };
 
-// ---------- 描画の準備（ゲームの main.js と同じ） ----------
+// ---------- 描画の準備（js/game/scene-setup.js と同じ） ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;

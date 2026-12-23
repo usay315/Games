@@ -121,7 +121,7 @@ class Runner {
   step(dt, scn) {
     const w = this.t > 0 ? scn.wish(this.t) : [0, 0];
     this.wish.set(w[0], 0, w[1]);
-    // js/main.js の moveActor と 同じ
+    // js/game/movement.js の moveActor と同じ
     const dv = this.wish.clone().multiplyScalar(PL.speed).sub(this.vel);
     if (dv.length() > PL.accel * dt) dv.setLength(PL.accel * dt);
     this.vel.add(dv);
