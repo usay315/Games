@@ -203,8 +203,8 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     diceOn = true; while (dice.length < vals.length) { const d = buildDie(dieSkin); ds.add(d); dice.push(d); }
     const n = vals.length, sz = n > 3 ? 1.15 : n > 1 ? 1.45 : 1.8, gap = sz * 1.35; dice.forEach((d, i) => { d.visible = i < n; });
     const seeds = vals.map(() => [5 + Math.random() * 6, 4 + Math.random() * 7]);
-    await tween(820, (k) => { vals.forEach((v, i) => { const d = dice[i], r = DIE_ROT[v], kk = clamp(k * 1.12 - i * 0.03, 0, 1), y = Math.abs(Math.cos(kk * Math.PI * 2.5)) * (1 - kk) * 3.4; d.position.set((i - (n - 1) / 2) * gap * (0.6 + kk * 0.4), 0.7 + y, 0); d.scale.setScalar(sz * (0.5 + 0.5 * kk)); d.rotation.set(r[0] + (1 - kk) * seeds[i][0] * 2, r[1] + (1 - kk) * seeds[i][1] * 2, (1 - kk) * 5); }); }, (t) => 1 - (1 - t) ** 2.2);
-    sfx?.(); await tween(180, (k) => { vals.forEach((_, i) => dice[i].scale.setScalar(sz * (1 + Math.sin(k * Math.PI) * 0.18))); });
+    await tween(640, (k) => { vals.forEach((v, i) => { const d = dice[i], r = DIE_ROT[v], kk = clamp(k * 1.12 - i * 0.03, 0, 1), y = Math.abs(Math.cos(kk * Math.PI * 2.5)) * (1 - kk) * 3.4; d.position.set((i - (n - 1) / 2) * gap * (0.6 + kk * 0.4), 0.7 + y, 0); d.scale.setScalar(sz * (0.5 + 0.5 * kk)); d.rotation.set(r[0] + (1 - kk) * seeds[i][0] * 2, r[1] + (1 - kk) * seeds[i][1] * 2, (1 - kk) * 5); }); }, (t) => 1 - (1 - t) ** 2.2);
+    sfx?.(); await tween(140, (k) => { vals.forEach((_, i) => dice[i].scale.setScalar(sz * (1 + Math.sin(k * Math.PI) * 0.18))); });
   }
   const hideDice = () => tween(160, (k) => { dice.forEach((d) => d.scale.setScalar(Math.max(0.001, 1.6 * (1 - k)))); }).then(() => { diceOn = false; });
 
@@ -238,7 +238,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   async function openLine(k) { map.showLine(k); for (const n of map.planNodes(k)) { await tween(190, (t) => map.putDisc(n, back(t)), (x) => x); map.putDisc(n, 1); spray(map.nodeFrame[n.i], 8, { colors: CONF, sp: 6 }); } }
   // もくてきちの ルーレット：光が まちを 走り、だんだん おそく なって 止まる
   const lamp = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); lamp.renderOrder = 19; lamp.visible = false; lamp.matrixAutoUpdate = false; scene.add(lamp); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.1, 9, 12, 1, true).translate(0, 4.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.visible = false; beam.matrixAutoUpdate = false; scene.add(beam);
-  async function roulette(goal, list, sfx) { lamp.visible = beam.visible = true; const seq = [...list, goal], N = seq.length; for (let i = 0; i < N; i++) { const f = map.nodeFrame[seq[i]], big = clamp(cam.dist / 46, 1, 3.4), last = i === N - 1; lookMat(f.p.clone().addScaledVector(f.up, 0.4 * U), f.up, f.north, U * big * (last ? 1.35 : 1), lamp.matrix); lookMat(f.p, f.up, f.north, [U * big, U * big * 0.8, U * big], beam.matrix); lamp.matrixWorldNeedsUpdate = beam.matrixWorldNeedsUpdate = true; sfx?.(i, last); await wait(70 + 330 * (i / N) ** 3); } await wait(260); lamp.visible = beam.visible = false; }
+  async function roulette(goal, list, sfx) { lamp.visible = beam.visible = true; const seq = [...list, goal], N = seq.length; for (let i = 0; i < N; i++) { const f = map.nodeFrame[seq[i]], big = clamp(cam.dist / 46, 1, 3.4), last = i === N - 1; lookMat(f.p.clone().addScaledVector(f.up, 0.4 * U), f.up, f.north, U * big * (last ? 1.35 : 1), lamp.matrix); lookMat(f.p, f.up, f.north, [U * big, U * big * 0.8, U * big], beam.matrix); lamp.matrixWorldNeedsUpdate = beam.matrixWorldNeedsUpdate = true; sfx?.(i, last); await wait(60 + 260 * (i / N) ** 3); } await wait(180); lamp.visible = beam.visible = false; }
   function setGoal() { const k = game.goalKnown(); flag.group.visible = k; if (k) { const f = map.nodeFrame[S.goal]; lookMat(f.p.clone().addScaledVector(f.north, 0.7 * U), f.up, f.north.clone().negate(), U, m4); flag.group.matrixAutoUpdate = false; flag.group.matrix.copy(m4); } }
 
   function sync() { // ようすに そろえる（はじめ・つづきから）
@@ -247,15 +247,19 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
 
   // ---------- 毎コマ ----------
-  let lastT = 0, raf = 0, dead = false, dpr = Math.min(devicePixelRatio || 1, 2), slowN = 0, fast = 0; const stat = { fps: 60 };
+  let lastT = 0, raf = 0, dead = false, dpr = Math.min(devicePixelRatio || 1, 2), slowN = 0, fast = 0; const stat = { fps: 60, t: 0 };
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(low ? 1 : dpr); renderer.setSize(w, h, false); camera.aspect = dc.aspect = w / h; camera.fov = w / h < 0.8 ? 46 : 38; dc.position.z = w / h < 0.8 ? 19 : 13; camera.updateProjectionMatrix(); dc.updateProjectionMatrix(); }
   offs.push(on(window, 'resize', resize)); resize();
   const q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), s1 = new THREE.Vector3();
+  // ?turbo=1：道具（tools/machitore/pace.mjs）用。絵を ほとんど かかずに、1コマ 1/60秒で できるだけ 早く 回す（ゲームの 中の 秒は 同じ）
+  const TURBO = new URLSearchParams(location.search).has('turbo'), mc = TURBO && new MessageChannel(); let turn = 0; if (mc) mc.port1.onmessage = () => frame(performance.now());
+  let calmT = 0; const camWas = new THREE.Vector3();
   function frame(now) {
-    if (dead) return; raf = requestAnimationFrame(frame);
-    const real = Math.min(0.1, (now - lastT) / 1000 || 0.016), dt = Math.min(0.05, real); lastT = now; T += dt;
+    if (dead) return; if (mc) mc.port2.postMessage(0); else raf = requestAnimationFrame(frame);
+    if (!mc && calmT > 0.8 && now - lastT < 29) return; // しずかな とき（人が 考えて いる 間）は 1びょう 30回に：電池と 熱の ため
+    const real = mc ? 1 / 60 : Math.min(0.1, (now - lastT) / 1000 || 0.016), dt = Math.min(0.05, real); lastT = now; T += dt; stat.t = T;
     stat.fps += ((1 / Math.max(0.001, real)) - stat.fps) * 0.05;
-    if (!low && document.visibilityState === 'visible') { if (real > 0.027) slowN++; else slowN = Math.max(0, slowN - 0.6); if (slowN > 70) { slowN = 0; fast++; if (dpr > 1.05) { dpr = Math.max(1, dpr - 0.35); resize(); } else if (renderer.shadowMap.enabled && sun.castShadow) { sun.castShadow = false; } } } // 重い 端末では 自動で 軽く
+    if (!low && document.visibilityState === 'visible') { if (calmT > 0.8) slowN = 0; else if (real > 0.027) slowN++; else slowN = Math.max(0, slowN - 0.6); if (slowN > 70) { slowN = 0; fast++; if (dpr > 1.05) { dpr = Math.max(1, dpr - 0.35); resize(); } else if (renderer.shadowMap.enabled && sun.castShadow) { sun.castShadow = false; } } } // 重い 端末では 自動で 軽く
     for (const a of anims) { a.t += dt * speed; const k = Math.min(1, a.t / a.d); a.f(a.e(k)); if (k >= 1) { anims.delete(a); a.ok(); } }
     for (const f of ticks) f(dt);
     for (const t of tokens) {
@@ -269,10 +273,10 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     if (bagList.length) { bagList.forEach((n, i) => { const f = map.nodeFrame[n], a = T * 1.8 + i; lookMat(f.p.clone().addScaledVector(f.up, (0.5 + Math.abs(Math.sin(T * 2.4 + i)) * 0.35) * U), f.up, f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)), U * 1.25, m4); bags.setMatrixAt(i, m4); }); bags.instanceMatrix.needsUpdate = true; }
     if (markList.length) { const k = 1 + Math.sin(T * 5) * 0.09, big = clamp(cam.dist / 52, 0.95, 1.75); markList.forEach((m, i) => { const f = map.nodeFrame[m.n], h = nodeAlt(m.n) > 1 ? 0.4 : 0.36, on = m.n === sel; lookMat(f.p.clone().addScaledVector(f.up, h * U), f.up, f.north, U * k * big * (m.town ? 1.18 : 0.8) * (on ? 1.3 : 1), m4); marks.setMatrixAt(i, m4); lookMat(f.p.clone().addScaledVector(f.up, (2.3 + Math.abs(Math.sin(T * 3.6 + i * 0.4)) * 0.7) * U * big), f.up, f.north, U * big * (on ? 1.9 : 1.15), m4); if (m.n === bestN) { arrows.setMatrixAt(i, zero); lookMat(f.p.clone().addScaledVector(f.up, (3.1 + Math.abs(Math.sin(T * 3.6)) * 0.8) * U * big), f.up, f.north.clone().negate().multiplyScalar(Math.cos(Math.sin(T * 2) * 0.6)).addScaledVector(f.east, Math.sin(Math.sin(T * 2) * 0.6)), U * big * 1.5, m4); bestStar.matrix.copy(m4); bestStar.matrixWorldNeedsUpdate = true; } else arrows.setMatrixAt(i, m4); }); marks.instanceMatrix.needsUpdate = arrows.instanceMatrix.needsUpdate = true; }
     bl.forEach((b, i) => { if (b.t < b.life) { b.t += dt; b.v.addScaledVector(b.up, -20 * U * dt); b.p.addScaledVector(b.v, dt); e1.set(b.t * 9 + b.r, b.t * 7, b.r); q1.setFromEuler(e1); m4.compose(b.p, q1, s1.setScalar(b.s * clamp((b.life - b.t) * 4, 0, 1))); bits.setMatrixAt(i, m4); } else if (b.t < 8) { b.t = 9; bits.setMatrixAt(i, zero); } }); bits.instanceMatrix.needsUpdate = true;
-    placeCam(dt);
+    placeCam(dt); calmT = anims.size || ptr.size || diceOn || camera.position.distanceToSquared(camWas) > (cam.dist * 0.0006) ** 2 ? 0 : calmT + real; camWas.copy(camera.position);
     if (fallK) { const d = cam.dist, w = d * 1.5; fl.forEach((f, i) => { const y = ((f[1] * 30 - T * fallK.v * (0.7 + f[3] * 0.08)) % 30 + 30) % 30, x = cam.p.x + (((f[0] + Math.sin(T * 0.5 + f[3]) * 0.03) % 1) - 0.5) * w, z = cam.p.z + (f[2] - 0.5) * w; e1.set(T * 1.3 + f[3], T + f[3], 0); q1.setFromEuler(e1); m4.compose(_v.set(x, y * d * 0.028, z), q1, s1.setScalar(fallK.s * d * 0.016)); fall.setMatrixAt(i, m4); }); fall.instanceMatrix.needsUpdate = true; }
     map.update(dt, cam.p, cam.dist); map.labelSize(clamp(1.25 - cam.dist / 320, 0.62, 1.1) * clamp(620 / canvas.clientHeight, 1, 1.55));
-    pack(); renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
+    if (mc && turn++ % 60) { ui.onFrame?.(T); return; } pack(); renderer.clear(); renderer.render(scene, camera); if (diceOn) { renderer.clearDepth(); renderer.render(ds, dc); }
     ui.onFrame?.(T);
   }
   bits.count = PN; for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);

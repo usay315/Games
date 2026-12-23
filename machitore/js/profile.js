@@ -1,11 +1,12 @@
 // この端末に おぼえる もの：ずかん・記録室・メダル・クイズの せいせき・つづき（3つまで）・じぶんの えき・せってい
 // ・鍵は ぜんぶ machitore.〜。まえの 版の 鍵（zukan・save・settings・quiz）は そのまま 使い、足す だけ（消さない・名前を 変えない）
+import { realN } from './real.js';
 import { CONFIG } from './config.js';
 const K = 'machitore.', get = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch { return d; } }, set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch { return false; } };
 export const store = { get, set, del: (k) => { try { localStorage.removeItem(K + k); } catch {} } };
 
 // ---------- ずかん ----------
-export const zukan = () => ({ towns: {}, shops: {}, marks: {}, items: {}, fests: {}, locals: {}, areas: {}, friends: {}, trios: {}, wins: 0, plays: 0, ...get('zukan', {}) });
+export const zukan = () => ({ towns: {}, shops: {}, marks: {}, items: {}, fests: {}, locals: {}, areas: {}, friends: {}, trios: {}, whys: {}, wins: 0, plays: 0, ...get('zukan', {}) });
 export function addZ(kind, key) { const z = zukan(), first = !z[kind][key]; z[kind][key] = (z[kind][key] || 0) + 1; set('zukan', z); return first; } // 数える（はじめてなら true）
 export const addMark = (map, id) => !zukan().marks[`${map}:${id}`] && addZ('marks', `${map}:${id}`), addTown = (map, id) => addZ('towns', `${map}:${id}`), addShop = (map, id) => addZ('shops', `${map}:${id}`);
 export const has = (kind, key) => !!zukan()[kind][key], size = (kind, pre = '') => Object.keys(zukan()[kind]).filter((k) => k.startsWith(pre)).length;
@@ -26,7 +27,19 @@ export function addResult(game, day = new Date()) {
   if (S.over.team?.ok) r.coop++; if (S.leg) r.abroad++; set('rec', r); return news;
 }
 
-// ---------- 旅の メダル（26こ）と 汽車の 色 ----------
+// ---------- 旅の しおり：1回の 遊びを さいきんの 5回 のこす（紙に するのは shiori.js） ----------
+export const KEEP = 5;
+export const trips = () => store.get('trips', []);
+// 遊びの おわりに 1つ のこす
+export function tripOf(game, day = new Date()) {
+  const { S, B } = game, rank = (S.over?.ranking || S.players.map((p) => ({ p: p.i }))).map((r) => r.p);
+  return { v: 1, id: +day, d: `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`, map: S.map, years: S.opts.years, part: S.regions || null, coop: !!S.opts.coop, rank,
+    custom: (S.custom || []).filter((t) => t.map === S.map).map(({ id, name, area, lon, lat }) => ({ id, name, kana: name, area, lon, lat })),
+    p: S.players.map((p) => ({ c: p.char, n: p.name, h: !!p.human, w: Math.round(game.worth(p.i)), t: p.trail || [], won: p.won || [], a: Object.keys(p.areas), v: Object.keys(p.visited).length, km: Math.round(p.km), q: p.quizOk, s: game.shopsOf(p.i).filter((i) => i !== B.dream).sort((a, b) => B.shops[b].price - B.shops[a].price).slice(0, 12).map((i) => [B.shops[i].icon, B.shops[i].name]), sn: game.shopsOf(p.i).length, y: p.why || [] })) };
+}
+export function addTrip(game, day) { const t = tripOf(game, day), l = [t, ...trips()].slice(0, KEEP); while (l.length > 1 && !store.set('trips', l)) l.pop(); if (l.length === 1) store.set('trips', l); return t; } // 入りきらない ときは 古い ものから へらす
+
+// ---------- 旅の メダル（32こ）と 汽車の 色 ----------
 const Z = (k, pre) => size(k, pre), towns = () => Z('towns', 'japan:') + Z('towns', 'world:');
 export const MEDALS = [
   ['play1', '🚂', 'はじめての たび', 'さいごまで 1回 {遊|あそ}ぶ', () => [zukan().plays, 1]], ['play10', '🎒', 'たびの たつじん', '10回 {遊|あそ}ぶ', () => [zukan().plays, 10]],
@@ -43,6 +56,8 @@ export const MEDALS = [
   ['coop', '🤝', 'みんなの 力', '「みんなで」の めあてに とどく', () => [records().coop, 1]], ['mine', '🏠', 'えきちょう さん', 'じぶんの えきを 作る', () => [myTowns().length, 1]],
   ['ms10', '📌', 'よりみち 名人', 'よりみち ミッションを 10こ クリア', () => [records().ms || 0, 10]], ['earth', '🌐', '{地球|ちきゅう} 1しゅう', 'ぜんぶで 4万km {旅|たび}する', () => [records().km || 0, 40000]],
   ['all47', '🗾', '47 せいは', '47の {都道府県|とどうふけん}を ぜんぶ {通|とお}る', () => [Object.keys(zukan().areas).filter((k) => k.startsWith('japan:')).length, 47]], ['nation30', '🌍', '30か国', '30の 国を {通|とお}る', () => [Object.keys(zukan().areas).filter((k) => k.startsWith('world:')).length, 30]],
+  ['why10', '💡', 'なぜ？ はかせ', 'お店の「なぜ ここ？」を 10こ 聞く', () => [Z('whys'), 10]], ['why100', '🔎', 'なぜ？ 大はかせ', 'お店の「なぜ ここ？」を 100こ 聞く', () => [Z('whys'), 100]],
+  ['real1', '🥇', '本ものの {旅人|たびびと}', '「本当に 行った！」を 1つ', () => [realN(), 1]], ['real10', '👑', '本ものの {旅|たび} 名人', '「本当に 行った！」を 10こ', () => [realN(), 10]],
 ].map(([id, icon, name, text, now]) => ({ id, icon, name, text, now }));
 function trioDone() { const n = {}; for (const k of Object.keys(zukan().trios)) { const [m, id] = k.split(':'); n[`${m}:${id}`] = (n[`${m}:${id}`] || 0) + 1; } return Object.values(n).filter((v) => v >= 3).length; }
 export const medals = () => get('medals', {});
@@ -78,7 +93,7 @@ export const dropMine = (id) => set('mine', myTowns().filter((t) => t.id !== id)
 export const clean = (s, n = 8) => [...String(s).normalize('NFKC')].filter((c) => /[ぁ-ゖァ-ヺーA-Za-z0-9]/.test(c)).slice(0, n).join('');
 
 // ---------- 新しい 遊びは 少しずつ：もう 知っている 数（この 順で ふえる） ----------
-export const known = () => { const f = get('feat', {}); let n = 0; while (n < CONFIG.features.length && f[CONFIG.features[n]]) n++; return n; };
+export const known = () => { const f = get('feat', {}); let n = 0; const old = zukan().plays > 0 ? ['mission', 'janken', 'nori', 'rock'] : []; while (n < CONFIG.features.length && (f[CONFIG.features[n]] || old.includes(CONFIG.features[n]))) n++; return n; }; // old：まえの 版で もう 出会って いる もの
 export function learn(id) { const f = get('feat', {}); if (f[id]) return false; f[id] = 1; set('feat', f); return true; }
 
 // すすむ はやさ（pace：ぜんぶの 番）・CPUの 番（cpu）・えんしゅつ（scene）・遊びの 曲（tune）。まえの 版の cpuSpeed も 読める

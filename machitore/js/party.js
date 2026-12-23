@@ -15,7 +15,7 @@ export function createParty(K) {
 
   // ---------- じゃんけん：同じ マスに 止まった 人と。勝ちは たくさん・まけても 少し もらえる ----------
   function meet(p) { // だれと するか（いなければ -1）。同じ 2人は every か月 あける
-    if (!on() || !S.round) return -1; const key = (q) => [p, q].sort().join(''), c = P.filter((q) => q.i !== p && q.at === P[p].at && S.round - (S.jan[key(q.i)] ?? -99) >= C.jan.every); if (!c.length) return -1;
+    if (!on() || !K.has('janken') || !S.round) return -1; const key = (q) => [p, q].sort().join(''), c = P.filter((q) => q.i !== p && q.at === P[p].at && S.round - (S.jan[key(q.i)] ?? -99) >= C.jan.every); if (!c.length) return -1;
     const q = pick(S, c).i; S.jan[key(q)] = S.round; return q;
   }
   function janken(a) { // → おわったら true・あいこなら もう一度（3回 あいこで なかよし賞）
@@ -36,7 +36,7 @@ export function createParty(K) {
   }
 
   // ---------- ノリノリ：はなれて まけて いる 人だけ。3か月 さいころ ＋2・赤の マスで へらない ----------
-  function nori() { if (P.length < 2) return; const r = ranking(), l = r.at(-1); if (r[0].worth <= 0 || l.worth > r[0].worth * C.nori.gap || P[l.p].fx.nori) return; P[l.p].fx.nori = C.nori.months + (l.p === S.turn ? 1 : 0); emit('nori', { p: l.p }); }
+  function nori() { if (P.length < 2 || !K.has('nori')) return; const r = ranking(), l = r.at(-1); if (r[0].worth <= 0 || l.worth > r[0].worth * C.nori.gap || P[l.p].fx.nori) return; P[l.p].fx.nori = C.nori.months + (l.p === S.turn ? 1 : 0); emit('nori', { p: l.p }); }
   const mod = (p) => (P[p].fx.nori ? C.nori.plus : 0) - (P[p].items.includes('rock') ? C.rock.dice : 0); // さいころの 合計に 足す 数
 
   // ---------- ふしぎな 石：重い（さいころ −1）けれど、しらべて くれる まちまで はこぶと 宝物 ----------

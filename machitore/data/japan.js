@@ -3,6 +3,8 @@
 // famous の top（1位）は、年つきで 確かめられた ものだけ。src の 〔 〕は 数字を 見た 集計サイト（2026-12-22 の 調査メモから）。
 //   〔 〕の ない お茶・真珠は、農林水産省の 資料で 確かめた。〔 〕の ある ものは、公的な 統計表との 突き合わせが まだ。公開の 前に 1回 確かめる
 import local from './local-japan.js'; // その 土地だけの 出来事・なかま・三大めぐり
+import whyE from './why-east.js'; // お店の「なぜ ここ？」
+import whyW from './why-west.js';
 import more from './more-japan.js'; // 2回目に 足した まち（add: 2）
 
 const base = {
@@ -677,6 +679,7 @@ export default {
   areas: [...base.areas, ...more.areas],
   towns: [...base.towns, ...more.towns.map((t) => ({ ...t, add: 2 }))],
   spots: { onsen: ['noboribetsu', 'osaki', 'fukushima', 'iwaki', 'kusatsu', 'nasu', 'minakami', 'odawara', 'toyooka', 'yonago', 'shirahama', 'totsukawa', 'matsuyama', 'beppu', 'hitoyoshi'], airport: ['sapporo', 'kushiro', 'aomori', 'akita', 'sendai', 'niigata', 'tokyo', 'nagoya', 'osaka', 'hiroshima', 'takamatsu', 'kochi', 'fukuoka', 'nagasaki', 'kagoshima', 'naha'] }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  whys: [...whyE, ...whyW],
   links1: base.links,
   links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],
 };

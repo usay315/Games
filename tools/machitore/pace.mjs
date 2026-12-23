@@ -1,31 +1,38 @@
 #!/usr/bin/env node
-// 1手ばんに かかる 秒を 測る：ロボットが 画面を さわって 12手ばん 遊ぶ（考える 時間は 0）。
-// 使い方：node tools/machitore/pace.mjs ['{"pace":1.6,"cpu":"fast","scene":"short"}'] … せっていの 数だけ 順に（1つ 約1分）
+// 1手ばんに かかる 秒を 測る：ロボットが 画面を さわって 遊ぶ（考える 時間は 0）。秒は ゲームの 中の 時計（?turbo=1）なので、この 機械の 速さに よらない（20コマ/秒より 速い 端末と 同じ）
+// 使い方：node tools/machitore/pace.mjs ['{"pace":1.6,"cpu":"fast","scene":"short"}' …] [--seeds 5,6,7] [--turns 24] [--why]
+//   せっていの 数だけ 順に。たね（--seeds）は 同時に 3つまで（1つの たねだけだと、たまたまの 出来事で 2秒くらい ずれる）・--why：何に 何秒 かかったか
 // せってい：pace 0.7・1・1.6・2.6／cpu same・fast・skip／scene full・short／first true＝はじめて 遊ぶ 人（新しい 遊びの せつめいが 出る。言わなければ 2回目からの 人）。じゅんび画面の「だいたい ○分」（js/screens.js の mins）は この 数が もと
 import { startServer, routeCDN } from '../pipeline/lib/server.mjs';
 import { launch } from '../pipeline/lib/shots.mjs';
 
-const cfgs = process.argv.slice(2).filter((a) => a.startsWith('{')); if (!cfgs.length) cfgs.push('{"pace":1,"cpu":"fast"}');
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
+const cfgs = process.argv.slice(2).filter((a) => a.startsWith('{')), seeds = String(arg('seeds', '5,6,7')).split(',').map(Number), TURNS = +arg('turns', 24), WHY = process.argv.includes('--why'); if (!cfgs.length) cfgs.push('{"pace":1,"cpu":"fast"}');
 const { url, server } = await startServer(), b = await launch();
+async function one(cfg, seed) {
+  const ctx = await b.newContext({ viewport: { width: 560, height: 320 }, hasTouch: true }); await routeCDN(ctx); const p = await ctx.newPage(); p.setDefaultTimeout(60000);
+  await p.goto(`${url}/machitore/index.html?q=low&turbo=1`); await p.waitForFunction(() => window.__mt?.ready);
+  await p.evaluate(async ({ cfg, seed }) => { const { CONFIG } = await import('./js/config.js'); localStorage.setItem('machitore.settings', JSON.stringify({ guide: 'auto', ...cfg })); if (!cfg.first) { const D = (await import('./data/japan.js')).default; localStorage.setItem('machitore.feat', JSON.stringify(Object.fromEntries([...CONFIG.features, 'mission', 'nori', 'janken', 'rock'].map((k) => [k, 1])))); localStorage.setItem('machitore.seen', JSON.stringify(Object.fromEntries(['roll', 'plus', 'minus', 'capsule', 'quiz', 'happen', 'onsen', 'airport'].map((k) => [k, 1])))); localStorage.setItem('machitore.zukan', JSON.stringify({ plays: 1, locals: Object.fromEntries(D.events.map((e) => [`japan:${e.area}`, 1])) })); } window.__mt.go('start', { map: 'japan', opts: { years: 3, seed, ...(cfg.first ? { feat: 0 } : {}), players: [{ char: 'yu', name: 'ユウ', human: true, quizLv: 1 }, { char: 'gaku', name: 'ガク', level: 'easy' }, { char: 'rin', name: 'リン', level: 'normal' }] } }); }, { cfg, seed });
+  await p.waitForSelector('[data-a="roll"]');
+  const r = await p.evaluate(async ({ seed, TURNS }) => {
+    let sd = seed + 2; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; // CPUの まよいも 毎回 同じに する
+    const T0 = performance.now(), now_ = () => window.__mt.play.stage.stat.t, out = [], tr = [], G = window.__mt.play, S = G.game.S; G.trace = tr; let last = now_(), turn = S.turn, from = 0; const why = {};
+    const tap = (q) => { const e = document.querySelector(q); if (!e || e.disabled || e.offsetParent === null) return false; e.click(); return true; };
+    while (out.length < TURNS && performance.now() - T0 < 75000) {
+      await new Promise((ok) => setTimeout(ok, 0));
+      const mv = document.querySelector('.act.mv');
+      tap('[data-n]') || tap('[data-h]') || tap('[data-fly]') || tap('.qz .ch') || tap('.sheet .items [data-k]') || tap('.sheet.town [data-a="leave"]') || tap('[data-a="go"]') || (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) || tap('.act [data-a="roll"]');
+      if (S.turn !== turn) { const now = now_(); out.push([turn, now - last]); if (turn === 0) for (const [k, , ms] of tr.slice(from)) { (why[k] ||= [0, 0])[0]++; why[k][1] += ms; } from = tr.length; last = now; turn = S.turn; }
+    }
+    return { out, why, errors: window.__mt.errors?.length || 0 };
+  }, { seed, TURNS });
+  await ctx.close(); return r;
+}
 try {
-  for (const cfg of cfgs) {
-    const ctx = await b.newContext({ viewport: { width: 560, height: 320 }, hasTouch: true }); await routeCDN(ctx); const p = await ctx.newPage(); p.setDefaultTimeout(40000);
-    await p.goto(`${url}/machitore/index.html?q=low`); await p.waitForFunction(() => window.__mt?.ready);
-    await p.evaluate(async (cfg) => { localStorage.setItem('machitore.settings', JSON.stringify({ guide: 'auto', ...cfg })); if (!cfg.first) { const D = (await import('./data/japan.js')).default; localStorage.setItem('machitore.feat', JSON.stringify(Object.fromEntries(['store', 'rainbow', 'cat', 'news', 'weather', 'line', 'mission', 'nori'].map((k) => [k, 1])))); localStorage.setItem('machitore.zukan', JSON.stringify({ locals: Object.fromEntries(D.events.map((e) => [`japan:${e.area}`, 1])) })); } window.__mt.go('start', { map: 'japan', opts: { years: 3, seed: 5, players: [{ char: 'yu', name: 'ユウ', human: true, quizLv: 1 }, { char: 'gaku', name: 'ガク', level: 'easy' }, { char: 'rin', name: 'リン', level: 'normal' }] } }); }, JSON.parse(cfg));
-    await p.waitForSelector('[data-a="roll"]');
-    const r = await p.evaluate(async () => {
-      let sd = 7; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; // CPUの まよいも 毎回 同じに する
-      const T0 = performance.now(), out = [], S = window.__mt.play.game.S; let last = T0, turn = S.turn;
-      const tap = (q) => { const e = document.querySelector(q); if (!e || e.disabled || e.offsetParent === null) return false; e.click(); return true; };
-      while (out.length < 12 && performance.now() - T0 < 75000) {
-        await new Promise((ok) => setTimeout(ok, 40));
-        const mv = document.querySelector('.act.mv');
-        tap('[data-n]') || tap('[data-h]') || tap('[data-fly]') || tap('.qz .ch') || tap('.sheet .items [data-k]') || tap('.sheet.town [data-a="leave"]') || tap('[data-a="go"]') || (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) || tap('.act [data-a="roll"]');
-        if (S.turn !== turn) { const now = performance.now(); out.push([turn, (now - last) / 1000]); last = now; turn = S.turn; }
-      }
-      const av = (h) => { const l = out.filter((x) => (x[0] === 0) === h).map((x) => x[1]); return (l.reduce((a, c) => a + c, 0) / l.length).toFixed(1); };
-      return { human: av(true), cpu: av(false), n: out.length, max: Math.max(...out.map((x) => x[1])).toFixed(1), errors: window.__mt.errors?.length || 0 };
-    });
-    console.log(`${cfg}\n  人 ${r.human}秒（手の 時間は 0）・CPU ${r.cpu}秒・いちばん 長い 手ばん ${r.max}秒（${r.n}手ばん・エラー ${r.errors}）`); await ctx.close();
+  for (const c of cfgs) {
+    const cfg = JSON.parse(c), rs = []; for (let i = 0; i < seeds.length; i += 3) rs.push(...await Promise.all(seeds.slice(i, i + 3).map((s) => one(cfg, s))));
+    const all = rs.flatMap((r) => r.out), of = (h) => all.filter((x) => (x[0] === 0) === h).map((x) => x[1]).sort((a, b) => a - b), av = (l) => (l.reduce((a, x) => a + x, 0) / Math.max(1, l.length)).toFixed(1), H = of(true), C = of(false);
+    console.log(`${c}\n  人 ${av(H)}秒（まん中 ${H[H.length >> 1]?.toFixed(1)}・手の 時間は 0）・CPU ${av(C)}秒・いちばん 長い 手ばん ${Math.max(...all.map((x) => x[1])).toFixed(1)}秒（人 ${H.length}手ばん・CPU ${C.length}手ばん・エラー ${rs.reduce((n, r) => n + r.errors, 0)}）`);
+    if (WHY) { const w = {}; for (const r of rs) for (const [k, [n, ms]] of Object.entries(r.why)) { (w[k] ||= [0, 0])[0] += n; w[k][1] += ms; } console.log(Object.entries(w).sort((a, b) => b[1][1] - a[1][1]).slice(0, 26).map(([k, [n, ms]]) => `    ${(ms / H.length).toFixed(2)}秒/手ばん　${k}（${n}回・1回 ${(ms / n).toFixed(2)}秒）`).join('\n')); }
   }
 } finally { await b.close(); server.close(); }

@@ -30,6 +30,7 @@ export default {
   friends: [ { town: 'abashiri', icon: '🐚', name: 'クリオネ', kind: 'animal', pw: 'weather', text: '…' } ],
   trios: [ { id: 'sankei', icon: '🌊', name: '日本{三景|さんけい}', towns: ['sendai', 'maizuru', 'hiroshima'], spots: ['{松島|まつしま}', …], text: '…' } ],
   dream: { town: 'nagano', icon: '🗼', name: 'ゆめの タワー' },
+  whys: [ ['sapporo', '{牛|うし}の {牧場|ぼくじょう}', 'weather', '文（70字まで）', '正しい わけ', 'ちがう わけ', 'ちがう わけ'] ],  // お店の「なぜ ここ？」。why-east.js・why-west.js・why-world.js
   links: [ ['aomori', 'hachinohe'], ['aomori', 'hakodate', 'ship'], ['tokyo', 'naha', 'air'] ],  // 3つめを 書かないと 線路（rail）。4つめ [[経度, 緯度], …] は 通り道（船が 陸を よける など）
 };
 ```
@@ -45,6 +46,7 @@ export default {
 - `events`（ごとうち）：1つの 県・国に 1つまで。日本は 47 ぜんぶに ある。`do` は `money`・`capsule`・`dice`・`sale`・`guard`、`m` は 旬の 月（あれば。その 月は 2倍）。`name` 14字・`text` 70字まで
 - `friends`（なかま）：お店が 3つ いじょう ある まちに 1つまで。`kind` は `animal`・`master`（名人）・`person`（歴史の 人）、`pw` は 店の 種類（farm・fish・food・make・sight・tech）か `dice`・`guard`・`gift`・`quiz`・`goal`・`weather`
 - `trios`（三大めぐり）：`towns` と `spots` を 3つずつ。だれが 決めたか 分からない ものは、文に そう 書く
+- `whys`（なぜ ここ？）：`[まちの id, お店の 名前（towns の 字と 同じ）, わけの 種類, 文, 正しい わけ, ちがう わけ, ちがう わけ]`。種類は `weather`（天気）・`water`（水）・`sea`（海）・`land`（山と 土）・`people`（人の ちえ）・`history`（れきし）。文 70字・わけ 16字まで（ふりがなは 数えない）。「なぜ この まちに あるのか」を 言える ものだけ。ちがう わけは、ほかの まちなら 正しいかも しれない くらいに する（ふざけた ものに しない）。出典は `docs/machitore/research/why-*.md`。お店の 名前を 変えたら、ここも 変える（`check-data` が 見つける）
 - どれも 出典を `docs/machitore/research/local-*.md` に 1行 書く（出典の ない ものは 入れない）
 - `icon` は 絵文字 1つ（iPad で 出る もの。国旗の 絵文字は 使わない）
 - お店 = `[絵文字, 名前, 種類, 大きさ, 旬の月（あれば）]`

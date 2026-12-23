@@ -29,7 +29,7 @@ export function createTrip(K) {
     if (m.k === 'dir') Object.assign(m, { from: base, lon: T(base).lon, lat: T(base).lat });
     pl.ms = { ...m, n: 0, t: MS[m.k].t, since: S.round }; pl.msLast = m.k; emit('mission', { p, m: { ...pl.ms } });
   }
-  function begin(p) { const pl = P[p]; if (!S.round) return; if (pl.ms && S.round - pl.ms.since >= C.trip.expire) pl.ms = null; if (!pl.ms) assign(p); }
+  function begin(p) { const pl = P[p]; if (!S.round || !K.has('mission') || (S.opts.feat === 0 && S.year === 1 && S.round < C.calm)) return; if (pl.ms && S.round - pl.ms.since >= C.trip.expire) pl.ms = null; if (!pl.ms) assign(p); }
   function on(p, what, x) { // 起きた ことを ミッションに 数える
     const m = P[p].ms; if (!m) return; const was = m.n;
     if (m.k === 'areas' && what === 'area' && !m.got.includes(x)) { m.got.push(x); m.n++; }
@@ -46,7 +46,7 @@ export function createTrip(K) {
 
   // ---------- 県（国）スタンプ：通るだけで 1つ。5つごとに ごほうび ----------
   function pass(p, node) {
-    const n = B.nodes[node]; if (n.kind !== 'town') return; const a = T(n.town).area, pl = P[p]; on(p, 'area', a); if (pl.areas[a]) return;
+    const n = B.nodes[node]; if (n.kind !== 'town') return; const a = T(n.town).area, pl = P[p]; pl.trail.push(pl.air ? `~${n.town}` : n.town); delete pl.air; on(p, 'area', a); if (pl.areas[a]) return;
     pl.areas[a] = 1; const c = Object.keys(pl.areas).length; emit('newarea', { p, area: a, node, n: c });
     if (c % C.trip.areaEvery === 0) { emit('areas', { p, n: c }); money(p, mult(C.trip.area, C.trip.areaYear), 'areas'); if (c % (C.trip.areaEvery * 2) === 0) capsule(p, 'areas'); }
   }
@@ -55,7 +55,13 @@ export function createTrip(K) {
   function half(p) { const pl = P[p], d = distFrom(B, S.goal)[pl.at]; if (pl.half || (pl.hf || 0) < C.trip.halfMin || d <= 0 || d * 2 > pl.hf) return; pl.half = 1; emit('half', { p, left: d, from: pl.hf }); money(p, r10(prize() * C.trip.half), 'half'); }
   // ---------- 走った きょり（km）：線路の 本当の 長さを 足す ----------
   function step(p, a, b) { const t = B.nodes[a].to.find((x) => x.n === b), e = t && B.edges[t.e]; P[p].km += e ? e.km / (e.path.length - 1) : 0; }
-  function flew(p, a, b) { P[p].km += distKm(B.nodes[a], B.nodes[b]); }
+  function flew(p, a, b) { P[p].km += distKm(B.nodes[a], B.nodes[b]); P[p].air = 1; } // air：つぎの まちまでは 空の 道（旅の しおりの 線）
   return { begin, on, pass, goal, half, step, flew };
 }
 export const kmText = (km) => (km >= 40000 ? `{地球|ちきゅう} ${(km / 40000).toFixed(1)}しゅう分` : km >= 800 ? `東京と {大阪|おおさか}の 間を ${Math.floor(km / 400)}回分` : '');
+// 通った まちの 順 → 線（空の 道は 点線）。世界で 地図の はしを こえる 線は 両はしに 分けて かく
+export function lines(trail, T, xy, wrap = 0, off = 0, sky = () => false) { // sky(a, b)：飛行機・船の 道か
+  let a = null, was = ''; const land = [], air = [];
+  for (const s of trail) { const id = s[0] === '~' ? s.slice(1) : s, fly = s[0] === '~' || sky(was, id), t = T[id]; if (!t) continue; was = id; const b = xy(t).map((v) => v + off); if (a && (a[0] !== b[0] || a[1] !== b[1])) { const d = b[0] - a[0], put = (p, q) => (fly ? air : land).push(`M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`); if (wrap && Math.abs(d) > wrap / 2) { const w = d > 0 ? wrap : -wrap; put(a, [b[0] - w, b[1]]); put([a[0] + w, a[1]], b); } else put(a, b); } a = b; }
+  return { land: [...new Set(land)].join(''), air: [...new Set(air)].join('') };
+}
