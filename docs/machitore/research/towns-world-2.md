@@ -91,7 +91,7 @@
 |---|---|---|---|
 | 西安 | 城の かべの 自転車（1周 13.7km） | [Travel China Guide](https://www.travelchinaguide.com/attraction/shaanxi/xian/city-wall-bicycle-riding.htm) | 検索の要約・**弱い** |
 | 敦煌 | 鳴る 砂の 山／かがみの 発電所 | [中国科学院](https://www.cas.cn/zt/kjzt/13thkexing/wzl/201502/P020150212537492337267.pdf)／[NREL](https://solarpaces.nrel.gov/project/shouhang-dunhuang-phase-ii-100-mw-tower) | 検索の要約 |
-| ハルビン | 赤い ソーセージ・黒パン | [China Daily](https://www.chinadaily.com.cn/a/202502/14/WS67ae838fa310c240449d5212.html) | 検索の要約 |
+| ハルビン | 赤い ソーセージ・大きな パン | [China Daily](https://www.chinadaily.com.cn/a/202502/14/WS67ae838fa310c240449d5212.html) | 検索の要約 |
 | コルカタ | 丸い あまい おかし／150年の 路面電車（いまも 走る 区間は わずか） | [Daily Star](https://www.thedailystar.net/backpage/rosogolla-pride-west-bengals-1491346)／上の The Statesman | 検索の要約・**路面電車は 弱い** |
 | クチン | オランウータンの 森 | [州の観光](https://sarawaktourism.com/blog/semenggoh-wildlife-centre) | 検索の要約 |
 | アルマトイ | スケート場・ロープウエー | [Wikipedia](https://en.wikipedia.org/wiki/Medeu)・[国の観光](https://kazakhstan.travel/en/tourist-spot/198) | 検索の要約 |

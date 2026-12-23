@@ -4,7 +4,7 @@
 
 | コマンド | 何をする | 時間 |
 |---|---|---|
-| `cd tools/machitore && npm test` | 頭脳・保存と再開（前の版のセーブも）・クイズ・データ・温泉と空港・ランドマークと線路の重なり・曲・画面の文の漢字・`?v=` のそろい・「なぜ ここ？」・しおり・外に送るコードがないこと・自由研究ノート・はやさ しらべ・遊びの ようす。77件 | 約8秒 |
+| `cd tools/machitore && npm test` | 頭脳・保存と再開（前の版のセーブも）・クイズ・データ・温泉と空港・ランドマークと線路の重なり・曲・画面の文の漢字・`?v=` のそろい・「なぜ ここ？」・しおり・外に送るコードがないこと・自由研究ノート・はやさ しらべ・遊びの ようす。78件 | 約8秒 |
 | `node tools/machitore/check-data.mjs [japan\|world]` | マップのデータの検査（決まりは `machitore/data/SCHEMA.md`） | すぐ |
 | `node tools/machitore/balance.mjs [--map japan\|world\|all] [--games 200] [--years 3] [--seed 0] [--coop 1] [--quick]` | コンピューターどうしで何百回も遊び、逆転・お金・強さの差を表にする。`--coop` は「みんなで」のめあてにとどく割合 | 200回で約50秒。日本と世界は同時に |
 | `node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan\|world] [--part a\|b\|c\|d\|e\|f\|g\|h] [--out フォルダ]` | 画面×6サイズを実際にさわって撮り、はみ出し・重なり・小さいボタン・漢字・エラー・描く量を調べる。結果は `assets/_report/machitore/` | 1部分・1サイズで約40秒。`--part` と `--only` で分け、同時に3本まで |
