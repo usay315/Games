@@ -1,11 +1,11 @@
-// まちトレ！ 世界の マップ（国・まち・お店・線路）。型と 決まりは SCHEMA.md
+// まちトレ！世界のマップ（国・まち・お店・線路）。型と決まりは SCHEMA.md
 // 直したら node tools/machitore/check-data.mjs world
-// top（1位）の src は 統計の 名前だけ。何年の 数字かを まだ 確かめていないので、年は 書かない
+// top（1位）の src は統計の名前だけ。何年の数字かをまだ確かめていないので、年は書かない
 const FAO = 'FAO（FAOSTAT）';
 
-import local from './local-world.js'; // その 土地だけの 出来事・なかま・三大めぐり
-import whys from './why-world.js'; // お店の「なぜ ここ？」
-import more from './more-world.js'; // 2回目に 足した まち（add: 2）
+import local from './local-world.js'; // その土地だけの出来事・なかま・三大めぐり
+import whys from './why-world.js'; // お店の「なぜここ？」
+import more from './more-world.js'; // 2回目に足したまち（add: 2）
 
 const base = {
   ...local,
@@ -2497,7 +2497,7 @@ const base = {
     },
   ],
 
-  // 専用の 3D が ある ランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから 東・北へ どれだけ はなすか・on：陸か 海か・shop：つながる お店（何ばん目）
+  // 専用の 3D があるランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから東・北へどれだけはなすか・on：陸か海か・shop：つながるお店（何ばん目）
   landmarks: [
     {
       town: 'beijing',
@@ -2795,7 +2795,7 @@ const base = {
     ['manaus', 'riodejaneiro', 'ship'],
     ['brasilia', 'riodejaneiro'],
     ['riodejaneiro', 'buenosaires', 'ship'],
-    // ---- 太平洋・大西洋・インド洋を こえる 線 ----
+    // ---- 太平洋・大西洋・インド洋をこえる線 ----
     ['tokyo', 'honolulu', 'air'],
     ['honolulu', 'losangeles', 'air'],
     ['honolulu', 'anchorage', 'air'],
@@ -2826,7 +2826,7 @@ const base = {
   ],
 };
 
-// あとから 足した まち：うしろに 足して、add の 番号を つける。まえの セーブは、まえの まちと 線路（links1）の 盤の まま つづけられる
+// あとから足したまち：うしろに足して、add の番号をつける。まえのセーブは、まえのまちと線路（links1）の盤のままつづけられる
 const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
 export default {
   ...base,
@@ -2855,7 +2855,7 @@ export default {
       'sydney',
       'auckland',
     ],
-  }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  }, // とくべつなマス：このまちのとなりに出る（js/spots.js）
   whys,
   links1: base.links,
   links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],

@@ -6,13 +6,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { CHARS } from '../../machitore/js/characters.js';
+import { CHARACTERS } from '../../machitore/js/characters.js';
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/', S = 512, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(S, S); const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`)).setKTX2Loader(new KTX2Loader().setTranscoderPath(`${CDN}basis/`).detectSupport(r));
 const ZOOM = { rex: [0.72, 0.62], dragon: [0.72, 0.62], ghost: [0.6, 0.85], king: [0.74, 0.55], robo: [0.76, 0.55] };
 window.faces = async () => {
   const out = {};
-  for (const [id, c] of Object.entries(CHARS)) {
+  for (const [id, c] of Object.entries(CHARACTERS)) {
     const g = await loader.loadAsync(`../../assets/models/chars/${c.file}.glb`), s = new THREE.Scene(), o = g.scene; s.add(o, new THREE.HemisphereLight(0xffffff, 0xe6dccb, 2.3)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(-2, 3, 4); s.add(d);
     o.traverse((m) => { if (m.isMesh) { m.material = new THREE.MeshLambertMaterial({ map: m.material.map, color: m.material.color }); m.frustumCulled = false; } });
     const idle = g.animations.find((a) => a.name === 'idle'); if (idle) { const mx = new THREE.AnimationMixer(o); mx.clipAction(idle).play(); mx.update(0.3); } o.updateMatrixWorld(true);

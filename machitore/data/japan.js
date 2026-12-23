@@ -1,11 +1,11 @@
-// まちトレ！ 日本マップの データ（型と 決まりは SCHEMA.md、検査は node tools/machitore/check-data.mjs japan）
-// {漢字|かな} は ふりがな。1・2年生の 漢字だけ そのまま 書く
-// famous の top（1位）は、年つきで 確かめられた ものだけ。src の 〔 〕は 数字を 見た 集計サイト（2026-12-22 の 調査メモから）。
-//   〔 〕の ない お茶・真珠は、農林水産省の 資料で 確かめた。〔 〕の ある ものは、公的な 統計表との 突き合わせが まだ。公開の 前に 1回 確かめる
-import local from './local-japan.js'; // その 土地だけの 出来事・なかま・三大めぐり
-import whyE from './why-east.js'; // お店の「なぜ ここ？」
+// まちトレ！日本マップのデータ（型と決まりは SCHEMA.md、検査は node tools/machitore/check-data.mjs japan）
+// {漢字|かな} はふりがな。1・2年生の漢字だけそのまま書く
+// famous の top（1位）は、年つきで確かめられたものだけ。src の〔〕は数字を見た集計サイト（2026-12-22 の調査メモから）。
+//   〔〕のないお茶・真珠は、農林水産省の資料で確かめた。〔〕のあるものは、公的な統計表との突き合わせがまだ。公開の前に 1回確かめる
+import local from './local-japan.js'; // その土地だけの出来事・なかま・三大めぐり
+import whyE from './why-east.js'; // お店の「なぜここ？」
 import whyW from './why-west.js';
-import more from './more-japan.js'; // 2回目に 足した まち（add: 2）
+import more from './more-japan.js'; // 2回目に足したまち（add: 2）
 
 const base = {
   ...local,
@@ -2428,7 +2428,7 @@ const base = {
     },
   ],
 
-  // 専用の 3D が ある ランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから 東・北へ どれだけ はなすか・on：陸か 海か・shop：つながる お店（何ばん目）
+  // 専用の 3D があるランドマーク（形は js/landmarks3d.js、写真は img/lm_<まちの id>.webp）。off：まちから東・北へどれだけはなすか・on：陸か海か・shop：つながるお店（何ばん目）
   landmarks: [
     {
       town: 'hakodate',
@@ -2779,7 +2779,7 @@ const base = {
   ],
 };
 
-// あとから 足した まち：うしろに 足して、add の 番号を つける。まえの セーブは、まえの まちと 線路（links1）の 盤の まま つづけられる
+// あとから足したまち：うしろに足して、add の番号をつける。まえのセーブは、まえのまちと線路（links1）の盤のままつづけられる
 const cut = new Set(more.cut.map(([a, b]) => [a, b].sort().join()));
 export default {
   ...base,
@@ -2821,7 +2821,7 @@ export default {
       'kagoshima',
       'naha',
     ],
-  }, // とくべつな マス：この まちの となりに 出る（js/spots.js）
+  }, // とくべつなマス：このまちのとなりに出る（js/spots.js）
   whys: [...whyE, ...whyW],
   links1: base.links,
   links: [...base.links.filter(([a, b]) => !cut.has([a, b].sort().join())), ...more.links],

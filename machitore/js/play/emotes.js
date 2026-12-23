@@ -1,7 +1,7 @@
-// あいさつスタンプ：いつでも だれでも 押せる（待って いる 人も）。CPUも ときどき 押す。ルールには かかわらない
-import { $, el, fimg } from '../ui/dom.js';
-import { COLORS } from '../characters.js';
-import { S as SE } from '../sound/sound.js';
+// あいさつスタンプ：いつでもだれでも押せる（待っている人も）。CPUもときどき押す。ルールにはかかわらない
+import { $, htmlToElement, faceImage } from '../ui/dom.js';
+import { PLAYER_COLORS } from '../characters.js';
+import { sfx as SE } from '../sound/sound.js';
 export const EMOTES = [
   ['👏', 'すごい！'],
   ['😆', 'やったー！'],
@@ -12,19 +12,19 @@ export const EMOTES = [
   ['🤔', 'どうしよう'],
   ['🚂', 'しゅっぱつ！'],
 ];
-export function createEmotes({ S, hud, bubble, alive }) {
+export function createEmotes({ state, hud, bubble, alive }) {
   let tray = null;
   let who = null;
   let last = 0;
-  const hum = () => S.players.filter((p) => p.human);
+  const hum = () => state.players.filter((p) => p.human);
   function show(p, k, quiet = false) {
-    // 駒の 上と、名前の カードの よこに 出る
+    // 駒の上と、名前のカードのよこに出る
     const [i, t] = EMOTES[k];
     if (!quiet) SE.pop();
-    bubble(p, `<span class="emoB" style="--c:${COLORS[p]}"><i>${i}</i>${t}</span>`);
+    bubble(p, `<span class="emoB" style="--c:${PLAYER_COLORS[p]}"><i>${i}</i>${t}</span>`);
     const c = $(`.pl[data-p="${p}"]`, hud.root);
     if (c) {
-      const b = el(`<i class="emoP">${i}</i>`);
+      const b = htmlToElement(`<i class="emoP">${i}</i>`);
       const r = c.getBoundingClientRect();
       const h = hud.root.getBoundingClientRect();
       b.style.left = `${Math.min(h.width - 64, r.right - h.left - 14)}px`;
@@ -42,10 +42,10 @@ export function createEmotes({ S, hud, bubble, alive }) {
     if (tray) return close();
     const h = hum();
     if (!h.length) return null;
-    if (!h.some((p) => p.i === who)) who = (h.find((p) => p.i !== S.turn) || h[0]).i;
+    if (!h.some((p) => p.i === who)) who = (h.find((p) => p.i !== state.turn) || h[0]).i;
     $('[data-t="emo"]', hud.tools)?.classList.add('on');
-    tray = el(
-      `<div class="emoT">${h.length > 1 ? `<div class="emoW">${h.map((p) => `<button data-w="${p.i}" style="--c:${COLORS[p.i]}" class="${p.i === who ? 'on' : ''}">${fimg(p.char)}</button>`).join('')}</div>` : ''}<div class="emoL">${EMOTES.map(([i, t], k) => `<button data-e="${k}" data-snd="none"><i>${i}</i>${t}</button>`).join('')}</div></div>`,
+    tray = htmlToElement(
+      `<div class="emoT">${h.length > 1 ? `<div class="emoW">${h.map((p) => `<button data-w="${p.i}" style="--c:${PLAYER_COLORS[p.i]}" class="${p.i === who ? 'on' : ''}">${faceImage(p.char)}</button>`).join('')}</div>` : ''}<div class="emoL">${EMOTES.map(([i, t], k) => `<button data-e="${k}" data-snd="none"><i>${i}</i>${t}</button>`).join('')}</div></div>`,
     );
     tray.onclick = (e) => {
       const w = e.target.closest('[data-w]');
@@ -69,8 +69,9 @@ export function createEmotes({ S, hud, bubble, alive }) {
     return null;
   }
   function cpu(k, skip = -1, p = null) {
-    // CPUの 気もち：つづけては 出さない
-    const c = p != null ? [S.players[p]].filter((q) => !q.human) : S.players.filter((q) => !q.human && q.i !== skip);
+    // CPUの気もち：つづけては出さない
+    const c =
+      p != null ? [state.players[p]].filter((q) => !q.human) : state.players.filter((q) => !q.human && q.i !== skip);
     if (!c.length || performance.now() - last < 6000 || Math.random() < 0.35) return;
     last = performance.now();
     setTimeout(() => {

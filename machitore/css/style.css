@@ -1,4 +1,4 @@
-/* まちトレ！の 見た目：きっぷ（切符）と 旅の ポスター。字は テニスゲームと 同じ 4種（文字は この ゲームで 使う 分だけ） */
+/* まちトレ！の見た目：きっぷ（切符）と旅のポスター。字はテニスゲームと同じ 4種（文字はこのゲームで使う分だけ） */
 @font-face {
   font-family: 'MT Display';
   src: url('../fonts/display.woff2') format('woff2');
@@ -205,7 +205,7 @@ h3,
   }
 }
 
-/* ---------- 遊んで いる ときの 表示 ---------- */
+/* ---------- 遊んでいるときの表示 ---------- */
 .cal {
   position: absolute;
   left: calc(0.7em + var(--sl));
@@ -985,7 +985,7 @@ h3,
   font: 400 0.82em/1.5 'MT Head';
 }
 
-/* ---------- タイトル・えらぶ 画面 ---------- */
+/* ---------- タイトル・えらぶ画面 ---------- */
 .scr {
   position: absolute;
   inset: 0;
@@ -1378,7 +1378,7 @@ h3,
   animation: pop 0.25s;
 }
 
-/* ---------- せまい 画面 ---------- */
+/* ---------- せまい画面 ---------- */
 @media (max-aspect-ratio: 4/5) {
   .goalBar {
     top: calc(4.7em + var(--st));
@@ -1449,7 +1449,7 @@ h3,
   }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  /* スマホ 横 */
+  /* スマホ横 */
   .pls {
     top: calc(5em + var(--st));
     gap: 0.3em;
@@ -1489,7 +1489,7 @@ h3,
   }
 }
 
-/* ---------- 追加：クイズの 地図・カプセル・けっさん など ---------- */
+/* ---------- 追加：クイズの地図・カプセル・けっさんなど ---------- */
 .ctr {
   text-align: center;
 }
@@ -1856,7 +1856,7 @@ h3,
   font-size: 0.55em;
 }
 
-/* わかち書きの 文は、ことばの 切れ目（空白）で 折り返す（「しよ／う」の ように 切れない） */
+/* わかち書きの文は、ことばの切れ目（空白）で折り返す（「しよ／う」のように切れない） */
 body {
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -1876,7 +1876,7 @@ button {
     min-height: 2.75em;
   }
 }
-/* 指で おせる 大きさ（いちばん 小さくても 41×33px） */
+/* 指でおせる大きさ（いちばん小さくても 41×33px） */
 .seg button {
   min-height: max(2.65em, 33px);
   min-width: max(3.35em, 41px);
@@ -1909,7 +1909,7 @@ button {
   }
 }
 
-/* ランドマークの 記念写真・ずかんの 写真・CPUの 番を とばす */
+/* ランドマークの記念写真・ずかんの写真・CPUの番をとばす */
 .lmCard {
   text-align: center;
 }
@@ -2042,7 +2042,7 @@ button {
   .act.cpu {
     bottom: calc(7.4em + var(--sb, 0px));
   }
-} /* たて長：下の 吹き出しの 上に 出す */
+} /* たて長：下の吹き出しの上に出す */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .sheet.lm {
     max-width: 44em;
@@ -2069,7 +2069,7 @@ button {
   }
 }
 
-/* ---------- 出来事の カード（ごとうち・なかま・三大めぐり・ニュース・天気・おみくじ） ---------- */
+/* ---------- 出来事のカード（ごとうち・なかま・三大めぐり・ニュース・天気・おみくじ） ---------- */
 .evs.cp {
   width: min(33em, 92vw);
   padding: 0.9em 1.2em 1em;
@@ -2280,7 +2280,7 @@ button {
   display: block;
 }
 
-/* 月の 絵・ことしの できごと */
+/* 月の絵・ことしのできごと */
 .mPop {
   position: absolute;
   right: calc(0.7em + var(--sr));
@@ -2363,7 +2363,7 @@ button.cal {
 .ypS {
   max-width: 38em;
 }
-/* 名物が とび出す・天気の えんしゅつ */
+/* 名物がとび出す・天気のえんしゅつ */
 .popE {
   position: absolute;
   font-style: normal;
@@ -2529,7 +2529,7 @@ button.cal {
   max-width: 42em;
 }
 
-/* まちの 画面：なかま・カプセル屋・タワー */
+/* まちの画面：なかま・カプセル屋・タワー */
 .frT {
   background: #e3f8ea;
   border-radius: 0.8em;
@@ -2599,7 +2599,7 @@ button.cal {
   background: #e8f5ff;
 }
 
-/* ずかん：タブ・絵の マス・きろく */
+/* ずかん：タブ・絵のマス・きろく */
 .zkBar {
   display: flex;
   align-items: center;
@@ -2804,7 +2804,7 @@ button.cal {
   vertical-align: middle;
 }
 
-/* つづき 3つ・汽車の 色・けっかの 新きろく */
+/* つづき 3つ・汽車の色・けっかの新きろく */
 .svL {
   display: grid;
   gap: 0.5em;
@@ -2913,7 +2913,7 @@ button.cal {
   color: #12824f;
 }
 
-/* じぶんの えきを 作る */
+/* じぶんのえきを作る */
 .mineL {
   display: grid;
   gap: 0.6em;
@@ -3123,7 +3123,7 @@ button.cal {
   color: var(--sub);
 }
 
-/* ---------- 長い たび：もくてきちの 画面・ミッション・あしあと・れんしゅう ---------- */
+/* ---------- 長いたび：もくてきちの画面・ミッション・あしあと・れんしゅう ---------- */
 button.goalBar {
   min-height: 44px;
 }
@@ -3330,7 +3330,7 @@ button.goalBar::after {
   color: var(--red);
 }
 
-/* ---------- 家族で もりあがる：お知らせ・スタンプ・じゃんけん・クイズ大会・きっぷ ---------- */
+/* ---------- 家族でもりあがる：お知らせ・スタンプ・じゃんけん・クイズ大会・きっぷ ---------- */
 .notes {
   position: absolute;
   left: 50%;
@@ -3368,7 +3368,7 @@ button.goalBar::after {
     max-width: calc(48vw - 2em);
     justify-items: start;
   }
-} /* まちの 紙に かぶらない ように 左下へ */
+} /* まちの紙にかぶらないように左下へ */
 @media (max-aspect-ratio: 4/5) {
   .notes {
     top: calc(18em + var(--st));
@@ -3797,7 +3797,7 @@ button.goalBar::after {
   margin-left: 0.5em;
 }
 
-/* ---------- お店の「なぜ ここ？」 ---------- */
+/* ---------- お店の「なぜここ？」 ---------- */
 .shop .whyB {
   background: #fff3c4;
   border: 0.12em solid #e3b52c;
@@ -3853,7 +3853,7 @@ button.goalBar::after {
   font-weight: 700;
 }
 
-/* ---------- 本当に 行った！（金色） ---------- */
+/* ---------- 本当に行った！（金色） ---------- */
 .hold {
   position: relative;
   overflow: hidden;
@@ -3901,7 +3901,7 @@ button.goalBar::after {
   font: 400 1.05em 'MT Head';
 }
 
-/* ---------- 旅の しおり・白地図の 紙（--mm＝1ミリ） ---------- */
+/* ---------- 旅のしおり・白地図の紙（--mm＝1ミリ） ---------- */
 .scr.solid.shi {
   z-index: 5;
 }
@@ -4172,7 +4172,7 @@ button.goalBar::after {
   min-height: 1.2em;
   white-space: nowrap;
 }
-/* 自由研究ノート：ひょうし・たしかめる 紙 */
+/* 自由研究ノート：ひょうし・たしかめる紙 */
 .paper .pCt {
   text-align: center;
   background: #fffbe6;
@@ -4329,7 +4329,7 @@ button.goalBar::after {
   font-size: 0.8em;
   color: #46526e;
 }
-/* はやさ しらべ・遊びの ようす */
+/* はやさしらべ・遊びのようす */
 .spdS {
   pointer-events: none;
   justify-content: flex-start;

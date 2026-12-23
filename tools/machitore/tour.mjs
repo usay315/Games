@@ -1,8 +1,8 @@
-// まちトレ！の 画面の 自動巡回：タイトル → マップ → じゅんび → ずかん → クイズ → 遊ぶ → けっさん → けっか を、画面の 大きさ 6つで じっさいに さわって 撮る
+// まちトレ！の画面の自動巡回：タイトル→マップ→じゅんび→ずかん→クイズ→遊ぶ→けっさん→けっかを、画面の大きさ 6つでじっさいにさわって撮る
 //   node tools/machitore/tour.mjs [--only ipad-land,phone-port] [--map japan|world] [--part a|b|c|d|e|f|g|h] [--out フォルダ]
-// ・a ＝ はじめから けっかまでの 流れ、b ＝ つづき・ずかんの タブ・えき作り・じゅんび、c ＝ カプセル屋・天気・新しい カプセル・出来事の カード・みんなで、d ＝ れんしゅう、e ＝ じゃんけん・クイズ大会・スタンプ・きっぷ・けっせん、f ＝ 白地図・空港・温泉、g ＝ なぜ ここ？・旅の しおり・白地図の 紙・本当に 行った！・はじめての 人の ひとこと（言わなければ ぜんぶ）
-// ・見る こと：ボタンが 画面の 外・重なり・上に 物・小さい ボタン・文字の 切れ・ふりがなの ない むずかしい 漢字・エラー・描く 回数と 三角形
-// ・検査の 中身（audit）は テニスの 巡回（tools/pipeline/lib/tour.mjs）と 同じ もの。6つを 2つずつ 同時に 進めて、1分ほど
+// ・a ＝はじめからけっかまでの流れ、b ＝つづき・ずかんのタブ・えき作り・じゅんび、c ＝カプセル屋・天気・新しいカプセル・出来事のカード・みんなで、d ＝れんしゅう、e ＝じゃんけん・クイズ大会・スタンプ・きっぷ・けっせん、f ＝白地図・空港・温泉、g ＝なぜここ？・旅のしおり・白地図の紙・本当に行った！・はじめての人のひとこと（言わなければぜんぶ）
+// ・見ること：ボタンが画面の外・重なり・上に物・小さいボタン・文字の切れ・ふりがなのないむずかしい漢字・エラー・描く回数と三角形
+// ・検査の中身（audit）はテニスの巡回（tools/pipeline/lib/tour.mjs）と同じもの。6つを 2つずつ同時に進めて、1分ほど
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,9 @@ const arg = (k, d) => {
 };
 const OUT = path.resolve(arg('out', path.join(ROOT, 'assets/_report/machitore')));
 const only = arg('only', '')?.split(',').filter(Boolean);
-const LIMIT = { calls: 180, triangles: 400000 }; // 1コマに 描く 量の めやす
+const LIMIT = { calls: 180, triangles: 400000 }; // 1コマに描く量のめやす
 
-// ふりがな（ruby）の ない 漢字を さがす（ページの 中で 動く）
+// ふりがな（ruby）のない漢字をさがす（ページの中で動く）
 const bareKanji = (ok) => {
   const s = new Set(ok);
   const out = {};
@@ -35,7 +35,7 @@ const bareKanji = (ok) => {
   return out;
 };
 
-// ずかん・きろく・じぶんの えき・つづき 3つ が 入った 端末（b の じゅんび。ページの 中で 動く）
+// ずかん・きろく・じぶんのえき・つづき 3つが入った端末（b のじゅんび。ページの中で動く）
 const RICH = () => {
   const set = (k, v) => localStorage.setItem(`machitore.${k}`, JSON.stringify(v));
   const of = (l) => Object.fromEntries(l.map((k) => [k, 2]));
@@ -107,7 +107,7 @@ const RICH = () => {
     },
   ]);
 };
-// 出て いる ものに 1つ 答える（ページの 中で 動く）
+// 出ているものに 1つ答える（ページの中で動く）
 const STEP = () => {
   const c = (q) => {
     const e = document.querySelector(q);
@@ -206,7 +206,7 @@ async function visit(b, url, vp, map, part) {
   };
   try {
     if (part === 'd') {
-      // れんしゅう：さいしょから「れんしゅう おわり」まで、じっさいに さわって 進む
+      // れんしゅう：さいしょから「れんしゅうおわり」まで、じっさいにさわって進む
       await go('lesson');
       await p.waitForSelector('.coach', { timeout: 40000 });
       await p.waitForSelector('[data-a="roll"]', { timeout: 20000 });
@@ -239,9 +239,9 @@ async function visit(b, url, vp, map, part) {
       return { vp, part, rows, errors: [...new Set(errors)] };
     }
     if (part === 'h') {
-      // 自由研究ノート・遊びの ようす・はやさ しらべ・画質
+      // 自由研究ノート・遊びのようす・はやさしらべ・画質
       await p.evaluate(async () => {
-        const [{ createGame }, { choose }, J, W, pf, { createWatch }] = await Promise.all([
+        const [{ createGame }, { chooseAction }, J, W, pf, { createPlayLog }] = await Promise.all([
           import('./js/rules/engine.js'),
           import('./js/rules/cpu.js'),
           import('./data/japan.js'),
@@ -261,23 +261,23 @@ async function visit(b, url, vp, map, part) {
           [J, 3, 4],
           [W, 1, 2],
           [J, 1, 3],
-        ].forEach(([D, years, n], i) => {
-          const g = createGame(D.default, {
+        ].forEach(([mapData, years, n], i) => {
+          const g = createGame(mapData.default, {
             seed: 30 + i,
             years,
             players: N.slice(0, n).map(([char, name], k) => ({ char, name, human: k < 2 })),
           });
-          const w = createWatch(g.S, { day: new Date(2026, 6, 20 + i) });
+          const w = createPlayLog(g.state, { day: new Date(2026, 6, 20 + i) });
           let t = 0;
-          while (g.S.phase !== 'over') {
-            const p = g.S.turn;
-            const mv = g.S.phase === 'move';
-            if (p < 2 && ['roll', 'move'].includes(g.S.phase)) w.act(p, i === 4 && !p ? 40000 : 6000);
+          while (g.state.phase !== 'over') {
+            const p = g.state.turn;
+            const mv = g.state.phase === 'move';
+            if (p < 2 && ['roll', 'move'].includes(g.state.phase)) w.act(p, i === 4 && !p ? 40000 : 6000);
             if (mv && p < 2) w.end();
-            for (const e of g.apply(choose(g))) {
-              if (e.e === 'turn') w.turn(e.p, g.S);
-              if (e.e === 'money' && e.why === 'goal') w.goal();
-              if (e.e === 'buy' && e.p < 2) {
+            for (const e of g.apply(chooseAction(g))) {
+              if (e.type === 'turn') w.turn(e.p, g.state);
+              if (e.type === 'money' && e.why === 'goal') w.goal();
+              if (e.type === 'buy' && e.p < 2) {
                 g.hear(e.p, e.shop);
                 w.hear(e.p, t);
                 w.shut((t += i === 4 ? 900 : 5000));
@@ -379,16 +379,16 @@ async function visit(b, url, vp, map, part) {
       return { vp, part, rows, errors: [...new Set(errors)] };
     }
     if (part !== 'a') {
-      // つづき 3つ：① お店の 画面（カプセル屋の まち） ② さいころの 前（天気・わける・新しい カプセル） ③ 「みんなで」の おわる 直前
+      // つづき 3つ：①お店の画面（カプセル屋のまち）②さいころの前（天気・わける・新しいカプセル）③「みんなで」のおわる直前
       const ids = await p.evaluate(
         async ([map, part]) => {
-          const [{ createGame }, { choose }, D] = await Promise.all([
+          const [{ createGame }, { chooseAction }, mapData] = await Promise.all([
             import('./js/rules/engine.js'),
             import('./js/rules/cpu.js'),
             import(`./data/${map}.js`),
           ]);
           const mk = (o) =>
-            createGame(D.default, {
+            createGame(mapData.default, {
               seed: 5,
               years: 3,
               feat: 'all',
@@ -401,89 +401,96 @@ async function visit(b, url, vp, map, part) {
               ],
               ...o,
             });
-          const F = D.default.friends.map((f) => f.town);
-          const T = D.default.trios[0];
+          const F = mapData.default.friends.map((f) => f.town);
+          const T = mapData.default.trios[0];
           const roll = (g, m) => {
-            while (!(g.S.month === m && g.S.turn === 0 && g.S.phase === 'roll')) g.apply(choose(g));
+            while (!(g.state.month === m && g.state.turn === 0 && g.state.phase === 'roll')) g.apply(chooseAction(g));
           };
-          const put = (k, g) => localStorage.setItem(`machitore.${k}`, JSON.stringify({ ...g.S, savedAt: Date.now() }));
+          const put = (k, g) =>
+            localStorage.setItem(`machitore.${k}`, JSON.stringify({ ...g.state, savedAt: Date.now() }));
           const a = mk({});
           roll(a, 6);
           {
-            const p = a.S.players[0];
+            const p = a.state.players[0];
             const n =
-              [...a.B.stores].find((k) => a.B.nodes[k].dream == null && F.includes(a.B.nodes[k].town)) ??
-              [...a.B.stores][0];
+              [...a.board.stores].find((k) => a.board.nodes[k].dream == null && F.includes(a.board.nodes[k].town)) ??
+              [...a.board.stores][0];
             Object.assign(p, { at: n, money: 5200, items: ['dice2', 'air', 'phone'] });
-            for (const i of a.B.nodes[n].shops.slice(0, 1)) a.S.shops[i] = { o: 0, l: 1 };
-            a.S.phase = 'shop';
-            a.S.pend = { grown: [], bought: 0, stock: a.H.stock(n) };
+            for (const i of a.board.nodes[n].shops.slice(0, 1)) a.state.shops[i] = { o: 0, l: 1 };
+            a.state.phase = 'shop';
+            a.state.pend = { grown: [], bought: 0, stock: a.happenings.stock(n) };
             put('save', a);
           }
           const c = mk({});
           roll(c, 8);
           {
-            const p = c.S.players[0];
-            const i = c.B.shops.findIndex((s) => s.cat === 'farm');
+            const p = c.state.players[0];
+            const i = c.board.shops.findIndex((s) => s.cat === 'farm');
             Object.assign(p, {
               money: 9000,
               items: ['air', 'phone', 'mirror', 'bell'],
               friends: F.slice(0, 3),
               bank: 500,
             });
-            c.S.shops[i].o = 0;
-            c.S.shops[i].l = 2;
-            c.S.fc = { kind: 'typhoon', region: c.B.towns[c.B.shops[i].town].region, m: 9, odds: 7, safe: [] };
-            c.S.players[2].items = ['dice3'];
+            c.state.shops[i].o = 0;
+            c.state.shops[i].l = 2;
+            c.state.fc = {
+              kind: 'typhoon',
+              region: c.board.towns[c.board.shops[i].town].region,
+              m: 9,
+              odds: 7,
+              safe: [],
+            };
+            c.state.players[2].items = ['dice3'];
             put('save2', c);
           }
           const d = mk({ years: 1, coop: 1 });
-          while (!(d.S.month === 3 && d.S.turn === 0 && d.S.phase === 'roll')) d.apply(choose(d));
-          d.S.players[0].money = Math.max(1500, d.S.players[0].money);
-          put('save3', d); // 持ち金が 少ないと「わける」ボタンが 出ない
+          while (!(d.state.month === 3 && d.state.turn === 0 && d.state.phase === 'roll')) d.apply(chooseAction(d));
+          d.state.players[0].money = Math.max(1500, d.state.players[0].money);
+          put('save3', d); // 持ち金が少ないと「わける」ボタンが出ない
           if (part === 'e') {
-            // クイズ大会の とちゅう・じゃんけんの とちゅう
+            // クイズ大会のとちゅう・じゃんけんのとちゅう
             const h = mk({ seed: 8 });
             const r = Math.random;
-            for (let i = 0; i < 9000 && h.S.phase !== 'cup'; i++) h.apply(choose(h));
+            for (let i = 0; i < 9000 && h.state.phase !== 'cup'; i++) h.apply(chooseAction(h));
             void r;
-            if (h.S.phase === 'cup') put('save', h);
+            if (h.state.phase === 'cup') put('save', h);
             const j = mk({ seed: 9 });
             roll(j, 7);
-            j.S.players[2].at = j.S.players[0].at;
-            j.S.players[0].money = 3000;
-            j.S.phase = 'janken';
-            j.S.pend = { q: 2, exact: false };
+            j.state.players[2].at = j.state.players[0].at;
+            j.state.players[0].money = 3000;
+            j.state.phase = 'janken';
+            j.state.pend = { q: 2, exact: false };
             put('save3', j);
-            c.S.players[0].items = ['rock', 'dice2'];
-            c.S.players[0].fx.nori = 3;
+            c.state.players[0].items = ['rock', 'dice2'];
+            c.state.players[0].fx.nori = 3;
             put('save2', c);
           }
           if (part === 'f') {
-            // 空港の マス・温泉の マスの 手前
+            // 空港のマス・温泉のマスの手前
             const h = mk({ seed: 11 });
-            const n = h.B.nodes.find((q) => q.kind === 'airport');
+            const n = h.board.nodes.find((q) => q.kind === 'airport');
             roll(h, 6);
-            Object.assign(h.S.players[0], { at: n.i, money: 9000 });
-            h.S.phase = 'airport';
-            h.S.pend = null;
+            Object.assign(h.state.players[0], { at: n.i, money: 9000 });
+            h.state.phase = 'airport';
+            h.state.pend = null;
             put('save', h);
             const j = mk({ seed: 12 });
-            const o = j.B.nodes.find((q) => q.kind === 'onsen');
+            const o = j.board.nodes.find((q) => q.kind === 'onsen');
             roll(j, 1);
-            j.S.players[0].at = o.to[0].n;
+            j.state.players[0].at = o.to[0].n;
             put('save2', j);
           }
           return {
-            onsen: c.B.nodes.find((q) => q.kind === 'onsen').spot,
-            shops: c.B.shops.slice(0, 40).map((s) => s.i),
+            onsen: c.board.nodes.find((q) => q.kind === 'onsen').spot,
+            shops: c.board.shops.slice(0, 40).map((s) => s.i),
             friend: F[0],
-            area: D.default.events[3].area,
-            area2: D.default.events[3].area,
+            area: mapData.default.events[3].area,
+            area2: mapData.default.events[3].area,
             trio: T.id,
             tt: T.towns,
             boom: 'fish',
-            region: D.default.regions[2].id,
+            region: mapData.default.regions[2].id,
           };
         },
         [map, part],
@@ -544,19 +551,19 @@ async function visit(b, url, vp, map, part) {
         await p.waitForSelector('.emoB');
         await wait(150);
         await shot('e07-emote-on');
-        await show({ e: 'janken', p: 0, q: 1, a: 0, b: 1, win: 0, n: 1, end: true }, '.janV', 'e08-janken');
-        await show({ e: 'cup', act: 'open', year: 1 }, '.shout', 'e09-cup-open');
+        await show({ type: 'janken', p: 0, q: 1, a: 0, b: 1, win: 0, n: 1, end: true }, '.janV', 'e08-janken');
+        await show({ type: 'cup', act: 'open', year: 1 }, '.shout', 'e09-cup-open');
         await show(
-          { e: 'cup', act: 'end', all: true, rows: [0, 1, 2, 3].map((q) => ({ p: q, ok: true, d: 800 })) },
+          { type: 'cup', act: 'end', all: true, rows: [0, 1, 2, 3].map((q) => ({ p: q, ok: true, d: 800 })) },
           '.cupR',
           'e10-cup-end',
         );
-        await show({ e: 'treasure', p: 0, town: ids.tt[0] }, '.shout', 'e11-treasure');
-        await show({ e: 'rock', p: 0, town: ids.tt[0] }, '.say', 'e12-rock');
-        await show({ e: 'nori', p: 0 }, '.say, .shout', 'e13-nori');
+        await show({ type: 'treasure', p: 0, town: ids.tt[0] }, '.shout', 'e11-treasure');
+        await show({ type: 'rock', p: 0, town: ids.tt[0] }, '.say', 'e12-rock');
+        await show({ type: 'nori', p: 0 }, '.say, .shout', 'e13-nori');
         await show(
           {
-            e: 'duel',
+            type: 'duel',
             rows: [0, 1, 2, 3].map((q) => ({ p: q, shops: ids.shops.slice(q * 5, q * 5 + 5), v: 3200 + q * 40 })),
           },
           '.duelR',
@@ -572,7 +579,7 @@ async function visit(b, url, vp, map, part) {
         await wait(80);
         await shot('e15-setup-duel');
       } else if (part === 'f') {
-        // 白地図・東西の 地図・空港・温泉
+        // 白地図・東西の地図・空港・温泉
         await go('zukan');
         await p.waitForSelector('[data-t]');
         for (const m of ['japan', 'world']) {
@@ -602,7 +609,7 @@ async function visit(b, url, vp, map, part) {
         await go('resume', 1);
         await p.waitForSelector('[data-a="roll"]', { timeout: 40000 });
         await shot('f06-onsen-near');
-        await show({ e: 'onsen', p: 0, town: ids.onsen, pest: true }, '.shout', 'f07-onsen');
+        await show({ type: 'onsen', p: 0, town: ids.onsen, pest: true }, '.shout', 'f07-onsen');
         await go('title');
         await p.waitForSelector('.title');
         await p.evaluate(() => localStorage.removeItem('machitore.save3'));
@@ -616,9 +623,9 @@ async function visit(b, url, vp, map, part) {
         await wait(400);
         await shot('f08-west');
       } else if (part === 'g') {
-        // なぜ ここ？・旅の しおり・白地図の 紙・本当に 行った！・はじめての 人
+        // なぜここ？・旅のしおり・白地図の紙・本当に行った！・はじめての人
         const w = await p.evaluate(async (map) => {
-          const [{ createGame }, { choose }, D, pf, { whyShop }] = await Promise.all([
+          const [{ createGame }, { chooseAction }, mapData, pf, { storyOfShop }] = await Promise.all([
             import('./js/rules/engine.js'),
             import('./js/rules/cpu.js'),
             import(`./data/${map}.js`),
@@ -631,27 +638,27 @@ async function visit(b, url, vp, map, part) {
             { char: 'rin', name: 'リン' },
             { char: 'king', name: 'キング' },
           ];
-          const g = createGame(D.default, { seed: 12, years: 3, players: who });
-          while (g.S.phase !== 'over') g.apply(choose(g));
+          const g = createGame(mapData.default, { seed: 12, years: 3, players: who });
+          while (g.state.phase !== 'over') g.apply(chooseAction(g));
           pf.addTrip(g);
-          for (const k of g.S.players[0].why) {
-            pf.addZ('whys', `${map}:${k}`);
-            pf.addZ('shops', `${map}:${k}`);
+          for (const k of g.state.players[0].why) {
+            pf.addToZukan('whys', `${map}:${k}`);
+            pf.addToZukan('shops', `${map}:${k}`);
           }
           let h;
           const ok = () =>
-            h.S.phase === 'shop' &&
-            h.S.turn === 0 &&
-            h.options().shops?.some((o) => o.can && o.owner < 0 && whyShop(h.B, o.i));
+            h.state.phase === 'shop' &&
+            h.state.turn === 0 &&
+            h.options().shops?.some((o) => o.can && o.owner < 0 && storyOfShop(h.board, o.i));
           for (let t = 12; t < 32 && !(h && ok()); t++) {
-            h = createGame(D.default, { seed: t, years: 1, players: who.slice(0, 2) });
-            for (const q of h.S.players) q.money = 30000;
-            for (let n = 0; h.S.phase !== 'over' && !ok(); n++) h.apply(choose(h));
+            h = createGame(mapData.default, { seed: t, years: 1, players: who.slice(0, 2) });
+            for (const q of h.state.players) q.money = 30000;
+            for (let n = 0; h.state.phase !== 'over' && !ok(); n++) h.apply(chooseAction(h));
           }
-          localStorage.setItem('machitore.save', JSON.stringify(h.S));
+          localStorage.setItem('machitore.save', JSON.stringify(h.state));
           localStorage.setItem('machitore.ztab', '"rec"');
           localStorage.setItem('machitore.zmap', JSON.stringify(map));
-          return h.options().shops.find((o) => o.can && o.owner < 0 && whyShop(h.B, o.i)).i;
+          return h.options().shops.find((o) => o.can && o.owner < 0 && storyOfShop(h.board, o.i)).i;
         }, map);
         await go('zukan');
         await p.waitForSelector('[data-trip]');
@@ -871,12 +878,12 @@ async function visit(b, url, vp, map, part) {
           await p.evaluate(() => document.querySelector('#panel .sheet [data-x]')?.click());
         }
         const ev = {
-          friend: { e: 'friend', p: 0, town: ids.friend },
-          local: { e: 'local', p: 0, area: ids.area, hot: true },
-          trio: { e: 'trio', p: 0, id: ids.trio, n: 1, town: ids.tt[0] },
-          news: { e: 'news', id: 'boom', cat: 'fish', year: 2 },
-          warn: { e: 'warn', kind: 'typhoon', region: ids.region, m: 9, odds: 7, safe: [] },
-          omikuji: { e: 'omikuji', rows: [0, 1, 2, 3].map((q) => ({ p: q, k: q, d: 100 * (4 - q) })) },
+          friend: { type: 'friend', p: 0, town: ids.friend },
+          local: { type: 'local', p: 0, area: ids.area, hot: true },
+          trio: { type: 'trio', p: 0, id: ids.trio, n: 1, town: ids.tt[0] },
+          news: { type: 'news', id: 'boom', cat: 'fish', year: 2 },
+          warn: { type: 'warn', kind: 'typhoon', region: ids.region, m: 9, odds: 7, safe: [] },
+          omikuji: { type: 'omikuji', rows: [0, 1, 2, 3].map((q) => ({ p: q, k: q, d: 100 * (4 - q) })) },
         };
         await p.evaluate(() => {
           localStorage.setItem(
@@ -892,9 +899,9 @@ async function visit(b, url, vp, map, part) {
             const P = window.__mt.play;
             window.__ok = 0;
             P.stage.speed = 0.12;
-            if (e.e === 'warn') P.game.S.fc = e;
-            if (e.e === 'news') P.game.S.news = { ...e, got: [] };
-            if (e.e === 'trio') P.game.S.players[0].visited[e.town] = 1;
+            if (e.type === 'warn') P.game.state.fc = e;
+            if (e.type === 'news') P.game.state.news = { ...e, got: [] };
+            if (e.type === 'trio') P.game.state.players[0].visited[e.town] = 1;
             P.present([e]).then(() => {
               window.__ok = 1;
             });
@@ -911,9 +918,9 @@ async function visit(b, url, vp, map, part) {
           }
         }
         for (const [k, e, q] of [
-          ['mission', { e: 'mission', p: 0, m: { k: 'dir', w: 'E', from: ids.tt[0], n: 0, t: 1 } }, '.toast.nt'],
-          ['msdone', { e: 'msdone', p: 0, m: { k: 'areas', n: 3, t: 3 }, last: true }, '.shout'],
-          ['half', { e: 'half', p: 0, left: 9 }, '.toast.nt'],
+          ['mission', { type: 'mission', p: 0, m: { k: 'dir', w: 'E', from: ids.tt[0], n: 0, t: 1 } }, '.toast.nt'],
+          ['msdone', { type: 'msdone', p: 0, m: { k: 'areas', n: 3, t: 3 }, last: true }, '.shout'],
+          ['half', { type: 'half', p: 0, left: 9 }, '.toast.nt'],
         ]) {
           await p.evaluate((e) => {
             const P = window.__mt.play;
@@ -1021,14 +1028,14 @@ async function visit(b, url, vp, map, part) {
     await p.evaluate(() => {
       document.querySelector('#panel').innerHTML = '';
     });
-    // けっさんの 直前まで 頭脳だけで 進めて、「つづきから」で 入る（保存と 再開も 確かめる）
+    // けっさんの直前まで頭脳だけで進めて、「つづきから」で入る（保存と再開も確かめる）
     await p.evaluate(async (map) => {
-      const [{ createGame }, { choose }, D] = await Promise.all([
+      const [{ createGame }, { chooseAction }, mapData] = await Promise.all([
         import('./js/rules/engine.js'),
         import('./js/rules/cpu.js'),
         import(`./data/${map}.js`),
       ]);
-      const g = createGame(D.default, {
+      const g = createGame(mapData.default, {
         seed: 12,
         years: 1,
         players: [
@@ -1038,8 +1045,8 @@ async function visit(b, url, vp, map, part) {
           { char: 'king', name: 'キング', level: 'hard' },
         ],
       });
-      while (!(g.S.month === 3 && g.S.turn === 0 && g.S.phase === 'roll')) g.apply(choose(g));
-      localStorage.setItem('machitore.save', JSON.stringify(g.S));
+      while (!(g.state.month === 3 && g.state.turn === 0 && g.state.phase === 'roll')) g.apply(chooseAction(g));
+      localStorage.setItem('machitore.save', JSON.stringify(g.state));
     }, map);
     await go('title');
     await shot('13-title-saved');
@@ -1078,7 +1085,7 @@ async function visit(b, url, vp, map, part) {
     const seen = {};
     const t0 = Date.now();
     while (Date.now() - t0 < 45000) {
-      // あとは 出て きた ものに 答えて、けっかまで
+      // あとは出てきたものに答えて、けっかまで
       const s = await p.evaluate(() => {
         const v = (q) => {
           const e = document.querySelector(q);

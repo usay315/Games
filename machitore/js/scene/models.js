@@ -1,10 +1,10 @@
-// 手づくりの 3D（画像も 外の モデルも 使わない）：お店の 建物・乗りもの・カラッポン・さいころ・旗・お金の ふくろ
+// 手づくりの 3D（画像も外のモデルも使わない）：お店の建物・乗りもの・カラッポン・さいころ・旗・お金のふくろ
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const col = (c) => new THREE.Color(c);
-// 形に 色を ぬって、場所を 動かす（まとめて 1つの 形に する ため）
+// 形に色をぬって、場所を動かす（まとめて 1つの形にするため）
 export function part(g, c, x = 0, y = 0, z = 0, o = {}) {
   g = g.index ? g.toNonIndexed() : g;
   const k = col(c);
@@ -19,7 +19,7 @@ export function part(g, c, x = 0, y = 0, z = 0, o = {}) {
   if (o.rz) g.rotateZ(o.rz);
   return g.translate(x, y, z);
 }
-export const merge = (l) => {
+export const mergeParts = (l) => {
   const g = mergeGeometries(l);
   g.computeVertexNormals();
   return g;
@@ -37,10 +37,10 @@ const gable = (w, h, d) => {
   return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
 };
 
-// ---------- お店（種類ごとに「体」と「持ち主の 色に なる 部分」） ----------
-export const SHOP_GEO = {
+// ---------- お店（種類ごとに「体」と「持ち主の色になる部分」） ----------
+export const SHOP_GEOMETRIES = {
   farm: () => ({
-    body: merge([
+    body: mergeParts([
       part(box(0.95, 0.06, 0.8), '#8a5f3c', 0, 0.03, 0),
       ...[-0.3, -0.1, 0.1, 0.3].flatMap((z) =>
         [-0.36, -0.2, -0.04].map((x) => part(sph(0.075, 6, 5), '#5fbf4a', x, 0.11, z)),
@@ -48,80 +48,80 @@ export const SHOP_GEO = {
       part(box(0.34, 0.3, 0.42), '#fff3dc', 0.27, 0.2, 0),
       part(box(0.12, 0.17, 0.02), '#8a5f3c', 0.27, 0.13, 0.22),
     ]),
-    tint: merge([part(gable(0.44, 0.24, 0.5), '#ffffff', 0.27, 0.35, 0)]),
+    tint: mergeParts([part(gable(0.44, 0.24, 0.5), '#ffffff', 0.27, 0.35, 0)]),
   }),
   fish: () => ({
-    body: merge([
+    body: mergeParts([
       part(box(0.95, 0.07, 0.34), '#c99a63', 0, 0.12, -0.24),
       ...[-0.4, 0, 0.4].map((x) => part(cyl(0.04, 0.04, 0.3, 6), '#8a5f3c', x, 0.06, -0.1)),
       part(sph(0.2, 10, 6), '#ffffff', 0, 0.15, 0.2, { s: [1.9, 0.55, 0.85] }),
       part(box(0.2, 0.16, 0.2), '#dff4ff', -0.08, 0.28, 0.2),
       part(cyl(0.015, 0.015, 0.42, 5), '#8a5f3c', 0.14, 0.4, 0.2),
     ]),
-    tint: merge([
+    tint: mergeParts([
       part(box(0.26, 0.05, 0.26), '#ffffff', -0.08, 0.385, 0.2),
       part(box(0.2, 0.13, 0.015), '#ffffff', 0.25, 0.53, 0.2),
       part(box(0.3, 0.2, 0.26), '#ffffff', -0.28, 0.26, -0.24),
     ]),
   }),
   food: () => ({
-    body: merge([
+    body: mergeParts([
       part(box(0.74, 0.44, 0.56), '#fff3dc', 0, 0.22, 0),
       part(box(0.3, 0.2, 0.02), '#7fd0ff', -0.15, 0.24, 0.285),
       part(box(0.16, 0.3, 0.02), '#8a5f3c', 0.2, 0.15, 0.285),
       part(box(0.8, 0.05, 0.62), '#c98a4b', 0, 0.46, 0),
     ]),
-    tint: merge([
+    tint: mergeParts([
       part(box(0.82, 0.05, 0.26), '#ffffff', 0, 0.42, 0.38, { rx: 0 }),
       part(box(0.5, 0.22, 0.07), '#ffffff', 0, 0.6, 0.12),
       part(cyl(0.11, 0.08, 0.05, 10), '#ffffff', 0, 0.75, 0.12),
     ]),
   }),
   make: () => ({
-    body: merge([
+    body: mergeParts([
       part(box(0.9, 0.36, 0.56), '#e8edf3', 0, 0.18, 0),
       ...[-0.28, 0, 0.28].map((x) => part(box(0.14, 0.12, 0.02), '#7fd0ff', x, 0.2, 0.285)),
       part(cyl(0.07, 0.09, 0.62, 8), '#c3ccd8', 0.32, 0.5, -0.16),
       part(cyl(0.07, 0.09, 0.5, 8), '#c3ccd8', 0.12, 0.45, -0.16),
       part(cyl(0.075, 0.075, 0.07, 8), '#ff6b5e', 0.32, 0.74, -0.16),
     ]),
-    tint: merge([-0.3, 0, 0.3].map((x) => part(gable(0.3, 0.17, 0.58), '#ffffff', x, 0.36, 0))),
+    tint: mergeParts([-0.3, 0, 0.3].map((x) => part(gable(0.3, 0.17, 0.58), '#ffffff', x, 0.36, 0))),
   }),
   sight: () => ({
-    body: merge([
+    body: mergeParts([
       part(box(0.8, 0.1, 0.8), '#cfd6de', 0, 0.05, 0),
       part(box(0.56, 0.24, 0.56), '#fff8ea', 0, 0.22, 0),
       part(box(0.38, 0.22, 0.38), '#fff8ea', 0, 0.5, 0),
       part(box(0.14, 0.16, 0.02), '#8a5f3c', 0, 0.18, 0.29),
       part(sph(0.05, 6, 5), '#ffd23f', 0, 0.89, 0),
     ]),
-    tint: merge([
+    tint: mergeParts([
       part(new THREE.ConeGeometry(0.56, 0.18, 4, 1), '#ffffff', 0, 0.42, 0, { ry: Math.PI / 4 }),
       part(new THREE.ConeGeometry(0.42, 0.26, 4, 1), '#ffffff', 0, 0.73, 0, { ry: Math.PI / 4 }),
     ]),
   }),
   tech: () => ({
-    body: merge([
+    body: mergeParts([
       part(cyl(0.4, 0.42, 0.24, 14), '#f2f6fb', 0, 0.12, 0),
       part(cyl(0.05, 0.08, 0.7, 8), '#dfe6ee', 0, 0.55, 0),
       part(cyl(0.41, 0.41, 0.06, 14), '#7fd0ff', 0, 0.16, 0),
     ]),
-    tint: merge([
+    tint: mergeParts([
       part(new THREE.SphereGeometry(0.34, 14, 7, 0, 7, 0, Math.PI / 2), '#ffffff', 0, 0.24, 0),
       part(sph(0.11, 8, 6), '#ffffff', 0, 0.94, 0),
       part(new THREE.TorusGeometry(0.2, 0.03, 6, 14), '#ffffff', 0, 0.76, 0, { rx: Math.PI / 2 }),
     ]),
   }),
 };
-export const PLOT_GEO = () =>
-  merge([
+export const emptyPlotGeometry = () =>
+  mergeParts([
     part(box(0.62, 0.05, 0.5), '#f4ead0', 0, 0.025, 0),
     part(cyl(0.02, 0.02, 0.34, 5), '#a9794c', 0, 0.18, 0),
     part(box(0.34, 0.18, 0.03), '#ffffff', 0, 0.36, 0),
   ]);
 
 // ---------- 乗りもの（汽車・船・ひこうき）。前は +z ----------
-// skin：汽車の 色（きせかえ）。人の 色（color）は、うしろの 車・えんとつ・つばさに のこす＝だれの 駒か いつも 分かる
+// skin：汽車の色（きせかえ）。人の色（color）は、うしろの車・えんとつ・つばさにのこす＝だれの駒かいつも分かる
 export function buildVehicle(color, skin = null) {
   const g = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -140,7 +140,7 @@ export function buildVehicle(color, skin = null) {
       ),
     );
   const M = (l) => {
-    const m = new THREE.Mesh(merge(l), mat);
+    const m = new THREE.Mesh(mergeParts(l), mat);
     m.castShadow = true;
     return m;
   };
@@ -165,7 +165,7 @@ export function buildVehicle(color, skin = null) {
   rail.add(
     M(
       [
-        // 人が 乗る 車（やねなし）
+        // 人が乗る車（やねなし）
         part(rbox(1.06, 0.2, 1.3, 0.08), dark, 0, 0.36, -0.72),
         part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -0.12),
         part(rbox(1.08, 0.42, 0.12, 0.05), own, 0, 0.6, -1.32),
@@ -179,7 +179,7 @@ export function buildVehicle(color, skin = null) {
   const fast = new THREE.Group();
   fast.add(
     M([
-      // さいころ 3こ いじょうの とき：鼻の 長い はやい 列車
+      // さいころ 3こいじょうのとき：鼻の長いはやい列車
       part(sph(0.5, 16, 10), c, 0, 0.56, 0.82, { s: [1.06, 0.84, 2.5] }),
       part(rbox(1.08, 0.56, 1.9, 0.16), c, 0, 0.56, -0.55),
       part(rbox(1.1, 0.13, 2.0, 0.05), lite, 0, 0.5, -0.5),
@@ -243,12 +243,14 @@ export function buildVehicle(color, skin = null) {
   };
 }
 
-// ---------- にじいろ列車の にじ（駒の 上に かかる 7色の わ。1つの 形） ----------
-export const RAINBOW = ['#ff4d5a', '#ff9a2e', '#ffe14d', '#4fd06a', '#38b6ff', '#5a6bff', '#b06bff'];
-export const rainbowGeo = () =>
-  merge(RAINBOW.map((c, i) => part(new THREE.TorusGeometry(2.05 - i * 0.15, 0.09, 5, 22, Math.PI), c, 0, 0.1, 0)));
-// お店の「体」と「持ち主の 色」を 1つに（描く 回数が 半分に なる）。aTint が 1の ところだけ、持ち主の 色が かかる
-export function shopGeo({ body, tint }) {
+// ---------- にじいろ列車のにじ（駒の上にかかる 7色のわ。1つの形） ----------
+export const RAINBOW_COLORS = ['#ff4d5a', '#ff9a2e', '#ffe14d', '#4fd06a', '#38b6ff', '#5a6bff', '#b06bff'];
+export const rainbowTrainGeometry = () =>
+  mergeParts(
+    RAINBOW_COLORS.map((c, i) => part(new THREE.TorusGeometry(2.05 - i * 0.15, 0.09, 5, 22, Math.PI), c, 0, 0.1, 0)),
+  );
+// お店の「体」と「持ち主の色」を 1つに（描く回数が半分になる）。aTint が 1のところだけ、持ち主の色がかかる
+export function shopGeometry({ body, tint }) {
   for (const [g, v] of [
     [body, 0],
     [tint, 1],
@@ -260,7 +262,7 @@ export function shopGeo({ body, tint }) {
   tint.dispose();
   return g;
 }
-export function shopMat() {
+export function shopMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   m.onBeforeCompile = (s) => {
     s.vertexShader = `attribute float aTint;\n${s.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor *= mix(vec3(1.), instanceColor, aTint);\n#endif')}`;
@@ -268,7 +270,7 @@ export function shopMat() {
   return m;
 }
 
-// ---------- カラッポン：おなかを すかせた がまぐち（小銭入れ）の おばけ ----------
+// ---------- カラッポン：おなかをすかせたがまぐち（小銭入れ）のおばけ ----------
 export function buildPest() {
   const g = new THREE.Group();
   const body = new THREE.Group();
@@ -400,7 +402,7 @@ export function buildPest() {
   };
 }
 
-// ---------- さいころ（出た 目を 上・手前に 見せる） ----------
+// ---------- さいころ（出た目を上・手前に見せる） ----------
 export function buildDie(k = null) {
   const tex = (n) => {
     const c = document.createElement('canvas');
@@ -451,15 +453,15 @@ export function buildDie(k = null) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  const order = [3, 4, 1, 6, 2, 5]; // +x -x +y -y +z -z（向かいあう 面は 足して 7）
+  const order = [3, 4, 1, 6, 2, 5]; // +x -x +y -y +z -z（向かいあう面は足して 7）
   const m = new THREE.Mesh(
     new RoundedBoxGeometry(1, 1, 1, 4, 0.14),
     order.map((n) => new THREE.MeshLambertMaterial({ map: tex(n) })),
   );
   return m;
 }
-// 出た 目 n が カメラの ほう（+z）を 向く 回し方
-export const DIE_ROT = {
+// 出た目 n がカメラのほう（+z）を向く回し方
+export const DIE_ROTATIONS = {
   2: [0, 0, 0],
   5: [0, Math.PI, 0],
   3: [0, -Math.PI / 2, 0],
@@ -469,7 +471,7 @@ export const DIE_ROT = {
 };
 
 export function buildFlag(color = '#ff3d6e') {
-  // もくてきちの 旗
+  // もくてきちの旗
   const g = new THREE.Group();
   const pole = new THREE.Mesh(
     cyl(0.07, 0.09, 4.4, 8).translate(0, 2.2, 0),
@@ -480,7 +482,7 @@ export function buildFlag(color = '#ff3d6e') {
   const fg = new THREE.PlaneGeometry(2.1, 1.25, 12, 1).translate(1.05, 0, 0);
   const flag = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
   flag.position.y = 3.65;
-  const star = new THREE.Mesh(starGeo(0.36, 0.16, 0.08), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  const star = new THREE.Mesh(starGeometry(0.36, 0.16, 0.08), new THREE.MeshLambertMaterial({ color: 0xffffff }));
   star.position.set(0.95, 3.65, 0);
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.95, 1.35, 9, 24, 1, true).translate(0, 4.5, 0),
@@ -509,7 +511,7 @@ export function buildFlag(color = '#ff3d6e') {
     },
   };
 }
-export function starGeo(R = 1, r = 0.45, d = 0.3) {
+export function starGeometry(R = 1, r = 0.45, d = 0.3) {
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = Math.PI / 2 + (i * Math.PI) / 5;
@@ -525,8 +527,8 @@ export function starGeo(R = 1, r = 0.45, d = 0.3) {
     bevelSegments: 1,
   }).translate(0, 0, -d / 2);
 }
-export const BAG_GEO = () =>
-  merge([
+export const moneyBagGeometry = () =>
+  mergeParts([
     part(sph(0.42, 10, 8), '#d99a4a', 0, 0.36, 0, { s: [1, 0.92, 1] }),
     part(cyl(0.12, 0.2, 0.18, 8), '#d99a4a', 0, 0.78, 0),
     part(new THREE.TorusGeometry(0.15, 0.05, 6, 12), '#ff6b5e', 0, 0.72, 0, { rx: Math.PI / 2 }),

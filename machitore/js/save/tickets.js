@@ -1,6 +1,6 @@
-// 旅の きっぷ：さいごまで 遊ぶと もらえて、さいころ・きらきら・汽笛と とりかえる。お金では 買えない（遊んだ 分だけ）
+// 旅のきっぷ：さいごまで遊ぶともらえて、さいころ・きらきら・汽笛ととりかえる。お金では買えない（遊んだ分だけ）
 import { store } from './profile.js';
-export const GOODS = [
+export const TICKET_GOODS = [
   {
     id: 'd-berry',
     k: 'dice',
@@ -80,23 +80,23 @@ export const GOODS = [
   { id: 'h-bell', k: 'horn', name: 'すずの 音', icon: '🔔', cost: 6 },
   { id: 'h-song', k: 'horn', name: 'メロディーの 音', icon: '🎵', cost: 12 },
 ];
-export const KINDS = {
+export const TICKET_KINDS = {
   dice: ['🎲', 'さいころの 色'],
   trail: ['✨', '{走|はし}る ときの きらきら'],
   horn: ['📯', '{出発|しゅっぱつ}の 音'],
 };
 export const tickets = () => ({ n: 0, all: 0, have: {}, on: {}, ...store.get('tix', {}) });
-export const using = (k) => GOODS.find((g) => g.id === tickets().on[k] && g.k === k) || null;
-export function gain(n) {
+export const equippedGoods = (k) => TICKET_GOODS.find((g) => g.id === tickets().on[k] && g.k === k) || null;
+export function addTickets(n) {
   const t = tickets();
   t.n += n;
   t.all += n;
   store.set('tix', t);
   return t.n;
 }
-export function swapFor(id) {
+export function exchangeTicket(id) {
   const t = tickets();
-  const g = GOODS.find((x) => x.id === id);
+  const g = TICKET_GOODS.find((x) => x.id === id);
   if (!g || t.have[id] || t.n < g.cost) return false;
   t.n -= g.cost;
   t.have[id] = 1;
@@ -104,19 +104,19 @@ export function swapFor(id) {
   store.set('tix', t);
   return true;
 }
-export function wear(k, id) {
+export function equip(k, id) {
   const t = tickets();
   if (id && !t.have[id]) return;
   t.on[k] = t.on[k] === id ? '' : id;
   store.set('tix', t);
 }
-// 1回の 遊びで もらえる 数：さいごまで 2・一番のり 1回 1・ミッション 1つ 1・1位（みんなでは めあて）2・あたらしい メダル 1つ 2
-export function earned(game, medalN = 0) {
-  const { S } = game;
-  const h = S.players.filter((p) => p.human);
+// 1回の遊びでもらえる数：さいごまで 2・一番のり 1回 1・ミッション 1つ 1・1位（みんなではめあて）2・あたらしいメダル 1つ 2
+export function earnedTickets(game, medalN = 0) {
+  const { state } = game;
+  const h = state.players.filter((p) => p.human);
   if (!h.length) return [];
-  const tm = S.over?.team;
-  const win = tm ? tm.ok : S.players[S.over.ranking[0].p].human;
+  const tm = state.over?.team;
+  const win = tm ? tm.ok : state.players[state.over.ranking[0].p].human;
   return [
     ['さいごまで {遊|あそ}んだ', 2],
     ['一番のり', h.reduce((n, p) => n + p.arrived, 0)],

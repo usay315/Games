@@ -1,15 +1,15 @@
-// ランドマーク 40この 専用 3D（ぜんぶ 手づくり。画像も 外の モデルも 使わない）
-// ・1つ ＝ 1つに まとめた 形（色は 頂点）。足もとの 半径は だいたい 1.5、前（カメラの がわ）は ＋z
-// ・足すとき：下の LANDMARK_GEO に 形、data の landmarks に 場所と 文、`node tools/machitore/assets.mjs landmarks` で 写真（img/lm_*.webp）
+// ランドマーク 40この専用 3D（ぜんぶ手づくり。画像も外のモデルも使わない）
+// ・1つ＝ 1つにまとめた形（色は頂点）。足もとの半径はだいたい 1.5、前（カメラのがわ）は＋z
+// ・足すとき：下の LANDMARK_GEO に形、data の landmarks に場所と文、`node tools/machitore/assets.mjs landmarks` で写真（img/lm_*.webp）
 import * as THREE from 'three';
-import { part as P, merge } from './models.js';
+import { part as P, mergeParts } from './models.js';
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
 const sph = (r, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
 const cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n);
 const ico = (r) => new THREE.IcosahedronGeometry(r, 0);
-// 四角い 台（上と 下で 大きさが ちがう。お城の 石がき・屋根・ピラミッド）
+// 四角い台（上と下で大きさがちがう。お城の石がき・屋根・ピラミッド）
 const frus = (wt, wb, h, dt = wt, db = wb) => {
   const g = new THREE.BoxGeometry(1, h, 1);
   const p = g.attributes.position;
@@ -33,7 +33,7 @@ const flat = (pts, h) => {
   pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
   s.closePath();
   return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
-}; // 上から 見た 形を 上へ のばす
+}; // 上から見た形を上へのばす
 const star = (n, R, r, turn = 0) =>
   Array.from({ length: n * 2 }, (_, i) => {
     const a = (i / (n * 2)) * Math.PI * 2 + turn;
@@ -42,7 +42,7 @@ const star = (n, R, r, turn = 0) =>
   });
 const circle = (r, n = 28) =>
   Array.from({ length: n }, (_, i) => [Math.sin((i / n) * 6.2832) * r, Math.cos((i / n) * 6.2832) * r]);
-// 2つの 点を つなぐ 棒
+// 2つの点をつなぐ棒
 const bar = (a, b, w, c, w2 = w) => {
   const A = new THREE.Vector3(...a);
   const B = new THREE.Vector3(...b);
@@ -74,15 +74,15 @@ const palm = (x, y, z, s = 1) => [
     ),
   ),
 ];
-// お城・お寺の 屋根：広がった 四角い 台 ＋ 上の むね
+// お城・お寺の屋根：広がった四角い台＋上のむね
 const roof = (w, d, h, y, c, z = 0, x = 0, top = 0.62) => P(frus(w * top, w, h, d * top, d), c, x, y + h / 2, z);
 const shp = (pts) => {
   const s = new THREE.Shape();
   pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
   s.closePath();
   return s;
-}; // 正面から 見た 形
-// あつみの ある 山形の やね（w はば・h 高さ・d おくゆき・t あつみ。むねは 前後の むき、ry で 回す）
+}; // 正面から見た形
+// あつみのある山形のやね（w はば・h 高さ・d おくゆき・t あつみ。むねは前後のむき、ry で回す）
 const gab = (w, h, d, t, c, x, y, z, ry = 0) => {
   const k = (t * w) / 2 / h;
   return P(
@@ -104,7 +104,7 @@ const gab = (w, h, d, t, c, x, y, z, ry = 0) => {
     { ry },
   );
 };
-// 唐破風：まん中が まるく もり上がる やね
+// 唐破風：まん中がまるくもり上がるやね
 const hafu = (w, h, d, c, x, y, z, n = 12) => {
   const f = (q) => h * (0.86 * Math.exp(-((q * 2.5) ** 2)) + 0.14 * q * q);
   return P(
@@ -132,7 +132,7 @@ const raw = (pos) => {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
   return g;
-}; // 三角形の 点を そのまま
+}; // 三角形の点をそのまま
 const oct = (r) => new THREE.OctahedronGeometry(r, 0);
 let seed = 1;
 const rnd = () => {
@@ -151,8 +151,8 @@ const rough = (g, k) => {
   return g;
 };
 
-export const LANDMARK_GEO = {
-  // 五稜郭：星の 形の ほりと 石がき・まん中に 役所・まわりに さくら
+export const LANDMARK_GEOMETRIES = {
+  // 五稜郭：星の形のほりと石がき・まん中に役所・まわりにさくら
   hakodate() {
     const T = Math.PI;
     const l = [
@@ -180,7 +180,7 @@ export const LANDMARK_GEO = {
     l.push(P(box(0.13, 0.05, 0.5), '#c79a63', 0, 0.3, 1.02));
     return l;
   },
-  // 山寺：岩の がけの 上の おどう・長い 石だん
+  // 山寺：岩のがけの上のおどう・長い石だん
   yamagata() {
     seed = 11;
     const l = [
@@ -245,7 +245,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 634メートルの タワー：三本足から 丸い 柱へ・2つの てんぼう台・細い 先
+  // 634メートルのタワー：三本足から丸い柱へ・2つのてんぼう台・細い先
   tokyo() {
     const l = [P(flat(circle(1.05), 0.08), '#dfe6ea'), P(flat(circle(0.8), 0.13), '#c6d2da')];
     const A = [0, 2.094, 4.189].map((a) => a + 0.5);
@@ -306,7 +306,7 @@ export const LANDMARK_GEO = {
     l.push(...tree(0.55, 0.05, 0.95, 0.8), ...tree(0.1, 0.05, 1.12, 0.7), ...tree(-0.35, 0.05, 1.08, 0.75));
     return l;
   },
-  // 恐竜の 博物館：銀色の たまごの ドーム・草を 食べる 首の 長い 恐竜
+  // 恐竜の博物館：銀色のたまごのドーム・草を食べる首の長い恐竜
   fukui() {
     const l = [
       P(flat(circle(1.6), 0.06), '#a5dc7c'),
@@ -379,7 +379,7 @@ export const LANDMARK_GEO = {
     );
     return l;
   },
-  // 姫路城：石がき・白い かべ・かさなる 屋根・金の しゃち
+  // 姫路城：石がき・白いかべ・かさなる屋根・金のしゃち
   himeji() {
     const l = [P(flat(circle(1.6), 0.07), '#9ad47a')];
     const W = '#ffffff';
@@ -440,7 +440,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 宮島の 大鳥居：海に 立つ 朱色の 門
+  // 宮島の大鳥居：海に立つ朱色の門
   hiroshima() {
     const V = '#f2552c';
     const l = [
@@ -492,7 +492,7 @@ export const LANDMARK_GEO = {
     );
     return l;
   },
-  // かずら橋：谷に かかる つるの つり橋
+  // かずら橋：谷にかかるつるのつり橋
   miyoshi() {
     seed = 5;
     const l = [P(flat(circle(1.55), 0.05), '#8ed37a'), P(box(0.72, 0.03, 2.86), '#56bdf0', 0, 0.06, 0)];
@@ -538,7 +538,7 @@ export const LANDMARK_GEO = {
     for (const z of [-1.1, -0.2, 0.45, 1.15]) l.push(P(box(0.3, 0.012, 0.04), '#ffffff', -0.05, 0.085, z, { ry: 0.3 }));
     return l;
   },
-  // 桜島：海の 火山（けむりは stage が うごかす）
+  // 桜島：海の火山（けむりは stage がうごかす）
   kagoshima() {
     seed = 21;
     const g = new THREE.LatheGeometry(
@@ -602,7 +602,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 札幌の 時計台：白い 板の かべ・赤い やね・まん中に 時計の 塔
+  // 札幌の時計台：白い板のかべ・赤いやね・まん中に時計の塔
   sapporo() {
     const W = '#fffdf4';
     const R = '#d9493c';
@@ -683,7 +683,7 @@ export const LANDMARK_GEO = {
     );
     return l;
   },
-  // 会津の 鶴ヶ城：赤い かわら・白い かべの 大きな 天守 1つ・長い ろうか・前に 赤べこ
+  // 会津の鶴ヶ城：赤いかわら・白いかべの大きな天守 1つ・長いろうか・前に赤べこ
   aizuwakamatsu() {
     const W = '#ffffff';
     const R = '#cc5138';
@@ -715,7 +715,7 @@ export const LANDMARK_GEO = {
       P(tri(w * 0.66, 0.18, w * 0.74), R, X, y - 0.02, Z, { ry: Math.PI / 2 }),
       ...[-1, 1].map((s) => P(cone(0.035, 0.11, 5), '#e9eef2', X + s * w * 0.33, y + 0.18, Z, { rz: s * 0.3 })),
     );
-    // 走長屋（ながい ろうか）と すみの やぐら
+    // 走長屋（ながいろうか）とすみのやぐら
     l.push(
       P(frus(0.36, 0.56, 0.4, 1.3, 1.5), S, -1.05, 0.24, 0.2),
       P(box(0.3, 0.22, 1.2), W, -1.05, 0.54, 0.2),
@@ -751,7 +751,7 @@ export const LANDMARK_GEO = {
     l.push(...pine(1.3, 0.05, -0.75, 1.3), ...pine(1.35, 0.05, 0.72, 1));
     return l;
   },
-  // 日光の 陽明門：白い 柱・金の かざり・黒い やね（まん中が まるく もり上がる 唐破風）
+  // 日光の陽明門：白い柱・金のかざり・黒いやね（まん中がまるくもり上がる唐破風）
   nikko() {
     const W = '#fffaf0';
     const G = '#ffc933';
@@ -848,7 +848,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 白川郷の 合掌造り：手を 合わせた 形の 草の 大きな やね・田んぼ
+  // 白川郷の合掌造り：手を合わせた形の草の大きなやね・田んぼ
   takayama() {
     const l = [P(flat(circle(1.6), 0.06), '#9ad47a')];
     const K = '#c2a56c';
@@ -905,7 +905,7 @@ export const LANDMARK_GEO = {
     l.push(...tree(-0.28, 0.04, 1.28, 0.75, '#7ccf5e'), ...tree(0.72, 0.04, 1.2, 0.7, '#ffb35c'));
     return l;
   },
-  // 奈良の 大仏：銅の 大仏・金の 光背・はすの 台・おじぎの シカ
+  // 奈良の大仏：銅の大仏・金の光背・はすの台・おじぎのシカ
   nara() {
     const C = '#7f927c';
     const D = '#64765f';
@@ -927,7 +927,7 @@ export const LANDMARK_GEO = {
         }),
       );
     }
-    // 光背（うしろの 金の わ）
+    // 光背（うしろの金のわ）
     l.push(
       P(
         new THREE.ExtrudeGeometry(shp(star(16, 1.15, 0.98)), { depth: 0.05, bevelEnabled: false }),
@@ -978,7 +978,7 @@ export const LANDMARK_GEO = {
       P(frus(0.035, 0.065, 0.1, 0.03, 0.05), C, 0, 1.87, Z + 0.3),
       P(box(0.1, 0.022, 0.02), '#4d5c4c', 0, 1.785, Z + 0.285),
     );
-    // うで：右手は 前へ 上げて、左手は ひざの 上
+    // うで：右手は前へ上げて、左手はひざの上
     l.push(
       bar([-0.44, 1.4, Z], [-0.6, 0.98, Z + 0.22], 0.25, C, 0.22),
       bar([-0.6, 0.98, Z + 0.2], [-0.46, 1.22, Z + 0.56], 0.18, C, 0.14),
@@ -1025,7 +1025,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 出雲の 大しめなわ：ふとい わらの つな・X の 形の 千木が ある おやしろ
+  // 出雲の大しめなわ：ふといわらのつな・X の形の千木があるおやしろ
   izumo() {
     const l = [
       P(flat(circle(1.6), 0.06), '#9ad47a'),
@@ -1060,7 +1060,7 @@ export const LANDMARK_GEO = {
         );
       }
     }
-    // しめなわ：ねじった 太い つな（色は らせん）
+    // しめなわ：ねじった太いつな（色はらせん）
     const Lx = 1.24;
     const Y = 0.9;
     const zr = 0.74;
@@ -1109,7 +1109,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 道後温泉 本館：かさなる やね・こうしの まど・赤い ガラスの 太鼓の へやと 白さぎ・ゆげ
+  // 道後温泉本館：かさなるやね・こうしのまど・赤いガラスの太鼓のへやと白さぎ・ゆげ
   matsuyama() {
     const W = '#fff0d2';
     const N = '#8a5f3c';
@@ -1142,7 +1142,7 @@ export const LANDMARK_GEO = {
       P(box(0.92, 0.05, 0.08), E, -0.2, 1.83, -0.3),
       ...[-1, 1].map((s) => P(tri(0.42, 0.18, 0.02), W, -0.2 + s * 0.432, 1.58, -0.3, { ry: Math.PI / 2 })),
     );
-    // 上の 太鼓の へや（赤い ガラス）と 白さぎ
+    // 上の太鼓のへや（赤いガラス）と白さぎ
     l.push(
       P(box(0.4, 0.08, 0.4), N, -0.2, 1.86, -0.3),
       P(box(0.3, 0.26, 0.3), '#ff4f3a', -0.2, 2.02, -0.3),
@@ -1166,7 +1166,7 @@ export const LANDMARK_GEO = {
         P(cone(0.018, 0.1, 4), '#ffb52e', x + 0.21, y + 0.36, z, { rz: -1.6 }),
       );
     }
-    // 右の べつの たてもの（やねの むきが ちがう）
+    // 右のべつのたてもの（やねのむきがちがう）
     floor(1.0, 0.02, 0.56, 0.84, 0.06, 0.66, 3);
     rf(1.0, 0.02, 0.82, 1.1, 0.72, 0.12, 0.76);
     l.push(
@@ -1174,7 +1174,7 @@ export const LANDMARK_GEO = {
       P(tri(0.4, 0.2, 0.02), W, 1.0, 0.84, 0.445),
       P(box(0.07, 0.05, 0.9), E, 1.0, 1.12, 0.02),
     );
-    // げんかん：まるい やねと のれん
+    // げんかん：まるいやねとのれん
     l.push(
       P(box(0.7, 0.4, 0.34), N, -0.2, 0.26, 0.5),
       P(box(0.52, 0.18, 0.02), '#2f62c4', -0.2, 0.34, 0.68),
@@ -1186,7 +1186,7 @@ export const LANDMARK_GEO = {
     for (const s of [-1, 1]) {
       l.push(P(sph(0.065, 7, 5), '#ffd98a', -0.2 + s * 0.42, 0.36, 0.72, { s: [0.85, 1.25, 0.85] }));
     }
-    // 足湯と ゆげ
+    // 足湯とゆげ
     l.push(
       P(cyl(0.34, 0.36, 0.1, 10), '#b7b0a4', 0.82, 0.1, 0.98),
       P(cyl(0.28, 0.28, 0.02, 10), '#6fd3ea', 0.82, 0.155, 0.98),
@@ -1213,7 +1213,7 @@ export const LANDMARK_GEO = {
     l.push(...pine(-1.36, 0.04, -0.5, 1.2));
     return l;
   },
-  // 長崎の めがね橋：石の アーチが 2つ。水に うつると めがね
+  // 長崎のめがね橋：石のアーチが 2つ。水にうつるとめがね
   nagasaki() {
     const S = '#c3bcae';
     const D = '#9a9386';
@@ -1263,7 +1263,7 @@ export const LANDMARK_GEO = {
         if (i) l.push(P(box(0.07, 0.22, 0.07), D, x, top(x) + 0.12, z));
       }
     }
-    // 水に うつった かげ（前の 水面に さかさの 形。すきまが めがねの レンズ）
+    // 水にうつったかげ（前の水面にさかさの形。すきまがめがねのレンズ）
     const k = 1.25;
     const un = (g, c, x, y, z) => l.push(P(g.scale(1, k, 1).rotateX(Math.PI / 2), c, x, y, z));
     un(
@@ -1277,7 +1277,7 @@ export const LANDMARK_GEO = {
       un(new THREE.CircleGeometry(r + 0.1, 14, 0, Math.PI), '#d5ddd6', s * cx, 0.052, zf + 0.03);
       un(new THREE.CircleGeometry(r, 14, 0, Math.PI), '#4fb4ea', s * cx, 0.059, zf + 0.03);
     }
-    // 川岸の 石がき・木・とび石・ハートの 石
+    // 川岸の石がき・木・とび石・ハートの石
     for (const s of [-1, 1]) {
       const b = circle(1.6, 40).filter(([x]) => x * s > 1.0);
       const o = b.sort((p, q) => p[1] - q[1]);
@@ -1329,7 +1329,7 @@ export const LANDMARK_GEO = {
     return l;
   },
 
-  // 万里の長城：山の 尾根を うねる かべと 見はり台
+  // 万里の長城：山の尾根をうねるかべと見はり台
   beijing() {
     seed = 9;
     const l = [P(rough(frus(1.9, 3.1, 0.34, 1.6, 2.7), 0.14), '#86c56c', 0, 0.16, 0)];
@@ -1410,7 +1410,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // エッフェル塔：4本の 足が 上で 1本に なる 鉄の 塔
+  // エッフェル塔：4本の足が上で 1本になる鉄の塔
   paris() {
     const C = '#a8744a';
     const D = '#8a5c38';
@@ -1431,7 +1431,7 @@ export const LANDMARK_GEO = {
       P(box(2.6, 0.068, 0.5), '#f0e3c0', 0, 0.035, 0),
     ];
     const w = (y) => 0.05 + 0.92 * Math.exp(-y * 0.92);
-    const Y = [0.08, 0.45, 0.85, 1.25, 1.7, 2.2, 2.75, 3.35, 4.0]; // 外の はばの 半分
+    const Y = [0.08, 0.45, 0.85, 1.25, 1.7, 2.2, 2.75, 3.35, 4.0]; // 外のはばの半分
     for (const [sx, sz] of [
       [-1, -1],
       [1, -1],
@@ -1503,7 +1503,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // ピラミッドと スフィンクス
+  // ピラミッドとスフィンクス
   cairo() {
     const l = [P(flat(circle(1.75), 0.05), '#f2d48c')];
     const A = '#e8c274';
@@ -1540,7 +1540,7 @@ export const LANDMARK_GEO = {
     l.push(...palm(-1.05, 0.04, 0.75, 1.25), ...palm(-0.8, 0.04, 1.05, 1), ...palm(1.2, 0.04, 0.95, 1.1));
     return l;
   },
-  // 自由の女神：星の 形の 台・たいまつ・7本の とげの かんむり
+  // 自由の女神：星の形の台・たいまつ・7本のとげのかんむり
   newyork() {
     const G = '#79c9ae';
     const g2 = '#5fb396';
@@ -1609,7 +1609,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // モアイ：石の 台に ならぶ
+  // モアイ：石の台にならぶ
   easterisland() {
     seed = 3;
     const l = [
@@ -1662,7 +1662,7 @@ export const LANDMARK_GEO = {
     l.push(...palm(-1.25, 0.06, 0.62, 1), ...palm(1.38, 0.06, -0.55, 1.15));
     return l;
   },
-  // 海べの オペラハウス：ヨットの ほ・貝がらの ような 白い 屋根
+  // 海べのオペラハウス：ヨットのほ・貝がらのような白い屋根
   sydney() {
     const l = [
       P(
@@ -1710,7 +1710,7 @@ export const LANDMARK_GEO = {
       P(box(1.5, 0.08, 0.18), '#f3d9c8', 0, 0.12, -1.3),
     ];
     for (let i = 0; i < 4; i++) l.push(P(box(1.3, 0.06, 0.09), '#f3d9c8', -0.05, 0.04 + i * 0.07, -1.52 + i * 0.09));
-    // 貝がら 1まい：足もと（左右）から、後ろ → 先へ のびる むね（背）へ、ふくらんだ 面を はる
+    // 貝がら 1まい：足もと（左右）から、後ろ→先へのびるむね（背）へ、ふくらんだ面をはる
     const shell = (x, z, s, dir = 1, tilt = 0) => {
       const pos = [];
       const N = 9;
@@ -1779,7 +1779,7 @@ export const LANDMARK_GEO = {
     }
     return l.map((g) => g.rotateY(-1.12));
   },
-  // マチュピチュ：とがった 山・だんだん畑・石の いえ・ラマ
+  // マチュピチュ：とがった山・だんだん畑・石のいえ・ラマ
   cusco() {
     seed = 17;
     const l = [
@@ -1793,7 +1793,7 @@ export const LANDMARK_GEO = {
     ];
     const ST = '#c9c1b1';
     const S2 = '#aca496';
-    // だんだん畑（右の 前へ おりる）と 広場
+    // だんだん畑（右の前へおりる）と広場
     for (let i = 0; i < 6; i++) {
       const y = 1.0 - i * 0.14;
       const z = i * 0.2;
@@ -1818,7 +1818,7 @@ export const LANDMARK_GEO = {
         ),
       ]),
     );
-    // 石の いえ（やねは ない。三角の かべが のこる）
+    // 石のいえ（やねはない。三角のかべがのこる）
     const home = (x, y, z, w, d, ry) => {
       const h = [
         P(box(w, 0.2, 0.05), ST, 0, 0.1, d / 2),
@@ -1882,7 +1882,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // ロンドンの はね橋：2つの とがった 塔・青い つり橋・まん中が ひらいて 船が 通る
+  // ロンドンのはね橋：2つのとがった塔・青いつり橋・まん中がひらいて船が通る
   london() {
     const S = '#efe0bd';
     const T = '#d9c79c';
@@ -1943,7 +1943,7 @@ export const LANDMARK_GEO = {
           bar([-0.39 + i * 0.195, i % 2 ? 1.6 : 1.46, z], [-0.195 + i * 0.195, i % 2 ? 1.46 : 1.6, z], 0.03, '#d5ecf9'),
         );
       }
-    } // 上の わたりろうか
+    } // 上のわたりろうか
     for (const s of [-1, 1]) {
       const x0 = s * 0.38;
       const a = 0.72;
@@ -1955,7 +1955,7 @@ export const LANDMARK_GEO = {
           1,
           8,
         ),
-      ); // ひらいた 道
+      ); // ひらいた道
       l.push(
         P(box(0.66, 0.08, 0.34), '#5b6675', s * 1.12, dY, 0),
         P(box(0.66, 0.09, 0.03), B, s * 1.12, dY + 0.06, 0.18),
@@ -1963,7 +1963,7 @@ export const LANDMARK_GEO = {
         P(box(0.24, 0.78, 0.42), S, s * 1.42, 0.41, 0),
         P(box(0.28, 0.05, 0.46), T, s * 1.42, 0.82, 0),
         P(frus(0.05, 0.26, 0.24, 0.12, 0.42), R, s * 1.42, 0.96, 0),
-      ); // 外の 橋と 小さい 塔
+      ); // 外の橋と小さい塔
       for (const z of [-0.18, 0.18]) {
         const c = (t) => [s * (0.8 + t * 0.58), 1.42 - Math.sin(t * Math.PI * 0.5) * 0.86 + t * t * 0.24, z];
         for (let i = 0; i < 5; i++) l.push(bar(c(i / 5), c((i + 1) / 5), 0.055, B));
@@ -1973,7 +1973,7 @@ export const LANDMARK_GEO = {
         }
       }
     }
-    // 赤い 二かいだてバス と 船
+    // 赤い二かいだてバスと船
     l.push(
       P(box(0.3, 0.2, 0.15), '#f0382e', 1.1, dY + 0.17, 0.02),
       P(box(0.31, 0.04, 0.155), '#dff4ff', 1.1, dY + 0.15, 0.02),
@@ -1996,7 +1996,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 金閣：池に うつる 金の 三階だて（1階だけ 木の 色）・やねの 上の 鳥
+  // 金閣：池にうつる金の三階だて（1階だけ木の色）・やねの上の鳥
   kyoto() {
     const G = '#ffc933';
     const g2 = '#ffe17a';
@@ -2069,7 +2069,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 松本城：黒い いたの かべと 白い かべの 五重・赤い 橋・北アルプスの 山
+  // 松本城：黒いいたのかべと白いかべの五重・赤い橋・北アルプスの山
   matsumoto() {
     seed = 31;
     const K = '#262c36';
@@ -2155,7 +2155,7 @@ export const LANDMARK_GEO = {
     );
     return l;
   },
-  // 立山の 雪の かべ：切り立った 白い かべの 間を バスが 通る
+  // 立山の雪のかべ：切り立った白いかべの間をバスが通る
   tateyama() {
     seed = 41;
     const l = [
@@ -2208,7 +2208,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 屋久島の とても 古い すぎ：こぶだらけの 太い みき・見る ための 台
+  // 屋久島のとても古いすぎ：こぶだらけの太いみき・見るための台
   yakushima() {
     seed = 51;
     const B = '#8f6f55';
@@ -2300,7 +2300,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // コロッセオ：アーチが ならぶ 丸い 競技場。かた方の かべが 高く のこる
+  // コロッセオ：アーチがならぶ丸い競技場。かた方のかべが高くのこる
   rome() {
     const C = '#e6c79a';
     const c2 = '#d3ae7c';
@@ -2378,7 +2378,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // パルテノン神殿：丘の 上・ならんだ 白い はしら・こわれた やね
+  // パルテノン神殿：丘の上・ならんだ白いはしら・こわれたやね
   athens() {
     seed = 61;
     const W = '#fff4dc';
@@ -2479,7 +2479,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // ゴールデンゲートブリッジ：赤い 二つの 塔と 長い ケーブル・きり
+  // ゴールデンゲートブリッジ：赤い二つの塔と長いケーブル・きり
   sanfrancisco() {
     seed = 71;
     const V = '#e8492e';
@@ -2581,7 +2581,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // オランダの 風車：水を くみ上げる 風車が ならぶ・水路・チューリップ
+  // オランダの風車：水をくみ上げる風車がならぶ・水路・チューリップ
   amsterdam() {
     const l = [
       P(flat(circle(1.62), 0.05), '#8fd07a'),
@@ -2647,7 +2647,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // ビクトリアの たき：はばの 広い 水の かべ・水けむり・にじ
+  // ビクトリアのたき：はばの広い水のかべ・水けむり・にじ
   livingstone() {
     seed = 81;
     const l = [P(flat(circle(1.62), 0.05), '#7fae5c')];
@@ -2760,7 +2760,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 太陽の ピラミッド：五だんの 石の 山・まん中の 長い 石だん
+  // 太陽のピラミッド：五だんの石の山・まん中の長い石だん
   mexicocity() {
     const l = [P(flat(circle(1.68), 0.05), '#c9cf86'), P(box(0.62, 0.02, 0.9), '#e6d3a2', 0, 0.06, 1.2)];
     const S = ['#b98f68', '#c79d74', '#bd946b', '#cda57c', '#c2986f'];
@@ -2835,7 +2835,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // タージマハル：白い ドーム・4つの 細い 塔・まっすぐな 長い 池（ニューデリーの 南の アーグラに ある）
+  // タージマハル：白いドーム・4つの細い塔・まっすぐな長い池（ニューデリーの南のアーグラにある）
   newdelhi() {
     const W = '#fffdf6';
     const w2 = '#efe6dc';
@@ -2880,7 +2880,7 @@ export const LANDMARK_GEO = {
           [-0.54, -0.32],
         ].map(([a, b]) => [a * k, b * k]),
         h,
-      ); // 先の とがった アーチ・八角の たてもの
+      ); // 先のとがったアーチ・八角のたてもの
     l.push(P(o8(1, H), W, 0, y, Z), P(o8(1.05, 0.04), w2, 0, y + H, Z));
     for (let i = 0; i < 4; i++) {
       if (i === 2) continue;
@@ -2944,7 +2944,7 @@ export const LANDMARK_GEO = {
         }
         dome(x + sx * 0.016, 1.49, z, 0.078, 7, sm);
       }
-    } // 塔は 少し 外へ かたむく
+    } // 塔は少し外へかたむく
     l.push(
       P(box(0.5, 0.05, 1.12), W, 0, 0.06, 0.94),
       P(box(0.36, 0.06, 1.0), '#4fb9ee', 0, 0.062, 0.94),
@@ -2960,7 +2960,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // カッパドキア：ぼうしを かぶった きのこ岩・岩を ほった 家・空の 気球
+  // カッパドキア：ぼうしをかぶったきのこ岩・岩をほった家・空の気球
   cappadocia() {
     seed = 91;
     const l = [
@@ -3053,7 +3053,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // バオバブの 並木：とても 太い みき・てっぺんだけの 枝・赤土の 道（島の 西がわに ある）
+  // バオバブの並木：とても太いみき・てっぺんだけの枝・赤土の道（島の西がわにある）
   antananarivo() {
     seed = 101;
     const l = [
@@ -3126,7 +3126,7 @@ export const LANDMARK_GEO = {
       P(cyl(0.1, 0.06, 0.08, 6), '#ffd98a', -0.06, 0.45, 0.86),
       P(cyl(0.04, 0.066, 0.17, 6), '#4a8dff', 0.12, 0.15, 0.94),
       P(sph(0.056, 6, 4), '#a8714f', 0.12, 0.28, 0.94),
-    ); // かごを のせて 歩く 人
+    ); // かごをのせて歩く人
     for (const [x, z] of [
       [-1.35, 0.5],
       [0.45, 0.45],
@@ -3136,7 +3136,7 @@ export const LANDMARK_GEO = {
     }
     return l;
   },
-  // 兵馬俑：ならんだ 土の 兵士と 馬（まちの 東の 外がわに ある）
+  // 兵馬俑：ならんだ土の兵士と馬（まちの東の外がわにある）
   xian() {
     const T = ['#d9a27a', '#c98f69', '#e2b189'];
     const D = '#8a5a3f';
@@ -3205,7 +3205,7 @@ export const LANDMARK_GEO = {
     for (const x of [-1.08, 1.05]) l.push(P(ico(0.17), '#59b35a', x, 0.14, 1.18, { s: [1.2, 0.9, 1] }));
     return l;
   },
-  // テーブルマウンテン：上が まっ平らな 山・テーブルクロスの ような 雲・ふもとの まちと ペンギン
+  // テーブルマウンテン：上がまっ平らな山・テーブルクロスのような雲・ふもとのまちとペンギン
   capetown() {
     seed = 111;
     const W = '#ffffff';
@@ -3238,11 +3238,11 @@ export const LANDMARK_GEO = {
     l.push(
       P(flat([...f, [0.92, -0.45], [0.84, -0.78], [-0.84, -0.78], [-0.92, -0.45]], 0.6), '#b3a18a', 0, 0.74, 0),
       P(box(1.72, 0.05, 0.6), '#8fbf68', 0, 1.35, -0.47),
-    ); // たいらな 上
+    ); // たいらな上
     l.push(
       P(rough(cone(0.52, 1.06, 7), 0.1), '#a08f7a', -1.06, 0.56, -0.3),
       P(rough(cone(0.4, 0.7, 7), 0.08), '#a8987c', 1.12, 0.4, -0.12),
-    ); // りょうがわの とがった 山
+    ); // りょうがわのとがった山
     const hem = Array.from({ length: 25 }, (_, i) => {
       const t = i / 24;
       return [
@@ -3260,7 +3260,7 @@ export const LANDMARK_GEO = {
         { rx: -0.1 },
       ),
       P(box(1.5, 0.1, 0.62), W, 0.09, 1.42, -0.4),
-    ); // 雲の テーブルクロス：前へ たれる
+    ); // 雲のテーブルクロス：前へたれる
     for (const [x, z, r] of [
       [-0.6, -0.3, 0.19],
       [-0.3, -0.36, 0.25],
@@ -3314,7 +3314,7 @@ export const LANDMARK_GEO = {
     );
     return l;
   },
-  // 間欠泉：地面から ふき上がる お湯・青い 池・見て いる 人（ゆげは stage が うごかす）
+  // 間欠泉：地面からふき上がるお湯・青い池・見ている人（ゆげは stage がうごかす）
   reykjavik() {
     seed = 121;
     const W = '#ffffff';
@@ -3426,9 +3426,9 @@ export const LANDMARK_GEO = {
   },
 };
 const cache = {};
-export const landmarkGeo = (id) => (cache[id] ||= merge(LANDMARK_GEO[id]()));
-// lift：カメラの がわ（南）が かげに なりすぎないよう、色を 少し 光らせる
-export const landmarkMat = (lift = 0) => {
+export const landmarkGeometry = (id) => (cache[id] ||= mergeParts(LANDMARK_GEOMETRIES[id]()));
+// lift：カメラのがわ（南）がかげになりすぎないよう、色を少し光らせる
+export const landmarkMaterial = (lift = 0) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   if (lift) {
     m.onBeforeCompile = (sh) => {
@@ -3440,4 +3440,4 @@ export const landmarkMat = (lift = 0) => {
   }
   return m;
 };
-export const SMOKE = { kagoshima: [0, 1.62, 0], reykjavik: [0.05, 1.75, 0] }; // けむりが 出る ところ
+export const SMOKE_POINTS = { kagoshima: [0, 1.62, 0], reykjavik: [0.05, 1.75, 0] }; // けむりが出るところ

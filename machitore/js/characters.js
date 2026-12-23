@@ -1,6 +1,6 @@
-// なかま（駒に のる キャラ）。like：好きな お店の 種類（CPUの ときに 買いたがる）。モデルは テニスゲームの assets/models/chars/ を そのまま 使う
-export const COLORS = ['#ff4d5a', '#2f8cff', '#ffb000', '#1fb573'];
-export const CHARS = {
+// なかま（駒にのるキャラ）。like：好きなお店の種類（CPUのときに買いたがる）。モデルはテニスゲームの assets/models/chars/ をそのまま使う
+export const PLAYER_COLORS = ['#ff4d5a', '#2f8cff', '#ffb000', '#1fb573'];
+export const CHARACTERS = {
   yu: { file: 'yu', like: 'sight', name: 'ユウ', tag: 'たびが 大すき', cpu: 'normal' },
   haru: { file: 'haru', like: 'food', name: 'ハル', tag: 'いつでも ダッシュ', cpu: 'normal' },
   gaku: { file: 'gaku', like: 'food', name: 'ガク', tag: 'ごはんが 大すき', cpu: 'easy' },

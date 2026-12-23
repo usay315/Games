@@ -1,9 +1,9 @@
-// 経度・緯度 → 3D の 場所。日本は 平らな 地図・世界は 地球（球）。ほかの ファイルは、どちらでも 同じように 書ける
-//   frame(lon, lat, h) → { p: 場所, up: 上の 向き, north: 北の 向き, east: 東の 向き }
+// 経度・緯度→ 3D の場所。日本は平らな地図・世界は地球（球）。ほかのファイルは、どちらでも同じように書ける
+//   frame(lon, lat, h) → { p: 場所, up: 上の向き, north: 北の向き, east: 東の向き }
 import * as THREE from 'three';
 
 const R = Math.PI / 180;
-export function createGeo(id) {
+export function createProjection(id) {
   const sphere = id === 'world';
   if (sphere) {
     const RAD = 62;
@@ -14,7 +14,7 @@ export function createGeo(id) {
       sphere,
       RAD,
       scale: 0.62,
-      home: { lon: 138, lat: 24 }, // scale：駒・お店の 大きさ
+      home: { lon: 138, lat: 24 }, // scale：駒・お店の大きさ
       up,
       pos: (lon, lat, h = 0, o = new THREE.Vector3()) => up(lon, lat, o).multiplyScalar(RAD + h),
       frame(lon, lat, h = 0) {
@@ -55,10 +55,10 @@ export function createGeo(id) {
     view: { near: 22, far: 170, start: 38, all: 210, pitch: 50 },
   };
 }
-// 場所と 向き（dir：進む 向き）から 行列を 作る（z ＝ 前・y ＝ 上）
+// 場所と向き（dir：進む向き）から行列を作る（z ＝前・y ＝上）
 const _x = new THREE.Vector3();
 const _z = new THREE.Vector3();
-export function lookMat(p, up, dir, s = 1, m = new THREE.Matrix4()) {
+export function orientationMatrix(p, up, dir, s = 1, m = new THREE.Matrix4()) {
   _z.copy(dir).addScaledVector(up, -dir.dot(up));
   if (_z.lengthSq() < 1e-8) _z.set(up.y, up.z, up.x);
   _z.normalize();
@@ -84,7 +84,7 @@ export function lookMat(p, up, dir, s = 1, m = new THREE.Matrix4()) {
   );
 }
 
-// 多角形（輪の 組・経度緯度）→ 三角形。長い 辺は 半分に わる（球に そわせる。辺ごとに 決めるので すきまが できない）
+// 多角形（輪の組・経度緯度）→三角形。長い辺は半分にわる（球にそわせる。辺ごとに決めるのですきまができない）
 export function triangulate(poly, maxDeg) {
   const V = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
   const outer = V(poly[0]);
@@ -133,8 +133,8 @@ export function triangulate(poly, maxDeg) {
   }
   return { pts, tris };
 }
-// 点が 輪の 中に あるか
-export function inside(x, y, ring) {
+// 点が輪の中にあるか
+export function isInsideRing(x, y, ring) {
   let c = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];

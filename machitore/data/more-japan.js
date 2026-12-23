@@ -1,5 +1,5 @@
-// まちトレ！ 日本に 足す まち 51（104 → 155）。型は machitore/data/SCHEMA.md。出典は japan.md
-// 使い方：towns は うしろに 足す。cut は links から 消し、links を 足す（areas は なし）
+// まちトレ！日本に足すまち 51（104 → 155）。型は machitore/data/SCHEMA.md。出典は japan.md
+// 使い方：towns はうしろに足す。cut は links から消し、links を足す（areas はなし）
 export default {
   areas: [],
 
@@ -856,7 +856,7 @@ export default {
     },
   ],
 
-  // 間に 新しい まちが 入る・ほかの 道が できるので 消す
+  // 間に新しいまちが入る・ほかの道ができるので消す
   cut: [
     ['wakkanai', 'asahikawa'],
     ['abashiri', 'kushiro'],
@@ -887,7 +887,7 @@ export default {
     ['naha', 'ishigaki'],
   ],
 
-  // 足す（3つめが ない ものは 線路。4つめは 通り道の [経度, 緯度]）
+  // 足す（3つめがないものは線路。4つめは通り道の [経度, 緯度]）
   links: [
     ['wakkanai', 'nayoro'],
     ['nayoro', 'asahikawa'],

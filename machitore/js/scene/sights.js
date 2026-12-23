@@ -1,14 +1,14 @@
-// 観光の お店の 型・カプセル屋・ゆめの タワー・じぶんの えき（ぜんぶ 手づくり。画像も 外の モデルも 使わない）
-// 使い方（大きさ・土台は SHOP_GEO と 同じ。前は ＋z。いつも 南の 上から 見る 前提）
-// ・観光の お店：id = sightType(店の 絵文字, 店の 名前) → SIGHT_GEO[id]() ＝ { body, tint }。body は 頂点の 色、tint は 白（持ち主の 色を setColorAt）
-//   型ごとに InstancedMesh を 2つ（SHOP_GEO の お店と 同じ 作り方）。だれも 持っていない 型は visible = false に すると、描く 回数が ふえない
-// ・CAPSULE_SHOP_GEO() / DREAM_GEO()（できあがり） / DREAM_SITE_GEO()（工事中） ＝ 頂点の 色つきの 形 1つ。new THREE.Mesh(形, MeshLambertMaterial({ vertexColors: true, flatShading: true }))
-// ・STATION_GEO() ＝ { body, tint }（お店と 同じ。tint は 屋根と 旗）
-// ・見て 確かめる：tools/machitore/sights.html（型の 絵・持ち主の 色・三角形の 数・どの 店が どの 型か）
+// 観光のお店の型・カプセル屋・ゆめのタワー・じぶんのえき（ぜんぶ手づくり。画像も外のモデルも使わない）
+// 使い方（大きさ・土台は SHOP_GEO と同じ。前は＋z。いつも南の上から見る前提）
+// ・観光のお店：id = sightType(店の絵文字, 店の名前) → SIGHT_GEO[id]() ＝ { body, tint }。body は頂点の色、tint は白（持ち主の色を setColorAt）
+//   型ごとに InstancedMesh を 2つ（SHOP_GEO のお店と同じ作り方）。だれも持っていない型は visible = false にすると、描く回数がふえない
+// ・CAPSULE_SHOP_GEO() / DREAM_GEO()（できあがり） / DREAM_SITE_GEO()（工事中）＝頂点の色つきの形 1つ。new THREE.Mesh(形, MeshLambertMaterial({ vertexColors: true, flatShading: true }))
+// ・STATION_GEO() ＝ { body, tint }（お店と同じ。tint は屋根と旗）
+// ・見て確かめる：tools/machitore/sights.html（型の絵・持ち主の色・三角形の数・どの店がどの型か）
 import * as THREE from 'three';
-import { part as P, merge } from './models.js';
+import { part as P, mergeParts } from './models.js';
 
-// ---------- 部品（見えない 下の 面は 作らない＝軽い） ----------
+// ---------- 部品（見えない下の面は作らない＝軽い） ----------
 const cube = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const box = (w, h, d) => {
   const g = cube(w, h, d);
@@ -17,7 +17,7 @@ const box = (w, h, d) => {
 };
 const pane = (w, h) => new THREE.PlaneGeometry(w, h); // まど・戸（前だけ）
 const T4 = Math.PI / 4;
-// たてに まわした 形：[半径, 高さ] を 下から（外 → 上 → 中の 順に つづけると 輪にも なる）。さいごの 半径が 0 より 大きければ ふたを する
+// たてにまわした形：[半径, 高さ] を下から（外→上→中の順につづけると輪にもなる）。さいごの半径が 0 より大きければふたをする
 const lat = (pts, n = 8, turn = 0, open = false) => {
   const v = [];
   const at = ([r, y], i) => {
@@ -78,7 +78,7 @@ const dome = (r, h, n = 8) =>
     ],
     n,
   );
-// 四角い 台（上と 下で 大きさが ちがう）
+// 四角い台（上と下で大きさがちがう）
 const frus = (wt, dt, wb, db, h) => {
   const g = box(1, h, 1);
   const p = g.attributes.position;
@@ -89,7 +89,7 @@ const frus = (wt, dt, wb, db, h) => {
   }
   return g;
 };
-// 三角の 屋根（むねは 前後の 向き。ry で 横向き）
+// 三角の屋根（むねは前後の向き。ry で横向き）
 const gable = (w, h, d) => {
   const s = new THREE.Shape();
   s.moveTo(-w / 2, 0);
@@ -104,7 +104,7 @@ const slab = (pts, d) => {
   s.closePath();
   return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
 };
-// 2つの 点を つなぐ 棒
+// 2つの点をつなぐ棒
 const bar = (a, b, r, c, r2 = r, n = 4) => {
   const A = new THREE.Vector3(...a);
   const d = new THREE.Vector3(...b).sub(A);
@@ -119,7 +119,7 @@ const bar = (a, b, r, c, r2 = r, n = 4) => {
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
   return P(g, c, ...a);
 };
-// 星（まん中が ふくらむ）
+// 星（まん中がふくらむ）
 const star = (R, r, d) => {
   const v = [];
   const q = Array.from({ length: 10 }, (_, i) => {
@@ -163,9 +163,9 @@ const fir = (x, y, z, s = 1, c = '#3f9d62') => [
   P(cone(0.1 * s, 0.2 * s, 5), c, x, y + 0.2 * s, z),
 ];
 
-// ---------- 観光の お店の 型 ----------
-export const SIGHT_GEO = {
-  // 塔：持ち主の 色と 白の しましま・てんぼう台
+// ---------- 観光のお店の型 ----------
+export const SIGHT_GEOMETRIES = {
+  // 塔：持ち主の色と白のしましま・てんぼう台
   tower: () => {
     const q = [
       [0.4, 0.07],
@@ -182,7 +182,7 @@ export const SIGHT_GEO = {
       [-1, 1],
     ].map(([x, z]) => bar([x * 0.29, 0.05, z * 0.29], [x * 0.15, 0.38, z * 0.15], 0.075, W, 0.06));
     return {
-      body: merge([
+      body: mergeParts([
         ground('#dfe6ea'),
         P(seg(1), W),
         P(seg(3), W),
@@ -190,7 +190,7 @@ export const SIGHT_GEO = {
         P(cyl(0.13, 0.13, 0.07, 6), GLASS, 0, 1.06, 0),
         P(cone(0.03, 0.26, 4), GOLD, 0, 1.17, 0),
       ]),
-      tint: merge([
+      tint: mergeParts([
         ...leg,
         P(box(0.4, 0.07, 0.4), W, 0, 0.37, 0),
         P(seg(2), W),
@@ -211,9 +211,9 @@ export const SIGHT_GEO = {
       ]),
     };
   },
-  // お城：石がき・白い かべ・3だんの 屋根・金の かざり
+  // お城：石がき・白いかべ・3だんの屋根・金のかざり
   castle: () => ({
-    body: merge([
+    body: mergeParts([
       P(frus(0.86, 0.8, 1, 0.94, 0.18), '#b4bcc4', 0, 0.09, 0),
       P(box(0.7, 0.3, 0.62), '#fffdf6', 0, 0.33, 0),
       P(box(0.54, 0.28, 0.46), '#fffdf6', 0, 0.65, 0),
@@ -224,16 +224,16 @@ export const SIGHT_GEO = {
       P(pane(0.14, 0.07), DARK, 0, 0.92, 0.155),
       ...[-1, 1].map((q) => P(cone(0.055, 0.18, 4), GOLD, 0.17 * q, 1.17, 0, { rz: -0.35 * q })),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(frus(0.56, 0.48, 0.84, 0.75, 0.11), W, 0, 0.505, 0),
       P(frus(0.4, 0.32, 0.67, 0.58, 0.11), W, 0, 0.815, 0),
       P(gable(0.44, 0.19, 0.52), W, 0, 1.03, 0, { ry: Math.PI / 2 }),
       P(gable(0.26, 0.13, 0.16), W, 0, 0.46, 0.31),
     ]),
   }),
-  // お寺と 庭：赤い とうと 3だんの 屋根・ピンクの 花の 木・赤い 門
+  // お寺と庭：赤いとうと 3だんの屋根・ピンクの花の木・赤い門
   temple: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#a9db7e'),
       ...[0, 1, 2].map((i) => P(box(0.34 - i * 0.05, 0.22, 0.34 - i * 0.05), '#f0583f', -0.17, 0.17 + i * 0.3, -0.14)),
       P(cone(0.035, 0.26, 4), GOLD, -0.17, 1.03, -0.14),
@@ -244,7 +244,7 @@ export const SIGHT_GEO = {
       ...[-0.29, -0.05].map((x) => P(box(0.05, 0.22, 0.05), '#f0583f', x, 0.17, 0.38)),
       P(cube(0.4, 0.06, 0.07), '#f0583f', -0.17, 0.3, 0.38),
     ]),
-    tint: merge(
+    tint: mergeParts(
       [0, 1, 2]
         .map((i) =>
           P(
@@ -258,9 +258,9 @@ export const SIGHT_GEO = {
         .concat([P(box(0.24, 0.07, 0.14), W, 0.24, 0.1, 0.35)]),
     ),
   }),
-  // むかしの たてもの：大きな ピラミッドと はしらの 神殿
+  // むかしのたてもの：大きなピラミッドとはしらの神殿
   ruins: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#f6e3ac'),
       P(
         lat(
@@ -283,18 +283,18 @@ export const SIGHT_GEO = {
       P(box(0.12, 0.1, 0.12), '#fff6e2', -0.3, 0.11, 0.36, { ry: 0.5 }),
       P(cyl(0.05, 0.055, 0.2, 6), W, -0.3, 0.24, 0.36),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(gable(0.62, 0.19, 0.26), W, 0.2, 0.44, 0.3),
       P(cone(0.25, 0.27, 4, T4), W, -0.12, 0.46, -0.14),
       P(box(0.14, 0.05, 0.14), W, -0.3, 0.36, 0.36),
     ]),
   }),
-  // 博物館：はしらの ある 大きな 館・丸い 屋根・前に みどりの 恐竜
+  // 博物館：はしらのある大きな館・丸い屋根・前にみどりの恐竜
   museum: () => {
     const G = '#46b857';
     const z = 0.3;
     return {
-      body: merge([
+      body: mergeParts([
         ground('#dbe2ea'),
         P(box(0.88, 0.36, 0.36), '#fff8ea', 0, 0.25, -0.2),
         P(box(0.94, 0.05, 0.42), '#e2d3b2', 0, 0.44, -0.2),
@@ -313,15 +313,15 @@ export const SIGHT_GEO = {
           [0.12, 0.08],
         ].map(([x, d]) => P(box(0.075, 0.14, 0.06), '#38a048', x, 0.13, z + d)),
       ]),
-      tint: merge([
+      tint: mergeParts([
         P(dome(0.24, 0.28, 8), W, 0, 0.55, -0.2),
         ...[-1, 1].map((q) => P(frus(0.2, 0.3, 0.27, 0.38, 0.06), W, 0.32 * q, 0.495, -0.2)),
       ]),
     };
   },
-  // きょうぎ場：ぐるりと 客席・みどりの 広場・明かり
+  // きょうぎ場：ぐるりと客席・みどりの広場・明かり
   stadium: () => ({
-    body: merge([
+    body: mergeParts([
       P(
         lat(
           [
@@ -363,7 +363,7 @@ export const SIGHT_GEO = {
         P(cube(0.2, 0.12, 0.05), '#fff3a6', 0.4 * s, 0.72, -0.28, { rx: 0.25 }),
       ]),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(
         lat(
           [
@@ -384,9 +384,9 @@ export const SIGHT_GEO = {
       ),
     ]),
   }),
-  // ぶたい（げき場・音楽・まつり）：持ち主の 色の 屋根と 幕・おどる 人・大きな 音ぷ
+  // ぶたい（げき場・音楽・まつり）：持ち主の色の屋根と幕・おどる人・大きな音ぷ
   festival: () => {
-    const note = merge([
+    const note = mergeParts([
       P(ball(0.105, 6), GOLD, 0, 0, 0, { s: [1.2, 0.85, 0.7], rz: 0.3 }),
       P(ball(0.105, 6), GOLD, 0.34, 0.06, 0, { s: [1.2, 0.85, 0.7], rz: 0.3 }),
       P(cube(0.045, 0.42, 0.05), GOLD, 0.095, 0.21, 0),
@@ -396,7 +396,7 @@ export const SIGHT_GEO = {
       .scale(0.86, 0.86, 0.86)
       .rotateX(-0.5);
     return {
-      body: merge([
+      body: mergeParts([
         P(box(0.96, 0.14, 0.9), '#c98a4b', 0, 0.07, 0.03),
         P(box(0.82, 0.02, 0.5), '#ffe6b5', 0, 0.15, 0.17),
         P(box(0.84, 0.4, 0.1), '#5a48a6', 0, 0.34, -0.3),
@@ -405,7 +405,7 @@ export const SIGHT_GEO = {
         P(ball(0.075, 5), '#ffe0c2', 0.02, 0.42, 0.24),
         note.translate(-0.17, 0.75, -0.2),
       ]),
-      tint: merge([
+      tint: mergeParts([
         P(frus(0.8, 0.16, 0.98, 0.42, 0.13), W, 0, 0.605, -0.18),
         ...[-1, 1].map((q) => P(frus(0.26, 0.12, 0.16, 0.12, 0.42), W, 0.37 * q, 0.35, -0.08)),
       ]),
@@ -418,7 +418,7 @@ export const SIGHT_GEO = {
     const z = -0.14;
     const C = ['#ff7fae', '#ffd23f', '#5fc8ff', '#8fdc6a', '#b58cff', '#ff9d4a', '#ff7fae', '#5fc8ff'];
     return {
-      body: merge([
+      body: mergeParts([
         ground('#ffe6b0'),
         ...[0, 1].map((k) => P(cube(0.03, R * 2, 0.03), '#f4f7fb', 0, y, z, { rz: (k * Math.PI) / 2 })),
         ...[-1, 1].map((s) => bar([0.26 * s, 0.05, z + 0.12], [0, y, z + 0.08], 0.035, '#8fa3bd')),
@@ -430,7 +430,7 @@ export const SIGHT_GEO = {
         P(cyl(0.2, 0.2, 0.14, 6), '#fff8ea', 0.2, 0.13, 0.26),
         P(pane(0.1, 0.12), '#ff7fae', 0.2, 0.12, 0.44),
       ]),
-      tint: merge([
+      tint: mergeParts([
         P(
           lat(
             [
@@ -453,14 +453,14 @@ export const SIGHT_GEO = {
       ]),
     };
   },
-  // どうぶつ：きいろい キリンと ペンギン・持ち主の 色の 小屋
+  // どうぶつ：きいろいキリンとペンギン・持ち主の色の小屋
   animal: () => {
     const Y = '#ffc93c';
     const S = '#b9722c';
     const x = 0.2;
     const z = 0.12;
     return {
-      body: merge([
+      body: mergeParts([
         ground('#86d267'),
         P(box(0.4, 0.24, 0.36), CREAM, -0.22, 0.18, -0.18),
         P(pane(0.16, 0.17), WOOD, -0.22, 0.15, 0.005),
@@ -499,18 +499,18 @@ export const SIGHT_GEO = {
         P(ball(0.1, 5), W, -0.24, 0.2, 0.29),
         P(cone(0.035, 0.09, 4).rotateX(1.3), '#ff9d2e', -0.24, 0.34, 0.31),
       ]),
-      tint: merge([
+      tint: mergeParts([
         P(gable(0.54, 0.24, 0.48), W, -0.22, 0.3, -0.18),
         P(box(0.74, 0.05, 0.05), W, 0.02, 0.18, 0.45),
         ...[-0.32, 0.02, 0.36].map((a) => P(box(0.06, 0.18, 0.06), W, a, 0.14, 0.45)),
       ]),
     };
   },
-  // 海（水ぞく館・もぐる・波のり）：青い 水・しおを ふく クジラ・すなはまの パラソル
+  // 海（水ぞく館・もぐる・波のり）：青い水・しおをふくクジラ・すなはまのパラソル
   beach: () => {
     const N = '#2f5fd0';
     return {
-      body: merge([
+      body: mergeParts([
         P(
           lat(
             [
@@ -561,7 +561,7 @@ export const SIGHT_GEO = {
         P(cyl(0.02, 0.025, 0.14, 4), '#e8f8ff', -0.22, 0.36, 0.16),
         ...[-0.07, 0.07].map((a) => P(ball(0.075, 5), '#e8f8ff', -0.22 + a, 0.46, 0.16)),
       ]),
-      tint: merge([
+      tint: mergeParts([
         P(
           lat(
             [
@@ -580,9 +580,9 @@ export const SIGHT_GEO = {
       ]),
     };
   },
-  // 船：水の 上の ほかけ船・うしろに 木の たいこ橋
+  // 船：水の上のほかけ船・うしろに木のたいこ橋
   boat: () => ({
-    body: merge([
+    body: mergeParts([
       P(
         lat(
           [
@@ -624,7 +624,7 @@ export const SIGHT_GEO = {
       bar([0, 0.2, 0.28], [0, 1.0, -0.02], 0.026, '#f4f7fb'),
       P(pane(0.5, 0.03), W, 0, 0.1, 0.42, { rx: -1.2 }),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(
         slab(
           [
@@ -659,9 +659,9 @@ export const SIGHT_GEO = {
       P(cube(0.2, 0.11, 0.03), W, 0.1, 1.0, -0.02, { rx: -0.36 }),
     ]),
   }),
-  // おんせん：岩の おふろ・白い ゆげ・木の やど
+  // おんせん：岩のおふろ・白いゆげ・木のやど
   onsen: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#b8dd8c'),
       P(box(0.8, 0.28, 0.32), '#d8a066', 0, 0.2, -0.26),
       ...[-0.26, 0.26].map((x) => P(pane(0.2, 0.14), '#fff1b0', x, 0.2, -0.095)),
@@ -691,15 +691,15 @@ export const SIGHT_GEO = {
         [0.19, 0.52, 0.18, 0.11],
       ].map(([x, y, z, r]) => P(ball(r, 5), W, x, y, z)),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(gable(0.46, 0.2, 0.96), W, 0, 0.34, -0.26, { ry: Math.PI / 2 }),
       P(gable(0.34, 0.2, 0.34), W, 0, 0.4, -0.2),
       P(pane(0.22, 0.09), W, 0, 0.25, -0.085),
     ]),
   }),
-  // 山：雪の ある 高い 山・どうくつの 入口・ロープウェイ・山小屋
+  // 山：雪のある高い山・どうくつの入口・ロープウェイ・山小屋
   mountain: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#7fc267'),
       P(
         lat(
@@ -770,7 +770,7 @@ export const SIGHT_GEO = {
       P(box(0.04, 0.46, 0.04), '#5d6b80', 0.47, 0.28, 0.2),
       ...fir(-0.4, 0.05, 0.26, 0.9),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(cube(0.2, 0.15, 0.15), W, 0.21, 0.66, 0.1),
       P(box(0.04, 0.09, 0.03), W, 0.21, 0.76, 0.1),
       P(gable(0.36, 0.19, 0.3), W, 0.27, 0.2, 0.25),
@@ -778,9 +778,9 @@ export const SIGHT_GEO = {
       P(cube(0.24, 0.13, 0.03), W, 0.04, 1.15, -0.1),
     ]),
   }),
-  // 雪：雪だるま・三角の 山小屋・もみの木
+  // 雪：雪だるま・三角の山小屋・もみの木
   snow: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#f7fcff', 0.52, 0.09),
       P(gable(0.44, 0.44, 0.34), '#d8a066', -0.21, 0.08, -0.16),
       P(pane(0.13, 0.19), '#fff1b0', -0.21, 0.19, 0.012),
@@ -793,7 +793,7 @@ export const SIGHT_GEO = {
       P(cone(0.085, 0.13, 5), W, 0.38, 0.63, -0.26),
       ...fir(-0.38, 0.07, 0.24, 1.1, '#3a9a72'),
     ]),
-    tint: merge([
+    tint: mergeParts([
       ...[-1, 1].map((q) => P(cube(0.07, 0.6, 0.42), W, -0.21 + 0.15 * q, 0.34, -0.16, { rz: 0.46 * q })),
       P(
         lat(
@@ -812,9 +812,9 @@ export const SIGHT_GEO = {
       P(cyl(0.155, 0.165, 0.07, 7), W, 0.17, 0.405, 0.16),
     ]),
   }),
-  // そのほか：小さな まちなみ・星の かんばん（おみやげ・町あるき）
+  // そのほか：小さなまちなみ・星のかんばん（おみやげ・町あるき）
   other: () => ({
-    body: merge([
+    body: mergeParts([
       ground('#e6d8bf'),
       P(box(0.4, 0.3, 0.44), CREAM, -0.24, 0.21, -0.06),
       P(box(0.36, 0.46, 0.4), '#c9694e', 0.22, 0.29, -0.1),
@@ -828,7 +828,7 @@ export const SIGHT_GEO = {
       P(ball(0.05, 5), '#8fdc6a', 0.31, 0.21, 0.3),
       P(ball(0.05, 5), '#5fc8ff', 0.39, 0.21, 0.3),
     ]),
-    tint: merge([
+    tint: mergeParts([
       P(gable(0.5, 0.24, 0.54), W, -0.24, 0.36, -0.06),
       P(gable(0.46, 0.24, 0.5), W, 0.22, 0.52, -0.1),
       P(box(0.42, 0.04, 0.16), W, 0.22, 0.3, 0.17, { rx: 0.25 }),
@@ -836,8 +836,8 @@ export const SIGHT_GEO = {
   }),
 };
 
-// ---------- お店の 絵文字と 名前 → 型 ----------
-// 先に 名前の ことば（上から じゅんに）、つぎに 絵文字。どちらにも なければ other
+// ---------- お店の絵文字と名前→型 ----------
+// 先に名前のことば（上からじゅんに）、つぎに絵文字。どちらにもなければ other
 const BY_NAME = [
   [/博物館|美術館|図書館/, 'museum'],
   [/水族館|ダイビング|サーフィン|プール|クラゲ|ホテル/, 'beach'],
@@ -867,15 +867,15 @@ const BY_ICON = Object.entries({
   mountain: '⛰🏔🗻🌋🚡🚞🌃💦🪨🦇',
   snow: '🎿⛷⛄🌌🐕🎅',
 }).flatMap(([id, s]) => [...s].map((c) => [c, id]));
-const plain = (s) => String(s).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); // {漢字|かな} → 漢字
+const plain = (s) => String(s).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); // {漢字|かな} →漢字
 export function sightType(icon, name) {
   const n = plain(name || '');
   const i = String(icon || '').replace(/\uFE0F/g, '');
   return BY_NAME.find(([re]) => re.test(n))?.[1] || BY_ICON.find(([c]) => c === i)?.[1] || 'other';
 }
 
-// ---------- カプセル屋：赤い 体・ガラスの 玉・色とりどりの カプセル・ハンドル ----------
-export const CAPSULE_SHOP_GEO = () => {
+// ---------- カプセル屋：赤い体・ガラスの玉・色とりどりのカプセル・ハンドル ----------
+export const capsuleShopGeometry = () => {
   const C = ['#ff5a6a', '#ffd23f', '#4fc3ff', '#7fd957', '#b58cff', '#ff9d4a', '#ff8fc4'];
   const RED = '#f5394c';
   const y = 0.88;
@@ -890,8 +890,8 @@ export const CAPSULE_SHOP_GEO = () => {
     [0.62, 0.12],
     [-0.3, 0.5],
     [0.34, 0.48],
-  ]; // 玉の 表の どこか（よこ・たての 角度）
-  return merge([
+  ]; // 玉の表のどこか（よこ・たての角度）
+  return mergeParts([
     P(
       lat(
         [
@@ -961,8 +961,8 @@ export const CAPSULE_SHOP_GEO = () => {
   ]);
 };
 
-// ---------- みんなの ゆめの タワー（できあがり・工事中） ----------
-export const DREAM_GEO = () => {
+// ---------- みんなのゆめのタワー（できあがり・工事中） ----------
+export const dreamTowerGeometry = () => {
   const l = [];
   const hoop = (R, w, n) =>
     lat(
@@ -976,7 +976,7 @@ export const DREAM_GEO = () => {
       n,
       0,
       true,
-    ); // うかぶ リング
+    ); // うかぶリング
   for (let i = 0; i < 4; i++) {
     const a = T4 + (i * Math.PI) / 2;
     const q = Math.sin(a);
@@ -999,7 +999,7 @@ export const DREAM_GEO = () => {
       ),
     );
   }
-  return merge([
+  return mergeParts([
     P(
       lat(
         [
@@ -1123,13 +1123,13 @@ export const DREAM_GEO = () => {
     P(star(0.33, 0.15, 0.12), GOLD, 0, 2.6, 0, { rx: -0.55 }),
   ]);
 };
-export const DREAM_SITE_GEO = () => {
+export const dreamTowerSiteGeometry = () => {
   const O = '#ff9d2e';
   const Y = '#ffcf33';
   const X = -0.1;
   const q = 0.36;
   const l = [];
-  for (const a of [-q, q]) for (const z of [-q, q]) l.push(P(box(0.05, 1.2, 0.05), O, X + a, 0.66, z)); // 足場の はしら
+  for (const a of [-q, q]) for (const z of [-q, q]) l.push(P(box(0.05, 1.2, 0.05), O, X + a, 0.66, z)); // 足場のはしら
   for (const y of [0.56, 1.04]) {
     l.push(
       P(cube(q * 2 + 0.1, 0.035, 0.13), '#e0b070', X, y, q),
@@ -1140,7 +1140,7 @@ export const DREAM_SITE_GEO = () => {
     bar([X - q, 0.08, q + 0.03], [X + q, 0.54, q + 0.03], 0.022, O),
     bar([X + q, 0.58, q + 0.03], [X - q, 1.02, q + 0.03], 0.022, O),
   );
-  return merge([
+  return mergeParts([
     P(
       lat(
         [
@@ -1180,7 +1180,7 @@ export const DREAM_SITE_GEO = () => {
       0,
       0,
     ),
-    ...l, // 作りかけの とう
+    ...l, // 作りかけのとう
     P(box(0.26, 0.14, 0.26), DARK, 0.5, 0.13, -0.24),
     P(box(0.11, 1.7, 0.11), Y, 0.5, 0.98, -0.24),
     P(box(0.22, 0.19, 0.22), W, 0.5, 1.78, -0.19),
@@ -1197,9 +1197,9 @@ export const DREAM_SITE_GEO = () => {
   ]);
 };
 
-// ---------- じぶんの えき：時計の 塔・ひさし・ホームと 線路 ----------
-export const STATION_GEO = () => ({
-  body: merge([
+// ---------- じぶんのえき：時計の塔・ひさし・ホームと線路 ----------
+export const myStationGeometry = () => ({
+  body: mergeParts([
     P(box(1.1, 0.07, 0.86), '#e6dccb', 0, 0.035, -0.05),
     P(box(1.16, 0.04, 0.2), '#a58a6c', 0, 0.02, 0.44),
     ...[-0.42, -0.21, 0, 0.21, 0.42].map((x) => P(box(0.07, 0.03, 0.2), WOOD, x, 0.05, 0.44)),
@@ -1233,7 +1233,7 @@ export const STATION_GEO = () => ({
     P(box(0.025, 0.24, 0.025), W, 0, 1.03, -0.08),
     P(ball(0.035, 4), GOLD, 0, 1.17, -0.08),
   ]),
-  tint: merge([
+  tint: mergeParts([
     P(gable(0.56, 0.2, 1.04), W, 0, 0.41, -0.16, { ry: Math.PI / 2 }),
     P(
       lat(

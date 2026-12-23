@@ -1,7 +1,7 @@
-// 地方の 曲：音階・楽器・リズムを 地方ごとに かえて、その場で 作る（録音は 使わない・もとに した 曲も ない）
-// ・ふしは 決まりで 作る：強い 拍は 和音の 音、ほかは となりの 音、4小節ずつ A・A'・B・A'、さいごは 主音に もどる
-// ・はじめの 1回だけ 書き出して（OfflineAudioContext）、あとは くり返し 流す＝遊んで いる 間は 重く ならない
-// 1つの 曲：[速さ, 主音(MIDI), 音階, 和音の 進み(度), ふしの 楽器, 伴奏, たいこ, たね]
+// 地方の曲：音階・楽器・リズムを地方ごとにかえて、その場で作る（録音は使わない・もとにした曲もない）
+// ・ふしは決まりで作る：強い拍は和音の音、ほかはとなりの音、4小節ずつ A・A'・B・A'、さいごは主音にもどる
+// ・はじめの 1回だけ書き出して（OfflineAudioContext）、あとはくり返し流す＝遊んでいる間は重くならない
+// 1つの曲：[速さ, 主音(MIDI), 音階, 和音の進み(度), ふしの楽器, 伴奏, たいこ, たね]
 const YO = [0, 2, 5, 7, 9];
 const RITSU = [0, 2, 5, 7, 10];
 const RYU = [0, 4, 5, 7, 11];
@@ -24,8 +24,8 @@ export const TUNES = {
   samerica: [112, 62, MIN5, [0, 10, 5, 0], 'flute', 'bossa', 'hand', 131],
   oceania: [98, 65, MAJ5, [0, 5, 7, 0], 'pluck', 'wide', 'hand', 149],
 };
-// 季節の 音：同じ ふしに、季節の 音色を かさねる（春：高い はじく音・夏：まつりの たいこ・秋：ひくい ふえの こだま・冬：すず）
-export const SEASON = {
+// 季節の音：同じふしに、季節の音色をかさねる（春：高いはじく音・夏：まつりのたいこ・秋：ひくいふえのこだま・冬：すず）
+export const SEASON_STYLES = {
   spring: [1.03, 'pluck', 0.3],
   summer: [1.07, 'matsuri', 0.8],
   autumn: [0.96, 'flute', 0.32],
@@ -33,10 +33,10 @@ export const SEASON = {
 };
 export const seasonOf = (m) =>
   m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
-export function compose(key0) {
-  // → { len 秒, notes: [{ t, d, m, v, k }] }（音を 出さない。テストでも 使う）
+export function composeTune(key0) {
+  // → { len 秒, notes: [{ t, d, m, v, k }] }（音を出さない。テストでも使う）
   const [id, sea] = key0.split(':');
-  const SE = SEASON[sea];
+  const SE = SEASON_STYLES[sea];
   const [bpm0, key, sc, prog, lead, style, drum, seed] = TUNES[id];
   const bpm = bpm0 * (SE ? SE[0] : 1);
   const beat = 60 / bpm;
@@ -201,7 +201,7 @@ export function compose(key0) {
     for (const [at, k] of D) if (at < E) notes.push({ t: t0 + at * h, d: 0.2, m: 0, v: at ? 0.7 : 1, k });
   });
   if (SE) {
-    // かさねる 音は、ふしの 音から 作る（ぶつからない）
+    // かさねる音は、ふしの音から作る（ぶつからない）
     const mel = notes.filter((n) => n.v >= 0.8 && n.k === lead);
     const h = beat / 2;
     const len = song.length * W * beat;
@@ -240,8 +240,8 @@ export function compose(key0) {
   return { len: song.length * W * beat, notes, scale: sc, key };
 }
 export async function renderTune(id) {
-  // → AudioBuffer（つなぎ目で 音が 切れない ように、さいごの ひびきを 頭に 重ねる）
-  const { len, notes } = compose(id);
+  // → AudioBuffer（つなぎ目で音が切れないように、さいごのひびきを頭に重ねる）
+  const { len, notes } = composeTune(id);
   const R = 32000;
   const tail = 1.2;
   const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -342,5 +342,5 @@ export async function renderTune(id) {
   }
   const g = Math.min(0.07 / Math.sqrt(q / L), 0.92 / m);
   for (let i = 0; i < L; i++) d[i] *= g;
-  return o; // 音量を ほかの BGM（RMS 0.07〜0.08）に そろえる
+  return o; // 音量をほかの BGM（RMS 0.07〜0.08）にそろえる
 }

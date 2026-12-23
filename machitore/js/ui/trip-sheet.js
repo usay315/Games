@@ -1,39 +1,41 @@
-// 旅の しおり：1回の 遊びを A4の 1まいに（通った 道・行った まち・買った お店・聞いた 話・書きこむ ところ）。白紙の 白地図も 印刷できる
-// ・紙の 大きさは ぜんぶ --mm（1ミリ）で 書く：画面では 小さく 見せ、印刷では 本物の 1mm
-// ・きろくは この きかいの 中だけ（さいきんの 5回）
-import { $, R, nm, fimg, el, money, mapPaths } from './dom.js';
-import { CHARS, COLORS } from '../characters.js';
+// 旅のしおり：1回の遊びを A4の 1まいに（通った道・行ったまち・買ったお店・聞いた話・書きこむところ）。白紙の白地図も印刷できる
+// ・紙の大きさはぜんぶ --mm（1ミリ）で書く：画面では小さく見せ、印刷では本物の 1mm
+// ・きろくはこのきかいの中だけ（さいきんの 5回）
+import { $, ruby, nameWithKana, faceImage, htmlToElement, money, mapPaths } from './dom.js';
+import { CHARACTERS, PLAYER_COLORS } from '../characters.js';
 import { CONFIG } from '../config.js';
-import { rb } from '../rules/quiz.js';
-import { seg, onSeg, loadGeo } from './panels.js';
-import { whyOf, WHY } from '../rules/shop-stories.js';
-import { trips } from '../save/profile.js';
-import { lines } from '../rules/trip.js';
+import { withKana } from '../rules/quiz.js';
+import { segmentButtons, onSegment, loadMapShape } from './panels.js';
+import { storyOf, STORY_KINDS } from '../rules/shop-stories.js';
+import { recentTrips } from '../save/profile.js';
+import { trailLines } from '../rules/trip.js';
 
 // ---------- 地図 ----------
 const XY = (map, k) => (t) => [(map === 'world' && t.lon < -30 ? t.lon + 360 : t.lon) * k, -t.lat];
-export function tripMap(D, geo, tr) {
-  const { full, path, dots, k } = mapPaths(D, geo);
-  const W = D.id === 'world';
+export function tripMap(mapData, geo, tr) {
+  const { full, path, dots, k } = mapPaths(mapData, geo);
+  const W = mapData.id === 'world';
   const u = full[2] / 190;
-  const xy = XY(D.id, k);
-  const T = Object.fromEntries([...D.towns, ...tr.custom].map((t) => [t.id, t]));
-  const A = Object.fromEntries(D.areas.map((a) => [a.id, a]));
-  const col = Object.fromEntries(D.regions.map((r) => [r.id, r.color]));
+  const xy = XY(mapData.id, k);
+  const T = Object.fromEntries([...mapData.towns, ...tr.custom].map((t) => [t.id, t]));
+  const A = Object.fromEntries(mapData.areas.map((a) => [a.id, a]));
+  const col = Object.fromEntries(mapData.regions.map((r) => [r.id, r.color]));
   const who = tr.p.some((p) => p.h) ? tr.p.filter((p) => p.h) : tr.p;
   const been = new Set(who.flatMap((p) => p.a));
-  const sky = new Set(D.links.filter((l) => l[2] === 'air' || l[2] === 'ship').map(([a, b]) => [a, b].sort().join()));
+  const sky = new Set(
+    mapData.links.filter((l) => l[2] === 'air' || l[2] === 'ship').map(([a, b]) => [a, b].sort().join()),
+  );
   const L = tr.p
     .map((p, i) => {
-      const l = lines(p.t, T, xy, W ? 360 : 0, (i - (tr.p.length - 1) / 2) * u * 0.55, (a, b) =>
+      const l = trailLines(p.t, T, xy, W ? 360 : 0, (i - (tr.p.length - 1) / 2) * u * 0.55, (a, b) =>
         sky.has([a, b].sort().join()),
       );
-      const c = COLORS[i];
+      const c = PLAYER_COLORS[i];
       return `<g fill="none" stroke="${c}" stroke-width="${u * (p.h ? 0.8 : 0.5)}" stroke-linecap="round" opacity="${p.h ? 1 : 0.55}"><path d="${l.land}"/><path d="${l.air}" stroke-dasharray="${u * 1.6} ${u * 1.3}"/></g>`;
     })
     .join('');
   const F = tr.p
-    .flatMap((p, i) => p.won.map((w, n) => ({ t: T[w], c: COLORS[i], n: n + 1, h: p.h })))
+    .flatMap((p, i) => p.won.map((w, n) => ({ t: T[w], c: PLAYER_COLORS[i], n: n + 1, h: p.h })))
     .filter((x) => x.t && x.h);
   const r = u * 2;
   const seen = {};
@@ -45,14 +47,14 @@ export function tripMap(D, geo, tr) {
   return `<svg viewBox="${full.join(' ')}" role="img" aria-label="通った 道の 地図"><g stroke="#a9a28c" stroke-width="${u * 0.25}" stroke-linejoin="round">${(path + dots).replace(/data-a="([^"]+)"/g, (m, id) => `fill="${been.has(id) ? col[A[id].region] : '#fff'}" fill-opacity="${been.has(id) ? 0.38 : 1}"`).replace(/<path {2}/g, '<path fill="#f1eee4" ')}</g>${L}${flags}</svg>`;
 }
 
-// ---------- しおりの 紙 ----------
-export function tripPaper(D, geo, tr) {
+// ---------- しおりの紙 ----------
+export function tripSheet(mapData, geo, tr) {
   const W = tr.map === 'world';
   const key = (q) => {
     const [t, i] = q.split(':');
-    const T = D.towns.find((x) => x.id === t);
+    const T = mapData.towns.find((x) => x.id === t);
     const s = T?.shops[+i];
-    return s ? { ...whyOf(D, t, s[1]), T, icon: s[0] } : null;
+    return s ? { ...storyOf(mapData, t, s[1]), T, icon: s[0] } : null;
   };
   const who = tr.p.filter((p) => p.h);
   const says = [...new Set((who.length ? who : tr.p).flatMap((p) => p.y.slice(-2)))]
@@ -62,7 +64,7 @@ export function tripPaper(D, geo, tr) {
   const row = (p) => {
     const q = tr.p[p];
     const n = tr.p.length > 2 ? 3 : 8;
-    return `<div class="pP" style="--c:${COLORS[p]}">${CHARS[q.c] ? fimg(q.c) : ''}<b>${q.n || CHARS[q.c]?.name || ''}<small>${tr.coop ? '' : `${tr.rank.indexOf(p) + 1}{位|い}　`}${money(q.w)}</small></b><p>🚉 ${q.v}　${W ? '🌐 国' : '🗾 {県|けん}'} ${q.a.length}　🚩 ${q.won.length}回　🛤️ ${q.km.toLocaleString('ja-JP')}km　❓ ${q.q}{問|もん}</p><p class="pS">🏪 ${q.sn}こ${
+    return `<div class="pP" style="--c:${PLAYER_COLORS[p]}">${CHARACTERS[q.c] ? faceImage(q.c) : ''}<b>${q.n || CHARACTERS[q.c]?.name || ''}<small>${tr.coop ? '' : `${tr.rank.indexOf(p) + 1}{位|い}　`}${money(q.w)}</small></b><p>🚉 ${q.v}　${W ? '🌐 国' : '🗾 {県|けん}'} ${q.a.length}　🚩 ${q.won.length}回　🛤️ ${q.km.toLocaleString('ja-JP')}km　❓ ${q.q}{問|もん}</p><p class="pS">🏪 ${q.sn}こ${
       q.s.length
         ? `：${q.s
             .slice(0, n)
@@ -72,14 +74,14 @@ export function tripPaper(D, geo, tr) {
     }</p></div>`;
   };
   return `<div class="paper ${W ? 'pW' : 'pJ'}"><div class="pH"><h1>🚂 ${W ? '{世界|せかい}' : '日本'}の {旅|たび}の しおり</h1><span>${tr.d}　${tr.years}年の {旅|たび}${tr.part ? '（ちほう）' : ''}<br>名前 <u></u></span></div>
-<div class="pM"><div class="pMap">${tripMap(D, geo, tr)}<small>線：通った 道（点線は 空と 海）　①の 数：もくてきちに {着|つ}いた じゅん<br>🚉 まち　${W ? '🌐 国' : '🗾 {県|けん}'}　🚩 一番のり　🛤️ きょり　❓ クイズ　🏪 お店</small></div><div class="pPs">${tr.rank.map(row).join('')}</div></div>
-${says.length ? `<div class="pY"><h2>💡 この {旅|たび}で 聞いた 話</h2>${says.map((x) => `<p><b>${x.icon} ${rb(x.T.name, x.T.kana)}の「${x.name}」</b>${x.text}</p>`).join('')}</div>` : ''}
+<div class="pM"><div class="pMap">${tripMap(mapData, geo, tr)}<small>線：通った 道（点線は 空と 海）　①の 数：もくてきちに {着|つ}いた じゅん<br>🚉 まち　${W ? '🌐 国' : '🗾 {県|けん}'}　🚩 一番のり　🛤️ きょり　❓ クイズ　🏪 お店</small></div><div class="pPs">${tr.rank.map(row).join('')}</div></div>
+${says.length ? `<div class="pY"><h2>💡 この {旅|たび}で 聞いた 話</h2>${says.map((x) => `<p><b>${x.icon} ${withKana(x.T.name, x.T.kana)}の「${x.name}」</b>${x.text}</p>`).join('')}</div>` : ''}
 <div class="pW2"><div class="pQ"><div><b>いちばん 楽しかった まち</b><i></i></div><div><b>本当に 行って みたい まち</b><i></i></div><div class="big"><b>行ったら したい こと・食べたい もの</b><i></i><i></i></div><div class="big"><b>おぼえた こと</b><i></i><i></i></div></div><div class="pD"><b>{絵|え}を かこう</b></div></div>
 <div class="pF">${CONFIG.title}　${CONFIG.sub}　／　お店の ねだんや お金は ゲームの 数字です</div></div>`;
 }
 
-// ---------- 白紙の 白地図 ----------
-export const nearTown = (t) => !(t.area === 'russia' && t.lon > 60); // ヨーロッパを 大きく 出す とき、ロシアの 東の まちは 数えない（数えると、ほかの 国が つぶの ように なる）
+// ---------- 白紙の白地図 ----------
+export const isNearEurope = (t) => !(t.area === 'russia' && t.lon > 60); // ヨーロッパを大きく出すとき、ロシアの東のまちは数えない（数えると、ほかの国がつぶのようになる）
 const center = (ps, add, k) => {
   let best = null;
   for (const p of ps) {
@@ -98,24 +100,24 @@ const center = (ps, add, k) => {
   }
   return best && [(best.x + add(best.x)) * k, -best.y];
 };
-export function blankPaper(D, geo, part = '', ans = false) {
-  const W = D.id === 'world';
-  const { full, path, dots, k } = mapPaths(D, geo);
-  const reg = D.regions.find((r) => r.id === part);
-  const L = D.areas.filter((a) => !part || a.region === part);
+export function blankMapSheet(mapData, geo, part = '', ans = false) {
+  const W = mapData.id === 'world';
+  const { full, path, dots, k } = mapPaths(mapData, geo);
+  const reg = mapData.regions.find((r) => r.id === part);
+  const L = mapData.areas.filter((a) => !part || a.region === part);
   const num = !W || !!part;
   const add = (x) => (W && x < -30 ? 360 : 0);
-  const xy = XY(D.id, k);
+  const xy = XY(mapData.id, k);
   const at = (a) => {
-    const t = D.towns.find((q) => q.area === a.id);
+    const t = mapData.towns.find((q) => q.area === a.id);
     const ps = geo.areas[a.geo];
     return (a.id !== 'russia' && ps && center(ps, add, k)) || (t && xy(t));
   };
   const P = L.map(at);
   let v = full;
   if (part) {
-    const pts = D.towns
-      .filter((t) => L.some((a) => a.id === t.area) && nearTown(t))
+    const pts = mapData.towns
+      .filter((t) => L.some((a) => a.id === t.area) && isNearEurope(t))
       .map(xy)
       .concat(P.filter(Boolean));
     const X = pts.map((q) => q[0]);
@@ -135,20 +137,20 @@ export function blankPaper(D, geo, part = '', ans = false) {
   const cols = n > 30 ? 4 : n > 14 ? 3 : 2;
   const rows = Math.ceil(n / cols);
   const h = 220 - rows * (n > 30 ? 6 : 8);
-  return `<div class="paper pB"><div class="pH"><h1>🗺️ ${W ? '{世界|せかい}' : '日本'}の 白{地図|ちず}${reg ? `（${reg.name}）` : ''}${ans ? '　答え' : ''}</h1><span>月　　日<br>名前 <u></u></span></div><p class="pT">${num ? `${W ? '国' : '{都道府県|とどうふけん}'}の 名前を {番号|ばんごう}の ところに 書こう。通った ところに 色を ぬろう。` : '通った 国や 知って いる 国に 色を ぬろう。海の 名前も 書けるかな？'}</p>${W && !part ? `${draw([-26, -72, 178, 112], 116)}${draw([112, -72, 218, 126], 112)}` : W || part ? draw(v, h) : `<div class="pI">${draw([128.2 * k, -45.7, 18.2 * k, 15.7], h)}<div>${draw([122.6 * k, -30.1, 9 * k, 6.3], 46)}</div></div>`}${num ? `<ol class="pN" style="--n:${cols};--r:${rows};--h:${n > 30 ? 6 : 8}">${L.map((a, i) => `<li><b>${i + 1}</b><span>${ans ? nm(a) : ''}</span></li>`).join('')}</ol>` : ''}<div class="pF">${CONFIG.title}　${CONFIG.sub}</div></div>`;
+  return `<div class="paper pB"><div class="pH"><h1>🗺️ ${W ? '{世界|せかい}' : '日本'}の 白{地図|ちず}${reg ? `（${reg.name}）` : ''}${ans ? '　答え' : ''}</h1><span>月　　日<br>名前 <u></u></span></div><p class="pT">${num ? `${W ? '国' : '{都道府県|とどうふけん}'}の 名前を {番号|ばんごう}の ところに 書こう。通った ところに 色を ぬろう。` : '通った 国や 知って いる 国に 色を ぬろう。海の 名前も 書けるかな？'}</p>${W && !part ? `${draw([-26, -72, 178, 112], 116)}${draw([112, -72, 218, 126], 112)}` : W || part ? draw(v, h) : `<div class="pI">${draw([128.2 * k, -45.7, 18.2 * k, 15.7], h)}<div>${draw([122.6 * k, -30.1, 9 * k, 6.3], 46)}</div></div>`}${num ? `<ol class="pN" style="--n:${cols};--r:${rows};--h:${n > 30 ? 6 : 8}">${L.map((a, i) => `<li><b>${i + 1}</b><span>${ans ? nameWithKana(a) : ''}</span></li>`).join('')}</ol>` : ''}<div class="pF">${CONFIG.title}　${CONFIG.sub}</div></div>`;
 }
 
-// ---------- 見る・印刷する（いまの 画面の 上に かさねる） ----------
+// ---------- 見る・印刷する（いまの画面の上にかさねる） ----------
 const app = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-export function open(title, draw, tools = '') {
-  // draw：紙（.paper）を 1まい いじょう かえす
-  const s = el(
+export function openPrintView(title, draw, tools = '') {
+  // draw：紙（.paper）を 1まいいじょうかえす
+  const s = htmlToElement(
     `<section class="scr solid shi"><div class="topBar"><button class="btn" data-x data-snd="back">◀ もどる</button><h1>${title}</h1><button class="btn sun" data-pr>🖨️ {印刷|いんさつ}</button></div>${tools}<div class="pBs"></div><p class="sub ctr">A4の <b class="pNum">1</b>まいに 入ります。${app() ? 'この {画面|がめん}から {印刷|いんさつ} できない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。' : '{印刷|いんさつ}の {画面|がめん}が 出ない ときは、{画面|がめん}の {写真|しゃしん}（スクリーンショット）を とって ください。'}</p></section>`,
   );
   const box = $('.pBs', s);
   const put = () => {
     const t = document.createElement('template');
-    t.innerHTML = R(draw());
+    t.innerHTML = ruby(draw());
     const L = [...t.content.children];
     $('#paper')?.remove();
     const p = document.createElement('div');
@@ -177,17 +179,17 @@ export function open(title, draw, tools = '') {
   put();
   return { s, put, close };
 }
-export async function openTrip(D, tr) {
-  const geo = await loadGeo(tr.map);
-  return open('📔 {旅|たび}の しおり', () => tripPaper(D, geo, tr));
+export async function openTripSheet(mapData, tr) {
+  const geo = await loadMapShape(tr.map);
+  return openPrintView('📔 {旅|たび}の しおり', () => tripSheet(mapData, geo, tr));
 }
-export async function openBlank(D) {
-  const geo = await loadGeo(D.id);
+export async function openBlankMap(mapData) {
+  const geo = await loadMapShape(mapData.id);
   const st = { part: '', ans: 'no' };
-  const o = open(
+  const o = openPrintView(
     '🗺️ 白{地図|ちず}の 紙',
-    () => blankPaper(D, geo, st.part, st.ans === 'yes'),
-    `<div class="box shiT"><div class="opt"><span>はんい</span>${seg('part', [['', 'ぜんぶ'], ...D.regions.map((r) => [r.id, r.name])], '')}</div><div class="opt"><span>答え</span>${seg(
+    () => blankMapSheet(mapData, geo, st.part, st.ans === 'yes'),
+    `<div class="box shiT"><div class="opt"><span>はんい</span>${segmentButtons('part', [['', 'ぜんぶ'], ...mapData.regions.map((r) => [r.id, r.name])], '')}</div><div class="opt"><span>答え</span>${segmentButtons(
       'ans',
       [
         ['no', 'なし'],
@@ -196,16 +198,16 @@ export async function openBlank(D) {
       'no',
     )}</div></div>`,
   );
-  onSeg(o.s, (k, v) => {
+  onSegment(o.s, (k, v) => {
     st[k] = v;
     o.put();
   });
   return o;
 }
 export const tripList = () =>
-  trips()
+  recentTrips()
     .map(
       (t, i) =>
-        `<button class="sv" data-trip="${i}"><b>📔 ${t.map === 'world' ? '{世界|せかい}' : '日本'}の {旅|たび}</b><span>${t.p.map((p) => (CHARS[p.c] ? fimg(p.c) : '')).join('')}</span><small>${t.d}　${t.years}年の {旅|たび}</small></button>`,
+        `<button class="sv" data-trip="${i}"><b>📔 ${t.map === 'world' ? '{世界|せかい}' : '日本'}の {旅|たび}</b><span>${t.p.map((p) => (CHARACTERS[p.c] ? faceImage(p.c) : '')).join('')}</span><small>${t.d}　${t.years}年の {旅|たび}</small></button>`,
     )
     .join('');

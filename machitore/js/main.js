@@ -1,14 +1,14 @@
-// 入り口：画面の 行き来・タイトルの うしろで 回る 地球・音の じゅんび・エラーの 受け皿
+// 入り口：画面の行き来・タイトルのうしろで回る地球・音のじゅんび・エラーの受け皿
 import { initSound, playBgm } from './sound/sound.js';
 import { $, wipe } from './ui/dom.js';
 import { startPlay } from './play/play.js';
 import { createGame } from './rules/engine.js';
 import { createStage } from './scene/stage.js';
-import { saves, freeSlot, myTowns } from './save/profile.js';
+import { savedGames, freeSlot, myTowns } from './save/profile.js';
 import { CONFIG } from './config.js';
 import * as Scr from './ui/screens.js';
 import { LESSON } from './play/lesson.js';
-import { measure, keep } from './scene/speed-test.js';
+import { measureSpeed, saveSpeedResult } from './scene/speed-test.js';
 
 const canvas = $('#view');
 const V = new URL(import.meta.url).search;
@@ -24,18 +24,18 @@ const fonts = Promise.race([
 ]);
 
 async function startDemo() {
-  // タイトルの うしろ：地球が ゆっくり 回る（CPUも 動かない ので かるい）
+  // タイトルのうしろ：地球がゆっくり回る（CPUも動かないのでかるい）
   if (demo) return;
-  const D = await Scr.loadData('world');
-  const g = createGame(D, { years: 1, seed: 7, pest: 'off', players: [{ char: 'yu', name: '' }] });
+  const mapData = await Scr.loadMapData('world');
+  const g = createGame(mapData, { years: 1, seed: 7, pest: 'off', players: [{ char: 'yu', name: '' }] });
   g.apply({ type: 'start' });
-  g.S.shops.forEach((s, i) => {
+  g.state.shops.forEach((s, i) => {
     if (i % 3 === 0) {
       s.o = i % 4;
       s.l = 1 + (i % 3);
     }
   });
-  const st = await createStage(canvas, g, D, { url: V, font: "'MT Head', sans-serif" });
+  const st = await createStage(canvas, g, mapData, { url: V, font: "'MT Head', sans-serif" });
   let lon = 132;
   demo = st;
   st.map.labels.visible = false;
@@ -57,13 +57,13 @@ const stopDemo = () => {
 };
 async function start({ map, opts, slot = 0, lesson = false }) {
   await wipe(async () => {
-    Scr.clear();
+    Scr.clearScreen();
     $('#panel').innerHTML = '';
     stopDemo();
     cur?.dispose();
-    const D = await Scr.loadData(map);
+    const mapData = await Scr.loadMapData(map);
     cur = await startPlay({
-      D,
+      mapData,
       opts,
       canvas,
       slot,
@@ -73,8 +73,8 @@ async function start({ map, opts, slot = 0, lesson = false }) {
         $('#hud').hidden = true;
         document.querySelectorAll('#panel .toast, #panel .mPop').forEach((e) => e.remove());
         const next = (map, x) =>
-          start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.S), ...x } }).catch(fail);
-        Scr.result(
+          start({ map, slot: Math.max(0, freeSlot()), opts: { ...fromState(game.state), ...x } }).catch(fail);
+        Scr.showResult(
           go,
           game,
           () => next(map, {}),
@@ -86,11 +86,11 @@ async function start({ map, opts, slot = 0, lesson = false }) {
   window.__mt.play = cur;
   cur.run().catch(fail);
 }
-const fromState = (S) => ({
-  ...S.opts,
-  regions: S.regions,
-  custom: S.custom,
-  players: S.players.map((p) => ({
+const fromState = (state) => ({
+  ...state.opts,
+  regions: state.regions,
+  custom: state.custom,
+  players: state.players.map((p) => ({
     char: p.char,
     name: p.name,
     human: p.human,
@@ -100,39 +100,39 @@ const fromState = (S) => ({
     skin: p.skin,
   })),
 });
-// 日本の つづきで 世界へ：そうしさんの 一部と カプセルを もって いく
+// 日本のつづきで世界へ：そうしさんの一部とカプセルをもっていく
 const abroad = (g) => ({
   regions: null,
   custom: myTowns().filter((t) => t.map === 'world'),
-  leg: { map: 'japan', worth: g.S.players.map((p) => g.worth(p.i)) },
-  carry: g.S.players.map((p) => ({
+  leg: { map: 'japan', worth: g.state.players.map((p) => g.worth(p.i)) },
+  carry: g.state.players.map((p) => ({
     money: Math.min(CONFIG.carry.max, Math.max(0, Math.round((g.worth(p.i) * CONFIG.carry.rate) / 10) * 10)),
     items: p.items.slice(0, 4),
   })),
 });
-// はやさ しらべ：タイトルの 地球を かたづけて、はかる ための 舞台に 入れかえる → せっていに もどって けっかを 見せる
+// はやさしらべ：タイトルの地球をかたづけて、はかるための舞台に入れかえる→せっていにもどってけっかを見せる
 async function speed(map) {
   let r = null;
   await wipe(async () => {
     stopDemo();
     $('#panel').innerHTML = '';
   });
-  const part = Scr.speedBar();
-  const D = await Scr.loadData(map);
-  r = await measure({ createStage, canvas, D, url: V, font: "'MT Head', sans-serif", onPart: part });
-  keep(r);
+  const part = Scr.showSpeedProgress();
+  const mapData = await Scr.loadMapData(map);
+  r = await measureSpeed({ createStage, canvas, mapData, url: V, font: "'MT Head', sans-serif", onPart: part });
+  saveSpeedResult(r);
   await wipe(async () => {
     await startDemo();
-    Scr.options(go);
+    Scr.showOptions(go);
   });
-  Scr.speedPop(go, r);
+  Scr.showSpeedResult(go, r);
 }
 async function go(to, arg) {
   if (to === 'speed') return cur ? null : speed(arg || 'japan').catch(fail);
   if (to === 'start') return start(arg).catch(fail);
   if (to === 'lesson') return start({ ...LESSON, slot: -1, lesson: true }).catch(fail);
   if (to === 'resume') {
-    const x = saves()[arg ?? 0] || saves().find(Boolean);
+    const x = savedGames()[arg ?? 0] || savedGames().find(Boolean);
     return x ? start({ map: x.s.map, opts: x.s, slot: x.slot }).catch(fail) : null;
   }
   if (cur) {
@@ -141,25 +141,25 @@ async function go(to, arg) {
       cur = null;
       window.__mt.play = null;
       await startDemo();
-      if (to === 'title') Scr.title(go);
-      else if (to === 'mode') Scr.mode(go);
+      if (to === 'title') Scr.showTitle(go);
+      else if (to === 'mode') Scr.showMapSelect(go);
     });
     if (to === 'title' || to === 'mode') return null;
   }
   ({
-    title: Scr.title,
-    mode: Scr.mode,
-    zukan: Scr.zukanScr,
-    mine: Scr.mineScr,
-    tix: Scr.tix,
-    train: Scr.train,
-    how: Scr.how,
-    opt: Scr.options,
+    title: Scr.showTitle,
+    mode: Scr.showMapSelect,
+    zukan: Scr.showZukanScreen,
+    mine: Scr.showMyTownScreen,
+    tix: Scr.showTickets,
+    train: Scr.showQuizTraining,
+    how: Scr.showHowToPlay,
+    opt: Scr.showOptions,
   })[to](go);
   return null;
 }
 function fail(e) {
-  // 止まったら：つづきから もどれる ことを 伝える
+  // 止まったら：つづきからもどれることを伝える
   console.error(e);
   $('#boot')?.remove();
   const b = document.createElement('div');
@@ -185,7 +185,7 @@ for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 (async () => {
   await fonts;
   await startDemo();
-  Scr.title(go);
+  Scr.showTitle(go);
   playBgm('menu');
   const b = $('#boot');
   b.style.opacity = 0;

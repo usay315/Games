@@ -7,15 +7,15 @@
 // 型を ぜんぶ ならべて、赤・青・きいろ・みどりの 持ち主の 色で 見せる（光・見る 角度は ゲームの 舞台 stage.js と 同じ）
 // ほかの 道具から：await window.ready のあと window.info（三角形・大きさ・持ち主の 色の 広さ・店の 数）、window.shot({ ids, pitch, turn, cell })（PNG の data URL）
 import * as THREE from 'three';
-import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from '../../machitore/js/scene/sights.js';
-import { SHOP_GEO } from '../../machitore/js/scene/models.js';
-import { COLORS } from '../../machitore/js/characters.js';
+import { SIGHT_GEOMETRIES, sightType, capsuleShopGeometry, dreamTowerGeometry, dreamTowerSiteGeometry, myStationGeometry } from '../../machitore/js/scene/sights.js';
+import { SHOP_GEOMETRIES } from '../../machitore/js/scene/models.js';
+import { PLAYER_COLORS } from '../../machitore/js/characters.js';
 import J from '../../machitore/data/japan.js';
 import W from '../../machitore/data/world.js';
 const $ = (i) => document.getElementById(i), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false;
-const body = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), tint = COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
-const EXTRA = { capsule: () => ({ body: CAPSULE_SHOP_GEO() }), dream: () => ({ body: DREAM_GEO() }), dreamSite: () => ({ body: DREAM_SITE_GEO() }), station: STATION_GEO }, OLD = { もとの観光: SHOP_GEO.sight };
-const geo = {}, get = (id) => (geo[id] ||= (SIGHT_GEO[id] || EXTRA[id] || OLD[id])()), tris = (g) => (g ? g.attributes.position.count / 3 : 0);
+const body = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), tint = PLAYER_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+const EXTRA = { capsule: () => ({ body: capsuleShopGeometry() }), dream: () => ({ body: dreamTowerGeometry() }), dreamSite: () => ({ body: dreamTowerSiteGeometry() }), station: myStationGeometry }, OLD = { もとの観光: SHOP_GEOMETRIES.sight };
+const geo = {}, get = (id) => (geo[id] ||= (SIGHT_GEOMETRIES[id] || EXTRA[id] || OLD[id])()), tris = (g) => (g ? g.attributes.position.count / 3 : 0);
 // 1つの ます目に 1つ 描く（stage.js と 同じ：視野 38・上から pitch 度・北西の 上から 光）
 function cell(id, o, x, y, w, h, { pitch = 50, turn = 0, size = 1.75, tall = 0.42, bg = '#a9dc84', flat = false } = {}) {
   const s = new THREE.Scene(), g = get(id), add = (q, m) => { if (!q) return; const e = new THREE.Mesh(q, m); e.castShadow = e.receiveShadow = !flat; e.rotation.y = turn; s.add(e); };
@@ -30,7 +30,7 @@ function sheet(cv, cols, rows, w, h, f, labels = [], pad = 20) {
   cv.width = cols * w; cv.height = rows * (h + pad); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#22304f'; x.font = '14px sans-serif';
   for (let j = 0; j < rows; j++) { x.drawImage(r.domElement, 0, j * h, cols * w, h, 0, j * (h + pad), cols * w, h); for (let i = 0; i < cols; i++) x.fillText(labels[j * cols + i] || '', i * w + 6, j * (h + pad) + h + 15); }
 }
-const ids = Object.keys(SIGHT_GEO), info = {}, shops = [['日本', J], ['世界', W]].flatMap(([m, d]) => d.towns.flatMap((t) => t.shops.filter((s) => s[2] === 'sight').map((s) => ({ m, town: t.name, icon: s[0], name: s[1], type: sightType(s[0], s[1]) }))));
+const ids = Object.keys(SIGHT_GEOMETRIES), info = {}, shops = [['日本', J], ['世界', W]].flatMap(([m, d]) => d.towns.flatMap((t) => t.shops.filter((s) => s[2] === 'sight').map((s) => ({ m, town: t.name, icon: s[0], name: s[1], type: sightType(s[0], s[1]) }))));
 for (const id of [...ids, ...Object.keys(EXTRA), ...Object.keys(OLD)]) {
   const g = get(id), b = new THREE.Box3(); for (const q of [g.body, g.tint]) if (q) { q.computeBoundingBox(); b.union(q.boundingBox); }
   r.setSize(200, 200); cell(id, 0, 0, 0, 200, 200, { flat: true, size: 2.6, tall: 0.6 }); const p = new Uint8Array(160000), gl = r.getContext(); gl.readPixels(0, 0, 200, 200, gl.RGBA, gl.UNSIGNED_BYTE, p); let R = 0, B = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 128) R++; else if (p[i + 2] > 128) B++; }

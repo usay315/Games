@@ -1,5 +1,5 @@
-// はじめての れんしゅう：九州だけの 小さな たびで、さいころ → 行き先 → お店 → カプセル → もくてきち を 1つずつ。
-// ルールは いつもと 同じ。することを 1つずつ 言うだけ（ずるは しない）。ほぞんは しない
+// はじめてのれんしゅう：九州だけの小さなたびで、さいころ→行き先→お店→カプセル→もくてきちを 1つずつ。
+// ルールはいつもと同じ。することを 1つずつ言うだけ（ずるはしない）。ほぞんはしない
 export const LESSON = {
   map: 'japan',
   opts: {
@@ -19,19 +19,19 @@ export const LESSON = {
     ],
   },
 };
-export const MAX = 6; // 6か月 たったら、着いて いなくても おしまい
+export const LESSON_MONTHS = 6; // 6か月たったら、着いていなくてもおしまい
 
 export function createCoach(game, { months = Infinity } = {}) {
-  // months：れんしゅうを しないで はじめた 人にも、さいしょの 何か月かは 同じ ひとことを 出す
-  const { S } = game;
+  // months：れんしゅうをしないではじめた人にも、さいしょの何か月かは同じひとことを出す
+  const { state } = game;
   const seen = new Set();
   const once = (k, t) => (seen.has(k) ? null : (seen.add(k), t));
   let end = null;
   return {
     tip(phase) {
-      if (S.round >= months) return null;
-      const p = S.players[S.turn];
-      const d = game.dist(S.goal, p.at);
+      if (state.round >= months) return null;
+      const p = state.players[state.turn];
+      const d = game.dist(state.goal, p.at);
       if (phase === 'roll') {
         return (
           once('roll', '下の <b>さいころ</b>を おして みよう。出た 数だけ すすめるよ') ||
@@ -43,7 +43,7 @@ export function createCoach(game, { months = Infinity } = {}) {
       }
       if (phase === 'move') {
         const { to } = game.options();
-        return to.has(S.goal)
+        return to.has(state.goal)
           ? once('win', '🚩 もくてきちに {着|つ}ける！ <b>🚩の まち</b>を えらぼう')
           : once('move', '光って いる マスが、行ける ところ。1つ タップして「<b>行く</b>」を おそう') ||
               (seen.has('shop')
@@ -60,8 +60,8 @@ export function createCoach(game, { months = Infinity } = {}) {
       return null;
     },
     watch(ev) {
-      if (ev.some((e) => e.e === 'arrive' && S.players[e.p].human)) end = 'goal';
-      else if (S.round >= MAX && S.phase === 'roll') end ||= 'time';
+      if (ev.some((e) => e.type === 'arrive' && state.players[e.p].human)) end = 'goal';
+      else if (state.round >= LESSON_MONTHS && state.phase === 'roll') end ||= 'time';
       return end;
     },
   };

@@ -1,4 +1,4 @@
-// まちトレ！の データの 検査（machitore/data/*.js）。型は machitore/data/SCHEMA.md
+// まちトレ！のデータの検査（machitore/data/*.js）。型は machitore/data/SCHEMA.md
 //   node tools/machitore/check-data.mjs [japan|world]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const strip = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
 const kana = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2');
 const bare = (s) => String(s).replace(/\{[^{}]*\}/g, '');
 
-export function checkMap(D) {
+export function checkMap(mapData) {
   const err = [];
   const warn = [];
   const E = (m) => err.push(m);
@@ -30,10 +30,10 @@ export function checkMap(D) {
       W(`${where}：長い（${[...strip(s).replace(/ /g, '')].length} > ${max}字）${s}`);
     }
   };
-  const regions = new Set(D.regions.map((r) => r.id));
-  for (const r of D.regions) text(`regions.${r.id}`, r.name);
+  const regions = new Set(mapData.regions.map((r) => r.id));
+  for (const r of mapData.regions) text(`regions.${r.id}`, r.name);
   const areas = new Map();
-  for (const a of D.areas) {
+  for (const a of mapData.areas) {
     if (areas.has(a.id)) E(`areas.${a.id}：id が 重なっている`);
     areas.set(a.id, a);
     if (!regions.has(a.region)) E(`areas.${a.id}：region「${a.region}」が ない`);
@@ -44,7 +44,7 @@ export function checkMap(D) {
       if (!f.icon) E(`areas.${a.id}.famous：icon が ない`);
       if (f.top && !f.src) E(`areas.${a.id}.famous ${f.name}：top なのに src が ない`);
     }
-    if (D.id === 'world') {
+    if (mapData.id === 'world') {
       for (const k of ['iso2', 'continent', 'hello']) if (!a[k]) E(`areas.${a.id}.${k} が ない`);
       if (a.hello) text(`areas.${a.id}.hello`, `${a.hello.text}${a.hello.lang}`);
     }
@@ -54,7 +54,7 @@ export function checkMap(D) {
   const names = new Set();
   let shops = 0;
   const tiers = {};
-  for (const t of D.towns) {
+  for (const t of mapData.towns) {
     const w = `towns.${t.id}`;
     if (towns.has(t.id)) E(`${w}：id が 重なっている`);
     towns.set(t.id, t);
@@ -65,7 +65,7 @@ export function checkMap(D) {
     used.add(t.area);
     if (!t.name || !/^[ぁ-んァ-ヶー・ ]+$/.test(t.kana || '')) E(`${w}：name・kana を 見る（${t.name}・${t.kana}）`);
     if (!(t.lon >= -180 && t.lon <= 180 && t.lat >= -90 && t.lat <= 90)) E(`${w}：lon・lat が おかしい`);
-    if (D.id === 'japan' && !(t.lon > 122 && t.lon < 146 && t.lat > 24 && t.lat < 46)) E(`${w}：日本の 外`);
+    if (mapData.id === 'japan' && !(t.lon > 122 && t.lon < 146 && t.lat > 24 && t.lat < 46)) E(`${w}：日本の 外`);
     text(`${w}.fact`, t.fact, 60);
     text(`${w}.hint`, t.hint, 32);
     const h = strip(t.hint || '') + kana(t.hint || '');
@@ -93,7 +93,7 @@ export function checkMap(D) {
   }
   for (const a of areas.keys()) if (!used.has(a)) E(`areas.${a}：まちが 1つも ない`);
   const adj = new Map([...towns.keys()].map((k) => [k, new Set()]));
-  for (const [a, b, type = 'rail'] of D.links) {
+  for (const [a, b, type = 'rail'] of mapData.links) {
     if (!towns.has(a) || !towns.has(b)) {
       E(`links：${a} - ${b} の まちが ない`);
       continue;
@@ -114,9 +114,9 @@ export function checkMap(D) {
   if (seen.size !== towns.size) {
     E(`つながって いない まち：${[...towns.keys()].filter((k) => !seen.has(k)).join('・')}`);
   }
-  // 専用の 3D が ある ランドマーク：まち・つながる お店・文・写真・形
+  // 専用の 3D があるランドマーク：まち・つながるお店・文・写真・形
   const lm = new Set();
-  for (const m of D.landmarks || []) {
+  for (const m of mapData.landmarks || []) {
     const w = `landmarks.${m.town}`;
     const t = towns.get(m.town);
     if (!t) {
@@ -137,11 +137,11 @@ export function checkMap(D) {
     }
   }
   for (const r of regions) {
-    if (D.landmarks && !D.landmarks.some((m) => areas.get(towns.get(m.town)?.area)?.region === r)) {
+    if (mapData.landmarks && !mapData.landmarks.some((m) => areas.get(towns.get(m.town)?.area)?.region === r)) {
       E(`landmarks：「${r}」に 1つも ない`);
     }
   }
-  // 土地の 出来事・まちの なかま・三大めぐり・ゆめの タワー（data/local-*.js）
+  // 土地の出来事・まちのなかま・三大めぐり・ゆめのタワー（data/local-*.js）
   const once = (list, key, w) => {
     const s = new Set();
     for (const x of list || []) {
@@ -150,9 +150,9 @@ export function checkMap(D) {
     }
     return s;
   };
-  const ev = once(D.events, 'area', 'events');
-  once(D.friends, 'town', 'friends');
-  for (const e of D.events || []) {
+  const ev = once(mapData.events, 'area', 'events');
+  once(mapData.friends, 'town', 'friends');
+  for (const e of mapData.events || []) {
     const w = `events.${e.area}`;
     if (!areas.has(e.area)) E(`${w}：県・国が ない`);
     if (!e.icon) E(`${w}：icon が ない`);
@@ -161,10 +161,10 @@ export function checkMap(D) {
     if (!DO.has(e.do)) E(`${w}.do「${e.do}」`);
     if (e.m && (!e.m.length || e.m.some((m) => !(m >= 1 && m <= 12)))) E(`${w}.m「${e.m}」`);
   }
-  if (D.id === 'japan' && D.events) {
+  if (mapData.id === 'japan' && mapData.events) {
     for (const a of areas.keys()) if (!ev.has(a)) E(`events：「${a}」に ない（日本は 47 ぜんぶ）`);
   }
-  for (const f of D.friends || []) {
+  for (const f of mapData.friends || []) {
     const w = `friends.${f.town}`;
     const t = towns.get(f.town);
     if (!t) {
@@ -176,9 +176,9 @@ export function checkMap(D) {
     text(`${w}.text`, f.text, 70);
     if (!['animal', 'master', 'person'].includes(f.kind)) E(`${w}.kind「${f.kind}」`);
     if (!CATS.has(f.pw) && !POWER.has(f.pw)) E(`${w}.pw「${f.pw}」`);
-    if (D.dream?.town === f.town) W(`${w}：ゆめの タワーと 同じ まち`);
+    if (mapData.dream?.town === f.town) W(`${w}：ゆめの タワーと 同じ まち`);
   }
-  for (const t of D.trios || []) {
+  for (const t of mapData.trios || []) {
     const w = `trios.${t.id}`;
     if (t.towns?.length !== 3 || t.spots?.length !== 3 || new Set(t.towns).size !== 3) E(`${w}：まちと 場所は 3つずつ`);
     for (const k of t.towns || []) if (!towns.has(k)) E(`${w}：まち「${k}」が ない`);
@@ -186,9 +186,9 @@ export function checkMap(D) {
     text(`${w}.text`, t.text, 70);
     for (const x of t.spots || []) text(`${w}.spots`, x, 12);
   }
-  // お店の「なぜ ここ？」（data/why-*.js）：[まち, お店の 名前, わけの 種類, 文, 正しい わけ, ちがう わけ, ちがう わけ]
+  // お店の「なぜここ？」（data/why-*.js）：[まち, お店の名前, わけの種類, 文, 正しいわけ, ちがうわけ, ちがうわけ]
   const why = new Set();
-  for (const y of D.whys || []) {
+  for (const y of mapData.whys || []) {
     const [tid, shop, kind, txt, right, ...wrong] = y;
     const w = `whys.${tid} ${shop}`;
     const t = towns.get(tid);
@@ -206,9 +206,9 @@ export function checkMap(D) {
       E(`${w}：ちがう わけは 2つ（正しい わけと べつの もの）`);
     }
   }
-  if (D.dream) {
-    if (!towns.has(D.dream.town)) E(`dream：まち「${D.dream.town}」が ない`);
-    text('dream.name', D.dream.name, 10);
+  if (mapData.dream) {
+    if (!towns.has(mapData.dream.town)) E(`dream：まち「${mapData.dream.town}」が ない`);
+    text('dream.name', mapData.dream.name, 10);
   }
   const dead = [...adj].filter(([, s]) => s.size === 1).map(([k]) => k);
   if (dead.length > towns.size * 0.15) W(`行き止まりが 多い（${dead.length}）：${dead.join('・')}`);
@@ -218,12 +218,12 @@ export function checkMap(D) {
     stat: {
       areas: areas.size,
       towns: towns.size,
-      links: D.links.length,
+      links: mapData.links.length,
       shops,
       landmarks: lm.size,
       events: ev.size,
-      friends: D.friends?.length || 0,
-      trios: D.trios?.length || 0,
+      friends: mapData.friends?.length || 0,
+      trios: mapData.trios?.length || 0,
       whys: why.size,
       tiers,
       dead: dead.length,

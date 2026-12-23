@@ -1,4 +1,4 @@
-// お店の「なぜ ここ？」。型は SCHEMA.md、出典は docs/machitore/research/why-world.md
+// お店の「なぜここ？」。型は SCHEMA.md、出典は docs/machitore/research/why-world.md
 export default [
   [
     'stockholm',

@@ -1,4 +1,4 @@
-// 日本：その 県（国）だけの 出来事・まちの なかま・三大めぐり・ゆめの タワー。型は SCHEMA.md、出典は docs/machitore/data-check.md
+// 日本：その県（国）だけの出来事・まちのなかま・三大めぐり・ゆめのタワー。型は SCHEMA.md、出典は docs/machitore/data-check.md
 export default {
   events: [
     {
@@ -355,7 +355,7 @@ export default {
     },
   ],
   friends: [
-    // その まちの お店を ぜんぶ 集めると なかまに なる
+    // そのまちのお店をぜんぶ集めるとなかまになる
     {
       town: 'abashiri',
       icon: '🐚',

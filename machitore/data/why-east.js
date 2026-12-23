@@ -1,4 +1,4 @@
-// お店の「なぜ ここ？」。型は SCHEMA.md、出典は docs/machitore/research/why-east.md
+// お店の「なぜここ？」。型は SCHEMA.md、出典は docs/machitore/research/why-east.md
 export default [
   // 北海道
   [

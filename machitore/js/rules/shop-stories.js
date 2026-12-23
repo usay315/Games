@@ -1,6 +1,6 @@
-// お店の「なぜ ここ？」：この 店が、なぜ この まちに あるのか（天気・水・海・土地・人の ちえ・れきし）。文は data/why-*.js
-// 買った とき・「なぜ？」を おした ときに 話を 見せ、聞いた 話からだけ クイズが 出る
-export const WHY = {
+// お店の「なぜここ？」：この店が、なぜこのまちにあるのか（天気・水・海・土地・人のちえ・れきし）。文は data/why-*.js
+// 買ったとき・「なぜ？」をおしたときに話を見せ、聞いた話からだけクイズが出る
+export const STORY_KINDS = {
   weather: ['🌤️', '天気'],
   water: ['💧', '水'],
   sea: ['🌊', '海'],
@@ -9,30 +9,30 @@ export const WHY = {
   history: ['📜', 'れきし'],
 };
 const maps = new WeakMap();
-const mapOf = (D) => {
-  let m = maps.get(D);
+const mapOf = (mapData) => {
+  let m = maps.get(mapData);
   if (!m) {
     m = new Map(
-      (D.whys || []).map(([town, name, kind, text, right, ...wrong]) => [
+      (mapData.whys || []).map(([town, name, kind, text, right, ...wrong]) => [
         `${town}|${name}`,
         { town, name, kind, text, right, wrong },
       ]),
     );
-    maps.set(D, m);
+    maps.set(mapData, m);
   }
   return m;
 };
-export const whyOf = (D, town, name) => mapOf(D).get(`${town}|${name}`) || null;
-// お店の 番号 → 話（key＝「まち:何ばんめ」。ずかんと 同じ）
-export function whyShop(B, i) {
-  const b = B.shops[i];
-  const w = b && whyOf(B.D, b.town, b.name);
-  return w ? { ...w, i, key: `${b.town}:${B.nodes[b.node].shops.indexOf(i)}` } : null;
+export const storyOf = (mapData, town, name) => mapOf(mapData).get(`${town}|${name}`) || null;
+// お店の番号→話（key＝「まち:何ばんめ」。ずかんと同じ）
+export function storyOfShop(board, i) {
+  const b = board.shops[i];
+  const w = b && storyOf(board.mapData, b.town, b.name);
+  return w ? { ...w, i, key: `${b.town}:${board.nodes[b.node].shops.indexOf(i)}` } : null;
 }
-export function whyKey(B, key) {
+export function storyByKey(board, key) {
   const [t, k] = key.split(':');
-  const T = B.towns[t];
-  return T ? whyShop(B, B.nodes[T.node].shops[+k]) : null;
+  const T = board.towns[t];
+  return T ? storyOfShop(board, board.nodes[T.node].shops[+k]) : null;
 }
-export const whyBody = (w) =>
-  `<div class="whyT"><b>${WHY[w.kind][0]} なぜ ここ？<small>${WHY[w.kind][1]}</small></b><span>${w.text}</span></div>`;
+export const storyBody = (w) =>
+  `<div class="whyT"><b>${STORY_KINDS[w.kind][0]} なぜ ここ？<small>${STORY_KINDS[w.kind][1]}</small></b><span>${w.text}</span></div>`;

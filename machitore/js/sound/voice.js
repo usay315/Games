@@ -1,4 +1,4 @@
-// 読み上げ：この 端末に 入って いる 声（speechSynthesis）で 文を 読む。はじめは「なし」。ネットには 何も 送らない
+// 読み上げ：この端末に入っている声（speechSynthesis）で文を読む。はじめは「なし」。ネットには何も送らない
 import { settings } from '../save/profile.js';
 const Y = () => globalThis.speechSynthesis;
 export const VOICE = [
@@ -8,7 +8,7 @@ export const VOICE = [
 ];
 export const canSpeak = () => !!(Y() && globalThis.SpeechSynthesisUtterance);
 const RATE = { slow: 0.8, on: 1.1 };
-// 画面の 文 → 声に 出す 文：ふりがなの ところは かな・絵文字と 記号は 読まない
+// 画面の文→声に出す文：ふりがなのところはかな・絵文字と記号は読まない
 export const speech = (html) =>
   String(html ?? '')
     .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2')
@@ -32,7 +32,7 @@ export const hush = () => {
   } catch {}
 };
 export function speak(html, mode = settings().voice) {
-  // 読むのに かかる だいたいの 時間（ミリ秒）を かえす。読まない ときは 0
+  // 読むのにかかるだいたいの時間（ミリ秒）をかえす。読まないときは 0
   if (!RATE[mode] || !canSpeak()) return 0;
   const t = speech(html);
   if (!t) return 0;

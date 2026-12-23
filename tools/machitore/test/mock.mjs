@@ -1,4 +1,4 @@
-// テスト用の 小さな にせマップ（本物の データが 変わっても、頭脳の テストは 変わらない）
+// テスト用の小さなにせマップ（本物のデータが変わっても、頭脳のテストは変わらない）
 export function mock(id = 'japan', n = 40) {
   const cats = ['farm', 'fish', 'food', 'make', 'sight', 'tech'];
   const W = 8;

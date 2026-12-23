@@ -1,8 +1,8 @@
-// カプセルの 中身（アイテム）。使うと 1回で なくなる
-// ・kind：move 進む・money お金・guard まもる・trick いたずら（「いじわる なし」の ときは 出ない）
-// ・w：出やすさ・good：びりの 人に 出やすく する 度合い（0〜1）・p：カプセル屋の ねだん（万円。年ごとに 少し 上がる）
-// ・えらぶ もの … target：人・value：1〜6・shop：自分の お店・town：3つの まち・phone：同じ 地方の 売って いる お店
-// ・next：使うと なくならず、つぎの ものに かわる（3回 使える きっぷ）・hide：カプセルからは 出ない・auto：持って いるだけで きく
+// カプセルの中身（アイテム）。使うと 1回でなくなる
+// ・kind：move 進む・money お金・guard まもる・trick いたずら（「いじわるなし」のときは出ない）
+// ・w：出やすさ・good：びりの人に出やすくする度合い（0〜1）・p：カプセル屋のねだん（万円。年ごとに少し上がる）
+// ・えらぶもの… target：人・value：1〜6・shop：自分のお店・town：3つのまち・phone：同じ地方の売っているお店
+// ・next：使うとなくならず、つぎのものにかわる（3回使えるきっぷ）・hide：カプセルからは出ない・auto：持っているだけできく
 export const ITEMS = {
   dice2: { icon: '🎲', name: 'ダブルさいころ', kind: 'move', w: 10, good: 0.2, p: 120, text: 'さいころを 2こ ふる' },
   dice3: { icon: '🎲', name: 'トリプルさいころ', kind: 'move', w: 6, good: 0.6, p: 250, text: 'さいころを 3こ ふる' },
@@ -337,4 +337,4 @@ export const ITEMS = {
     text: 'えらんだ 人を、自分の いる ところへ よぶ',
   },
 };
-export const SHOWN = Object.keys(ITEMS).filter((k) => !ITEMS[k].hide); // ずかん・あそびかたに のせる もの
+export const LISTED_ITEMS = Object.keys(ITEMS).filter((k) => !ITEMS[k].hide); // ずかん・あそびかたにのせるもの

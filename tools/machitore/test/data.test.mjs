@@ -1,4 +1,4 @@
-// データと 文の テスト：マップの 決まり・画面の 文の 漢字・ファイルの つながり・?v= の そろい
+// データと文のテスト：マップの決まり・画面の文の漢字・ファイルのつながり・?v= のそろい
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,22 +8,22 @@ import { GAME, importmapLines, readGame, scriptFiles, stripComments } from '../l
 import { KANJI_G1, KANJI_G2 } from '../../pipeline/lib/kanji.mjs';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
-import { CHARS } from '../../../machitore/js/characters.js';
+import { CHARACTERS } from '../../../machitore/js/characters.js';
 
 test('日本・世界の データが 決まりに 合う（つながり・ふりがな・旬・重なり）', () => {
-  for (const D of [japan, world]) assert.deepEqual(checkMap(D).err, [], D.id);
+  for (const mapData of [japan, world]) assert.deepEqual(checkMap(mapData).err, [], mapData.id);
 });
 
 test('地図の 形・国旗・顔の 絵が、ぜんぶ ある', () => {
-  for (const D of [japan, world]) {
-    const geo = JSON.stringify(JSON.parse(readGame(`data/geo-${D.id}.json`)));
+  for (const mapData of [japan, world]) {
+    const geo = JSON.stringify(JSON.parse(readGame(`data/geo-${mapData.id}.json`)));
     assert.ok(geo.length > 10000);
   }
   for (const a of world.areas) assert.ok(fs.existsSync(path.join(GAME, `img/flags/${a.iso2}.svg`)), `国旗：${a.id}`);
-  for (const c of Object.keys(CHARS)) assert.ok(fs.existsSync(path.join(GAME, `img/face_${c}.webp`)), `顔：${c}`);
+  for (const c of Object.keys(CHARACTERS)) assert.ok(fs.existsSync(path.join(GAME, `img/face_${c}.webp`)), `顔：${c}`);
 });
 
-// 画面の 文：1・2年生の 漢字だけ そのまま。ほかは {漢字|かな}（大人むけの 文 ADULT と、数の 億・兆は のぞく）
+// 画面の文：1・2年生の漢字だけそのまま。ほかは {漢字|かな}（大人むけの文 ADULT と、数の億・兆はのぞく）
 test('画面の 文に、ふりがなの ない むずかしい 漢字が ない', () => {
   const ok = new Set([...KANJI_G1, ...KANJI_G2, ...'億兆']);
   const ng = [];

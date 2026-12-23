@@ -1,14 +1,14 @@
-// 地図の 3D：陸（県・国ごとの 色）・海・線路・マス・まちの 名札・木・山・季節
-// ・三角形は まとめて 1つの 形に（描く 回数を へらす）。マス・木・お店は InstancedMesh
+// 地図の 3D：陸（県・国ごとの色）・海・線路・マス・まちの名札・木・山・季節
+// ・三角形はまとめて 1つの形に（描く回数をへらす）。マス・木・お店は InstancedMesh
 import * as THREE from 'three';
-import { createGeo, lookMat, triangulate, inside } from './projection.js';
-import { between } from '../rules/board.js';
+import { createProjection, orientationMatrix, triangulate, isInsideRing } from './projection.js';
+import { pointBetween } from '../rules/board.js';
 
-const TOP = 0.55; // 陸の 高さ
+const TOP = 0.55; // 陸の高さ
 const col = (c) => new THREE.Color(c);
 const plain = (s) => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
 
-// 山（経度・緯度・大きさ・雪）。富士山は 特別に 大きく
+// 山（経度・緯度・大きさ・雪）。富士山は特別に大きく
 const MOUNTAINS = {
   japan: [
     [138.73, 35.36, 2.6, 1],
@@ -66,8 +66,8 @@ const MOUNTAINS = {
   ],
 };
 
-export async function createMap(board, D, scene, { font = 'sans-serif', url = '' } = {}) {
-  const geo = createGeo(board.id);
+export async function createMap(board, mapData, scene, { font = 'sans-serif', url = '' } = {}) {
+  const geo = createProjection(board.id);
   const S = geo.scale;
   const sphere = geo.sphere;
   const G = await (await fetch(new URL(`../../data/geo-${board.id}.json${url}`, import.meta.url))).json();
@@ -75,9 +75,9 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   scene.add(root);
   const T = { value: 0 };
   const U = { uTime: T, uSnowN: { value: 0 }, uSnowS: { value: 0 }, uAut: { value: 0 }, uAutS: { value: 0 } };
-  const regionColor = Object.fromEntries(D.regions.map((r) => [r.id, col(r.color)]));
+  const regionColor = Object.fromEntries(mapData.regions.map((r) => [r.id, col(r.color)]));
   const byGeo = {};
-  D.areas.forEach((a) => {
+  mapData.areas.forEach((a) => {
     byGeo[a.geo] ||= a;
   });
   const inBoard = new Set(Object.values(board.towns).map((t) => t.area));
@@ -94,7 +94,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
     lat.push(la);
   };
   const tint = (id, a) => {
-    // 県・国の 色：地方の 色を 少しずつ ずらす
+    // 県・国の色：地方の色を少しずつずらす
     const k = (Math.sin(id * 12.9898) * 43758.5453) % 1;
     const base = a ? regionColor[a.region].clone() : col('#e9e2cf');
     const hsl = {};
@@ -143,7 +143,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   }
   const landMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   landMat.onBeforeCompile = (sh) => {
-    // 季節：雪（北・南で ぎゃく）・紅葉の 色。となりの 色むらを 少し
+    // 季節：雪（北・南でぎゃく）・紅葉の色。となりの色むらを少し
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aLat; varying float vLat; varying vec3 vW;')
@@ -172,7 +172,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   land.receiveShadow = true;
   root.add(land);
 
-  // 海岸の がけ（すな色 → 下は 海の 中）
+  // 海岸のがけ（すな色→下は海の中）
   {
     const p = [];
     const c = [];
@@ -214,7 +214,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
     g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
     root.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   }
-  // 線の リボン（境・海岸の あさい 海・線路）
+  // 線のリボン（境・海岸のあさい海・線路）
   function ribbon(lines, w, h, { seg = sphere ? 3 : 999 } = {}) {
     const p = [];
     const u = [];
@@ -320,7 +320,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   sea.renderOrder = -5;
   root.add(sea);
   if (sphere) {
-    // 大気の 光と 星
+    // 大気の光と星
     const at = new THREE.Mesh(
       new THREE.SphereGeometry(geo.RAD * 1.13, 64, 48),
       new THREE.ShaderMaterial({
@@ -368,7 +368,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
       const A = board.nodes[e.path[j - 1]];
       const B = board.nodes[k];
       for (let i = 1; i <= n; i++) {
-        const q = between(A, B, i / n, sphere);
+        const q = pointBetween(A, B, i / n, sphere);
         out.push([q.lon, q.lat]);
       }
     });
@@ -406,7 +406,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const lineTex = {};
   const plans = [];
   const drawLines = (type, es) => {
-    // 球の 上では 線の uv の 継ぎ目が 出ないよう、edge ごとに 線を 作る
+    // 球の上では線の uv の継ぎ目が出ないよう、edge ごとに線を作る
     const lines = es.map(edgeLine).map((l) => {
       for (let i = 1; i < l.length; i++) {
         while (l[i][0] - l[i - 1][0] > 180) l[i][0] -= 360;
@@ -437,7 +437,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
     const m = drawLines(e.type, [e]);
     m.visible = !!e.open;
     plans.push(m);
-  } // とちゅうで 開通する 線路は、はじめは かくす
+  } // とちゅうで開通する線路は、はじめはかくす
 
   // ---------- マス ----------
   const KIND = {
@@ -454,8 +454,8 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const m4 = new THREE.Matrix4();
   const nodeH = (n) => (n.kind === 'town' ? TOP * S : H[n.type]);
   const nodeFrame = board.nodes.map((n) => geo.frame(n.lon, n.lat, nodeH(n)));
-  // ランドマークの 場所：まちから 東・北へ はなした ところ（木と 山も ここを よける）
-  const marks = (D.landmarks || [])
+  // ランドマークの場所：まちから東・北へはなしたところ（木と山もここをよける）
+  const marks = (mapData.landmarks || [])
     .filter((l) => board.towns[l.town])
     .map((l) => {
       const n = board.nodes[board.towns[l.town].node];
@@ -479,7 +479,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
     const p = geo.pos(lon, la, 0);
     return marks.some((m) => m.frame.p.distanceTo(p) < d * S + TOP * S);
   };
-  const R0 = (board.far === 'near' ? 0.92 : 0.8) * S; // 長い 道では マスを 少し 小さく（重ならない ように）
+  const R0 = (board.far === 'near' ? 0.92 : 0.8) * S; // 長い道ではマスを少し小さく（重ならないように）
   for (const [k, [c, ch]] of Object.entries(KIND)) {
     const ns = board.nodes.filter((n) => n.kind === k);
     if (!ns.length) continue;
@@ -530,17 +530,17 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   function putDisc(n, k) {
     const f = nodeFrame[n.i];
     const [a, b, i] = n.disc;
-    if (k) lookMat(f.p, f.up, f.north.clone().negate(), R0 * k, m4);
+    if (k) orientationMatrix(f.p, f.up, f.north.clone().negate(), R0 * k, m4);
     else m4.makeScale(0, 0, 0);
     a.setMatrixAt(i, m4);
     b.setMatrixAt(i, m4);
     a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
   }
-  const planNodes = (k) => board.plans[k].path.slice(1, -1).map((i) => board.nodes[i]); // 新しい 線路の マス
+  const planNodes = (k) => board.plans[k].path.slice(1, -1).map((i) => board.nodes[i]); // 新しい線路のマス
   const showLine = (k) => {
     plans[k].visible = true;
   };
-  // まちの 広場（白い 台と 地方の 色の 輪）
+  // まちの広場（白い台と地方の色の輪）
   const tn = board.nodes.filter((n) => n.kind === 'town');
   const plaza = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(1.35, 1.5, 0.3, 24, 1, true).translate(0, 0.15, 0),
@@ -570,7 +570,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   );
   tn.forEach((n, i) => {
     const f = nodeFrame[n.i];
-    lookMat(f.p, f.up, f.north.clone().negate(), S, m4);
+    orientationMatrix(f.p, f.up, f.north.clone().negate(), S, m4);
     plaza.setMatrixAt(i, m4);
     plazaTop.setMatrixAt(i, m4);
     plazaTop.setColorAt(i, col('#ffffff'));
@@ -579,7 +579,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   plaza.receiveShadow = true;
   root.add(plaza, plazaTop);
 
-  // ---------- まちの 名札（1まいの 絵に ならべて、1回で 描く） ----------
+  // ---------- まちの名札（1まいの絵にならべて、1回で描く） ----------
   const CW = 256;
   const CH = 84;
   const COLS = 8;
@@ -703,7 +703,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   mt.forEach(([lon, la, s, snow], i) => {
     const f = geo.frame(lon, la, TOP * S - 0.02);
     const z = near(lon, la, sphere ? 2 : 0.18) ? 0.55 : 1;
-    lookMat(f.p, f.up, f.north, s * S * 1.25 * z, m4);
+    orientationMatrix(f.p, f.up, f.north, s * S * 1.25 * z, m4);
     mA.setMatrixAt(i, m4);
     mA.setColorAt(i, col(s > 2.3 && !sphere ? '#7f93c9' : snow ? '#8aa0b8' : '#86b06f'));
     if (snow) mB.setMatrixAt(sb++, m4);
@@ -711,7 +711,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   mA.castShadow = mB.castShadow = true;
   mA.receiveShadow = true;
   root.add(mA, mB);
-  // 木：陸の 上に ばらまく（駅・線路の 近くは さける）
+  // 木：陸の上にばらまく（駅・線路の近くはさける）
   const spots = [];
   let seed = 7;
   const rnd = () => {
@@ -743,7 +743,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
       const x = b[0] + rnd() * (b[2] - b[0]);
       const y = b[1] + rnd() * (b[3] - b[1]);
       if (
-        inside(x, y, p[0]) &&
+        isInsideRing(x, y, p[0]) &&
         !markNear(x, y, 1.75) &&
         !near(x, y, sphere ? 2.6 : 0.24) &&
         !edgeNear(x, y, sphere ? 1.2 : 0.09) &&
@@ -769,7 +769,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
     l.forEach(([x, y], i) => {
       const f = geo.frame(x, y, TOP * S);
       const a = rnd() * 6.3;
-      lookMat(
+      orientationMatrix(
         f.p,
         f.up,
         f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)),
@@ -787,26 +787,26 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   const tr = new THREE.InstancedMesh(trunk, new THREE.MeshLambertMaterial({ color: 0x9b6b43 }), spots.length);
   [...Q, ...P].forEach(([x, y], i) => {
     const f = geo.frame(x, y, TOP * S);
-    lookMat(f.p, f.up, f.north, S, m4);
+    orientationMatrix(f.p, f.up, f.north, S, m4);
     tr.setMatrixAt(i, m4);
   });
   root.add(tr);
 
   // ---------- 季節 ----------
-  // month 1〜12。北半球が 冬の とき、南半球は 夏（世界の マップで 見て わかる）
+  // month 1〜12。北半球が冬のとき、南半球は夏（世界のマップで見てわかる）
   const PAL = [
     ['#ffb3cf', '#ff9fc2', '#8fd069'],
     ['#4fb155', '#62c45f', '#3f9d50'],
     ['#ff9a3d', '#f2643d', '#ffc83d'],
     ['#dfeef6', '#f4fbff', '#b9d3c4'],
-  ]; // 春 桜・夏 緑・秋 紅葉・冬 雪
+  ]; // 春桜・夏緑・秋紅葉・冬雪
   const SEA = [
     ['#38a6ea', '#74d6f0'],
     ['#1f93ea', '#54d2f5'],
     ['#2f8fd6', '#62bfe2'],
     ['#2a7fc4', '#7cc3e2'],
   ];
-  const seaT = [col(SEA[1][0]), col(SEA[1][1])]; // 春 やさしい・夏 あかるい・秋 ふかい・冬 さむい
+  const seaT = [col(SEA[1][0]), col(SEA[1][1])]; // 春やさしい・夏あかるい・秋ふかい・冬さむい
   function season(month, now = false) {
     const k = month >= 3 && month <= 5 ? 0 : month >= 6 && month <= 8 ? 1 : month >= 9 && month <= 11 ? 2 : 3;
     tgt = {
@@ -850,7 +850,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
   }
   let tgt = { n: 0, s: 0, a: 0, as: 0 };
 
-  // ---------- 陣地の 色：県・国を、お店を いちばん 持っている 人の 色に そめる ----------
+  // ---------- 陣地の色：県・国を、お店をいちばん持っている人の色にそめる ----------
   const fades = [];
   function paint(areaId, color, k = 0.62, now = false) {
     const r = ranges[areaId];
@@ -904,7 +904,7 @@ export async function createMap(board, D, scene, { font = 'sans-serif', url = ''
       iH[n.ti] = !on || on.has(n.i) ? 1 : 0;
     });
     aH.needsUpdate = true;
-  }; // えらべる まちの 名前だけに する（なし＝ぜんぶ）
+  }; // えらべるまちの名前だけにする（なし＝ぜんぶ）
   return {
     geo,
     root,

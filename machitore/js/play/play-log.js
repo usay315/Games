@@ -1,30 +1,30 @@
-// 遊びの ようす：家族で 遊んだ とき、どこで 迷ったか・何を 読んだかを 数に する（おうちの 人が 見る）
-// ・さいきんの 5回ぶん。この きかいの 中だけ（machitore.watch）で、どこにも 送らない。名前は キャラの 名前だけ
-// ・見る ところと「こう だったら こう する」は docs/machitore/gap-plan.md の「子どもテストで 見ること」と 同じ
+// 遊びのようす：家族で遊んだとき、どこで迷ったか・何を読んだかを数にする（おうちの人が見る）
+// ・さいきんの 5回ぶん。このきかいの中だけ（machitore.watch）で、どこにも送らない。名前はキャラの名前だけ
+// ・見るところと「こうだったらこうする」は docs/machitore/gap-plan.md の「子どもテストで見ること」と同じ
 import { CONFIG } from '../config.js';
 import { store } from '../save/profile.js';
-export const KEEP = 5;
-export const STEP_MAX = 180; // 1手が 3分より 長い ときは、席を 立ったと 見て 3分で 数える
+export const LOGS_KEPT = 5;
+export const MAX_STEP_SECONDS = 180; // 1手が 3分より長いときは、席を立ったと見て 3分で数える
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
 const r1 = (v) => Math.round(v * 10) / 10;
-export const watched = () => store.get('watch', []);
+export const playLogs = () => store.get('watch', []);
 
-// 1回の 遊びを 書きとめる 係。S は いまの 盤（つづきから でも 同じ 遊びとして つづける）
-export function createWatch(S, { day = new Date(), save = true } = {}) {
-  const id = `${S.map}:${S.seed}`;
-  const old = watched().find((x) => x.id === id);
+// 1回の遊びを書きとめる係。S はいまの盤（つづきからでも同じ遊びとしてつづける）
+export function createPlayLog(state, { day = new Date(), save = true } = {}) {
+  const id = `${state.map}:${state.seed}`;
+  const old = playLogs().find((x) => x.id === id);
   const w = old || {
     id,
     d: `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`,
-    map: S.map,
-    years: S.opts.years,
-    far: S.opts.far || 'normal',
+    map: state.map,
+    years: state.opts.years,
+    far: state.opts.far || 'normal',
     sec: 0,
     goals: 0,
     months: 0,
     over: false,
     note: [0, 0],
-    p: S.players.map((p) => ({
+    p: state.players.map((p) => ({
       i: p.i,
       c: p.char,
       n: p.name,
@@ -44,7 +44,7 @@ export function createWatch(S, { day = new Date(), save = true } = {}) {
       p.sec = r1(p.sec);
       p.read = r1(p.read);
     }
-    if (save) store.set('watch', [w, ...watched().filter((x) => x.id !== id)].slice(0, KEEP));
+    if (save) store.set('watch', [w, ...playLogs().filter((x) => x.id !== id)].slice(0, LOGS_KEPT));
   };
   const P = (i) => w.p[i];
   let hear = null;
@@ -60,21 +60,21 @@ export function createWatch(S, { day = new Date(), save = true } = {}) {
   return {
     data: w,
     put,
-    turn(p, S) {
+    turn(p, state) {
       turn = { p, s: 0 };
-      w.months = S.round;
-      w.years = S.opts.years;
+      w.months = state.round;
+      w.years = state.opts.years;
       const q = P(p);
-      q.h = !!S.players[p].human;
-      if (S.pest.on === p && S.players[p].human) q.pest++;
+      q.h = !!state.players[p].human;
+      if (state.pest.on === p && state.players[p].human) q.pest++;
       if (q.h) q.turns++;
     },
     act(p, ms) {
-      const s = Math.min(STEP_MAX, ms / 1000);
+      const s = Math.min(MAX_STEP_SECONDS, ms / 1000);
       const q = P(p);
       q.sec += s;
       if (turn?.p === p) turn.s += s;
-    }, // 人が 考えて いた 時間（番の 中で 足す）
+    }, // 人が考えていた時間（番の中で足す）
     end() {
       if (turn && P(turn.p).h && turn.s > 0 && P(turn.p).first.length < 3) P(turn.p).first.push(r1(turn.s));
       turn = null;
@@ -84,16 +84,16 @@ export function createWatch(S, { day = new Date(), save = true } = {}) {
       P(p).why++;
       hear = { p, t: now };
     },
-    shut, // 「なぜ ここ？」を ひらいた・とじた
+    shut, // 「なぜここ？」をひらいた・とじた
     note(quick) {
       w.note[0]++;
       if (quick) w.note[1]++;
-    }, // 新しい 遊びの せつめい：読まずに 先へ 行ったか
+    }, // 新しい遊びのせつめい：読まずに先へ行ったか
     goal() {
       w.goals++;
     },
     time(ms) {
-      w.sec += Math.min(STEP_MAX, ms / 1000);
+      w.sec += Math.min(MAX_STEP_SECONDS, ms / 1000);
     },
     over() {
       w.over = true;
@@ -102,13 +102,13 @@ export function createWatch(S, { day = new Date(), save = true } = {}) {
   };
 }
 
-// 数 → 「こう だったら、こう する」。ok：そのまま で よい・do：する こと（せっていの 名前）
+// 数→「こうだったら、こうする」。ok：そのままでよい・do：すること（せっていの名前）
 export function advise(w) {
   const C = CONFIG.watch;
-  const H = w.p.filter((p) => p.h);
+  const happenings = w.p.filter((p) => p.h);
   const out = [];
   const add = (icon, name, val, ok, todo) => out.push({ icon, name, val, ok, todo: ok ? '' : todo });
-  if (!H.length) return out;
+  if (!happenings.length) return out;
   if (w.months >= 6) {
     const m = r1(w.months / Math.max(1, w.goals));
     add(
@@ -119,7 +119,7 @@ export function advise(w) {
       m > C.goal[1] ? 'もくてきちまでの 道を「ちかい」に' : 'もくてきちまでの 道を「とおい」に',
     );
   }
-  const f = H.filter((p) => p.first.length);
+  const f = happenings.filter((p) => p.first.length);
   if (f.length) {
     const s = Math.max(...f.map((p) => mean(p.first)));
     add(
@@ -131,17 +131,17 @@ export function advise(w) {
     );
   }
   if (w.months >= 6) {
-    const s = Math.max(...H.map((p) => p.pest / Math.max(1, p.turns)));
+    const s = Math.max(...happenings.map((p) => p.pest / Math.max(1, p.turns)));
     add(
       '👛',
       'カラッポンと いっしょの 月',
-      H.map((p) => `${p.n} ${p.pest}か月`).join('・'),
+      happenings.map((p) => `${p.n} ${p.pest}か月`).join('・'),
       s <= C.pest,
       'カラッポンを「やさしい」に',
     );
   }
-  const y = H.reduce((n, p) => n + p.why, 0);
-  const rd = y ? H.reduce((n, p) => n + p.read, 0) / y : 0;
+  const y = happenings.reduce((n, p) => n + p.why, 0);
+  const rd = y ? happenings.reduce((n, p) => n + p.read, 0) / y : 0;
   add(
     '💡',
     '「なぜ ここ？」を 読んだ',
@@ -162,7 +162,7 @@ export function advise(w) {
 }
 const plain = (s) => s.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
 export const minutes = (w) => Math.max(1, Math.round(w.sec / 60));
-export const watchText = (w) =>
+export const playLogText = (w) =>
   [
     `遊びの ようす（${w.map === 'world' ? '世界' : '日本'}・${w.years}年・${w.d}・${minutes(w)}分${w.over ? '' : '・とちゅう'}）`,
     ...advise(w).map((x) => `${plain(x.name)}：${x.val}${x.ok ? '' : ` → ${plain(x.todo)}`}`),

@@ -1,10 +1,10 @@
-// データ（data/japan.js・world.js）から すごろくの 盤を 作る（画面なし。ゲームの 頭脳・道具・3D が 使う）
-// ・ノード（マス）：駅（まち）と、線路の 上の マス。番号（0〜）で よぶ
-// ・map：盤の 版。2 ＝ まちを 足した 盤（まえの セーブは 1 の まま つづける。番号が ずれない）
-// ・regions を わたすと、その 地方だけの 小さな 盤になる（ちほうマップ）
-// ・custom：子どもが 作った「じぶんの えき」。いちばん 近い まちと 線路で つなぐ
-// ・plans：とちゅうで 開通する 線路。マスは はじめから いちばん うしろに 作って おき、openPlan で つなぐ（番号が ずれない）
-// ・stores：カプセル屋が ある まち（線路が たくさん 集まる ところ）・dream：ゆめの タワーの お店（いちばん さいごの 番号）
+// データ（data/japan.js・world.js）からすごろくの盤を作る（画面なし。ゲームの頭脳・道具・3D が使う）
+// ・ノード（マス）：駅（まち）と、線路の上のマス。番号（0〜）でよぶ
+// ・map：盤の版。2 ＝まちを足した盤（まえのセーブは 1 のままつづける。番号がずれない）
+// ・regions をわたすと、その地方だけの小さな盤になる（ちほうマップ）
+// ・custom：子どもが作った「じぶんのえき」。いちばん近いまちと線路でつなぐ
+// ・plans：とちゅうで開通する線路。マスははじめからいちばんうしろに作っておき、openPlan でつなぐ（番号がずれない）
+// ・stores：カプセル屋があるまち（線路がたくさん集まるところ）・dream：ゆめのタワーのお店（いちばんさいごの番号）
 import { CONFIG } from '../config.js';
 import { placeSpots } from './spots.js';
 
@@ -15,8 +15,8 @@ export function distKm(a, b) {
     Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin(((b.lon - a.lon) * R) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(s)));
 }
-// 2点の 間の t（0〜1）の 場所。world は 地球の 丸みに そって（大円）、japan は まっすぐ
-export function between(a, b, t, sphere) {
+// 2点の間の t（0〜1）の場所。world は地球の丸みにそって（大円）、japan はまっすぐ
+export function pointBetween(a, b, t, sphere) {
   if (!sphere) return { lon: a.lon + (b.lon - a.lon) * t, lat: a.lat + (b.lat - a.lat) * t };
   const v = (p) => [
     Math.cos(p.lat * R) * Math.cos(p.lon * R),
@@ -24,16 +24,16 @@ export function between(a, b, t, sphere) {
     Math.sin(p.lat * R),
   ];
   const A = v(a);
-  const B = v(b);
-  const w = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])));
+  const board = v(b);
+  const w = Math.acos(Math.max(-1, Math.min(1, A[0] * board[0] + A[1] * board[1] + A[2] * board[2])));
   if (w < 1e-6) return { lon: a.lon, lat: a.lat };
   const p = Math.sin((1 - t) * w) / Math.sin(w);
   const q = Math.sin(t * w) / Math.sin(w);
-  const c = A.map((x, i) => x * p + B[i] * q);
+  const c = A.map((x, i) => x * p + board[i] * q);
   return { lon: Math.atan2(c[1], c[0]) / R, lat: Math.asin(Math.max(-1, Math.min(1, c[2]))) / R };
 }
 
-// マスの ならべかた：地図の 上で 重ならない 数まで（L：駅から 駅までの 長さ。駒 1つ分が 1）。まちの すぐ となりは 広場の 分だけ あける
+// マスのならべかた：地図の上で重ならない数まで（L：駅から駅までの長さ。駒 1つ分が 1）。まちのすぐとなりは広場の分だけあける
 const NEAR = 2.45;
 const STEP = 1.74;
 const fit = (L, want) => Math.max(1, Math.min(want, L < NEAR * 2 ? 1 : 2 + Math.floor((L - NEAR * 2) / STEP + 1e-6)));
@@ -41,22 +41,22 @@ const where = (L, n) => (k) => (n < 3 || L / n >= NEAR ? k / n : (NEAR + ((L - N
 const lenOf = (a, b, sphere) =>
   sphere ? distKm(a, b) / 63.71 : Math.hypot((b.lon - a.lon) * 8.99, (b.lat - a.lat) * 11.1);
 
-export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'normal', map = 2 } = {}) {
-  const sphere = D.id === 'world';
-  const sp = (CONFIG.spacing[D.id] || CONFIG.spacing.japan)[
+export function buildBoard(mapData, { regions = null, custom = [], dream = 0, far = 'normal', map = 2 } = {}) {
+  const sphere = mapData.id === 'world';
+  const sp = (CONFIG.spacing[mapData.id] || CONFIG.spacing.japan)[
     far === 'near' ? 'near' : far === 'far' || regions ? 'long' : 'wide'
   ];
-  const K = CONFIG.shop;
-  const areas = Object.fromEntries(D.areas.map((a) => [a.id, a]));
+  const context = CONFIG.shop;
+  const areas = Object.fromEntries(mapData.areas.map((a) => [a.id, a]));
   const inR = (t) => !regions || regions.includes(areas[t.area].region);
-  const LINKS = (map < 2 && D.links1) || D.links;
+  const LINKS = (map < 2 && mapData.links1) || mapData.links;
   const towns = [
-    ...D.towns.filter((t) => (t.add || 1) <= map),
-    ...(custom || []).filter((t) => t.map === D.id && areas[t.area]),
+    ...mapData.towns.filter((t) => (t.add || 1) <= map),
+    ...(custom || []).filter((t) => t.map === mapData.id && areas[t.area]),
   ].filter(inR);
   const ids = new Set(towns.map((t) => t.id));
   let links = LINKS.filter(([a, b]) => ids.has(a) && ids.has(b));
-  // 地方だけに すると 線路が 切れる ことが ある → いちばん 近い まちと つなぐ
+  // 地方だけにすると線路が切れることがある→いちばん近いまちとつなぐ
   if (regions) {
     const T = Object.fromEntries(towns.map((t) => [t.id, t]));
     for (;;) {
@@ -97,13 +97,13 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
     }
   }
   {
-    // じぶんの えき：いちばん 近い まちへ。2番目も 近ければ、そこへも
+    // じぶんのえき：いちばん近いまちへ。2番目も近ければ、そこへも
     const T = towns.filter((t) => !t.mine);
     for (const t of towns.filter((x) => x.mine)) {
       const l = T.map((q) => ({ q, d: distKm(t, q) })).sort((a, b) => a.d - b.d);
-      links = [...links, [t.id, l[0].q.id, l[0].d > (D.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']];
-      if (l[1] && l[1].d < Math.max(l[0].d * 2.2, D.id === 'world' ? 900 : 90)) {
-        links.push([t.id, l[1].q.id, l[1].d > (D.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']);
+      links = [...links, [t.id, l[0].q.id, l[0].d > (mapData.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']];
+      if (l[1] && l[1].d < Math.max(l[0].d * 2.2, mapData.id === 'world' ? 900 : 90)) {
+        links.push([t.id, l[1].q.id, l[1].d > (mapData.id === 'world' ? 2500 : 220) ? 'ship' : 'rail']);
       }
     }
   }
@@ -115,12 +115,12 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
     townNode[t.id] = n.i;
     nodes.push(n);
     n.shops = t.shops.map(([icon, name, cat, tier, season], k) => {
-      // 同じ 大きさでも、まちの 中で 少しずつ ちがう ねだん（きりのいい 数に）
+      // 同じ大きさでも、まちの中で少しずつちがうねだん（きりのいい数に）
       const wob = [1, 1.2, 0.8, 1.5, 0.9, 1.3][k] || 1;
-      const raw = K.price[tier] * wob;
+      const raw = context.price[tier] * wob;
       const unit = raw >= 10000 ? 1000 : raw >= 1000 ? 100 : 10;
       const price = Math.round(raw / unit) * unit;
-      const inc = price * K.rate[tier] * (season ? 0.9 : 1);
+      const inc = price * context.rate[tier] * (season ? 0.9 : 1);
       const iu = inc >= 1000 ? 100 : inc >= 100 ? 10 : 5;
       shops.push({
         i: shops.length,
@@ -137,8 +137,8 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
       return shops.length - 1;
     });
   }
-  // 近すぎる まち（京都と 大津 など）は、地図の 上で 少しだけ はなす（クイズや 道のりは 本当の 場所の まま）
-  const GAP = D.id === 'world' ? 1.9 : 0.29;
+  // 近すぎるまち（京都と大津など）は、地図の上で少しだけはなす（クイズや道のりは本当の場所のまま）
+  const GAP = mapData.id === 'world' ? 1.9 : 0.29;
   const all = nodes.slice();
   for (let it = 0; it < 24; it++) {
     for (const a of all) {
@@ -161,10 +161,10 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
   const real = Object.fromEntries(towns.map((t) => [t.id, t]));
   let ti = 0;
   for (const [a, b, type = 'rail', via = null] of links) {
-    // via：[[経度, 緯度], …] を 通る（船が 陸を よけて 進む など）
+    // via：[[経度, 緯度], …] を通る（船が陸をよけて進むなど）
     const A = nodes[townNode[a]];
-    const B = nodes[townNode[b]];
-    const stops = [A, ...(via || []).map(([lon, lat]) => ({ lon, lat })), B];
+    const board = nodes[townNode[b]];
+    const stops = [A, ...(via || []).map(([lon, lat]) => ({ lon, lat })), board];
     const legs = stops.slice(1).map((q, i) => distKm(stops[i], q));
     const sum = legs.reduce((s, v) => s + v, 0);
     const km = via ? sum : distKm(real[a], real[b]);
@@ -177,11 +177,11 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
       let r = u * sum;
       for (let i = 0; i < legs.length; i++) {
         if (r <= legs[i] || i === legs.length - 1) {
-          return between(stops[i], stops[i + 1], Math.min(1, r / (legs[i] || 1)), sphere);
+          return pointBetween(stops[i], stops[i + 1], Math.min(1, r / (legs[i] || 1)), sphere);
         }
         r -= legs[i];
       }
-      return B;
+      return board;
     };
     for (let k = 1; k < steps; k++) {
       const p = at(pos(k));
@@ -196,22 +196,22 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
       nodes.push(n);
       path.push(n.i);
     }
-    path.push(B.i);
-    const e = { i: edges.length, a: A.i, b: B.i, type, path, km: Math.round(km) };
+    path.push(board.i);
+    const e = { i: edges.length, a: A.i, b: board.i, type, path, km: Math.round(km) };
     edges.push(e);
     for (let k = 0; k + 1 < path.length; k++) {
       nodes[path[k]].to.push({ n: path[k + 1], e: e.i });
       nodes[path[k + 1]].to.push({ n: path[k], e: e.i });
     }
   }
-  if (map > 1) placeSpots(D, nodes, edges, townNode);
-  // カプセル屋：線路が 4本 いじょう 集まる まち。小さい 盤では、多い じゅんに 5分の1
+  if (map > 1) placeSpots(mapData, nodes, edges, townNode);
+  // カプセル屋：線路が 4本いじょう集まるまち。小さい盤では、多いじゅんに 5分の1
   const deg = towns.map((t) => ({ n: townNode[t.id], d: nodes[townNode[t.id]].to.length })).sort((a, b) => b.d - a.d);
   const few = Math.max(2, Math.ceil(towns.length / 5));
   const stores = new Set(deg.filter((x, i) => x.d >= 4 || i < few).map((x) => x.n));
   const board = {
-    id: D.id,
-    D,
+    id: mapData.id,
+    mapData,
     map,
     sphere,
     regions,
@@ -228,10 +228,10 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
     dist: new Map(),
   };
   planLines(board, towns, townNode, sp);
-  if (dream && D.dream) {
-    // ゆめの タワー：1つだけの とくべつな お店。まちの スターには 数えない
-    const at = ids.has(D.dream.town)
-      ? D.dream.town
+  if (dream && mapData.dream) {
+    // ゆめのタワー：1つだけのとくべつなお店。まちのスターには数えない
+    const at = ids.has(mapData.dream.town)
+      ? mapData.dream.town
       : towns
           .filter((t) => !t.mine)
           .map((t) => t.id)
@@ -242,19 +242,19 @@ export function buildBoard(D, { regions = null, custom = [], dream = 0, far = 'n
       i: shops.length,
       node: townNode[at],
       town: at,
-      icon: D.dream.icon,
-      name: D.dream.name,
+      icon: mapData.dream.icon,
+      name: mapData.dream.name,
       cat: 'dream',
       tier: 7,
       season: null,
       price: dream,
-      income: Math.round((dream * K.dreamRate) / 100) * 100,
+      income: Math.round((dream * context.dreamRate) / 100) * 100,
     });
   }
   return board;
 }
 
-// とちゅうで 開通する 線路の 候補：まっすぐなら 近いのに、いまの 線路だと 遠い ところ（ゲームの 中だけの 線路）
+// とちゅうで開通する線路の候補：まっすぐなら近いのに、いまの線路だと遠いところ（ゲームの中だけの線路）
 const LAND = { hokkaido: 1, shikoku: 2, kyushu: 3 };
 const far = new Set(['okinawa']);
 const isle = new Set([
@@ -271,8 +271,8 @@ const isle = new Set([
   'yakushima',
   'miyakojima',
 ]);
-function planLines(B, towns, at, sp) {
-  const w = B.id === 'world';
+function planLines(board, towns, at, sp) {
+  const w = board.id === 'world';
   const [lo, hi] = w ? [1500, 9000] : [70, 420];
   const T = towns.filter((t) => !t.mine);
   const c = [];
@@ -283,53 +283,62 @@ function planLines(B, towns, at, sp) {
       const km = distKm(a, b);
       if (km < lo || km > hi) continue;
       const w0 = Math.max(2, Math.min(sp.max, Math.round(km / sp.perKm)));
-      const st = B.far === 'near' ? w0 : Math.max(2, fit(lenOf(B.nodes[at[a.id]], B.nodes[at[b.id]], w), w0));
-      const d = distFrom(B, at[a.id])[at[b.id]];
+      const st =
+        board.far === 'near' ? w0 : Math.max(2, fit(lenOf(board.nodes[at[a.id]], board.nodes[at[b.id]], w), w0));
+      const d = distancesFrom(board, at[a.id])[at[b.id]];
       if (d - st < 4) continue;
       c.push({ a, b, km, st, v: d / st + (d - st) * 0.12 });
     }
   }
   c.sort((x, y) => y.v - x.v || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1));
   const used = new Set();
-  const g = (t) => (isle.has(t.id) || far.has(t.area) ? t.id : LAND[B.areas[t.area].region] || 0);
+  const g = (t) => (isle.has(t.id) || far.has(t.area) ? t.id : LAND[board.areas[t.area].region] || 0);
   for (const p of c) {
-    if (B.plans.length >= 10) break;
+    if (board.plans.length >= 10) break;
     if (used.has(p.a.id) || used.has(p.b.id)) continue;
     used.add(p.a.id);
     used.add(p.b.id);
-    const A = B.nodes[at[p.a.id]];
-    const Z = B.nodes[at[p.b.id]];
+    const A = board.nodes[at[p.a.id]];
+    const Z = board.nodes[at[p.b.id]];
     const type = !w && g(p.a) === g(p.b) ? 'rail' : 'air';
     const path = [A.i];
-    const k = B.plans.length;
-    const pos = B.far === 'near' ? (i) => i / p.st : where(lenOf(A, Z, w), p.st);
+    const k = board.plans.length;
+    const pos = board.far === 'near' ? (i) => i / p.st : where(lenOf(A, Z, w), p.st);
     for (let i = 1; i < p.st; i++) {
-      const q = between(A, Z, pos(i), B.sphere);
-      const n = { i: B.nodes.length, kind: i % 2 ? 'plus' : 'capsule', lon: q.lon, lat: q.lat, to: [], type, plan: k };
-      B.nodes.push(n);
+      const q = pointBetween(A, Z, pos(i), board.sphere);
+      const n = {
+        i: board.nodes.length,
+        kind: i % 2 ? 'plus' : 'capsule',
+        lon: q.lon,
+        lat: q.lat,
+        to: [],
+        type,
+        plan: k,
+      };
+      board.nodes.push(n);
       path.push(n.i);
     }
     path.push(Z.i);
-    const e = { i: B.edges.length, a: A.i, b: Z.i, type, path, km: Math.round(p.km), plan: k };
-    B.edges.push(e);
-    B.plans.push(e);
+    const e = { i: board.edges.length, a: A.i, b: Z.i, type, path, km: Math.round(p.km), plan: k };
+    board.edges.push(e);
+    board.plans.push(e);
   }
 }
-export function openPlan(B, k) {
-  // 開通：マスを つなぐ
-  const e = B.plans[k];
+export function openPlannedLine(board, k) {
+  // 開通：マスをつなぐ
+  const e = board.plans[k];
   if (!e || e.open) return null;
   e.open = true;
-  B.dist.clear();
+  board.dist.clear();
   for (let j = 0; j + 1 < e.path.length; j++) {
-    B.nodes[e.path[j]].to.push({ n: e.path[j + 1], e: e.i });
-    B.nodes[e.path[j + 1]].to.push({ n: e.path[j], e: e.i });
+    board.nodes[e.path[j]].to.push({ n: e.path[j + 1], e: e.i });
+    board.nodes[e.path[j + 1]].to.push({ n: e.path[j], e: e.i });
   }
   return e;
 }
 
-// あるマスから 全部の マスまでの 歩数（1回 計算したら おぼえておく）
-export function distFrom(board, from) {
+// あるマスから全部のマスまでの歩数（1回計算したらおぼえておく）
+export function distancesFrom(board, from) {
   let d = board.dist.get(from);
   if (d) return d;
   d = new Int16Array(board.nodes.length).fill(-1);
@@ -347,10 +356,10 @@ export function distFrom(board, from) {
   return d;
 }
 
-// さいころの 目 n で 行ける マス：ちょうど n歩の マスと、n歩までに ある 駅（とちゅうで 降りて よい）
-// ・来た 道を その場で 引き返す ことは できない（行き止まりの 駅では 引き返せる）
-// → Map(マス → 道のり [マス…]。はじめの マスは ふくまない)
-export function reachable(board, from, n) {
+// さいころの目 n で行けるマス：ちょうど n歩のマスと、n歩までにある駅（とちゅうで降りてよい）
+// ・来た道をその場で引き返すことはできない（行き止まりの駅では引き返せる）
+// → Map(マス→道のり [マス…]。はじめのマスはふくまない)
+export function reachableNodes(board, from, n) {
   const out = new Map();
   const seen = new Set();
   const stack = [{ at: from, prev: -1, path: [] }];
@@ -368,7 +377,7 @@ export function reachable(board, from, n) {
     const nx = board.nodes[s.at].to;
     for (const { n: m } of nx) {
       if (m === s.prev && nx.length > 1) continue;
-      const key = s.at * 100000 + m * 10 + 0 + (k + 1) / 1000; // 同じ 所を 同じ 歩数で 通る 道は 1回だけ しらべる
+      const key = s.at * 100000 + m * 10 + 0 + (k + 1) / 1000; // 同じ所を同じ歩数で通る道は 1回だけしらべる
       if (seen.has(key)) continue;
       seen.add(key);
       stack.push({ at: m, prev: s.at, path: [...s.path, m] });

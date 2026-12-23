@@ -1,5 +1,5 @@
 import { TUNES, renderTune } from './tunes.js';
-// 音：テニスゲームの 録音（../assets/audio）を 使う分だけ 読む ＋ その場で 作る 音（汽車・コイン・せいかい など）
+// 音：テニスゲームの録音（../assets/audio）を使う分だけ読む＋その場で作る音（汽車・コイン・せいかいなど）
 const V = new URL(import.meta.url).search;
 const AUD = (f) => new URL(`../../../assets/audio/${f}`, import.meta.url).href + V;
 const KEYS = [
@@ -105,7 +105,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) ctx.suspend();
   else ctx.resume();
 });
-export function play(k, { gain = 0.7, rate = 1 } = {}) {
+export function playSound(k, { gain = 0.7, rate = 1 } = {}) {
   const l = B[k];
   if (!ctx || !l?.length) return false;
   const i = Math.floor(Math.random() * l.length);
@@ -136,7 +136,7 @@ export async function playBgm(name) {
   if (!name) return;
   for (const k of Object.keys(buf)) {
     if (k !== name && k !== 'play' && !(k.startsWith('area:') && Object.keys(buf).length < 6)) delete buf[k];
-  } // 曲は 大きいので、使わない 曲は 手ばなす
+  } // 曲は大きいので、使わない曲は手ばなす
   const area = name.startsWith('area:') && name.slice(5);
   if (area && !TUNES[area.split(':')[0]]) return;
   try {
@@ -156,7 +156,7 @@ export async function playBgm(name) {
   s.start();
   bgm = { name, s, g };
 }
-// ---------- その場で 作る 音 ----------
+// ---------- その場で作る音 ----------
 function tone(f, t = 0, d = 0.14, { type = 'triangle', g = 0.25, to = null } = {}) {
   if (!ctx) return;
   const o = ctx.createOscillator();
@@ -197,15 +197,15 @@ let horn = '';
 export const setHorn = (id) => {
   horn = id || '';
 };
-export const S = {
-  tap: () => play('ui_tap', { gain: 0.5 }) || tone(700, 0, 0.06),
-  ok: () => play('ui_ok', { gain: 0.6 }) || tone(880, 0, 0.1),
-  back: () => play('ui_back', { gain: 0.5 }) || tone(440, 0, 0.1),
-  toggle: () => play('ui_toggle', { gain: 0.5 }) || tone(600, 0, 0.06),
+export const sfx = {
+  tap: () => playSound('ui_tap', { gain: 0.5 }) || tone(700, 0, 0.06),
+  ok: () => playSound('ui_ok', { gain: 0.6 }) || tone(880, 0, 0.1),
+  back: () => playSound('ui_back', { gain: 0.5 }) || tone(440, 0, 0.1),
+  toggle: () => playSound('ui_toggle', { gain: 0.5 }) || tone(600, 0, 0.06),
   step: (i) => {
     tone(DO[i % DO.length], 0, 0.11, { g: 0.13 });
     noise(0, 0.05, { g: 0.1, f: 1500 });
-  }, // 進む たびに ドレミ（何マス 進んだか 音でも 分かる）
+  }, // 進むたびにドレミ（何マス進んだか音でも分かる）
   whistle: () => {
     if (horn === 'h-horn') {
       [
@@ -242,7 +242,7 @@ export const S = {
   },
   diceHit: () => {
     noise(0, 0.12, { g: 0.5, f: 700 });
-    play('just', { gain: 0.45 });
+    playSound('just', { gain: 0.45 });
   },
   coin: (n = 3) => {
     for (let i = 0; i < n; i++) {
@@ -266,17 +266,17 @@ export const S = {
     [659, 880, 1319].forEach((f, i) => tone(f, 0.3 + i * 0.07, 0.2, { g: 0.17 }));
   },
   star: () => {
-    play('fever_bonus', { gain: 0.6 }) || S.right();
+    playSound('fever_bonus', { gain: 0.6 }) || sfx.right();
   },
   arrive: () => {
-    play('fever_start', { gain: 0.7 });
-    play('point_jingle', { gain: 0.6 });
+    playSound('fever_start', { gain: 0.7 });
+    playSound('point_jingle', { gain: 0.6 });
   },
   capsule: () => {
-    play('capsule_crank', { gain: 0.7 });
+    playSound('capsule_crank', { gain: 0.7 });
   },
   open: () => {
-    play('capsule_open', { gain: 0.7 }) || S.right();
+    playSound('capsule_open', { gain: 0.7 }) || sfx.right();
   },
   bite: () => {
     noise(0, 0.07, { g: 0.6, f: 420 });
@@ -287,14 +287,14 @@ export const S = {
     [392, 370, 349, 262].forEach((f, i) => tone(f, i * 0.13, 0.2, { type: 'square', g: 0.09 }));
   },
   giga: () => {
-    play('boss_siren', { gain: 0.5 });
+    playSound('boss_siren', { gain: 0.5 });
   },
   touch: () => {
     tone(500, 0, 0.12, { to: 1300, g: 0.22 });
     noise(0.1, 0.1, { g: 0.4, f: 1100 });
   },
   shield: () => {
-    play('just', { gain: 0.6 });
+    playSound('just', { gain: 0.6 });
     tone(1047, 0, 0.4, { g: 0.14 });
   },
   sold: () => {
@@ -319,7 +319,7 @@ export const S = {
     [784, 784, 1047].forEach((f, i) => tone(f, i * 0.14, 0.18, { type: 'square', g: 0.06 }));
   },
   fly: () => {
-    play('ui_swoosh', { gain: 0.7 });
+    playSound('ui_swoosh', { gain: 0.7 });
     tone(220, 0, 1.1, { type: 'sawtooth', g: 0.05, to: 520 });
   },
   month: () => {
@@ -333,5 +333,5 @@ export const S = {
       tone(120, t, 0.14, { g: 0.3, to: 70 });
     });
   },
-  special: () => play('tower_up', { gain: 0.6 }) || S.right(),
+  special: () => playSound('tower_up', { gain: 0.6 }) || sfx.right(),
 };

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// 1手ばんに かかる 秒を 測る：ロボットが 画面を さわって 遊ぶ（考える 時間は 0）。秒は ゲームの 中の 時計（?turbo=1）なので、この 機械の 速さに よらない（20コマ/秒より 速い 端末と 同じ）
+// 1手ばんにかかる秒を測る：ロボットが画面をさわって遊ぶ（考える時間は 0）。秒はゲームの中の時計（?turbo=1）なので、この機械の速さによらない（20コマ/秒より速い端末と同じ）
 // 使い方：node tools/machitore/pace.mjs ['{"pace":1.6,"cpu":"fast","scene":"short"}' …] [--seeds 5,6,7] [--turns 24] [--why]
-//   せっていの 数だけ 順に。たね（--seeds）は 同時に 3つまで（1つの たねだけだと、たまたまの 出来事で 2秒くらい ずれる）・--why：何に 何秒 かかったか
-// せってい：pace 0.7・1・1.6・2.6／cpu same・fast・skip／scene full・short／first true＝はじめて 遊ぶ 人（新しい 遊びの せつめいが 出る。言わなければ 2回目からの 人）。じゅんび画面の「だいたい ○分」（js/screens.js の mins）は この 数が もと
+//   せっていの数だけ順に。たね（--seeds）は同時に 3つまで（1つのたねだけだと、たまたまの出来事で 2秒くらいずれる）・--why：何に何秒かかったか
+// せってい：pace 0.7・1・1.6・2.6／cpu same・fast・skip／scene full・short／first true＝はじめて遊ぶ人（新しい遊びのせつめいが出る。言わなければ 2回目からの人）。じゅんび画面の「だいたい○分」（js/screens.js の mins）はこの数がもと
 import { startServer, routeCDN } from '../pipeline/lib/server.mjs';
 import { launch } from '../pipeline/lib/shots.mjs';
 
@@ -29,7 +29,7 @@ async function one(cfg, seed) {
       const { CONFIG } = await import('./js/config.js');
       localStorage.setItem('machitore.settings', JSON.stringify({ guide: 'auto', ...cfg }));
       if (!cfg.first) {
-        const D = (await import('./data/japan.js')).default;
+        const mapData = (await import('./data/japan.js')).default;
         localStorage.setItem(
           'machitore.feat',
           JSON.stringify(
@@ -46,7 +46,7 @@ async function one(cfg, seed) {
         );
         localStorage.setItem(
           'machitore.zukan',
-          JSON.stringify({ plays: 1, locals: Object.fromEntries(D.events.map((e) => [`japan:${e.area}`, 1])) }),
+          JSON.stringify({ plays: 1, locals: Object.fromEntries(mapData.events.map((e) => [`japan:${e.area}`, 1])) }),
         );
       }
       window.__mt.go('start', {
@@ -72,16 +72,16 @@ async function one(cfg, seed) {
       Math.random = () => {
         sd = (sd * 16807) % 2147483647;
         return sd / 2147483647;
-      }; // CPUの まよいも 毎回 同じに する
+      }; // CPUのまよいも毎回同じにする
       const T0 = performance.now();
       const now_ = () => window.__mt.play.stage.stat.t;
       const out = [];
       const tr = [];
       const G = window.__mt.play;
-      const S = G.game.S;
+      const state = G.game.state;
       G.trace = tr;
       let last = now_();
-      let turn = S.turn;
+      let turn = state.turn;
       let from = 0;
       const why = {};
       const tap = (q) => {
@@ -102,7 +102,7 @@ async function one(cfg, seed) {
           tap('[data-a="go"]') ||
           (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) ||
           tap('.act [data-a="roll"]');
-        if (S.turn !== turn) {
+        if (state.turn !== turn) {
           const now = now_();
           out.push([turn, now - last]);
           if (turn === 0) {
@@ -113,7 +113,7 @@ async function one(cfg, seed) {
           }
           from = tr.length;
           last = now;
-          turn = S.turn;
+          turn = state.turn;
         }
       }
       return { out, why, errors: window.__mt.errors?.length || 0 };
@@ -137,10 +137,10 @@ try {
         .map((x) => x[1])
         .sort((a, b) => a - b);
     const av = (l) => (l.reduce((a, x) => a + x, 0) / Math.max(1, l.length)).toFixed(1);
-    const H = of(true);
+    const happenings = of(true);
     const C = of(false);
     console.log(
-      `${c}\n  人 ${av(H)}秒（まん中 ${H[H.length >> 1]?.toFixed(1)}・手の 時間は 0）・CPU ${av(C)}秒・いちばん 長い 手ばん ${Math.max(...all.map((x) => x[1])).toFixed(1)}秒（人 ${H.length}手ばん・CPU ${C.length}手ばん・エラー ${rs.reduce((n, r) => n + r.errors, 0)}）`,
+      `${c}\n  人 ${av(happenings)}秒（まん中 ${happenings[happenings.length >> 1]?.toFixed(1)}・手の 時間は 0）・CPU ${av(C)}秒・いちばん 長い 手ばん ${Math.max(...all.map((x) => x[1])).toFixed(1)}秒（人 ${happenings.length}手ばん・CPU ${C.length}手ばん・エラー ${rs.reduce((n, r) => n + r.errors, 0)}）`,
     );
     if (WHY) {
       const w = {};
@@ -156,7 +156,7 @@ try {
           .slice(0, 26)
           .map(
             ([k, [n, ms]]) =>
-              `    ${(ms / H.length).toFixed(2)}秒/手ばん　${k}（${n}回・1回 ${(ms / n).toFixed(2)}秒）`,
+              `    ${(ms / happenings.length).toFixed(2)}秒/手ばん　${k}（${n}回・1回 ${(ms / n).toFixed(2)}秒）`,
           )
           .join('\n'),
       );

@@ -1,12 +1,12 @@
-// じぶんの えきを 作る：地図を タップ → 名前 → お店 3つ。3つまで 端末に おぼえて、つぎの たびから 地図に のる
-import { $, $$, R, el, money, sheet, mapPaths } from './dom.js';
+// じぶんのえきを作る：地図をタップ→名前→お店 3つ。3つまで端末におぼえて、つぎのたびから地図にのる
+import { $, $$, ruby, htmlToElement, money, sheet, mapPaths } from './dom.js';
 import { CONFIG } from '../config.js';
-import { seg, onSeg, loadGeo } from './panels.js';
-import { areaN } from './cards.js';
-import { myTowns, saveMine, dropMine, checkMedals, clean } from '../save/profile.js';
+import { segmentButtons, onSegment, loadMapShape } from './panels.js';
+import { areaName } from './cards.js';
+import { myTowns, saveMyTown, deleteMyTown, checkMedals, cleanName } from '../save/profile.js';
 
-// お店の えらびかた：絵を えらぶと、名前と 種類が 入る（名前は かえられる）
-export const ICONS = [
+// お店のえらびかた：絵をえらぶと、名前と種類が入る（名前はかえられる）
+export const SHOP_ICONS = [
   ['🍞', 'パンや', 'food'],
   ['🍰', 'ケーキや', 'food'],
   ['🍜', 'ラーメンや', 'food'],
@@ -44,7 +44,7 @@ const SIZE = [
   [3, '大'],
   [4, 'とくだい'],
 ];
-const okShop = (s) => (s === '学校' || s === 'お花ばたけ' ? s : clean(s, 10));
+const okShop = (s) => (s === '学校' || s === 'お花ばたけ' ? s : cleanName(s, 10));
 
 const inPoly = (x, y, r) => {
   let c = false;
@@ -55,12 +55,12 @@ const inPoly = (x, y, r) => {
   }
   return c;
 };
-export function areaAt(D, geo, lon, lat) {
-  for (const a of D.areas) for (const p of geo.areas[a.geo] || []) if (inPoly(lon, lat, p[0])) return a;
+export function areaAt(mapData, geo, lon, lat) {
+  for (const a of mapData.areas) for (const p of geo.areas[a.geo] || []) if (inPoly(lon, lat, p[0])) return a;
   return null;
 }
 
-export async function mineScr(go, { load, show, top }) {
+export async function showMyTown(go, { load, show, top }) {
   const l = myTowns();
   const s = show(
     `${top('🏠 じぶんの えき')}<div class="box" style="max-width:40em;width:100%"><p class="ctr" style="margin:.2em">地図の すきな ところに、自分の えきと お店を 作ろう。つぎの たびから、ほんとうに 行けるよ。</p><div class="mineL">${[
@@ -69,7 +69,7 @@ export async function mineScr(go, { load, show, top }) {
       .map((i) => {
         const t = l[i];
         return t
-          ? `<div class="shop"><span class="ei">🏠</span><div><div class="nm">${t.name}</div><div class="nf">${t.map === 'world' ? R('🌍 {世界|せかい}') : '🗾 日本'}・${t.shops.map((x) => x[0]).join(' ')}</div></div><button class="btn" data-ed="${i}">なおす</button></div>`
+          ? `<div class="shop"><span class="ei">🏠</span><div><div class="nm">${t.name}</div><div class="nf">${t.map === 'world' ? ruby('🌍 {世界|せかい}') : '🗾 日本'}・${t.shops.map((x) => x[0]).join(' ')}</div></div><button class="btn" data-ed="${i}">なおす</button></div>`
           : i === l.length
             ? '<button class="btn sun big" data-new>＋ 新しく 作る</button>'
             : '';
@@ -85,8 +85,8 @@ export async function mineScr(go, { load, show, top }) {
   };
 }
 async function edit(go, U, old, map = old?.map || 'japan') {
-  const D = await U.load(map);
-  const geo = await loadGeo(map);
+  const mapData = await U.load(map);
+  const geo = await loadMapShape(map);
   const W = map === 'world';
   const k = W ? 1 : 0.81;
   const sh = (lon) => (W && lon < -30 ? lon + 360 : lon);
@@ -108,13 +108,13 @@ async function edit(go, U, old, map = old?.map || 'japan') {
             ['🎡', 'ゆうえんち', 'sight', 3],
           ],
         };
-  const { full, path } = mapPaths(D, geo);
+  const { full, path } = mapPaths(mapData, geo);
   let view = [...full];
   const s = U.show(
     `${U.top('🏠 えきを 作る')}<div class="mineE"><div class="box"><h3>1. ばしょを タップ</h3>${
       old
         ? ''
-        : seg(
+        : segmentButtons(
             'map',
             [
               ['japan', '🗾 日本'],
@@ -140,16 +140,16 @@ async function edit(go, U, old, map = old?.map || 'japan') {
       ? `<path d="M${x} ${y}l${-u * 2} ${-u * 4}h${u * 4}Z" stroke-width="0"/><circle cx="${x}" cy="${y - u * 5}" r="${u * 3}" stroke-width="${u * 0.6}"/>`
       : '';
     $('[data-out]', s).hidden = view[2] === full[2];
-    const a = D.areas.find((q) => q.id === t.area);
+    const a = mapData.areas.find((q) => q.id === t.area);
     $('#mWhere').innerHTML = a
-      ? R(`<b>${areaN(a)}</b>に 作るよ${view[2] === full[2] ? '' : '。タップで 少し ずらせる'}`)
+      ? ruby(`<b>${areaName(a)}</b>に 作るよ${view[2] === full[2] ? '' : '。タップで 少し ずらせる'}`)
       : 'まずは 大きな 地図を タップしてね';
   }
   function drawShops() {
     $('#mShops').innerHTML = t.shops
       .map(
         (x, i) =>
-          `<div class="shop mShop"><button class="btn" data-ic="${i}" aria-label="絵を かえる">${x[0]}</button><input class="inp" data-sn="${i}" maxlength="14" value="${x[1]}" autocomplete="off" spellcheck="false">${seg(`sz${i}`, SIZE, x[3])}<small>${money(CONFIG.shop.price[x[3]])}</small></div>`,
+          `<div class="shop mShop"><button class="btn" data-ic="${i}" aria-label="絵を かえる">${x[0]}</button><input class="inp" data-sn="${i}" maxlength="14" value="${x[1]}" autocomplete="off" spellcheck="false">${segmentButtons(`sz${i}`, SIZE, x[3])}<small>${money(CONFIG.shop.price[x[3]])}</small></div>`,
       )
       .join('');
   }
@@ -159,7 +159,7 @@ async function edit(go, U, old, map = old?.map || 'japan') {
     let lon = p.x / k;
     if (lon > 180) lon -= 360;
     const lat = -p.y;
-    let a = areaAt(D, geo, lon, lat);
+    let a = areaAt(mapData, geo, lon, lat);
     if (!a) {
       const near = $$('path[data-a]', svg)
         .map((q) => {
@@ -170,8 +170,8 @@ async function edit(go, U, old, map = old?.map || 'japan') {
         })
         .sort((x, y) => x.d - y.d)[0];
       if (view[2] !== full[2] || near.d > view[2] * 0.02) return;
-      a = D.areas.find((q) => q.id === near.q.dataset.a);
-      const T = D.towns.find((q) => q.area === a.id);
+      a = mapData.areas.find((q) => q.id === near.q.dataset.a);
+      const T = mapData.towns.find((q) => q.area === a.id);
       lon = T.lon + 0.12;
       lat2(T.lat + 0.12);
     } else lat2(lat);
@@ -192,7 +192,7 @@ async function edit(go, U, old, map = old?.map || 'japan') {
   });
   drawMap();
   drawShops();
-  onSeg(s, (q, v) => {
+  onSegment(s, (q, v) => {
     if (q === 'map') return edit(go, U, null, v);
     const i = +q.slice(2);
     t.shops[i][3] = +v;
@@ -200,11 +200,11 @@ async function edit(go, U, old, map = old?.map || 'japan') {
   });
   s.addEventListener('change', (e) => {
     if ('name' in e.target.dataset) {
-      t.name = clean(e.target.value);
+      t.name = cleanName(e.target.value);
       e.target.value = t.name;
     } else if (e.target.dataset.sn) {
       const i = +e.target.dataset.sn;
-      t.shops[i][1] = okShop(e.target.value) || ICONS.find((x) => x[0] === t.shops[i][0])[1];
+      t.shops[i][1] = okShop(e.target.value) || SHOP_ICONS.find((x) => x[0] === t.shops[i][0])[1];
       e.target.value = t.shops[i][1];
     }
   });
@@ -219,13 +219,13 @@ async function edit(go, U, old, map = old?.map || 'japan') {
       const i = +ic.dataset.ic;
       const p = sheet(
         $('#panel'),
-        `<h2 class="ctr">どんな お店？</h2><div class="icG">${ICONS.map(([c, n], j) => `<button data-j="${j}"><i>${c}</i>${n}</button>`).join('')}</div>`,
+        `<h2 class="ctr">どんな お店？</h2><div class="icG">${SHOP_ICONS.map(([c, n], j) => `<button data-j="${j}"><i>${c}</i>${n}</button>`).join('')}</div>`,
       );
       p.veil.onclick = p.close;
       p.el.onclick = (q) => {
         const j = q.target.closest('[data-j]')?.dataset.j;
         if (j == null) return;
-        const [c, n, cat] = ICONS[+j];
+        const [c, n, cat] = SHOP_ICONS[+j];
         t.shops[i] = [c, n, cat, t.shops[i][3]];
         p.close();
         drawShops();
@@ -240,16 +240,16 @@ async function edit(go, U, old, map = old?.map || 'japan') {
         del.classList.add('red');
         return;
       }
-      dropMine(t.id);
+      deleteMyTown(t.id);
       return go('mine');
     }
     if (e.target.closest('[data-ok]')) {
-      t.name = clean(nameI.value);
+      t.name = cleanName(nameI.value);
       const err = !t.area
         ? '地図で ばしょを えらんでね'
         : !t.name
           ? 'えきの 名前を 入れてね'
-          : [...D.towns, ...myTowns().filter((q) => q.id !== t.id)].some((q) => q.name === t.name)
+          : [...mapData.towns, ...myTowns().filter((q) => q.id !== t.id)].some((q) => q.name === t.name)
             ? 'その 名前の まちは もう あるよ'
             : '';
       if (err) {
@@ -257,10 +257,10 @@ async function edit(go, U, old, map = old?.map || 'japan') {
         return;
       }
       Object.assign(t, { kana: t.name, fact: `「${t.name}」は、自分で 作った えき。`, hint: 'だれかが 作った えき' });
-      saveMine(t);
+      saveMyTown(t);
       checkMedals();
       go('mine');
     }
   });
 }
-export { el };
+export { htmlToElement };

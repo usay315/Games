@@ -1,5 +1,5 @@
-// まちトレ！ 世界に 足す まち 34（92 → 126）・新しい 国 8つ。型は machitore/data/SCHEMA.md。出典は world.md
-// 使い方：areas・towns は うしろに 足す。cut は links から 消し、links を 足す
+// まちトレ！世界に足すまち 34（92 → 126）・新しい国 8つ。型は machitore/data/SCHEMA.md。出典は world.md
+// 使い方：areas・towns はうしろに足す。cut は links から消し、links を足す
 export default {
   areas: [
     // ---- アジア ----
@@ -677,7 +677,7 @@ export default {
     },
   ],
 
-  // いまの 線路の うち、間に 新しい まちが 入るので 消す もの
+  // いまの線路のうち、間に新しいまちが入るので消すもの
   cut: [
     ['beijing', 'chengdu'],
     ['chengdu', 'hanoi'],

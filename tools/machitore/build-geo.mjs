@@ -1,8 +1,8 @@
-// 地図の 形を 作る：Natural Earth（パブリックドメイン）→ machitore/data/geo-japan.json・geo-world.json
+// 地図の形を作る：Natural Earth（パブリックドメイン）→ machitore/data/geo-japan.json・geo-world.json
 //   node tools/machitore/build-geo.mjs
-// ・元データは assets/_raw/geo/（git に 入れない）。なければ GitHub の 公開リポジトリ（nvkelso/natural-earth-vector）から 取る
-// ・となりの 県（国）と すきまが できないように、つながりを 保ったまま 点を へらす（topojson）
-// ・日本の 見かた（adm0 の _jpn 版）を 使う。北方領土は 日本の 教科書と 同じく 北海道に 入れる
+// ・元データは assets/_raw/geo/（git に入れない）。なければ GitHub の公開リポジトリ（nvkelso/natural-earth-vector）から取る
+// ・となりの県（国）とすきまができないように、つながりを保ったまま点をへらす（topojson）
+// ・日本の見かた（adm0 の _jpn 版）を使う。北方領土は日本の教科書と同じく北海道に入れる
 // ・出力：{ areas: { 番号: [ 多角形[ 輪[ [経度,緯度], … ] ] ] }, coast: [線], border: [線], lakes: [輪], around: [輪] }  座標は 0.01度（約1km）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +28,7 @@ const polysOf = (g) =>
   !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
 const linesOf = (g) =>
   !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-// 面積（km²）の めやす
+// 面積（km²）のめやす
 function km2(ring) {
   let s = 0;
   for (let i = 0; i < ring.length; i++) {
@@ -62,7 +62,7 @@ function build(fc, { keep, minKm2, lakes = [], around = [] }) {
       .map((p) => p.map(clean).filter((r) => r.length >= 4));
     if (list.filter((p) => p.length).length) areas[f.properties.id] = list.filter((p) => p.length);
   }
-  const used = new Set(); // 消した 小さな 島の 海岸線は 書かない
+  const used = new Set(); // 消した小さな島の海岸線は書かない
   for (const ps of Object.values(areas)) for (const p of ps) for (const r of p) for (const q of r) used.add(q.join());
   const lines = (g) =>
     linesOf(g)
@@ -114,14 +114,14 @@ const [adm1, adm0, lakes10, lakes50] = await Promise.all(
           ),
         );
       }
-      if (id === 13) polys = polys.filter((p) => p[0].every((q) => q[1] > 32.9)); // 小笠原は 地図の 外（遠すぎるため）
+      if (id === 13) polys = polys.filter((p) => p[0].every((q) => q[1] > 32.9)); // 小笠原は地図の外（遠すぎるため）
       return { type: 'Feature', properties: { id }, geometry: { type: 'MultiPolygon', coordinates: polys } };
     });
   const lakes = lakes10.features
     .flatMap((f) => polysOf(f.geometry))
     .map((p) => p[0])
     .filter((r) => inBox(r, [129, 31, 146, 45.6]) && r.every((q) => q[0] > 129 && q[0] < 146) && km2(r) > 60);
-  // まわりの 国（うすい 色の 陸。名前は 出さない）
+  // まわりの国（うすい色の陸。名前は出さない）
   const box = [116, 20, 158, 54];
   const around = simplifyRings(
     adm0.features
@@ -141,7 +141,7 @@ const [adm1, adm0, lakes10, lakes50] = await Promise.all(
   );
 }
 
-// 広い 陸を 四角で 切って あらくする（まわりの 国・背景用）
+// 広い陸を四角で切ってあらくする（まわりの国・背景用）
 function simplifyRings(rings, keep, [x0, y0, x1, y1]) {
   const cut = (ring, inside, cross) => {
     const o = [];
@@ -186,16 +186,16 @@ function simplifyRings(rings, keep, [x0, y0, x1, y1]) {
 
 // ---- 世界 ----
 {
-  const small = new Set([702, 462, 480, 690, 242, 882, 548]); // 小さな 島の 国は 消さない
+  const small = new Set([702, 462, 480, 690, 242, 882, 548]); // 小さな島の国は消さない
   const fs2 = adm0.features
     .map((f) => {
       const p = f.properties;
       let id = +p.ISO_N3 > 0 ? +p.ISO_N3 : +p.ISO_N3_EH > 0 ? +p.ISO_N3_EH : 0;
-      if (!id) id = 1000 + adm0.features.indexOf(f); // 番号の ない 所
+      if (!id) id = 1000 + adm0.features.indexOf(f); // 番号のない所
       return { type: 'Feature', properties: { id }, geometry: f.geometry };
     })
     .filter((f) => f.geometry);
-  // 同じ 番号は 1つに まとめる
+  // 同じ番号は 1つにまとめる
   const by = new Map();
   for (const f of fs2) {
     const o = by.get(f.properties.id);

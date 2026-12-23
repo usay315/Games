@@ -1,6 +1,6 @@
-// お試しページを 組み立てる：machitore/ と、使う キャラ・音だけを 1つの フォルダに まとめる（公開中の ゲームには さわらない）
+// お試しページを組み立てる：machitore/ と、使うキャラ・音だけを 1つのフォルダにまとめる（公開中のゲームにはさわらない）
 // 使い方：node tools/machitore/pack.mjs [--out フォルダ]（ふつうは assets/_report/machitore/pack。コミットしない）
-// 外への 通信が とめられる 場所でも 動くように、モデルは 解凍プログラムの いらない 形に する。three.js は cdn.jsdelivr.net から 読む
+// 外への通信がとめられる場所でも動くように、モデルは解凍プログラムのいらない形にする。three.js は cdn.jsdelivr.net から読む
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const G = path.join(ROOT, 'machitore');
 const i = process.argv.indexOf('--out');
 const OUT = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(ROOT, 'assets/_report/machitore/pack');
-const mark = path.join(OUT, '.pack'); // この道具が 作った フォルダだけ 消して 作りなおす
+const mark = path.join(OUT, '.pack'); // この道具が作ったフォルダだけ消して作りなおす
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) {
   if (!fs.existsSync(mark)) throw new Error(`${OUT} に べつの ファイルが あるので 止めました`);
   fs.rmSync(OUT, { recursive: true });
@@ -39,7 +39,7 @@ html = swap(
 );
 put('index.html', html);
 
-// 音：使う 分だけ
+// 音：使う分だけ
 const snd = read(path.join(G, 'js/sound/sound.js'));
 const names = (re) => [...snd.match(re)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const man = JSON.parse(read(path.join(ROOT, 'assets/audio/manifest.json')));
@@ -60,7 +60,7 @@ st = swap(
 );
 put('js/scene/stage.js', st);
 
-// モデル：Draco を ほどき、色の 絵だけ のこす
+// モデル：Draco をほどき、色の絵だけのこす
 const r = createRequire(path.join(ROOT, 'tools/pipeline/package.json'));
 const { NodeIO, Logger, Verbosity } = r('@gltf-transform/core');
 const { ALL_EXTENSIONS } = r('@gltf-transform/extensions');
@@ -68,8 +68,8 @@ const { prune, quantize } = r('@gltf-transform/functions');
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'draco3d.decoder': await r('draco3dgltf').createDecoderModule() });
-const { CHARS } = await import(path.join(G, 'js/characters.js'));
-for (const f of new Set(Object.values(CHARS).map((c) => c.file))) {
+const { CHARACTERS } = await import(path.join(G, 'js/characters.js'));
+for (const f of new Set(Object.values(CHARACTERS).map((c) => c.file))) {
   const d = await io.read(path.join(ROOT, `assets/models/chars/${f}.glb`));
   d.setLogger(new Logger(Verbosity.ERROR));
   for (const m of d.getRoot().listMaterials()) {

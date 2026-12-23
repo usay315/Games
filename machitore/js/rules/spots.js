@@ -1,18 +1,18 @@
-// とくべつな マス：♨ 温泉（つかれが とれて、つぎの さいころが ふえる）・✈ 空港（お金を はらうと、ほかの {空港|くうこう}の まちへ とべる）
-// ・場所は データの spots（まちの id）。その まちの となりの マスが 1つ かわる。まえの セーブ（map 1）には 出さない
+// とくべつなマス：♨温泉（つかれがとれて、つぎのさいころがふえる）・✈空港（お金をはらうと、ほかの {空港|くうこう}のまちへとべる）
+// ・場所はデータの spots（まちの id）。そのまちのとなりのマスが 1つかわる。まえのセーブ（map 1）には出さない
 import { CONFIG } from '../config.js';
 import { distKm } from './board.js';
-import { int } from './random.js';
+import { randomInt } from './random.js';
 
-export const SPOT = {
+export const SPOT_INFO = {
   onsen: ['♨️', '{温泉|おんせん}の マス（つかれが とれる）'],
   airport: ['🛫', '{空港|くうこう}の マス（ほかの まちへ とべる）'],
 };
-export function placeSpots(D, nodes, edges, townNode) {
-  // まちの となりの マスを かえる（長い 線路の マスを 先に えらぶ）
+export function placeSpots(mapData, nodes, edges, townNode) {
+  // まちのとなりのマスをかえる（長い線路のマスを先にえらぶ）
   const used = new Set();
-  for (const kind of Object.keys(SPOT)) {
-    for (const id of D.spots?.[kind] || []) {
+  for (const kind of Object.keys(SPOT_INFO)) {
+    for (const id of mapData.spots?.[kind] || []) {
       const at = townNode[id];
       if (at == null) continue;
       const c = edges
@@ -31,31 +31,33 @@ export function placeSpots(D, nodes, edges, townNode) {
     }
   }
 }
-export function createSpots(K) {
-  const { S, B, D, emit, r10, yr } = K;
+export function createSpots(context) {
+  const { state, board, mapData, emit, r10, yr } = context;
   const C = CONFIG.spots;
   function onsen(p) {
-    const pl = S.players[p];
-    const pest = S.pest.on === p && S.pest.sleep < C.sleep;
+    const pl = state.players[p];
+    const pest = state.pest.on === p && state.pest.sleep < C.sleep;
     delete pl.fx.slow;
     delete pl.fx.tired;
     pl.fx.dice = Math.max(pl.fx.dice || 0, 1);
-    if (pest) S.pest.sleep = C.sleep;
-    emit('onsen', { p, town: B.nodes[pl.at].spot, pest });
+    if (pest) state.pest.sleep = C.sleep;
+    emit('onsen', { p, town: board.nodes[pl.at].spot, pest });
   }
-  // 行き先 3つ（その 月の 間は かわらない）。もくてきちの まちへは とべない（さいごは 自分で 着く）
+  // 行き先 3つ（その月の間はかわらない）。もくてきちのまちへはとべない（さいごは自分で着く）
   function ports(p) {
-    const at = S.players[p].at;
-    const home = B.nodes[at].spot;
-    const r = { seed: (S.round * 7919 + p * 211 + at * 13) | 0 };
-    const c = (D.spots?.airport || []).filter((id) => B.towns[id] && id !== home && B.towns[id].node !== S.goal);
+    const at = state.players[p].at;
+    const home = board.nodes[at].spot;
+    const r = { seed: (state.round * 7919 + p * 211 + at * 13) | 0 };
+    const c = (mapData.spots?.airport || []).filter(
+      (id) => board.towns[id] && id !== home && board.towns[id].node !== state.goal,
+    );
     const out = [];
-    while (out.length < 3 && c.length) out.push(c.splice(int(r, 0, c.length - 1), 1)[0]);
+    while (out.length < 3 && c.length) out.push(c.splice(randomInt(r, 0, c.length - 1), 1)[0]);
     return out
       .map((id) => {
-        const t = B.towns[id];
-        const km = Math.round(distKm(B.towns[home], t));
-        return { town: id, node: t.node, km, price: r10((C.fly + km * C.perKm[B.id]) * (1 + 0.3 * yr())) };
+        const t = board.towns[id];
+        const km = Math.round(distKm(board.towns[home], t));
+        return { town: id, node: t.node, km, price: r10((C.fly + km * C.perKm[board.id]) * (1 + 0.3 * yr())) };
       })
       .sort((a, b) => a.km - b.km);
   }

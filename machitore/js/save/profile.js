@@ -1,6 +1,6 @@
-// この端末に おぼえる もの：ずかん・記録室・メダル・クイズの せいせき・つづき（3つまで）・じぶんの えき・せってい
-// ・鍵は ぜんぶ machitore.〜。まえの 版の 鍵（zukan・save・settings・quiz）は そのまま 使い、足す だけ（消さない・名前を 変えない）
-import { realN } from '../ui/real-visits.js';
+// この端末におぼえるもの：ずかん・記録室・メダル・クイズのせいせき・つづき（3つまで）・じぶんのえき・せってい
+// ・鍵はぜんぶ machitore.〜。まえの版の鍵（zukan・save・settings・quiz）はそのまま使い、足すだけ（消さない・名前を変えない）
+import { countRealVisits } from '../ui/real-visits.js';
 import { CONFIG } from '../config.js';
 const K = 'machitore.';
 const get = (k, d) => {
@@ -44,23 +44,23 @@ export const zukan = () => ({
   plays: 0,
   ...get('zukan', {}),
 });
-export function addZ(kind, key) {
+export function addToZukan(kind, key) {
   const z = zukan();
   const first = !z[kind][key];
   z[kind][key] = (z[kind][key] || 0) + 1;
   set('zukan', z);
   return first;
 } // 数える（はじめてなら true）
-export const addMark = (map, id) => !zukan().marks[`${map}:${id}`] && addZ('marks', `${map}:${id}`);
-export const addTown = (map, id) => addZ('towns', `${map}:${id}`);
-export const addShop = (map, id) => addZ('shops', `${map}:${id}`);
-export const has = (kind, key) => !!zukan()[kind][key];
-export const size = (kind, pre = '') => Object.keys(zukan()[kind]).filter((k) => k.startsWith(pre)).length;
+export const addLandmark = (map, id) => !zukan().marks[`${map}:${id}`] && addToZukan('marks', `${map}:${id}`);
+export const addTown = (map, id) => addToZukan('towns', `${map}:${id}`);
+export const addShop = (map, id) => addToZukan('shops', `${map}:${id}`);
+export const isInZukan = (kind, key) => !!zukan()[kind][key];
+export const countInZukan = (kind, pre = '') => Object.keys(zukan()[kind]).filter((k) => k.startsWith(pre)).length;
 
 // ---------- 記録室 ----------
 const REC = { best: {}, top: {}, log: [], coop: 0, abroad: 0, rainbow: 0, safe: 0, dream: 0, star: 0, perfect: 0 };
 export const records = () => ({ ...REC, ...get('rec', {}) });
-export const bump = (k, n = 1) => {
+export const countUp = (k, n = 1) => {
   const r = records();
   r[k] = (r[k] || 0) + n;
   set('rec', r);
@@ -71,18 +71,18 @@ export function addPlay(win) {
   if (win) z.wins++;
   set('zukan', z);
 }
-// あそび おわり：最高の そうしさん（マップと 長さごと）・いちばん 多かった 数・さいきん 10回。新しい 記録の 名前を かえす
+// あそびおわり：最高のそうしさん（マップと長さごと）・いちばん多かった数・さいきん 10回。新しい記録の名前をかえす
 export function addResult(game, day = new Date()) {
-  const { S } = game;
+  const { state } = game;
   const r = records();
-  const hum = S.players.filter((p) => p.human);
+  const hum = state.players.filter((p) => p.human);
   const news = [];
-  const rk = S.over.ranking;
+  const rk = state.over.ranking;
   const d = `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
   const best = hum.map((p) => ({ p, w: game.worth(p.i) })).sort((a, b) => b.w - a.w)[0];
   if (!best) return news;
-  if (!S.regions) {
-    const k = `${S.map}:${S.opts.years}`;
+  if (!state.regions) {
+    const k = `${state.map}:${state.opts.years}`;
     const b = r.best[k];
     if (!b || best.w > b.w) {
       r.best[k] = { w: best.w, name: best.p.name, char: best.p.char, d };
@@ -111,41 +111,46 @@ export function addResult(game, day = new Date()) {
   r.log = [
     {
       d,
-      map: S.map,
-      years: S.opts.years,
-      part: !!S.regions,
-      coop: S.opts.coop || 0,
-      ok: S.over.team?.ok,
-      rank: rk.map((x) => ({ c: S.players[x.p].char, n: S.players[x.p].name, w: x.worth, h: S.players[x.p].human })),
+      map: state.map,
+      years: state.opts.years,
+      part: !!state.regions,
+      coop: state.opts.coop || 0,
+      ok: state.over.team?.ok,
+      rank: rk.map((x) => ({
+        c: state.players[x.p].char,
+        n: state.players[x.p].name,
+        w: x.worth,
+        h: state.players[x.p].human,
+      })),
     },
     ...r.log,
   ].slice(0, 10);
-  if (S.over.team?.ok) r.coop++;
-  if (S.leg) r.abroad++;
+  if (state.over.team?.ok) r.coop++;
+  if (state.leg) r.abroad++;
   set('rec', r);
   return news;
 }
 
-// ---------- 旅の しおり：1回の 遊びを さいきんの 5回 のこす（紙に するのは shiori.js） ----------
-export const KEEP = 5;
-export const trips = () => store.get('trips', []);
-// 遊びの おわりに 1つ のこす
-export function tripOf(game, day = new Date()) {
-  const { S, B } = game;
-  const rank = (S.over?.ranking || S.players.map((p) => ({ p: p.i }))).map((r) => r.p);
+// ---------- 旅のしおり：1回の遊びをさいきんの 5回のこす（紙にするのは shiori.js） ----------
+export const TRIPS_KEPT = 5;
+export const recentTrips = () => store.get('trips', []);
+// 遊びのおわりに 1つのこす
+export function tripRecord(game, day = new Date()) {
+  const { state, board } = game;
+  const rank = (state.over?.ranking || state.players.map((p) => ({ p: p.i }))).map((r) => r.p);
   return {
     v: 1,
     id: +day,
     d: `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`,
-    map: S.map,
-    years: S.opts.years,
-    part: S.regions || null,
-    coop: !!S.opts.coop,
+    map: state.map,
+    years: state.opts.years,
+    part: state.regions || null,
+    coop: !!state.opts.coop,
     rank,
-    custom: (S.custom || [])
-      .filter((t) => t.map === S.map)
+    custom: (state.custom || [])
+      .filter((t) => t.map === state.map)
       .map(({ id, name, area, lon, lat }) => ({ id, name, kana: name, area, lon, lat })),
-    p: S.players.map((p) => ({
+    p: state.players.map((p) => ({
       c: p.char,
       n: p.name,
       h: !!p.human,
@@ -158,25 +163,25 @@ export function tripOf(game, day = new Date()) {
       q: p.quizOk,
       s: game
         .shopsOf(p.i)
-        .filter((i) => i !== B.dream)
-        .sort((a, b) => B.shops[b].price - B.shops[a].price)
+        .filter((i) => i !== board.dream)
+        .sort((a, b) => board.shops[b].price - board.shops[a].price)
         .slice(0, 12)
-        .map((i) => [B.shops[i].icon, B.shops[i].name]),
+        .map((i) => [board.shops[i].icon, board.shops[i].name]),
       sn: game.shopsOf(p.i).length,
       y: p.why || [],
     })),
   };
 }
 export function addTrip(game, day) {
-  const t = tripOf(game, day);
-  const l = [t, ...trips()].slice(0, KEEP);
+  const t = tripRecord(game, day);
+  const l = [t, ...recentTrips()].slice(0, TRIPS_KEPT);
   while (l.length > 1 && !store.set('trips', l)) l.pop();
   if (l.length === 1) store.set('trips', l);
   return t;
-} // 入りきらない ときは 古い ものから へらす
+} // 入りきらないときは古いものからへらす
 
-// ---------- 旅の メダル（32こ）と 汽車の 色 ----------
-const Z = (k, pre) => size(k, pre);
+// ---------- 旅のメダル（32こ）と汽車の色 ----------
+const Z = (k, pre) => countInZukan(k, pre);
 const towns = () => Z('towns', 'japan:') + Z('towns', 'world:');
 export const MEDALS = [
   ['play1', '🚂', 'はじめての たび', 'さいごまで 1回 {遊|あそ}ぶ', () => [zukan().plays, 1]],
@@ -221,8 +226,8 @@ export const MEDALS = [
   ],
   ['why10', '💡', 'なぜ？ はかせ', 'お店の「なぜ ここ？」を 10こ 聞く', () => [Z('whys'), 10]],
   ['why100', '🔎', 'なぜ？ 大はかせ', 'お店の「なぜ ここ？」を 100こ 聞く', () => [Z('whys'), 100]],
-  ['real1', '🥇', '本ものの {旅人|たびびと}', '「本当に 行った！」を 1つ', () => [realN(), 1]],
-  ['real10', '👑', '本ものの {旅|たび} 名人', '「本当に 行った！」を 10こ', () => [realN(), 10]],
+  ['real1', '🥇', '本ものの {旅人|たびびと}', '「本当に 行った！」を 1つ', () => [countRealVisits(), 1]],
+  ['real10', '👑', '本ものの {旅|たび} 名人', '「本当に 行った！」を 10こ', () => [countRealVisits(), 10]],
 ].map(([id, icon, name, text, now]) => ({ id, icon, name, text, now }));
 function trioDone() {
   const n = {};
@@ -246,7 +251,7 @@ export function checkMedals() {
   }
   return out;
 }
-// 汽車の 色：メダルの 数で ふえる（買わせない）。body 車体・lite 明るい ところ・dark こい ところ。なしは 人の 色
+// 汽車の色：メダルの数でふえる（買わせない）。body 車体・lite 明るいところ・dark こいところ。なしは人の色
 export const SKINS = [
   { id: '', name: 'きほん', need: 0 },
   { id: 'sakura', name: 'さくら', need: 1, body: '#ff9ec4', lite: '#fff0f6', dark: '#c75d8a' },
@@ -261,12 +266,12 @@ export const SKINS = [
   { id: 'gold', name: 'きん', need: 20, body: '#ffc83a', lite: '#fff6c9', dark: '#a8730a' },
   { id: 'rainbow', name: 'にじ', need: 24, body: '#ff5d73', lite: '#ffe14d', dark: '#3b7bff' },
 ];
-export const skinsOpen = () => {
+export const unlockedSkins = () => {
   const n = Object.keys(medals()).length;
   return SKINS.filter((s) => n >= s.need);
 };
 
-// ---------- クイズ：まちがえたら 覚えておき、2回 つづけて せいかいしたら 卒業（間を あけて もう一度 出す） ----------
+// ---------- クイズ：まちがえたら覚えておき、2回つづけてせいかいしたら卒業（間をあけてもう一度出す） ----------
 export const quizLog = () => ({ ok: 0, ng: 0, kinds: {}, weak: {}, ...get('quiz', {}) });
 export function addQuiz(map, lv, q, ok) {
   const z = quizLog();
@@ -280,52 +285,52 @@ export function addQuiz(map, lv, q, ok) {
   if (ks.length > 60) delete w[ks[0]];
   set('quiz', z);
 }
-export const weakOf = (map, lv) => Object.keys(quizLog().weak[`${map}${lv}`] || {});
+export const weakQuestions = (map, lv) => Object.keys(quizLog().weak[`${map}${lv}`] || {});
 
-// ---------- つづき：3つまで（1つめは まえの 版と 同じ 鍵） ----------
-export const SLOTS = ['save', 'save2', 'save3'];
-export const saves = () =>
-  SLOTS.map((k, slot) => {
+// ---------- つづき：3つまで（1つめはまえの版と同じ鍵） ----------
+export const SAVE_SLOTS = ['save', 'save2', 'save3'];
+export const savedGames = () =>
+  SAVE_SLOTS.map((k, slot) => {
     const s = get(k, null);
     return s && s.v === 1 && s.phase !== 'over' ? { slot, s } : null;
   });
-export const saveGame = (slot, S) => set(SLOTS[slot], { ...S, savedAt: Date.now() });
-export const dropSave = (slot) => store.del(SLOTS[slot]);
+export const saveGame = (slot, state) => set(SAVE_SLOTS[slot], { ...state, savedAt: Date.now() });
+export const deleteSave = (slot) => store.del(SAVE_SLOTS[slot]);
 export const freeSlot = () => {
-  const i = saves().findIndex((x) => !x);
+  const i = savedGames().findIndex((x) => !x);
   return i;
-}; // なければ −1
+}; // なければ−1
 
-// ---------- じぶんの えき（3つまで） ----------
+// ---------- じぶんのえき（3つまで） ----------
 export const myTowns = () => get('mine', []);
-export function saveMine(t) {
+export function saveMyTown(t) {
   const l = myTowns();
   const i = l.findIndex((x) => x.id === t.id);
   if (i >= 0) l[i] = t;
   else l.push(t);
   return set('mine', l.slice(0, 3));
 }
-export const dropMine = (id) =>
+export const deleteMyTown = (id) =>
   set(
     'mine',
     myTowns().filter((t) => t.id !== id),
   );
-// 名前に つかえる 字：ひらがな・カタカナ・数字・アルファベット（記号は 入れない＝画面が こわれない）
-export const clean = (s, n = 8) =>
+// 名前につかえる字：ひらがな・カタカナ・数字・アルファベット（記号は入れない＝画面がこわれない）
+export const cleanName = (s, n = 8) =>
   [...String(s).normalize('NFKC')]
     .filter((c) => /[ぁ-ゖァ-ヺーA-Za-z0-9]/.test(c))
     .slice(0, n)
     .join('');
 
-// ---------- 新しい 遊びは 少しずつ：もう 知っている 数（この 順で ふえる） ----------
-export const known = () => {
+// ---------- 新しい遊びは少しずつ：もう知っている数（この順でふえる） ----------
+export const knownFeatures = () => {
   const f = get('feat', {});
   let n = 0;
   const old = zukan().plays > 0 ? ['mission', 'janken', 'nori', 'rock'] : [];
   while (n < CONFIG.features.length && (f[CONFIG.features[n]] || old.includes(CONFIG.features[n]))) n++;
   return n;
-}; // old：まえの 版で もう 出会って いる もの
-export function learn(id) {
+}; // old：まえの版でもう出会っているもの
+export function learnFeature(id) {
   const f = get('feat', {});
   if (f[id]) return false;
   f[id] = 1;
@@ -333,7 +338,7 @@ export function learn(id) {
   return true;
 }
 
-// すすむ はやさ（pace：ぜんぶの 番）・CPUの 番（cpu）・えんしゅつ（scene）・遊びの 曲（tune）。まえの 版の cpuSpeed も 読める
+// すすむはやさ（pace：ぜんぶの番）・CPUの番（cpu）・えんしゅつ（scene）・遊びの曲（tune）。まえの版の cpuSpeed も読める
 const OLD = { 1: 'same', 2: 'fast', 4: 'fast', 12: 'skip' };
 export const settings = () => {
   const v = get('settings', {});

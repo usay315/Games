@@ -1,19 +1,19 @@
-// まちトレ！の 自動バランス監査：CPU どうしで 何百回も 遊んで 表に する（画面なし。1回 0.1秒ほど）
+// まちトレ！の自動バランス監査：CPU どうしで何百回も遊んで表にする（画面なし。1回 0.1秒ほど）
 //   node tools/machitore/balance.mjs [--map japan|world|all] [--games 200] [--years 3] [--seed 0] [--quick] [--coop 1|2|3]
-//   --seed：たねの はじまり（ちがう たねで 3回 まわして 平均を 見る）・--coop：「みんなで」の めあてに とどく わり
-// 見る もの：強さの 差・逆転の おきやすさ・もくてきちに 着く 回数・お金の ふえ方・カラッポンの 痛さ・手番の 数
+//   --seed：たねのはじまり（ちがうたねで 3回まわして平均を見る）・--coop：「みんなで」のめあてにとどくわり
+// 見るもの：強さの差・逆転のおきやすさ・もくてきちに着く回数・お金のふえ方・カラッポンの痛さ・手番の数
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const imp = (f) => import(pathToFileURL(path.join(ROOT, 'machitore', f)).href);
 const { createGame } = await imp('js/rules/engine.js');
-const { choose } = await imp('js/rules/cpu.js');
-const { yen } = await imp('js/config.js');
+const { chooseAction } = await imp('js/rules/cpu.js');
+const { formatMoney } = await imp('js/config.js');
 
 const CH = ['yu', 'gaku', 'rin', 'rex'];
-export function play(D, { seed = 1, years = 3, levels = ['normal', 'normal', 'normal', 'normal'], ...o } = {}) {
-  const g = createGame(D, {
+export function play(mapData, { seed = 1, years = 3, levels = ['normal', 'normal', 'normal', 'normal'], ...o } = {}) {
+  const g = createGame(mapData, {
     seed,
     years,
     players: levels.map((level, i) => ({ char: CH[i], name: `P${i}`, level })),
@@ -60,32 +60,32 @@ export function play(D, { seed = 1, years = 3, levels = ['normal', 'normal', 'no
     return r / 0x7fffffff;
   };
   let last = 0;
-  while (g.S.phase !== 'over') {
-    const a = choose(g, rand);
-    if (!a) throw new Error(`手が ない：${g.S.phase}`);
+  while (g.state.phase !== 'over') {
+    const a = chooseAction(g, rand);
+    if (!a) throw new Error(`手が ない：${g.state.phase}`);
     st.acts++;
     if (st.acts > 60000) throw new Error('終わらない');
     if (a.type === 'item') st.items[a.id] = (st.items[a.id] || 0) + 1;
     for (const e of g.apply(a)) {
       st.events++;
-      if (e.e === 'turn') st.turns++;
-      if (e.e === 'arrive') {
+      if (e.type === 'turn') st.turns++;
+      if (e.type === 'arrive') {
         st.arrive++;
         if (e.exact) st.exact++;
-        st.tripTurns.push(g.S.round - last);
-        last = g.S.round;
+        st.tripTurns.push(g.state.round - last);
+        last = g.state.round;
       }
-      if (e.e === 'evolve' && e.form === 'giga') st.giga++;
-      if (e.e === 'touch') st.touch++;
-      if (e.e === 'quiz') st.quiz++;
-      if (e.e === 'buy') st.buys++;
-      if (e.e === 'grow') st.grows++;
-      if (e.e === 'star') st.star++;
-      if (e.e === 'capsule') st.cap++;
-      if (['bought', 'local', 'friend', 'trio', 'news', 'dream', 'storm'].includes(e.e)) st[e.e]++;
-      if (e.e === 'rainbow' && e.act === 'catch') st.rb++;
-      if (e.e === 'storm') st.safe += e.rows.filter((x) => x.by).length;
-      if (e.e === 'money') {
+      if (e.type === 'evolve' && e.form === 'giga') st.giga++;
+      if (e.type === 'touch') st.touch++;
+      if (e.type === 'quiz') st.quiz++;
+      if (e.type === 'buy') st.buys++;
+      if (e.type === 'grow') st.grows++;
+      if (e.type === 'star') st.star++;
+      if (e.type === 'capsule') st.cap++;
+      if (['bought', 'local', 'friend', 'trio', 'news', 'dream', 'storm'].includes(e.type)) st[e.type]++;
+      if (e.type === 'rainbow' && e.act === 'catch') st.rb++;
+      if (e.type === 'storm') st.safe += e.rows.filter((x) => x.by).length;
+      if (e.type === 'money') {
         if (e.why === 'pest') st.pestLoss -= e.d;
         if (e.why === 'harvest') st.harvest += e.d;
         if (e.why === 'income') st.income += e.d;
@@ -94,11 +94,11 @@ export function play(D, { seed = 1, years = 3, levels = ['normal', 'normal', 'no
         if (e.why === 'plus' || e.why === 'minus') st.tile += e.d;
         if (e.left < 0) st.debt++;
       }
-      if (e.e === 'rank') st.lead.push(e.ranking[0].p);
+      if (e.type === 'rank') st.lead.push(e.ranking[0].p);
     }
-    JSON.stringify(g.S).length; // いつでも 保存できる
+    JSON.stringify(g.state).length; // いつでも保存できる
   }
-  return { st, S: g.S, rank: g.S.over.ranking, g };
+  return { st, state: g.state, rank: g.state.over.ranking, g };
 }
 
 async function main() {
@@ -117,23 +117,23 @@ async function main() {
       console.log(`${id}：データが まだ ない`);
       continue;
     }
-    const D = (await imp(`data/${id}.js`)).default;
+    const mapData = (await imp(`data/${id}.js`)).default;
     const avg = (l) => l.reduce((s, v) => s + v, 0) / Math.max(1, l.length);
     const t0 = Date.now();
-    const R = Array.from({ length: N }, (_, i) => play(D, { seed: S0 + i + 1, years, coop }));
-    const B = R[0].g.B;
+    const R = Array.from({ length: N }, (_, i) => play(mapData, { seed: S0 + i + 1, years, coop }));
+    const board = R[0].g.board;
     const f = (k) => avg(R.map((r) => r.st[k]));
     console.log(
-      `\n■ ${id}：まち ${B.townIds.length}・マス ${B.nodes.length}・お店 ${B.shops.length}（ぜんぶ 買うと ${yen(B.shops.reduce((s, b) => s + b.price, 0))}）／${years}年 × ${N}回（${Date.now() - t0}ms）`,
+      `\n■ ${id}：まち ${board.townIds.length}・マス ${board.nodes.length}・お店 ${board.shops.length}（ぜんぶ 買うと ${formatMoney(board.shops.reduce((s, b) => s + b.price, 0))}）／${years}年 × ${N}回（${Date.now() - t0}ms）`,
     );
     console.log(
       `  もくてきち：1年に ${(f('arrive') / years).toFixed(1)}回（ぴったり ${Math.round((100 * f('exact')) / f('arrive'))}%・1回に ${avg(R.flatMap((r) => r.st.tripTurns)).toFixed(1)}か月）`,
     );
     console.log(
-      `  そうしさん：1位 ${yen(avg(R.map((r) => r.rank[0].worth)))}・2位 ${yen(avg(R.map((r) => r.rank[1].worth)))}・4位 ${yen(avg(R.map((r) => r.rank.at(-1).worth)))}（4位 ÷ 1位 ＝ ${Math.round(100 * avg(R.map((r) => r.rank.at(-1).worth / r.rank[0].worth)))}%）`,
+      `  そうしさん：1位 ${formatMoney(avg(R.map((r) => r.rank[0].worth)))}・2位 ${formatMoney(avg(R.map((r) => r.rank[1].worth)))}・4位 ${formatMoney(avg(R.map((r) => r.rank.at(-1).worth)))}（4位 ÷ 1位 ＝ ${Math.round(100 * avg(R.map((r) => r.rank.at(-1).worth / r.rank[0].worth)))}%）`,
     );
     const h = Array.from({ length: years }, (_, y) =>
-      yen(avg(R.flatMap((r) => r.S.players.map((p) => p.history[y + 1])))),
+      formatMoney(avg(R.flatMap((r) => r.state.players.map((p) => p.history[y + 1])))),
     );
     console.log(`  年ごとの 平均：${h.join(' → ')}`);
     if (years > 1) {
@@ -142,7 +142,7 @@ async function main() {
       );
     }
     console.log(
-      `  お金の もと（1人 1年）：目的地 ${yen(f('goal') / 4 / years)}・マス ${yen(f('tile') / 4 / years)}・けっさん ${yen(f('income') / 4 / years)}・しゅうかく ${yen(f('harvest') / 4 / years)}・ひろった ${yen(f('drop') / 4 / years)}・カラッポン −${yen(f('pestLoss') / 4 / years)}`,
+      `  お金の もと（1人 1年）：目的地 ${formatMoney(f('goal') / 4 / years)}・マス ${formatMoney(f('tile') / 4 / years)}・けっさん ${formatMoney(f('income') / 4 / years)}・しゅうかく ${formatMoney(f('harvest') / 4 / years)}・ひろった ${formatMoney(f('drop') / 4 / years)}・カラッポン −${formatMoney(f('pestLoss') / 4 / years)}`,
     );
     console.log(
       `  1ゲーム：買う ${f('buys').toFixed(1)}・育てる ${f('grows').toFixed(1)}・まちの スター ${f('star').toFixed(1)}・クイズ ${f('quiz').toFixed(1)}・カプセル ${f('cap').toFixed(1)}・タッチ ${f('touch').toFixed(1)}・ギガ ${f('giga').toFixed(2)}・マイナスの 人 ${Math.round(100 * avg(R.map((r) => (r.st.debt ? 1 : 0))))}%`,
@@ -151,9 +151,9 @@ async function main() {
       `  新しい 遊び（1人 1年に 何回）：カプセル屋 ${(f('bought') / 4 / years).toFixed(2)}・ごとうち ${(f('local') / 4 / years).toFixed(2)}・にじいろ列車 ${(f('rb') / 4 / years).toFixed(2)}・三大 ${(f('trio') / 4 / years).toFixed(2)}／1ゲーム：なかま ${f('friend').toFixed(1)}・ゆめの タワー ${Math.round(100 * f('dream'))}%・天気 ${f('storm').toFixed(1)}（守れた 人 ${f('safe').toFixed(1)}）・ニュース ${f('news').toFixed(1)}`,
     );
     if (coop) {
-      const t = R.map((r) => r.S.over.team);
+      const t = R.map((r) => r.state.over.team);
       console.log(
-        `  みんなで（むずかしさ ${coop}）：めあて ${yen(t[0].target)}・まん中 ${yen(t.map((x) => x.sum).sort((a, b) => a - b)[N >> 1])}・とどいた ${Math.round((100 * t.filter((x) => x.ok).length) / N)}%`,
+        `  みんなで（むずかしさ ${coop}）：めあて ${formatMoney(t[0].target)}・まん中 ${formatMoney(t.map((x) => x.sum).sort((a, b) => a - b)[N >> 1])}・とどいた ${Math.round((100 * t.filter((x) => x.ok).length) / N)}%`,
       );
       continue;
     }
@@ -168,7 +168,7 @@ async function main() {
         [2, 0, 1],
         [2, 1, 0],
       ][k].map((x) => L[x]);
-      const r = play(D, { seed: S0 + 5000 + i, years, levels: o });
+      const r = play(mapData, { seed: S0 + 5000 + i, years, levels: o });
       return o[r.rank[0].p];
     });
     console.log(

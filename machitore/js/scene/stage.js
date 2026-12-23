@@ -1,28 +1,35 @@
-// 舞台：カメラ・光・駒・お店・旗・さいころ・紙ふぶき。頭脳の 出来事（events）を 3D で 見せる 道具箱
+// 舞台：カメラ・光・駒・お店・旗・さいころ・紙ふぶき。頭脳の出来事（events）を 3D で見せる道具箱
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { createMap } from './map.js';
-import { lookMat } from './projection.js';
-import { between, distFrom } from '../rules/board.js';
+import { orientationMatrix } from './projection.js';
+import { pointBetween, distancesFrom } from '../rules/board.js';
 import {
-  SHOP_GEO,
-  PLOT_GEO,
-  BAG_GEO,
+  SHOP_GEOMETRIES,
+  emptyPlotGeometry,
+  moneyBagGeometry,
   buildVehicle,
   buildPest,
   buildDie,
   buildFlag,
-  DIE_ROT,
-  starGeo,
-  shopGeo,
-  shopMat,
-  rainbowGeo,
+  DIE_ROTATIONS,
+  starGeometry,
+  shopGeometry,
+  shopMaterial,
+  rainbowTrainGeometry,
 } from './models.js';
-import { SIGHT_GEO, sightType, CAPSULE_SHOP_GEO, DREAM_GEO, DREAM_SITE_GEO, STATION_GEO } from './sights.js';
-import { landmarkGeo, landmarkMat, SMOKE } from './landmarks.js';
-import { CHARS, COLORS } from '../characters.js';
+import {
+  SIGHT_GEOMETRIES,
+  sightType,
+  capsuleShopGeometry,
+  dreamTowerGeometry,
+  dreamTowerSiteGeometry,
+  myStationGeometry,
+} from './sights.js';
+import { landmarkGeometry, landmarkMaterial, SMOKE_POINTS } from './landmarks.js';
+import { CHARACTERS, PLAYER_COLORS } from '../characters.js';
 import { SKINS, settings } from '../save/profile.js';
 
 const col = (c) => new THREE.Color(c);
@@ -30,10 +37,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const back = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 const Q = new URLSearchParams(location.search);
-const lmMat = landmarkMat(0.34);
+const lmMat = landmarkMaterial(0.34);
 const lmRing = new THREE.TorusGeometry(1.92, 0.1, 6, 40).rotateX(Math.PI / 2).translate(0, 0.08, 0);
 
-let shared = null; // 描く係と 読みこんだ モデルは、遊びなおしても 使い回す
+let shared = null; // 描く係と読みこんだモデルは、遊びなおしても使い回す
 function getShared(canvas) {
   if (shared) return shared;
   const low = Q.get('q') === 'low';
@@ -42,10 +49,10 @@ function getShared(canvas) {
   renderer.shadowMap.enabled = !low;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.info.autoReset = false; // 影は 2コマに 1回だけ かく（とまって いる ものが ほとんど）・描く 量は 影と さいころも 入れて 1コマぶんを 数える
+  renderer.info.autoReset = false; // 影は 2コマに 1回だけかく（とまっているものがほとんど）・描く量は影とさいころも入れて 1コマぶんを数える
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/';
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`));
-  // 使うのは 色の 絵だけ。でこぼこ・つやの 絵は 読まない（KTX2 の 解凍プログラムも いらなくなる）
+  // 使うのは色の絵だけ。でこぼこ・つやの絵は読まない（KTX2 の解凍プログラムもいらなくなる）
   loader.register(({ json }) => {
     for (const m of json.materials || []) {
       delete m.normalTexture;
@@ -58,7 +65,7 @@ function getShared(canvas) {
   const model = (id) =>
     (models[id] ||= new Promise((ok) =>
       loader.load(
-        new URL(`../../../assets/models/chars/${CHARS[id].file}.glb`, import.meta.url).href,
+        new URL(`../../../assets/models/chars/${CHARACTERS[id].file}.glb`, import.meta.url).href,
         (g) => {
           g.scene.traverse((o) => {
             if (o.isMesh) {
@@ -83,12 +90,12 @@ function getShared(canvas) {
 }
 export const preload = (canvas, ids) => ids.map((i) => getShared(canvas).model(i));
 
-export async function createStage(canvas, game, D, { url = '', font, dieSkin = null } = {}) {
+export async function createStage(canvas, game, mapData, { url = '', font, dieSkin = null } = {}) {
   const { renderer, model, low } = getShared(canvas);
-  const { S, B } = game;
+  const { state, board } = game;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 1600);
-  const map = await createMap(B, D, scene, { url, font });
+  const map = await createMap(board, mapData, scene, { url, font });
   const geo = map.geo;
   const U = geo.scale;
   const sphere = geo.sphere;
@@ -152,7 +159,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
   const nodeP = (n) => map.nodeFrame[n].p;
   function fit(nodes, { pad = 1.25, max = V.far, min = V.start * 0.8, k } = {}) {
-    // ぜんぶ 入るように
+    // ぜんぶ入るように
     const c = new THREE.Vector3();
     nodes.forEach((n) => c.add(nodeP(n)));
     c.divideScalar(nodes.length);
@@ -238,7 +245,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     };
   }
 
-  // ---------- さわる：ひっぱって 見わたす・つまんで 大きさ・タップ ----------
+  // ---------- さわる：ひっぱって見わたす・つまんで大きさ・タップ ----------
   const ptr = new Map();
   let moved = 0;
   let downAt = 0;
@@ -333,20 +340,22 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   // ---------- お店 ----------
   const m4 = new THREE.Matrix4();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const slot = []; // お店の 場所：線路の 向きを さけて、まちの まわりに
-  const extra = []; // お店の ほかに まちに たつ もの：カプセル屋・ゆめの タワー・じぶんの えき
-  for (const n of B.nodes) {
+  const slot = []; // お店の場所：線路の向きをさけて、まちのまわりに
+  const extra = []; // お店のほかにまちにたつもの：カプセル屋・ゆめのタワー・じぶんのえき
+  for (const n of board.nodes) {
     if (n.kind !== 'town') continue;
     const f = map.nodeFrame[n.i];
     const ways = [
       ...new Set([
         ...n.to.map((x) => x.n),
-        ...B.plans.filter((e) => e.a === n.i || e.b === n.i).map((e) => (e.a === n.i ? e.path[1] : e.path.at(-2))),
+        ...board.plans.filter((e) => e.a === n.i || e.b === n.i).map((e) => (e.a === n.i ? e.path[1] : e.path.at(-2))),
       ]),
     ];
-    const more = [n.dream != null && 'dream', B.stores.has(n.i) && 'store', B.towns[n.town].mine && 'mine'].filter(
-      Boolean,
-    );
+    const more = [
+      n.dream != null && 'dream',
+      board.stores.has(n.i) && 'store',
+      board.towns[n.town].mine && 'mine',
+    ].filter(Boolean);
     const used = ways
       .map((k) => {
         const d = nodeP(k).clone().sub(f.p);
@@ -390,14 +399,14 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       if (kind === 'dream') slot[n.dream] = q;
     });
   }
-  // お店は 形ごとに 1回で 描く。だれも 持って いない 形は かくす（描く 回数を へらす）。観光の お店は 店に 合う 形を えらぶ
+  // お店は形ごとに 1回で描く。だれも持っていない形はかくす（描く回数をへらす）。観光のお店は店に合う形をえらぶ
   const cats = {};
   const catOf = (s) => (s.cat === 'sight' ? `sight:${sightType(s.icon, s.name)}` : s.cat);
-  const sMat = shopMat();
+  const sMat = shopMaterial();
   const pMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  for (const s of B.shops) if (s.cat !== 'dream') (cats[catOf(s)] ||= { l: [] }).l.push(s);
+  for (const s of board.shops) if (s.cat !== 'dream') (cats[catOf(s)] ||= { l: [] }).l.push(s);
   for (const [k, c] of Object.entries(cats)) {
-    const g = shopGeo(k.startsWith('sight:') ? SIGHT_GEO[k.slice(6)]() : SHOP_GEO[k]());
+    const g = shopGeometry(k.startsWith('sight:') ? SIGHT_GEOMETRIES[k.slice(6)]() : SHOP_GEOMETRIES[k]());
     const m = new THREE.InstancedMesh(g, sMat, c.l.length);
     c.l.forEach((s, i) => {
       s.ii = i;
@@ -413,7 +422,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
   const one = (g, f, k) => {
     const m = new THREE.Mesh(g, pMat);
-    lookMat(f.p, f.up, f.dir, k, m.matrix);
+    orientationMatrix(f.p, f.up, f.dir, k, m.matrix);
     m.matrixAutoUpdate = false;
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
@@ -422,9 +431,9 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   {
     const l = extra.filter((x) => x.kind === 'store');
     if (l.length) {
-      const m = new THREE.InstancedMesh(CAPSULE_SHOP_GEO(), pMat, l.length);
+      const m = new THREE.InstancedMesh(capsuleShopGeometry(), pMat, l.length);
       l.forEach((f, i) => {
-        m.setMatrixAt(i, lookMat(f.p, f.up, f.dir, U * 1.25, m4));
+        m.setMatrixAt(i, orientationMatrix(f.p, f.up, f.dir, U * 1.25, m4));
       });
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
@@ -432,21 +441,25 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     }
   }
   for (const f of extra.filter((x) => x.kind === 'mine')) {
-    const g = STATION_GEO();
+    const g = myStationGeometry();
     const c = g.tint.attributes.color;
     const r = col('#ff5d73');
     for (let i = 0; i < c.count; i++) r.toArray(c.array, i * 3);
-    one(shopGeo(g), f, U * 1.6);
+    one(shopGeometry(g), f, U * 1.6);
   }
   const dreamF = extra.find((x) => x.kind === 'dream');
   const dream = dreamF
-    ? { f: dreamF, site: one(DREAM_SITE_GEO(), dreamF, U * 1.5), done: one(DREAM_GEO(), dreamF, U * 1.7) }
+    ? {
+        f: dreamF,
+        site: one(dreamTowerSiteGeometry(), dreamF, U * 1.5),
+        done: one(dreamTowerGeometry(), dreamF, U * 1.7),
+      }
     : null;
   const setDream = (k = 1) => {
     const on = game.dreamOn();
     dream.site.visible = !on;
     dream.done.visible = on;
-    lookMat(
+    orientationMatrix(
       dream.f.p,
       dream.f.up,
       dream.f.dir,
@@ -455,16 +468,16 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     );
   };
   const plots = new THREE.InstancedMesh(
-    PLOT_GEO(),
+    emptyPlotGeometry(),
     new THREE.MeshLambertMaterial({ vertexColors: true }),
-    B.shops.length,
+    board.shops.length,
   );
   plots.frustumCulled = false;
   plots.receiveShadow = true;
   scene.add(plots);
-  // 見えて いる お店・土地だけ 描く：1つずつの 形（full）を おぼえて おき、カメラが うごいたら 見える ものを 前から つめる（まちが ふえても 重く ならない）
-  const full = B.shops.map(() => ({ m: null, c: new THREE.Color('#ffffff') }));
-  const plotM = B.shops.map(() => null);
+  // 見えているお店・土地だけ描く：1つずつの形（full）をおぼえておき、カメラがうごいたら見えるものを前からつめる（まちがふえても重くならない）
+  const full = board.shops.map(() => ({ m: null, c: new THREE.Color('#ffffff') }));
+  const plotM = board.shops.map(() => null);
   const fru = new THREE.Frustum();
   const pv = new THREE.Matrix4();
   const ball = new THREE.Sphere();
@@ -503,65 +516,71 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     plots.instanceMatrix.needsUpdate = true;
   }
   const stars = new THREE.InstancedMesh(
-    starGeo(0.6, 0.27, 0.16),
+    starGeometry(0.6, 0.27, 0.16),
     new THREE.MeshLambertMaterial({ emissive: 0x443300 }),
-    B.townIds.length,
+    board.townIds.length,
   );
   stars.frustumCulled = false;
   stars.count = 0;
   scene.add(stars);
   let starList = [];
   function setShop(i, k = 1) {
-    if (i === B.dream) {
+    if (i === board.dream) {
       setDream(k);
       return;
     }
-    const b = B.shops[i];
-    const s = S.shops[i] || { o: -1, l: 0 };
+    const b = board.shops[i];
+    const s = state.shops[i] || { o: -1, l: 0 };
     const f = slot[i];
     const c = cats[b.gk];
     const own = s.o >= 0;
-    plotM[i] = own ? null : plotM[i] || lookMat(f.p, f.up, f.dir, U * 0.95, new THREE.Matrix4());
+    plotM[i] = own ? null : plotM[i] || orientationMatrix(f.p, f.up, f.dir, U * 0.95, new THREE.Matrix4());
     const z = own ? U * (1.15 + (s.l - 1) * 0.34) * k : 0;
     const y = z * (1 + (s.l - 1) * 0.22);
-    lookMat(f.p, f.up, f.dir, [z, y * (2 - Math.min(1.4, k || 1)) || 0, z], (full[i].m ||= new THREE.Matrix4()));
-    if (own) full[i].c.copy(col(COLORS[s.o]));
+    orientationMatrix(
+      f.p,
+      f.up,
+      f.dir,
+      [z, y * (2 - Math.min(1.4, k || 1)) || 0, z],
+      (full[i].m ||= new THREE.Matrix4()),
+    );
+    if (own) full[i].c.copy(col(PLAYER_COLORS[s.o]));
     own ? c.own.add(i) : c.own.delete(i);
     dirty = true;
   }
   function syncStars() {
-    starList = B.townIds
-      .map((t) => ({ n: B.towns[t].node, o: S.players.findIndex((p) => game.fullTown(t, p.i)) }))
+    starList = board.townIds
+      .map((t) => ({ n: board.towns[t].node, o: state.players.findIndex((p) => game.fullTown(t, p.i)) }))
       .filter((x) => x.o >= 0);
     stars.count = starList.length;
-    starList.forEach((s, i) => stars.setColorAt(i, col(COLORS[s.o]).lerp(col('#ffffff'), 0.15)));
+    starList.forEach((s, i) => stars.setColorAt(i, col(PLAYER_COLORS[s.o]).lerp(col('#ffffff'), 0.15)));
     if (stars.instanceColor) stars.instanceColor.needsUpdate = true;
   }
   function repaint(areaId, now) {
     const o = game.areaOwner(areaId);
-    map.paint(areaId, o >= 0 ? COLORS[o] : null, 0.6, now);
+    map.paint(areaId, o >= 0 ? PLAYER_COLORS[o] : null, 0.6, now);
   }
 
-  // ---------- ランドマーク（専用の 3D。つながる お店を 買うと、足もとの 輪が 持ち主の 色に なる） ----------
-  const lean = new THREE.Matrix4().makeShear(0, 0, 0, sphere ? -0.42 : -0.2, 0, 0); // 上から 見ても 正面が わかるように、上の ほうを 少し おくへ ずらす
+  // ---------- ランドマーク（専用の 3D。つながるお店を買うと、足もとの輪が持ち主の色になる） ----------
+  const lean = new THREE.Matrix4().makeShear(0, 0, 0, sphere ? -0.42 : -0.2, 0, 0); // 上から見ても正面がわかるように、上のほうを少しおくへずらす
   const lms = map.marks.map((m) => {
-    const g = new THREE.Mesh(landmarkGeo(m.town), lmMat);
-    const n = B.nodes[m.node];
+    const g = new THREE.Mesh(landmarkGeometry(m.town), lmMat);
+    const n = board.nodes[m.node];
     const f = m.frame;
     const k = U * (sphere ? 1.55 : 1.05) * (m.size || 1);
-    lookMat(f.p, f.up, f.north.clone().negate(), k, g.matrix).multiply(lean);
+    orientationMatrix(f.p, f.up, f.north.clone().negate(), k, g.matrix).multiply(lean);
     g.matrixAutoUpdate = false;
     g.castShadow = g.receiveShadow = true;
     scene.add(g);
     const ring = new THREE.Mesh(lmRing, new THREE.MeshLambertMaterial({ color: 0xffffff }));
-    lookMat(f.p, f.up, f.north, k, ring.matrix);
+    orientationMatrix(f.p, f.up, f.north, k, ring.matrix);
     ring.matrixAutoUpdate = false;
     ring.visible = false;
     scene.add(ring);
     return { ...m, g, ring, k, shopId: n.shops[m.shop] ?? -1 };
   });
   function lmSize(l, y = 1) {
-    lookMat(
+    orientationMatrix(
       l.frame.p,
       l.frame.up,
       l.frame.north.clone().negate(),
@@ -571,9 +590,9 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
   function syncMarks() {
     for (const l of lms) {
-      const o = l.shopId >= 0 ? (S.shops[l.shopId]?.o ?? -1) : -1;
+      const o = l.shopId >= 0 ? (state.shops[l.shopId]?.o ?? -1) : -1;
       l.ring.visible = o >= 0;
-      if (o >= 0) l.ring.material.color.set(COLORS[o]);
+      if (o >= 0) l.ring.material.color.set(PLAYER_COLORS[o]);
     }
   }
   const markOf = (town) => lms.find((l) => l.town === town) || null;
@@ -593,8 +612,8 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     return b?.l ?? null;
   };
   {
-    // 桜島の けむり
-    const l = lms.find((q) => SMOKE[q.town]);
+    // 桜島のけむり
+    const l = lms.find((q) => SMOKE_POINTS[q.town]);
     if (l) {
       const N = 7;
       const m = new THREE.InstancedMesh(
@@ -602,7 +621,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         new THREE.MeshLambertMaterial({ color: 0xf1eeec, flatShading: true }),
         N,
       );
-      const [sx, sy] = SMOKE[l.town];
+      const [sx, sy] = SMOKE_POINTS[l.town];
       const f = l.frame;
       const p = new THREE.Vector3();
       m.frustumCulled = false;
@@ -617,7 +636,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
             .addScaledVector(f.up, l.k * (sy + a * 2.1))
             .addScaledVector(f.north, l.k * sy * 0.2)
             .addScaledVector(f.east, l.k * (sx + a * a * 1.5 + Math.sin(i * 2.4) * 0.09));
-          lookMat(p, f.up, f.north, Math.max(0.0001, s), m4);
+          orientationMatrix(p, f.up, f.north, Math.max(0.0001, s), m4);
           m.setMatrixAt(i, m4);
         }
         m.instanceMatrix.needsUpdate = true;
@@ -638,9 +657,9 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     return new THREE.CanvasTexture(c);
   })();
   const tokens = await Promise.all(
-    S.players.map(async (p) => {
+    state.players.map(async (p) => {
       const v = buildVehicle(
-        COLORS[p.i],
+        PLAYER_COLORS[p.i],
         SKINS.find((k) => k.id && k.id === p.skin),
       );
       const g = v.group;
@@ -673,7 +692,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       if (gl) {
         const o = cloneSkinned(gl.scene);
         const bb = new THREE.Box3().setFromObject(o);
-        const k = ((CHARS[p.char].h || 1.75) * 0.88) / Math.max(0.1, bb.max.y - bb.min.y);
+        const k = ((CHARACTERS[p.char].h || 1.75) * 0.88) / Math.max(0.1, bb.max.y - bb.min.y);
         o.scale.multiplyScalar(k);
         holder.add(o);
         t.model = o;
@@ -704,7 +723,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       return t;
     }),
   );
-  // にじいろ列車：1台だけ。ふだんは かくして おく（頭の 上に 7色の わ）
+  // にじいろ列車：1台だけ。ふだんはかくしておく（頭の上に 7色のわ）
   const rb = {
     v: buildVehicle('#ff5d73', { body: '#ff5d73', lite: '#ffe14d', dark: '#3b7bff' }),
     pos: new THREE.Vector3(),
@@ -715,22 +734,22 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     on: false,
   };
   {
-    const arc = new THREE.Mesh(rainbowGeo(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const arc = new THREE.Mesh(rainbowTrainGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
     arc.position.set(0, 0.5, 0);
     rb.v.group.add(arc);
     rb.v.group.visible = false;
     rb.v.group.matrixAutoUpdate = false;
     scene.add(rb.v.group);
   }
-  const nodeType = (n) => (B.nodes[n].kind === 'town' ? 'rail' : B.nodes[n].type);
+  const nodeType = (n) => (board.nodes[n].kind === 'town' ? 'rail' : board.nodes[n].type);
   const nodeAlt = (n) => (nodeType(n) === 'air' ? 1.7 * U : nodeType(n) === 'ship' ? 0.12 * U : 0.34 * U);
   function spot(p, n) {
-    // 同じ マスに いる とき、横に ならぶ
-    const here = S.players.filter((q) => q.at === n).map((q) => q.i);
+    // 同じマスにいるとき、横にならぶ
+    const here = state.players.filter((q) => q.at === n).map((q) => q.i);
     const k = here.indexOf(p);
     const c = here.length;
     const f = map.nodeFrame[n];
-    const town = B.nodes[n].kind === 'town';
+    const town = board.nodes[n].kind === 'town';
     const r = (town ? 1.55 : 1.15) * U;
     const pt = f.p.clone();
     if (c > 1 && k >= 0) {
@@ -744,7 +763,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     t.dir.copy(f.north).negate().addScaledVector(f.east, 0.75).normalize();
   }
   function rest(p, now) {
-    const n = S.players[p].at;
+    const n = state.players[p].at;
     const t = tokens[p];
     const to = spot(p, n);
     const from = t.pos.clone();
@@ -768,7 +787,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     });
   }
   function settleAll(except = -1) {
-    S.players.forEach((q) => {
+    state.players.forEach((q) => {
       if (q.i !== except) rest(q.i);
     });
   }
@@ -778,19 +797,19 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   scene.add(pest.group);
   pest.group.visible = false;
   const pestAt = { off: null, pos: new THREE.Vector3(), k: 1, on: -1 };
-  // ---------- 旗・お金の ふくろ・行き先の しるし ----------
+  // ---------- 旗・お金のふくろ・行き先のしるし ----------
   const flag = buildFlag();
   scene.add(flag.group);
   flag.group.visible = false;
   flag.group.scale.setScalar(U);
-  const bags = new THREE.InstancedMesh(BAG_GEO(), new THREE.MeshLambertMaterial({ vertexColors: true }), 80);
+  const bags = new THREE.InstancedMesh(moneyBagGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), 80);
   bags.count = 0;
   bags.frustumCulled = false;
   bags.castShadow = true;
   scene.add(bags);
   let bagList = [];
   const syncBags = () => {
-    bagList = Object.keys(S.drops).map(Number).slice(0, 80);
+    bagList = Object.keys(state.drops).map(Number).slice(0, 80);
     bags.count = bagList.length;
   };
   const ringG = new THREE.RingGeometry(1.15, 1.6, 28).rotateX(-Math.PI / 2);
@@ -814,7 +833,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   let markList = [];
   let sel = null;
   const bestStar = new THREE.Mesh(
-    starGeo(1.05, 0.48, 0.3),
+    starGeometry(1.05, 0.48, 0.3),
     new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0x6b4a00 }),
   );
   bestStar.visible = false;
@@ -837,7 +856,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     bestStar.visible = bestN >= 0 && list.length > 0;
     marks.count = arrows.count = list.length;
     list.forEach((m, i) => {
-      const c = col(m.n === S.goal && game.goalKnown() ? '#ff3d6e' : m.town ? '#ff8a1f' : '#ffffff');
+      const c = col(m.n === state.goal && game.goalKnown() ? '#ff3d6e' : m.town ? '#ff8a1f' : '#ffffff');
       marks.setColorAt(i, c);
       arrows.setColorAt(i, m.n === best ? col('#ffd23f') : c);
     });
@@ -854,7 +873,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       let a = from;
       for (const n of path) {
         for (let i = 1; i <= 4 && k < 200; i++) {
-          const q = between(B.nodes[a], B.nodes[n], i / 4, sphere);
+          const q = pointBetween(board.nodes[a], board.nodes[n], i / 4, sphere);
           const h = nodeAlt(a) + ((nodeAlt(n) - nodeAlt(a)) * i) / 4;
           const f = geo.frame(q.lon, q.lat, map.TOP + 0.35 * U + h * 0.3);
           m4.makeScale(U, U, U).setPosition(f.p);
@@ -935,7 +954,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     if (fallK) fall.material.color.set(fallK.c);
   }
 
-  // ---------- さいころ（手前の 別の 舞台） ----------
+  // ---------- さいころ（手前の別の舞台） ----------
   const ds = new THREE.Scene();
   const dc = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   dc.position.z = 13;
@@ -966,7 +985,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       (k) => {
         vals.forEach((v, i) => {
           const d = dice[i];
-          const r = DIE_ROT[v];
+          const r = DIE_ROTATIONS[v];
           const kk = clamp(k * 1.12 - i * 0.03, 0, 1);
           const y = Math.abs(Math.cos(kk * Math.PI * 2.5)) * (1 - kk) * 3.4;
           d.position.set((i - (n - 1) / 2) * gap * (0.6 + kk * 0.4), 0.7 + y, 0);
@@ -995,10 +1014,10 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     t.anim('idle');
     for (let i = 0; i < path.length; i++) {
       const b = path[i];
-      const A = B.nodes[a];
-      const N = B.nodes[b];
+      const A = board.nodes[a];
+      const N = board.nodes[b];
       const ei = A.to.find((x) => x.n === b);
-      const type = ei ? B.edges[ei.e].type : 'air';
+      const type = ei ? board.edges[ei.e].type : 'air';
       const h0 = nodeAlt(a);
       const h1 = nodeAlt(b);
       t.set(fast && type === 'rail' ? 'fast' : type);
@@ -1009,8 +1028,8 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       await tween(
         step,
         (k) => {
-          const q = between(A, N, k, sphere);
-          const q2 = between(A, N, Math.min(1, k + 0.04), sphere);
+          const q = pointBetween(A, N, k, sphere);
+          const q2 = pointBetween(A, N, Math.min(1, k + 0.04), sphere);
           const f = geo.frame(q.lon, q.lat, map.nodeH(A) + (map.nodeH(N) - map.nodeH(A)) * k);
           t.pos.copy(f.p);
           if (start) t.pos.addScaledVector(start, 1 - k);
@@ -1033,21 +1052,21 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         },
         last ? (x) => 1 - (1 - x) ** 1.6 : (x) => x,
       );
-      if (S.drops[b] === undefined && bagList.includes(b)) syncBags();
+      if (state.drops[b] === undefined && bagList.includes(b)) syncBags();
       onStep?.(b, i);
       a = b;
     }
   }
   async function fly(p, from, to) {
     const t = tokens[p];
-    const A = B.nodes[from];
-    const N = B.nodes[to];
+    const A = board.nodes[from];
+    const N = board.nodes[to];
     t.set('air');
     const h0 = t.h;
     const big = clamp(nodeP(from).distanceTo(nodeP(to)) * 0.22, 3, 16) * U;
     await tween(1300, (k) => {
-      const q = between(A, N, k, sphere);
-      const q2 = between(A, N, Math.min(1, k + 0.03), sphere);
+      const q = pointBetween(A, N, k, sphere);
+      const q2 = pointBetween(A, N, Math.min(1, k + 0.03), sphere);
       const f = geo.frame(q.lon, q.lat, map.TOP);
       t.pos.copy(f.p);
       t.up.copy(f.up);
@@ -1088,8 +1107,8 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     t.hop = 0;
     t.anim('idle');
   }
-  function setPest(p = S.pest.on) {
-    const P = S.pest;
+  function setPest(p = state.pest.on) {
+    const P = state.pest;
     const onP = (pestAt.on = p);
     pest.group.visible = onP >= 0;
     if (onP >= 0) {
@@ -1128,18 +1147,18 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         new THREE.Vector3().crossVectors(t.up, t.dir),
         (pest.st.form === 'giga' ? -3 : pest.st.form === 'normal' ? -2.3 : -1.7) * U,
       );
-  }; // 駒の 横に うかぶ（かくれない ように）
+  }; // 駒の横にうかぶ（かくれないように）
   function setRainbow() {
-    rb.on = !!S.rb;
+    rb.on = !!state.rb;
     rb.v.group.visible = rb.on;
     if (rb.on) {
-      const f = map.nodeFrame[S.rb.at];
-      rb.n = S.rb.at;
-      rb.v.set(nodeType(S.rb.at));
+      const f = map.nodeFrame[state.rb.at];
+      rb.n = state.rb.at;
+      rb.v.set(nodeType(state.rb.at));
       rb.pos.copy(f.p);
       rb.up.copy(f.up);
       rb.dir.copy(f.north).negate().addScaledVector(f.east, 0.75).normalize();
-      rb.h = nodeAlt(S.rb.at);
+      rb.h = nodeAlt(state.rb.at);
       rb.k = 1;
     }
   }
@@ -1164,15 +1183,15 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     } else {
       let a = e.from;
       for (const b of e.path) {
-        const A = B.nodes[a];
-        const N = B.nodes[b];
+        const A = board.nodes[a];
+        const N = board.nodes[b];
         const h0 = nodeAlt(a);
         const h1 = nodeAlt(b);
         rb.v.set(nodeType(b));
         await tween(
           300,
           (k) => {
-            const q = between(A, N, k, sphere);
+            const q = pointBetween(A, N, k, sphere);
             const f = geo.frame(q.lon, q.lat, map.nodeH(A) + (map.nodeH(N) - map.nodeH(A)) * k);
             const d = nodeP(b).clone().sub(nodeP(a));
             rb.pos.copy(f.p);
@@ -1186,7 +1205,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       }
     }
   }
-  // 新しい 線路が 開通：マスが 1つずつ とび出す
+  // 新しい線路が開通：マスが 1つずつとび出す
   async function openLine(k) {
     map.showLine(k);
     for (const n of map.planNodes(k)) {
@@ -1199,7 +1218,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       spray(map.nodeFrame[n.i], 8, { colors: CONF, sp: 6 });
     }
   }
-  // もくてきちの ルーレット：光が まちを 走り、だんだん おそく なって 止まる
+  // もくてきちのルーレット：光がまちを走り、だんだんおそくなって止まる
   const lamp = new THREE.Mesh(
     new THREE.RingGeometry(1.5, 2.5, 32).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({
@@ -1237,8 +1256,14 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       const f = map.nodeFrame[seq[i]];
       const big = clamp(cam.dist / 46, 1, 3.4);
       const last = i === N - 1;
-      lookMat(f.p.clone().addScaledVector(f.up, 0.4 * U), f.up, f.north, U * big * (last ? 1.35 : 1), lamp.matrix);
-      lookMat(f.p, f.up, f.north, [U * big, U * big * 0.8, U * big], beam.matrix);
+      orientationMatrix(
+        f.p.clone().addScaledVector(f.up, 0.4 * U),
+        f.up,
+        f.north,
+        U * big * (last ? 1.35 : 1),
+        lamp.matrix,
+      );
+      orientationMatrix(f.p, f.up, f.north, [U * big, U * big * 0.8, U * big], beam.matrix);
       lamp.matrixWorldNeedsUpdate = beam.matrixWorldNeedsUpdate = true;
       sfx?.(i, last);
       await wait(60 + 260 * (i / N) ** 3);
@@ -1250,27 +1275,27 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     const k = game.goalKnown();
     flag.group.visible = k;
     if (k) {
-      const f = map.nodeFrame[S.goal];
-      lookMat(f.p.clone().addScaledVector(f.north, 0.7 * U), f.up, f.north.clone().negate(), U, m4);
+      const f = map.nodeFrame[state.goal];
+      orientationMatrix(f.p.clone().addScaledVector(f.north, 0.7 * U), f.up, f.north.clone().negate(), U, m4);
       flag.group.matrixAutoUpdate = false;
       flag.group.matrix.copy(m4);
     }
   }
 
   function sync() {
-    // ようすに そろえる（はじめ・つづきから）
+    // ようすにそろえる（はじめ・つづきから）
     syncMarks();
-    B.shops.forEach((_, i) => setShop(i));
+    board.shops.forEach((_, i) => setShop(i));
     Object.keys(map.ranges).forEach((a) => repaint(a, true));
     syncStars();
     syncBags();
-    S.players.forEach((p) => rest(p.i, true));
+    state.players.forEach((p) => rest(p.i, true));
     setPest();
     setGoal();
     setRainbow();
     if (dream) setDream();
-    map.season(S.month, true);
-    weather(S.month);
+    map.season(state.month, true);
+    weather(state.month);
   }
 
   // ---------- 毎コマ ----------
@@ -1281,7 +1306,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   let dead = false;
   let dpr = light() ? 1 : q0.dpr;
   let slowN = 0;
-  const stat = { fps: 60, t: 0, log: null }; // q0：この 回に 軽く した ところまでは、つぎの 遊びでも おぼえて おく（はじめの カクカクを くり返さない）
+  const stat = { fps: 60, t: 0, log: null }; // q0：この回に軽くしたところまでは、つぎの遊びでもおぼえておく（はじめのカクカクをくり返さない）
   function setGfx() {
     slowN = 0;
     dpr = light() ? 1 : q0.dpr;
@@ -1304,7 +1329,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   const q1 = new THREE.Quaternion();
   const e1 = new THREE.Euler();
   const s1 = new THREE.Vector3();
-  // ?turbo=1：道具（tools/machitore/pace.mjs）用。絵を ほとんど かかずに、1コマ 1/60秒で できるだけ 早く 回す（ゲームの 中の 秒は 同じ）
+  // ?turbo=1：道具（tools/machitore/pace.mjs）用。絵をほとんどかかずに、1コマ 1/60秒でできるだけ早く回す（ゲームの中の秒は同じ）
   const TURBO = new URLSearchParams(location.search).has('turbo');
   const mc = TURBO && new MessageChannel();
   let turn = 0;
@@ -1320,7 +1345,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       far = on;
       for (const m of tiny) m.castShadow = !far;
     }
-  }; // 地図 ぜんぶの とき、小さい もの（木・お店・名所）の 影は 見えないので かかない
+  }; // 地図ぜんぶのとき、小さいもの（木・お店・名所）の影は見えないのでかかない
   let shN = 0;
   let calmT = 0;
   const camWas = new THREE.Vector3();
@@ -1328,7 +1353,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     if (dead) return;
     if (mc) mc.port2.postMessage(0);
     else raf = requestAnimationFrame(frame);
-    if (!mc && !stat.log && calmT > 0.8 && now - lastT < 29) return; // しずかな とき（人が 考えて いる 間）は 1びょう 30回に：電池と 熱の ため
+    if (!mc && !stat.log && calmT > 0.8 && now - lastT < 29) return; // しずかなとき（人が考えている間）は 1びょう 30回に：電池と熱のため
     const real = mc ? 1 / 60 : Math.min(0.1, (now - lastT) / 1000 || 0.016);
     const dt = Math.min(0.05, real);
     if (stat.log && lastT) stat.log.push(now - lastT);
@@ -1347,7 +1372,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
           resize();
         } else if (sun.castShadow) sun.castShadow = q0.shadow = false;
       }
-    } // 重い 端末では 自動で 軽く
+    } // 重い端末では自動で軽く
     for (const a of anims) {
       a.t += dt * speed;
       const k = Math.min(1, a.t / a.d);
@@ -1361,19 +1386,25 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     for (const t of tokens) {
       t.mix?.update(dt);
       const p = _v.copy(t.pos).addScaledVector(t.up, t.h);
-      lookMat(p, t.up, t.dir, U * 1.0, m4);
+      orientationMatrix(p, t.up, t.dir, U * 1.0, m4);
       t.g.matrixAutoUpdate = false;
       t.g.matrix.copy(m4);
       t.g.matrixWorldNeedsUpdate = true;
       t.holder.position.y = t.v.seats[t.kind][1] + t.hop;
       if (t.kind === 'air') t.v.prop.rotation.z += dt * 26;
-      const b = lookMat(t.pos.clone().addScaledVector(t.up, 0.36 * U + 0.02), t.up, t.dir, U, new THREE.Matrix4());
+      const b = orientationMatrix(
+        t.pos.clone().addScaledVector(t.up, 0.36 * U + 0.02),
+        t.up,
+        t.dir,
+        U,
+        new THREE.Matrix4(),
+      );
       t.blob.matrixAutoUpdate = false;
       t.blob.matrix.copy(b);
       t.blob.material.opacity = 0.8 / (1 + t.h * 0.3);
     }
     if (rb.on) {
-      lookMat(
+      orientationMatrix(
         _v
           .copy(rb.pos)
           .addScaledVector(rb.up, rb.h + (0.15 + Math.abs(Math.sin(T * 3)) * 0.25) * U)
@@ -1393,7 +1424,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         pestAt.pos.lerp(want, pestAt.off ? 1 : Math.min(1, dt * 9));
         pest.update(dt, U * 0.92);
         const d = camera.position.clone().sub(pestAt.pos);
-        lookMat(pestAt.pos, t.up, d, 1, m4);
+        orientationMatrix(pestAt.pos, t.up, d, 1, m4);
         q1.setFromRotationMatrix(m4);
         pest.group.position.copy(pestAt.pos);
         pest.group.quaternion.copy(q1);
@@ -1404,7 +1435,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       starList.forEach((s, i) => {
         const f = map.nodeFrame[s.n];
         const a = T * 1.4 + i;
-        lookMat(
+        orientationMatrix(
           _v
             .copy(f.p)
             .addScaledVector(f.up, (3.4 + Math.sin(T * 2 + i) * 0.2) * U)
@@ -1422,7 +1453,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
       bagList.forEach((n, i) => {
         const f = map.nodeFrame[n];
         const a = T * 1.8 + i;
-        lookMat(
+        orientationMatrix(
           f.p.clone().addScaledVector(f.up, (0.5 + Math.abs(Math.sin(T * 2.4 + i)) * 0.35) * U),
           f.up,
           f.north.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.east, Math.sin(a)),
@@ -1440,7 +1471,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         const f = map.nodeFrame[m.n];
         const h = nodeAlt(m.n) > 1 ? 0.4 : 0.36;
         const on = m.n === sel;
-        lookMat(
+        orientationMatrix(
           f.p.clone().addScaledVector(f.up, h * U),
           f.up,
           f.north,
@@ -1448,7 +1479,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
           m4,
         );
         marks.setMatrixAt(i, m4);
-        lookMat(
+        orientationMatrix(
           f.p.clone().addScaledVector(f.up, (2.3 + Math.abs(Math.sin(T * 3.6 + i * 0.4)) * 0.7) * U * big),
           f.up,
           f.north,
@@ -1457,7 +1488,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
         );
         if (m.n === bestN) {
           arrows.setMatrixAt(i, zero);
-          lookMat(
+          orientationMatrix(
             f.p.clone().addScaledVector(f.up, (3.1 + Math.abs(Math.sin(T * 3.6)) * 0.8) * U * big),
             f.up,
             f.north
@@ -1529,7 +1560,7 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
   }
   bits.count = PN;
   for (let i = 0; i < PN; i++) bits.setMatrixAt(i, zero);
-  look({ lon: B.nodes[S.players[0].at].lon, lat: B.nodes[S.players[0].at].lat }, { now: true });
+  look({ lon: board.nodes[state.players[0].at].lon, lat: board.nodes[state.players[0].at].lat }, { now: true });
   sync();
   raf = requestAnimationFrame(frame);
 
@@ -1618,12 +1649,12 @@ export async function createStage(canvas, game, D, { url = '', font, dieSkin = n
     shift(x = 0, y = 0) {
       cam.tx = x;
       cam.ty = y;
-    }, // shift：紙の 画面に かくれない ように、まん中を ずらす
+    }, // shift：紙の画面にかくれないように、まん中をずらす
     season: (m) => {
       map.season(m);
       weather(m);
     },
     slotOf: (i) => slot[i],
-    distFrom: (n) => distFrom(B, n),
+    distFrom: (n) => distancesFrom(board, n),
   };
 }

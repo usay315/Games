@@ -1,21 +1,21 @@
-// 「本当に 行った！」：じっさいに 行った まちを、おうちの 人が 2びょう おして 金色に する
-// 写真も いまいる 場所も 使わない。のこるのは この きかいの 中（localStorage）だけで、どこにも 送らない。ゲームの お金や 強さは 変わらない
+// 「本当に行った！」：じっさいに行ったまちを、おうちの人が 2びょうおして金色にする
+// 写真もいまいる場所も使わない。のこるのはこのきかいの中（localStorage）だけで、どこにも送らない。ゲームのお金や強さは変わらない
 import { store } from '../save/profile.js';
-export const HOLD = 2000;
-export const reals = () => store.get('real', {});
-export const realDay = (map, town) => reals()[`${map}:${town}`] || '';
-export const realN = (map = '') => Object.keys(reals()).filter((k) => k.startsWith(map)).length;
-export function setReal(map, town, on, day = new Date()) {
-  const r = reals();
+export const HOLD_MS = 2000;
+export const realVisits = () => store.get('real', {});
+export const realVisitDate = (map, town) => realVisits()[`${map}:${town}`] || '';
+export const countRealVisits = (map = '') => Object.keys(realVisits()).filter((k) => k.startsWith(map)).length;
+export function setRealVisit(map, town, on, day = new Date()) {
+  const r = realVisits();
   const k = `${map}:${town}`;
   if (on) r[k] ||= `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
   else delete r[k];
   return store.set('real', r);
 }
-export const holdHTML = (on) =>
+export const holdButtonHTML = (on) =>
   `<button class="btn hold ${on ? '' : 'sun'}" data-hold><i></i><span>${on ? 'とりけす' : '🌟 本当に 行った！'}<small>おうちの 人が 2びょう おす</small></span></button>`;
-// 長おし：おして いる 間 だけ 進む。はなすと もどる（子どもが 何となく さわっても 変わらない）
-export function onHold(b, f, ms = HOLD) {
+// 長おし：おしている間だけ進む。はなすともどる（子どもが何となくさわっても変わらない）
+export function onHold(b, f, ms = HOLD_MS) {
   let t = 0;
   let done = false;
   const stop = () => {
