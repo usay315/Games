@@ -8,14 +8,23 @@ import sharp from 'sharp';
 
 // エンコーダは途中のようすを console.log に たくさん書くので、変換の間だけ だまらせる
 // （wasm は 一度目の読みこみのときの console.log を覚えるので、その時に 切りかえられる関数を わたす）
-let muted = false, ready = false;
+let muted = false,
+  ready = false;
 async function quietly(fn) {
   const orig = console.log;
-  if (!ready) console.log = (...a) => { if (!muted) orig(...a); };
+  if (!ready)
+    console.log = (...a) => {
+      if (!muted) orig(...a);
+    };
   muted = true;
-  try { return await fn(); } finally {
+  try {
+    return await fn();
+  } finally {
     muted = false;
-    if (!ready) { console.log = orig; ready = true; }
+    if (!ready) {
+      console.log = orig;
+      ready = true;
+    }
   }
 }
 
@@ -26,17 +35,31 @@ const decode = async (buf) => {
 
 // 絵（JPG・PNG・WebP のバイト列）→ KTX2 のバイト列
 // color：色の絵（sRGB）か。normal：凹凸の絵（normal map）か。flipY：上下を返す（KTX2 は読むときに返せないので、作るときに返す）
-export async function encodeImage(buf, { color = true, normal = false, quality = 128, flipY = false, mipmap = true } = {}) {
-  return quietly(() => encodeToKTX2(new Uint8Array(buf), {
-    isUASTC: false, qualityLevel: quality, compressionLevel: 2, isKTX2File: true, generateMipmap: mipmap,
-    isPerceptual: color, isSetKTX2SRGBTransferFunc: color, isNormalMap: !color && normal, isYFlip: flipY, imageDecoder: decode,
-  }));
+export async function encodeImage(
+  buf,
+  { color = true, normal = false, quality = 128, flipY = false, mipmap = true } = {},
+) {
+  return quietly(() =>
+    encodeToKTX2(new Uint8Array(buf), {
+      isUASTC: false,
+      qualityLevel: quality,
+      compressionLevel: 2,
+      isKTX2File: true,
+      generateMipmap: mipmap,
+      isPerceptual: color,
+      isSetKTX2SRGBTransferFunc: color,
+      isNormalMap: !color && normal,
+      isYFlip: flipY,
+      imageDecoder: decode,
+    }),
+  );
 }
 
 // KTX2 の設定：マニフェストの いちばん上の ktx2（全部の モデルと 空）に、決まりの 種類ごとの ktx2.contracts[contract]、
 // 素材ごとの optimize.ktx2（空は ktx2）を 順に 重ねる。false で その素材だけ やめる
 // （_ で はじまる 説明の 欄は 落とす。変換の 設定が 変わったときだけ 作りなおしに なるように）
-const plain = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !k.startsWith('_') && k !== 'contracts'));
+const plain = (o) =>
+  Object.fromEntries(Object.entries(o || {}).filter(([k]) => !k.startsWith('_') && k !== 'contracts'));
 export function ktx2Options(m, own, contract) {
   if (own === false || (!m.ktx2 && !own)) return undefined;
   const byContract = (contract && m.ktx2?.contracts?.[contract]) || {};
@@ -65,18 +88,27 @@ export function ktx2Info(buf) {
 // ・ゲームのキャラは MeshLambertMaterial（色と凹凸の絵だけ）なので、粗さと金属の絵は WebP のまま残す（GPU には載らない）
 export async function ktx2Doc(doc, { quality = 128, slots = 'baseColorTexture|normalTexture' } = {}) {
   const re = new RegExp(`^(${slots})$`);
-  const graph = doc.getGraph(), root = doc.getRoot();
-  let n = 0, before = 0, after = 0;
+  const graph = doc.getGraph(),
+    root = doc.getRoot();
+  let n = 0,
+    before = 0,
+    after = 0;
   for (const t of root.listTextures()) {
     if (t.getMimeType() === 'image/ktx2') continue;
-    const used = graph.listParentEdges(t).filter((e) => e.getParent() !== root).map((e) => e.getName());
+    const used = graph
+      .listParentEdges(t)
+      .filter((e) => e.getParent() !== root)
+      .map((e) => e.getName());
     if (!used.some((s) => re.test(s))) continue;
     const color = used.some((s) => /baseColor|emissive/.test(s));
     const img = t.getImage();
     const k = await encodeImage(img, { color, normal: !color && used.includes('normalTexture'), quality });
-    before += img.byteLength; after += k.byteLength; n++;
+    before += img.byteLength;
+    after += k.byteLength;
+    n++;
     t.setImage(k).setMimeType('image/ktx2');
-    const uri = t.getURI(); if (uri) t.setURI(uri.replace(/\.\w+$/, '.ktx2'));
+    const uri = t.getURI();
+    if (uri) t.setURI(uri.replace(/\.\w+$/, '.ktx2'));
   }
   if (n) doc.createExtension(KHRTextureBasisu).setRequired(true);
   return { n, before, after };

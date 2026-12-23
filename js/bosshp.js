@@ -34,7 +34,8 @@ export function bossPoint(b, winner, hit = {}) {
     b.hearts = Math.max(0, b.hearts - 1);
     return { dmg: 0, rage: false, match: b.hearts <= 0, winner };
   }
-  const dmg = bossDamage(hit), was = b.rage;
+  const dmg = bossDamage(hit),
+    was = b.rage;
   b.hp = Math.max(0, b.hp - dmg);
   b.rage = b.hp > 0 && b.hp <= b.max * CONFIG.bossHp.rage;
   return { dmg, rage: b.rage && !was, match: b.hp <= 0, winner };
@@ -43,53 +44,104 @@ export function bossPoint(b, winner, hit = {}) {
 // マト・ゾーンの 置き場所（ボスの コート：z が マイナス）。boss：ボスの いる 所 { x, z }。avoid：かさならない ように する 丸 { x, z, r }
 //   ボスの すぐ よこ・うしろは さける（minGap）。左右は ボスの いない がわを よく えらぶ
 function placeBossMark(boss, r, avoid = null, rand = Math.random) {
-  const M = CONFIG.bossHp.mark, xMax = HALF_W - r - 0.1, zFar = HALF_L - r - 0.15;
-  let best = null, bestGap = -Infinity;
+  const M = CONFIG.bossHp.mark,
+    xMax = HALF_W - r - 0.1,
+    zFar = HALF_L - r - 0.15;
+  let best = null,
+    bestGap = -Infinity;
   for (let k = 0; k < 60; k++) {
-    const side = rand() < 0.7 ? -Math.sign(boss.x || (rand() - 0.5)) : Math.sign(boss.x || (rand() - 0.5));
-    const x = side * Math.min(xMax, rnd(M.x[0], M.x[1], rand)), z = -Math.min(zFar, rnd(M.z[0], M.z[1], rand));
+    const side = rand() < 0.7 ? -Math.sign(boss.x || rand() - 0.5) : Math.sign(boss.x || rand() - 0.5);
+    const x = side * Math.min(xMax, rnd(M.x[0], M.x[1], rand)),
+      z = -Math.min(zFar, rnd(M.z[0], M.z[1], rand));
     let gap = Math.hypot(x - boss.x, z - boss.z) - r - M.minGap;
     if (avoid) gap = Math.min(gap, Math.hypot(x - avoid.x, z - avoid.z) - r - avoid.r - CONFIG.bossHp.zone.gap);
     if (gap >= 0) return { x, z };
-    if (gap > bestGap) { bestGap = gap; best = { x, z }; }
+    if (gap > bestGap) {
+      bestGap = gap;
+      best = { x, z };
+    }
   }
   return best;
 }
 
 // 上に うかぶ 字（マトの「ねらえ！」）
 function wordTex(text, color) {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 128;
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   const draw = () => {
     const g = cv.getContext('2d');
     g.clearRect(0, 0, 512, 128);
-    g.font = `400 80px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(15,20,40,.85)'; g.strokeText(text, 256, 68);
-    g.fillStyle = cssColor(color); g.fillText(text, 256, 68);
-    g.lineWidth = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(text, 256, 64);
+    g.font = `400 80px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = 16;
+    g.strokeStyle = 'rgba(15,20,40,.85)';
+    g.strokeText(text, 256, 68);
+    g.fillStyle = cssColor(color);
+    g.fillText(text, 256, 68);
+    g.lineWidth = 0;
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillText(text, 256, 64);
     t.needsUpdate = true;
   };
   draw();
-  document.fonts?.load(`400 80px ${FONT}`).then(draw).catch(() => {});
+  document.fonts
+    ?.load(`400 80px ${FONT}`)
+    .then(draw)
+    .catch(() => {});
   return t;
 }
 // いかりゾーンの 絵：赤い まる・ななめの しま・まん中に きいろい いなずま
 function zoneTex(color) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const g = cv.getContext('2d'), c = cssColor(color);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const g = cv.getContext('2d'),
+    c = cssColor(color);
   g.save();
-  g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.clip();
-  g.fillStyle = c; g.globalAlpha = 0.42; g.fillRect(0, 0, 256, 256);
-  g.globalAlpha = 0.5; g.strokeStyle = '#ffffff'; g.lineWidth = 14;
-  for (let i = -256; i < 512; i += 44) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke(); }
-  g.restore();
-  g.globalAlpha = 1; g.lineWidth = 12; g.strokeStyle = c;
-  g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#ffe14a'; g.strokeStyle = 'rgba(40,10,0,.8)'; g.lineWidth = 6; g.lineJoin = 'round';
   g.beginPath();
-  for (const [x, y] of [[146, 34], [86, 140], [124, 140], [104, 222], [174, 108], [136, 108], [160, 34]]) g.lineTo(x, y);
-  g.closePath(); g.stroke(); g.fill();
+  g.arc(128, 128, 124, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = c;
+  g.globalAlpha = 0.42;
+  g.fillRect(0, 0, 256, 256);
+  g.globalAlpha = 0.5;
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 14;
+  for (let i = -256; i < 512; i += 44) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i + 256, 256);
+    g.stroke();
+  }
+  g.restore();
+  g.globalAlpha = 1;
+  g.lineWidth = 12;
+  g.strokeStyle = c;
+  g.beginPath();
+  g.arc(128, 128, 118, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = '#ffe14a';
+  g.strokeStyle = 'rgba(40,10,0,.8)';
+  g.lineWidth = 6;
+  g.lineJoin = 'round';
+  g.beginPath();
+  for (const [x, y] of [
+    [146, 34],
+    [86, 140],
+    [124, 140],
+    [104, 222],
+    [174, 108],
+    [136, 108],
+    [160, 34],
+  ])
+    g.lineTo(x, y);
+  g.closePath();
+  g.stroke();
+  g.fill();
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -98,18 +150,40 @@ function zoneTex(color) {
 
 // コートの 上の マト（1つ）と いかりゾーン（1つ）。show・place・check・hit・update
 export function createBossMarks(scene) {
-  const B = CONFIG.bossHp, M = B.mark, Z = B.zone;
+  const B = CONFIG.bossHp,
+    M = B.mark,
+    Z = B.zone;
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
   const flat = (r, map, extra = {}) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, ...extra }));
+    const m = new THREE.Mesh(
+      new THREE.CircleGeometry(r, 48),
+      new THREE.MeshBasicMaterial({
+        map,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        ...extra,
+      }),
+    );
     m.rotation.x = -Math.PI / 2;
     m.renderOrder = 1;
     return m;
   };
   const wallOf = (r, color, h) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true), new THREE.MeshBasicMaterial({ color, alphaMap: wallAlpha(), transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+    const w = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, h, 48, 1, true),
+      new THREE.MeshBasicMaterial({
+        color,
+        alphaMap: wallAlpha(),
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
     w.renderOrder = 1;
     w.rotation.x = Math.PI / 2; // 円は ねかせてあるので、かべを たてに もどす
     w.position.set(0, 0, h / 2);
@@ -119,7 +193,9 @@ export function createBossMarks(scene) {
   const mark = flat(M.r, markTex(M.color));
   const mWall = wallOf(M.r, M.color, CONFIG.practice.target.wall * 1.4);
   mark.add(mWall);
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordTex('ねらえ！', M.color), transparent: true, depthWrite: false }));
+  const label = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: wordTex('ねらえ！', M.color), transparent: true, depthWrite: false }),
+  );
   label.scale.set(M.label * 2, M.label / 2, 1);
   // いかりゾーン：赤い しまの まる・いなずま・赤い かべ
   const zone = flat(Z.r, zoneTex(Z.color));
@@ -128,9 +204,18 @@ export function createBossMarks(scene) {
   group.add(mark, label, zone);
   const st = { on: false, mark: null, zone: null, pop: -1, grow: 1, zT: 0 };
   return {
-    get mark() { return st.mark; },
-    get zone() { return st.zone; },
-    show(on) { st.on = group.visible = on; if (!on) { st.mark = st.zone = null; } },
+    get mark() {
+      return st.mark;
+    },
+    get zone() {
+      return st.zone;
+    },
+    show(on) {
+      st.on = group.visible = on;
+      if (!on) {
+        st.mark = st.zone = null;
+      }
+    },
     // ポイントの はじめ：マトを（いかりモードなら ゾーンも）置きなおす。boss：ボスの いる 所
     place(boss, rage, rand = Math.random) {
       const z = rage ? placeBossMark(boss, Z.r, null, rand) : null;
@@ -141,7 +226,9 @@ export function createBossMarks(scene) {
       label.position.set(p.x, M.labelY, p.z);
       zone.visible = !!z;
       if (z) zone.position.set(z.x, 0.02, z.z);
-      st.pop = -1; st.grow = 0; st.zT = 0;
+      st.pop = -1;
+      st.grow = 0;
+      st.zT = 0;
       mark.visible = label.visible = true;
     },
     // はねた 所：'crit'（マト）・'zone'（いかりゾーン）・null
@@ -152,17 +239,23 @@ export function createBossMarks(scene) {
       return null;
     },
     // マトに あたった：はじけて きえる（つぎの ポイントで また 出る）
-    hit() { st.pop = 0; },
+    hit() {
+      st.pop = 0;
+    },
     // ゾーンに はねた：ぴかっと 光る
-    flash() { st.zT = 1; },
+    flash() {
+      st.zT = 1;
+    },
     // hide：アップ（カットイン）の 間は 見せない
     update(dt, t, hide = false) {
       group.visible = st.on && !hide;
       if (!group.visible) return;
-      let s = 1, a = 1;
+      let s = 1,
+        a = 1;
       if (st.pop >= 0) {
         st.pop = Math.min(1, st.pop + dt / 0.35);
-        s = 1 + 0.7 * st.pop; a = 1 - st.pop;
+        s = 1 + 0.7 * st.pop;
+        a = 1 - st.pop;
         if (st.pop >= 1) mark.visible = label.visible = false;
       } else if (st.grow < 1) {
         st.grow = Math.min(1, st.grow + dt / 0.3);

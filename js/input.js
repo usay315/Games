@@ -8,11 +8,13 @@ import { clamp01 } from './util.js';
 
 const S = CONFIG.swipe;
 const JOY_R = 60;
-const DEAD = (S.deadAngle * Math.PI) / 180, MAXA = (S.maxAngle * Math.PI) / 180;
+const DEAD = (S.deadAngle * Math.PI) / 180,
+  MAXA = (S.maxAngle * Math.PI) / 180;
 const laneOf = (aim) => (aim > 1 / 3 ? 1 : aim < -1 / 3 ? -1 : 0);
 // コースの表示：矢印を角度どおりにかたむけ、「ちょいみぎ」などの言葉をそえる
 const aimText = (aim) => {
-  const a = Math.abs(aim), side = aim > 0 ? '右' : '左';
+  const a = Math.abs(aim),
+    side = aim > 0 ? '右' : '左';
   const word = a < 0.12 ? 'まっすぐ' : a <= 1 / 3 ? `ちょい${side}` : a < 0.8 ? side : `${side}ギリギリ`; // まっすぐ＝自分のいる所からまっすぐ
   return `<span class="arr" style="transform:rotate(${(aim * S.maxAngle).toFixed(0)}deg)">↑</span> ${word}`;
 };
@@ -32,7 +34,8 @@ export function createInput(el, onShot, onPress) {
   const tag = document.getElementById('laneTag');
   const fitTrail = () => {
     const dpr = Math.min(window.devicePixelRatio, 2);
-    trail.width = window.innerWidth * dpr; trail.height = window.innerHeight * dpr;
+    trail.width = window.innerWidth * dpr;
+    trail.height = window.innerHeight * dpr;
     tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   fitTrail();
@@ -51,7 +54,10 @@ export function createInput(el, onShot, onPress) {
     tctx.stroke();
   };
   const fadeTrail = () => {
-    fadeTimer = setTimeout(() => { trail.style.transition = 'opacity .5s'; trail.style.opacity = '0'; }, 250);
+    fadeTimer = setTimeout(() => {
+      trail.style.transition = 'opacity .5s';
+      trail.style.opacity = '0';
+    }, 250);
   };
   const showTag = (aim, kind, x, y) => {
     tag.innerHTML = aimText(aim) + KIND_TEXT[kind];
@@ -65,14 +71,24 @@ export function createInput(el, onShot, onPress) {
   // スワイプ全体（指を置いた所 → 今の所）の向きでレーンを決める
   const resolve = (s, x, y) => {
     s.done = true;
-    const dx = x - s.x0, dy = y - s.y0;
+    const dx = x - s.x0,
+      dy = y - s.y0;
     const angle = Math.atan2(dx, Math.max(Math.abs(dy), 1));
     const aim = Math.sign(angle) * Math.min(1, Math.max(0, Math.abs(angle) - DEAD) / (MAXA - DEAD));
     const lane = laneOf(aim);
-    const speed = (Math.hypot(dx, dy) / window.innerHeight) / Math.max((performance.now() - s.t0) / 1000, 0.016);
+    const speed = Math.hypot(dx, dy) / window.innerHeight / Math.max((performance.now() - s.t0) / 1000, 0.016);
     const power = clamp01((speed - S.slowSpeed) / (S.fastSpeed - S.slowSpeed));
     const kind = s.kind || (dy > S.tapPx ? 'slice' : power >= 0.75 ? 'flat' : 'spin');
-    drawTrail(s.pts, s.kind ? 'rgba(255,255,255,.9)' : kind === 'slice' ? 'rgba(77,171,255,.95)' : Math.abs(aim) < 0.12 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.95)');
+    drawTrail(
+      s.pts,
+      s.kind
+        ? 'rgba(255,255,255,.9)'
+        : kind === 'slice'
+          ? 'rgba(77,171,255,.95)'
+          : Math.abs(aim) < 0.12
+            ? 'rgba(255,255,255,.9)'
+            : 'rgba(255,210,63,.95)',
+    );
     showTag(aim, kind, x, y);
     fadeTrail();
     onShot({ aim, lane, power, kind, touch: true });
@@ -93,7 +109,13 @@ export function createInput(el, onShot, onPress) {
       return;
     }
     onPress?.();
-    swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false, pts: [[e.clientX, e.clientY]] });
+    swipes.set(e.pointerId, {
+      x0: e.clientX,
+      y0: e.clientY,
+      t0: performance.now(),
+      done: false,
+      pts: [[e.clientX, e.clientY]],
+    });
   });
 
   // ロブ・ドロップのボタン：押した瞬間がタイミング、押したままはじいた向きがコース
@@ -102,16 +124,27 @@ export function createInput(el, onShot, onPress) {
       e.preventDefault();
       e.stopPropagation();
       onPress?.();
-      swipes.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), done: false, pts: [[e.clientX, e.clientY]], kind: b.dataset.shot });
+      swipes.set(e.pointerId, {
+        x0: e.clientX,
+        y0: e.clientY,
+        t0: performance.now(),
+        done: false,
+        pts: [[e.clientX, e.clientY]],
+        kind: b.dataset.shot,
+      });
     });
   }
 
   // 指の動きは、ボタンから始まった指も受けとれるよう window で見る
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) {
-      let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0;
+      let dx = e.clientX - joy.x0,
+        dy = e.clientY - joy.y0;
       const d = Math.hypot(dx, dy);
-      if (d > JOY_R) { dx *= JOY_R / d; dy *= JOY_R / d; }
+      if (d > JOY_R) {
+        dx *= JOY_R / d;
+        dy *= JOY_R / d;
+      }
       joy.x = dx / JOY_R;
       joy.z = dy / JOY_R;
       knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
@@ -127,14 +160,19 @@ export function createInput(el, onShot, onPress) {
 
   const end = (e) => {
     if (e.pointerId === joy.id) {
-      joy.id = null; joy.x = 0; joy.z = 0;
+      joy.id = null;
+      joy.x = 0;
+      joy.z = 0;
       base.style.display = 'none';
       return;
     }
     const s = swipes.get(e.pointerId);
     if (s && !s.done) {
       if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > S.tapPx) resolve(s, e.clientX, e.clientY);
-      else { s.done = true; onShot({ aim: 0, lane: 0, power: 0.45, kind: s.kind || 'spin', touch: true }); }
+      else {
+        s.done = true;
+        onShot({ aim: 0, lane: 0, power: 0.45, kind: s.kind || 'spin', touch: true });
+      }
     }
     swipes.delete(e.pointerId);
   };
@@ -143,14 +181,25 @@ export function createInput(el, onShot, onPress) {
 
   // J・K・L＝スピン（左・まん中・右）、U・I・O＝強打、M・,・.＝スライス、スペース＝まん中
   const KEY_SHOT = {
-    j: [-1, 0.45, 'spin'], k: [0, 0.45, 'spin'], l: [1, 0.45, 'spin'], ' ': [0, 0.45, 'spin'],
-    u: [-1, 0.95, 'flat'], i: [0, 0.95, 'flat'], o: [1, 0.95, 'flat'],
-    m: [-1, 0.45, 'slice'], ',': [0, 0.45, 'slice'], '.': [1, 0.45, 'slice'],
-    q: [0, 0.45, 'lob'], e: [0, 0.45, 'drop'],
+    j: [-1, 0.45, 'spin'],
+    k: [0, 0.45, 'spin'],
+    l: [1, 0.45, 'spin'],
+    ' ': [0, 0.45, 'spin'],
+    u: [-1, 0.95, 'flat'],
+    i: [0, 0.95, 'flat'],
+    o: [1, 0.95, 'flat'],
+    m: [-1, 0.45, 'slice'],
+    ',': [0, 0.45, 'slice'],
+    '.': [1, 0.45, 'slice'],
+    q: [0, 0.45, 'lob'],
+    e: [0, 0.45, 'drop'],
   };
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k in KEY_SHOT) { e.preventDefault(); if (!e.repeat) onShot({ aim: KEY_SHOT[k][0], lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1], kind: KEY_SHOT[k][2] }); }
+    if (k in KEY_SHOT) {
+      e.preventDefault();
+      if (!e.repeat) onShot({ aim: KEY_SHOT[k][0], lane: KEY_SHOT[k][0], power: KEY_SHOT[k][1], kind: KEY_SHOT[k][2] });
+    }
     keys.add(k);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -159,7 +208,8 @@ export function createInput(el, onShot, onPress) {
   return {
     // -1〜1 の移動量（x: 右が+、z: 手前が+）
     read() {
-      let x = joy.x, z = joy.z;
+      let x = joy.x,
+        z = joy.z;
       if (keys.has('arrowleft') || keys.has('a')) x -= 1;
       if (keys.has('arrowright') || keys.has('d')) x += 1;
       if (keys.has('arrowup') || keys.has('w')) z -= 1;

@@ -11,39 +11,60 @@ import { CONFIG } from './config.js';
 import { kinetic } from './uifx.js';
 
 export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, bannerEl }) {
-  const F = CONFIG.fever, R = F.ring;
-  let level = 0;      // 0 ふつう・1 ヒートアップ・2 フィーバー
-  let mix = 0;        // パーティーの光の まざりぐあい（0〜1。ゆっくり 変える）
+  const F = CONFIG.fever,
+    R = F.ring;
+  let level = 0; // 0 ふつう・1 ヒートアップ・2 フィーバー
+  let mix = 0; // パーティーの光の まざりぐあい（0〜1。ゆっくり 変える）
   let clock = 0;
-  let base = null;    // フィーバーの前の 光の色（もどすときに使う）
+  let base = null; // フィーバーの前の 光の色（もどすときに使う）
   let practice = false;
-  const party = { sky: new THREE.Color(F.party.sky), ground: new THREE.Color(F.party.ground), sun: new THREE.Color(F.party.sun), fog: new THREE.Color(F.party.fog) };
+  const party = {
+    sky: new THREE.Color(F.party.sky),
+    ground: new THREE.Color(F.party.ground),
+    sun: new THREE.Color(F.party.sun),
+    fog: new THREE.Color(F.party.fog),
+  };
   const neonColor = new THREE.Color(F.neon.color);
   const tmp = new THREE.Color();
   const { hemi, sun } = world;
   const neon = world.neon || { boards: [], edges: [] };
 
   // フィーバーリング：ネットの上で 左右に ゆっくり ゆれる 光る輪
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(R.r, R.tube, 10, 48),
-    new THREE.MeshBasicMaterial({ color: R.color, transparent: true, opacity: 0, depthWrite: false }));
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(R.r, R.tube, 10, 48),
+    new THREE.MeshBasicMaterial({ color: R.color, transparent: true, opacity: 0, depthWrite: false }),
+  );
   ring.visible = false;
   ring.renderOrder = 4;
   scene.add(ring);
-  let ringWant = false, ringA = 0, ringUsed = false, pop = 0;
-  const prev = new THREE.Vector3(), cross = new THREE.Vector3();
+  let ringWant = false,
+    ringA = 0,
+    ringUsed = false,
+    pop = 0;
+  const prev = new THREE.Vector3(),
+    cross = new THREE.Vector3();
   let prevOk = false;
 
   // 光の色：フィーバーの前の色を 覚えておき、そこから パーティーの色へ まぜる
   function applyLight() {
     if (mix <= 0.001) {
-      if (base) { // もとに もどす
-        hemi.color.copy(base.sky); hemi.groundColor.copy(base.ground); sun.color.copy(base.sun);
+      if (base) {
+        // もとに もどす
+        hemi.color.copy(base.sky);
+        hemi.groundColor.copy(base.ground);
+        sun.color.copy(base.sun);
         if (scene.fog && base.fog) scene.fog.color.copy(base.fog);
         base = null;
       }
       return;
     }
-    if (!base) base = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(), sun: sun.color.clone(), fog: scene.fog ? scene.fog.color.clone() : null };
+    if (!base)
+      base = {
+        sky: hemi.color.clone(),
+        ground: hemi.groundColor.clone(),
+        sun: sun.color.clone(),
+        fog: scene.fog ? scene.fog.color.clone() : null,
+      };
     const k = mix * F.party.amount;
     hemi.color.copy(base.sky).lerp(party.sky, k);
     hemi.groundColor.copy(base.ground).lerp(party.ground, k);
@@ -52,7 +73,7 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
   }
   // ネオン：拍に あわせて 明るく・暗く
   function applyNeon() {
-    const beat = 0.5 + 0.5 * Math.cos(clock * Math.PI * 2 * F.neon.bpm / 60);
+    const beat = 0.5 + 0.5 * Math.cos((clock * Math.PI * 2 * F.neon.bpm) / 60);
     const k = mix * (1 - F.neon.pulse + F.neon.pulse * beat);
     for (const m of neon.boards) m.emissive.copy(tmp.copy(neonColor).multiplyScalar(k * F.neon.boards));
     for (const m of neon.edges) m.emissive.copy(tmp.copy(neonColor).multiplyScalar(k * F.neon.edges));
@@ -69,20 +90,36 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
     if (!rallyEl) return;
     rallyEl.classList.toggle('heat', level === 1);
     rallyEl.classList.toggle('fever', level === 2);
-    if (bump && level) { rallyEl.classList.remove('bump'); void rallyEl.offsetWidth; rallyEl.classList.add('bump'); }
+    if (bump && level) {
+      rallyEl.classList.remove('bump');
+      void rallyEl.offsetWidth;
+      rallyEl.classList.add('bump');
+    }
   }
   function setLevel(lv) {
     if (lv === level) return;
     const up = lv > level;
     level = lv;
     fx.setRibbonScale(lv === 2 ? F.ribbon[1] : lv === 1 ? F.ribbon[0] : 1);
-    if (lv >= 1) { sfx.hush(false); sfx.clap(true, F.clap[lv - 1]); } else sfx.clap(false);
+    if (lv >= 1) {
+      sfx.hush(false);
+      sfx.clap(true, F.clap[lv - 1]);
+    } else sfx.clap(false);
     sfx.bgmRate(lv === 2 ? F.bgmRate : 1);
-    if (up && lv === 1) { banner('ヒートアップ！', 'heat'); sfx.feverHeat(); }
+    if (up && lv === 1) {
+      banner('ヒートアップ！', 'heat');
+      sfx.feverHeat();
+    }
     if (up && lv === 2) {
-      banner('フィーバータイム！', 'fever'); sfx.feverStart();
-      stadium?.wave?.(); stadium?.cheer?.(1.1);
-      if (!practice) { ringWant = true; ringUsed = false; pop = 0; }
+      banner('フィーバータイム！', 'fever');
+      sfx.feverStart();
+      stadium?.wave?.();
+      stadium?.cheer?.(1.1);
+      if (!practice) {
+        ringWant = true;
+        ringUsed = false;
+        pop = 0;
+      }
     }
     if (lv < 2) ringWant = false;
     paintRally(false);
@@ -90,8 +127,13 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
   // すぐ ふつうに（試合を やめた・ポイントの はじめ）
   function clear() {
     setLevel(0);
-    mix = 0; applyLight(); applyNeon();
-    ringWant = false; ringA = 0; ring.visible = false; prevOk = false;
+    mix = 0;
+    applyLight();
+    applyNeon();
+    ringWant = false;
+    ringA = 0;
+    ring.visible = false;
+    prevOk = false;
     if (bannerEl) bannerEl.className = '';
   }
 
@@ -100,19 +142,28 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
     setLevel(rally >= F.at ? 2 : rally >= F.heat ? 1 : level);
     paintRally(true);
   });
-  events.on('pointEnd', () => { setLevel(0); }); // 光は update で 0.8秒かけて もどす
+  events.on('pointEnd', () => {
+    setLevel(0);
+  }); // 光は update で 0.8秒かけて もどす
   events.on('reset', clear);
 
   return {
-    get level() { return level; },
-    get ring() { return ring; },
+    get level() {
+      return level;
+    },
+    get ring() {
+      return ring;
+    },
     // 毎フレーム：光・ネオン・リング。ball：ボールの いまの場所、who：最後に 打った人、live：ラリー中か
     update(dt, { ball, who, live }) {
       clock += dt;
       const want = level === 2 ? 1 : 0;
       const before = mix;
       mix = want > mix ? Math.min(1, mix + dt / F.inTime) : Math.max(0, mix - dt / F.outTime);
-      if (mix > 0 || before > 0) { applyLight(); applyNeon(); }
+      if (mix > 0 || before > 0) {
+        applyLight();
+        applyNeon();
+      }
       // リング：あらわれる・消える（ボーナスのあとは 大きくなって 消える）
       const show = ringWant && !ringUsed;
       ringA = show ? Math.min(1, ringA + dt * 2.5) : Math.max(0, ringA - dt * 3);
@@ -130,11 +181,13 @@ export function createFever({ scene, world, fx, sfx, events, stadium, rallyEl, b
         const f = prev.z / (prev.z - ball.z);
         cross.lerpVectors(prev, ball, f);
         if (Math.hypot(cross.x - ring.position.x, cross.y - ring.position.y) < R.r * ring.scale.x * R.hit) {
-          ringUsed = true; pop = 0.45;
+          ringUsed = true;
+          pop = 0.45;
           events.emit('feverBonus', { pos: cross.clone() });
         }
       }
-      prev.copy(ball); prevOk = true;
+      prev.copy(ball);
+      prevOk = true;
     },
     clear,
   };

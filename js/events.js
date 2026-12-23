@@ -11,12 +11,18 @@ export function createEvents() {
     // 聞く。もどり値を よぶと やめる
     on(name, f) {
       (list[name] = list[name] || []).push(f);
-      return () => { list[name] = (list[name] || []).filter((g) => g !== f); };
+      return () => {
+        list[name] = (list[name] || []).filter((g) => g !== f);
+      };
     },
     // つたえる。聞く側で まちがいが おきても、ほかの 聞く側と 試合は 止めない
     emit(name, data) {
       for (const f of list[name] || []) {
-        try { f(data); } catch (e) { console.error(`できごと ${name}:`, e); }
+        try {
+          f(data);
+        } catch (e) {
+          console.error(`できごと ${name}:`, e);
+        }
       }
     },
   };

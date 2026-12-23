@@ -6,7 +6,14 @@ import { parseArgs, log } from './lib/util.mjs';
 // プロキシの中（クラウドの作業環境など）では、Node の fetch はそのままだと HTTPS_PROXY を使わない。
 // NODE_USE_ENV_PROXY=1 を付けて自分を起動し直す（Mac で直接動かすときは何もしない）
 if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
-  const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --disable-warning=UNDICI-EHPA` } });
+  const r = spawnSync(process.execPath, process.argv.slice(1), {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      NODE_USE_ENV_PROXY: '1',
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --disable-warning=UNDICI-EHPA`,
+    },
+  });
   process.exit(r.status ?? 1);
 }
 
@@ -69,7 +76,10 @@ const routes = {
   balance: () => import('./lib/balance.mjs'),
   perf: () => import('./lib/perf.mjs'),
 };
-if (!cmd || args.help || !routes[cmd]) { console.log(HELP); process.exit(cmd && !routes[cmd] ? 1 : 0); }
+if (!cmd || args.help || !routes[cmd]) {
+  console.log(HELP);
+  process.exit(cmd && !routes[cmd] ? 1 : 0);
+}
 try {
   const mod = await routes[cmd]();
   await mod.cli(args);

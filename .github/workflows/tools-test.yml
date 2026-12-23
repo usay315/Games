@@ -1,32 +1,50 @@
-# 道具（tools/pipeline）のテストを自動で走らせる
-# ・プルリクエストのたび、main に入ったとき、道具かマニフェストが変わっていれば動く
-# ・お金のかかる外部サービス（Tripo・ElevenLabs）には送らない。テストはにせのサイト・にせの API だけを使う
-# ・鍵（API キー）は使わない・置かない
-name: 道具のテスト
+# プルリクエストと main への反映のたびに走る検査
+# ・外部サービス（Tripo・ElevenLabs）には送らない。テストは手元の偽サーバーだけを使う
+# ・API キーは使わない・置かない
+name: テスト
 
 on:
   pull_request:
-    paths:
-      - 'tools/pipeline/**'
-      - 'tools/machitore/**'
+    paths: &paths
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'tools/**'
       - 'machitore/**'
       - 'assets/pipeline.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'eslint.config.js'
+      - '.prettierrc.json'
+      - '.prettierignore'
       - '.github/workflows/tools-test.yml'
   push:
     branches: [main]
-    paths:
-      - 'tools/pipeline/**'
-      - 'tools/machitore/**'
-      - 'machitore/**'
-      - 'assets/pipeline.json'
-      - '.github/workflows/tools-test.yml'
+    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  lint:
+    name: 書き方の検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier
+        run: npm run format:check
+
   test:
+    name: 道具とゲームの計算のテスト
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -46,18 +64,18 @@ jobs:
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
           ffmpeg -version | head -1
 
-      - name: 部品を入れる
+      - name: 依存パッケージを入れる
         run: npm ci
 
-      - name: ブラウザ（自動操作のテスト用）
+      - name: ブラウザを入れる（自動操作のテスト用）
         run: npx playwright install --with-deps chromium
 
       - name: テスト
         run: npm test
 
-      - name: まちトレ！のテスト（頭脳・クイズ・データ・文の漢字）
+      - name: まちトレ！のテスト
         working-directory: tools/machitore
         run: npm test
 
-      - name: マニフェストが読めること・どこまでできているか
+      - name: 素材の一覧（マニフェスト）が読めるか
         run: node cli.mjs status

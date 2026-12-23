@@ -20,7 +20,9 @@ export function makePortraits({ body = 'show', only = null } = {}) {
   sun.position.set(1.5, 3, -4);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  const zero = new THREE.Vector3(), head = new THREE.Vector3(), front = new THREE.Vector3(0, 1.3, -3);
+  const zero = new THREE.Vector3(),
+    head = new THREE.Vector3(),
+    front = new THREE.Vector3(0, 1.3, -3);
   for (const [key, c] of Object.entries(CHARACTERS)) {
     if (only && !only.includes(key)) continue;
     const a = createAvatar({ ...c, hand: 'R' }, { face: false }); // 右ききで撮る（左ききは画面で左右反転して見せる）。顔の シールは なし（もとの 絵の 顔）
@@ -33,21 +35,27 @@ export function makePortraits({ body = 'show', only = null } = {}) {
     (a.headBone || a.bones.head).getWorldPosition(head);
     // 骨つきモデル（Tripo など）は頭が小さめ・顔の中心が首の骨から少し上
     const loaded = !!(c.mixamo || c.ghostModel);
-    const hy = head.y + (loaded ? c.faceDY ?? CONFIG.models.faceDY[key] ?? 0.17 : 0.15 * STYLE.head); // faceDY：首の骨から顔の中心までの高さ（モデルごと）
+    const hy = head.y + (loaded ? (c.faceDY ?? CONFIG.models.faceDY[key] ?? 0.17) : 0.15 * STYLE.head); // faceDY：首の骨から顔の中心までの高さ（モデルごと）
     // 顔（こちらを見る）
     const far = c.faceFar ?? CONFIG.models.faceFar?.[key] ?? 1; // 頭の大きいキャラ（レックスなど）は、はなれて撮る
     // マイせんしゅ（c.custom）は 手づくりの 体でも 近くから（ほかの キャラの 顔の 写真と 大きさを そろえる）
-    cam.position.set(loaded ? 0.1 * far : 0.18, hy + 0.04, loaded ? -1.05 * far : c.custom ? -0.75 * STYLE.head - 0.15 : -1.05 * STYLE.head - 0.35);
+    cam.position.set(
+      loaded ? 0.1 * far : 0.18,
+      hy + 0.04,
+      loaded ? -1.05 * far : c.custom ? -0.75 * STYLE.head - 0.15 : -1.05 * STYLE.head - 0.35,
+    );
     a.update(0.016, { vel: zero, ball: cam.position, rally: false, time: 0 });
     a.root.updateMatrixWorld(true);
     r.setSize(128, 128);
-    cam.aspect = 1; cam.updateProjectionMatrix();
+    cam.aspect = 1;
+    cam.updateProjectionMatrix();
     cam.lookAt(0, hy - 0.02, 0);
     r.render(scene, cam);
     const face = r.domElement.toDataURL();
     // 全身
     r.setSize(270, 360);
-    cam.aspect = 0.75; cam.updateProjectionMatrix();
+    cam.aspect = 0.75;
+    cam.updateProjectionMatrix();
     cam.position.set(0.7, 1.05, -4.4);
     cam.lookAt(0, 0.88, 0);
     if (body === 'pose') a.act('pose');

@@ -3,7 +3,6 @@
 // ・ゲームの 中だけの コイン。本物の お金・広告は ない
 import { clamp } from './util.js';
 
-
 // しあいの けっか
 //   r.mode：'free'・'tower'・'cup'・'surv'
 //   r.won：勝った か
@@ -24,12 +23,14 @@ function baseCoins(C, r) {
     return [{ label: 'がんばった', n: C.lose }];
   }
   if (r.mode === 'tower') {
-    const T = C.tower, out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
+    const T = C.tower,
+      out = [{ label: `${r.floor}階 しょうり`, n: T.base + T.perFloor * r.floor }];
     if (r.boss) out.push({ label: 'ボス', n: T.boss });
     if (r.final) out.push({ label: 'てっぺん', n: T.final });
     return out;
   }
-  if (r.mode === 'cup') return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
+  if (r.mode === 'cup')
+    return [r.champ ? { label: 'ゆうしょう', n: C.cup.champ } : { label: 'しょうり', n: C.cup.win }];
   if (r.mode === 'surv') {
     const out = [{ label: '勝ちぬき', n: C.surv.win }];
     if (r.boss) out.push({ label: 'ボス', n: C.surv.boss });

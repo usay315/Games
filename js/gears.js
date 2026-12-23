@@ -12,10 +12,19 @@ export const GEAR_SLOTS = ['racket', 'shoes'];
 export const gearIds = (slot) => Object.keys(GC[slot]);
 export const gearDef = (slot, id) => GC[slot][id] || GC[slot].std;
 export const gearKey = (slot, id) => `${slot}.${id}`;
-export const gearSplit = (key) => { const [slot, id] = String(key).split('.'); return { slot, id }; };
-const validKey = (key) => { const { slot, id } = gearSplit(key); return !!GC[slot]?.[id] && id !== 'std'; };
+export const gearSplit = (key) => {
+  const [slot, id] = String(key).split('.');
+  return { slot, id };
+};
+const validKey = (key) => {
+  const { slot, id } = gearSplit(key);
+  return !!GC[slot]?.[id] && id !== 'std';
+};
 // 手に 入れ方：'std'（はじめから）・'shop'（おみせ）・'reward'（ごほうび）・'capsule'（なかまカプセル）
-export const gearHow = (slot, id) => { const d = gearDef(slot, id); return id === 'std' ? 'std' : d.shop ? 'shop' : d.capsule ? 'capsule' : d.reward ? 'reward' : 'std'; };
+export const gearHow = (slot, id) => {
+  const d = gearDef(slot, id);
+  return id === 'std' ? 'std' : d.shop ? 'shop' : d.capsule ? 'capsule' : d.reward ? 'reward' : 'std';
+};
 
 // 保存の 形を そろえる（はじめて・こわれた 保存）
 export function gearInit(rec) {
@@ -28,7 +37,9 @@ export function gearInit(rec) {
     if (!GC[s][rec.gear[s]]) rec.gear[s] = 'std';
   }
   const fresh = Array.isArray(rec.gearNew) ? rec.gearNew : [];
-  rec.gearNew = [...new Set(fresh.filter((k) => validKey(k) && rec.gearOwn[gearSplit(k).slot].includes(gearSplit(k).id)))];
+  rec.gearNew = [
+    ...new Set(fresh.filter((k) => validKey(k) && rec.gearOwn[gearSplit(k).slot].includes(gearSplit(k).id))),
+  ];
 }
 export const gearHas = (rec, slot, id, all = false) => !!GC[slot][id] && (all || rec.gearOwn?.[slot]?.includes(id));
 // そうびの 画面に ならべる もの（もって いる もの だけ。表の 順）
@@ -69,16 +80,26 @@ export function gearRewards(rec, earned) {
   return out;
 }
 // なかまカプセルの おまけで まだ 出る とくべつな ギア（もって いない もの）
-export const gearLeft = (rec) => GEAR_SLOTS.flatMap((s) => gearIds(s).filter((id) => GC[s][id].capsule && !rec.gearOwn[s].includes(id)).map((id) => gearKey(s, id)));
+export const gearLeft = (rec) =>
+  GEAR_SLOTS.flatMap((s) =>
+    gearIds(s)
+      .filter((id) => GC[s][id].capsule && !rec.gearOwn[s].includes(id))
+      .map((id) => gearKey(s, id)),
+  );
 // もって いる 数・ぜんぶの 数（「いつもの」を のぞく）
 export const gearCount = (rec, all = false) => {
-  const ids = GEAR_SLOTS.flatMap((s) => gearIds(s).filter((id) => id !== 'std').map((id) => [s, id]));
+  const ids = GEAR_SLOTS.flatMap((s) =>
+    gearIds(s)
+      .filter((id) => id !== 'std')
+      .map((id) => [s, id]),
+  );
   return { own: ids.filter(([s, id]) => gearHas(rec, s, id, all)).length, total: ids.length };
 };
 
 // ステータスに かける・足す（setChar で 1回）。g＝{ racket, shoes }
 export function gearMods(mod, g) {
-  const R = gearDef('racket', g.racket).fx, S = gearDef('shoes', g.shoes).fx;
+  const R = gearDef('racket', g.racket).fx,
+    S = gearDef('shoes', g.shoes).fx;
   if (R.shotT) mod.shotT *= R.shotT;
   if (R.justAdd) mod.justWin += R.justAdd;
   if (R.reach) mod.reach *= R.reach;
@@ -101,21 +122,22 @@ export const gearFx = (g, slot) => (g ? gearDef(slot, g[slot]).fx : {});
 // 走る：速さ と 走りだし・止まりに かける 数。S：シューズの fx・side：自分の コートの がわ（自分 ＋1・CPU −1）
 //   wish：行きたい 向き（長さ 0〜1）・vel：いまの 速さ・ctx＝{ court, fever（0・1・2）, wet（雨・かみなり）}
 export function gearMove(S, side, wish, vel, ctx) {
-  let speed = 1, accel = 1;
+  let speed = 1,
+    accel = 1;
   if (!S) return { speed, accel };
   const wl = Math.hypot(wish.x, wish.z);
   if (wl > 0.01 && (S.fwd || S.back)) {
-    const along = -wish.z * side / wl; // ＋：ネットへ（前）・−：後ろへ
-    speed *= 1 + ((along > 0 ? S.fwd ?? 1 : S.back ?? 1) - 1) * Math.abs(along);
+    const along = (-wish.z * side) / wl; // ＋：ネットへ（前）・−：後ろへ
+    speed *= 1 + ((along > 0 ? (S.fwd ?? 1) : (S.back ?? 1)) - 1) * Math.abs(along);
   }
   if (S.grass && ctx.court === 'grass') speed *= S.grass;
-  if (S.fever || S.calm) speed *= ctx.fever >= 1 ? S.fever ?? 1 : S.calm ?? 1;
+  if (S.fever || S.calm) speed *= ctx.fever >= 1 ? (S.fever ?? 1) : (S.calm ?? 1);
   if (S.clayAcc && ctx.court === 'clay' && !ctx.wet) accel *= S.clayAcc;
   if (S.space && ctx.court === 'space') accel *= S.space;
   if (S.start || S.stop) {
     // 速く なる 向き（行きたい 向きに 走って いる・止まって いる 所から）＝走りだし、おそく なる 向き＝止まり
     const gain = wish.x * vel.x + wish.z * vel.z >= 0 && wl > 0.01;
-    accel *= gain ? S.start ?? 1 : S.stop ?? 1;
+    accel *= gain ? (S.start ?? 1) : (S.stop ?? 1);
   }
   return { speed, accel };
 }

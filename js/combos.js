@@ -28,7 +28,8 @@ export const COMBO_TOTAL = (ORDER.length * (ORDER.length - 1)) / 2;
 
 // 2人（キャラの かぎ）→ { key（'yu+dragon'）, a, b（前・うしろ）, name } か null（同じ キャラ・ことばの ない キャラ）
 export function comboOf(x, y) {
-  const i = ORDER.indexOf(x), j = ORDER.indexOf(y);
+  const i = ORDER.indexOf(x),
+    j = ORDER.indexOf(y);
   if (i < 0 || j < 0 || i === j) return null;
   const [a, b] = i < j ? [x, y] : [y, x];
   return { key: `${a}+${b}`, a, b, name: COMBO_WORDS[a][0] + COMBO_WORDS[b][1] };
@@ -38,4 +39,10 @@ export function comboOf(x, y) {
 export const combosWith = (k) => ORDER.filter((o) => o !== k).map((o) => ({ partner: o, ...comboOf(k, o) }));
 
 // はっけんした かず（record.combos から。いまの 表に ない かぎは 数えない）
-export const comboCount = (list = []) => new Set(list.filter((key) => { const [a, b] = String(key).split('+'); return comboOf(a, b)?.key === key; })).size;
+export const comboCount = (list = []) =>
+  new Set(
+    list.filter((key) => {
+      const [a, b] = String(key).split('+');
+      return comboOf(a, b)?.key === key;
+    }),
+  ).size;

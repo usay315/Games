@@ -10,7 +10,16 @@ import { getBounds } from '@gltf-transform/functions';
 import { getIO, optimize, inspect, normalizeDoc, alignLongDoc } from '../lib/glb.mjs';
 import { validateFile, MIXAMO_CORE, boneCore } from '../lib/validate.mjs';
 import { buildPayload, tposePayload } from '../lib/tripo.mjs';
-import { sfxRequest, musicRequest, ttsRequest, post as audioPost, levels, findLoop, outFiles, robotFilters } from '../lib/audio.mjs';
+import {
+  sfxRequest,
+  musicRequest,
+  ttsRequest,
+  post as audioPost,
+  levels,
+  findLoop,
+  outFiles,
+  robotFilters,
+} from '../lib/audio.mjs';
 import { stripComments, collectChars } from '../lib/fonts.mjs';
 import { iconPath } from '../lib/icons.mjs';
 import { totals, groupOf } from '../lib/budget.mjs';
@@ -22,7 +31,20 @@ import { logoSVG, splitTitle } from '../../../js/logo.js';
 import { KANJI_OK, kanjiOver } from '../lib/kanji.mjs';
 import { overlapFrac, growing, summarize, VIEWPORTS } from '../lib/tour.mjs';
 import { studioSummary, studioMarkdown } from '../lib/shots.mjs';
-import { wilson, stat, realSecs, coinsOf, capsuleRuns, flagsOf, buildTasks, analyze, toMarkdown, REAL, MY_BUILDS, myDef } from '../lib/balance.mjs';
+import {
+  wilson,
+  stat,
+  realSecs,
+  coinsOf,
+  capsuleRuns,
+  flagsOf,
+  buildTasks,
+  analyze,
+  toMarkdown,
+  REAL,
+  MY_BUILDS,
+  myDef,
+} from '../lib/balance.mjs';
 import { CONFIG as GAME_CONFIG } from '../../../js/config.js';
 import { matchCoins } from '../../../js/coins.js';
 import * as capsuleMod from '../../../js/capsule.js';
@@ -35,12 +57,31 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pipe-test-'));
 
 // 箱（幅1・高さ1・奥1、中心が原点）を作る
 function boxDoc(doc, name = 'box', scale = 1) {
-  const p = [], idx = [];
-  const v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+  const p = [],
+    idx = [];
+  const v = [
+    [-1, -1, -1],
+    [1, -1, -1],
+    [1, 1, -1],
+    [-1, 1, -1],
+    [-1, -1, 1],
+    [1, -1, 1],
+    [1, 1, 1],
+    [-1, 1, 1],
+  ];
   for (const q of v) p.push(...q.map((x) => x * 0.5 * scale));
-  for (const f of [[0, 1, 2, 0, 2, 3], [4, 6, 5, 4, 7, 6], [0, 4, 5, 0, 5, 1], [3, 2, 6, 3, 6, 7], [1, 5, 6, 1, 6, 2], [0, 3, 7, 0, 7, 4]]) idx.push(...f);
+  for (const f of [
+    [0, 1, 2, 0, 2, 3],
+    [4, 6, 5, 4, 7, 6],
+    [0, 4, 5, 0, 5, 1],
+    [3, 2, 6, 3, 6, 7],
+    [1, 5, 6, 1, 6, 2],
+    [0, 3, 7, 0, 7, 4],
+  ])
+    idx.push(...f);
   const buf = doc.getRoot().listBuffers()[0] || doc.createBuffer();
-  const prim = doc.createPrimitive()
+  const prim = doc
+    .createPrimitive()
     .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buf))
     .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(idx)).setBuffer(buf))
     .setMaterial(doc.createMaterial('mat').setRoughnessFactor(0.2).setMetallicFactor(0.9));
@@ -53,25 +94,62 @@ async function riggedFixture(file, { flip = false, side = false } = {}) {
   doc.createBuffer();
   const scene = doc.createScene('s');
   const pos = {
-    Hips: [0, 1, 0], Spine: [0, 1.1, 0], Spine1: [0, 1.2, 0], Spine2: [0, 1.3, 0], Neck: [0, 1.5, 0], Head: [0, 1.6, 0],
-    LeftShoulder: [0.1, 1.45, 0], LeftArm: [0.2, 1.45, 0], LeftForeArm: [0.45, 1.45, 0], LeftHand: [0.7, 1.45, 0],
-    RightShoulder: [-0.1, 1.45, 0], RightArm: [-0.2, 1.45, 0], RightForeArm: [-0.45, 1.45, 0], RightHand: [-0.7, 1.45, 0],
-    LeftUpLeg: [0.1, 0.95, 0], LeftLeg: [0.1, 0.5, 0], LeftFoot: [0.1, 0.08, 0], RightUpLeg: [-0.1, 0.95, 0], RightLeg: [-0.1, 0.5, 0], RightFoot: [-0.1, 0.08, 0],
+    Hips: [0, 1, 0],
+    Spine: [0, 1.1, 0],
+    Spine1: [0, 1.2, 0],
+    Spine2: [0, 1.3, 0],
+    Neck: [0, 1.5, 0],
+    Head: [0, 1.6, 0],
+    LeftShoulder: [0.1, 1.45, 0],
+    LeftArm: [0.2, 1.45, 0],
+    LeftForeArm: [0.45, 1.45, 0],
+    LeftHand: [0.7, 1.45, 0],
+    RightShoulder: [-0.1, 1.45, 0],
+    RightArm: [-0.2, 1.45, 0],
+    RightForeArm: [-0.45, 1.45, 0],
+    RightHand: [-0.7, 1.45, 0],
+    LeftUpLeg: [0.1, 0.95, 0],
+    LeftLeg: [0.1, 0.5, 0],
+    LeftFoot: [0.1, 0.08, 0],
+    RightUpLeg: [-0.1, 0.95, 0],
+    RightLeg: [-0.1, 0.5, 0],
+    RightFoot: [-0.1, 0.08, 0],
   };
   const sgn = flip ? -1 : 1;
   const joints = {};
   // side：正面が +X を向いた形（Tripo のキャラで実際にあった。左腕が -Z 側）
-  for (const [n, p] of Object.entries(pos)) joints[n] = doc.createNode(`mixamorig:${n}`).setTranslation(side ? [p[2], p[1], -p[0] * sgn] : [p[0] * sgn, p[1], p[2]]);
+  for (const [n, p] of Object.entries(pos))
+    joints[n] = doc
+      .createNode(`mixamorig:${n}`)
+      .setTranslation(side ? [p[2], p[1], -p[0] * sgn] : [p[0] * sgn, p[1], p[2]]);
   const root = doc.createNode('Armature');
   for (const j of Object.values(joints)) root.addChild(j); // 平らな階層で十分（位置の検査用）
   const skin = doc.createSkin('skin');
   for (const j of Object.values(joints)) skin.addJoint(j);
-  const body = doc.createNode('body').setMesh(boxDoc(doc, 'body', 1)).setTranslation([0, 0.9, 0]).setScale([0.5, 1.8, 0.3]);
+  const body = doc
+    .createNode('body')
+    .setMesh(boxDoc(doc, 'body', 1))
+    .setTranslation([0, 0.9, 0])
+    .setScale([0.5, 1.8, 0.3]);
   scene.addChild(root).addChild(body);
   for (const name of ['Idle', 'Run']) {
     const buf = doc.getRoot().listBuffers()[0];
-    const s = doc.createAnimationSampler().setInput(doc.createAccessor().setType('SCALAR').setArray(new Float32Array([0, 1])).setBuffer(buf))
-      .setOutput(doc.createAccessor().setType('VEC3').setArray(new Float32Array([0, 1, 0, 0, 1.05, 0])).setBuffer(buf));
+    const s = doc
+      .createAnimationSampler()
+      .setInput(
+        doc
+          .createAccessor()
+          .setType('SCALAR')
+          .setArray(new Float32Array([0, 1]))
+          .setBuffer(buf),
+      )
+      .setOutput(
+        doc
+          .createAccessor()
+          .setType('VEC3')
+          .setArray(new Float32Array([0, 1, 0, 0, 1.05, 0]))
+          .setBuffer(buf),
+      );
     const c = doc.createAnimationChannel().setTargetNode(joints.Hips).setTargetPath('translation').setSampler(s);
     doc.createAnimation(name).addSampler(s).addChannel(c);
   }
@@ -86,10 +164,15 @@ test('骨の名前の頭（mixamorig: など）を無視して比べる', () => 
 });
 
 test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、圧縮する', async () => {
-  const doc = new Document(); doc.createBuffer();
-  const n = doc.createNode('n').setMesh(boxDoc(doc, 'b', 3)).setTranslation([5, 7, -2]);
+  const doc = new Document();
+  doc.createBuffer();
+  const n = doc
+    .createNode('n')
+    .setMesh(boxDoc(doc, 'b', 3))
+    .setTranslation([5, 7, -2]);
   doc.createScene('s').addChild(n);
-  const raw = path.join(tmp, 'box.glb'), out = path.join(tmp, 'box_opt.glb');
+  const raw = path.join(tmp, 'box.glb'),
+    out = path.join(tmp, 'box_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 2.2, roughMin: 0.6, metalMax: 0.2, compress: 'draco' });
   const st = await inspect(out);
@@ -102,18 +185,42 @@ test('optimize：高さ・足元・まん中をそろえ、テカリを抑え、
 });
 
 test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金属・影の 絵を 外して つや なしに する', async () => {
-  const doc = new Document(); doc.createBuffer();
+  const doc = new Document();
+  doc.createBuffer();
   let k = 0;
-  const tex = async (n) => { // 絵は 1まいずつ ちがう もよう（同じだと 1まいに まとめられ、1色だけだと 色の 数に おきかえられる）
+  const tex = async (n) => {
+    // 絵は 1まいずつ ちがう もよう（同じだと 1まいに まとめられ、1色だけだと 色の 数に おきかえられる）
     const px = Buffer.alloc(8 * 8 * 4).map((_, i) => (i * 37 * ++k) % 256);
-    return doc.createTexture(n).setMimeType('image/png').setImage(new Uint8Array(await sharp(px, { raw: { width: 8, height: 8, channels: 4 } }).png().toBuffer()));
+    return doc
+      .createTexture(n)
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(px, { raw: { width: 8, height: 8, channels: 4 } })
+            .png()
+            .toBuffer(),
+        ),
+      );
   };
   const mesh = boxDoc(doc, 'b', 1);
   const prim = mesh.listPrimitives()[0]; // 絵の 位置（UV）が ないと 絵は 使われて いない ことに なる
-  prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(16).map((_, i) => (i % 3) / 2)).setBuffer(doc.getRoot().listBuffers()[0]));
-  prim.getMaterial().setBaseColorTexture(await tex('base')).setNormalTexture(await tex('nrm')).setMetallicRoughnessTexture(await tex('mr')).setOcclusionTexture(await tex('ao'));
+  prim.setAttribute(
+    'TEXCOORD_0',
+    doc
+      .createAccessor()
+      .setType('VEC2')
+      .setArray(new Float32Array(16).map((_, i) => (i % 3) / 2))
+      .setBuffer(doc.getRoot().listBuffers()[0]),
+  );
+  prim
+    .getMaterial()
+    .setBaseColorTexture(await tex('base'))
+    .setNormalTexture(await tex('nrm'))
+    .setMetallicRoughnessTexture(await tex('mr'))
+    .setOcclusionTexture(await tex('ao'));
   doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
-  const raw = path.join(tmp, 'tex.glb'), out = path.join(tmp, 'tex_opt.glb');
+  const raw = path.join(tmp, 'tex.glb'),
+    out = path.join(tmp, 'tex_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 1, compress: 'none', format: 'keep', colorOnly: true });
   const st = await inspect(out);
@@ -123,19 +230,42 @@ test('optimize の colorOnly：色の 絵だけ 残し、凹凸・粗さと金�
 });
 
 test('optimize の ktx2：色と 凹凸の 絵だけ KTX2 に（粗さと 金属の 絵は WebP の まま）・大きさは KTX2 の 頭から 読む・GPU は 1画素 1バイトで 数える', async () => {
-  const doc = new Document(); doc.createBuffer();
+  const doc = new Document();
+  doc.createBuffer();
   let k = 0;
-  const tex = async (n, w = 16) => { // 絵ごとに ちがう もよう（同じだと dedup で 1まいに まとめられる）
+  const tex = async (n, w = 16) => {
+    // 絵ごとに ちがう もよう（同じだと dedup で 1まいに まとめられる）
     const s = ++k;
     const px = Buffer.alloc(w * w * 4).map((_, i) => (i * (29 + 2 * s) + s * 53 + (i >> 5) * s) % 256);
-    return doc.createTexture(n).setMimeType('image/png').setImage(new Uint8Array(await sharp(px, { raw: { width: w, height: w, channels: 4 } }).png().toBuffer()));
+    return doc
+      .createTexture(n)
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(px, { raw: { width: w, height: w, channels: 4 } })
+            .png()
+            .toBuffer(),
+        ),
+      );
   };
   const mesh = boxDoc(doc, 'b', 1);
   const prim = mesh.listPrimitives()[0];
-  prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(16).map((_, i) => (i % 3) / 2)).setBuffer(doc.getRoot().listBuffers()[0]));
-  prim.getMaterial().setBaseColorTexture(await tex('base', 32)).setNormalTexture(await tex('nrm', 32)).setMetallicRoughnessTexture(await tex('mr', 32));
+  prim.setAttribute(
+    'TEXCOORD_0',
+    doc
+      .createAccessor()
+      .setType('VEC2')
+      .setArray(new Float32Array(16).map((_, i) => (i % 3) / 2))
+      .setBuffer(doc.getRoot().listBuffers()[0]),
+  );
+  prim
+    .getMaterial()
+    .setBaseColorTexture(await tex('base', 32))
+    .setNormalTexture(await tex('nrm', 32))
+    .setMetallicRoughnessTexture(await tex('mr', 32));
   doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh));
-  const raw = path.join(tmp, 'ktx.glb'), out = path.join(tmp, 'ktx_opt.glb');
+  const raw = path.join(tmp, 'ktx.glb'),
+    out = path.join(tmp, 'ktx_opt.glb');
   await (await getIO()).write(raw, doc);
   const r = await optimize(raw, out, { height: 1, compress: 'none', tex: 16, ktx2: { quality: 64 } });
   const st = await inspect(out);
@@ -143,13 +273,18 @@ test('optimize の ktx2：色と 凹凸の 絵だけ KTX2 に（粗さと 金属
   assert.equal(by('image/ktx2').length, 2, `KTX2 は 色と 凹凸の 2まい ${JSON.stringify(st.textures)}`);
   assert.equal(by('image/webp').length, 1, '粗さと 金属は WebP');
   for (const t of st.textures) assert.ok(t.w === 16 && t.h === 16, `大きさ（tex: 16 に 縮めてから）${t.w}x${t.h}`);
-  assert.ok(Math.abs(st.texGPU - (2 * 16 * 16 * 1 + 16 * 16 * 4) * 4 / 3) < 1, `GPU ${st.texGPU}`);
+  assert.ok(Math.abs(st.texGPU - ((2 * 16 * 16 * 1 + 16 * 16 * 4) * 4) / 3) < 1, `GPU ${st.texGPU}`);
   assert.ok(st.extensions.includes('KHR_texture_basisu'));
-  assert.ok(r.steps.some((x) => x.startsWith('KTX2 2まい（q64）')), r.steps.join(' / '));
+  assert.ok(
+    r.steps.some((x) => x.startsWith('KTX2 2まい（q64）')),
+    r.steps.join(' / '),
+  );
 });
 
 test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上下を 返す）・マニフェストの 決まりの 重ね方', async () => {
-  const png = await sharp(Buffer.alloc(8 * 4 * 3, 200), { raw: { width: 8, height: 4, channels: 3 } }).png().toBuffer();
+  const png = await sharp(Buffer.alloc(8 * 4 * 3, 200), { raw: { width: 8, height: 4, channels: 3 } })
+    .png()
+    .toBuffer();
   const k = await encodeImage(png, { color: true, quality: 32, flipY: true });
   assert.deepEqual(ktx2Info(k), { w: 8, h: 4, levels: 4 });
   assert.equal(ktx2Info(png), null, 'KTX2 で ない 絵は null');
@@ -159,10 +294,28 @@ test('KTX2：頭（ヘッダ）の 読みとり・1まいの 絵の 変換（上
   assert.equal(ktx2Options(m, false), undefined, 'false で その素材だけ やめる');
   assert.equal(ktx2Options({}, undefined), undefined, '決まりが なければ KTX2 に しない');
   assert.deepEqual(ktx2Options({}, true), {}, '決まりが なくても 素材に true なら 既定の 値で');
-  const mc = { ktx2: { quality: 128, slots: 'baseColorTexture|normalTexture', contracts: { character: { slots: 'normalTexture', _why: 'x' } } } };
-  assert.deepEqual(ktx2Options(mc, undefined, 'character'), { quality: 128, slots: 'normalTexture' }, '種類ごとの 上書き（contracts は 結果に 入れない）');
-  assert.deepEqual(ktx2Options(mc, undefined, 'prop'), { quality: 128, slots: 'baseColorTexture|normalTexture' }, '上書きの ない 種類は そのまま');
-  assert.deepEqual(ktx2Options(mc, { slots: 'baseColorTexture' }, 'character'), { quality: 128, slots: 'baseColorTexture' }, '素材ごとの 設定が いちばん 強い');
+  const mc = {
+    ktx2: {
+      quality: 128,
+      slots: 'baseColorTexture|normalTexture',
+      contracts: { character: { slots: 'normalTexture', _why: 'x' } },
+    },
+  };
+  assert.deepEqual(
+    ktx2Options(mc, undefined, 'character'),
+    { quality: 128, slots: 'normalTexture' },
+    '種類ごとの 上書き（contracts は 結果に 入れない）',
+  );
+  assert.deepEqual(
+    ktx2Options(mc, undefined, 'prop'),
+    { quality: 128, slots: 'baseColorTexture|normalTexture' },
+    '上書きの ない 種類は そのまま',
+  );
+  assert.deepEqual(
+    ktx2Options(mc, { slots: 'baseColorTexture' }, 'character'),
+    { quality: 128, slots: 'baseColorTexture' },
+    '素材ごとの 設定が いちばん 強い',
+  );
 });
 
 test('KTX2 の 質感（pbr・VS-1d）：source.maps から skip を のぞく・pbr で ない 素材や false は なし', () => {
@@ -180,30 +333,42 @@ test('optimize の align: long：ななめのラケットを、頭が -Y・面�
   const scene = doc.createScene('s');
   // ラケットのかわり：細い柄（0.05×0.3×0.03）と、広い頭（0.26×0.32×0.03）。頭が +X 側で、ななめに置く
   const holder = doc.createNode('holder').setRotation([0.2, 0.35, 0.1, 0.91]).setTranslation([3, 1, -2]);
-  holder.addChild(doc.createNode('grip').setMesh(boxDoc(doc, 'grip')).setScale([0.3, 0.05, 0.03]).setTranslation([0.15, 0, 0]));
-  holder.addChild(doc.createNode('head').setMesh(boxDoc(doc, 'head')).setScale([0.32, 0.26, 0.03]).setTranslation([0.46, 0, 0]));
+  holder.addChild(
+    doc.createNode('grip').setMesh(boxDoc(doc, 'grip')).setScale([0.3, 0.05, 0.03]).setTranslation([0.15, 0, 0]),
+  );
+  holder.addChild(
+    doc.createNode('head').setMesh(boxDoc(doc, 'head')).setScale([0.32, 0.26, 0.03]).setTranslation([0.46, 0, 0]),
+  );
   scene.addChild(holder);
   doc.getRoot().setDefaultScene(scene);
   const n = alignLongDoc(doc, { length: 0.6, top: 0.01 });
   const b = getBounds(scene);
   assert.ok(Math.abs(b.max[1] - 0.01) < 1e-4, `細い端は y=0.01（${b.max[1]}）`);
   assert.ok(Math.abs(b.max[1] - b.min[1] - 0.6) < 1e-4, '長さ 0.6');
-  assert.ok(Math.abs(b.max[0] - 0.13 * n.scale / 1) < 0.02, 'はば（X）は頭のはば');
+  assert.ok(Math.abs(b.max[0] - (0.13 * n.scale) / 1) < 0.02, 'はば（X）は頭のはば');
   assert.ok(b.max[2] - b.min[2] < 0.05, 'あつみ（Z）がいちばん薄い');
   // 頭（はばの広いほう）が -Y：y の小さい半分のほうが、X に広い
   const pts = [];
   scene.traverse((node) => {
-    const mesh = node.getMesh(); if (!mesh) return;
-    const m = node.getWorldMatrix(), pos = mesh.listPrimitives()[0].getAttribute('POSITION'), v = [0, 0, 0];
-    for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, v); pts.push([m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]]); }
+    const mesh = node.getMesh();
+    if (!mesh) return;
+    const m = node.getWorldMatrix(),
+      pos = mesh.listPrimitives()[0].getAttribute('POSITION'),
+      v = [0, 0, 0];
+    for (let i = 0; i < pos.getCount(); i++) {
+      pos.getElement(i, v);
+      pts.push([m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]]);
+    }
   });
   const wide = (sel) => Math.max(...pts.filter(sel).map((p) => Math.abs(p[0])));
   assert.ok(wide((p) => p[1] < -0.3) > wide((p) => p[1] > -0.2) * 2, '頭が -Y 側');
 });
 
 test('validate：骨・動き・正面の向き・高さを判定する', async () => {
-  const good = path.join(tmp, 'rig.glb'), bad = path.join(tmp, 'rig_flip.glb');
-  await riggedFixture(good); await riggedFixture(bad, { flip: true });
+  const good = path.join(tmp, 'rig.glb'),
+    bad = path.join(tmp, 'rig_flip.glb');
+  await riggedFixture(good);
+  await riggedFixture(bad, { flip: true });
   const c = { skinned: true, bones: 'mixamo', clips: ['idle', 'run', 'forehand'], clipsRequired: true, maxTris: 100 };
   const r = await validateFile(good, c, { height: 1.8 });
   const by = Object.fromEntries(r.checks.map((x) => [x.name, x]));
@@ -215,16 +380,22 @@ test('validate：骨・動き・正面の向き・高さを判定する', async 
   const r2 = await validateFile(bad, c, {});
   assert.equal(r2.checks.find((x) => x.name === 'facing').level, 'fail');
   // 横向き（正面が +X）：左右の腕の X の差がわずかでも、見逃さずに yaw -90 を出す。回せば通る
-  const side = path.join(tmp, 'rig_side.glb'), fixed = path.join(tmp, 'rig_side_fixed.glb');
+  const side = path.join(tmp, 'rig_side.glb'),
+    fixed = path.join(tmp, 'rig_side_fixed.glb');
   await riggedFixture(side, { side: true });
   const f3 = (await validateFile(side, c, {})).checks.find((x) => x.name === 'facing');
   assert.equal(f3.level, 'fail');
   assert.match(f3.msg, /yaw: -90/);
   // 回す処理（optimize の yaw）だけを通す。テスト用の人形は骨が形につながっていないので、optimize 全体だと骨ごと消える
-  const io = await getIO(), sd = await io.read(side);
+  const io = await getIO(),
+    sd = await io.read(side);
   normalizeDoc(sd, { yaw: -90 });
   await io.write(fixed, sd);
-  assert.equal((await validateFile(fixed, c, {})).checks.find((x) => x.name === 'facing').level, 'pass', '骨ごと回るので、回したあとは正面 +Z');
+  assert.equal(
+    (await validateFile(fixed, c, {})).checks.find((x) => x.name === 'facing').level,
+    'pass',
+    '骨ごと回るので、回したあとは正面 +Z',
+  );
   assert.equal(MIXAMO_CORE.length, 20);
 });
 
@@ -242,14 +413,22 @@ test('budget：同時に画面に出る数（onScreen）の組は、重い順に
   const all = totals(rows);
   assert.deepEqual(all, { tris: 58000, draws: 6, texGPU: 114, download: 2850, select: 1000 });
   const two = totals(rows, { 'char.': 2 });
-  assert.deepEqual(two, { tris: 1000 + 15000 + 15000, draws: 1 + 2 + 1, texGPU: 10 + 64 + 16, download: 2850, select: 1000 });
+  assert.deepEqual(two, {
+    tris: 1000 + 15000 + 15000,
+    draws: 1 + 2 + 1,
+    texGPU: 10 + 64 + 16,
+    download: 2850,
+    select: 1000,
+  });
   assert.equal(groupOf('char.rex', { 'char.': 2, _note: 'x' }), 'char.');
   assert.equal(groupOf('crowd.kid', { 'char.': 2 }), null);
 });
 
 test('空の絵（kind: sky）：レベル補正の表は 黒より下が 0・白で 255・ガンマで暗い所がより暗い', () => {
   const [r, g, b] = levelsLUT({ black: [60, 60, 40], white: 255, gamma: 2 });
-  assert.equal(r[60], 0); assert.equal(r[0], 0); assert.equal(r[255], 255);
+  assert.equal(r[60], 0);
+  assert.equal(r[0], 0);
+  assert.equal(r[255], 255);
   assert.ok(b[60] > 0, '色ごとに黒の位置が変えられる');
   assert.equal(levelsLUT({ black: 60 })[0][158], 128, 'ガンマ 1：黒と白のまん中は 128');
   assert.equal(r[158], 64, 'ガンマ 2：まん中は 1/4 の明るさ（暗い所がより暗い）');
@@ -258,34 +437,54 @@ test('空の絵（kind: sky）：レベル補正の表は 黒より下が 0・�
 });
 
 test('空の絵（kind: sky）：上半分を切り出して はばを合わせ、色を整える', async () => {
-  const src = path.join(tmp, 'sky_src.png'), dst = path.join(tmp, 'sky', 'sky_out.jpg');
+  const src = path.join(tmp, 'sky_src.png'),
+    dst = path.join(tmp, 'sky', 'sky_out.jpg');
   // 上半分＝空（明るい青）、下半分＝地面（茶色）の 2:1 の絵
-  const W = 64, H = 32, px = Buffer.alloc(W * H * 3);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.set(y < H / 2 ? [120, 160, 220] : [110, 80, 40], (y * W + x) * 3);
-  await sharp(px, { raw: { width: W, height: H, channels: 3 } }).png().toFile(src);
+  const W = 64,
+    H = 32,
+    px = Buffer.alloc(W * H * 3);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) px.set(y < H / 2 ? [120, 160, 220] : [110, 80, 40], (y * W + x) * 3);
+  await sharp(px, { raw: { width: W, height: H, channels: 3 } })
+    .png()
+    .toFile(src);
   const size = await makeSky(src, dst, { width: 32, levels: { black: 100, gamma: 1 }, tint: [1, 1, 1] });
   assert.ok(size > 0);
   const { data, info } = await sharp(dst).raw().toBuffer({ resolveWithObject: true });
-  assert.equal(info.width, 32); assert.equal(info.height, 8, '上半分（2:1 の絵なら はば÷4）');
-  const mid = (info.height / 2 * info.width + info.width / 2) * info.channels;
-  assert.ok(data[mid + 2] > 150 && data[mid] < 70, `空の色だけが残り、黒の位置で暗くなる（${data.slice(mid, mid + 3).join(',')}）`);
+  assert.equal(info.width, 32);
+  assert.equal(info.height, 8, '上半分（2:1 の絵なら はば÷4）');
+  const mid = ((info.height / 2) * info.width + info.width / 2) * info.channels;
+  assert.ok(
+    data[mid + 2] > 150 && data[mid] < 70,
+    `空の色だけが残り、黒の位置で暗くなる（${data.slice(mid, mid + 3).join(',')}）`,
+  );
 });
 
 test('credits：マニフェストから消して、ファイルもない素材の出典だけ消す', () => {
   const all = [
-    { file: 'assets/models/chars/pico.glb' },   // マニフェストから消した・ファイルもない → 消す
-    { file: 'assets/models/chars/rui.glb' },    // マニフェストにある → 残す
-    { file: 'models/tripo_yu_design.png' },     // マニフェストの外だが、ファイルがある → 残す
-    { file: 'assets/_raw/models/pico.glb' },    // 元データ → 残す
+    { file: 'assets/models/chars/pico.glb' }, // マニフェストから消した・ファイルもない → 消す
+    { file: 'assets/models/chars/rui.glb' }, // マニフェストにある → 残す
+    { file: 'models/tripo_yu_design.png' }, // マニフェストの外だが、ファイルがある → 残す
+    { file: 'assets/_raw/models/pico.glb' }, // 元データ → 残す
   ];
   const outs = new Set(['assets/models/chars/rui.glb']);
   const has = new Set(['models/tripo_yu_design.png']);
-  assert.deepEqual(staleCredits(all, outs, (f) => has.has(f)).map((c) => c.file), ['assets/models/chars/pico.glb']);
+  assert.deepEqual(
+    staleCredits(all, outs, (f) => has.has(f)).map((c) => c.file),
+    ['assets/models/chars/pico.glb'],
+  );
 });
 
 test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャラ用も）', () => {
-  const m = { style: { suffix: ', STYLE', negative: 'NEG', characterSuffix: ', TPOSE' }, tripo: { model_version: 'v3.1-20260211', pbr: true, smart_low_poly: true } };
-  const prop = buildPayload(m, { id: 'p', contract: 'prop', source: { tripo: { mode: 'text', prompt: 'a chair', face_limit: 5000 } } });
+  const m = {
+    style: { suffix: ', STYLE', negative: 'NEG', characterSuffix: ', TPOSE' },
+    tripo: { model_version: 'v3.1-20260211', pbr: true, smart_low_poly: true },
+  };
+  const prop = buildPayload(m, {
+    id: 'p',
+    contract: 'prop',
+    source: { tripo: { mode: 'text', prompt: 'a chair', face_limit: 5000 } },
+  });
   assert.equal(prop.route, '/v3/generation/text-to-model');
   assert.equal(prop.payload.prompt, 'a chair, STYLE');
   assert.equal(prop.payload.negative_prompt, 'NEG');
@@ -293,7 +492,11 @@ test('tripo：プロンプトに絵柄の一文を付ける（キャラはキャ
   assert.equal(prop.payload.model, 'v3.1-20260211');
   const ch = buildPayload(m, { id: 'c', contract: 'character', source: { tripo: { mode: 'text', prompt: 'a kid' } } });
   assert.equal(ch.payload.prompt, 'a kid, TPOSE, STYLE');
-  const img = buildPayload(m, { id: 'i', contract: 'character', source: { tripo: { mode: 'image', image: 'x.png', model_version: 'P2-20260801' } } });
+  const img = buildPayload(m, {
+    id: 'i',
+    contract: 'character',
+    source: { tripo: { mode: 'image', image: 'x.png', model_version: 'P2-20260801' } },
+  });
   assert.equal(img.route, '/v3/generation/image-to-model');
   assert.equal(img.payload.input, '@file:x.png');
   assert.equal(img.payload.model, 'P2-20260801');
@@ -308,23 +511,35 @@ test('tripo：T ポーズの絵（1枚の絵＋テンプレート／いくつか
 });
 
 test('elevenlabs：送る中身（効果音・BGM・声）', () => {
-  const m = { elevenlabs: { sfx_model: 'eleven_text_to_sound_v2', music_model: 'music_v1', output_format: 'mp3_44100_128' } };
+  const m = {
+    elevenlabs: { sfx_model: 'eleven_text_to_sound_v2', music_model: 'music_v1', output_format: 'mp3_44100_128' },
+  };
   const s = sfxRequest(m, { text: 'pop', duration: 0.5, loop: true });
   assert.equal(s.path, '/v1/sound-generation');
-  assert.deepEqual(s.body, { text: 'pop', duration_seconds: 0.5, prompt_influence: 0.5, loop: true, model_id: 'eleven_text_to_sound_v2' });
+  assert.deepEqual(s.body, {
+    text: 'pop',
+    duration_seconds: 0.5,
+    prompt_influence: 0.5,
+    loop: true,
+    model_id: 'eleven_text_to_sound_v2',
+  });
   const b = musicRequest(m, { prompt: 'happy', length_ms: 30000 });
   assert.equal(b.path, '/v1/music');
   assert.deepEqual(b.body, { prompt: 'happy', music_length_ms: 30000, force_instrumental: true, model_id: 'music_v1' });
   const v = ttsRequest(m, { tts: 'やった！', voice: 'abc123', settings: { stability: 0.3 } });
   assert.equal(v.path, '/v1/text-to-speech/abc123');
-  assert.deepEqual(v.body, { text: 'やった！', model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.3 } });
+  assert.deepEqual(v.body, {
+    text: 'やった！',
+    model_id: 'eleven_multilingual_v2',
+    voice_settings: { stability: 0.3 },
+  });
   assert.throws(() => ttsRequest(m, { tts: 'x' }), /voice/);
 });
 
 test('fonts：使う文字を集める（コメントの文字は入れない・文字列の中の // は残す）', () => {
   const js = "// 注釈の漢字\nconst a = 'しあい'; /* 説明の字 */ const u = 'https://x.y/z'; const t = `画質${a}`;";
   const html = '<!-- 見えない --><b>スタート</b><style>/* 色 */ .x{}</style>';
-  assert.equal(stripComments("a // b\nc"), 'a \nc');
+  assert.equal(stripComments('a // b\nc'), 'a \nc');
   assert.ok(stripComments(js).includes("'https://x.y/z'"));
   const cs = collectChars([js, html], '★');
   for (const ch of 'しあい画質スタート★AZ09!') assert.ok(cs.includes(ch), ch);
@@ -343,10 +558,29 @@ test('icons：ロゴの SVG（名前を2行に分ける・アイコンは正方�
 });
 
 test('audio post：前後の無音を切り、ピークをそろえる', () => {
-  const src = path.join(tmp, 'tone.wav'), out = path.join(tmp, 'tone.mp3');
+  const src = path.join(tmp, 'tone.wav'),
+    out = path.join(tmp, 'tone.mp3');
   // 0.3秒の無音 → 0.5秒の小さい音 → 0.3秒の無音
-  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono:d=0.3', '-f', 'lavfi', '-i', 'sine=f=440:d=0.5', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono:d=0.3',
-    '-filter_complex', '[1]volume=-20dB[t];[0][t][2]concat=n=3:v=0:a=1', src]);
+  spawnSync('ffmpeg', [
+    '-v',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'anullsrc=r=44100:cl=mono:d=0.3',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=f=440:d=0.5',
+    '-f',
+    'lavfi',
+    '-i',
+    'anullsrc=r=44100:cl=mono:d=0.3',
+    '-filter_complex',
+    '[1]volume=-20dB[t];[0][t][2]concat=n=3:v=0:a=1',
+    src,
+  ]);
   return audioPost(src, out, { trim: true, peak: -1, mono: true }).then((r) => {
     assert.ok(r.duration < 0.65 && r.duration > 0.45, `長さ ${r.duration}`);
     assert.ok(Math.abs(levels(out).max - -1) < 1.0, `ピーク ${levels(out).max}`);
@@ -355,7 +589,8 @@ test('audio post：前後の無音を切り、ピークをそろえる', () => {
 
 test('audio post robot：ロボットの声（高さを上げて 少し 短く・ひびきを 重ねる）', () => {
   assert.deepEqual(robotFilters(1.1).slice(0, 2), ['asetrate=44100*1.1', 'aresample=44100']);
-  const src = path.join(tmp, 'say.wav'), out = path.join(tmp, 'say.mp3');
+  const src = path.join(tmp, 'say.wav'),
+    out = path.join(tmp, 'say.mp3');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1.0:sample_rate=44100', src]);
   return audioPost(src, out, { robot: 1.25, peak: -1, mono: true }).then((r) => {
     assert.ok(r.duration < 0.95 && r.duration > 0.7, `長さ ${r.duration}（1秒 ÷ 1.25 ＋ ひびき）`);
@@ -364,7 +599,9 @@ test('audio post robot：ロボットの声（高さを上げて 少し 短く�
 });
 
 test('audio outFiles：いくつか作る音は 0・1・2 … の名前（budget・status が数える）', () => {
-  const many = outFiles({ out: 'assets/audio/sfx/just.mp3', source: { elevenlabs: { variations: 3 } } }).map((f) => path.basename(f));
+  const many = outFiles({ out: 'assets/audio/sfx/just.mp3', source: { elevenlabs: { variations: 3 } } }).map((f) =>
+    path.basename(f),
+  );
   assert.deepEqual(many, ['just0.mp3', 'just1.mp3', 'just2.mp3']);
   const one = outFiles({ out: 'assets/audio/bgm/match.mp3', source: { elevenlabs: {} } }).map((f) => path.basename(f));
   assert.deepEqual(one, ['match.mp3']);
@@ -372,19 +609,32 @@ test('audio outFiles：いくつか作る音は 0・1・2 … の名前（budget
 
 test('audio findLoop：拍のある曲で、1小節の長さの倍数の所でつなぐ', () => {
   // 1小節 1.7秒（4拍。拍ごとに強さと音の高さがちがう）をくり返す 24秒の「曲」。はじめの 0.8秒は前奏（ちがう音）
-  const sr = 11025, bar = 1.7, n = Math.round(24 * sr), x = new Float32Array(n);
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const sr = 11025,
+    bar = 1.7,
+    n = Math.round(24 * sr),
+    x = new Float32Array(n);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   for (let i = 0; i < n; i++) {
     const t = i / sr;
-    if (t < 0.8) { x[i] = 0.3 * rnd(); continue; }
-    const tb = (t - 0.8) % bar, beat = Math.floor(tb / (bar / 4)), tt = tb - beat * (bar / 4);
-    const amp = [1, 0.4, 0.7, 0.4][beat], f = [220, 330, 262, 392][beat];
+    if (t < 0.8) {
+      x[i] = 0.3 * rnd();
+      continue;
+    }
+    const tb = (t - 0.8) % bar,
+      beat = Math.floor(tb / (bar / 4)),
+      tt = tb - beat * (bar / 4);
+    const amp = [1, 0.4, 0.7, 0.4][beat],
+      f = [220, 330, 262, 392][beat];
     x[i] = amp * Math.exp(-tt * 18) * (0.6 * rnd() + Math.sin(2 * Math.PI * f * t));
   }
   const L = findLoop(x, sr);
   const bars = (L.end - L.start) / bar;
   assert.ok(L.start < 6 && L.end > 24 - 16, `start ${L.start} end ${L.end}`);
-  assert.ok(Math.abs(bars - Math.round(bars)) < 0.01, `ループの長さ ${(L.end - L.start).toFixed(3)}秒 ＝ ${bars.toFixed(3)}小節`);
+  assert.ok(
+    Math.abs(bars - Math.round(bars)) < 0.01,
+    `ループの長さ ${(L.end - L.start).toFixed(3)}秒 ＝ ${bars.toFixed(3)}小節`,
+  );
   assert.ok(L.score > 0.9, `似ている度合い ${L.score}`);
 });
 
@@ -398,12 +648,19 @@ test('browser：にせの生成サイトを操作し、ダウンロードを「�
   const dest = abs('assets/_inbox/tree.tall.glb');
   try {
     let done;
-    try { done = await run('fake-studio', ['tree.tall'], { noBuild: true }); }
-    catch (e) { if (/Executable doesn't exist|browserType.launch/.test(e.message)) return t.skip('ブラウザがない'); throw e; }
+    try {
+      done = await run('fake-studio', ['tree.tall'], { noBuild: true });
+    } catch (e) {
+      if (/Executable doesn't exist|browserType.launch/.test(e.message)) return t.skip('ブラウザがない');
+      throw e;
+    }
     assert.deepEqual(done, ['tree.tall']);
     assert.ok(fs.existsSync(dest), 'assets/_inbox/tree.tall.glb ができる');
     assert.deepEqual(fs.readFileSync(dest), fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url)));
-  } finally { fs.rmSync(dest, { force: true }); server.close(); }
+  } finally {
+    fs.rmSync(dest, { force: true });
+    server.close();
+  }
 });
 
 test('tripo：にせの API で、生成→ダウンロード・使った量の記録・上限で止まる・二重に送らない', async () => {
@@ -411,43 +668,97 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
   const tripo = await import('../lib/tripo.mjs');
   const glb = fs.readFileSync(new URL('./fixtures/box.glb', import.meta.url));
   const sharp = (await import('sharp')).default;
-  const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#88ccff' } }).jpeg().toBuffer(); // T ポーズの絵（わざと JPEG で返す）
-  let bal = 1000, n = 0, up = 0, usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
-  const auth = [], sent = [], posted = [], kind = {};
+  const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#88ccff' } })
+    .jpeg()
+    .toBuffer(); // T ポーズの絵（わざと JPEG で返す）
+  let bal = 1000,
+    n = 0,
+    up = 0,
+    usd = false; // usd：残高を USD で返すアカウント（本物の API はこの形）
+  const auth = [],
+    sent = [],
+    posted = [],
+    kind = {};
   const server = http.createServer((req, res) => {
-    const ok = (data) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ code: 0, data })); };
+    const ok = (data) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ code: 0, data }));
+    };
     const files = `http://127.0.0.1:${server.address().port}/files`;
     auth.push([req.url, req.headers.authorization]);
-    if (req.url === '/v3/account/balance') return ok(usd ? { balance: bal, currency: 'USD', frozen: 0, balance_amount: (bal / 100).toFixed(2), frozen_amount: '0.00' } : { balance: bal, frozen: 0 });
+    if (req.url === '/v3/account/balance')
+      return ok(
+        usd
+          ? { balance: bal, currency: 'USD', frozen: 0, balance_amount: (bal / 100).toFixed(2), frozen_amount: '0.00' }
+          : { balance: bal, frozen: 0 },
+      );
     if (req.method === 'POST' && req.url === '/v3/generation/text-to-model') {
-      let body = ''; req.on('data', (c) => (body += c));
-      return req.on('end', () => { sent.push(JSON.parse(body)); bal -= 30; ok({ task_id: `t${++n}` }); });
+      let body = '';
+      req.on('data', (c) => (body += c));
+      return req.on('end', () => {
+        sent.push(JSON.parse(body));
+        bal -= 30;
+        ok({ task_id: `t${++n}` });
+      });
     }
-    if (req.method === 'POST' && req.url === '/v3/files') { req.resume(); return req.on('end', () => ok({ file_token: `ft${++up}` })); }
+    if (req.method === 'POST' && req.url === '/v3/files') {
+      req.resume();
+      return req.on('end', () => ok({ file_token: `ft${++up}` }));
+    }
     if (req.method === 'POST' && /^\/v3\/(generation|animations)\//.test(req.url)) {
-      let body = ''; req.on('data', (c) => (body += c));
-      return req.on('end', () => { const id = `t${++n}`; posted.push([req.url, JSON.parse(body), id]); kind[id] = req.url; bal -= req.url.endsWith('image-to-image') ? 5 : 30; ok({ task_id: id }); });
+      let body = '';
+      req.on('data', (c) => (body += c));
+      return req.on('end', () => {
+        const id = `t${++n}`;
+        posted.push([req.url, JSON.parse(body), id]);
+        kind[id] = req.url;
+        bal -= req.url.endsWith('image-to-image') ? 5 : 30;
+        ok({ task_id: id });
+      });
     }
     if (req.url.startsWith('/v3/tasks/')) {
       const id = req.url.split('/').pop();
-      return ok({ task_id: id, status: 'success', progress: 100, output: kind[id]?.endsWith('image-to-image') ? { generated_image_url: `${files}/i.jpg` } : { model_url: `${files}/m.glb` } });
+      return ok({
+        task_id: id,
+        status: 'success',
+        progress: 100,
+        output: kind[id]?.endsWith('image-to-image')
+          ? { generated_image_url: `${files}/i.jpg` }
+          : { model_url: `${files}/m.glb` },
+      });
     }
     if (req.url === '/files/m.glb') return res.end(glb);
     if (req.url === '/files/i.jpg') return res.end(jpg);
-    res.statusCode = 404; res.end('{}');
+    res.statusCode = 404;
+    res.end('{}');
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const env = { ...process.env };
-  Object.assign(process.env, { TRIPO_BASE_URL: `http://127.0.0.1:${server.address().port}`, TRIPO_API_KEY: 'test-key', PIPE_TRIPO_TASKS: path.join(tmp, 'tasks.json') });
+  Object.assign(process.env, {
+    TRIPO_BASE_URL: `http://127.0.0.1:${server.address().port}`,
+    TRIPO_API_KEY: 'test-key',
+    PIPE_TRIPO_TASKS: path.join(tmp, 'tasks.json'),
+  });
   try {
     const m = { style: { suffix: ', STYLE' }, tripo: {} };
-    const asset = (id) => ({ id, contract: 'prop', source: { tripo: { mode: 'text', prompt: id } }, raw: path.join(tmp, `${id}.glb`) });
+    const asset = (id) => ({
+      id,
+      contract: 'prop',
+      source: { tripo: { mode: 'text', prompt: id } },
+      raw: path.join(tmp, `${id}.glb`),
+    });
     tripo.setBudget({ caps: { credits: 50 } });
     await tripo.generateAsset(m, asset('a'));
     assert.deepEqual(fs.readFileSync(path.join(tmp, 'a.glb')), glb, 'できたモデルを raw に保存する');
     assert.equal(sent[0].prompt, 'a, STYLE');
-    assert.ok(auth.filter(([u]) => u.startsWith('/v3/')).every(([, h]) => h === 'Bearer test-key'), 'API には鍵を付ける');
-    assert.ok(auth.filter(([u]) => u.startsWith('/files/')).every(([, h]) => !h), 'ダウンロード先には鍵を渡さない');
+    assert.ok(
+      auth.filter(([u]) => u.startsWith('/v3/')).every(([, h]) => h === 'Bearer test-key'),
+      'API には鍵を付ける',
+    );
+    assert.ok(
+      auth.filter(([u]) => u.startsWith('/files/')).every(([, h]) => !h),
+      'ダウンロード先には鍵を渡さない',
+    );
     const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8'));
     assert.equal(rec.a.generate, 't1');
     assert.equal(rec.a.generate_cost, 30, '残高の差で使った量を記録する');
@@ -462,25 +773,59 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     // 残高が USD のアカウント：上限も USD で数える（30 クレジット＝$0.30 ずつ減る）
     usd = true;
     tripo.setBudget({ caps: { credits: 1000 } });
-    await assert.rejects(tripo.generateAsset(m, asset('c')), (e) => e.budget && /USD/.test(e.message), 'USD の上限が書かれていなければ送らない');
+    await assert.rejects(
+      tripo.generateAsset(m, asset('c')),
+      (e) => e.budget && /USD/.test(e.message),
+      'USD の上限が書かれていなければ送らない',
+    );
     assert.equal(n, 1);
     tripo.setBudget({ caps: { USD: 0.5 } });
     await tripo.generateAsset(m, asset('c'));
     const rc = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8')).c;
     assert.equal(rc.generate_cost, 0.3);
     assert.equal(rc.cost_unit, 'USD');
-    await assert.rejects(tripo.generateAsset(m, asset('d')), (e) => e.budget === true, '$0.30＋$0.30 は上限 $0.50 をこえるので止まる');
+    await assert.rejects(
+      tripo.generateAsset(m, asset('d')),
+      (e) => e.budget === true,
+      '$0.30＋$0.30 は上限 $0.50 をこえるので止まる',
+    );
     assert.equal(n, 2);
-    assert.deepEqual(tripo.money({ balance: 0, currency: 'USD', balance_amount: '12.34' }), { value: 12.34, unit: 'USD' });
+    assert.deepEqual(tripo.money({ balance: 0, currency: 'USD', balance_amount: '12.34' }), {
+      value: 12.34,
+      unit: 'USD',
+    });
 
     // キャラ：T ポーズの絵がなければ、元の絵から先に作って止まる → 2回目で 3D・骨・動き
     const design = path.join(tmp, 'design.png');
-    fs.writeFileSync(design, await sharp({ create: { width: 8, height: 8, channels: 3, background: '#ffffff' } }).png().toBuffer());
+    fs.writeFileSync(
+      design,
+      await sharp({ create: { width: 8, height: 8, channels: 3, background: '#ffffff' } })
+        .png()
+        .toBuffer(),
+    );
     const tposeImg = path.join(tmp, '_design', 'yu_tpose.png');
-    const mc = { style: {}, tripo: { rig: { rig_type: 'biped', spec: 'mixamo' }, animations: ['preset:idle', 'preset:run'], retarget: { _note: 'メモ' } } };
-    const ch = { id: 'yu', contract: 'character', source: { tripo: { mode: 'image', image: tposeImg, tpose: { from: design, _note: 'メモ' }, rig: true, animate: true } }, raw: path.join(tmp, 'yu.glb') };
+    const mc = {
+      style: {},
+      tripo: {
+        rig: { rig_type: 'biped', spec: 'mixamo' },
+        animations: ['preset:idle', 'preset:run'],
+        retarget: { _note: 'メモ' },
+      },
+    };
+    const ch = {
+      id: 'yu',
+      contract: 'character',
+      source: {
+        tripo: { mode: 'image', image: tposeImg, tpose: { from: design, _note: 'メモ' }, rig: true, animate: true },
+      },
+      raw: path.join(tmp, 'yu.glb'),
+    };
     const dry = await tripo.generateAsset(mc, ch, { dryRun: true });
-    assert.deepEqual(dry.plan.map((p) => p.step), ['tpose', 'generate', 'rig', 'animate'], 'dry-run に T ポーズの段も出る');
+    assert.deepEqual(
+      dry.plan.map((p) => p.step),
+      ['tpose', 'generate', 'rig', 'animate'],
+      'dry-run に T ポーズの段も出る',
+    );
     tripo.setBudget({ caps: { USD: 3 } });
     const r1 = await tripo.generateAsset(mc, ch);
     assert.equal(r1.review, tposeImg, '絵ができたら止まる');
@@ -492,41 +837,82 @@ test('tripo：にせの API で、生成→ダウンロード・使った量の�
     assert.ok(!fs.existsSync(ch.raw), '絵を見るまで 3D は作らない');
     const r2 = await tripo.generateAsset(mc, ch);
     assert.equal(r2.raw, ch.raw);
-    assert.deepEqual(posted.slice(-3).map((p) => p[0]), ['/v3/generation/image-to-model', '/v3/animations/rig', '/v3/animations/retarget']);
+    assert.deepEqual(
+      posted.slice(-3).map((p) => p[0]),
+      ['/v3/generation/image-to-model', '/v3/animations/rig', '/v3/animations/retarget'],
+    );
     assert.equal(posted.filter((p) => p[0].endsWith('image-to-image')).length, 1, 'T ポーズの絵は二度作らない');
-    const [, gen, genId] = posted.at(-3), [, rig, rigId] = posted.at(-2), [, ret] = posted.at(-1);
+    const [, gen, genId] = posted.at(-3),
+      [, rig, rigId] = posted.at(-2),
+      [, ret] = posted.at(-1);
     assert.match(gen.input, /^ft\d+$/, 'T ポーズの絵から 3D を作る');
     assert.deepEqual(rig, { input: genId, rig_type: 'biped', spec: 'mixamo' });
-    assert.deepEqual(ret, { input: rigId, animations: ['preset:idle', 'preset:run'], export_with_geometry: true, animate_in_place: true }, '動きは形つき・その場で。メモ（_note）は送らない');
+    assert.deepEqual(
+      ret,
+      { input: rigId, animations: ['preset:idle', 'preset:run'], export_with_geometry: true, animate_in_place: true },
+      '動きは形つき・その場で。メモ（_note）は送らない',
+    );
     const ry = JSON.parse(fs.readFileSync(path.join(tmp, 'tasks.json'), 'utf8')).yu;
     assert.equal(ry.tpose_cost, 0.05);
     assert.deepEqual([ry.generate_cost, ry.rig_cost, ry.animate_cost], [0.3, 0.3, 0.3]);
   } finally {
-    for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
+    for (const k of ['TRIPO_BASE_URL', 'TRIPO_API_KEY', 'PIPE_TRIPO_TASKS']) {
+      if (k in env) process.env[k] = env[k];
+      else delete process.env[k];
+    }
     server.close();
   }
 });
 
 test('全画面の 自動巡回：漢字の 表・重なり・ふえ続け・まとめ', () => {
   assert.equal(KANJI_OK.size, 440, '小学1〜3年の 440字');
-  assert.deepEqual(kanjiOver('練習で 強い 相手と 試合・優勝・試合'), ['試', '優'], '3年生 までの 字は 通す。同じ 字は 1回');
+  assert.deepEqual(
+    kanjiOver('練習で 強い 相手と 試合・優勝・試合'),
+    ['試', '優'],
+    '3年生 までの 字は 通す。同じ 字は 1回',
+  );
   assert.deepEqual(kanjiOver('ゆうしょう！ ABC 123'), []);
   const r = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
   assert.equal(overlapFrac(r(0, 0, 10, 10), r(20, 0, 10, 10)), 0, 'はなれて いる');
   assert.equal(overlapFrac(r(0, 0, 10, 10), r(5, 0, 10, 10)), 0.5, '半分 重なる');
   assert.equal(overlapFrac(r(0, 0, 100, 100), r(10, 10, 10, 10)), 1, '小さい ほうが ぜんぶ 入る');
   assert.equal(growing([100, 120, 130, 140, 150]), true, '2回め から ふえ続け');
-  assert.equal(growing([112, 119, 118, 123, 126, 131, 132, 133, 133]), false, 'はじめて 出る 形で ふえて、さいごは 止まった（12/10 の 試し）');
+  assert.equal(
+    growing([112, 119, 118, 123, 126, 131, 132, 133, 133]),
+    false,
+    'はじめて 出る 形で ふえて、さいごは 止まった（12/10 の 試し）',
+  );
   assert.equal(growing([100, 130, 130, 130, 130]), false, '読みこみの あとは 同じ');
   assert.equal(growing([100, 130, 140, 135, 150]), false, 'とちゅうで へった');
   assert.equal(growing([100, 130, 131, 131.5]), false, 'ふえかたが 小さい');
   assert.equal(VIEWPORTS.length, 6);
-  const a = (o = {}) => ({ outside: [], small: [], overlap: [], covered: [], overflow: [], textOutside: [], kanji: {}, ...o });
-  const sum = summarize({ viewports: [{ id: 'x', name: 'X', errors: ['e'], shots: [
-    { audit: a({ small: [{}, {}], kanji: { 試: '試合' } }), longSounds: [48, 21] },
-    { audit: a({ kanji: { 試: '試合', 優: '優勝' }, covered: [{}] }), longSounds: [48, 48, 21] },
-  ] }] })[0];
-  assert.deepEqual([sum.shots, sum.small, sum.covered, sum.kanji, sum.kanjiChars, sum.longSounds, sum.errors], [2, 2, 1, 2, '試優', 3, 1]);
+  const a = (o = {}) => ({
+    outside: [],
+    small: [],
+    overlap: [],
+    covered: [],
+    overflow: [],
+    textOutside: [],
+    kanji: {},
+    ...o,
+  });
+  const sum = summarize({
+    viewports: [
+      {
+        id: 'x',
+        name: 'X',
+        errors: ['e'],
+        shots: [
+          { audit: a({ small: [{}, {}], kanji: { 試: '試合' } }), longSounds: [48, 21] },
+          { audit: a({ kanji: { 試: '試合', 優: '優勝' }, covered: [{}] }), longSounds: [48, 48, 21] },
+        ],
+      },
+    ],
+  })[0];
+  assert.deepEqual(
+    [sum.shots, sum.small, sum.covered, sum.kanji, sum.kanjiChars, sum.longSounds, sum.errors],
+    [2, 2, 1, 2, '試優', 3, 1],
+  );
 });
 
 test('自動バランス監査：勝率の はば・まとめ・コイン・カプセル・気になる所・表', () => {
@@ -537,25 +923,51 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.ok(Math.abs(w.lo - 0.237) < 0.002 && Math.abs(w.hi - 0.763) < 0.002);
   assert.ok(wilson(10, 10).hi === 1 && wilson(10, 10).lo > 0.6);
   // 試合の まとめ・本物の 秒
-  const g = (won, o = {}) => ({ won, done: true, secs: 60, rally: 6, maxRally: 10, just: 4, mySpecials: 1, cpuSpecials: 0, miracles: 0, happen: null, ...o });
+  const g = (won, o = {}) => ({
+    won,
+    done: true,
+    secs: 60,
+    rally: 6,
+    maxRally: 10,
+    just: 4,
+    mySpecials: 1,
+    cpuSpecials: 0,
+    miracles: 0,
+    happen: null,
+    ...o,
+  });
   const st = stat([g(true), g(false), g(true, { happen: 'hop', mySpecials: 3 })]);
-  assert.equal(st.n, 3); assert.equal(st.won, 2);
+  assert.equal(st.n, 3);
+  assert.equal(st.won, 2);
   assert.equal(realSecs(g(true)), 60 + REAL.match + REAL.special);
   assert.equal(realSecs(g(true, { happen: 'hop', mySpecials: 0 })), 60 + REAL.match + REAL.happen);
   // コイン（js/coins.js の 計算を そのまま）
   const CC = GAME_CONFIG.coins;
   assert.equal(coinsOf(matchCoins, CC, { won: false }, { mode: 'free' }), CC.lose);
-  assert.equal(coinsOf(matchCoins, CC, { won: true }, { mode: 'tower', floor: 3, boss: true }), CC.tower.base + CC.tower.perFloor * 3 + CC.tower.boss);
+  assert.equal(
+    coinsOf(matchCoins, CC, { won: true }, { mode: 'tower', floor: 3, boss: true }),
+    CC.tower.base + CC.tower.perFloor * 3 + CC.tower.boss,
+  );
   assert.equal(coinsOf(matchCoins, CC, { won: true, happen: 'big' }, { mode: 'surv' }), CC.surv.win + CC.happen);
   // カプセル：はじめの 4人 → 全員（あと 8人）・全員 Lv5（12人 × 4回 あげる）より 少なくは ならない。同じ たねなら 同じ けっか
-  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-  const a = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7)), b = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
+  const seeded = (n) => () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
+  const a = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7)),
+    b = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 50, seeded(7));
   assert.deepEqual(a, b);
   assert.ok(a.all.mean >= 8 && a.done.mean >= 8 + 12 * 4 && a.all.p90 >= a.all.mean * 0.9);
   const full = a.all.mean * GAME_CONFIG.capsule.cost; // はじめの 4人は そろう 前に Lv5 に なる ことが ある → その かぶりは 半分 もどる
   assert.ok(a.all.coins <= full && a.all.coins > full * 0.8);
   // 仕事の 数
-  const meta = { roster: ['yu', 'gaku', 'haru'], start: ['yu', 'gaku'], tower: [{ floor: 1 }, { floor: 2 }], happen: ['big'], skills: ['normal'] };
+  const meta = {
+    roster: ['yu', 'gaku', 'haru'],
+    start: ['yu', 'gaku'],
+    tower: [{ floor: 1 }, { floor: 2 }],
+    happen: ['big'],
+    skills: ['normal'],
+  };
   const T = buildTasks(['chars', 'tower', 'happen'], meta, 0.25, ['normal']);
   assert.equal(T.filter((t) => t.suite === 'chars').length, 3 * 2 * 4);
   assert.equal(T.filter((t) => t.suite === 'floor').length, 2 * 8);
@@ -567,118 +979,246 @@ test('自動バランス監査：勝率の はば・まとめ・コイン・カ�
   assert.ok(T.filter((t) => t.suite === 'climb').length > 0);
   assert.ok(T.filter((t) => t.suite === 'chars').every((t) => t.o.me !== t.o.cpu));
   // ギア：ハード・晴れで みんな（いつもの ＋ 1つずつ）・効く 場所（クレー・雨）は その ギアと いつもの だけ
-  const TG = buildTasks(['gear'], { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } }, 0.05, ['normal']);
+  const TG = buildTasks(
+    ['gear'],
+    { ...meta, gear: { racket: ['std', 'big'], shoes: ['std', 'spike', 'robo'] } },
+    0.05,
+    ['normal'],
+  );
   const per = (tag, cond) => TG.filter((t) => t.tag === tag && t.cond === cond).length;
-  assert.equal(per('std', 'hard.sunny'), 4); assert.equal(per('racket.big', 'hard.sunny'), 4);
-  assert.equal(per('shoes.spike', 'clay.sunny'), 4); assert.equal(per('std', 'hard.rain'), 4); assert.equal(per('racket.big', 'clay.sunny'), 0);
+  assert.equal(per('std', 'hard.sunny'), 4);
+  assert.equal(per('racket.big', 'hard.sunny'), 4);
+  assert.equal(per('shoes.spike', 'clay.sunny'), 4);
+  assert.equal(per('std', 'hard.rain'), 4);
+  assert.equal(per('racket.big', 'clay.sunny'), 0);
   assert.equal(TG.length, 4 * (4 + 2 + 2));
   assert.deepEqual(TG.find((t) => t.tag === 'shoes.spike').o.gear, { racket: 'std', shoes: 'spike' });
   assert.ok(TG.every((t) => t.o.me !== t.o.cpu && t.o.skill === 'normal'));
   // 気になる所：はばが 物さしを ふくむ（たまたま かも）ときは 出さない
   const S = (p, n) => ({ ...wilson(Math.round(p * n), n), n });
-  const rep = (me, n) => ({ chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] } });
+  const rep = (me, n) => ({
+    chars: { avgMe: 0.6, avgVs: 0.6, rows: [{ name: 'ユウ', type: 'バランス', me: S(me, n), vs: S(0.6, n) }] },
+  });
   assert.equal(flagsOf(rep(0.9, 200)).length, 1);
   assert.equal(flagsOf(rep(0.9, 6)).length, 0);
-  const tower = { tower: { floors: [{ floor: 1, skills: { normal: S(0.9, 60), beginner: S(0.8, 60) } }, { floor: 2, skills: { normal: S(0.3, 60) } }] } };
+  const tower = {
+    tower: {
+      floors: [
+        { floor: 1, skills: { normal: S(0.9, 60), beginner: S(0.8, 60) } },
+        { floor: 2, skills: { normal: S(0.3, 60) } },
+      ],
+    },
+  };
   assert.match(flagsOf(tower)[0].text, /2階で かべ/);
   // まとめ → 表（ブラウザの 結果の 形を まねる）
   const tasks = [
-    { suite: 'chars', o: { me: 'yu', cpu: 'gaku' }, r: g(true) }, { suite: 'chars', o: { me: 'gaku', cpu: 'yu' }, r: g(false) },
+    { suite: 'chars', o: { me: 'yu', cpu: 'gaku' }, r: g(true) },
+    { suite: 'chars', o: { me: 'gaku', cpu: 'yu' }, r: g(false) },
     { suite: 'free', o: { skill: 'normal' }, r: g(true) },
-    { suite: 'surv', fn: 'surv', o: { skill: 'normal' }, r: { wins: 2, skill: 'normal', log: [{ n: 1, won: true, secs: 50, sp: 0 }, { n: 2, won: true, secs: 50, sp: 1, happen: 'big' }, { n: 3, won: false, secs: 50, sp: 0 }] } },
+    {
+      suite: 'surv',
+      fn: 'surv',
+      o: { skill: 'normal' },
+      r: {
+        wins: 2,
+        skill: 'normal',
+        log: [
+          { n: 1, won: true, secs: 50, sp: 0 },
+          { n: 2, won: true, secs: 50, sp: 1, happen: 'big' },
+          { n: 3, won: false, secs: 50, sp: 0 },
+        ],
+      },
+    },
   ];
-  const m2 = { roster: ['yu', 'gaku'], chars: { yu: { name: 'ユウ', type: 'バランス' }, gaku: { name: 'ガク', type: 'パワー' } }, tower: [], happen: [], happenName: { big: 'でかボール' }, skills: ['normal'] };
+  const m2 = {
+    roster: ['yu', 'gaku'],
+    chars: { yu: { name: 'ユウ', type: 'バランス' }, gaku: { name: 'ガク', type: 'パワー' } },
+    tower: [],
+    happen: [],
+    happenName: { big: 'でかボール' },
+    skills: ['normal'],
+  };
   const cap = capsuleRuns(capsuleMod, GAME_CONFIG.capsule, 20, seeded(3));
   const r = analyze(tasks, m2, { CONFIG: GAME_CONFIG, matchCoins }, cap);
   assert.equal(r.chars.rows.find((x) => x.key === 'yu').me.p, 1);
   assert.equal(r.surv.skills[0].mean, 2);
   assert.equal(r.coins.modes.length, 2);
-  const md = toMarkdown(r, { when: 'x', matches: 6, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
-  for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル']) assert.ok(md.includes(h), h);
+  const md = toMarkdown(r, {
+    when: 'x',
+    matches: 6,
+    errors: 0,
+    minutes: 0.1,
+    jobs: 1,
+    skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
+  });
+  for (const h of ['## 気になる所', '## キャラ', '## サバイバル', '## コインと なかまカプセル'])
+    assert.ok(md.includes(h), h);
   // ギア：いつもの と くらべた 差・気になる所（差が 大きく、はばが いつもの を ふくまない とき）
-  const gt = [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'std', cond: 'hard.sunny', o: {}, r: g(i < 20) }))
-    .concat([...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'racket.big', cond: 'hard.sunny', o: {}, r: g(i < 36) })), [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'shoes.robo', cond: 'hard.sunny', o: {}, r: g(i < 22) })));
-  const rg = analyze(gt, { ...m2, gearName: { std: 'いつもの', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  const gt = [...Array(40)]
+    .map((_, i) => ({ suite: 'gear', tag: 'std', cond: 'hard.sunny', o: {}, r: g(i < 20) }))
+    .concat(
+      [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'racket.big', cond: 'hard.sunny', o: {}, r: g(i < 36) })),
+      [...Array(40)].map((_, i) => ({ suite: 'gear', tag: 'shoes.robo', cond: 'hard.sunny', o: {}, r: g(i < 22) })),
+    );
+  const rg = analyze(
+    gt,
+    { ...m2, gearName: { std: 'いつもの', 'racket.big': 'でかラケット', 'shoes.robo': 'ロボジェット' } },
+    { CONFIG: GAME_CONFIG, matchCoins },
+    null,
+  );
   assert.equal(rg.gear.rows[0].key, 'std');
   assert.ok(Math.abs(rg.gear.rows.find((x) => x.key === 'racket.big').lift - 0.4) < 1e-9);
   const gf = rg.flags.filter((f) => f.kind === 'gear');
-  assert.equal(gf.length, 1); assert.match(gf[0].text, /でかラケット.*強すぎ/);
-  assert.ok(toMarkdown(rg, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## ギア'));
+  assert.equal(gf.length, 1);
+  assert.match(gf[0].text, /でかラケット.*強すぎ/);
+  assert.ok(
+    toMarkdown(rg, {
+      when: 'x',
+      matches: 120,
+      errors: 0,
+      minutes: 0.1,
+      jobs: 1,
+      skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
+    }).includes('## ギア'),
+  );
   // トーナメント（G-2b）：カップ × 回 × うでまえ。相手は 自分 いがい・回ごとの ギアの 枠・回の かべ
-  const cm = { ...meta, cups: [{ id: 'rookie', name: 'ルーキーカップ', levels: [0, 0.35, 0.7], gear: [0, 0, 1] }], rounds: [{ name: '1回せん', format: 'game1' }, { name: 'じゅん決勝', format: 'game1' }, { name: '決勝', format: 'game3' }] };
+  const cm = {
+    ...meta,
+    cups: [{ id: 'rookie', name: 'ルーキーカップ', levels: [0, 0.35, 0.7], gear: [0, 0, 1] }],
+    rounds: [
+      { name: '1回せん', format: 'game1' },
+      { name: 'じゅん決勝', format: 'game1' },
+      { name: '決勝', format: 'game3' },
+    ],
+  };
   const TC = buildTasks(['cup'], cm, 0.1, ['normal']);
   assert.equal(TC.length, 3 * 3);
   assert.ok(TC.every((t) => t.fn === 'cup' && t.o.me !== t.o.cpu && t.o.cup === 'rookie'));
-  const ct = [0, 1, 2].flatMap((round) => [...Array(40)].map((_, i) => ({ suite: 'cup', o: { cup: 'rookie', round, skill: 'normal' }, r: g(i < [36, 34, 8][round]) })));
+  const ct = [0, 1, 2].flatMap((round) =>
+    [...Array(40)].map((_, i) => ({
+      suite: 'cup',
+      o: { cup: 'rookie', round, skill: 'normal' },
+      r: g(i < [36, 34, 8][round]),
+    })),
+  );
   const rc = analyze(ct, { ...m2, ...cm, skills: ['normal'] }, { CONFIG: GAME_CONFIG, matchCoins }, null);
-  assert.deepEqual(rc.cup.cups[0].rounds.map((r) => [r.level, r.gear, r.skills.normal.won]), [[0, 0, 36], [0.35, 0, 34], [0.7, 1, 8]]);
+  assert.deepEqual(
+    rc.cup.cups[0].rounds.map((r) => [r.level, r.gear, r.skills.normal.won]),
+    [
+      [0, 0, 36],
+      [0.35, 0, 34],
+      [0.7, 1, 8],
+    ],
+  );
   const cf = rc.flags.filter((f) => f.kind === 'cup');
-  assert.equal(cf.length, 1); assert.match(cf[0].text, /ルーキーカップの 決勝で かべ/);
-  const cmd = toMarkdown(rc, { when: 'x', matches: 120, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] });
+  assert.equal(cf.length, 1);
+  assert.match(cf[0].text, /ルーキーカップの 決勝で かべ/);
+  const cmd = toMarkdown(rc, {
+    when: 'x',
+    matches: 120,
+    errors: 0,
+    minutes: 0.1,
+    jobs: 1,
+    skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
+  });
   assert.ok(cmd.includes('## トーナメント') && cmd.includes('| ルーキーカップ | 決勝 | 0.7 | ラケット |'));
 });
 
 test('へんしんチケット：カプセルの おまけ（js/capsule.js の tk…）', () => {
   const { capsuleInit, capsuleDraw, tkList, tkCount, tkGive, tkUse, tkSplit } = capsuleMod;
-  const C = GAME_CONFIG.capsule, T = C.tickets;
-  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const C = GAME_CONFIG.capsule,
+    T = C.tickets;
+  const seeded = (n) => () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
   // へんな もの（ない キャラ・0 まい・数で ない）は けす
   const rec = capsuleInit({ coins: 0, tickets: { 'gold.rin': 2, 'gold.zzz': 1, 'dark.yu': 0, 'giant.gaku': 'x' } });
   assert.deepEqual(rec.tickets, { 'gold.rin': 2 });
-  tkGive(rec, 'dark.yu'); tkGive(rec, 'dark.yu');
+  tkGive(rec, 'dark.yu');
+  tkGive(rec, 'dark.yu');
   assert.equal(tkCount(rec), 4);
-  assert.deepEqual(tkList(rec, T.order).map((t) => t.key), ['gold.rin', 'dark.yu']);
+  assert.deepEqual(
+    tkList(rec, T.order).map((t) => t.key),
+    ['gold.rin', 'dark.yu'],
+  );
   assert.ok(tkUse(rec, 'gold.rin') && tkUse(rec, 'gold.rin'));
   assert.equal(tkUse(rec, 'gold.rin'), false);
   assert.equal(rec.tickets['gold.rin'], undefined);
   assert.deepEqual(tkSplit('rampage.mio'), { v: 'rampage', k: 'mio' });
   // くじ：レアごとの 出る 数・へんしんの 種類・もっている 数に 足す
-  const r2 = capsuleInit({ coins: 0 }), rng = seeded(11), by = { 1: [], 2: [], 3: [] };
+  const r2 = capsuleInit({ coins: 0 }),
+    rng = seeded(11),
+    by = { 1: [], 2: [], 3: [] };
   for (let i = 0; i < 3000; i++) {
-    const before = tkCount(r2), d = capsuleDraw(r2, C, rng);
+    const before = tkCount(r2),
+      d = capsuleDraw(r2, C, rng);
     if (!d) break;
     by[d.tier].push(d.tickets.length);
     assert.equal(tkCount(r2), before + d.tickets.length);
-    for (const key of d.tickets) { const { v, k } = tkSplit(key); assert.ok(T.kinds[v] && GAME_CONFIG.variants[v]?.me, key); assert.ok(k, key); }
+    for (const key of d.tickets) {
+      const { v, k } = tkSplit(key);
+      assert.ok(T.kinds[v] && GAME_CONFIG.variants[v]?.me, key);
+      assert.ok(k, key);
+    }
     if (capsuleMod.capsuleDone(r2, C)) break;
   }
   assert.ok(by[3].length && by[3].every((n) => n >= 1), '★★★ は かならず 1まい 以上');
-  assert.ok(by[1].every((n) => n <= 1), '★ は 1まい まで');
+  assert.ok(
+    by[1].every((n) => n <= 1),
+    '★ は 1まい まで',
+  );
   const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   assert.ok(Math.abs(avg(by[1]) - T.drop[1][0] / 100) < 0.08, `★ の へいきん ${avg(by[1])}`);
 });
 
 test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつな ギア・NEW（js/gears.js・js/capsule.js）', () => {
-  const { gearInit, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, gearHow, gearIds, GEAR_SLOTS } = gearsMod;
-  const G = GAME_CONFIG.gear, C = GAME_CONFIG.capsule;
+  const { gearInit, gearGive, gearSeen, gearBuy, gearRewards, gearLeft, gearCount, gearHow, gearIds, GEAR_SLOTS } =
+    gearsMod;
+  const G = GAME_CONFIG.gear,
+    C = GAME_CONFIG.capsule;
   // どの ギアも 手に 入れ方が 1つ だけ（いつもの いがい）
-  for (const s of GEAR_SLOTS) for (const id of gearIds(s)) {
-    const d = G[s][id], n = ['shop', 'reward', 'capsule'].filter((k) => d[k]).length;
-    assert.equal(n, id === 'std' ? 0 : 1, `${s}.${id}`);
-    if (d.shop) assert.ok(Number.isInteger(d.shop) && d.shop > 0, `${s}.${id} の ねだん`);
-  }
-  assert.equal(gearHow('racket', 'magma'), 'shop'); assert.equal(gearHow('shoes', 'cosmo'), 'reward'); assert.equal(gearHow('racket', 'dragon'), 'capsule'); assert.equal(gearHow('racket', 'std'), 'std');
+  for (const s of GEAR_SLOTS)
+    for (const id of gearIds(s)) {
+      const d = G[s][id],
+        n = ['shop', 'reward', 'capsule'].filter((k) => d[k]).length;
+      assert.equal(n, id === 'std' ? 0 : 1, `${s}.${id}`);
+      if (d.shop) assert.ok(Number.isInteger(d.shop) && d.shop > 0, `${s}.${id} の ねだん`);
+    }
+  assert.equal(gearHow('racket', 'magma'), 'shop');
+  assert.equal(gearHow('shoes', 'cosmo'), 'reward');
+  assert.equal(gearHow('racket', 'dragon'), 'capsule');
+  assert.equal(gearHow('racket', 'std'), 'std');
   // 保存を そろえる：へんな NEW（ない ギア・もって いない・いつもの・かさなり）は けす
-  const rec = { coins: 1000, gearOwn: { racket: ['std', 'big'] }, gearNew: ['racket.big', 'racket.big', 'racket.zzz', 'shoes.spike', 'racket.std', 3] };
+  const rec = {
+    coins: 1000,
+    gearOwn: { racket: ['std', 'big'] },
+    gearNew: ['racket.big', 'racket.big', 'racket.zzz', 'shoes.spike', 'racket.std', 3],
+  };
   gearInit(rec);
   assert.deepEqual(rec.gearNew, ['racket.big']);
   assert.deepEqual(rec.gearOwn.shoes, ['std']);
-  assert.ok(gearSeen(rec)); assert.deepEqual(rec.gearNew, []); assert.equal(gearSeen(rec), false);
+  assert.ok(gearSeen(rec));
+  assert.deepEqual(rec.gearNew, []);
+  assert.equal(gearSeen(rec), false);
   // おみせ：コインが へって もつ。NEW は つかない。もう もって いる・おみせに ない・コインが たりない は 買えない
   assert.ok(gearBuy(rec, 'racket', 'magma'));
   assert.equal(rec.coins, 1000 - G.racket.magma.shop);
-  assert.ok(rec.gearOwn.racket.includes('magma')); assert.deepEqual(rec.gearNew, []);
+  assert.ok(rec.gearOwn.racket.includes('magma'));
+  assert.deepEqual(rec.gearNew, []);
   assert.equal(gearBuy(rec, 'racket', 'magma'), false);
   assert.equal(gearBuy(rec, 'racket', 'dragon'), false);
   rec.coins = G.shoes.spike.shop - 1;
-  assert.equal(gearBuy(rec, 'shoes', 'spike'), false); assert.equal(rec.coins, G.shoes.spike.shop - 1);
+  assert.equal(gearBuy(rec, 'shoes', 'spike'), false);
+  assert.equal(rec.coins, G.shoes.spike.shop - 1);
   // ごほうび：トロフィーと うちゅうコート。1回 だけ もらえて NEW が つく
   assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), ['racket.shield']);
   assert.deepEqual(rec.gearNew, ['racket.shield']);
   assert.deepEqual(gearRewards(rec, new Set(['tut', 'combo1'])), []);
   rec.courts = { space: 1 };
   assert.deepEqual(gearRewards(rec, new Set(['rally30'])), ['shoes.cosmo', 'shoes.robo']);
-  gearSeen(rec, ['shoes.cosmo']); assert.deepEqual(rec.gearNew, ['racket.shield', 'shoes.robo']);
+  gearSeen(rec, ['shoes.cosmo']);
+  assert.deepEqual(rec.gearNew, ['racket.shield', 'shoes.robo']);
   // 数：いつもの いがい
   const all = GEAR_SLOTS.reduce((n, s) => n + gearIds(s).length - 1, 0);
   assert.deepEqual(gearCount(rec), { own: 5, total: all });
@@ -690,16 +1230,34 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
   assert.deepEqual(gearLeft(rec), ['racket.dragon', 'shoes.thunder', 'shoes.pegasus']);
   assert.equal(gearGive(rec, 'racket', 'ice'), false);
   // くじ：レアごとの 出る わりあい（gearLeft を わたさない ときは 出ない・くじの 数も 前と 同じ）
-  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const seeded = (n) => () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
   const { capsuleInit, capsuleDraw, capsuleDone } = capsuleMod;
-  const a = capsuleInit({ coins: 0 }), b = capsuleInit({ coins: 0 }), ra = seeded(5), rb = seeded(5);
-  for (let i = 0; i < 40; i++) { const x = capsuleDraw(a, C, ra), y = capsuleDraw(b, C, rb, []); assert.equal(x.key, y.key); assert.equal(x.gear, null); }
-  const by = { 1: [0, 0], 2: [0, 0], 3: [0, 0] }, rng = seeded(23);
-  for (let i = 0; i < 6000; i++) {
-    const c = capsuleInit({ coins: 0 }), d = capsuleDraw(c, C, rng, ['racket.dragon', 'shoes.thunder']);
-    by[d.tier][0]++; if (d.gear) { by[d.tier][1]++; assert.ok(['racket.dragon', 'shoes.thunder'].includes(d.gear)); }
+  const a = capsuleInit({ coins: 0 }),
+    b = capsuleInit({ coins: 0 }),
+    ra = seeded(5),
+    rb = seeded(5);
+  for (let i = 0; i < 40; i++) {
+    const x = capsuleDraw(a, C, ra),
+      y = capsuleDraw(b, C, rb, []);
+    assert.equal(x.key, y.key);
+    assert.equal(x.gear, null);
   }
-  for (const t of [1, 2, 3]) assert.ok(Math.abs(by[t][1] / by[t][0] - C.gear[t] / 100) < 0.05, `★${t} ${by[t][1]}/${by[t][0]}`);
+  const by = { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
+    rng = seeded(23);
+  for (let i = 0; i < 6000; i++) {
+    const c = capsuleInit({ coins: 0 }),
+      d = capsuleDraw(c, C, rng, ['racket.dragon', 'shoes.thunder']);
+    by[d.tier][0]++;
+    if (d.gear) {
+      by[d.tier][1]++;
+      assert.ok(['racket.dragon', 'shoes.thunder'].includes(d.gear));
+    }
+  }
+  for (const t of [1, 2, 3])
+    assert.ok(Math.abs(by[t][1] / by[t][0] - C.gear[t] / 100) < 0.05, `★${t} ${by[t][1]}/${by[t][0]}`);
   // ぜんいん Lv5 でも とくべつな ギアが のこって いれば まだ おわらない
   const done = capsuleInit({ coins: 0 });
   for (let i = 0; i < 5000 && !capsuleDone(done, C); i++) capsuleDraw(done, C, rng);
@@ -708,35 +1266,66 @@ test('ギアの 入手：おみせ・ごほうび・カプセルの とくべつ
 });
 
 test('10回 まとめて・スペシャルカプセル・いろちがい（K-1・js/capsule.js）', () => {
-  const { capsuleInit, capsuleDraw, capsuleMulti, capsuleSpecial, specialDone, skinLeft, skinOf, skinSet, byTier, lvOf } = capsuleMod;
-  const C = GAME_CONFIG.capsule, M = C.multi, S = C.special, KEYS = Object.keys(CHARACTERS).filter((k) => k !== 'my');
-  const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const {
+    capsuleInit,
+    capsuleDraw,
+    capsuleMulti,
+    capsuleSpecial,
+    specialDone,
+    skinLeft,
+    skinOf,
+    skinSet,
+    byTier,
+    lvOf,
+  } = capsuleMod;
+  const C = GAME_CONFIG.capsule,
+    M = C.multi,
+    S = C.special,
+    KEYS = Object.keys(CHARACTERS).filter((k) => k !== 'my');
+  const seeded = (n) => () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
   // 10回：n こ。さいごは かならず ★ minLast いじょう。1回ずつ ふつうの くじ（まわした 回数・スタンプ）。同じ ギアは 2回 出ない
   const rng = seeded(31);
   const last = { 1: 0, 2: 0, 3: 0 };
   let gearN = 0;
   for (let i = 0; i < 400; i++) {
-    const rec = capsuleInit({ coins: 0 }), out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
+    const rec = capsuleInit({ coins: 0 }),
+      out = capsuleMulti(rec, C, rng, ['racket.dragon', 'shoes.thunder']);
     assert.equal(out.length, M.n);
     assert.equal(rec.pulls, M.n);
     assert.ok(out[M.n - 1].tier >= M.minLast, `さいごが ★${out[M.n - 1].tier}`);
     last[out[M.n - 1].tier]++;
     const g = out.map((d) => d.gear).filter(Boolean);
-    assert.equal(new Set(g).size, g.length); gearN += g.length;
+    assert.equal(new Set(g).size, g.length);
+    gearN += g.length;
     for (const d of out) assert.ok(['new', 'up', 'max'].includes(d.kind));
   }
   assert.equal(last[1], 0);
   assert.ok(last[3] > 0 && last[2] > last[3], 'さいごの ★★★ は ★★ より 少ない（rates の わりあい）');
   assert.ok(gearN > 0);
   // さいごの 1回：スタンプが たまって いても、★★ いじょうに 新しい なかまが いない ときは スタンプを つぎに のこす
-  const p = capsuleInit({ coins: 0, owned: KEYS.filter((k) => CHARACTERS[k].rarity >= 2 || ['yu', 'gaku', 'haru', 'rin'].includes(k)), stamps: C.stamp.need });
+  const p = capsuleInit({
+    coins: 0,
+    owned: KEYS.filter((k) => CHARACTERS[k].rarity >= 2 || ['yu', 'gaku', 'haru', 'rin'].includes(k)),
+    stamps: C.stamp.need,
+  });
   const pd = capsuleDraw(p, C, seeded(3), [], 2);
   assert.ok(pd.tier >= 2 && pd.pity === false && p.stamps === C.stamp.need);
   const pd2 = capsuleDraw(p, C, seeded(3));
   assert.ok(pd2.pity && pd2.kind === 'new' && p.stamps === 0);
   // スペシャル：★★★ かくてい。まだ いない ★★★ から → みんな いれば Lv が 上がる キャラ。スタンプは かわらない
-  const sp = capsuleInit({ coins: 0, stamps: 3 }), top = byTier(S.tier), got = new Set(), r2 = seeded(9);
-  for (let i = 0; i < top.length; i++) { const d = capsuleSpecial(sp, C, r2); assert.equal(d.kind, 'new'); assert.ok(d.special && d.tier === S.tier); got.add(d.key); }
+  const sp = capsuleInit({ coins: 0, stamps: 3 }),
+    top = byTier(S.tier),
+    got = new Set(),
+    r2 = seeded(9);
+  for (let i = 0; i < top.length; i++) {
+    const d = capsuleSpecial(sp, C, r2);
+    assert.equal(d.kind, 'new');
+    assert.ok(d.special && d.tier === S.tier);
+    got.add(d.key);
+  }
   assert.deepEqual([...got].sort(), top.slice().sort());
   assert.equal(sp.stamps, 3);
   const d4 = capsuleSpecial(sp, C, r2);
@@ -749,19 +1338,27 @@ test('10回 まとめて・スペシャルカプセル・いろちがい（K-1�
   assert.equal(sp.skins.length, S.skins.length * KEYS.length);
   assert.deepEqual(skinLeft(sp, C), []);
   const d5 = capsuleSpecial(sp, C, r2);
-  assert.equal(d5.skin, null); assert.ok(d5.tickets.length >= 1, '★★★ の おまけ（チケット 1まい いじょう）');
+  assert.equal(d5.skin, null);
+  assert.ok(d5.tickets.length >= 1, '★★★ の おまけ（チケット 1まい いじょう）');
   // ★★★ が みんな Lv max で、いろちがいも ぜんぶ もったら おしまい
   for (const k of top) sp.lv[k] = C.lv.max;
   assert.ok(specialDone(sp, C));
   assert.equal(specialDone(capsuleInit({}), C), false);
   // つかう 色：もって いる 色だけ。保存が こわれて いたら はずす
-  const sk = capsuleInit({ skins: ['gold.rin', 'gold.zzz', 'dark.rin', 'gold.rin', 7], skinOn: { rin: 'dark', yu: 'gold' } });
+  const sk = capsuleInit({
+    skins: ['gold.rin', 'gold.zzz', 'dark.rin', 'gold.rin', 7],
+    skinOn: { rin: 'dark', yu: 'gold' },
+  });
   assert.deepEqual(sk.skins, ['gold.rin', 'dark.rin']);
   assert.deepEqual(sk.skinOn, { rin: 'dark' });
-  assert.equal(skinOf(sk, 'rin'), 'dark'); assert.equal(skinOf(sk, 'yu'), null);
-  skinSet(sk, 'yu', 'gold'); assert.equal(skinOf(sk, 'yu'), null);
-  skinSet(sk, 'rin', 'gold'); assert.equal(skinOf(sk, 'rin'), 'gold');
-  skinSet(sk, 'rin', null); assert.equal(skinOf(sk, 'rin'), null);
+  assert.equal(skinOf(sk, 'rin'), 'dark');
+  assert.equal(skinOf(sk, 'yu'), null);
+  skinSet(sk, 'yu', 'gold');
+  assert.equal(skinOf(sk, 'yu'), null);
+  skinSet(sk, 'rin', 'gold');
+  assert.equal(skinOf(sk, 'rin'), 'gold');
+  skinSet(sk, 'rin', null);
+  assert.equal(skinOf(sk, 'rin'), null);
   assert.ok(lvOf(sk, 'yu') === 1);
 });
 
@@ -769,7 +1366,13 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
   const { cpuGear } = gearsMod;
   const G = GAME_CONFIG.gear;
   // にあう ギアは ある もの だけ。ジャストの 効き目（CPU には 効かない）だけの ギアは もたせない（効き目 なしの 見た目だけ：ゴールドは よい）
-  const justOnly = (d) => { const ks = Object.keys(d.fx || {}); return ks.length > 0 && ks.every((k) => ['justAdd', 'rhythm', 'rhythmMax', 'offJustT', 'miracleWin', 'hardWin'].includes(k)); };
+  const justOnly = (d) => {
+    const ks = Object.keys(d.fx || {});
+    return (
+      ks.length > 0 &&
+      ks.every((k) => ['justAdd', 'rhythm', 'rhythmMax', 'offJustT', 'miracleWin', 'hardWin'].includes(k))
+    );
+  };
   for (const [k, [r, sh]] of Object.entries(G.cpuFav)) {
     assert.ok(G.racket[r] && r !== 'std' && !justOnly(G.racket[r]), `${k} の ラケット ${r}`);
     if (sh !== null) assert.ok(G.shoes[sh] && sh !== 'std', `${k} の くつ ${sh}`);
@@ -781,61 +1384,115 @@ test('CPU の ギア（G-2b・js/gears.js の cpuGear・CONFIG.gear.cpuFav）', 
   assert.deepEqual(cpuGear('ghost', 2), { racket: G.cpuFav.ghost[0], shoes: G.cpuFav.ghost[1] || 'std' }); // フワリ：くつは すその 下に 浮く（G-3）
   // 足元の つぶ（G-3）：かざりの ある くつは みな step（kind・色）を もつ
   const KINDS = ['dirt', 'wind', 'boing', 'star', 'jet', 'spark', 'feather'];
-  for (const [id, d] of Object.entries(G.shoes)) if (id !== 'std') assert.ok(d.step && KINDS.includes(d.step.kind) && Number.isFinite(d.step.c), `${id} の 足元の つぶ`);
+  for (const [id, d] of Object.entries(G.shoes))
+    if (id !== 'std')
+      assert.ok(d.step && KINDS.includes(d.step.kind) && Number.isFinite(d.step.c), `${id} の 足元の つぶ`);
   assert.equal(cpuGear('nobody', 2), null);
   // サバイバル：ラケットの 人目より くつの 人目が あと
   assert.ok(GAME_CONFIG.survival.gear.racket < GAME_CONFIG.survival.gear.shoes);
 });
 
 test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわれた 保存・キャラの 形・監査の 組み合わせ', () => {
-  const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES, MY_LOOK, MY_SLOTS } = myMod;
-  const T = GAME_CONFIG.my.total, d = myDefault();
+  const { MY, myDefault, myClean, myChar, myType, myRange, mySum, myCanUp, myChoices, MY_NAMES, MY_LOOK, MY_SLOTS } =
+    myMod;
+  const T = GAME_CONFIG.my.total,
+    d = myDefault();
   assert.equal(mySum(d.stats), T);
   assert.deepEqual(myClean(d, T), d);
   assert.deepEqual(myClean(null, T), d);
   // 1つ 2〜5（カーブ 3〜5）。はみ出しは 中へ・合計を こえたら はじめに もどす
-  assert.deepEqual(myRange('power'), [2, 5]); assert.deepEqual(myRange('curve'), [3, 5]);
-  assert.deepEqual(myClean({ stats: { power: 0, speed: 9, tech: 2, curve: 1, reach: 2 } }, T).stats, { power: 2, speed: 5, tech: 2, curve: 3, reach: 2 });
+  assert.deepEqual(myRange('power'), [2, 5]);
+  assert.deepEqual(myRange('curve'), [3, 5]);
+  assert.deepEqual(myClean({ stats: { power: 0, speed: 9, tech: 2, curve: 1, reach: 2 } }, T).stats, {
+    power: 2,
+    speed: 5,
+    tech: 2,
+    curve: 3,
+    reach: 2,
+  });
   assert.deepEqual(myClean({ stats: { power: 5, speed: 5, tech: 5, curve: 5, reach: 5 } }, T).stats, d.stats);
   // こわれた 保存：ない キャラ・自分・ない 部品・ない ことば は はじめの もの
-  const bad = myClean({ from: MY, cv: 'nobody', look: { hair: '#123456', hairStyle: 'xx', height: 2 }, name: [99, -1] }, T);
-  assert.equal(bad.from, 'yu'); assert.equal(bad.cv, 'yu'); assert.deepEqual(bad.look, d.look); assert.deepEqual(bad.name, [0, 0]);
+  const bad = myClean(
+    { from: MY, cv: 'nobody', look: { hair: '#123456', hairStyle: 'xx', height: 2 }, name: [99, -1] },
+    T,
+  );
+  assert.equal(bad.from, 'yu');
+  assert.equal(bad.cv, 'yu');
+  assert.deepEqual(bad.look, d.look);
+  assert.deepEqual(bad.name, [0, 0]);
   // K-3b：体と パーツ。ない パーツは なし・前の 見た目（K-3）は 近い 体に（スカート・長い かみ → ツインテール。ぼうし・ヘッドホンは パーツ）
-  assert.deepEqual(myClean({ look: { body: 'fox', head: 'crown', face: 'xx', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 } }, T).look,
-    { body: 'fox', head: 'crown', face: 'none', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 });
-  assert.deepEqual(myClean({ look: { hairStyle: 'ponytail', bottom: 'pants', hat: 'headphones', accent: '#7b5cff', height: 0.94, build: 1.15 } }, T).look,
-    { body: 'girl', head: 'phones', face: 'none', back: 'none', hip: 'none', accent: '#7b5cff', height: 0.94 });
+  assert.deepEqual(
+    myClean(
+      { look: { body: 'fox', head: 'crown', face: 'xx', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 } },
+      T,
+    ).look,
+    { body: 'fox', head: 'crown', face: 'none', back: 'jet', hip: 'tail', accent: '#e23b3b', height: 1.06 },
+  );
+  assert.deepEqual(
+    myClean(
+      {
+        look: {
+          hairStyle: 'ponytail',
+          bottom: 'pants',
+          hat: 'headphones',
+          accent: '#7b5cff',
+          height: 0.94,
+          build: 1.15,
+        },
+      },
+      T,
+    ).look,
+    { body: 'girl', head: 'phones', face: 'none', back: 'none', hip: 'none', accent: '#7b5cff', height: 0.94 },
+  );
   assert.equal(myClean({ look: { hairStyle: 'spiky', bottom: 'skirt', hat: 'cap' } }, T).look.body, 'girl');
   assert.equal(myClean({ look: { hairStyle: 'spiky', hat: 'cap' } }, T).look.head, 'cap');
   // ＋：のこりが ない・上が ない ときは おせない
   assert.equal(myCanUp(d.stats, 'power', T), false);
   const s14 = { power: 5, speed: 2, tech: 2, curve: 3, reach: 2 };
-  assert.equal(myCanUp(s14, 'power', T), false); assert.equal(myCanUp(s14, 'speed', T), true);
+  assert.equal(myCanUp(s14, 'power', T), false);
+  assert.equal(myCanUp(s14, 'speed', T), true);
   // タイプ：いちばん 大きい 強さ（カーブは 1 引いて くらべる）。どれも 3 まで・3つ いじょう 同じ ならば バランス
   assert.equal(myType(d.stats), 'バランス');
   assert.equal(myType({ power: 5, speed: 2, tech: 3, curve: 3, reach: 2 }), 'パワー');
   assert.equal(myType({ power: 2, speed: 2, tech: 3, curve: 5, reach: 3 }), 'トリッキー');
   assert.equal(myType({ power: 2, speed: 4, tech: 4, curve: 3, reach: 2 }), 'スピード');
   // キャラの 形：ひっさつは from（合体ワザも）・声と 登場は cv・名前は ことばの 組み合わせ
-  const c = myChar({ ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, body: 'bear', head: 'cap', back: 'wings' } }, T);
-  assert.equal(c.special.name, CHARACTERS.gaku.special.name); assert.notEqual(c.special, CHARACTERS.gaku.special);
-  assert.equal(c.from, 'gaku'); assert.equal(c.cv, 'rin'); assert.equal(c.entrance, CHARACTERS.rin.entrance);
-  assert.equal(c.name, MY_NAMES.a[1] + MY_NAMES.b[2]); assert.deepEqual(c.nameParts, [MY_NAMES.a[1], MY_NAMES.b[2]]);
+  const c = myChar(
+    { ...d, from: 'gaku', cv: 'rin', name: [1, 2], look: { ...d.look, body: 'bear', head: 'cap', back: 'wings' } },
+    T,
+  );
+  assert.equal(c.special.name, CHARACTERS.gaku.special.name);
+  assert.notEqual(c.special, CHARACTERS.gaku.special);
+  assert.equal(c.from, 'gaku');
+  assert.equal(c.cv, 'rin');
+  assert.equal(c.entrance, CHARACTERS.rin.entrance);
+  assert.equal(c.name, MY_NAMES.a[1] + MY_NAMES.b[2]);
+  assert.deepEqual(c.nameParts, [MY_NAMES.a[1], MY_NAMES.b[2]]);
   assert.ok(c.custom && c.rarity === 0 && typeof c.skin === 'number' && typeof c.racket === 'number'); // skin など：体が 読めない ときの 手づくりの 体
-  assert.equal(c.modelId, 'char.my_bear'); assert.equal(c.myBody, 'bear');
+  assert.equal(c.modelId, 'char.my_bear');
+  assert.equal(c.myBody, 'bear');
   assert.deepEqual(c.myParts, { head: 'cap', face: 'none', back: 'wings', hip: 'none' });
   // 体と パーツは マニフェストに あって、えらんだ ときだけ 読む（"load": "select"）・パーツの 置き方（CONFIG.my.parts）が ある
-  for (const [b] of MY_LOOK.body) { const a = MANIFEST.assets.find((x) => x.id === `char.my_${b}`); assert.ok(a && a.load === 'select', b); assert.ok(GAME_CONFIG.my.bodies[b], b); }
-  for (const k of MY_SLOTS) for (const [p] of MY_LOOK[k].slice(1)) {
-    const a = MANIFEST.assets.find((x) => x.id === `prop.my_${p}`); assert.ok(a && a.load === 'select', p);
-    assert.equal(GAME_CONFIG.my.parts[p]?.slot, k, p);
+  for (const [b] of MY_LOOK.body) {
+    const a = MANIFEST.assets.find((x) => x.id === `char.my_${b}`);
+    assert.ok(a && a.load === 'select', b);
+    assert.ok(GAME_CONFIG.my.bodies[b], b);
   }
+  for (const k of MY_SLOTS)
+    for (const [p] of MY_LOOK[k].slice(1)) {
+      const a = MANIFEST.assets.find((x) => x.id === `prop.my_${p}`);
+      assert.ok(a && a.load === 'select', p);
+      assert.equal(GAME_CONFIG.my.parts[p]?.slot, k, p);
+    }
   // えらべる なかま：はじめの 4人 ＋ いる なかま。マイせんしゅ 自身・つくりかけは 入らない
   assert.deepEqual(myChoices([], false), START);
   assert.ok(myChoices(['king'], false).includes('king'));
   assert.ok(!myChoices([], true).includes(MY));
   // 監査（--suite my）の 組み合わせは みな 決まりの 中
-  for (const b of MY_BUILDS) { assert.equal(mySum(b.stats), T, b.key); assert.deepEqual(myClean(myDef(b), T).stats, b.stats, b.key); }
+  for (const b of MY_BUILDS) {
+    assert.equal(mySum(b.stats), T, b.key);
+    assert.deepEqual(myClean(myDef(b), T).stats, b.stats, b.key);
+  }
   // 監査：仕事の 数・まとめ・気になる所
   const meta = { roster: ['yu', 'gaku', 'haru'], start: ['yu', 'gaku'], skills: ['normal'] };
   const TM = buildTasks(['my'], meta, 0.5, ['normal']);
@@ -843,13 +1500,39 @@ test('マイせんしゅ（K-3・js/mychar.js）：強さの わけ方・こわ�
   assert.equal(TM.filter((t) => t.tag === 'base').length, 2 * 2 * 3);
   assert.ok(TM.filter((t) => t.tag !== 'base').every((t) => t.o.me === MY && t.o.my.stats));
   assert.ok(TM.filter((t) => t.tag === 'base').every((t) => t.o.me !== t.o.cpu && !t.o.my));
-  const g = (won) => ({ won, done: true, secs: 60, rally: 6, maxRally: 10, just: 4, mySpecials: 1, cpuSpecials: 0, miracles: 0, happen: null });
+  const g = (won) => ({
+    won,
+    done: true,
+    secs: 60,
+    rally: 6,
+    maxRally: 10,
+    just: 4,
+    mySpecials: 1,
+    cpuSpecials: 0,
+    miracles: 0,
+    happen: null,
+  });
   const run = (tag, n, w) => [...Array(n)].map((_, i) => ({ suite: 'my', tag, o: {}, r: g(i < w) }));
-  const rm = analyze([...run('base', 80, 56), ...run('bal', 80, 58), ...run('t5s3', 80, 76)], { roster: [], chars: {}, tower: [], happen: [], skills: ['normal'] }, { CONFIG: GAME_CONFIG, matchCoins }, null);
+  const rm = analyze(
+    [...run('base', 80, 56), ...run('bal', 80, 58), ...run('t5s3', 80, 76)],
+    { roster: [], chars: {}, tower: [], happen: [], skills: ['normal'] },
+    { CONFIG: GAME_CONFIG, matchCoins },
+    null,
+  );
   assert.equal(rm.my.rows.length, 2);
   const mf = rm.flags.filter((f) => f.kind === 'my');
-  assert.equal(mf.length, 1); assert.match(mf[0].text, /テクニック5・スピード3.*強すぎ/);
-  assert.ok(toMarkdown(rm, { when: 'x', matches: 240, errors: 0, minutes: 0.1, jobs: 1, skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }] }).includes('## マイせんしゅ'));
+  assert.equal(mf.length, 1);
+  assert.match(mf[0].text, /テクニック5・スピード3.*強すぎ/);
+  assert.ok(
+    toMarkdown(rm, {
+      when: 'x',
+      matches: 240,
+      errors: 0,
+      minutes: 0.1,
+      jobs: 1,
+      skills: [{ key: 'normal', sd: 0.1, bias: 0, skip: 0.05, follow: 0.6 }],
+    }).includes('## マイせんしゅ'),
+  );
 });
 
 test('index.html：js の import は みな importmap に あり、?v= が ぜんぶ 同じ（VS-0 の js/perf.js も）', () => {
@@ -862,16 +1545,24 @@ test('index.html：js の import は みな importmap に あり、?v= が ぜ�
   assert.equal(map['./js/perf.js'], `./js/perf.js?v=${v}`);
   for (const f of fs.readdirSync(new URL('js/', root)).filter((n) => n.endsWith('.js'))) {
     const src = fs.readFileSync(new URL(`js/${f}`, root), 'utf8');
-    for (const m of src.matchAll(/^import[^'"]*['"](\.\/[\w-]+\.js)['"]/gm)) assert.ok(map[`./js/${m[1].slice(2)}`], `${f} の ${m[1]} が importmap に ない`);
+    for (const m of src.matchAll(/^import[^'"]*['"](\.\/[\w-]+\.js)['"]/gm))
+      assert.ok(map[`./js/${m[1].slice(2)}`], `${f} の ${m[1]} が importmap に ない`);
   }
 });
 
 test('動きスタジオの 表（VS-2・shots --preset studio）：めやす 2cm を こえた ものを 出す', () => {
   const m = (median, steps = 4) => ({ steps, median, p90: median, max: median, sink: 0 });
-  const res = { yu: { wait: { before: m(2.4), after: m(0) }, cut: { before: m(66), after: m(2.5) } }, rex: { fwd: { before: m(50), after: m(1.9) }, air: { before: m(0, 0), after: m(9, 0) } } };
+  const res = {
+    yu: { wait: { before: m(2.4), after: m(0) }, cut: { before: m(66), after: m(2.5) } },
+    rex: { fwd: { before: m(50), after: m(1.9) }, air: { before: m(0, 0), after: m(9, 0) } },
+  };
   const sum = studioSummary(res);
   assert.equal(sum.rows.length, 4);
-  assert.deepEqual(sum.over.map((r) => `${r.key}/${r.scn}`), ['yu/cut'], 'ふみが ない 場面は 数えない');
+  assert.deepEqual(
+    sum.over.map((r) => `${r.key}/${r.scn}`),
+    ['yu/cut'],
+    'ふみが ない 場面は 数えない',
+  );
   assert.equal(sum.worst, 2.5, 'いちばん 大きい まん中も ふみが ある 場面だけ');
   const md = studioMarkdown(sum);
   assert.match(md, /こえた もの 1こ/);

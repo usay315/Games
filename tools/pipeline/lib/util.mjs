@@ -39,25 +39,46 @@ export function parseArgs(argv) {
   }
   return out;
 }
-export const list = (v, def = []) => (v === undefined || v === true ? def : String(v).split(',').map((s) => s.trim()).filter(Boolean));
+export const list = (v, def = []) =>
+  v === undefined || v === true
+    ? def
+    : String(v)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
 export const num = (v, def) => (v === undefined || v === true ? def : Number(v));
 
 // ---------- ファイル ----------
-export async function ensureDir(d) { await fsp.mkdir(d, { recursive: true }); return d; }
+export async function ensureDir(d) {
+  await fsp.mkdir(d, { recursive: true });
+  return d;
+}
 export const exists = (p) => fs.existsSync(p);
 export async function md5(file) {
   const h = crypto.createHash('md5');
-  await new Promise((res, rej) => fs.createReadStream(file).on('data', (d) => h.update(d)).on('end', res).on('error', rej));
+  await new Promise((res, rej) =>
+    fs
+      .createReadStream(file)
+      .on('data', (d) => h.update(d))
+      .on('end', res)
+      .on('error', rej),
+  );
   return h.digest('hex');
 }
 export async function readJSON(p, def) {
-  try { return JSON.parse(await fsp.readFile(p, 'utf8')); } catch (e) { if (def !== undefined) return def; throw e; }
+  try {
+    return JSON.parse(await fsp.readFile(p, 'utf8'));
+  } catch (e) {
+    if (def !== undefined) return def;
+    throw e;
+  }
 }
 export async function writeJSON(p, data) {
   await ensureDir(path.dirname(p));
   await fsp.writeFile(p, JSON.stringify(data, null, 2) + '\n');
 }
-export const fmtBytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(2)}MB` : n > 1024 ? `${(n / 1024).toFixed(0)}KB` : `${n}B`);
+export const fmtBytes = (n) =>
+  n > 1048576 ? `${(n / 1048576).toFixed(2)}MB` : n > 1024 ? `${(n / 1024).toFixed(0)}KB` : `${n}B`;
 
 // ---------- 通信 ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,9 +87,16 @@ export async function fetchRetry(url, opts = {}, tries = 4) {
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(url, { ...opts, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
-      if (r.status === 429 || r.status >= 500) { last = new Error(`HTTP ${r.status} ${url}`); await sleep(1000 * 2 ** i); continue; }
+      if (r.status === 429 || r.status >= 500) {
+        last = new Error(`HTTP ${r.status} ${url}`);
+        await sleep(1000 * 2 ** i);
+        continue;
+      }
       return r;
-    } catch (e) { last = e; await sleep(1000 * 2 ** i); }
+    } catch (e) {
+      last = e;
+      await sleep(1000 * 2 ** i);
+    }
   }
   throw last;
 }
@@ -88,7 +116,10 @@ export async function download(url, dest, { md5: want, headers } = {}) {
   await fsp.writeFile(tmp, buf);
   if (want) {
     const got = crypto.createHash('md5').update(buf).digest('hex');
-    if (got !== want) { await fsp.rm(tmp); throw new Error(`md5 がちがう ${url}`); }
+    if (got !== want) {
+      await fsp.rm(tmp);
+      throw new Error(`md5 がちがう ${url}`);
+    }
   }
   await fsp.rename(tmp, dest);
   return { dest, skipped: false, bytes: buf.length };
@@ -102,10 +133,11 @@ export function secret(name) {
   if (!dotenv) {
     dotenv = {};
     const f = path.join(REPO, '.env.local');
-    if (exists(f)) for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m) dotenv[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
-    }
+    if (exists(f))
+      for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
+        const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+        if (m) dotenv[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+      }
   }
   return dotenv[name];
 }
@@ -134,7 +166,8 @@ export const CREDITS_JSON = path.join(REPO, 'assets', 'credits.json');
 export async function addCredit(entry) {
   const all = await readJSON(CREDITS_JSON, []);
   const i = all.findIndex((c) => c.file === entry.file);
-  if (i >= 0) all[i] = { ...all[i], ...entry }; else all.push(entry);
+  if (i >= 0) all[i] = { ...all[i], ...entry };
+  else all.push(entry);
   await writeCredits(all);
 }
 
@@ -155,8 +188,15 @@ export async function pruneCredits(manifest) {
 async function writeCredits(all) {
   all.sort((a, b) => a.file.localeCompare(b.file));
   await writeJSON(CREDITS_JSON, all);
-  const lines = ['# 素材の出典（自動生成：tools/pipeline が書く。手で直さない）', '',
-    '| ファイル | 出典 | 作者 | ライセンス | メモ |', '|---|---|---|---|---|'];
-  for (const c of all.filter((x) => !x.file.startsWith('assets/_raw/'))) lines.push(`| ${c.file} | ${c.url ? `[${c.source}](${c.url})` : c.source} | ${c.author || ''} | ${c.license || ''} | ${c.note || ''} |`);
+  const lines = [
+    '# 素材の出典（自動生成：tools/pipeline が書く。手で直さない）',
+    '',
+    '| ファイル | 出典 | 作者 | ライセンス | メモ |',
+    '|---|---|---|---|---|',
+  ];
+  for (const c of all.filter((x) => !x.file.startsWith('assets/_raw/')))
+    lines.push(
+      `| ${c.file} | ${c.url ? `[${c.source}](${c.url})` : c.source} | ${c.author || ''} | ${c.license || ''} | ${c.note || ''} |`,
+    );
   await fsp.writeFile(path.join(REPO, 'assets', 'CREDITS.md'), lines.join('\n') + '\n');
 }

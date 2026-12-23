@@ -15,48 +15,207 @@ import { CHARACTERS, START } from './characters.js';
 
 export const MY = 'my';
 export const MY_STATS = ['power', 'speed', 'tech', 'curve', 'reach'];
-export const MY_STAT_NAME = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'カーブ', reach: 'リーチ' };
-export const MY_STAT_HINT = { power: '球の 速さ', speed: '走る 速さ', tech: 'ジャストの とりやすさ', curve: 'スライス・ドロップの 曲がり', reach: 'ラケットが とどく 長さ' };
+export const MY_STAT_NAME = {
+  power: 'パワー',
+  speed: 'スピード',
+  tech: 'テクニック',
+  curve: 'カーブ',
+  reach: 'リーチ',
+};
+export const MY_STAT_HINT = {
+  power: '球の 速さ',
+  speed: '走る 速さ',
+  tech: 'ジャストの とりやすさ',
+  curve: 'スライス・ドロップの 曲がり',
+  reach: 'ラケットが とどく 長さ',
+};
 
 const C = (s) => parseInt(s.slice(1), 16);
 // 見た目（ならびの じゅんに 画面に 出す）。body：体（Tripo の char.my_<体>）・head／face／back／hip：パーツ（Tripo の prop.my_<パーツ>。none＝なし）
 //   accent：ポイントの 色（ラケット・リストバンド。'#rrggbb'）・height：せの 高さ
 export const MY_SLOTS = ['head', 'face', 'back', 'hip'];
 export const MY_LOOK = {
-  body: [['bear', 'くま'], ['fox', 'きつね'], ['space', 'うちゅう'], ['hero', 'ヒーロー'], ['boy', 'いなずま'], ['girl', 'ツインテール']],
-  head: [['none', 'なし'], ['cap', 'ぼうし'], ['crown', 'おうかん'], ['horn', 'ユニコーンの つの'], ['phones', 'ヘッドホン']],
-  face: [['none', 'なし'], ['glasses', 'ほしの サングラス']],
-  back: [['none', 'なし'], ['wings', 'てんしの はね'], ['jet', 'ジェットパック'], ['cape', 'ヒーローの マント'], ['ballpack', 'ボールの リュック']],
-  hip: [['none', 'なし'], ['tail', 'きょうりゅうの しっぽ']],
-  accent: ['#ffd23f', '#ffffff', '#e23b3b', '#ff7a3d', '#ff6fb1', '#7b5cff', '#4dd6ff', '#2fc4a0', '#26262c', '#9fe8ff'],
-  height: [[0.94, 'ひくい'], [1, 'ふつう'], [1.06, 'たかい']],
+  body: [
+    ['bear', 'くま'],
+    ['fox', 'きつね'],
+    ['space', 'うちゅう'],
+    ['hero', 'ヒーロー'],
+    ['boy', 'いなずま'],
+    ['girl', 'ツインテール'],
+  ],
+  head: [
+    ['none', 'なし'],
+    ['cap', 'ぼうし'],
+    ['crown', 'おうかん'],
+    ['horn', 'ユニコーンの つの'],
+    ['phones', 'ヘッドホン'],
+  ],
+  face: [
+    ['none', 'なし'],
+    ['glasses', 'ほしの サングラス'],
+  ],
+  back: [
+    ['none', 'なし'],
+    ['wings', 'てんしの はね'],
+    ['jet', 'ジェットパック'],
+    ['cape', 'ヒーローの マント'],
+    ['ballpack', 'ボールの リュック'],
+  ],
+  hip: [
+    ['none', 'なし'],
+    ['tail', 'きょうりゅうの しっぽ'],
+  ],
+  accent: [
+    '#ffd23f',
+    '#ffffff',
+    '#e23b3b',
+    '#ff7a3d',
+    '#ff6fb1',
+    '#7b5cff',
+    '#4dd6ff',
+    '#2fc4a0',
+    '#26262c',
+    '#9fe8ff',
+  ],
+  height: [
+    [0.94, 'ひくい'],
+    [1, 'ふつう'],
+    [1.06, 'たかい'],
+  ],
 };
 // 体が 読めない ときの 手づくりの 体（js/avatar.js）：その 体に 近い 色と かみがた
 const MY_BODY_LOOK = {
-  bear: { skin: 0xb07a48, hair: 0x7a4f2a, hairStyle: 'short', eye: 0x2a1a10, shirt: 0x3fbf5a, bottoms: 0xffffff, skirt: false, shoes: 0xffffff },
-  fox: { skin: 0xffd9b8, hair: 0xff7a2d, hairStyle: 'wolf', eye: 0x5a3a22, shirt: 0x8a4fd8, bottoms: 0x8a4fd8, skirt: true, shoes: 0xffffff },
-  space: { skin: 0xc98a5e, hair: 0x26262c, hairStyle: 'perm', eye: 0x3a2618, shirt: 0xffffff, bottoms: 0xffffff, skirt: false, shoes: 0xffffff },
-  hero: { skin: 0xffd9b8, hair: 0x26262c, hairStyle: 'spiky', eye: 0x3a2618, shirt: 0xe23b3b, bottoms: 0xe23b3b, skirt: false, shoes: 0xe23b3b },
-  boy: { skin: 0xffd9b8, hair: 0x3dc4e8, hairStyle: 'spikyXL', eye: 0x3a2618, shirt: 0xffd23f, bottoms: 0x2f3e5c, skirt: false, shoes: 0x3d8bff },
-  girl: { skin: 0xffe6d2, hair: 0x8a5cff, hairStyle: 'ponytail', eye: 0x5a3aa8, shirt: 0x7fe0c0, bottoms: 0x7fe0c0, skirt: true, shoes: 0xffffff },
+  bear: {
+    skin: 0xb07a48,
+    hair: 0x7a4f2a,
+    hairStyle: 'short',
+    eye: 0x2a1a10,
+    shirt: 0x3fbf5a,
+    bottoms: 0xffffff,
+    skirt: false,
+    shoes: 0xffffff,
+  },
+  fox: {
+    skin: 0xffd9b8,
+    hair: 0xff7a2d,
+    hairStyle: 'wolf',
+    eye: 0x5a3a22,
+    shirt: 0x8a4fd8,
+    bottoms: 0x8a4fd8,
+    skirt: true,
+    shoes: 0xffffff,
+  },
+  space: {
+    skin: 0xc98a5e,
+    hair: 0x26262c,
+    hairStyle: 'perm',
+    eye: 0x3a2618,
+    shirt: 0xffffff,
+    bottoms: 0xffffff,
+    skirt: false,
+    shoes: 0xffffff,
+  },
+  hero: {
+    skin: 0xffd9b8,
+    hair: 0x26262c,
+    hairStyle: 'spiky',
+    eye: 0x3a2618,
+    shirt: 0xe23b3b,
+    bottoms: 0xe23b3b,
+    skirt: false,
+    shoes: 0xe23b3b,
+  },
+  boy: {
+    skin: 0xffd9b8,
+    hair: 0x3dc4e8,
+    hairStyle: 'spikyXL',
+    eye: 0x3a2618,
+    shirt: 0xffd23f,
+    bottoms: 0x2f3e5c,
+    skirt: false,
+    shoes: 0x3d8bff,
+  },
+  girl: {
+    skin: 0xffe6d2,
+    hair: 0x8a5cff,
+    hairStyle: 'ponytail',
+    eye: 0x5a3aa8,
+    shirt: 0x7fe0c0,
+    bottoms: 0x7fe0c0,
+    skirt: true,
+    shoes: 0xffffff,
+  },
 };
 const val = (x) => (Array.isArray(x) ? x[0] : x);
 const has = (k, v) => MY_LOOK[k].some((x) => val(x) === v);
 // 前の 見た目（K-3）→ 近い 体と パーツ
 function fromOld(L) {
   const girl = L.bottom === 'skirt' || ['bob', 'ponytail', 'buns'].includes(L.hairStyle);
-  return { body: girl ? 'girl' : 'boy', head: L.hat === 'cap' ? 'cap' : L.hat === 'headphones' ? 'phones' : 'none', accent: L.accent, height: L.height };
+  return {
+    body: girl ? 'girl' : 'boy',
+    head: L.hat === 'cap' ? 'cap' : L.hat === 'headphones' ? 'phones' : 'none',
+    accent: L.accent,
+    height: L.height,
+  };
 }
 // 名前の ことば（前＋うしろ。カタカナ だけ）
 export const MY_NAMES = {
-  a: ['スーパー', 'ミラクル', 'ハイパー', 'サンダー', 'ファイア', 'ハッピー', 'ラッキー', 'ゴールデン', 'ジャンボ', 'キラキラ', 'ニコニコ', 'ドリーム', 'ロケット', 'レインボー', 'マッハ', 'スター'],
-  b: ['エース', 'ヒーロー', 'ボーイ', 'ガール', 'キッド', 'マン', 'タロウ', 'ハナコ', 'プリンス', 'プリンセス', 'ファイター', 'マスター', 'ジュニア', 'チャンプ', 'マル', 'スター'],
+  a: [
+    'スーパー',
+    'ミラクル',
+    'ハイパー',
+    'サンダー',
+    'ファイア',
+    'ハッピー',
+    'ラッキー',
+    'ゴールデン',
+    'ジャンボ',
+    'キラキラ',
+    'ニコニコ',
+    'ドリーム',
+    'ロケット',
+    'レインボー',
+    'マッハ',
+    'スター',
+  ],
+  b: [
+    'エース',
+    'ヒーロー',
+    'ボーイ',
+    'ガール',
+    'キッド',
+    'マン',
+    'タロウ',
+    'ハナコ',
+    'プリンス',
+    'プリンセス',
+    'ファイター',
+    'マスター',
+    'ジュニア',
+    'チャンプ',
+    'マル',
+    'スター',
+  ],
 };
 
 // タイプ：いちばん 大きい 強さ（同じ なら 前の もの）。3つ いじょう 同じ・いちばん 大きくても 3 なら バランス
 const TYPE_OF = { power: 'パワー', speed: 'スピード', tech: 'テクニック', curve: 'トリッキー', reach: 'ディフェンス' };
-const GOOD = { パワー: 'ボールが 速い', スピード: '足が 速い', テクニック: 'ジャストが かんたん', トリッキー: 'よく 曲がる', ディフェンス: '遠くまで とどく', バランス: '何でも できる' };
-const POSE = { パワー: 'power', スピード: 'speed', テクニック: 'tech', トリッキー: 'tech', ディフェンス: 'balance', バランス: 'balance' };
+const GOOD = {
+  パワー: 'ボールが 速い',
+  スピード: '足が 速い',
+  テクニック: 'ジャストが かんたん',
+  トリッキー: 'よく 曲がる',
+  ディフェンス: '遠くまで とどく',
+  バランス: '何でも できる',
+};
+const POSE = {
+  パワー: 'power',
+  スピード: 'speed',
+  テクニック: 'tech',
+  トリッキー: 'tech',
+  ディフェンス: 'balance',
+  バランス: 'balance',
+};
 export function myType(st) {
   const v = MY_STATS.map((k) => [k, k === 'curve' ? st.curve - 1 : st[k]]); // カーブは 3 から なので 2 引いて くらべる（カーブ 5 ＝ ほかの 4）
   const m = Math.max(...v.map((x) => x[1]));
@@ -74,7 +233,8 @@ export const myCanUp = (st, k, total = 15) => st[k] < myRange(k)[1] && mySum(st)
 export function myDefault() {
   return {
     stats: { power: 3, speed: 3, tech: 3, curve: 3, reach: 3 },
-    from: 'yu', cv: 'yu',
+    from: 'yu',
+    cv: 'yu',
     look: { body: 'boy', head: 'none', face: 'none', back: 'none', hip: 'none', accent: '#ffd23f', height: 1 },
     name: [0, 0],
   };
@@ -82,13 +242,19 @@ export function myDefault() {
 
 // 保存の 形を そろえる（こわれた 保存・ない 部品は はじめの もの）。total：わける ポイント（CONFIG.my.total）
 export function myClean(def, total = 15) {
-  const d0 = myDefault(), d = def && typeof def === 'object' ? def : {};
+  const d0 = myDefault(),
+    d = def && typeof def === 'object' ? def : {};
   const st = {};
-  for (const k of MY_STATS) { const [lo, hi] = myRange(k), n = Math.round(Number(d.stats?.[k])); st[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d0.stats[k]; }
+  for (const k of MY_STATS) {
+    const [lo, hi] = myRange(k),
+      n = Math.round(Number(d.stats?.[k]));
+    st[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d0.stats[k];
+  }
   const out = { stats: mySum(st) > total ? { ...d0.stats } : st };
   out.from = CHARACTERS[d.from] && d.from !== MY ? d.from : d0.from;
   out.cv = CHARACTERS[d.cv] && d.cv !== MY ? d.cv : d0.cv;
-  const L0 = d.look && typeof d.look === 'object' ? d.look : {}, look = {};
+  const L0 = d.look && typeof d.look === 'object' ? d.look : {},
+    look = {};
   const L = has('body', L0.body) ? L0 : fromOld(L0);
   for (const [k, v0] of Object.entries(d0.look)) look[k] = has(k, L[k]) ? L[k] : v0;
   out.look = look;
@@ -99,20 +265,45 @@ export function myClean(def, total = 15) {
 const myName = (nm) => `${MY_NAMES.a[nm[0]] || MY_NAMES.a[0]}${MY_NAMES.b[nm[1]] || MY_NAMES.b[0]}`;
 
 // えらべる ひっさつ・こえ：いる なかま（はじめの 4人は いつも）。all：ぜんぶ かいほう
-export const myChoices = (owned = [], all = false) => Object.keys(CHARACTERS).filter((k) => k !== MY && (all || START.includes(k) || owned.includes(k)));
+export const myChoices = (owned = [], all = false) =>
+  Object.keys(CHARACTERS).filter((k) => k !== MY && (all || START.includes(k) || owned.includes(k)));
 
 // CHARACTERS.my に 入れる 形（js/characters.js の 1人と 同じ 形）
 export function myChar(def, total = 15) {
-  const d = myClean(def, total), src = CHARACTERS[d.from], vc = CHARACTERS[d.cv], L = d.look, type = myType(d.stats);
-  const ac = C(L.accent), sp = { ...src.special }, B = MY_BODY_LOOK[L.body];
+  const d = myClean(def, total),
+    src = CHARACTERS[d.from],
+    vc = CHARACTERS[d.cv],
+    L = d.look,
+    type = myType(d.stats);
+  const ac = C(L.accent),
+    sp = { ...src.special },
+    B = MY_BODY_LOOK[L.body];
   const name = myName(d.name);
   return {
-    custom: true, name, nameParts: [MY_NAMES.a[d.name[0]], MY_NAMES.b[d.name[1]]], type, good: GOOD[type], tagline: 'じぶんで つくった せんしゅ',
-    stats: { ...d.stats }, special: sp, from: d.from, cv: d.cv,
-    rarity: 0, pose: POSE[type], entrance: vc.entrance || 'jumpIn',
+    custom: true,
+    name,
+    nameParts: [MY_NAMES.a[d.name[0]], MY_NAMES.b[d.name[1]]],
+    type,
+    good: GOOD[type],
+    tagline: 'じぶんで つくった せんしゅ',
+    stats: { ...d.stats },
+    special: sp,
+    from: d.from,
+    cv: d.cv,
+    rarity: 0,
+    pose: POSE[type],
+    entrance: vc.entrance || 'jumpIn',
     lines: ['よろしくね！', 'じぶんで つくった せんしゅだよ！', `${sp.name}、見せて あげる！`],
-    build: 1, height: L.height, voice: vc.voice || 1,
-    modelId: `char.my_${L.body}`, myBody: L.body, myParts: Object.fromEntries(MY_SLOTS.map((k) => [k, L[k]])),
-    ...B, accent: ac, shoeAccent: ac, racket: ac, band: ac,
+    build: 1,
+    height: L.height,
+    voice: vc.voice || 1,
+    modelId: `char.my_${L.body}`,
+    myBody: L.body,
+    myParts: Object.fromEntries(MY_SLOTS.map((k) => [k, L[k]])),
+    ...B,
+    accent: ac,
+    shoeAccent: ac,
+    racket: ac,
+    band: ac,
   };
 }

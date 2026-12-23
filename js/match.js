@@ -9,8 +9,14 @@ const other = (w) => (w === 'me' ? 'cpu' : 'me');
 
 export function createMatch(formatKey, firstServer) {
   return {
-    f: FORMATS[formatKey], pts: { me: 0, cpu: 0 }, games: { me: 0, cpu: 0 },
-    server: firstServer, tiebreak: false, tbFirst: null, winner: null, faults: 0,
+    f: FORMATS[formatKey],
+    pts: { me: 0, cpu: 0 },
+    games: { me: 0, cpu: 0 },
+    server: firstServer,
+    tiebreak: false,
+    tbFirst: null,
+    winner: null,
+    faults: 0,
   };
 }
 
@@ -43,7 +49,10 @@ export function pointWon(m, w) {
     m.tiebreak = false;
     m.server = wasTb ? other(m.tbFirst) : other(m.server);
     if (match) m.winner = w;
-    else if (m.f.set && m.games.me === 6 && m.games.cpu === 6) { m.tiebreak = true; m.tbFirst = m.server; }
+    else if (m.f.set && m.games.me === 6 && m.games.cpu === 6) {
+      m.tiebreak = true;
+      m.tbFirst = m.server;
+    }
     return { game: true, broke, match };
   }
   return { game: false };
