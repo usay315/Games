@@ -287,6 +287,16 @@
   "./data/world.js": "./data/world.js?v=20261224a"
 } }
 </script>
+<!-- js/ には200を超えるファイルがある。import を順にたどると起動が遅くなるので、初めにまとめて読み始める -->
+<script>
+{
+  const { imports } = JSON.parse(document.querySelector('script[type="importmap"]').textContent);
+  for (const [name, href] of Object.entries(imports)) {
+    if (name !== 'three' && !name.startsWith('./js/')) continue;
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+  }
+}
+</script>
 </head>
 <body>
 <canvas id="view" aria-label="ゲームの 地図"></canvas>
