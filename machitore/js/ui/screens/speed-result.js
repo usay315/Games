@@ -1,7 +1,15 @@
 // はやさしらべの表示。始める前のシート、計測中の画面、結果のシート
-// 計測は scene/speed-test.js、舞台の入れかえは main.js が行う
+// 計測は scene/speed-test.js、舞台の入れかえは navigator.js が行う
 import { setSetting, settings } from '../../save/settings.js';
-import { GRADE, gradeOf, graphicsText, lastSpeedResult, SPEED_PARTS, speedText } from '../../scene/speed-test.js';
+import {
+  GRADE,
+  gradeOf,
+  graphicsText,
+  lastSpeedResult,
+  SPEED_PARTS,
+  speedText,
+  WARM_UP_MS,
+} from '../../save/speed-results.js';
 import { $, $$, htmlToElement, ruby } from '../dom.js';
 import { mapName } from '../map-names.js';
 import { clearScreen, copyText, handleClicks, openPopup } from './screen-base.js';
@@ -33,7 +41,6 @@ export function showSpeedMenu(go) {
 }
 
 // ---------- 計測中 ----------
-const WARM_UP_MS = 900; // measureSpeed が、測りはじめる前に待つ時間
 const PROGRESS_INTERVAL_MS = 200;
 
 // 進みぐあいの帯を出す。返した関数に SPEED_PARTS の id を渡すと、いま測っているものの名前が変わる

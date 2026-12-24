@@ -1,9 +1,10 @@
-// 端末の速さの計測（js/scene/speed-test.js）の計算のテスト。計測そのものは画面が要るので、ここでは動かさない
+// 端末の速さの計測（js/scene/speed-test.js、js/save/speed-results.js）の計算のテスト。計測そのものは画面が要るので、ここでは動かさない
 import './fake-storage.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../../machitore/js/rules/engine.js';
-import { SPEED_PARTS, gradeOf, speedText, summarizeFrames, walkPath } from '../../../machitore/js/scene/speed-test.js';
+import { SPEED_PARTS, gradeOf, speedText, summarizeFrames } from '../../../machitore/js/save/speed-results.js';
+import { walkPath } from '../../../machitore/js/scene/speed-test.js';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers, sum } from './helpers.mjs';
 

@@ -1,5 +1,5 @@
 // 遊びの記録を見せるシート。保護者向けに、迷った所や読んだ話の数と、こうするとよいという目安を並べる
-import { advise, minutes, playLogs, playLogText } from '../../play/play-log.js';
+import { advise, minutes, playLogs, playLogText } from '../../save/play-log.js';
 import { MAP_ICONS, mapName } from '../map-names.js';
 import { copyText, handleClicks, openPopup } from './screen-base.js';
 

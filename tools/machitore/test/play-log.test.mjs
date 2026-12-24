@@ -1,4 +1,4 @@
-// 遊びの記録（js/play/play-log.js）のテスト。家族で遊んだときに、迷った所と読んだ所を数にする
+// 遊びの記録（js/save/play-log.js）のテスト。家族で遊んだときに、迷った所と読んだ所を数にする
 import { clearStorage } from './fake-storage.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import {
   createPlayLog,
   playLogText,
   playLogs,
-} from '../../../machitore/js/play/play-log.js';
+} from '../../../machitore/js/save/play-log.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers } from './helpers.mjs';

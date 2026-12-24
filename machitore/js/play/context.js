@@ -1,6 +1,7 @@
 // 遊びの画面の部品を組み立てて、1つの context にまとめる。play/ のほかのファイルは、これを受けとって使う
 import { CONFIG } from '../config.js';
 import { createGame } from '../rules/engine.js';
+import { createPlayLog } from '../save/play-log.js';
 import { saveGame } from '../save/saves.js';
 import { equippedGoods } from '../save/tickets.js';
 import { zukan } from '../save/zukan.js';
@@ -19,7 +20,6 @@ import { createEmotes } from './emotes.js';
 import { createCoach } from './lesson.js';
 import { createMapView } from './map-view.js';
 import { createMessages } from './messages.js';
-import { createPlayLog } from './play-log.js';
 import { createPlayMenu } from './play-menu.js';
 import { createPlayMusic } from './play-music.js';
 import { createSpeedControl, isTestRun } from './speed-control.js';

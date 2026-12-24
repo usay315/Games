@@ -3,7 +3,7 @@
 // 見る項目とめやすの理由は docs/machitore/plan.md の「子どもテストで見ること」にある
 import { CONFIG } from '../config.js';
 import { withoutKana } from '../kana.js';
-import { formatDay, store } from '../save/storage.js';
+import { formatDay, store } from './storage.js';
 
 export const LOGS_KEPT = 5;
 // 1つの行動にかかった時間の上限（秒）。これより長いときは、席を立ったとみなす

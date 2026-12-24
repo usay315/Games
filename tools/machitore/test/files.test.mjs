@@ -15,13 +15,16 @@ const SCREEN_TEXT_FILES = [
   ...['js/rules', 'js/play', 'js/ui', 'js/save'].flatMap((folder) => scriptFiles(folder)),
 ];
 // 大人だけが読む文のファイル
-const ADULT_ONLY_FILES = ['js/play/play-log.js'];
+const ADULT_ONLY_FILES = ['js/save/play-log.js'];
 
-// 大人向けの文を消す。行の番号が変わらないように、改行は残す
+// 大人向けの文を消す。遊び方の画面の ADULT と、速さの計測の結果をコピーする文（speedText）。
+// 行の番号が変わらないように、改行は残す
+const blank = (text) => text.replace(/[^\n]/g, '');
 const removeAdultText = (code) =>
   code
     .replace(/<p class="adult">.*?<\/p>/g, '')
-    .replace(/const ADULT =[\s\S]*?;\n/, (text) => text.replace(/[^\n]/g, ''));
+    .replace(/const ADULT =[\s\S]*?;\n/, blank)
+    .replace(/export function speedText\([\s\S]*?\n\}\n/, blank);
 
 // ふりがなの付いた漢字と、画面に出ない文字を消す
 const removeAllowedText = (line) =>
@@ -80,10 +83,10 @@ const FORBIDDEN_IMPORTS = {
   'js/save': ['js/play/', 'js/scene/', 'js/ui/', 'js/sound/', 'three'],
   'js/sound': ['js/play/', 'js/scene/', 'js/ui/', 'js/rules/', 'three'],
   'js/scene': ['js/play/', 'js/ui/'],
-  'js/ui': ['three'],
+  'js/ui': ['js/play/', 'js/scene/', 'three'],
 };
 
-test('ルールの計算と保存は画面と3Dを読まず、3Dと画面はたがいを読まない', () => {
+test('フォルダの間の読む向きが守られている', () => {
   for (const [folder, forbidden] of Object.entries(FORBIDDEN_IMPORTS)) {
     for (const file of scriptFiles(folder)) {
       for (const [, target] of readGame(file).matchAll(/^(?:import|export)[^;]*? from '([^']+)'/gm)) {

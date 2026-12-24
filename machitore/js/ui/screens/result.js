@@ -1,7 +1,7 @@
 // 結果の画面。遊びの結果を端末に記録してから、順位・新記録・もらったきっぷ・賞を見せる
 import { PLAYER_COLORS } from '../../characters.js';
 import { formatMoney } from '../../config.js';
-import { playLogs } from '../../play/play-log.js';
+import { playLogs } from '../../save/play-log.js';
 import { kmText } from '../../rules/trail.js';
 import { checkMedals } from '../../save/medals.js';
 import { addResult } from '../../save/records.js';

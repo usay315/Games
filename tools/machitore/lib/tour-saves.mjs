@@ -1,6 +1,6 @@
 // 巡回（tour.mjs）で撮りたい場面の、つづきのデータを作る
 // まちトレ！のページの中で動く。ゲームと同じルールの計算で対戦を進め、保存の枠（0〜2）に入れる
-import { createPlayLog } from '../../../machitore/js/play/play-log.js';
+import { createPlayLog } from '../../../machitore/js/save/play-log.js';
 import { chooseAction } from '../../../machitore/js/rules/cpu.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
 import { storyOfShop } from '../../../machitore/js/rules/shop-stories.js';

@@ -19,7 +19,7 @@ test('fetch で読むのは、ゲームと同じ場所にあるファイルだ�
 });
 
 test('遊びの記録、速さの計測、自由研究ノートのファイルは、通信する命令も外のアドレスも含まない', () => {
-  for (const file of ['js/scene/speed-test.js', 'js/play/play-log.js', 'js/ui/print/study-note.js']) {
+  for (const file of ['js/save/speed-results.js', 'js/save/play-log.js', 'js/ui/print/study-note.js']) {
     assert.doesNotMatch(readGame(file), /fetch\(|XMLHttp|sendBeacon|WebSocket|https?:/, file);
   }
 });

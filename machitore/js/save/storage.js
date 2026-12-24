@@ -17,14 +17,14 @@
 //   feat      features.js       出会った遊びの種類。{ CONFIG.features の名前: 1 }
 //   tix       tickets.js        旅のきっぷの枚数と、取りかえた品物
 //   volume    sound/output.js   音量。{ music, sfx }（0〜1）
-//   real      ui/               「本当に行った！」の印。{ '地図:まちの id': 日付 }
+//   real      real-visits.js    「本当に行った！」の印。{ '地図:まちの id': 日付 }
 //   setup     ui/               新しい対戦の画面で最後に選んだ設定
 //   train     ui/               クイズとっくんで最後に選んだ地図とむずかしさ。{ map, lv }
 //   zmap      ui/               ずかんで最後に見た地図
 //   ztab      ui/               ずかんで最後に見たタブ
 //   seen      play/             最初の1回だけ出す説明のうち、もう見た物。{ マスの種類など: 1 }
-//   watch     play/play-log.js  遊びの記録（新しい順に5つまで）
-//   speed     scene/speed-test.js  速さの計測の、最後の結果
+//   watch     play-log.js       遊びの記録（新しい順に5つまで）
+//   speed     speed-results.js  速さの計測の、最後の結果
 const PREFIX = 'machitore.';
 
 export const store = {

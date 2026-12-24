@@ -1,61 +1,10 @@
 // 速さの計測。この端末で1秒に何回描けるかを、さいころ、移動、地図の3つの場面で調べる。
 // 対戦と同じ stage.js を動かし、店もたくさん建てて、対戦の終わりごろに近い重さにする。
-// 結果は端末の中（machitore.speed）だけに保存し、どこにも送らない
-import { CONFIG } from '../config.js';
-import { withoutKana } from '../kana.js';
+// 結果の形と保存は save/speed-results.js にある
 import { createGame } from '../rules/engine.js';
-import { store } from '../save/storage.js';
+import { SPEED_PARTS, WARM_UP_MS, summarizeFrames } from '../save/speed-results.js';
 
-// 計測する場面。項目は、結果のキー、絵文字、画面に出す名前、計測する時間（ミリ秒）
-export const SPEED_PARTS = [
-  ['dice', '🎲', 'さいころ', 2600],
-  ['go', '🚂', '{移動|いどう}', 4000],
-  ['map', '🗺️', '地図', 3400],
-];
-// 始めてすぐのフレームは準備の処理で遅いので、この時間がたってから数える（ミリ秒）
-const WARM_UP = 900;
-// 遅いフレームとして平均に使う割合
-const SLOW_SHARE = 0.05;
 const CHARACTER_IDS = ['yu', 'gaku', 'rin', 'rex'];
-
-/**
- * 保存する計測の結果。d は日付、map は地図の id、res は場面ごとの結果、gfx は計測したときの画質、
- * draw は1フレームの描画の回数と三角形の数の最大、size は画面の幅と高さ、dpr は端末の画素の細かさ
- * @typedef {object} SpeedResult
- * @property {string} d
- * @property {string} map
- * @property {Record<string, FrameSummary>} res
- * @property {{ dpr: number, shadow: boolean, low: boolean }} gfx
- * @property {[number, number]} draw
- * @property {[number, number]} size
- * @property {number} dpr
- */
-
-/**
- * fps は1秒に描いた回数の平均、low は遅いほうの5%のフレームだけで計算した回数、n は数えたフレームの数
- * @typedef {{ fps: number, low: number, n: number }} FrameSummary
- */
-
-// フレームごとの時間（ミリ秒）の配列をまとめる
-/** @returns {FrameSummary} */
-export function summarizeFrames(intervals) {
-  const valid = intervals.filter((ms) => ms > 0);
-  if (!valid.length) return { fps: 0, low: 0, n: 0 };
-  const slowest = [...valid].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(valid.length * SLOW_SHARE)));
-  return {
-    fps: Math.round((valid.length * 1000) / sum(valid)),
-    low: Math.round(1000 / (sum(slowest) / slowest.length)),
-    n: valid.length,
-  };
-}
-const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
-
-// 結果の3段階の評価。good は遅いときも滑らか、ok は遊べる、slow は遅い
-export function gradeOf({ fps, low }) {
-  if (fps >= CONFIG.speedTest.good && low >= CONFIG.speedTest.ok) return 'good';
-  return fps >= CONFIG.speedTest.ok ? 'ok' : 'slow';
-}
-export const GRADE = { good: ['◎', 'なめらか'], ok: ['○', 'あそべる'], slow: ['△', 'おそい'] };
 
 // from のマスから、同じマスに戻らずに進む道。行き止まりを避けて、count マスまで伸ばす
 export function walkPath(board, from, count) {
@@ -77,7 +26,7 @@ export function walkPath(board, from, count) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 計測して、保存する形の結果を返す。場面が始まるたびに onPart(場面のキー) を呼ぶ
-/** @returns {Promise<SpeedResult>} */
+/** @returns {Promise<import('../save/speed-results.js').SpeedResult>} */
 export async function measureSpeed({ createStage, canvas, mapData, url, font, onPart }) {
   const game = createBusyGame(mapData);
   const stage = await createStage(canvas, game, mapData, { url, font });
@@ -86,7 +35,7 @@ export async function measureSpeed({ createStage, canvas, mapData, url, font, on
   let draw = [0, 0];
   try {
     stage.lookAtPlayer(0, { now: true });
-    await sleep(WARM_UP);
+    await sleep(WARM_UP_MS);
     for (const [key, , , duration] of SPEED_PARTS) {
       onPart?.(key);
       const endTime = performance.now() + duration;
@@ -163,27 +112,4 @@ async function zoomMap(stage, { state, board }, isRunning) {
     else stage.lookAtPlayer(0);
     await stage.wait(850);
   }
-}
-
-// ---------- 結果の保存と、人に伝える文 ----------
-
-export const saveSpeedResult = (result) => store.set('speed', result);
-export const lastSpeedResult = () => store.get('speed', null);
-
-export const graphicsText = ({ low, dpr, shadow }) =>
-  low ? 'いちばん かるい' : `こまかさ ${dpr.toFixed(2)}・かげ ${shadow ? 'あり' : 'なし'}`;
-
-// コピーして人に送る文。ふりがなは付けない
-export function speedText(result) {
-  const [calls, triangles] = result.draw;
-  return [
-    `はやさ しらべ（${result.map === 'world' ? '世界' : '日本'}・${result.d}）`,
-    ...SPEED_PARTS.map(([key, , label]) => {
-      const { fps, low } = result.res[key];
-      return `${withoutKana(label)}：1びょうに ${fps}回・おそい とき ${low}回`;
-    }),
-    `画質：${graphicsText(result.gfx)}`,
-    `描く 量：${calls}回・${Math.round(triangles / 10000)}万三角形`,
-    `画面：${result.size.join('×')}（×${result.dpr}）`,
-  ].join('\n');
 }
