@@ -1,0 +1,461 @@
+/* 対戦の外の画面。タイトル、地図選び、準備、設定、旅のきっぷ、遊び方 */
+
+/* ---------- 画面の枠 ---------- */
+/* .scr は画面1枚、.solid は空と丘の背景を敷いた画面、.box は白い板 */
+.scr {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(1em + var(--st)) calc(1em + var(--sr)) calc(1em + var(--sb)) calc(1em + var(--sl));
+  overflow: auto;
+  touch-action: pan-y;
+}
+.scr.solid {
+  background: linear-gradient(170deg, var(--skyTop) 0%, #d5f3ff 46%, var(--skyLow) 100%);
+}
+.scr.solid::before {
+  content: '';
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 32%;
+  background:
+    radial-gradient(60% 100% at 18% 100%, #7fcf72 0 99%, transparent),
+    radial-gradient(70% 92% at 80% 100%, #9adc80 0 99%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.scr > * {
+  position: relative;
+}
+.topBar {
+  width: 100%;
+  max-width: 64em;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-bottom: 0.7em;
+}
+.topBar h1 {
+  font-size: 1.6em;
+}
+.topBar .btn {
+  min-height: max(2.4em, 34px);
+}
+.box {
+  background: var(--paper);
+  border-radius: 1.4em;
+  padding: 0.9em 1.1em;
+  box-shadow: 0 0.4em 1.2em rgba(20, 33, 58, 0.16);
+}
+.box h3 {
+  font-size: 1.12em;
+  margin-bottom: 0.5em;
+}
+/* 設定の1行。左に説明、右に選択ボタン */
+.opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.45em 0;
+  border-bottom: 0.1em dashed var(--line);
+  flex-wrap: wrap;
+}
+.opt:last-child {
+  border: 0;
+}
+.opt > span {
+  font-size: 0.95em;
+}
+.opt > span small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.78em;
+  line-height: 1.45;
+}
+.opt .who {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.opt .who img {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: var(--faceBack);
+}
+/* 盤の上に直接置く、白い小さな文 */
+.cap {
+  color: #fff;
+  font-size: 0.78em;
+  text-shadow: 0 1px 3px rgba(10, 20, 50, 0.8);
+  text-align: center;
+  margin: 0.5em 0 0;
+}
+
+/* ---------- タイトル ---------- */
+.logo {
+  width: min(34em, 88vw, 78vh);
+  height: auto;
+  filter: drop-shadow(0 0.4em 0.8em rgba(20, 33, 58, 0.35));
+}
+.title {
+  justify-content: space-between;
+}
+.title .mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  margin-top: auto;
+}
+.title .btn small {
+  background: var(--red);
+  color: #fff;
+  border-radius: 1em;
+  padding: 0 0.55em;
+  font-size: 0.75em;
+}
+.title .btn small.md {
+  background: #b87a00;
+}
+.tRow {
+  display: flex;
+  gap: 0.7em;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ---------- 地図選び ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+  gap: 0.9em;
+  width: 100%;
+  max-width: 64em;
+  margin: auto 0;
+}
+/* 地図1つ分のカード。.bigE は大きな絵文字、.tagr は右上の印 */
+.card {
+  background: var(--paper);
+  border-radius: 1.4em;
+  padding: 1em 1.1em;
+  text-align: left;
+  box-shadow:
+    0 0.35em 0 #e0cf9f,
+    0 0.6em 1.4em rgba(20, 33, 58, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  min-height: 17em;
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+}
+.card .bigE {
+  font-size: 5em;
+  line-height: 1.1;
+}
+.card h2 {
+  font-size: 1.45em;
+}
+.card p {
+  margin: 0;
+  font-size: 0.88em;
+  color: var(--subInk);
+  line-height: 1.65;
+}
+.card .tagr {
+  position: absolute;
+  right: 0.8em;
+  top: 0.8em;
+}
+/* 地方を選ぶボタン */
+.regs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.4em, 1fr));
+  gap: 0.6em;
+}
+.regs button {
+  border-radius: 1em;
+  padding: 0.8em 0.6em;
+  color: var(--ink);
+  font: 400 1.1em/1.5 'MT Head';
+  box-shadow: 0 0.2em 0 rgba(20, 33, 58, 0.25);
+}
+.regs button small {
+  font: 700 0.68em/1.3 'MT Body';
+  display: block;
+}
+
+/* ---------- 準備 ---------- */
+.setup {
+  width: 100%;
+  max-width: 64em;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 0.9em;
+  align-items: start;
+}
+/* プレイヤー1人分の行。.fbtn は顔（押すとキャラを選ぶ）、.nm は名前、.lk は好きな店の種類 */
+.slot {
+  display: grid;
+  grid-template-columns: 3.6em 1fr auto;
+  align-items: center;
+  gap: 0.7em;
+  background: #fff;
+  border-left: 0.5em solid var(--c);
+  border-radius: 1em;
+  padding: 0.4em 0.7em;
+  margin-bottom: 0.5em;
+}
+.slot .fbtn {
+  position: relative;
+}
+.slot .fbtn img {
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 22%, #fff);
+  display: block;
+}
+.slot .fbtn::after {
+  content: '⟳';
+  position: absolute;
+  right: -0.2em;
+  bottom: -0.1em;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 0.85em;
+}
+.slot .nm {
+  font: 400 1.12em/1.3 'MT Head';
+}
+.slot .nm small {
+  font: 700 0.66em/1.3 'MT Body';
+  color: var(--sub);
+  margin-left: 0.5em;
+}
+.slot small {
+  color: var(--sub);
+  font-size: 0.76em;
+}
+.slot .skB {
+  min-height: 34px;
+  padding: 0.2em 0.8em;
+  font-size: 0.82em;
+  margin: 0.3em 0.3em 0 0;
+}
+.slot .lk {
+  white-space: nowrap;
+  margin-left: 0.3em;
+}
+/* 汽車の色。.skB は準備の行のボタン、.skL は色の一覧 */
+.skB i,
+.skL i {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.14em #fff,
+    0 0 0 0.2em rgba(20, 33, 58, 0.3);
+}
+.skL {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6em, 1fr));
+  gap: 0.6em;
+}
+.skL button {
+  background: #fff;
+  border-radius: 1em;
+  padding: 0.7em 0.3em 0.5em;
+  font: 400 0.92em/1.6 'MT Head';
+  border: 0.16em solid transparent;
+}
+.skL i {
+  width: 2.6em;
+  height: 2.6em;
+  display: block;
+  margin: 0 auto 0.35em;
+}
+.skL .on {
+  border-color: var(--red);
+}
+.skL :disabled {
+  opacity: 0.5;
+}
+/* キャラ選び。ほかのプレイヤーが使っているキャラに .used をつける */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6em, 1fr));
+  gap: 0.6em;
+}
+.faces button {
+  background: #fff;
+  border-radius: 1em;
+  padding: 0.5em;
+  text-align: center;
+  box-shadow: 0 0.18em 0 var(--cardEdge);
+  font: 400 0.92em/1.3 'MT Head';
+}
+.faces img {
+  width: 4.2em;
+  height: 4.2em;
+  display: block;
+  margin: 0 auto 0.2em;
+  border-radius: 50%;
+  background: var(--faceBack);
+}
+.faces .used {
+  opacity: 0.4;
+}
+.faces small {
+  font: 700 0.72em/1.3 'MT Body';
+  color: var(--sub);
+  display: block;
+}
+/* くわしいルールを開くボタン */
+.moreB {
+  align-self: center;
+  margin: 0.2em auto 0.4em;
+  display: block;
+  min-height: 44px;
+}
+
+/* ---------- 続きから ---------- */
+/* 保存した対戦の一覧。旅のしおりの一覧でも使う */
+.svL {
+  display: grid;
+  gap: 0.5em;
+}
+.sv {
+  background: #fff;
+  border-radius: 1em;
+  padding: 0.55em 1em;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  box-shadow: 0 0.18em 0 var(--cardEdge);
+}
+.sv b {
+  font: 400 1.15em/1.5 'MT Head';
+}
+.sv small {
+  color: var(--sub);
+  font-size: 0.78em;
+  grid-column: 1 / -1;
+}
+.sv img {
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: var(--faceBack);
+  margin-left: -0.35em;
+}
+
+/* ---------- 旅のきっぷ ---------- */
+/* .tixN は持っている枚数、.tixL は取りかえられるものの一覧。.sure は、もう一度押すと取りかえる状態 */
+.tixN {
+  font: 400 1.05em/1.6 'MT Head';
+  text-align: center;
+  background: var(--paper);
+  border-radius: 1.2em;
+  padding: 0.5em 1.6em;
+  margin-bottom: 0.5em;
+}
+.tixN b {
+  font: 400 2.2em/1 'MT Display';
+  color: var(--red);
+  margin-right: 0.15em;
+}
+.tixN small {
+  display: block;
+  font: 700 0.74em/1.6 'MT Body';
+  color: var(--sub);
+}
+.tixL {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.4em, 1fr));
+  gap: 0.6em;
+  width: 100%;
+  max-width: 56em;
+  margin-bottom: 1em;
+}
+.tixL button {
+  background: #fff;
+  border-radius: 1.1em;
+  padding: 0.7em 0.4em 0.6em;
+  display: grid;
+  justify-items: center;
+  gap: 0.25em;
+  box-shadow: 0 0.22em 0 #e0d3ad;
+  min-height: 44px;
+}
+.tixL button:disabled {
+  opacity: 0.55;
+}
+.tixL button.on {
+  box-shadow: 0 0 0 0.22em var(--red);
+}
+.tixL button.sure {
+  background: #fff2c2;
+}
+.tixL i {
+  font-style: normal;
+  font-size: 1.7em;
+  width: 1.7em;
+  height: 1.7em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.45em;
+  background: #eef4ff;
+}
+.tixL b {
+  font: 400 0.92em/1.3 'MT Head';
+}
+.tixL small {
+  font-size: 0.78em;
+  color: var(--sub);
+  font-weight: 700;
+}
+
+/* ---------- 遊び方 ---------- */
+.how {
+  max-width: 52em;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  gap: 0.7em;
+}
+.how div {
+  background: var(--paper);
+  border-radius: 1.1em;
+  padding: 0.8em 1em;
+  font-size: 0.94em;
+  line-height: 1.75;
+}
+.how b {
+  font-family: 'MT Head';
+  font-weight: 400;
+  color: var(--redDeep);
+}
+.how div > b:first-child {
+  font-size: 1.12em;
+  display: block;
+  color: inherit;
+}
+/* おうちの人に向けた説明 */
+.grown {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.9;
+}

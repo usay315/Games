@@ -1,0 +1,311 @@
+/* 出来事を知らせるカード */
+
+/* ---------- カードの枠 ---------- */
+/* .cp は、盤の上に短い時間だけ出す小さなカード。.evs は、下の .ev の形を入れるシート */
+.cp {
+  width: auto;
+  min-width: 17em;
+  background: rgba(255, 248, 231, 0.96);
+  pointer-events: none !important;
+  top: 40%;
+}
+.evs.cp {
+  width: min(33em, 92vw);
+  padding: 0.9em 1.2em 1em;
+}
+.evs {
+  max-width: 38em;
+}
+
+/* ---------- まちの出来事 ---------- */
+/* 左に絵（.evI）、右に文を置く。ご当地の出来事、なかま（.fr）、ニュース、天気予報で使う。
+   .evT は小さな見出し、.evD は起きた効果、.pw はなかまの力 */
+.ev {
+  display: grid;
+  grid-template-columns: 6.2em 1fr;
+  gap: 1em;
+  align-items: center;
+}
+.evI {
+  position: relative;
+  font-size: 1em;
+  width: 6.2em;
+  height: 6.2em;
+  border-radius: 1.4em;
+  background: linear-gradient(160deg, #fff, #ffeeb8);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  box-shadow:
+    inset 0 0 0 0.16em #fff,
+    0 0.25em 0.9em rgba(20, 33, 58, 0.16);
+}
+.evI > i {
+  font-style: normal;
+  font-size: 3.6em;
+  line-height: 1;
+}
+.evI .stamp {
+  position: absolute;
+  right: -0.9em;
+  bottom: -0.7em;
+  float: none;
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 0.74em;
+  line-height: 1.2;
+  padding: 0.7em 0.5em;
+  text-align: center;
+  animation: pop2 0.35s 0.3s both;
+}
+@keyframes pop2 {
+  0% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ev h2 {
+  font-size: 1.42em;
+  margin: 0.1em 0;
+}
+.ev p {
+  margin: 0.15em 0 0;
+  font-size: 0.95em;
+  line-height: 1.75;
+}
+.ev .pw {
+  color: var(--greenInk);
+  font-family: 'MT Head';
+  font-weight: 400;
+}
+.evT {
+  color: var(--sub);
+  font-size: 0.82em;
+}
+.evD {
+  text-align: center;
+  margin: 0.7em 0 0;
+}
+.ev.fr .evI {
+  background: linear-gradient(160deg, #fff, #c9f2d8);
+}
+/* 絵文字を大きく出すだけの、簡単なカード */
+.hapP {
+  text-align: center;
+}
+.hapP .e {
+  font-size: 4em;
+  line-height: 1.1;
+  display: block;
+}
+/* 年のニュース */
+.newsH {
+  font: 400 1em/1.6 'MT Head';
+  text-align: center;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 0.6em;
+  margin-bottom: 0.7em;
+  padding: 0.15em;
+  letter-spacing: 0.06em;
+}
+.news .evI {
+  background: linear-gradient(160deg, #fff, #cfe6ff);
+}
+/* 天気予報の当たりやすさ。10回のうち当たる回数だけ .on にする */
+.odds {
+  display: flex;
+  gap: 0.18em;
+  margin: 0.35em 0;
+}
+.odds i {
+  font-style: normal;
+  font-size: 1.15em;
+  line-height: 1;
+  opacity: 0.8;
+}
+.odds i.on {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+/* ---------- 三大めぐり ---------- */
+.trio {
+  text-align: center;
+}
+.trio h2 {
+  font-size: 1.3em;
+}
+.trio p {
+  margin: 0.5em 0 0;
+  font-size: 0.9em;
+  line-height: 1.7;
+}
+/* 3つの場所。着いた場所に .on をつける */
+.tri {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+.tri > div {
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 0.9em;
+  padding: 0.45em 0.3em 0.5em;
+  border: 0.14em dashed var(--line);
+}
+.tri > div.on {
+  background: #fff;
+  border: 0.14em solid var(--sun);
+}
+.tri i {
+  font: 400 1em/1.7em 'MT Head';
+  display: block;
+  width: 1.7em;
+  height: 1.7em;
+  margin: 0 auto 0.2em;
+  border-radius: 50%;
+  background: #e5dcc0;
+  color: #fff;
+}
+.tri .on i {
+  background: var(--green);
+}
+.tri b {
+  display: block;
+  font: 400 0.98em/1.45 'MT Head';
+}
+.tri small {
+  color: var(--sub);
+  font-size: 0.74em;
+  display: block;
+}
+
+/* ---------- おみくじ ---------- */
+/* 1人ずつめくれる。--d は、めくれ始めるまでの時間。.k0 は大吉 */
+.omi {
+  text-align: center;
+}
+.omi h2 {
+  font-size: 1.4em;
+}
+.omiR {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6em;
+  margin-top: 0.6em;
+}
+.omiR > div {
+  background: #fff;
+  border-radius: 0.7em;
+  border-top: 0.4em solid var(--c);
+  padding: 0.5em 0.2em 0.6em;
+  animation: omi 0.4s var(--d) both;
+}
+.omiR img {
+  width: 3em;
+  height: 3em;
+  border-radius: 50%;
+  display: block;
+  margin: 0 auto;
+}
+.omiR b {
+  display: block;
+  font: 400 1.3em/1.6 'MT Head';
+}
+.omiR .k0 {
+  color: var(--red);
+}
+.omiR small {
+  font-size: 0.82em;
+  color: var(--greenInk);
+  line-height: 1.4;
+  display: block;
+}
+@keyframes omi {
+  from {
+    transform: rotateX(90deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 今年の出来事 ---------- */
+/* 月の札を押すと開く。.ypA は月の絵、.ypL は出来事の一覧 */
+.ypS {
+  max-width: 38em;
+}
+.yp {
+  display: grid;
+  grid-template-columns: 12em 1fr;
+  gap: 1em;
+  align-items: center;
+  margin-bottom: 0.7em;
+}
+.yp h2 {
+  font-size: 1.5em;
+}
+.ypA svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1em;
+}
+.ypL {
+  display: grid;
+  gap: 0.5em;
+}
+.ypL .fact b {
+  font: 400 1.08em/1.5 'MT Head';
+}
+
+/* ---------- 名所の記念写真 ---------- */
+/* .ph は写真、.pl2 は場所の名前 */
+.sheet.lm {
+  max-width: 34em;
+}
+.lmCard {
+  text-align: center;
+}
+.lmCard .ph {
+  position: relative;
+  background: #fff;
+  padding: 0.55em 0.55em 0.7em;
+  border-radius: 0.5em;
+  rotate: -1.5deg;
+  box-shadow: 0 0.4em 1.2em rgba(20, 33, 58, 0.28);
+  margin: 0.3em auto 0.8em;
+  width: min(26em, 100%);
+}
+.lmCard .ph img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 0.3em;
+}
+.lmCard .ph .stamp {
+  position: absolute;
+  right: 0.4em;
+  top: 0.5em;
+  float: none;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 0.95em;
+  line-height: 1.25;
+  padding: 0.7em 0.55em;
+  animation: pop 0.35s 0.3s both;
+}
+.lmCard h2 {
+  font-size: 1.45em;
+  margin: 0;
+}
+.lmCard p {
+  margin: 0.25em 0;
+  line-height: 1.75;
+}
+.lmCard .pl2 {
+  color: var(--sub);
+  font-size: 0.88em;
+}
