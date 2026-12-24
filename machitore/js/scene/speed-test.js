@@ -2,8 +2,9 @@
 // 対戦と同じ stage.js を動かし、店もたくさん建てて、対戦の終わりごろに近い重さにする。
 // 結果は端末の中（machitore.speed）だけに保存し、どこにも送らない
 import { CONFIG } from '../config.js';
+import { withoutKana } from '../kana.js';
 import { createGame } from '../rules/engine.js';
-import { store } from '../save/profile.js';
+import { store } from '../save/storage.js';
 
 // 計測する場面。項目は、結果のキー、絵文字、画面に出す名前、計測する時間（ミリ秒）
 export const SPEED_PARTS = [
@@ -174,7 +175,6 @@ export const graphicsText = ({ low, dpr, shadow }) =>
 
 // コピーして人に送る文。ふりがなは付けない
 export function speedText(result) {
-  const withoutKana = (text) => text.replace(/\{([^|]+)\|[^}]+\}/, '$1');
   const [calls, triangles] = result.draw;
   return [
     `はやさ しらべ（${result.map === 'world' ? '世界' : '日本'}・${result.d}）`,

@@ -1,10 +1,8 @@
 // 南・西アジアの名所の3D：newdelhi（タージマハル）、cappadocia（きのこ岩と気球）
-import { part } from '../models.js';
+import { part, box, cylinder } from '../shapes.js';
 import {
   FULL_TURN,
-  box,
   cone,
-  cylinder,
   disc,
   flatShape,
   lathe,

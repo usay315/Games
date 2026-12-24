@@ -1,8 +1,10 @@
 // 目的地へ行く途中の楽しみ。よりみちミッション、県や国のスタンプ、半分の賞、三大めぐり、にじいろ列車
-import { addToZukan, countUp } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { areaName, missionIcon, missionText, trioBody } from '../../ui/cards.js';
+import { countUp } from '../../save/records.js';
+import { addToZukan } from '../../save/zukan.js';
+import { sfx } from '../../sound/effects.js';
+import { trioBody } from '../../ui/cards.js';
 import { toast } from '../../ui/dom.js';
+import { placeName, missionIcon, missionText } from '../../ui/texts.js';
 import { nameTag } from '../messages.js';
 
 // 初めて入った県や国を、ずかんに足して名物の絵文字を出す。移動の途中でも、travel-scenes.js から呼ぶ
@@ -11,7 +13,7 @@ export function showNewArea({ board, mapData, effects }, event) {
   const icon = area.famous?.[0]?.icon ?? '📍';
   addToZukan('areas', `${mapData.id}:${event.area}`);
   sfx.pop();
-  effects.floatText(event.node, `${icon} ${areaName(area)}`);
+  effects.floatText(event.node, `${icon} ${placeName(area)}`);
 }
 
 export function createTripScenes(context) {

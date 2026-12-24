@@ -1,7 +1,7 @@
 // 目的地の決め方と、着いたときの賞金。近くまで来ていたプレイヤーの賞金も計算する
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
+import { distancesFrom } from './paths.js';
 import { pickOne } from './random.js';
 
 const GOAL = CONFIG.goal;

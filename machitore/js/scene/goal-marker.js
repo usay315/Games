@@ -1,6 +1,6 @@
 // 目的地の旗と、目的地を決めるルーレットの光
 import * as THREE from 'three';
-import { buildFlag } from './models.js';
+import { buildFlag } from './models/props.js';
 import { orientationMatrix, pointAbove } from './projection.js';
 
 const { clamp } = THREE.MathUtils;

@@ -1,8 +1,8 @@
 // カプセルを使ったときの効果。使える条件は item-targets.js、名前や値段は items.js にある
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
 import { ITEMS } from './items.js';
+import { distancesFrom } from './paths.js';
 import { nextRandom, pickOne, randomInt } from './random.js';
 
 // もらえるお金の、年ごとの増え方（1年目の金額に対する割合）

@@ -1,9 +1,10 @@
 // まちに着いたときの見せ方。目的地への到着、記念写真、おまつり、まちのなかま、ご当地の出来事
-import { addLandmark, addToZukan, addTown } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { LOCAL_EFFECT_TEXT, areaName, friendBody, friendPowerText, localBody, townName } from '../../ui/cards.js';
+import { addLandmark, addToZukan, addTown } from '../../save/zukan.js';
+import { sfx } from '../../sound/effects.js';
+import { friendBody, localBody } from '../../ui/cards.js';
 import { toast } from '../../ui/dom.js';
-import { landmarkPanel } from '../../ui/panels.js';
+import { landmarkPanel } from '../../ui/panels/landmark.js';
+import { LOCAL_EFFECT_TEXT, placeName, friendPowerText } from '../../ui/texts.js';
 import { EMOTE } from '../emotes.js';
 import { nameTag } from '../messages.js';
 
@@ -29,7 +30,7 @@ export function createTownScenes(context) {
     }
     sfx.special();
     effects.confetti(landmark.frame, 34, { speed: 12, life: 1.6 });
-    const photo = landmarkPanel(panel, game, mapData, landmark, { auto: true, first: true });
+    const photo = landmarkPanel(panel, game, landmark, { auto: true, first: true });
     await waits.pause(3000);
     photo.close();
   }
@@ -79,7 +80,7 @@ export function createTownScenes(context) {
       }
       if (player.human) emotes.cpuReact(EMOTE.great, { except: event.p });
       else emotes.cpuReact(EMOTE.joy, { only: event.p });
-      await messages.shout('とうちゃく！', 1500, `${player.name}が ${townName(town)}に 一番のり`);
+      await messages.shout('とうちゃく！', 1500, `${player.name}が ${placeName(town)}に 一番のり`);
       await showArriveBonus(event.bonus);
     },
 
@@ -101,7 +102,7 @@ export function createTownScenes(context) {
 
     async expo(event) {
       sfx.fest();
-      await messages.shout('はくらん会！', 1400, `🎪 ${townName(board.towns[event.town])}の 会場に {着|つ}いた`);
+      await messages.shout('はくらん会！', 1400, `🎪 ${placeName(board.towns[event.town])}の 会場に {着|つ}いた`);
     },
 
     // まちの店を全部買って、なかまが増えた
@@ -136,7 +137,7 @@ export function createTownScenes(context) {
       const effectText = LOCAL_EFFECT_TEXT[local.do];
       sfx.special();
       if (isHuman && !isFirst) {
-        messages.note(`${local.icon} <b>${local.name}</b>（${areaName(area)}）<br>${effectText}`, 3600);
+        messages.note(`${local.icon} <b>${local.name}</b>（${placeName(area)}）<br>${effectText}`, 3600);
         await waits.pause(300);
       } else {
         const stamp = isFirst ? '<span class="stamp">はじめて！</span>' : '';

@@ -1,10 +1,11 @@
 // 白地図の紙。県や国に番号を付け、下に名前を書く欄を並べる。答えを入れた紙も作れる
 // 世界の全体だけは、国が小さすぎて番号が入らないので、上下2段の地図だけにする
-import { mapPaths, nameWithKana } from '../dom.js';
+import { nameWithKana } from '../dom.js';
 import { boundsOf, createPlotter, isInRegionView } from '../flat-map.js';
 import { mapName } from '../map-names.js';
-import { loadMapShape, onSegment, segmentButtons } from '../panels.js';
+import { mapPaths, loadMapShape } from '../map-svg.js';
 import { optionRow } from '../screens/screen-base.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
 import { GAME_NAME, openPrintView } from './print-view.js';
 
 // 紙の上の長さ（ミリ）

@@ -1,6 +1,6 @@
 // 対戦中のメニュー。設定のほかに、残りの長さと、人と CPU の入れかえができる
 import { CONFIG } from '../../config.js';
-import { settings } from '../../save/profile.js';
+import { settings } from '../../save/settings.js';
 import { $$, faceImage, sheet } from '../dom.js';
 import { onSegment, segmentButtons } from '../segment-buttons.js';
 import {

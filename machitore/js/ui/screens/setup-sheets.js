@@ -1,6 +1,6 @@
 // 準備の画面から開くシート。キャラと汽車の色を選び、slots を書きかえてから onChange を呼ぶ
 import { CHARACTERS, PLAYER_COLORS } from '../../characters.js';
-import { SKINS } from '../../save/profile.js';
+import { SKINS } from '../../save/medals.js';
 import { $, faceImage, sheet } from '../dom.js';
 import { handleClicks, openPopup } from './screen-base.js';
 import { skinBackground } from './setup-view.js';

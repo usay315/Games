@@ -1,4 +1,4 @@
-// ゲームのファイルのテスト。画面の文の漢字と数、読みこむファイルのつながり、?v= の値
+// ゲームのファイルのテスト。画面の文の漢字と数、読みこむファイルのつながりと向き、?v= の値
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,6 +70,27 @@ test('import で読むファイルが全部ある', () => {
   for (const file of [...scriptFiles('js'), ...scriptFiles('data')]) {
     for (const [, target] of readGame(file).matchAll(/from '(\.[^']+)'/g)) {
       assert.ok(fs.existsSync(path.join(GAME, path.dirname(file), target)), `${file} → ${target}`);
+    }
+  }
+});
+
+// フォルダごとの、読んではいけないフォルダ。理由は docs/machitore/architecture.md の「読む向き」
+const FORBIDDEN_IMPORTS = {
+  'js/rules': ['js/play/', 'js/scene/', 'js/ui/', 'js/sound/', 'js/save/', 'three'],
+  'js/save': ['js/play/', 'js/scene/', 'js/ui/', 'js/sound/', 'three'],
+  'js/sound': ['js/play/', 'js/scene/', 'js/ui/', 'js/rules/', 'three'],
+  'js/scene': ['js/play/', 'js/ui/'],
+  'js/ui': ['three'],
+};
+
+test('ルールの計算と保存は画面と3Dを読まず、3Dと画面はたがいを読まない', () => {
+  for (const [folder, forbidden] of Object.entries(FORBIDDEN_IMPORTS)) {
+    for (const file of scriptFiles(folder)) {
+      for (const [, target] of readGame(file).matchAll(/^(?:import|export)[^;]*? from '([^']+)'/gm)) {
+        const resolved = target.startsWith('.') ? path.posix.join(path.posix.dirname(file), target) : target;
+        const problem = forbidden.find((prefix) => resolved.startsWith(prefix));
+        assert.equal(problem, undefined, `${file} → ${target}`);
+      }
     }
   }
 });

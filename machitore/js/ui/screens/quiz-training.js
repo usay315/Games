@@ -1,11 +1,14 @@
 // クイズとっくんの画面。10問を続けて出す。前にまちがえた問題は createQuiz が優先して出す
 import { createGame } from '../../rules/engine.js';
 import { createQuiz } from '../../rules/quiz.js';
-import { addQuiz, quizLog, store, weakQuestions } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
+import { addQuiz, quizLog, weakQuestions } from '../../save/quiz-log.js';
+import { store } from '../../save/storage.js';
+import { sfx } from '../../sound/effects.js';
 import { $, $$, sheet } from '../dom.js';
 import { MAP_CHOICES } from '../map-names.js';
-import { loadMapShape, onSegment, quizPanel, segmentButtons } from '../panels.js';
+import { loadMapShape } from '../map-svg.js';
+import { quizPanel } from '../panels/quiz.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
 import { handleClicks, loadMapData, optionRow, showScreen, topBar } from './screen-base.js';
 import { QUIZ_LEVELS } from './setup-view.js';
 
@@ -39,7 +42,7 @@ async function askQuestions({ map, lv: level }) {
     const quiz = createQuiz(board, state, state.players[0]);
     state.asked.push(quiz.key);
     const count = `${i + 1}／${QUESTION_COUNT}　◎${correctCount}`;
-    const panel = quizPanel($('#panel'), game, mapData, quiz, { geo, count });
+    const panel = quizPanel($('#panel'), game, quiz, { geo, count });
     const answer = await panel.ask();
     const isCorrect = answer === quiz.answer;
     if (isCorrect) correctCount++;

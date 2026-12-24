@@ -1,8 +1,8 @@
 // タイトルとメニューの後ろで回る地球。だれも動かない対戦を1つ作り、3D の舞台をそのまま使って見せる
 import { createGame } from './rules/engine.js';
-import { createStage } from './scene/stage.js';
 import { STAGE_OPTIONS } from './scene/stage-options.js';
-import { loadMapData } from './ui/screens.js';
+import { createStage } from './scene/stage.js';
+import { loadMapData } from './ui/screens/screen-base.js';
 
 const START_LONGITUDE = 132; // 日本が正面に来る経度
 const DEGREES_PER_SECOND = 3.2;

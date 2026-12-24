@@ -1,6 +1,7 @@
 // 木。陸の上に散らし、季節に合わせて葉の色を変える
 import * as THREE from 'three';
-import { isInsideRing, orientationMatrix } from '../projection.js';
+import { isInsideRing } from '../polygon.js';
+import { orientationMatrix } from '../projection.js';
 import { SEASON } from './season.js';
 
 // 距離と緯度は度。maxPerPolygon は、陸の1つのまとまりに置く木の数の上限

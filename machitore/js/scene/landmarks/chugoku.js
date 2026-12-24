@@ -1,17 +1,14 @@
 // 中国地方の名所の3D：hiroshima（宮島の大鳥居）、izumo（出雲大社の大しめ縄）
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   FULL_TURN,
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   frustum,
   gableRoof,
   pine,
   prism,
-  sphere,
   trianglesGeometry,
   waveLine,
 } from './landmark-shapes.js';

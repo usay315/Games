@@ -1,8 +1,8 @@
 // 対戦の3D。地図、駒、店、カメラなどの部品を組み立て、毎フレーム動かして描く。
 // 画面の側（play.js など）は、ここで返す操作だけを使って、ルールの出来事を3Dで見せる
 import * as THREE from 'three';
-import { distancesFrom } from '../rules/board.js';
 import { PLAYER_COLORS } from '../characters.js';
+import { distancesFrom } from '../rules/paths.js';
 import { easeOutBack, linear } from './animation.js';
 import { PORTRAIT_ASPECT, createCameraControl } from './camera-control.js';
 import { createDestinationMarks } from './destination-marks.js';

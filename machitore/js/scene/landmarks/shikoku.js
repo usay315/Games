@@ -1,10 +1,8 @@
 // 四国の名所の3D：miyoshi（かずら橋）、matsuyama（道後温泉本館）
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   frustum,
   hipRoof,
@@ -14,7 +12,6 @@ import {
   prism,
   rough,
   setRoughSeed,
-  sphere,
   tree,
 } from './landmark-shapes.js';
 

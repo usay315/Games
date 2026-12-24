@@ -1,11 +1,9 @@
 // 東アジアの名所の3D：beijing（万里の長城）、xian（兵馬俑）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   flatShape,
   frustum,
@@ -14,7 +12,6 @@ import {
   pine,
   rough,
   setRoughSeed,
-  sphere,
 } from './landmark-shapes.js';
 
 // ---------- 万里の長城 ----------

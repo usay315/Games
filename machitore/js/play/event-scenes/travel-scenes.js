@@ -1,10 +1,9 @@
 // さいころとマスの移動、飛行機やカプセルで場所が変わること、止まったマスの説明
-import { store } from '../../save/profile.js';
+import { formatMoney } from '../../config.js';
+import { store } from '../../save/storage.js';
 import { equippedGoods } from '../../save/tickets.js';
-import { sfx } from '../../sound/sound.js';
-import { townName } from '../../ui/cards.js';
-import { money } from '../../ui/dom.js';
-import { PEST_INFO } from '../../ui/panels.js';
+import { sfx } from '../../sound/effects.js';
+import { placeName, PEST_INFO } from '../../ui/texts.js';
 import { nameTag } from '../messages.js';
 import { tileInfo } from '../tile-info.js';
 import { showNewArea } from './trip-scenes.js';
@@ -55,7 +54,7 @@ export function createTravelScenes(context) {
   function pickUpDrop(playerIndex, node, drop) {
     sfx.coin(4);
     stage.spray(stage.map.nodeFrame[node], 16);
-    effects.floatText(node, `💰＋${money(drop.d)}`);
+    effects.floatText(node, `💰＋${formatMoney(drop.d)}`);
     hud.count(playerIndex, drop.left);
     stage.syncBags();
   }
@@ -130,7 +129,7 @@ export function createTravelScenes(context) {
 
     async onsen(event) {
       const player = state.players[event.p];
-      const place = `${townName(board.towns[event.town])}の 近くの {温泉|おんせん}`;
+      const place = `${placeName(board.towns[event.town])}の 近くの {温泉|おんせん}`;
       sfx.friend();
       hud.players();
       stage.spray(stage.tokenFrame(event.p), 24, { colors: ['#ffffff', '#ffe3d6', '#ffd0b8'], speed: 5, life: 1.8 });

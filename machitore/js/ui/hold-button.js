@@ -34,6 +34,3 @@ export function onHold(button, onDone, ms = HOLD_MS) {
   });
   button.addEventListener('keyup', stop);
 }
-
-// 移した先の中継ぎ。使う側の import を直したら消す
-export { realVisitDate, countRealVisits, setRealVisit } from '../save/real-visits.js';

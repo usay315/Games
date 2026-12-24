@@ -1,9 +1,10 @@
 // 月の始まり、決まった月の行事、年に1回の決算と順位
-import { CATEGORY_ICON, CATEGORY_NAME, CONFIG } from '../../config.js';
-import { playBgm, sfx } from '../../sound/sound.js';
+import { CATEGORY_ICON, CATEGORY_NAME, CONFIG, formatMoney } from '../../config.js';
+import { sfx } from '../../sound/effects.js';
+import { playBgm } from '../../sound/sound.js';
 import { monthPop, omikujiBody } from '../../ui/cards.js';
-import { money } from '../../ui/dom.js';
-import { rankPanel, seasonNote, settlePanel } from '../../ui/panels.js';
+import { rankPanel, settlePanel } from '../../ui/panels/settle.js';
+import { seasonNote } from '../../ui/texts.js';
 import { nameTag } from '../messages.js';
 import { LAST_SPURT_MONTHS, monthsUntilSettle } from '../play-music.js';
 
@@ -42,7 +43,7 @@ export function createCalendarScenes(context) {
 
   function harvestText({ p, shops, total }) {
     const icons = shops.slice(0, 5).map((shopIndex) => board.shops[shopIndex].icon);
-    return `${nameTag(state.players[p])} ${icons.join('')} ＋${money(total)}`;
+    return `${nameTag(state.players[p])} ${icons.join('')} ＋${formatMoney(total)}`;
   }
 
   return {
@@ -70,7 +71,7 @@ export function createCalendarScenes(context) {
     // 順位の低い人への応援のお金
     async cheer(event) {
       sfx.star();
-      const rows = event.rows.map((row) => `${nameTag(state.players[row.p])} ＋${money(row.d)}`);
+      const rows = event.rows.map((row) => `${nameTag(state.players[row.p])} ＋${formatMoney(row.d)}`);
       messages.note(`📣 <b>おうえん！</b> ${rows.join('　')}`, 3200);
       await waits.pause(250);
     },
@@ -86,7 +87,7 @@ export function createCalendarScenes(context) {
       );
       const title = `${icon} <b>${CATEGORY_NAME[event.cat]} ${CATEGORY_NEWS[event.cat]}</b>`;
       const rows = event.rows.map(
-        (row) => `${nameTag(state.players[row.p])} お店${row.shops.length} ＋${money(row.d)}`,
+        (row) => `${nameTag(state.players[row.p])} お店${row.shops.length} ＋${formatMoney(row.d)}`,
       );
       messages.note(`${title}<br>${rows.join('<br>')}`, 3400);
       await waits.pause(250);

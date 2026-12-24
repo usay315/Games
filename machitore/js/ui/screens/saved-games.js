@@ -1,6 +1,6 @@
 // とちゅうでやめた遊び（つづき）の名前と、1つを選ばせる一覧
+import { savedGames } from '../../save/saves.js';
 import { faceImage } from '../dom.js';
-import { savedGames } from '../../save/profile.js';
 import { mapName } from '../map-names.js';
 import { handleClicks, openPopup } from './screen-base.js';
 

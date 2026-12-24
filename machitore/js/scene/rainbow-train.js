@@ -1,8 +1,8 @@
 // にじいろ列車。1台だけで、いないときは隠しておく
 import * as THREE from 'three';
-import { pointBetween } from '../rules/board.js';
+import { pointBetween } from '../rules/geo.js';
 import { easeOutBack, linear } from './animation.js';
-import { buildVehicle, rainbowTrainGeometry } from './models.js';
+import { buildVehicle, rainbowTrainGeometry } from './models/vehicles.js';
 import { orientationMatrix } from './projection.js';
 import { parkedDirection } from './tokens.js';
 

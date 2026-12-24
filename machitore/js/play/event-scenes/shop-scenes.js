@@ -1,9 +1,10 @@
 // お金の動きと店。買う、育てる、売る、まちのスター、ゆめのタワー
-import { CONFIG } from '../../config.js';
-import { addShop, countUp } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { townName } from '../../ui/cards.js';
-import { money, toast } from '../../ui/dom.js';
+import { CONFIG, formatMoney } from '../../config.js';
+import { countUp } from '../../save/records.js';
+import { addShop } from '../../save/zukan.js';
+import { sfx } from '../../sound/effects.js';
+import { toast } from '../../ui/dom.js';
+import { placeName } from '../../ui/texts.js';
 import { nameTag, speakerOf } from '../messages.js';
 
 // 理由（money の why）ごとの見せ方。ここにない理由は、音と紙ふぶきも付ける
@@ -39,8 +40,8 @@ export function createShopScenes(context) {
   const areaOfShop = (shopIndex) => board.towns[board.shops[shopIndex].town].area;
 
   return {
-    async money(event) {
-      const amountText = `${event.d > 0 ? '＋' : ''}${money(event.d)}`;
+    async formatMoney(event) {
+      const amountText = `${event.d > 0 ? '＋' : ''}${formatMoney(event.d)}`;
       const isGain = event.d > 0;
       if (COUNT_ONLY.includes(event.why)) {
         hud.count(event.p, event.left);
@@ -79,7 +80,7 @@ export function createShopScenes(context) {
       effects.floatText(effects.shopPosition(event.shop), `${shop.icon} ${shop.name}`);
       if (player.human) return;
       await messages.tell(
-        `${nameTag(player)}が ${townName(board.towns[townId])}の「${shop.name}」を 買った`,
+        `${nameTag(player)}が ${placeName(board.towns[townId])}の「${shop.name}」を 買った`,
         speakerOf(player),
         1000,
       );
@@ -114,7 +115,7 @@ export function createShopScenes(context) {
       stage.syncStars();
       stage.repaint(areaOfShop(event.shop));
       hud.players();
-      toast(`${shop.icon} ${shop.name}を ${money(event.price)}で 売った`, 1500);
+      toast(`${shop.icon} ${shop.name}を ${formatMoney(event.price)}で 売った`, 1500);
     },
 
     // まちの店が1人の持ち物でそろった
@@ -123,7 +124,7 @@ export function createShopScenes(context) {
       stage.syncStars();
       sfx.star();
       effects.confetti(stage.tokenFrame(event.p), 40, { speed: 12, life: 1.5 });
-      const town = townName(board.towns[event.town]);
+      const town = placeName(board.towns[event.town]);
       await messages.shout('まちの スター！', 1200, `${town}の お店が ぜんぶ そろった。もうけ 2{倍|ばい}`);
     },
 

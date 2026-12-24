@@ -1,12 +1,18 @@
 // 結果の画面。遊びの結果を端末に記録してから、順位・新記録・もらったきっぷ・賞を見せる
 import { PLAYER_COLORS } from '../../characters.js';
+import { formatMoney } from '../../config.js';
 import { playLogs } from '../../play/play-log.js';
-import { kmText } from '../../rules/trip.js';
-import { addPlay, addResult, addTrip, checkMedals } from '../../save/profile.js';
+import { kmText } from '../../rules/trail.js';
+import { checkMedals } from '../../save/medals.js';
+import { addResult } from '../../save/records.js';
 import { addTickets, earnedTickets } from '../../save/tickets.js';
-import { playBgm, sfx } from '../../sound/sound.js';
-import { chart, faceImage, money, nameWithKana } from '../dom.js';
-import { rankRows, teamBar } from '../panels.js';
+import { addTrip } from '../../save/trips.js';
+import { addPlay } from '../../save/zukan.js';
+import { sfx } from '../../sound/effects.js';
+import { playBgm } from '../../sound/sound.js';
+import { worthChart } from '../chart.js';
+import { faceImage, nameWithKana } from '../dom.js';
+import { rankRows, teamBar } from '../panels/settle.js';
 import { openTripSheet } from '../print/trip-sheet.js';
 import { showPlayLog } from './play-log-view.js';
 import { handleClicks, showScreen } from './screen-base.js';
@@ -73,14 +79,14 @@ function twoMapsHTML(game) {
     .sort((a, b) => b.japan + b.world - a.japan - a.world)
     .map(
       ({ player, japan, world }, i) =>
-        `<div>${i + 1}{位|い} ${faceImage(player.char)} ${money(japan)} ＋ ${money(world)} ＝ <b>${money(japan + world)}</b></div>`,
+        `<div>${i + 1}{位|い} ${faceImage(player.char)} ${formatMoney(japan)} ＋ ${formatMoney(world)} ＝ <b>${formatMoney(japan + world)}</b></div>`,
     );
   return `<div class="box legB"><h3>🗾 日本 ＋ 🌍 {世界|せかい} ＝ ぜんぶの たび</h3>${rows.join('')}</div>`;
 }
 
-function worthChart(players) {
+function worthChartHTML(players) {
   const histories = players.map((player) => player.history);
-  return `<div style="width:100%;max-width:42em">${chart(players, histories)}</div>`;
+  return `<div style="width:100%;max-width:42em">${worthChart(histories)}</div>`;
 }
 
 function footprintsHTML({ players }, board) {
@@ -155,7 +161,7 @@ export function showResult(go, game, again, abroad) {
       rewardsHTML(saved),
       rankRows(game, state.over.ranking),
       twoMapsHTML(game),
-      worthChart(state.players),
+      worthChartHTML(state.players),
       footprintsHTML(state, board),
       prizesHTML(game),
       bestShopHTML(game),

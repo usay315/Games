@@ -1,14 +1,16 @@
 // 手番の最初の入力。さいころを振るか、カプセルを使うか、嵐に備えるか、お金を分けるかを選ぶ
-import { money, toast } from '../ui/dom.js';
-import { WEATHER, missionLine, regionName } from '../ui/cards.js';
-import { PEST_INFO, givePanel, itemsPanel } from '../ui/panels.js';
-import { store } from '../save/profile.js';
+import { formatMoney } from '../config.js';
+import { store } from '../save/storage.js';
+import { toast } from '../ui/dom.js';
+import { itemsPanel } from '../ui/panels/items.js';
+import { givePanel } from '../ui/panels/party.js';
+import { WEATHER, missionLine, regionName, PEST_INFO } from '../ui/texts.js';
 
 export function createRollInput(context) {
   const { game, state, board, mapData, hud, panel, progress, coach, isPanelOpen } = context;
 
   function prepButton({ kind, region, cost, can }) {
-    const detail = `${WEATHER[kind][0]} ${regionName(mapData, region)}・${cost ? money(cost) : 'ただ'}`;
+    const detail = `${WEATHER[kind][0]} ${regionName(mapData, region)}・${cost ? formatMoney(cost) : 'ただ'}`;
     return `<button data-a="prep" ${can ? '' : 'disabled'}>☂️ そなえる<small>${detail}</small></button>`;
   }
 
@@ -57,7 +59,7 @@ export function createRollInput(context) {
       }
     }
     const income = game.shopsOf(player.i).reduce((sum, shopIndex) => sum + game.income(shopIndex), 0);
-    return `<b>1年の もうけ ${money(income)}</b><span>${infoText(player, modifier)}</span>`;
+    return `<b>1年の もうけ ${formatMoney(income)}</b><span>${infoText(player, modifier)}</span>`;
   }
 
   function rollHtml(player) {

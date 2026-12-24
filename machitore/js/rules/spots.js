@@ -1,8 +1,8 @@
 // 特別なマス：温泉（疲れが取れて、次のさいころが増える）と空港（お金を払うと、ほかの空港のまちへ飛べる）。
 // 場所は地図のデータの spots に、まちの id で書く。そのまちのとなりのマスが、特別なマスに変わる
 import { CONFIG } from '../config.js';
-import { distKm } from './board.js';
 import { roundToTen } from './context.js';
+import { distKm } from './geo.js';
 import { randomInt } from './random.js';
 
 const SPOTS = CONFIG.spots;

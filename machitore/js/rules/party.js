@@ -1,8 +1,8 @@
 // 家族で盛り上がるための遊び：じゃんけん、クイズ大会、ノリノリ、ふしぎな石、大きなバッグ、けっせん。
 // 負けてもお金は減らさず、下の順位のプレイヤーほど得をするように作る
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
+import { distancesFrom } from './paths.js';
 import { createQuiz } from './quiz.js';
 import { pickOne, randomInt, shuffle } from './random.js';
 import { NONE, rememberQuiz } from './state.js';

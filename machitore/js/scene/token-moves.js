@@ -1,6 +1,6 @@
 // 駒が線路に沿って進む動きと、空を飛んで遠くのまちへ移る動き。どちらもカメラが駒を追う
 import * as THREE from 'three';
-import { pointBetween } from '../rules/board.js';
+import { pointBetween } from '../rules/geo.js';
 import { easeOut, linear } from './animation.js';
 import { playAction, setVehicleKind } from './tokens.js';
 

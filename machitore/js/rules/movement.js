@@ -1,6 +1,6 @@
 // さいころと移動：さいころを振る、選んだマスまで歩く、飛んで移る
-import { distancesFrom, reachableNodes } from './board.js';
 import { roundToTen } from './context.js';
+import { distancesFrom, reachableNodes } from './paths.js';
 import { randomInt } from './random.js';
 import { countDown } from './state.js';
 

@@ -1,5 +1,6 @@
 // ランドマークの記念写真
-import { landmarkPhotoUrl, nameWithKana, ruby, sheet, withoutKana } from '../dom.js';
+import { withoutKana } from '../../kana.js';
+import { landmarkPhotoUrl, nameWithKana, ruby, sheet } from '../dom.js';
 import { CLOSE_ROW, makeClosable } from './common.js';
 
 export const findLandmark = (mapData, townId) => (mapData.landmarks || []).find((mark) => mark.town === townId);

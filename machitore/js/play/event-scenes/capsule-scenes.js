@@ -1,9 +1,10 @@
 // カプセルを手に入れる、使う、売る、捨てる
+import { formatMoney } from '../../config.js';
 import { ITEMS } from '../../rules/items.js';
-import { addToZukan } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { money, toast } from '../../ui/dom.js';
-import { capsulePanel } from '../../ui/panels.js';
+import { addToZukan } from '../../save/zukan.js';
+import { sfx } from '../../sound/effects.js';
+import { toast } from '../../ui/dom.js';
+import { capsulePanel } from '../../ui/panels/items.js';
 import { nameTag, speakerOf } from '../messages.js';
 
 // 別の出来事の途中でもらうもの。カードは出さず、名前だけを浮かべる
@@ -69,7 +70,7 @@ export function createCapsuleScenes(context) {
 
     async sold(event) {
       sfx.sold();
-      toast(`${ITEMS[event.item].icon} ${money(event.price)}で 売れた`, 1000);
+      toast(`${ITEMS[event.item].icon} ${formatMoney(event.price)}で 売れた`, 1000);
     },
 
     // ここから下は、使ったカプセルの効果
@@ -94,7 +95,7 @@ export function createCapsuleScenes(context) {
     async bank(event) {
       sfx.coin(4);
       await messages.tell(
-        `<b>${money(event.v)}</b>を ちょきんばこへ。けっさんで 2わり ふえて もどって くるよ`,
+        `<b>${formatMoney(event.v)}</b>を ちょきんばこへ。けっさんで 2わり ふえて もどって くるよ`,
         { emoji: '🐷' },
         1800,
       );

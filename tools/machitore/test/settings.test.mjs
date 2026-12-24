@@ -1,8 +1,8 @@
 // 速さと演出の設定のテスト。始めの値と、古い版の設定の読みかえ
+import { setSetting, settings } from '../../../machitore/js/save/settings.js';
 import { clearStorage, storage } from './fake-storage.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { setSetting, settings } from '../../../machitore/js/save/profile.js';
 
 const saveOldSettings = (values) => {
   storage['machitore.settings'] = JSON.stringify(values);

@@ -1,8 +1,8 @@
 // まちの店を全部そろえたプレイヤーの印。まちの上で回る、持ち主の色の星
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../characters.js';
-import { starGeometry } from './models.js';
 import { directionAt, orientationMatrix, pointAbove } from './projection.js';
+import { starGeometry } from './shapes.js';
 
 const WHITE = new THREE.Color('#ffffff');
 

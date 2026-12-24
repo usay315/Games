@@ -1,8 +1,9 @@
 // カラッポン。くっつく、うつる、いたずらをする、防ぐ、育つ、眠る
+import { formatMoney } from '../../config.js';
 import { ITEMS } from '../../rules/items.js';
-import { playBgm, sfx } from '../../sound/sound.js';
-import { money } from '../../ui/dom.js';
-import { PEST_INFO } from '../../ui/panels.js';
+import { sfx } from '../../sound/effects.js';
+import { playBgm } from '../../sound/sound.js';
+import { PEST_INFO } from '../../ui/texts.js';
 import { EMOTE } from '../emotes.js';
 import { nameTag } from '../messages.js';
 
@@ -14,8 +15,8 @@ function mischiefText({ act, form, d: amount = 0, item }) {
   const name = PEST_INFO.form[form];
   const itemName = item ? ITEMS[item].name : '';
   return {
-    eat: `${name}が お金を ぱくっ！ <b>${money(amount)}</b> 食べられた`,
-    gobble: `${name}が 大あばれ！ <b>${money(amount)}</b>と「${itemName}」を 食べられた`,
+    eat: `${name}が お金を ぱくっ！ <b>${formatMoney(amount)}</b> 食べられた`,
+    gobble: `${name}が 大あばれ！ <b>${formatMoney(amount)}</b>と「${itemName}」を 食べられた`,
     item: `${name}が カプセル「${itemName}」を 食べちゃった`,
     slow: `${name}が 足に からまる… {次|つぎ}の さいころが はんぶん`,
     empty: `${name}は お金を さがしたけど、おさいふは 空っぽ！ {助|たす}かった`,
@@ -102,7 +103,7 @@ export function createPestScenes(context) {
       stage.syncBags();
       for (const node of event.spots) stage.spray(stage.map.nodeFrame[node], 10);
       messages.note(
-        `💰 ${PEST_INFO.name}の おなかから <b>${money(event.total)}</b>！ ちらばった ふくろは、だれでも ひろえるよ`,
+        `💰 ${PEST_INFO.name}の おなかから <b>${formatMoney(event.total)}</b>！ ちらばった ふくろは、だれでも ひろえるよ`,
         3800,
       );
       await waits.pause(700);

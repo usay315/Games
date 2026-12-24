@@ -1,6 +1,6 @@
 // いまできる行動（options）を、場面（state.phase）ごとにまとめる。画面のボタンと CPU が使う
 import { CONFIG } from '../config.js';
-import { distancesFrom, reachableNodes } from './board.js';
+import { distancesFrom, reachableNodes } from './paths.js';
 
 // 協力する遊びで、ほかのプレイヤーにお金を渡せる持ち金の下限
 const LOWEST_MONEY_TO_GIVE = 100;

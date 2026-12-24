@@ -1,8 +1,10 @@
-// じぶんの えきを作る・直す画面。場所、駅の名前、3つの店を決めて保存する
-import { checkMedals, cleanName, deleteMyTown, myTowns, saveMyTown } from '../../save/profile.js';
+// じぶんのえきを作る・直す画面。場所、駅の名前、3つの店を決めて保存する
+import { checkMedals } from '../../save/medals.js';
+import { cleanName, deleteMyTown, myTowns, saveMyTown } from '../../save/my-towns.js';
 import { $ } from '../dom.js';
 import { MAP_CHOICES } from '../map-names.js';
-import { loadMapShape, onSegment, segmentButtons } from '../panels.js';
+import { loadMapShape } from '../map-svg.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
 import { createTownMap } from './my-town-map.js';
 import { changeShopSize, DEFAULT_SHOPS, drawShops, openShopKindSheet, renameShop } from './my-town-shops.js';
 import { confirmDelete, handleClicks, loadMapData, showScreen, topBar } from './screen-base.js';

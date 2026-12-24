@@ -1,7 +1,7 @@
 // 行き先の入力。地図のマス、まちのボタン、キーボードのどれでも選べて、もう一度選ぶか「行く」で決まる
+import { settings } from '../save/settings.js';
+import { sfx } from '../sound/effects.js';
 import { $, nameWithKana } from '../ui/dom.js';
-import { sfx } from '../sound/sound.js';
-import { settings } from '../save/profile.js';
 import { tileInfo } from './tile-info.js';
 
 const MAX_TOWN_CHIPS = 14; // 下に並べるまちのボタンの数

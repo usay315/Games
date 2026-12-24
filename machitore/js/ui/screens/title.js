@@ -1,9 +1,11 @@
 // タイトルの画面。どの画面へ行くかは main.js の go に任せる
-import { playBgm } from '../../sound/sound.js';
-import { medals, savedGames, zukan } from '../../save/profile.js';
+import { medals } from '../../save/medals.js';
+import { savedGames } from '../../save/saves.js';
 import { tickets } from '../../save/tickets.js';
-import { handleClicks, showScreen } from './screen-base.js';
+import { zukan } from '../../save/zukan.js';
+import { playBgm } from '../../sound/sound.js';
 import { pickSavedGame, savedGameName } from './saved-games.js';
+import { handleClicks, showScreen } from './screen-base.js';
 import { LOGO } from './title-logo.js';
 
 const CREDIT =

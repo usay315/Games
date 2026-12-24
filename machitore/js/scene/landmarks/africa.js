@@ -1,11 +1,9 @@
 // アフリカの名所の3D：cairo（ピラミッドとスフィンクス）、livingstone（ビクトリアの滝）、antananarivo（バオバブの並木）、capetown（テーブルマウンテン）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   extrudedShape,
   flatShape,
@@ -19,7 +17,6 @@ import {
   prism,
   rough,
   setRoughSeed,
-  sphere,
   tree,
 } from './landmark-shapes.js';
 

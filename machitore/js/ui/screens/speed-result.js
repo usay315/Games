@@ -1,7 +1,7 @@
 // はやさしらべの表示。始める前のシート、計測中の画面、結果のシート
 // 計測は scene/speed-test.js、舞台の入れかえは main.js が行う
+import { setSetting, settings } from '../../save/settings.js';
 import { GRADE, gradeOf, graphicsText, lastSpeedResult, SPEED_PARTS, speedText } from '../../scene/speed-test.js';
-import { setSetting, settings } from '../../save/profile.js';
 import { $, $$, htmlToElement, ruby } from '../dom.js';
 import { mapName } from '../map-names.js';
 import { clearScreen, copyText, handleClicks, openPopup } from './screen-base.js';

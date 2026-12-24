@@ -1,6 +1,6 @@
 // 端末に保存した旅の記録（save/profile.js の tripRecord）から、紙に出すものを取りだす関数
 import { CHARACTERS } from '../../characters.js';
-import { withKana } from '../../rules/quiz.js';
+import { withKana } from '../../kana.js';
 import { storyOf } from '../../rules/shop-stories.js';
 import { faceImage } from '../dom.js';
 
@@ -13,7 +13,7 @@ import { faceImage } from '../dom.js';
  * @property {string[]|null} part 地方だけで遊んだときの、地方の id
  * @property {boolean} coop みんなで力を合わせる遊びかたか
  * @property {number[]} rank 1位から順の、プレイヤーの番号
- * @property {object[]} custom じぶんの えき
+ * @property {object[]} custom じぶんのえき
  * @property {TripPlayer[]} p
  */
 /**

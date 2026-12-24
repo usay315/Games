@@ -2,7 +2,7 @@
 import { isBrief } from './speed-control.js';
 
 // 演出を「みじかく」にしたときの待ち時間の割合
-export const BRIEF_WAIT_RATE = 0.55;
+const BRIEF_WAIT_RATE = 0.55;
 
 export function createWaits({ stage, progress }) {
   const pending = new Set(); // 待っている pause を終わらせる関数

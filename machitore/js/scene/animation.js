@@ -2,7 +2,7 @@
 
 // 変化のつけ方。進み具合 t（0〜1）を受けとり、見た目の進み具合を返す
 export const linear = (t) => t;
-export const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 // 1 を少し行きすぎてから戻る
 export const easeOutBack = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 // 終わりに近づくほどゆっくりになる。power が大きいほど、はじめが速い

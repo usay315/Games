@@ -1,6 +1,6 @@
 // カラッポンの3D。とりついたプレイヤーの駒の横に浮かぶ
 import * as THREE from 'three';
-import { buildPest } from './models.js';
+import { buildPest } from './models/pest.js';
 import { orientationMatrix } from './projection.js';
 
 // 駒の右にどれだけ離すか。体が大きいほど離し、駒が隠れないようにする

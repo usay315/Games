@@ -1,8 +1,9 @@
 // 遊びの始まり、新しい目的地、手番の交代
 import { PLAYER_COLORS } from '../../characters.js';
-import { sfx } from '../../sound/sound.js';
-import { areaName, townName } from '../../ui/cards.js';
-import { faceImage, htmlToElement, money } from '../../ui/dom.js';
+import { formatMoney } from '../../config.js';
+import { sfx } from '../../sound/effects.js';
+import { faceImage, htmlToElement } from '../../ui/dom.js';
+import { placeName } from '../../ui/texts.js';
 import { isBrief } from '../speed-control.js';
 
 export function createTurnScenes(context) {
@@ -48,16 +49,16 @@ export function createTurnScenes(context) {
       });
       stage.lookAtPlayer(0, { dist: stage.viewRange.start * 1.15 });
       sfx.whistle();
-      await messages.shout('しゅっぱつ！', 1500, `${townName(board.towns[event.town])}から スタート`);
+      await messages.shout('しゅっぱつ！', 1500, `${placeName(board.towns[event.town])}から スタート`);
       if (isBrief()) return;
       await messages.tell(
-        `みんなに <b>${money(event.money)}</b>と カプセルを くばったよ。お店を 買って、もうけを ふやそう！`,
+        `みんなに <b>${formatMoney(event.money)}</b>と カプセルを くばったよ。お店を 買って、もうけを ふやそう！`,
         { emoji: '🎒' },
         2600,
       );
       if (!state.opts.coop) return;
       await messages.tell(
-        `<b>みんなで</b>：みんなの そうしさんを 足して <b>${money(game.team().target)}</b>を めざそう！ お金は わけ合えるよ`,
+        `<b>みんなで</b>：みんなの そうしさんを 足して <b>${formatMoney(game.team().target)}</b>を めざそう！ お金は わけ合えるよ`,
         { emoji: '🤝' },
         4200,
       );
@@ -82,8 +83,8 @@ export function createTurnScenes(context) {
       effects.confetti(stage.map.nodeFrame[event.node], 40, { speed: 13, life: 1.6 });
       const area = board.areas[town.area];
       const region = mapData.regions.find(({ id }) => id === town.region);
-      const areaText = town.name === area.name ? '' : `・${areaName(area)}`;
-      await messages.shout(townName(town), 1350, `つぎの もくてきち（${region.name}${areaText}）`);
+      const areaText = town.name === area.name ? '' : `・${placeName(area)}`;
+      await messages.shout(placeName(town), 1350, `つぎの もくてきち（${region.name}${areaText}）`);
       const landmark = stage.markOf(town.id);
       if (landmark) stage.bounce(landmark);
       if (!isBrief()) messages.note(`🚩 ${town.fact || town.hint}`, 5200);

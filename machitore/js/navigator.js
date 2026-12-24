@@ -2,30 +2,26 @@
 //
 // canvas は1つしかないので、タイトルの後ろの地球と対戦は、片方を片づけてからもう片方を始める。
 import { setDebugPlay } from './debug-api.js';
-import { showErrorScreen } from './ui/error-screen.js';
 import { sameTripOptions, worldTripOptions } from './next-trip.js';
 import { LESSON } from './play/lesson.js';
 import { startPlay } from './play/play.js';
-import { freeSlot, savedGames } from './save/profile.js';
+import { freeSlot, savedGames } from './save/saves.js';
 import { measureSpeed, saveSpeedResult } from './scene/speed-test.js';
-import { createStage } from './scene/stage.js';
 import { STAGE_OPTIONS } from './scene/stage-options.js';
+import { createStage } from './scene/stage.js';
 import { $, $$, wipe } from './ui/dom.js';
-import {
-  clearScreen,
-  loadMapData,
-  showHowToPlay,
-  showMapSelect,
-  showMyTownScreen,
-  showOptions,
-  showQuizTraining,
-  showResult,
-  showSpeedProgress,
-  showSpeedResult,
-  showTickets,
-  showTitle,
-  showZukanScreen,
-} from './ui/screens.js';
+import { showErrorScreen } from './ui/error-screen.js';
+import { showHowToPlay } from './ui/screens/how-to-play.js';
+import { showMapSelect } from './ui/screens/map-select.js';
+import { showMyTownScreen } from './ui/screens/my-town.js';
+import { showOptions } from './ui/screens/options.js';
+import { showQuizTraining } from './ui/screens/quiz-training.js';
+import { showResult } from './ui/screens/result.js';
+import { clearScreen, loadMapData } from './ui/screens/screen-base.js';
+import { showSpeedProgress, showSpeedResult } from './ui/screens/speed-result.js';
+import { showTickets } from './ui/screens/tickets.js';
+import { showTitle } from './ui/screens/title.js';
+import { showZukanScreen } from './ui/zukan/zukan.js';
 
 // go に渡す行き先の名前と、出す画面
 const SCREENS = {

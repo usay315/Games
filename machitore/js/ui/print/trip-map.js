@@ -1,8 +1,8 @@
 // 旅のしおりの地図。通った県や国の色、プレイヤーごとの道、着いたもくてきちの番号をかく
 import { PLAYER_COLORS } from '../../characters.js';
-import { trailLines } from '../../rules/trip.js';
-import { mapPaths } from '../dom.js';
+import { trailLines } from '../../rules/trail.js';
 import { createPlotter } from '../flat-map.js';
+import { mapPaths } from '../map-svg.js';
 import { travelersOf } from './trip-data.js';
 
 const MAP_WIDTH_MM = 190; // 紙の上での地図の幅

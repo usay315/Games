@@ -1,10 +1,10 @@
 // 1回の遊びの進行。ルールの計算が返す出来事を順に見せ、次の行動を待ち、計算に渡すことをくり返す
 //
 // 部品の組み立ては context.js、出来事ごとの見せ方は event-scenes/、行動の選び方は turn-action.js にある。
-import { lessonEndPanel } from '../ui/panels.js';
+import { deleteSave } from '../save/saves.js';
 import { playBgm } from '../sound/sound.js';
 import { hush } from '../sound/voice.js';
-import { deleteSave } from '../save/profile.js';
+import { lessonEndPanel } from '../ui/panels/lesson-end.js';
 import { createPlayContext } from './context.js';
 import { createEventScenes } from './event-scenes/index.js';
 import { createTurnAction } from './turn-action.js';

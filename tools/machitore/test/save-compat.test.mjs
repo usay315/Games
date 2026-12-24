@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { buildBoard } from '../../../machitore/js/rules/board.js';
 import { chooseAction } from '../../../machitore/js/rules/cpu.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
-import { tripRecord } from '../../../machitore/js/save/profile.js';
+import { tripRecord } from '../../../machitore/js/save/trips.js';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers, finishGame, playToEnd, playUntil, saveAndLoad, seededRandom } from './helpers.mjs';
 

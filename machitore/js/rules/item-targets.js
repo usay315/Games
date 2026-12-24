@@ -1,7 +1,7 @@
 // カプセルが使えるかどうかと、使うときに選べる店やまち
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
 import { ITEMS } from './items.js';
+import { distancesFrom } from './paths.js';
 import { randomInt } from './random.js';
 
 // ちょきんばこを使うのに必要な持ち金

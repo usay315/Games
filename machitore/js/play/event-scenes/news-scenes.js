@@ -1,8 +1,11 @@
 // 年のニュース、天気予報と嵐、新しい線路、ハプニングのマス、流れ星
-import { countUp, learnFeature } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { WEATHER, newsBody, regionName, townName, warnBody } from '../../ui/cards.js';
-import { money, ruby, sheet, toast } from '../../ui/dom.js';
+import { formatMoney } from '../../config.js';
+import { learnFeature } from '../../save/features.js';
+import { countUp } from '../../save/records.js';
+import { sfx } from '../../sound/effects.js';
+import { newsBody, warnBody } from '../../ui/cards.js';
+import { ruby, sheet, toast } from '../../ui/dom.js';
+import { WEATHER, regionName, placeName } from '../../ui/texts.js';
 import { nameTag } from '../messages.js';
 
 // ハプニングのマスで起きること。[絵文字, 見出し, 説明]
@@ -45,8 +48,8 @@ export function createNewsScenes(context) {
   // 嵐の結果を1人分ずつ伝える文。by は無事だった理由で、店が壊れたときは空
   function stormResultText({ p, by, n: shopCount, d: amount }) {
     const player = nameTag(state.players[p]);
-    if (by) return `${player}：🛡️ ${SAFE_REASON[by]} ぶじ！ お{礼|れい} ＋${money(amount)}`;
-    return `${player}：お店 ${shopCount}つを なおす お金 ${money(amount)}`;
+    if (by) return `${player}：🛡️ ${SAFE_REASON[by]} ぶじ！ お{礼|れい} ＋${formatMoney(amount)}`;
+    return `${player}：お店 ${shopCount}つを なおす お金 ${formatMoney(amount)}`;
   }
 
   async function showMissedStorm(event) {
@@ -114,7 +117,7 @@ export function createNewsScenes(context) {
     // 嵐に備えた。price が 0 なのは、なかまが手伝ったとき
     async prep(event) {
       const player = nameTag(state.players[event.p]);
-      const priceText = event.price ? `（${money(event.price)}）` : ' なかまが 手つだって くれて、ただ！';
+      const priceText = event.price ? `（${formatMoney(event.price)}）` : ' なかまが 手つだって くれて、ただ！';
       sfx.shield();
       hud.players();
       await messages.tell(
@@ -133,7 +136,7 @@ export function createNewsScenes(context) {
       await stage.openLine(event.k);
       sfx.build();
       const title = event.kind === 'air' ? '新しい 空の 道！' : '新しい {線路|せんろ}！';
-      await messages.shout(title, 1100, `${townName(from)} 〜 ${townName(to)}`);
+      await messages.shout(title, 1100, `${placeName(from)} 〜 ${placeName(to)}`);
       await messages.introduceFeature(
         'line',
         '10月に 新しい 道が できる。近道に なるかも！（この {遊|あそ}びの 中だけの 道だよ）',

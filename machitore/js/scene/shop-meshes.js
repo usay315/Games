@@ -1,9 +1,10 @@
 // 店の3D。同じ形の店を1つの InstancedMesh にまとめ、見えている分だけを描く
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../characters.js';
-import { SHOP_GEOMETRIES, emptyPlotGeometry, shopGeometry, shopMaterial } from './models.js';
+import { SHOP_GEOMETRIES, emptyPlotGeometry, shopGeometry, shopMaterial } from './models/shops.js';
 import { orientationMatrix } from './projection.js';
-import { SIGHT_GEOMETRIES, sightType } from './sights.js';
+import { SIGHT_GEOMETRIES } from './sights.js';
+import { sightType } from './sights/sight-type.js';
 import { createTownBuildings } from './town-buildings.js';
 
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);

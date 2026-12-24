@@ -1,6 +1,6 @@
 // ハプニングのマス：無作為に選んだ出来事が1つ起きる。季節や、店を持っているかで候補が変わる
-import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
+import { distancesFrom } from './paths.js';
 import { pickOne } from './random.js';
 
 // もらうお金と落とすお金（万円）。年ごとに GROWTH_PER_YEAR の割合で増える

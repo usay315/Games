@@ -1,10 +1,12 @@
 // 遊びの途中に出す言葉。大きな字、吹き出し、上に出る知らせ、カード、読み上げ、練習の助言
-import { CONFIG } from '../config.js';
 import { PLAYER_COLORS } from '../characters.js';
-import { faceImage, htmlToElement, ruby, sayBox, toast } from '../ui/dom.js';
-import { card } from '../ui/cards.js';
+import { CONFIG } from '../config.js';
+import { learnFeature } from '../save/features.js';
+import { checkMedals } from '../save/medals.js';
 import { speak } from '../sound/voice.js';
-import { checkMedals, learnFeature } from '../save/profile.js';
+import { card } from '../ui/cards.js';
+import { faceImage, htmlToElement, ruby, toast } from '../ui/dom.js';
+import { sayBox } from '../ui/hud.js';
 import { isBrief } from './speed-control.js';
 
 // 声の長さは実際の時間なので、演出が「みじかく」のときに pause が縮める分を打ち消す

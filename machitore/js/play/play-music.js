@@ -1,7 +1,7 @@
 // 遊んでいる間の曲。カラッポンの大きさ、残りの月数、手番のプレイヤーがいる地方と季節で変わる
+import { settings } from '../save/settings.js';
 import { playBgm } from '../sound/sound.js';
 import { seasonOf } from '../sound/tunes.js';
-import { settings } from '../save/profile.js';
 
 // 残りがこの月数になると、最後の追いこみの曲に変わる
 export const LAST_SPURT_MONTHS = 6;

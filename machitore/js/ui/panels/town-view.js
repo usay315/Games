@@ -1,9 +1,10 @@
 // まちのパネルの HTML。見出し、まちの紹介、店の一覧、カプセル屋。押した時の動きは town.js にある
-import { CONFIG, formatMoney } from '../../config.js';
 import { PLAYER_COLORS } from '../../characters.js';
+import { CONFIG, formatMoney } from '../../config.js';
+import { withoutKana } from '../../kana.js';
 import { ITEMS } from '../../rules/items.js';
 import { storyOfShop, storyBody } from '../../rules/shop-stories.js';
-import { landmarkPhotoUrl, nameWithKana, withoutKana } from '../dom.js';
+import { landmarkPhotoUrl, nameWithKana } from '../dom.js';
 import { listRow, priceButton, ringedFace, rowList, stars } from './common.js';
 
 const NO_MONEY = 'お金が たりない';

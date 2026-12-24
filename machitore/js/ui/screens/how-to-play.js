@@ -1,6 +1,6 @@
 // あそびかたの画面。遊びの流れ、カプセルの一覧、保護者向けの説明
 import { ITEMS, LISTED_ITEMS } from '../../rules/items.js';
-import { PEST_INFO } from '../panels.js';
+import { PEST_INFO } from '../texts.js';
 import { handleClicks, showScreen, topBar } from './screen-base.js';
 
 // 保護者向けの説明。大人が読む文なので、ふりがなを付けない

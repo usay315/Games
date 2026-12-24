@@ -1,12 +1,10 @@
 // 近畿の名所の3D：himeji（姫路城）、nara（東大寺の大仏）、kyoto（金閣）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   FULL_TURN,
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   extrudedShape,
   frustum,
@@ -18,7 +16,6 @@ import {
   plate,
   pointAround,
   prism,
-  sphere,
   starPoints,
   tree,
 } from './landmark-shapes.js';

@@ -1,8 +1,8 @@
 // 行ける所の印（足もとの輪と、その上の矢印）と、選んだ行き先までの道の線
 import * as THREE from 'three';
-import { pointBetween } from '../rules/board.js';
-import { starGeometry } from './models.js';
+import { pointBetween } from '../rules/geo.js';
 import { directionAt, orientationMatrix, pointAbove } from './projection.js';
+import { starGeometry } from './shapes.js';
 
 const { clamp } = THREE.MathUtils;
 

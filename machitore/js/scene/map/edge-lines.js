@@ -1,6 +1,6 @@
 // 線路・航路・空路の線。あとで開通する線路は、作っておいて隠す
 import * as THREE from 'three';
-import { pointBetween } from '../../rules/board.js';
+import { pointBetween } from '../../rules/geo.js';
 import { createCanvasTexture } from '../canvas-texture.js';
 import { addMesh, overlayMaterial, ribbonGeometry } from './ribbon.js';
 

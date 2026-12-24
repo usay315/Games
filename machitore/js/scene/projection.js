@@ -2,8 +2,6 @@
 // どちらも同じ形のオブジェクトを返すので、使う側は地図の種類で書き分けなくてよい
 import * as THREE from 'three';
 
-export { triangulate, isInsideRing } from './polygon.js';
-
 const { DEG2RAD } = THREE.MathUtils;
 
 /**

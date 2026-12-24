@@ -1,11 +1,9 @@
 // イギリス・オランダ・アイスランドの名所の3D：london（タワーブリッジ）、amsterdam（風車）、reykjavik（間欠泉）
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   circlePoints,
   cone,
-  cylinder,
   disc,
   frustum,
   icosahedron,
@@ -17,7 +15,6 @@ import {
   rough,
   setRoughSeed,
   snowyPeak,
-  sphere,
   waveLine,
 } from './landmark-shapes.js';
 

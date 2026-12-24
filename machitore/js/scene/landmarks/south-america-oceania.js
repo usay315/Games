@@ -1,10 +1,8 @@
 // 南アメリカとオセアニアの名所の3D：cusco（マチュピチュ）、easterisland（モアイ）、sydney（オペラハウス）
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   frustum,
   icosahedron,
@@ -14,7 +12,6 @@ import {
   prism,
   rough,
   setRoughSeed,
-  sphere,
   tree,
   trianglesGeometry,
 } from './landmark-shapes.js';

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../../../machitore/js/config.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
 import { ITEMS } from '../../../machitore/js/rules/items.js';
-import { cleanName } from '../../../machitore/js/save/profile.js';
+import { cleanName } from '../../../machitore/js/save/my-towns.js';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers, myTown, playToEnd, playUntil } from './helpers.mjs';
 

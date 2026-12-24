@@ -1,4 +1,5 @@
 // 読み上げ。端末に入っている声（speechSynthesis）で、画面の文を読む。文を端末の外には送らない
+import { kanaOnly } from '../kana.js';
 import { settings } from '../save/settings.js';
 
 // 設定の画面での選択肢。[設定の値, 画面での名前]
@@ -18,8 +19,7 @@ const UNSPOKEN = /\p{Extended_Pictographic}|[\u{1f1e6}-\u{1f1ff}]|\ufe0f|\u200d|
 
 // 画面の HTML を、声に出す文にする。読みがなの付いた漢字は、かなのほうを読む
 export const toSpeechText = (html) =>
-  String(html ?? '')
-    .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$2')
+  kanaOnly(html ?? '')
     .replace(/<ruby>[^<]*<rt>([^<]*)<\/rt><\/ruby>/g, '$1')
     // 文の区切りになるタグは読点に、ほかのタグは消す
     .replace(/<(br|\/p|\/h2|\/div|\/small|\/b)[^>]*>/g, '、')

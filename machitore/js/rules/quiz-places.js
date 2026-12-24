@@ -2,8 +2,9 @@
 //
 // どの関数も (board, state, level, areas) を受けとる。areas は出題してよい都道府県（国）で、盤にまちがある所だけ。
 // 作れないときは null を返す。乱数を引く順番を変えると、前と同じ種でも別の問題になる
+import { withKana, withoutKana } from '../kana.js';
+import { choiceCount, createQuestion } from './quiz-question.js';
 import { nextRandom, pickOne, shuffle } from './random.js';
-import { choiceCount, createQuestion, withKana, withoutKana } from './quiz-question.js';
 
 const nameOf = (place) => withKana(place.name, place.kana);
 const isWorld = (board) => board.id === 'world';

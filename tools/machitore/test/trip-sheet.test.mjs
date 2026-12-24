@@ -1,11 +1,11 @@
 // 旅のしおりのテスト。通った道の記録と、地図にかく線
+import { trailLines } from '../../../machitore/js/rules/trail.js';
+import { TRIPS_KEPT, addTrip, recentTrips } from '../../../machitore/js/save/trips.js';
+import { MAPS } from '../lib/maps.mjs';
 import { clearStorage } from './fake-storage.mjs';
+import { playToEnd } from './helpers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trailLines } from '../../../machitore/js/rules/trip.js';
-import { TRIPS_KEPT, addTrip, recentTrips } from '../../../machitore/js/save/profile.js';
-import { MAPS } from '../lib/maps.mjs';
-import { playToEnd } from './helpers.mjs';
 
 // 記録の中の「~」は、線路を通らずに着いたまちの印
 const townIdOf = (stop) => stop.replace('~', '');

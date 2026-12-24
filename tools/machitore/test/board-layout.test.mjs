@@ -1,8 +1,9 @@
 // 盤の形のテスト。マスの間隔、途中で開通する線路、ランドマークの置き場所
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBoard, distancesFrom } from '../../../machitore/js/rules/board.js';
+import { buildBoard } from '../../../machitore/js/rules/board.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
+import { distancesFrom } from '../../../machitore/js/rules/paths.js';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers, playUntil, saveAndLoad } from './helpers.mjs';
 

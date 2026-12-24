@@ -1,5 +1,5 @@
 // 画質。設定が「おまかせ」のときは、描画の遅い端末で画素の細かさと影を自動で下げる
-import { settings } from '../save/profile.js';
+import { settings } from '../save/settings.js';
 
 // これより長くかかったフレームを、遅いとみなす（秒）
 const SLOW_FRAME = 0.027;

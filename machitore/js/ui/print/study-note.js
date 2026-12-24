@@ -1,11 +1,12 @@
 // 自由研究ノート。表紙、旅のしおり、白地図、たしかめる紙を1さつにまとめて、一度に印刷する
 // ゲームで聞いた話を写すだけで終わらないように、本や地図で本当かを調べて書く欄を付ける
 import { STORY_KINDS } from '../../rules/shop-stories.js';
-import { recentTrips } from '../../save/profile.js';
-import { $, mapPaths } from '../dom.js';
+import { recentTrips } from '../../save/trips.js';
+import { $ } from '../dom.js';
 import { MAP_ICONS, mapName } from '../map-names.js';
-import { loadMapShape, onSegment, segmentButtons } from '../panels.js';
+import { mapPaths, loadMapShape } from '../map-svg.js';
 import { handleClicks, loadMapData, optionRow } from '../screens/screen-base.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
 import { blankMapSheet } from './blank-map.js';
 import { GAME_NAME, openPrintView } from './print-view.js';
 import { heardStory, travelersOf } from './trip-data.js';

@@ -1,6 +1,6 @@
 // 「本当に行った！」の記録。実際に行ったまちを、保護者の長押しで金色にする
 // 写真や現在地は使わない。記録はこの端末の中（localStorage）だけに残り、対戦の強さには影響しない
-import { store } from './profile.js';
+import { formatDay, store } from './storage.js';
 
 const STORE_KEY = 'real';
 const keyOf = (mapId, townId) => `${mapId}:${townId}`;
@@ -16,7 +16,7 @@ export const countRealVisits = (mapId = '') => Object.keys(realVisits()).filter(
 export function setRealVisit(mapId, townId, isVisited, day = new Date()) {
   const visits = realVisits();
   const key = keyOf(mapId, townId);
-  if (isVisited) visits[key] ||= `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
+  if (isVisited) visits[key] ||= formatDay(day);
   else delete visits[key];
   return store.set(STORE_KEY, visits);
 }

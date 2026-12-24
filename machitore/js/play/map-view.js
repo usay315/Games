@@ -1,7 +1,8 @@
 // 地図の見せ方。全体の見わたし、駒やマスへカメラを寄せること、地図のまちやランドマークのタップ
+import { sfx } from '../sound/effects.js';
 import { $ } from '../ui/dom.js';
-import { landmarkPanel, townPanel } from '../ui/panels.js';
-import { sfx } from '../sound/sound.js';
+import { landmarkPanel } from '../ui/panels/landmark.js';
+import { townPanel } from '../ui/panels/town.js';
 
 const OVERVIEW_PITCH = 66; // 見わたすときのカメラの角度（度）
 const TAP_RANGE = 40; // まちをタップしたとみなす距離（px）
@@ -68,7 +69,7 @@ export function createMapView({ game, mapData, stage, hud, panel, messages }) {
     if (landmark && (townNode == null || distanceTo(landmark.frame, 1) < distanceTo(townNode))) {
       sfx.toggle();
       stage.bounce(landmark);
-      landmarkPanel(panel, game, mapData, landmark);
+      landmarkPanel(panel, game, landmark);
     } else if (townNode != null) {
       townPanel(panel, game, mapData, board.nodes[townNode].town, {
         onWhy: (story) => messages.talk(story.text, true),

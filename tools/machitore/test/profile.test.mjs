@@ -1,24 +1,13 @@
 // 端末に残す記録（js/save/profile.js）のテスト。つづき、最高記録、メダル、ずかん
+import { MEDALS, checkMedals, unlockedSkins } from '../../../machitore/js/save/medals.js';
+import { addResult, records } from '../../../machitore/js/save/records.js';
+import { deleteSave, freeSlot, saveGame, savedGames } from '../../../machitore/js/save/saves.js';
+import { addLandmark, addPlay, addTown, zukan } from '../../../machitore/js/save/zukan.js';
+import { MAPS } from '../lib/maps.mjs';
 import { clearStorage, storage } from './fake-storage.mjs';
+import { createPlayers, playToEnd } from './helpers.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  MEDALS,
-  addLandmark,
-  addPlay,
-  addResult,
-  addTown,
-  checkMedals,
-  deleteSave,
-  freeSlot,
-  records,
-  saveGame,
-  savedGames,
-  unlockedSkins,
-  zukan,
-} from '../../../machitore/js/save/profile.js';
-import { MAPS } from '../lib/maps.mjs';
-import { createPlayers, playToEnd } from './helpers.mjs';
 
 const { game } = playToEnd(MAPS.japan, { players: createPlayers(3, { human: true }) });
 

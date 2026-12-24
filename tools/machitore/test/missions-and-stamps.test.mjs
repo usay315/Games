@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../../../machitore/js/config.js';
-import { MISSIONS, kmText } from '../../../machitore/js/rules/trip.js';
+import { kmText } from '../../../machitore/js/rules/trail.js';
+import { MISSIONS } from '../../../machitore/js/rules/trip.js';
 import { MAPS } from '../lib/maps.mjs';
 import { average, eventsOfType, playToEnd } from './helpers.mjs';
 

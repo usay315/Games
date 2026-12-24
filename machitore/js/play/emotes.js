@@ -1,7 +1,7 @@
 // あいさつのスタンプ。人はいつでも押せて、CPU も出来事に合わせてときどき押す。ルールの計算には関わらない
-import { $, $$, htmlToElement, faceImage } from '../ui/dom.js';
 import { PLAYER_COLORS } from '../characters.js';
-import { sfx } from '../sound/sound.js';
+import { sfx } from '../sound/effects.js';
+import { $, $$, htmlToElement, faceImage } from '../ui/dom.js';
 
 // [絵文字, 言葉]。並び順の番号をスタンプの番号として使う
 const EMOTES = [

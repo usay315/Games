@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CHARACTERS, PLAYER_COLORS } from '../characters.js';
-import { SKINS } from '../save/profile.js';
+import { SKINS } from '../save/medals.js';
 import { loadCharacterModel } from './character-models.js';
-import { buildVehicle } from './models.js';
+import { buildVehicle } from './models/vehicles.js';
 import { orientationMatrix } from './projection.js';
 
 // キャラの身長に対する、乗っているときの大きさ

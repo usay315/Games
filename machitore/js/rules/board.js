@@ -22,10 +22,6 @@ import { addPlannedLines } from './planned-lines.js';
 import { placeSpots } from './spots.js';
 import { layOutSteps, connectPath, mapLength } from './steps.js';
 
-export { distKm, pointBetween } from './geo.js';
-export { distancesFrom, reachableNodes } from './paths.js';
-export { openPlannedLine } from './planned-lines.js';
-
 const SHOP = CONFIG.shop;
 
 // regions  盤に入れる地方の id の配列。null なら全部

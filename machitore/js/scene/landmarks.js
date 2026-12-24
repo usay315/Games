@@ -12,7 +12,6 @@
 // 三角形は、1か所3000個以下を目安にする
 // 部品は1つの形にまとめて描く。色は頂点に入れ、画像は使わない
 import * as THREE from 'three';
-import { mergeParts } from './models.js';
 import { antananarivo, cairo, capetown, livingstone } from './landmarks/africa.js';
 import { fukui, matsumoto, takayama, tateyama } from './landmarks/chubu.js';
 import { hiroshima, izumo } from './landmarks/chugoku.js';
@@ -27,6 +26,7 @@ import { matsuyama, miyoshi } from './landmarks/shikoku.js';
 import { cusco, easterisland, sydney } from './landmarks/south-america-oceania.js';
 import { athens, paris, rome } from './landmarks/south-europe.js';
 import { cappadocia, newdelhi } from './landmarks/south-west-asia.js';
+import { mergeParts } from './shapes.js';
 
 // まちの id → 部品の配列を返す関数。写真を撮る道具は、この順に全部を作る
 export const LANDMARK_GEOMETRIES = {

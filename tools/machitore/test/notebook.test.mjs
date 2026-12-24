@@ -3,7 +3,7 @@ import './fake-storage.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../../machitore/js/rules/engine.js';
-import { tripRecord } from '../../../machitore/js/save/profile.js';
+import { tripRecord } from '../../../machitore/js/save/trips.js';
 import { notebookPages, questionSeeds, visitedMap } from '../../../machitore/js/ui/print/study-note.js';
 import { readGame } from '../lib/files.mjs';
 import { MAPS } from '../lib/maps.mjs';

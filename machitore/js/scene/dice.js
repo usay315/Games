@@ -1,7 +1,7 @@
 // さいころ。地図の手前に重ねて描くため、別のシーンとカメラを持つ
 import * as THREE from 'three';
 import { easeOut } from './animation.js';
-import { DIE_ROTATIONS, buildDie } from './models.js';
+import { DIE_ROTATIONS, buildDie } from './models/dice.js';
 
 const { clamp } = THREE.MathUtils;
 

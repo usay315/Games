@@ -1,12 +1,10 @@
 // フランスと南ヨーロッパの名所の3D：paris（エッフェル塔）、rome（コロッセオ）、athens（パルテノン神殿）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   FULL_TURN,
   bar,
-  box,
   circlePoints,
-  cylinder,
   disc,
   extrudedShape,
   frustum,
@@ -14,7 +12,6 @@ import {
   prism,
   rough,
   setRoughSeed,
-  sphere,
   tree,
 } from './landmark-shapes.js';
 

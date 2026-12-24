@@ -1,7 +1,9 @@
 // クイズの答え合わせと、12月のクイズ大会。問題を出すのは turn-action.js
-import { addQuiz } from '../../save/profile.js';
-import { playBgm, sfx } from '../../sound/sound.js';
-import { PEST_INFO, cupResultPanel } from '../../ui/panels.js';
+import { addQuiz } from '../../save/quiz-log.js';
+import { sfx } from '../../sound/effects.js';
+import { playBgm } from '../../sound/sound.js';
+import { cupResultPanel } from '../../ui/panels/party.js';
+import { PEST_INFO } from '../../ui/texts.js';
 import { EMOTE } from '../emotes.js';
 import { nameTag, speakerOf } from '../messages.js';
 

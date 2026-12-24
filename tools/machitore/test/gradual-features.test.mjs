@@ -1,12 +1,13 @@
 // 新しい遊びを少しずつ出すしくみのテスト。初めて遊ぶ人に、一度に多くの説明を出さないため
-import { clearStorage } from './fake-storage.mjs';
-import test from 'node:test';
-import assert from 'node:assert/strict';
 import { CONFIG } from '../../../machitore/js/config.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
-import { addPlay, knownFeatures, learnFeature } from '../../../machitore/js/save/profile.js';
+import { knownFeatures, learnFeature } from '../../../machitore/js/save/features.js';
+import { addPlay } from '../../../machitore/js/save/zukan.js';
 import { MAPS } from '../lib/maps.mjs';
+import { clearStorage } from './fake-storage.mjs';
 import { createPlayers, playToEnd } from './helpers.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
 const FEATURES = CONFIG.features;
 

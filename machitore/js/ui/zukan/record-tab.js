@@ -1,6 +1,9 @@
 // ずかんの「きろく」のタブ。遊んだ回数、最高記録、よく行ったまち、旅のしおり、最近の遊び
-import { quizLog, recentTrips, records } from '../../save/profile.js';
-import { money, nameWithKana } from '../dom.js';
+import { formatMoney } from '../../config.js';
+import { quizLog } from '../../save/quiz-log.js';
+import { records } from '../../save/records.js';
+import { recentTrips } from '../../save/trips.js';
+import { nameWithKana } from '../dom.js';
 import { mapName, mapNameWithIcon } from '../map-names.js';
 import { openNotebook } from '../print/study-note.js';
 import { knownFace } from '../print/trip-data.js';
@@ -33,7 +36,7 @@ function playCounts({ plays, wins }) {
 function bestWorths({ best }) {
   const rows = Object.entries(best).map(([key, record]) => {
     const [map, years] = key.split(':');
-    return `<div>${knownFace(record.char)}<b>${money(record.w)}</b><small>${mapName(map)}・${years}年　${record.name}　${record.d}</small></div>`;
+    return `<div>${knownFace(record.char)}<b>${formatMoney(record.w)}</b><small>${mapName(map)}・${years}年　${record.name}　${record.d}</small></div>`;
   });
   const list = rows.length
     ? `<div class="recL">${rows.join('')}</div>`
@@ -85,7 +88,7 @@ function logRow(play) {
   const title = `${play.d}　${mapNameWithIcon(play.map)}${play.part ? '（ちほう）' : ''}・${play.years}年${teamResult}`;
   const ranks = play.rank.map(
     (player, i) =>
-      `<span class="${player.h ? 'me' : ''}">${i + 1}{位|い} ${knownFace(player.c)}${money(player.w)}</span>`,
+      `<span class="${player.h ? 'me' : ''}">${i + 1}{位|い} ${knownFace(player.c)}${formatMoney(player.w)}</span>`,
   );
   return `<div><small>${title}</small><div>${ranks.join('')}</div></div>`;
 }

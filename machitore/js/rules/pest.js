@@ -1,8 +1,8 @@
 // カラッポン：目的地からいちばん遠いプレイヤーにくっつき、手番の終わりにお金やカプセルを食べるおばけ。
 // いたずらを防げないと大きく育つ。ほかのプレイヤーとすれちがうと移る
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
+import { distancesFrom } from './paths.js';
 import { nextRandom, pickOne, randomInt } from './random.js';
 import { NONE } from './state.js';
 

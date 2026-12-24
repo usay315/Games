@@ -1,8 +1,10 @@
 // 店のほかにまちに建つ建物。カプセル屋、じぶんのえき、ゆめのタワー
 import * as THREE from 'three';
-import { shopGeometry } from './models.js';
+import { shopGeometry } from './models/shops.js';
 import { orientationMatrix } from './projection.js';
-import { capsuleShopGeometry, dreamTowerGeometry, dreamTowerSiteGeometry, myStationGeometry } from './sights.js';
+import { capsuleShopGeometry } from './sights/capsule-shop.js';
+import { dreamTowerGeometry, dreamTowerSiteGeometry } from './sights/dream-tower.js';
+import { myStationGeometry } from './sights/my-station.js';
 
 const MY_STATION_COLOR = '#ff5d73';
 

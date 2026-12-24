@@ -1,8 +1,9 @@
-// じぶんの えきの場所を選ぶ地図。押した所の県や国を調べて、town の area・lon・lat に入れる
+// じぶんのえきの場所を選ぶ地図。押した所の県や国を調べて、town の area・lon・lat に入れる
 // 1回目に押すと、その県や国を大きく映す。大きくしてからは、押した所へずらせる
-import { $, $$, mapPaths, ruby } from '../dom.js';
-import { areaName } from '../cards.js';
+import { $, $$, ruby } from '../dom.js';
 import { createPlotter } from '../flat-map.js';
+import { mapPaths } from '../map-svg.js';
+import { placeName } from '../texts.js';
 import { handleClicks } from './screen-base.js';
 
 const AREA_COLOR = '#8fd07a';
@@ -97,7 +98,7 @@ function drawTownMap(screen, { mapData, town, view, isWholeMap, toPoint }) {
   $('[data-out]', screen).hidden = isWholeMap;
   const area = mapData.areas.find(({ id }) => id === town.area);
   $('#mWhere').innerHTML = area
-    ? ruby(`<b>${areaName(area)}</b>に 作るよ${isWholeMap ? '' : '。タップで 少し ずらせる'}`)
+    ? ruby(`<b>${placeName(area)}</b>に 作るよ${isWholeMap ? '' : '。タップで 少し ずらせる'}`)
     : 'まずは 大きな 地図を タップしてね';
 }
 

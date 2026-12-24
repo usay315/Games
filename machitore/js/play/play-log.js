@@ -1,8 +1,9 @@
 // 遊びの記録。どこで迷ったか、何を読んだかを数にして、保護者が設定の画面で見られるようにする。
 // 新しい LOGS_KEPT 回分をこの端末（machitore.watch）にだけ残し、どこにも送らない。名前はキャラの名前だけを使う。
-// 見る項目とめやすの理由は docs/machitore/gap-plan.md の「子どもテストで見ること」にある
+// 見る項目とめやすの理由は docs/machitore/plan.md の「子どもテストで見ること」にある
 import { CONFIG } from '../config.js';
-import { store } from '../save/profile.js';
+import { withoutKana } from '../kana.js';
+import { formatDay, store } from '../save/storage.js';
 
 export const LOGS_KEPT = 5;
 // 1つの行動にかかった時間の上限（秒）。これより長いときは、席を立ったとみなす
@@ -66,7 +67,7 @@ const newPlayerLog = (player) => ({
 
 const newLog = (id, state, day) => ({
   id,
-  d: `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`,
+  d: formatDay(day),
   map: state.map,
   years: state.opts.years,
   far: state.opts.far || 'normal',
@@ -234,11 +235,9 @@ function noteAdvice(log) {
   };
 }
 
-const withoutKana = (text) => text.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
-
 export const minutes = (log) => Math.max(1, Math.round(log.sec / 60));
 
-// コピー用の文。振り仮名は付けない
+// コピー用の文。ふりがなは付けない
 export function playLogText(log) {
   const map = log.map === 'world' ? '世界' : '日本';
   const status = log.over ? '' : '・とちゅう';

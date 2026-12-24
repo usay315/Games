@@ -1,13 +1,13 @@
 // CPU の考え方：いまの場面で選ぶ行動を1つ決める。
 // 強さは3段階で、CONFIG.cpu の割合で決まる。弱い CPU は、良い行動をときどき選ばない。
 // 買い物（cpu-shop.js）、行き先（cpu-move.js）、カプセル（cpu-items.js）は別のファイルに分けている
-import { CONFIG } from '../config.js';
 import { CHARACTERS } from '../characters.js';
-import { distancesFrom } from './board.js';
+import { CONFIG } from '../config.js';
 import { mostCommonIndex } from './capsules.js';
 import { chooseItem } from './cpu-items.js';
 import { chooseDestination } from './cpu-move.js';
 import { chooseShopping } from './cpu-shop.js';
+import { distancesFrom } from './paths.js';
 
 // 目的地がなぞなぞのとき、いくつ目のヒントで場所が分かることにするか
 const HINTS_TO_KNOW_GOAL = { hard: 1, normal: 2, easy: 3 };

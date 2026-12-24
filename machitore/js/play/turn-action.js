@@ -1,10 +1,14 @@
 // 局面ごとに、次の行動を決めてもらう。人なら画面の入力を待ち、CPU なら rules/cpu.js で選ぶ
 import { chooseAction } from '../rules/cpu.js';
+import { sfx } from '../sound/effects.js';
 import { $ } from '../ui/dom.js';
-import { airportPanel, discardPanel, jankenPanel, quizPanel, townPanel } from '../ui/panels.js';
-import { sfx } from '../sound/sound.js';
-import { createRollInput } from './roll-input.js';
+import { quizPanel } from '../ui/panels/quiz.js';
+import { airportPanel } from '../ui/panels/airport.js';
+import { discardPanel } from '../ui/panels/items.js';
+import { jankenPanel } from '../ui/panels/party.js';
+import { townPanel } from '../ui/panels/town.js';
 import { createMoveInput } from './move-input.js';
+import { createRollInput } from './roll-input.js';
 
 // 店の画面を出すときに地図の中心をずらす割合 [横, 縦]。画面が縦に長いときは下に、ほかは右に出るため
 const SHOP_SHIFT = { portrait: [0, 0.22], landscape: [0.2, 0] };
@@ -28,7 +32,7 @@ export function createTurnAction(context) {
   async function askQuiz(question, { why, player, name }) {
     messages.talk(`${question.text}。${question.choices.join('。')}`, true);
     const geo = await mapShape;
-    progress.openQuiz = quizPanel(panel, game, mapData, question, { why, geo, char: player.char, name });
+    progress.openQuiz = quizPanel(panel, game, question, { why, geo, char: player.char, name });
     return { type: 'answer', choice: await progress.openQuiz.ask() };
   }
 

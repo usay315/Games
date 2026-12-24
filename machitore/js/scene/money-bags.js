@@ -1,6 +1,6 @@
 // マスに落ちているお金の袋
 import * as THREE from 'three';
-import { moneyBagGeometry } from './models.js';
+import { moneyBagGeometry } from './models/props.js';
 import { directionAt, orientationMatrix, pointAbove } from './projection.js';
 
 const MAX_BAGS = 80;

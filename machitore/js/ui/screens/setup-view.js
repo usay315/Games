@@ -1,10 +1,12 @@
 // 準備の画面の HTML。選んだ内容（draft）から作るだけで、値は変えない
-import { CATEGORY_ICON, CONFIG } from '../../config.js';
 import { CHARACTERS, PLAYER_COLORS } from '../../characters.js';
-import { settings } from '../../save/profile.js';
+import { CATEGORY_ICON, CONFIG } from '../../config.js';
+import { settings } from '../../save/settings.js';
 import { faceImage, ruby } from '../dom.js';
 import { mapNameWithIcon } from '../map-names.js';
-import { CPU_SPEED_RATE, PEST_INFO, segmentButtons, SPEED_OPTIONS } from '../panels.js';
+import { segmentButtons } from '../segment-buttons.js';
+import { CPU_SPEED_RATE, SPEED_OPTIONS } from '../settings-rows.js';
+import { PEST_INFO } from '../texts.js';
 import { optionRow, topBar } from './screen-base.js';
 
 export const QUIZ_LEVELS = [

@@ -1,6 +1,6 @@
 // 陸：県・国ごとの色の面、県境・国境の線、湖。店を多く持つプレイヤーの色で、県・国を染める
 import * as THREE from 'three';
-import { triangulate } from '../projection.js';
+import { triangulate } from '../polygon.js';
 import { addMesh, overlayMaterial, ribbonGeometry } from './ribbon.js';
 import { LAND_FRAGMENT_PATCH, LAND_VERTEX_PATCH, shaderDefines } from './shaders.js';
 

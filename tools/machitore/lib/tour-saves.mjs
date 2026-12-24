@@ -1,10 +1,14 @@
 // 巡回（tour.mjs）で撮りたい場面の、つづきのデータを作る
 // まちトレ！のページの中で動く。ゲームと同じルールの計算で対戦を進め、保存の枠（0〜2）に入れる
+import { createPlayLog } from '../../../machitore/js/play/play-log.js';
 import { chooseAction } from '../../../machitore/js/rules/cpu.js';
 import { createGame } from '../../../machitore/js/rules/engine.js';
 import { storyOfShop } from '../../../machitore/js/rules/shop-stories.js';
-import { createPlayLog } from '../../../machitore/js/play/play-log.js';
-import { addToZukan, addTrip, myTowns, saveGame, store } from '../../../machitore/js/save/profile.js';
+import { myTowns } from '../../../machitore/js/save/my-towns.js';
+import { saveGame } from '../../../machitore/js/save/saves.js';
+import { store } from '../../../machitore/js/save/storage.js';
+import { addTrip } from '../../../machitore/js/save/trips.js';
+import { addToZukan } from '../../../machitore/js/save/zukan.js';
 import { MAPS } from './maps.mjs';
 
 const YU = { char: 'yu', name: 'ユウ', human: true, quizLv: 1 };

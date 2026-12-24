@@ -1,9 +1,9 @@
-// じぶんの えきの店。店の種類の一覧、3つの店の入力欄、種類を選ぶシート
+// じぶんのえきの店。店の種類の一覧、3つの店の入力欄、種類を選ぶシート
 // 店は、地図のデータと同じ [絵, 名前, 業種, 値段の段階] の並び
-import { CONFIG } from '../../config.js';
-import { cleanName } from '../../save/profile.js';
-import { $, $$, money } from '../dom.js';
-import { segmentButtons } from '../panels.js';
+import { CONFIG, formatMoney } from '../../config.js';
+import { cleanName } from '../../save/my-towns.js';
+import { $, $$ } from '../dom.js';
+import { segmentButtons } from '../segment-buttons.js';
 import { handleClicks, openPopup } from './screen-base.js';
 
 const NAME_LENGTH = 10;
@@ -53,7 +53,7 @@ const SIZES = [
   [4, 'とくだい'],
 ];
 
-const priceText = (size) => money(CONFIG.shop.price[size]);
+const priceText = (size) => formatMoney(CONFIG.shop.price[size]);
 
 const shopRow = ([icon, name, , size], index) =>
   [

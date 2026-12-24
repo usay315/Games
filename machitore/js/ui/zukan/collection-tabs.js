@@ -1,11 +1,12 @@
 // ずかんのタブのうち、集めたものを1種類ずつ並べるもの
 // 写真、なかま、ごとうち、三大めぐり、カプセル、おまつり、国旗、メダル
+import { withKana } from '../../kana.js';
 import { ITEMS, LISTED_ITEMS } from '../../rules/items.js';
-import { withKana } from '../../rules/quiz.js';
-import { MEDALS, medals } from '../../save/profile.js';
-import { areaName, friendBody, localBody, townName, trioBody } from '../cards.js';
+import { MEDALS, medals } from '../../save/medals.js';
+import { friendBody, localBody, trioBody } from '../cards.js';
 import { landmarkPhotoUrl, nameWithKana } from '../dom.js';
-import { landmarkCard } from '../panels.js';
+import { landmarkCard } from '../panels/landmark.js';
+import { placeName } from '../texts.js';
 import { countCollected, groupByRegion, openDetail, townHint, UNKNOWN } from './zukan-parts.js';
 
 // 集めるもの1つのボタン。まだのものは、名前を隠してうすく見せる
@@ -29,7 +30,7 @@ function landmarkButton({ towns, areas, collected, keyOf }, landmark) {
     attribute: `data-lm="${town.id}"`,
     picture: `<span class="ph2"><img src="${landmarkPhotoUrl(town.id)}" alt="" loading="lazy"></span>`,
     name: landmark.name,
-    place: isFound ? nameWithKana(town) : areaName(areas[town.area]),
+    place: isFound ? nameWithKana(town) : placeName(areas[town.area]),
   });
 }
 
@@ -71,7 +72,7 @@ function openFriend({ mapData, towns, collected, keyOf }, townId) {
   const friend = mapData.friends.find((entry) => entry.town === townId);
   const detail = collected.friends[keyOf(townId)]
     ? eventCard(friendBody(friend, town))
-    : unknownDetail(friend.icon, `<b>${townName(town)}</b>の お店を ぜんぶ 買うと 会えるよ`);
+    : unknownDetail(friend.icon, `<b>${placeName(town)}</b>の お店を ぜんぶ 買うと 会えるよ`);
   openDetail(detail, 'evs');
 }
 
@@ -90,7 +91,7 @@ const localButton = ({ areas, collected, keyOf }, localEvent) =>
     attribute: `data-lo="${localEvent.area}"`,
     picture: `<i>${localEvent.icon}</i>`,
     name: localEvent.name,
-    place: areaName(areas[localEvent.area]),
+    place: placeName(areas[localEvent.area]),
   });
 
 function localBodyHTML(context) {
@@ -109,7 +110,7 @@ function openLocalEvent({ mapData, areas, collected, keyOf }, areaId) {
   const localEvent = mapData.events.find((entry) => entry.area === areaId);
   const detail = collected.locals[keyOf(areaId)]
     ? eventCard(localBody(localEvent, area))
-    : unknownDetail(localEvent.icon, `<b>${areaName(area)}</b>の まちに 止まると 出会えるかも`);
+    : unknownDetail(localEvent.icon, `<b>${placeName(area)}</b>の まちに 止まると 出会えるかも`);
   openDetail(detail, 'evs');
 }
 

@@ -2,7 +2,7 @@
 // 長さの単位は、名所の足もとの半径が約1.5になる大きさ。角度はラジアン
 // part の最後の引数は { s: 拡大（数か [x, y, z]）, rx, ry, rz: 各軸の回転 }。拡大、x・y・z の回転、移動の順にかかる
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { box, cylinder, part, sphere } from '../shapes.js';
 
 // 円を一周する角度（2π）。桁を変えると頂点の位置がわずかに動き、撮ってある写真とずれる
 export const FULL_TURN = 6.2832;
@@ -12,12 +12,7 @@ const TRUNK_COLOR = '#7d5335';
 
 // ---------- 基本の立体（原点が中心） ----------
 
-export const box = (width, height, depth) => new THREE.BoxGeometry(width, height, depth);
-export const cylinder = (topRadius, bottomRadius, height, segments = 10) =>
-  new THREE.CylinderGeometry(topRadius, bottomRadius, height, segments);
 export const cone = (radius, height, segments = 8) => new THREE.ConeGeometry(radius, height, segments);
-export const sphere = (radius, widthSegments = 10, heightSegments = 8) =>
-  new THREE.SphereGeometry(radius, widthSegments, heightSegments);
 export const icosahedron = (radius) => new THREE.IcosahedronGeometry(radius, 0);
 export const octahedron = (radius) => new THREE.OctahedronGeometry(radius, 0);
 

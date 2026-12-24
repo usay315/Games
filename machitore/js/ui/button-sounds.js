@@ -1,6 +1,6 @@
 // ボタンを押した時の音。どの画面のボタンもここで鳴らす
 // 赤と黄のボタンは決定の音、data-snd="back" は戻る音。自分で音を鳴らすボタンには data-snd="none" を付ける
-import { sfx } from '../sound/sound.js';
+import { sfx } from '../sound/effects.js';
 
 function playButtonSound(event) {
   const button = event.target.closest?.('button');

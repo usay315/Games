@@ -10,8 +10,6 @@ import { PLACE_QUIZZES } from './quiz-places.js';
 import { SHOP_QUIZZES, askStory } from './quiz-shops.js';
 import { nextRandom, pickOne, pickWeighted } from './random.js';
 
-export { withKana } from './quiz-question.js';
-
 const QUIZZES = { ...PLACE_QUIZZES, ...SHOP_QUIZZES, ...MATH_QUIZZES };
 export const QUIZ_KINDS = Object.keys(QUIZZES);
 

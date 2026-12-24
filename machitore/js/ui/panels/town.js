@@ -1,8 +1,8 @@
 // まちと店のパネル。店を買う、育てる、売る、カプセル屋で買う、を選ぶ
-import { addToZukan } from '../../save/profile.js';
-import { storyOfShop } from '../../rules/shop-stories.js';
-import { ITEMS } from '../../rules/items.js';
 import { formatMoney } from '../../config.js';
+import { ITEMS } from '../../rules/items.js';
+import { storyOfShop } from '../../rules/shop-stories.js';
+import { addToZukan } from '../../save/zukan.js';
 import { ruby, sheet } from '../dom.js';
 import { BACK_ROW, itemButton, waitForChoice } from './common.js';
 import { findLandmark, landmarkPanel } from './landmark.js';

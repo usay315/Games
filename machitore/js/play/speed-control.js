@@ -1,7 +1,7 @@
 // 進む速さ。全員の手番にかかる速さ、CPU の手番の速さ、「この番をとばす」を合わせて stage.speed を決める
+import { settings, setSetting } from '../save/settings.js';
 import { $, toast } from '../ui/dom.js';
-import { SPEED_OPTIONS, CPU_SPEED_RATE } from '../ui/panels.js';
-import { settings, setSetting } from '../save/profile.js';
+import { SPEED_OPTIONS, CPU_SPEED_RATE } from '../ui/settings-rows.js';
 
 // 自動テスト用。?speed=60 のように付けると、設定に関係なくこの速さで進む
 const TEST_SPEED = Number(new URLSearchParams(location.search).get('speed')) || 0;

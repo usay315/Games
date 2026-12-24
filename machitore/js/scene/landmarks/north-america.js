@@ -1,10 +1,8 @@
 // 北アメリカの名所の3D：newyork（自由の女神）、sanfrancisco（ゴールデンゲートブリッジ）、mexicocity（太陽のピラミッド）
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   extrudedShape,
   frustum,
@@ -13,7 +11,6 @@ import {
   pointAround,
   rough,
   setRoughSeed,
-  sphere,
   starPoints,
   tree,
   visitor,

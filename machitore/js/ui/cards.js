@@ -131,17 +131,3 @@ export function omikujiBody(state, rows) {
   });
   return `<div class="omi"><h2>⛩️ お正月の おみくじ</h2><div class="omiR">${results.join('')}</div></div>`;
 }
-
-// 移した先の中継ぎ。使う側の import を直したら消す
-export {
-  placeName as areaName,
-  placeName as townName,
-  regionName,
-  friendPowerText,
-  LOCAL_EFFECT_TEXT,
-  WEATHER,
-  missionText,
-  missionIcon,
-  missionLine,
-} from './texts.js';
-export { yearPanel } from './panels/year.js';

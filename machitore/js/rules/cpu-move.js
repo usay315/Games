@@ -1,6 +1,6 @@
 // CPU の行き先：行けるマスのそれぞれに点を付けて、点の高いマスを選ぶ
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
+import { distancesFrom } from './paths.js';
 
 // マスの種類ごとの点。まちは別に計算する
 const TILE_SCORE = { plus: 1.3, minus: -1.8, capsule: 1.2, quiz: 1.2, happen: 0.4, onsen: 0.8 };

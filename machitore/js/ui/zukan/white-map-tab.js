@@ -1,5 +1,5 @@
 // ずかんの「白地図」のタブ。通った県や国に色が付く。地方のボタンで、その地方を大きく映す
-import { realVisitDate } from '../real-visits.js';
+import { realVisitDate } from '../../save/real-visits.js';
 import { $, $$, nameWithKana, ruby } from '../dom.js';
 import { boundsOf, createPlotter, isInRegionView } from '../flat-map.js';
 import { openBlankMap } from '../print/blank-map.js';

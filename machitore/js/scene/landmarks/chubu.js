@@ -1,11 +1,9 @@
 // 中部の名所の3D：fukui（恐竜の博物館）、takayama（白川郷の合掌造り）、matsumoto（松本城）、tateyama（雪の壁）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   frustum,
   gableRoof,
@@ -18,7 +16,6 @@ import {
   rough,
   setRoughSeed,
   snowyPeak,
-  sphere,
   tree,
   visitor,
 } from './landmark-shapes.js';

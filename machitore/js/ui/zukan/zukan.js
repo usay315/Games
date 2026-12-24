@@ -7,11 +7,13 @@
 //   clicks(context)    押したときの処理。handleClicks に渡す形
 //   isWorldOnly        世界の地図のときだけ出すタブ
 //   hidesMapButtons    日本と世界の切りかえを出さないタブ
-import { store, zukan } from '../../save/profile.js';
-import { $, mapPaths } from '../dom.js';
+import { store } from '../../save/storage.js';
+import { zukan } from '../../save/zukan.js';
+import { $ } from '../dom.js';
 import { MAP_CHOICES } from '../map-names.js';
-import { loadMapShape, onSegment, segmentButtons } from '../panels.js';
+import { mapPaths, loadMapShape } from '../map-svg.js';
 import { handleClicks, loadMapData, showScreen, topBar } from '../screens/screen-base.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
 import {
   festivalTab,
   flagTab,

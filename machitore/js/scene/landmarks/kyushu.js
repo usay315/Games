@@ -1,11 +1,9 @@
 // 九州の名所の3D：nagasaki（めがね橋）、kagoshima（桜島）、yakushima（大杉）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder } from '../shapes.js';
 import {
   bar,
-  box,
   circlePoints,
-  cylinder,
   disc,
   extrudedShape,
   flatShape,

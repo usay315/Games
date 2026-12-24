@@ -1,10 +1,9 @@
 // 長い旅の途中の楽しみ：よりみちミッション、県・国のスタンプ、半分こえた賞、進んだ距離の記録
 import { CONFIG } from '../config.js';
-import { distKm, distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
+import { distKm } from './geo.js';
+import { distancesFrom } from './paths.js';
 import { pickOne } from './random.js';
-
-export { kmText, trailLines } from './trail.js';
 
 const TRIP = CONFIG.trip;
 

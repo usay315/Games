@@ -1,6 +1,6 @@
 // にじいろ列車：決まった月に現れて、毎月少しずつ走る。同じマスを通ったプレイヤーは、お金とカプセルをもらう
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
+import { distancesFrom } from './paths.js';
 import { pickOne } from './random.js';
 import { NONE } from './state.js';
 

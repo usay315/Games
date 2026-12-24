@@ -1,7 +1,7 @@
 // まちの名札。全部のまちの名前を1枚の絵に並べて描き、1回の描画で済ませる
 import * as THREE from 'three';
+import { withoutKana } from '../../kana.js';
 import { createCanvasTexture } from '../canvas-texture.js';
-import { plainText } from '../plain-text.js';
 import { LABEL_FRAGMENT_SHADER, LABEL_VERTEX_SHADER, shaderDefines } from './shaders.js';
 
 // 1枚分の大きさ（ピクセル）と、絵の横に並べる数
@@ -80,7 +80,7 @@ function labelGeometry(townNodes, nodeFrames, rows) {
 }
 
 function drawLabel(context, town, x, y, font) {
-  const name = plainText(town.name);
+  const name = withoutKana(town.name);
   const hasKana = !KANA_ONLY.test(name);
   const centerX = x + CELL_WIDTH / 2;
   context.textAlign = 'center';

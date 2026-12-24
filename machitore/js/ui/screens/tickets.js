@@ -1,6 +1,6 @@
 // 旅のきっぷの画面。きっぷを、さいころの色・走るときのきらきら・出発の音と取りかえて使う
 import { equip, equippedGoods, exchangeTicket, TICKET_GOODS, TICKET_KINDS, tickets } from '../../save/tickets.js';
-import { setHorn, sfx } from '../../sound/sound.js';
+import { setHorn, sfx } from '../../sound/effects.js';
 import { $, $$, ruby } from '../dom.js';
 import { handleClicks, redrawInPlace, showScreen, topBar } from './screen-base.js';
 

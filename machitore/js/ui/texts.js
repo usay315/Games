@@ -1,8 +1,8 @@
 // いろいろな画面で使う文。地名、なかまの力、よりみちミッション、天気、カラッポンの呼び名、季節のひとこと
 // {漢字|かな} のまま返すので、画面に出す所で ruby() か htmlToElement() を通す
 import { CONFIG, SEASON_OF_MONTH, SEASON_NAME, CATEGORY_NAME, CATEGORY_ICON, formatMoney } from '../config.js';
+import { withKana } from '../kana.js';
 import { MISSIONS } from '../rules/trip.js';
-import { withKana } from '../rules/quiz.js';
 
 export const PEST_INFO = {
   name: 'カラッポン',

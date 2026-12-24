@@ -1,12 +1,6 @@
 // クイズの1問を組み立てる、どの種類でも使う部品
 import { shuffle } from './random.js';
 
-// 名前に、読みがなの印を付ける（{大阪|おおさか}）。かなと英字だけの名前はそのまま返す
-export const withKana = (name, kana) => (/^[ァ-ヶー・ぁ-んA-Za-z. ]+$/.test(name) ? name : `{${name}|${kana}}`);
-
-// 印の付いた文から、漢字のほうだけを取りだす
-export const withoutKana = (text) => String(text).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
-
 // 選択肢の数。むずかしさは 1（2年生くらい）、2（4年生くらい）、3（大人）
 export const choiceCount = (level) => (level >= 3 ? 4 : 3);
 

@@ -1,14 +1,20 @@
 // 遊びの画面の部品を組み立てて、1つの context にまとめる。play/ のほかのファイルは、これを受けとって使う
 import { CONFIG } from '../config.js';
 import { createGame } from '../rules/engine.js';
-import { createStage } from '../scene/stage.js';
-import { setHorn, sfx } from '../sound/sound.js';
-import { $, createHud } from '../ui/dom.js';
-import { goalPanel, loadMapShape, playerPanel } from '../ui/panels.js';
-import { areaName, yearPanel } from '../ui/cards.js';
-import { saveGame, store, zukan } from '../save/profile.js';
+import { saveGame } from '../save/saves.js';
+import { store } from '../save/storage.js';
 import { equippedGoods } from '../save/tickets.js';
+import { zukan } from '../save/zukan.js';
 import { STAGE_OPTIONS } from '../scene/stage-options.js';
+import { createStage } from '../scene/stage.js';
+import { setHorn, sfx } from '../sound/effects.js';
+import { $ } from '../ui/dom.js';
+import { createHud } from '../ui/hud.js';
+import { loadMapShape } from '../ui/map-svg.js';
+import { goalPanel } from '../ui/panels/goal.js';
+import { playerPanel } from '../ui/panels/player.js';
+import { yearPanel } from '../ui/panels/year.js';
+import { placeName } from '../ui/texts.js';
 import { createEffects } from './effects.js';
 import { createEmotes } from './emotes.js';
 import { createCoach } from './lesson.js';
@@ -51,7 +57,7 @@ function readGoalHints(game, mapData) {
   const hints = [
     town.hint,
     `${region.name}に あるよ`,
-    mapData.id === 'world' ? `国は ${areaName(area)}` : `${areaName(area)}に あるよ`,
+    mapData.id === 'world' ? `国は ${placeName(area)}` : `${placeName(area)}に あるよ`,
   ];
   return hints.slice(0, Math.max(1, state.hints));
 }

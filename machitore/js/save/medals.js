@@ -1,8 +1,8 @@
 // メダルと、メダルの数で増える汽車の色。
 // 取ったメダルは保存の medals に { メダルの id: 取った時刻（ミリ秒） } で残す
-import { countRealVisits } from '../ui/real-visits.js';
 import { myTowns } from './my-towns.js';
 import { quizLog } from './quiz-log.js';
+import { countRealVisits } from './real-visits.js';
 import { records } from './records.js';
 import { store } from './storage.js';
 import { countInZukan, zukan } from './zukan.js';

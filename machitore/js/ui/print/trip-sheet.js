@@ -1,8 +1,8 @@
 // 旅のしおり。1回の旅の地図、順位、聞いた話、書きこむ欄を、A4の1枚にまとめる
 import { CHARACTERS, PLAYER_COLORS } from '../../characters.js';
-import { money } from '../dom.js';
+import { formatMoney } from '../../config.js';
 import { mapName } from '../map-names.js';
-import { loadMapShape } from '../panels.js';
+import { loadMapShape } from '../map-svg.js';
 import { GAME_NAME, openPrintView } from './print-view.js';
 import { heardStory, knownFace, travelersOf } from './trip-data.js';
 import { tripMap } from './trip-map.js';
@@ -32,7 +32,7 @@ function playerRow(trip, playerIndex) {
   ].join('　');
   return [
     `<div class="pP" style="--c:${PLAYER_COLORS[playerIndex]}">${knownFace(player.c)}`,
-    `<b>${name}<small>${rank}${money(player.w)}</small></b><p>${numbers}</p>`,
+    `<b>${name}<small>${rank}${formatMoney(player.w)}</small></b><p>${numbers}</p>`,
     `<p class="pS">🏪 ${player.sn}こ${shopNames(player, trip.p.length)}</p></div>`,
   ].join('');
 }

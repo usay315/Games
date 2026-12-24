@@ -4,16 +4,16 @@
 // 起きた出来事（一覧は events.js）の配列が返る。状態 state の形は state.js にある。
 // ルールの部品は役割ごとのファイルに分かれていて、context（context.js）を通して互いに呼びあう
 import { CONFIG, valueForYears } from '../config.js';
-import { buildBoard, distancesFrom, openPlannedLine } from './board.js';
 import { createActions } from './actions.js';
+import { buildBoard } from './board.js';
 import { createCapsules } from './capsules.js';
 import { createContext } from './context.js';
 import { createDrops } from './drops.js';
 import { createEventLog } from './events.js';
 import { createFriends } from './friends.js';
 import { createGoal } from './goal.js';
-import { createHappenings } from './happenings.js';
 import { createHappenTile } from './happen-tile.js';
+import { createHappenings } from './happenings.js';
 import { createItemEffects } from './item-effects.js';
 import { createItemTargets } from './item-targets.js';
 import { createLanding } from './landing.js';
@@ -22,7 +22,9 @@ import { createMovement } from './movement.js';
 import { createNews } from './news.js';
 import { createOptions } from './options.js';
 import { createParty } from './party.js';
+import { distancesFrom } from './paths.js';
 import { createPest } from './pest.js';
+import { openPlannedLine } from './planned-lines.js';
 import { createQuizTurn } from './quiz-turn.js';
 import { createRainbow } from './rainbow.js';
 import { createSettlement } from './settlement.js';
@@ -34,8 +36,6 @@ import { createTownEvents } from './town-events.js';
 import { createTrip } from './trip.js';
 import { createTurn } from './turn.js';
 import { createWeather } from './weather.js';
-
-export { createState } from './state.js';
 
 // 状態に合わせて盤を作る。途中で開通した線路もつなぐ
 function buildBoardFor(state, mapData) {

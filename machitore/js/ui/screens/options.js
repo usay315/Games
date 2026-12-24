@@ -1,16 +1,8 @@
 // せっていの画面。音、進む速さ、画質などの設定と、速さの計測・遊びの記録・記録を消すボタン
-import { settings, store } from '../../save/profile.js';
-import {
-  changeVolume,
-  graphicsRow,
-  onSegment,
-  paceRows,
-  savePace,
-  segmentButtons,
-  tuneRow,
-  voiceRow,
-  volumeRows,
-} from '../panels.js';
+import { settings } from '../../save/settings.js';
+import { store } from '../../save/storage.js';
+import { onSegment, segmentButtons } from '../segment-buttons.js';
+import { changeVolume, graphicsRow, paceRows, saveOption, tuneRow, voiceRow, volumeRows } from '../settings-rows.js';
 import { showPlayLog } from './play-log-view.js';
 import { confirmDelete, handleClicks, optionRow, showScreen, topBar } from './screen-base.js';
 import { showSpeedMenu } from './speed-result.js';
@@ -88,7 +80,7 @@ export function showOptions(go) {
   const screen = showScreen(optionsHTML(settings()), 'solid');
   onSegment(screen, (key, value) => {
     const isVolume = changeVolume(key, value);
-    if (!isVolume) savePace(key, value);
+    if (!isVolume) saveOption(key, value);
   });
   handleClicks(screen, {
     '[data-go]': () => go('title'),

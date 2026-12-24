@@ -1,10 +1,8 @@
 // 関東の名所の3D：tokyo（634メートルのタワー）、nikko（陽明門）
-import { part } from '../models.js';
+import { part, box, cylinder } from '../shapes.js';
 import {
   bar,
-  box,
   cone,
-  cylinder,
   disc,
   frustum,
   karahafuRoof,

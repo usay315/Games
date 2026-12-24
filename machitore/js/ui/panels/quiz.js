@@ -1,6 +1,7 @@
 // クイズのパネル。問題を出し、選んだ答えを返し、答え合わせを見せる
-import { sfx } from '../../sound/sound.js';
-import { $, $$, faceImage, landmarkPhotoUrl, ruby, sheet, withoutKana } from '../dom.js';
+import { withoutKana } from '../../kana.js';
+import { sfx } from '../../sound/effects.js';
+import { $, $$, faceImage, landmarkPhotoUrl, ruby, sheet } from '../dom.js';
 import { quizMapSVG, shapeSVG } from '../map-svg.js';
 import { PEST_INFO } from '../texts.js';
 

@@ -1,21 +1,19 @@
 // 遊びの準備の画面。参加する人とルールを選び、createGame に渡す opts を作って遊びを始める
 // 選んだ内容（draft）は端末に保存し、次に開いたときの初めの値にする
-import { CONFIG } from '../../config.js';
 import { CHARACTERS } from '../../characters.js';
-import {
-  deleteSave,
-  freeSlot,
-  knownFeatures,
-  myTowns,
-  store,
-  unlockedSkins,
-  weakQuestions,
-} from '../../save/profile.js';
-import { onSegment, savePace } from '../panels.js';
-import { handleClicks, redrawInPlace, showScreen } from './screen-base.js';
+import { CONFIG } from '../../config.js';
+import { knownFeatures } from '../../save/features.js';
+import { unlockedSkins } from '../../save/medals.js';
+import { myTowns } from '../../save/my-towns.js';
+import { weakQuestions } from '../../save/quiz-log.js';
+import { deleteSave, freeSlot } from '../../save/saves.js';
+import { store } from '../../save/storage.js';
+import { onSegment } from '../segment-buttons.js';
+import { saveOption } from '../settings-rows.js';
 import { pickSavedGame } from './saved-games.js';
-import { setupHTML } from './setup-view.js';
+import { handleClicks, redrawInPlace, showScreen } from './screen-base.js';
 import { openCharacterSheet, openSkinSheet } from './setup-sheets.js';
+import { setupHTML } from './setup-view.js';
 
 // 初めて開いたときの内容。slots の on は、me が人、cpu が CPU、no が参加しない。q はクイズの学年、c は CPU の強さ
 const DEFAULT_DRAFT = {
@@ -55,7 +53,7 @@ function applyChoice(draft, key, value) {
     draft.duel = isDuel ? 1 : 0;
     draft.years = isDuel ? 1 : Number(value);
   } else if (key === 'pace') {
-    savePace(key, value);
+    saveOption(key, value);
   } else {
     draft[key] = key === 'team' || key === 'hand' ? Number(value) : value;
   }

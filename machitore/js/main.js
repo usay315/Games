@@ -2,12 +2,13 @@
 //
 // 読みこんだだけで動き始めるのは、このファイルだけにする。
 import { exposeDebugApi, markDebugReady } from './debug-api.js';
-import { showErrorScreen } from './ui/error-screen.js';
 import { createNavigator } from './navigator.js';
 import { initSound, playBgm } from './sound/sound.js';
 import { createTitleGlobe } from './title-globe.js';
+import { initButtonSounds } from './ui/button-sounds.js';
 import { $ } from './ui/dom.js';
-import { showTitle } from './ui/screens.js';
+import { showErrorScreen } from './ui/error-screen.js';
+import { showTitle } from './ui/screens/title.js';
 
 const FONTS = ["400 40px 'MT Head'", "400 40px 'MT Display'", "700 20px 'MT Body'"];
 // 文字の読みこみをあきらめて始めるまでの時間（ミリ秒）
@@ -38,6 +39,7 @@ async function start() {
   const titleGlobe = createTitleGlobe($('#view'));
   const { go } = createNavigator({ canvas: $('#view'), titleGlobe });
   exposeDebugApi({ go, titleGlobe });
+  initButtonSounds();
   listenToInput();
   await waitForFonts();
   await titleGlobe.start();

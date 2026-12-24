@@ -1,17 +1,13 @@
 // HTML を組み立てる小さな部品。要素の取得、ふりがな、顔の絵、紙（sheet）、短い知らせ（toast）、場面の切りかえ（wipe）
 import { CHARACTERS } from '../characters.js';
-import { withKana } from '../rules/quiz.js';
-import { initButtonSounds } from './button-sounds.js';
-import { worthChart } from './chart.js';
+import { kanaToRuby, withKana } from '../kana.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 // ---------- 文字 ----------
 // 文の中の {漢字|かな} を、ふりがな付きの HTML にする。同じ文に2回通しても結果は変わらない
-export const ruby = (text) => String(text ?? '').replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
-// ふりがなを付けられない所（alt、aria-label）のために、{漢字|かな} を漢字だけにする
-export const withoutKana = (text) => String(text).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
+export const ruby = (text) => kanaToRuby(text ?? '');
 // まち、県、国の名前。かなだけの名前には、ふりがなを付けない
 export const nameWithKana = (place) => ruby(withKana(place.name, place.kana));
 
@@ -74,11 +70,3 @@ export async function wipe(change) {
     cover.classList.remove('on');
   }
 }
-
-initButtonSounds();
-
-// 移した先の中継ぎ。使う側の import を直したら消す
-export { formatMoney as money } from '../config.js';
-export { createHud, sayBox } from './hud.js';
-export { mapPaths } from './map-svg.js';
-export const chart = (players, history, size) => worthChart(history, size);

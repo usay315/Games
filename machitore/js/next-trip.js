@@ -1,6 +1,6 @@
 // 終わった対戦をもとに、次の対戦の設定を作る
 import { CONFIG } from './config.js';
-import { myTowns } from './save/profile.js';
+import { myTowns } from './save/my-towns.js';
 
 const MAX_CARRIED_ITEMS = 4;
 

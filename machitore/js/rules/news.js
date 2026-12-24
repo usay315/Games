@@ -1,7 +1,7 @@
 // 年のニュース：1年に1つ選ばれて、その年の間続く。効果の一部は、店の値段（shops.js）や
 // マスのお金（landing.js）を計算する場所で、state.news.id を見て決める
 import { CONFIG } from '../config.js';
-import { distancesFrom } from './board.js';
+import { distancesFrom } from './paths.js';
 import { pickOne } from './random.js';
 
 const NEWS = CONFIG.news;

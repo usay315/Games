@@ -1,4 +1,4 @@
-// 観光の店の型の一覧と、店のほかにまちに建つ建物の入口。作り方は sights/ の下にある
+// 観光の店の型の一覧。作り方は sights/ の下にある
 // 型は店と同じく { body, tint } を返す。tint は、持ち主の色で塗る白い部分
 // 大きさは店（models/shops.js）と同じで、前は +z。いつも南の上から見る前提で作る
 // 型の見た目・三角形の数・どの店がどの型になるかは、tools/machitore/sights.html で確かめる
@@ -24,7 +24,3 @@ export const SIGHT_GEOMETRIES = {
   snow,
   other,
 };
-export { sightType } from './sights/sight-type.js';
-export { capsuleShopGeometry } from './sights/capsule-shop.js';
-export { dreamTowerGeometry, dreamTowerSiteGeometry } from './sights/dream-tower.js';
-export { myStationGeometry } from './sights/my-station.js';

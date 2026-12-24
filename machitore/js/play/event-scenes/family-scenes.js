@@ -1,10 +1,9 @@
 // プレイヤーどうしの関わり。じゃんけん、ノリノリ、ふしぎな石、お金を分ける、けっせん
-import { CONFIG } from '../../config.js';
-import { learnFeature } from '../../save/profile.js';
-import { sfx } from '../../sound/sound.js';
-import { townName } from '../../ui/cards.js';
-import { money } from '../../ui/dom.js';
-import { duelPanel, jankenResultPanel } from '../../ui/panels.js';
+import { CONFIG, formatMoney } from '../../config.js';
+import { learnFeature } from '../../save/features.js';
+import { sfx } from '../../sound/effects.js';
+import { duelPanel, jankenResultPanel } from '../../ui/panels/party.js';
+import { placeName } from '../../ui/texts.js';
 import { EMOTE } from '../emotes.js';
 import { nameTag } from '../messages.js';
 
@@ -73,7 +72,7 @@ export function createFamilyScenes(context) {
       mapView.lookAtNode(town.node, { dist: stage.viewRange.start * 1.2, k: 4 });
       const distance = game.dist(town.node, player.at);
       await messages.tell(
-        `🪨 <b>ふしぎな 石</b>を <b>${townName(town)}</b>へ はこぼう！ さいころは 1 {減|へ}るけど、{宝物|たからもの}かも（あと ${distance}マス）`,
+        `🪨 <b>ふしぎな 石</b>を <b>${placeName(town)}</b>へ はこぼう！ さいころは 1 {減|へ}るけど、{宝物|たからもの}かも（あと ${distance}マス）`,
         { emoji: '🔬' },
         3000,
       );
@@ -85,7 +84,7 @@ export function createFamilyScenes(context) {
       sfx.special();
       hud.players();
       stage.spray(stage.tokenFrame(event.p), 50, { colors: ['#ffd23f', '#fff6c2', '#6ff7ff'], speed: 14, life: 1.9 });
-      const town = townName(board.towns[event.town]);
+      const town = placeName(board.towns[event.town]);
       await messages.shout(
         '{宝物|たからもの}だった！',
         1700,
@@ -99,7 +98,7 @@ export function createFamilyScenes(context) {
       const target = nameTag(state.players[event.target]);
       sfx.friend();
       await messages.tell(
-        `${player}が ${target}に <b>${money(event.v)}</b>を わけた。ありがとう！`,
+        `${player}が ${target}に <b>${formatMoney(event.v)}</b>を わけた。ありがとう！`,
         { emoji: '🤝' },
         1600,
       );

@@ -1,5 +1,5 @@
-// じぶんの えきの画面。作った駅の一覧
-import { myTowns } from '../../save/profile.js';
+// じぶんのえきの画面。作った駅の一覧
+import { myTowns } from '../../save/my-towns.js';
 import { mapNameWithIcon } from '../map-names.js';
 import { editMyTown } from './my-town-edit.js';
 import { handleClicks, showScreen, topBar } from './screen-base.js';

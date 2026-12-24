@@ -1,8 +1,8 @@
 // 本当に行ったまちに付ける印「本当に行った！」のテスト
+import { countRealVisits, realVisitDate, setRealVisit } from '../../../machitore/js/save/real-visits.js';
 import { clearStorage, storage } from './fake-storage.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { countRealVisits, realVisitDate, setRealVisit } from '../../../machitore/js/ui/real-visits.js';
 
 const firstDay = new Date(2026, 7, 3);
 

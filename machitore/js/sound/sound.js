@@ -1,12 +1,9 @@
-// 音の入口。使う録音の一覧と、BGM の切りかえ。ほかのフォルダからは、このファイルだけを読む。
-// 録音は recordings.js（テニスのゲームの assets/audio を使う）、効果音は effects.js、地方の曲は tunes.js と tune-render.js
+// 音を鳴らす準備と、BGM の切りかえ。使う録音の一覧もここにある。
+// 録音はテニスのゲームの assets/audio を使う
 import { output, openOutput } from './output.js';
 import { loadAudio, loadRecordings } from './recordings.js';
 import { renderTune } from './tune-render.js';
 import { TUNES } from './tunes.js';
-
-export { sfx, setHorn } from './effects.js';
-export { volume, setVolume } from './output.js';
 
 // このファイルに付いた ?v= を音のファイルにも付け、古い音が使い回されるのを防ぐ
 const VERSION_QUERY = new URL(import.meta.url).search;

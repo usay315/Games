@@ -1,7 +1,8 @@
 // 設定の行。タイトルの「せってい」と、対戦中のメニューの両方で使う
 // {漢字|かな} のまま返すので、画面に出す所で ruby() か htmlToElement() を通す
-import { setSetting } from '../save/profile.js';
-import { sfx, volume, setVolume } from '../sound/sound.js';
+import { setSetting } from '../save/settings.js';
+import { sfx } from '../sound/effects.js';
+import { volume, setVolume } from '../sound/output.js';
 import { VOICE, canSpeak, speak, hush } from '../sound/voice.js';
 import { segmentButtons } from './segment-buttons.js';
 

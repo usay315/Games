@@ -1,10 +1,8 @@
 // 北海道・東北の名所の3D：hakodate（五稜郭）、sapporo（時計台）、yamagata（山寺）、aizuwakamatsu（鶴ヶ城）
 import * as THREE from 'three';
-import { part } from '../models.js';
+import { part, box, cylinder, sphere } from '../shapes.js';
 import {
-  box,
   cone,
-  cylinder,
   disc,
   extrudedShape,
   frustum,
@@ -17,7 +15,6 @@ import {
   prism,
   rough,
   setRoughSeed,
-  sphere,
   starPoints,
   tree,
 } from './landmark-shapes.js';

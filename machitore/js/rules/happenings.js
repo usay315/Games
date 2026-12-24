@@ -2,8 +2,8 @@
 // 種類ごとの店のもうけ、新しい線路、おみくじ、まほうのたねはこのファイルで、
 // ニュース（news.js）、にじいろ列車（rainbow.js）、天気（weather.js）は別のファイルで計算する
 import { CONFIG } from '../config.js';
-import { openPlannedLine } from './board.js';
 import { roundToTen } from './context.js';
+import { openPlannedLine } from './planned-lines.js';
 import { nextRandom, pickOne } from './random.js';
 import { countDown } from './state.js';
 

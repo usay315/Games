@@ -1,7 +1,8 @@
 // 店のクイズ。旬の季節と、店の話
 import { SEASON_NAME, SEASON_OF_MONTH } from '../config.js';
+import { withKana, withoutKana } from '../kana.js';
+import { createQuestion } from './quiz-question.js';
 import { pickOne } from './random.js';
-import { createQuestion, withKana, withoutKana } from './quiz-question.js';
 import { storyByKey } from './shop-stories.js';
 
 // 畑の作物の、しゅうかくの季節（日本だけ）
