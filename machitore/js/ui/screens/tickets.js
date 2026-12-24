@@ -17,7 +17,11 @@ function goodsButton(goods, owned) {
   let label = `🎫 ${goods.cost}まい`;
   if (isOwned) label = 'つける';
   if (isEquipped) label = '✓ つけて いる';
-  return `<button data-g="${goods.id}" class="${isOwned ? 'have' : ''} ${isEquipped ? 'on' : ''}" ${canChoose ? '' : 'disabled'}><i style="${goodsStyle(goods)}">${goods.icon}</i><b>${goods.name}</b><small>${label}</small></button>`;
+  const classes = `${isOwned ? 'have' : ''} ${isEquipped ? 'on' : ''}`;
+  return [
+    `<button data-g="${goods.id}" class="${classes}" ${canChoose ? '' : 'disabled'}>`,
+    `<i style="${goodsStyle(goods)}">${goods.icon}</i><b>${goods.name}</b><small>${label}</small></button>`,
+  ].join('');
 }
 
 function ticketsHTML() {

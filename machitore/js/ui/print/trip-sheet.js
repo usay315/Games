@@ -12,7 +12,7 @@ const STORY_COUNT = 2; // 紙に載せる話の数。プレイヤーごとに、
 const areaKind = (map) => (map === 'world' ? '🌐 国' : '🗾 {県|けん}');
 
 function shopNames(player, playerCount) {
-  // 3人いじょうでは1人分の欄がせまいので、店の名前を減らす
+  // 3人以上では1人分の欄がせまいので、店の名前を減らす
   const limit = playerCount > 2 ? 3 : 8;
   if (!player.s.length) return '';
   const names = player.s.slice(0, limit).map(([icon, name]) => `<span>${icon}${name}</span>`);
@@ -30,7 +30,11 @@ function playerRow(trip, playerIndex) {
     `🛤️ ${player.km.toLocaleString('ja-JP')}km`,
     `❓ ${player.q}{問|もん}`,
   ].join('　');
-  return `<div class="pP" style="--c:${PLAYER_COLORS[playerIndex]}">${knownFace(player.c)}<b>${name}<small>${rank}${money(player.w)}</small></b><p>${numbers}</p><p class="pS">🏪 ${player.sn}こ${shopNames(player, trip.p.length)}</p></div>`;
+  return [
+    `<div class="pP" style="--c:${PLAYER_COLORS[playerIndex]}">${knownFace(player.c)}`,
+    `<b>${name}<small>${rank}${money(player.w)}</small></b><p>${numbers}</p>`,
+    `<p class="pS">🏪 ${player.sn}こ${shopNames(player, trip.p.length)}</p></div>`,
+  ].join('');
 }
 
 function headerHTML(trip) {

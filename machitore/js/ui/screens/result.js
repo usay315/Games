@@ -89,7 +89,8 @@ function footprintsHTML({ players }, board) {
     const distance = Math.round(player.km).toLocaleString('ja-JP');
     const areaCount = Object.keys(player.areas).length;
     const townCount = Object.keys(player.visited).length;
-    return `<div style="--c:${PLAYER_COLORS[player.i]}">${faceImage(player.char)}<b>${distance}km</b><small>${kmText(player.km)}</small><small>${areaName} ${areaCount}・🚉 まち ${townCount}・📌 ${player.n.ms}</small></div>`;
+    const counts = `${areaName} ${areaCount}・🚉 まち ${townCount}・📌 ${player.n.ms}`;
+    return `<div style="--c:${PLAYER_COLORS[player.i]}">${faceImage(player.char)}<b>${distance}km</b><small>${kmText(player.km)}</small><small>${counts}</small></div>`;
   });
   return `<h3 class="hd">👣 {旅|たび}の あしあと</h3><div class="foot4">${cards.join('')}</div>`;
 }

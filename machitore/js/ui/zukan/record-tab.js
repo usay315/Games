@@ -65,7 +65,8 @@ function favoriteTowns({ map, towns, collected }) {
 
 function tripButton(trip, index) {
   const faces = trip.p.map((player) => knownFace(player.c)).join('');
-  return `<button class="sv" data-trip="${index}"><b>📔 ${mapName(trip.map)}の {旅|たび}</b><span>${faces}</span><small>${trip.d}　${trip.years}年の {旅|たび}</small></button>`;
+  const note = `${trip.d}　${trip.years}年の {旅|たび}`;
+  return `<button class="sv" data-trip="${index}"><b>📔 ${mapName(trip.map)}の {旅|たび}</b><span>${faces}</span><small>${note}</small></button>`;
 }
 
 function tripSheets() {

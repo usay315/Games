@@ -35,11 +35,16 @@ export function openSkinSheet(slots, index, skins, onChange) {
     const isChosen = (slot.skin || '') === skin.id;
     const background = skinBackground(skin, PLAYER_COLORS[index]);
     const label = isUnlocked ? skin.name : `🏅${skin.need}`;
-    return `<button data-k="${skin.id}" ${isUnlocked ? '' : 'disabled'} class="${isChosen ? 'on' : ''}"><i style="background:${background}"></i>${label}</button>`;
+    const attributes = `data-k="${skin.id}" ${isUnlocked ? '' : 'disabled'} class="${isChosen ? 'on' : ''}"`;
+    return `<button ${attributes}><i style="background:${background}"></i>${label}</button>`;
   };
   const popup = sheet(
     $('#panel'),
-    `<h2 class="ctr">{汽車|きしゃ}の 色を えらぼう</h2><p class="ctr sub">🏅 メダルが ふえると、色が ふえるよ</p><div class="skL">${SKINS.map(skinChoice).join('')}</div><div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>`,
+    [
+      '<h2 class="ctr">{汽車|きしゃ}の 色を えらぼう</h2><p class="ctr sub">🏅 メダルが ふえると、色が ふえるよ</p>',
+      `<div class="skL">${SKINS.map(skinChoice).join('')}</div>`,
+      '<div class="row"><button class="btn" data-x data-snd="back">もどる</button></div>',
+    ].join(''),
   );
   popup.veil.onclick = popup.close;
   handleClicks(popup.el, {

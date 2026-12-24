@@ -59,8 +59,11 @@ function slotLevel(slot, index) {
 }
 
 function skinButton(slot, index, skins) {
-  const skin = skins.find((s) => s.id === slot.skin);
-  return `<button class="btn skB" data-skin="${index}" aria-label="{汽車|きしゃ}の 色"><i style="background:${skinBackground(skin, 'var(--c)')}"></i>{汽車|きしゃ}</button>`;
+  const background = skinBackground(
+    skins.find((skin) => skin.id === slot.skin),
+    'var(--c)',
+  );
+  return `<button class="btn skB" data-skin="${index}" aria-label="{汽車|きしゃ}の 色"><i style="background:${background}"></i>{汽車|きしゃ}</button>`;
 }
 
 function slotRow(draft, slot, index, skins) {
@@ -78,7 +81,8 @@ function slotRow(draft, slot, index, skins) {
     isPlaying && skins.length > 1 ? skinButton(slot, index, skins) : '',
   ].join('');
   const kinds = segmentButtons(`on${index}`, index === 0 ? FIRST_PLAYER_KINDS : PLAYER_KINDS, slot.on);
-  return `<div class="slot" style="${style}"><button class="fbtn" data-face="${index}" aria-label="キャラを かえる">${faceImage(slot.char)}</button><div>${details}</div>${kinds}</div>`;
+  const face = `<button class="fbtn" data-face="${index}" aria-label="キャラを かえる">${faceImage(slot.char)}</button>`;
+  return `<div class="slot" style="${style}">${face}<div>${details}</div>${kinds}</div>`;
 }
 
 // ---------- 遊ぶ時間の見積もり ----------

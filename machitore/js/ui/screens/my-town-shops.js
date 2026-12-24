@@ -56,7 +56,11 @@ const SIZES = [
 const priceText = (size) => money(CONFIG.shop.price[size]);
 
 const shopRow = ([icon, name, , size], index) =>
-  `<div class="shop mShop"><button class="btn" data-ic="${index}" aria-label="絵を かえる">${icon}</button><input class="inp" data-sn="${index}" maxlength="14" value="${name}" autocomplete="off" spellcheck="false">${segmentButtons(`sz${index}`, SIZES, size)}<small>${priceText(size)}</small></div>`;
+  [
+    `<div class="shop mShop"><button class="btn" data-ic="${index}" aria-label="絵を かえる">${icon}</button>`,
+    `<input class="inp" data-sn="${index}" maxlength="14" value="${name}" autocomplete="off" spellcheck="false">`,
+    `${segmentButtons(`sz${index}`, SIZES, size)}<small>${priceText(size)}</small></div>`,
+  ].join('');
 
 export function drawShops(shops) {
   $('#mShops').innerHTML = shops.map(shopRow).join('');

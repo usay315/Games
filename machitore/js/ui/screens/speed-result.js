@@ -71,7 +71,10 @@ function speedRow(result, [id, icon, name]) {
   const measured = result.res[id];
   const grade = gradeOf(measured);
   const width = Math.min(100, (measured.fps / FULL_BAR_FPS) * 100);
-  return `<div class="${grade}"><i>${icon}</i><span>${name}</span><b>${measured.fps}<small>回／1びょう</small></b><u><s style="width:${width}%"></s></u><em>${GRADE[grade].join(' ')}</em><small>おそい とき ${measured.low}回</small></div>`;
+  return [
+    `<div class="${grade}"><i>${icon}</i><span>${name}</span><b>${measured.fps}<small>回／1びょう</small></b>`,
+    `<u><s style="width:${width}%"></s></u><em>${GRADE[grade].join(' ')}</em><small>おそい とき ${measured.low}回</small></div>`,
+  ].join('');
 }
 
 function speedAdvice(result, { isSlow, isLight }) {

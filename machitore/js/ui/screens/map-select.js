@@ -73,7 +73,8 @@ function townCountOf(mapData, regions) {
 function regionGroupButton(mapData, { regions, name }) {
   const color = mapData.regions.find((region) => regions.includes(region.id))?.color || '#fff';
   const label = name.replace(/・/g, '・<wbr>');
-  return `<button data-m="${mapData.id}" data-r="${regions.join(',')}" style="background:${color}">${label}<small>まち ${townCountOf(mapData, regions)}</small></button>`;
+  const count = `<small>まち ${townCountOf(mapData, regions)}</small>`;
+  return `<button data-m="${mapData.id}" data-r="${regions.join(',')}" style="background:${color}">${label}${count}</button>`;
 }
 
 async function showRegionSelect(go) {

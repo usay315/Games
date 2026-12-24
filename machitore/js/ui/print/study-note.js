@@ -27,10 +27,11 @@ export function visitedMap(mapData, geo, trips) {
   const shapes = (path + dots).replace(/data-a="([^"]+)"/g, (_, areaId) =>
     passed.has(areaId) ? `fill="${areaColors[areaId]}"` : '',
   );
+  const line = `stroke="#a9a28c" stroke-width="${full[2] * 0.0014}" stroke-linejoin="round"`;
   return {
     n: mapData.areas.filter((area) => passed.has(area.id)).length,
     all: mapData.areas.length,
-    svg: `<svg viewBox="${full.join(' ')}" role="img" aria-label="通った ところの 地図"><g stroke="#a9a28c" stroke-width="${full[2] * 0.0014}" stroke-linejoin="round" fill="#fff">${shapes}</g></svg>`,
+    svg: `<svg viewBox="${full.join(' ')}" role="img" aria-label="通った ところの 地図"><g ${line} fill="#fff">${shapes}</g></svg>`,
   };
 }
 

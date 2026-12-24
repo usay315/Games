@@ -66,7 +66,9 @@ function labelPoint(mapData, geo, area, toPoint) {
 function numberLabel(point, number, fontSize) {
   if (!point) return '';
   const [x, y] = point;
-  return `<text x="${x.toFixed(2)}" y="${(y + fontSize * 0.36).toFixed(2)}" font-size="${fontSize.toFixed(3)}" text-anchor="middle" fill="#14213a" stroke="#fff" stroke-width="${fontSize * 0.28}" paint-order="stroke" stroke-linejoin="round">${number}</text>`;
+  const position = `x="${x.toFixed(2)}" y="${(y + fontSize * 0.36).toFixed(2)}"`;
+  const outline = `stroke="#fff" stroke-width="${fontSize * 0.28}" paint-order="stroke" stroke-linejoin="round"`;
+  return `<text ${position} font-size="${fontSize.toFixed(3)}" text-anchor="middle" fill="#14213a" ${outline}>${number}</text>`;
 }
 
 // 紙に合う大きさの地図を1つかく。view は映す範囲（viewBox）、maxHeight は高さの上限（ミリ）

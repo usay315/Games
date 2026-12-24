@@ -19,7 +19,8 @@ function townButton({ map, areas, collected, keyOf }, town) {
   const isGold = isVisited && realVisitDate(map, town.id);
   const stamp = isVisited ? '<span class="stamp">✓</span>' : '';
   const name = isVisited ? nameWithKana(town) : UNKNOWN;
-  return `<button class="tn ${isVisited ? '' : 'no'} ${isGold ? 'gold' : ''}" data-t="${town.id}">${stamp}${name}<small>${areaName(areas[town.area])}</small></button>`;
+  const classes = `tn ${isVisited ? '' : 'no'} ${isGold ? 'gold' : ''}`;
+  return `<button class="${classes}" data-t="${town.id}">${stamp}${name}<small>${areaName(areas[town.area])}</small></button>`;
 }
 
 // 聞いたことのある「なぜ ここ？」の話
@@ -71,7 +72,8 @@ export const townTab = {
 function realVisitButton({ map, areas }, town) {
   const date = realVisitDate(map, town.id);
   const stamp = date ? '<span class="stamp">🌟</span>' : '';
-  return `<button class="tn ${date ? 'gold' : ''}" data-re="${town.id}">${stamp}${nameWithKana(town)}<small>${date || areaName(areas[town.area])}</small></button>`;
+  const note = date || areaName(areas[town.area]);
+  return `<button class="tn ${date ? 'gold' : ''}" data-re="${town.id}">${stamp}${nameWithKana(town)}<small>${note}</small></button>`;
 }
 
 // 金色にする、または取り消す。画面を描きなおし、スクロールの位置を戻す

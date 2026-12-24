@@ -38,7 +38,8 @@ function shopBody(context) {
   const sections = Object.entries(CATEGORY_NAME).map(([category, categoryName]) => {
     const members = shops.filter((shop) => shop.category === category);
     const boughtCount = members.filter((shop) => shop.isBought).length;
-    return `<h3><span class="badge">${categoryName}</span><small>${boughtCount}／${members.length}</small></h3><div class="zkI">${members.map(shopCell).join('')}</div>`;
+    const heading = `<h3><span class="badge">${categoryName}</span><small>${boughtCount}／${members.length}</small></h3>`;
+    return `${heading}<div class="zkI">${members.map(shopCell).join('')}</div>`;
   });
   return `<p class="sub">買った お店が 色つきに なるよ。💡の お店は、タップで「なぜ ここ？」の 話が 読める（聞いた 話 <b>${heardCount}</b>／${storyCount}）。</p>${sections.join('')}`;
 }

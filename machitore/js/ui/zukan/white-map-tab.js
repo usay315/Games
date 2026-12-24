@@ -49,8 +49,9 @@ function mapSVG(context) {
 function regionButton({ mapData, hasPassedArea }, region) {
   const regionAreas = mapData.areas.filter((area) => area.region === region.id);
   const passedCount = regionAreas.filter((area) => hasPassedArea(area.id)).length;
-  const isComplete = passedCount === regionAreas.length;
-  return `<button class="btn" data-zm="${region.id}" style="background:${region.color}">🔍 ${region.name} ${passedCount}／${regionAreas.length}${isComplete ? ' 🎉' : ''}</button>`;
+  const completeMark = passedCount === regionAreas.length ? ' 🎉' : '';
+  const label = `🔍 ${region.name} ${passedCount}／${regionAreas.length}${completeMark}`;
+  return `<button class="btn" data-zm="${region.id}" style="background:${region.color}">${label}</button>`;
 }
 
 function whiteMapBody(context) {

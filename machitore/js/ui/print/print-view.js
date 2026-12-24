@@ -19,7 +19,8 @@ const printHint = () =>
 
 function printScreenHTML(title, controls) {
   return [
-    `<section class="scr solid shi"><div class="topBar"><button class="btn" data-x data-snd="back">◀ もどる</button><h1>${title}</h1><button class="btn sun" data-pr>🖨️ {印刷|いんさつ}</button></div>`,
+    '<section class="scr solid shi"><div class="topBar"><button class="btn" data-x data-snd="back">◀ もどる</button>',
+    `<h1>${title}</h1><button class="btn sun" data-pr>🖨️ {印刷|いんさつ}</button></div>`,
     `${controls}<div class="pBs"></div>`,
     `<p class="sub ctr">A4の <b class="pNum">1</b>まいに 入ります。${printHint()}</p></section>`,
   ].join('');

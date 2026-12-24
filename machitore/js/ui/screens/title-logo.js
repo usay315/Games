@@ -40,8 +40,10 @@ const letter = ([char, x, y, angle, fill]) =>
     `<text stroke="#fff" stroke-width="20" fill="#fff">${char}</text>`,
     `<text fill="${fill}">${char}</text></g>`,
   ].join('');
-const LETTER_STYLE = `font-family="'MT Display','MT Head',sans-serif" font-size="172" text-anchor="middle" paint-order="stroke" stroke-linejoin="round"`;
-const NAME = `<g ${LETTER_STYLE}>${LETTERS.map(letter).join('')}</g>`;
+const NAME = [
+  `<g font-family="'MT Display','MT Head',sans-serif" font-size="172" text-anchor="middle"`,
+  ` paint-order="stroke" stroke-linejoin="round">${LETTERS.map(letter).join('')}</g>`,
+].join('');
 
 const TRAIN = [
   '<g transform="translate(612 196)">',
@@ -53,8 +55,10 @@ const TRAIN = [
   `<circle cx="50" cy="40" r="12" fill="#fff" stroke="${INK}" stroke-width="7"/></g>`,
 ].join('');
 
-const SUBTITLE_STYLE = `font-family="'MT Head',sans-serif" font-size="35" text-anchor="middle" x="330" y="246" fill="#fff" stroke="${INK}" stroke-width="13" paint-order="stroke" stroke-linejoin="round"`;
-const SUBTITLE = `<text ${SUBTITLE_STYLE}>${CONFIG.sub}</text>`;
+const SUBTITLE = [
+  `<text font-family="'MT Head',sans-serif" font-size="35" text-anchor="middle" x="330" y="246" fill="#fff"`,
+  ` stroke="${INK}" stroke-width="13" paint-order="stroke" stroke-linejoin="round">${CONFIG.sub}</text>`,
+].join('');
 
 export const LOGO = [
   `<svg class="logo" viewBox="0 0 760 300" role="img" aria-label="${CONFIG.title} ${CONFIG.sub}">${DEFS}`,

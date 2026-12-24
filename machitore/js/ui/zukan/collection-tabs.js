@@ -8,6 +8,13 @@ import { landmarkPhotoUrl, nameWithKana } from '../dom.js';
 import { landmarkCard } from '../panels.js';
 import { countCollected, groupByRegion, openDetail, townHint, UNKNOWN } from './zukan-parts.js';
 
+// 集めるもの1つのボタン。まだのものは、名前を隠してうすく見せる
+const collectionButton = ({ isFound, attribute, picture, name, place }) =>
+  [
+    `<button class="${isFound ? '' : 'no'}" ${attribute}>${picture}<b>${isFound ? name : UNKNOWN}</b>`,
+    `${place ? `<small>${place}</small>` : ''}</button>`,
+  ].join('');
+
 const eventCard = (body) => `<div class="evC">${body}</div>`;
 
 // まだ集めていないものの説明
@@ -17,8 +24,13 @@ const unknownDetail = (icon, hint) => `<h2 class="ctr">${icon} ${UNKNOWN}</h2><p
 function landmarkButton({ towns, areas, collected, keyOf }, landmark) {
   const town = towns[landmark.town];
   const isFound = collected.marks[keyOf(town.id)];
-  const place = isFound ? nameWithKana(town) : areaName(areas[town.area]);
-  return `<button class="${isFound ? '' : 'no'}" data-lm="${town.id}"><span class="ph2"><img src="${landmarkPhotoUrl(town.id)}" alt="" loading="lazy"></span><b>${isFound ? landmark.name : UNKNOWN}</b><small>${place}</small></button>`;
+  return collectionButton({
+    isFound,
+    attribute: `data-lm="${town.id}"`,
+    picture: `<span class="ph2"><img src="${landmarkPhotoUrl(town.id)}" alt="" loading="lazy"></span>`,
+    name: landmark.name,
+    place: isFound ? nameWithKana(town) : areaName(areas[town.area]),
+  });
 }
 
 function openLandmark({ mapData, towns, areas, collected, keyOf }, townId) {
@@ -40,9 +52,18 @@ export const landmarkTab = {
 };
 
 // ---------- なかま ----------
-function friendButton({ towns, collected, keyOf }, friend) {
-  const isFound = collected.friends[keyOf(friend.town)];
-  return `<button class="${isFound ? '' : 'no'}" data-fr="${friend.town}"><i>${friend.icon}</i><b>${isFound ? friend.name : UNKNOWN}</b><small>${nameWithKana(towns[friend.town])}</small></button>`;
+const friendButton = ({ towns, collected, keyOf }, friend) =>
+  collectionButton({
+    isFound: collected.friends[keyOf(friend.town)],
+    attribute: `data-fr="${friend.town}"`,
+    picture: `<i>${friend.icon}</i>`,
+    name: friend.name,
+    place: nameWithKana(towns[friend.town]),
+  });
+
+function friendBodyHTML(context) {
+  const buttons = context.mapData.friends.map((friend) => friendButton(context, friend)).join('');
+  return `<p class="sub">まちの お店を ぜんぶ 買うと、なかまに なって くれるよ。</p><div class="zkI big">${buttons}</div>`;
 }
 
 function openFriend({ mapData, towns, collected, keyOf }, townId) {
@@ -58,16 +79,19 @@ export const friendTab = {
   id: 'friend',
   label: '🐾 なかま',
   count: (context) => countCollected(context, context.mapData.friends, 'friends', (friend) => friend.town),
-  body: (context) =>
-    `<p class="sub">まちの お店を ぜんぶ 買うと、なかまに なって くれるよ。</p><div class="zkI big">${context.mapData.friends.map((friend) => friendButton(context, friend)).join('')}</div>`,
+  body: friendBodyHTML,
   clicks: (context) => ({ '[data-fr]': (button) => openFriend(context, button.dataset.fr) }),
 };
 
 // ---------- ごとうち ----------
-function localButton({ areas, collected, keyOf }, localEvent) {
-  const isFound = collected.locals[keyOf(localEvent.area)];
-  return `<button class="${isFound ? '' : 'no'}" data-lo="${localEvent.area}"><i>${localEvent.icon}</i><b>${isFound ? localEvent.name : UNKNOWN}</b><small>${areaName(areas[localEvent.area])}</small></button>`;
-}
+const localButton = ({ areas, collected, keyOf }, localEvent) =>
+  collectionButton({
+    isFound: collected.locals[keyOf(localEvent.area)],
+    attribute: `data-lo="${localEvent.area}"`,
+    picture: `<i>${localEvent.icon}</i>`,
+    name: localEvent.name,
+    place: areaName(areas[localEvent.area]),
+  });
 
 function localBodyHTML(context) {
   const { map, mapData, areas } = context;
@@ -119,7 +143,10 @@ export const trioTab = {
 function itemRow({ collected }, itemId) {
   const { icon, name, text } = ITEMS[itemId];
   const isFound = collected.items[itemId];
-  return `<div class="item ${isFound ? '' : 'no'}"><span class="ei">${icon}</span><div><b>${isFound ? name : UNKNOWN}</b><span>${isFound ? text : 'まだ 手に 入れて いない'}</span></div></div>`;
+  const description = isFound
+    ? `<b>${name}</b><span>${text}</span>`
+    : `<b>${UNKNOWN}</b><span>まだ 手に 入れて いない</span>`;
+  return `<div class="item ${isFound ? '' : 'no'}"><span class="ei">${icon}</span><div>${description}</div></div>`;
 }
 
 export const itemTab = {
@@ -162,10 +189,13 @@ export const festivalTab = {
 // ---------- 国旗（世界の地図だけ） ----------
 const flagUrl = (area) => new URL(`../../../img/flags/${area.iso2}.svg`, import.meta.url).href;
 
-function flagButton({ hasVisitedTownIn }, area) {
-  const isVisited = hasVisitedTownIn(area.id);
-  return `<button class="${isVisited ? '' : 'no'}" data-fl="${area.id}"><img src="${flagUrl(area)}" alt="" loading="lazy"><b>${isVisited ? nameWithKana(area) : UNKNOWN}</b></button>`;
-}
+const flagButton = ({ hasVisitedTownIn }, area) =>
+  collectionButton({
+    isFound: hasVisitedTownIn(area.id),
+    attribute: `data-fl="${area.id}"`,
+    picture: `<img src="${flagUrl(area)}" alt="" loading="lazy">`,
+    name: nameWithKana(area),
+  });
 
 function openFlag({ areas, hasVisitedTownIn }, areaId) {
   const area = areas[areaId];
