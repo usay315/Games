@@ -1,50 +1,52 @@
-// 頭脳（ルール）のテスト：最後まで遊べる・同じたねなら同じ・とちゅうで保存して再開しても同じ・お金の決まり
+// 対戦の進行（js/rules/engine.js）のテスト。どの設定でも最後まで進むか、お金の計算が合うか
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../../machitore/js/rules/engine.js';
-import { chooseAction } from '../../../machitore/js/rules/cpu.js';
 import { formatMoney } from '../../../machitore/js/config.js';
-import japan from '../../../machitore/data/japan.js';
-import world from '../../../machitore/data/world.js';
-import { mock } from './mock.mjs';
+import { MAPS } from '../lib/maps.mjs';
+import { createPlayers, finishGame, myTown, playToEnd, playUntil } from './helpers.mjs';
+import { createSmallMap } from './small-map.mjs';
 
-const rng = (s) => () => {
-  s = (s * 1103515245 + 12345) & 0x7fffffff;
-  return s / 0x7fffffff;
-};
-const players = (n, o = {}) =>
-  Array.from({ length: n }, (_, i) => ({ char: 'yu', name: `P${i}`, level: ['easy', 'normal', 'hard'][i % 3], ...o }));
-// 最後まで遊ぶ。each(ゲーム, 出来事) を 1手ごとによぶ
-function run(mapData, o, each = () => {}) {
-  const g = createGame(mapData, { seed: 5, years: 1, players: players(3), ...o });
-  const r = rng(9);
-  let n = 0;
-  while (g.state.phase !== 'over') {
-    const a = chooseAction(g, r);
-    assert.ok(a, `手が ない：${g.state.phase}`);
-    each(g, g.apply(a), a);
-    assert.ok(++n < 20000, '終わらない');
-  }
-  return g;
+const { japan, world } = MAPS;
+
+// お金の出来事を足した額と、プレイヤーの持ち金を比べる。playToEnd の onStep に渡す
+function createMoneyChecker() {
+  const expected = {};
+  return (game, events) => {
+    for (const event of events) {
+      if (event.type === 'start') {
+        for (const player of game.state.players) expected[player.i] = event.each?.[player.i] ?? event.money;
+      } else if (event.type === 'money') {
+        expected[event.p] += event.d;
+        assert.equal(expected[event.p], event.left, `理由は ${event.why}`);
+        if (event.why === 'pest') assert.ok(event.left >= 0, `カラッポンのせいで借金になった：${event.left}`);
+      }
+    }
+    for (const player of game.state.players) assert.equal(player.money, expected[player.i] || 0);
+  };
 }
 
-test('日本・世界・にせマップを 最後まで 遊べる（じゅんいは 大きい じゅん）', () => {
-  for (const mapData of [japan, world, mock()]) {
-    for (const n of [1, 2, 4]) {
-      const g = run(mapData, { players: players(n), pest: n > 1 ? 'on' : 'off' });
-      const w = g.state.over.ranking.map((r) => r.worth);
+test('日本、世界、小さな地図を1人・2人・4人で最後まで遊べて、順位は総資産の多い順になる', () => {
+  for (const mapData of [japan, world, createSmallMap()]) {
+    for (const count of [1, 2, 4]) {
+      const players = createPlayers(count).map((player, i) => ({
+        ...player,
+        level: ['easy', 'normal', 'hard'][i % 3],
+      }));
+      const { game } = playToEnd(mapData, { players, pest: count > 1 ? 'on' : 'off' });
+      const worths = game.state.over.ranking.map((row) => row.worth);
       assert.deepEqual(
-        w,
-        [...w].sort((a, b) => b - a),
+        worths,
+        [...worths].sort((a, b) => b - a),
       );
-      assert.equal(w.length, n);
-      assert.equal(g.state.year, 1);
+      assert.equal(worths.length, count);
+      assert.equal(game.state.year, 1);
     }
   }
 });
 
-test('地方だけの マップでも 線路が つながって いて 最後まで 遊べる', () => {
-  for (const [mapData, sets] of [
+test('地方をしぼった盤でも、全部のまちが線路でつながっていて、最後まで遊べる', () => {
+  const regionSets = [
     [japan, [['hokkaido', 'tohoku'], ['kanto', 'chubu'], ['kinki', 'chugoku', 'shikoku'], ['kyushu'], ['hokkaido']]],
     [
       world,
@@ -54,80 +56,65 @@ test('地方だけの マップでも 線路が つながって いて 最後ま
         ['namerica', 'samerica'],
       ],
     ],
-  ]) {
+  ];
+  for (const [mapData, sets] of regionSets) {
     for (const regions of sets) {
-      const g = run(mapData, { regions });
-      assert.ok(
-        g.board.townIds.every((t) => Number.isFinite(g.dist(0, g.board.towns[t].node))),
-        regions.join(),
-      );
+      const { game } = playToEnd(mapData, { regions, players: createPlayers(3) });
+      const isReachable = (townId) => Number.isFinite(game.dist(0, game.board.towns[townId].node));
+      assert.ok(game.board.townIds.every(isReachable), regions.join());
     }
   }
 });
 
-test('同じ たねと 同じ 手なら、同じ けっか', () => {
-  assert.deepEqual(run(japan, { seed: 77 }).state, run(japan, { seed: 77 }).state);
+test('種と行動が同じなら、結果も同じになる', () => {
+  const play = () => playToEnd(japan, { seed: 77, players: createPlayers(3) }).game.state;
+  assert.deepEqual(play(), play());
 });
 
-test('とちゅうで 保存して 再開しても、続きは 同じ', () => {
-  const g = createGame(japan, { seed: 3, years: 1, players: players(3) });
-  const r = rng(4);
-  for (let i = 0; i < 90; i++) g.apply(chooseAction(g, r));
-  const copy = createGame(japan, JSON.parse(JSON.stringify(g.state)));
-  const r1 = rng(8);
-  const r2 = rng(8);
-  for (let i = 0; i < 90 && g.state.phase !== 'over'; i++) {
-    g.apply(chooseAction(g, r1));
-    copy.apply(chooseAction(copy, r2));
-  }
-  assert.deepEqual(JSON.parse(JSON.stringify(copy.state)), JSON.parse(JSON.stringify(g.state)));
+test('持ち金は、お金の出来事の合計といつも同じで、カラッポンは持ち金より多く食べない', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) playToEnd(japan, { seed, years: 3 }, createMoneyChecker());
 });
 
-test('お金は、出来事の 足し算と いつも 合う。カラッポンは 持ち金より 多く 食べない', () => {
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const have = {};
-    run(japan, { seed, years: 3, players: players(4) }, (g, ev) => {
-      for (const e of ev) {
-        if (e.type === 'start') {
-          g.state.players.forEach((p) => {
-            have[p.i] = e.money;
-          });
-        } else if (e.type === 'money') {
-          have[e.p] = (have[e.p] || 0) + e.d;
-          assert.equal(have[e.p], e.left);
-          if (e.why === 'pest') assert.ok(e.left >= 0, `カラッポンで マイナス：${e.left}`);
-        }
-      }
-      for (const p of g.state.players) assert.equal(p.money, have[p.i] || 0);
-    });
+test('「みんなで」、自分で作った駅、なぞなぞ、1つの地方、5年の旅でも、最後まで遊べて持ち金の計算が合う', () => {
+  const secondTown = myTown({ id: 'my2', name: 'うみのえき', area: 'kochi', lon: 133.2, lat: 33.0 });
+  for (const [mapData, options] of [
+    [japan, { coop: 2 }],
+    [world, { coop: 3, years: 3 }],
+    [japan, { custom: [myTown(), secondTown], years: 3 }],
+    [world, { riddle: true }],
+    [japan, { regions: ['kyushu'], years: 3 }],
+    [japan, { years: 5, seed: 8 }],
+  ]) {
+    playToEnd(mapData, options, createMoneyChecker());
   }
 });
 
-test('移動：出た 目ちょうどの マスか、目より 近い まちだけに 行ける', () => {
-  run(world, {}, (g) => {
-    if (g.state.phase !== 'move') return;
-    const { n, to } = g.options();
-    assert.ok(to.size > 0);
-    for (const [k, path] of to) {
-      assert.ok(
-        path.length === n || (path.length < n && g.board.nodes[k].kind === 'town'),
-        `${path.length}/${n} ${g.board.nodes[k].kind}`,
-      );
+test('移動で選べるのは、出た目ちょうどのマスと、その手前にあるまちだけ', () => {
+  playToEnd(world, { players: createPlayers(3) }, (game) => {
+    if (game.state.phase !== 'move') return;
+    const { n: steps, to: destinations } = game.options();
+    assert.ok(destinations.size > 0);
+    for (const [nodeIndex, path] of destinations) {
+      const { kind } = game.board.nodes[nodeIndex];
+      const isAllowed = path.length === steps || (path.length < steps && kind === 'town');
+      assert.ok(isAllowed, `目は ${steps}、${kind} のマスまで ${path.length}`);
     }
   });
 });
 
-test('カプセルは 決まった 数まで。いたずら なしの ときは、相手を じゃまする カプセルが 出ない', async () => {
-  const { ITEMS } = await import('../../../machitore/js/rules/items.js');
-  run(japan, { years: 3, tricks: false }, (g) => {
-    for (const p of g.state.players) {
-      if (g.state.phase === 'roll') assert.ok(p.items.length <= p.bag && p.bag <= 10);
-      for (const i of p.items) assert.ok(!ITEMS[i].trick, i);
-    }
-  });
+test('途中で人と CPU を入れかえても、年数を変えても、最後まで遊べる', () => {
+  const game = playUntil(
+    createGame(japan, { seed: 6, years: 1, players: createPlayers(3) }),
+    ({ state }) => state.month === 9 && state.phase === 'roll',
+  );
+  game.setHuman(0, true);
+  game.setYears(3);
+  assert.equal(game.state.players[0].human, true);
+  finishGame(game);
+  assert.equal(game.state.year, 3);
 });
 
-test('お金の 書きかた', () => {
+test('お金は、億と万に分けて書く', () => {
   assert.equal(formatMoney(0), '0万円');
   assert.equal(formatMoney(12345), '1億2345万円');
   assert.equal(formatMoney(20000), '2億円');

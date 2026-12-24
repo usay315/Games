@@ -1,0 +1,64 @@
+// 端末に残す記録（js/save/profile.js）のテスト。つづき、最高記録、メダル、ずかん
+import { clearStorage, storage } from './fake-storage.mjs';
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MEDALS,
+  addLandmark,
+  addPlay,
+  addResult,
+  addTown,
+  checkMedals,
+  deleteSave,
+  freeSlot,
+  records,
+  saveGame,
+  savedGames,
+  unlockedSkins,
+  zukan,
+} from '../../../machitore/js/save/profile.js';
+import { MAPS } from '../lib/maps.mjs';
+import { createPlayers, playToEnd } from './helpers.mjs';
+
+const { game } = playToEnd(MAPS.japan, { players: createPlayers(3, { human: true }) });
+
+beforeEach(clearStorage);
+
+test('つづきは3つまで残せて、消した場所はまた使える', () => {
+  const inProgress = { ...game.state, phase: 'roll' };
+  assert.deepEqual(savedGames(), [null, null, null]);
+  saveGame(0, inProgress);
+  saveGame(2, inProgress);
+  assert.equal(freeSlot(), 1);
+  assert.equal(savedGames()[2].slot, 2);
+  deleteSave(0);
+  assert.equal(freeSlot(), 0);
+});
+
+test('前より多い総資産だけが新しい最高記録になる。遊んだ記録は新しい10回分だけ残る', () => {
+  assert.ok(addResult(game).includes('best'));
+  assert.ok(!addResult(game).includes('best'), '同じ額は新しい記録ではない');
+  assert.equal(records().log.length, 2);
+  for (let i = 0; i < 12; i++) addResult(game);
+  assert.equal(records().log.length, 10);
+});
+
+test('遊んで勝つとメダルがもらえるのは1回だけ。メダルが増えると、選べる汽車の色も増える', () => {
+  assert.equal(new Set(MEDALS.map((medal) => medal.id)).size, MEDALS.length);
+  assert.equal(unlockedSkins().length, 1);
+  addPlay(true);
+  const newMedals = checkMedals().map((medal) => medal.id);
+  assert.ok(newMedals.includes('play1') && newMedals.includes('win1'));
+  assert.deepEqual(checkMedals(), []);
+  assert.ok(unlockedSkins().length > 1);
+});
+
+test('ランドマークの写真は、最初の1回だけ「初めて」になる。写真の項目がない古いずかんも読める', () => {
+  storage['machitore.zukan'] = JSON.stringify({ towns: { 'japan:himeji': 2 }, shops: {}, wins: 1, plays: 3 });
+  assert.deepEqual(zukan().marks, {});
+  assert.equal(addLandmark('japan', 'himeji'), true);
+  assert.equal(addLandmark('japan', 'himeji'), false);
+  addTown('japan', 'himeji');
+  assert.equal(zukan().marks['japan:himeji'], 1);
+  assert.equal(zukan().towns['japan:himeji'], 3);
+});
