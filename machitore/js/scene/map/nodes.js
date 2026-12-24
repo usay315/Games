@@ -15,7 +15,8 @@ const DISC_KINDS = {
   onsen: { color: '#ff7f50', letter: 'ゆ' },
   airport: { color: '#2f5fd0', letter: '空' },
 };
-const DISC_RADIUS = { normal: 0.8, near: 0.92 }; // 長い道ではマスの間がせまいので、小さくして重なりを防ぐ
+// 道の長さが near（短い道）のほかは、マスの間がせまいので、小さくして重なりを防ぐ
+const DISC_RADIUS = { normal: 0.8, near: 0.92 };
 const TOWN_COLOR = '#ff7a3d';
 
 export function createNodes(context, nodeFrames) {

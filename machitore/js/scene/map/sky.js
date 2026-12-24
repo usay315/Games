@@ -23,10 +23,10 @@ export function addSky({ projection, root }) {
     const direction = new THREE.Vector3().randomDirection();
     starPositions.push(...direction.multiplyScalar(STAR_DISTANCE + Math.random() * STAR_DEPTH));
   }
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+  const starPoints = new THREE.BufferGeometry();
+  starPoints.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
   const stars = new THREE.Points(
-    starGeometry,
+    starPoints,
     new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.85 }),
   );
   root.add(atmosphere, stars);

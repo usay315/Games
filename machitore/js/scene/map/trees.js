@@ -1,6 +1,7 @@
 // 木。陸の上に散らし、季節に合わせて葉の色を変える
 import * as THREE from 'three';
 import { isInsideRing, orientationMatrix } from '../projection.js';
+import { SEASON } from './season.js';
 
 // 距離と緯度は度。maxPerPolygon は、陸の1つのまとまりに置く木の数の上限
 const TREE_RULES = {
@@ -12,9 +13,7 @@ const TREE_LIMIT_LATITUDE = 66; // 球の地図で、これより北と南には
 const TREELESS_SHAPE_IDS = [10, 304]; // 南極とグリーンランド
 const PINE_CHANCE = 0.22;
 
-// 季節の番号は 0：春、1：夏、2：秋、3：冬（北半球）
-const SUMMER = 1;
-const WINTER = 3;
+// 春・夏・秋・冬の葉の色
 const LEAF_COLORS = [
   ['#ffb3cf', '#ff9fc2', '#8fd069'],
   ['#4fb155', '#62c45f', '#3f9d50'],
@@ -24,7 +23,7 @@ const LEAF_COLORS = [
 const PINE_COLORS = ['#3f9d62', '#4aa86a', '#38905a'];
 const WARM_LATITUDE = { flat: 33.5, sphere: 28 }; // これより暖かい所の木は、一年中緑
 
-// { setSeason(season, month) } を返す
+// 返すものの setSeason で、葉の色を変える。season は SEASON の値
 export function createTrees(context, clearance, mountains) {
   const { sphere, root } = context;
   const random = createRandom(7);
@@ -59,12 +58,12 @@ export function createTrees(context, clearance, mountains) {
 
 function leafColors({ lat, isPine, season, month, sphere }) {
   const isWarm = sphere ? Math.abs(lat) < WARM_LATITUDE.sphere : lat < WARM_LATITUDE.flat;
-  if (isWarm) return LEAF_COLORS[SUMMER];
+  if (isWarm) return LEAF_COLORS[SEASON.summer];
   const isSouthern = sphere && lat < 0;
   const localSeason = isSouthern ? (season + 2) % 4 : season;
-  if (isPine) return localSeason === WINTER ? LEAF_COLORS[WINTER] : PINE_COLORS;
+  if (isPine) return localSeason === SEASON.winter ? LEAF_COLORS[SEASON.winter] : PINE_COLORS;
   const isAfterCherryBlossoms = !sphere && month === 5;
-  return LEAF_COLORS[isAfterCherryBlossoms ? SUMMER : localSeason];
+  return LEAF_COLORS[isAfterCherryBlossoms ? SEASON.summer : localSeason];
 }
 
 // ---------- 場所 ----------

@@ -62,9 +62,9 @@ function landGeometry(context) {
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aLatitude', new THREE.Float32BufferAttribute(latitudes, 1));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   return { geometry, ranges };
 }
 
@@ -82,15 +82,15 @@ function areaColor(shapeId, regionColor = UNPLAYABLE_COLOR) {
 function landMaterial({ sphere, seasonUniforms }) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   material.defines = shaderDefines(sphere);
-  const patch = (original, replacements) =>
-    Object.entries(replacements).reduce((source, [line, code]) => source.replace(line, code), original);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seasonUniforms);
-    shader.vertexShader = patch(shader.vertexShader, LAND_VERTEX_PATCH);
-    shader.fragmentShader = patch(shader.fragmentShader, LAND_FRAGMENT_PATCH);
+    shader.vertexShader = replaceLines(shader.vertexShader, LAND_VERTEX_PATCH);
+    shader.fragmentShader = replaceLines(shader.fragmentShader, LAND_FRAGMENT_PATCH);
   };
   return material;
 }
+const replaceLines = (source, replacements) =>
+  Object.entries(replacements).reduce((result, [line, code]) => result.replace(line, code), source);
 
 function lakeGeometry({ mapShape, projection, sphere, landTop }) {
   const positions = [];

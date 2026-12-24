@@ -7,9 +7,9 @@ const LOOKS = {
   normal: { scale: 1, color: 0x8b5cf6, brows: true, teeth: false },
   giga: { scale: 2.1, color: 0xe2365a, brows: true, teeth: true },
 };
-const HALF_SPHERE = Math.PI / 2;
+const HALF_SPHERE = Math.PI / 2; // 球を上半分か下半分だけ作る角度
 const BODY_Y = 1.05;
-const HINGE_Z = 0.72; // 上あごは、後ろのちょうつがいを軸に開く。上あごの部品はこの分だけ前へずらす
+const HINGE_Z = 0.72; // 上あごは後ろの端を軸に開く。上あごの部品は、この分だけ前へずらす
 const MOUTH_CLOSED = 0.12;
 
 export function buildPest() {
@@ -50,7 +50,7 @@ export function buildPest() {
       for (const brow of upperJaw.brows) brow.visible = look.brows;
       for (const tooth of upperJaw.teeth) tooth.visible = look.teeth;
     },
-    // 口を2回ぱくぱくさせる
+    // 口を2回開け閉めする
     bite() {
       state.targetOpen = 1;
       openMouthAfter(260, 0.02);

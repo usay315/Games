@@ -9,9 +9,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * 形に頂点の色を付けて、大きさ・回転・位置の順に動かす。
  * @param {THREE.BufferGeometry} geometry index がなければ、この形をそのまま書きかえる
  * @param {THREE.ColorRepresentation} color
- * @param {number} x
- * @param {number} y
- * @param {number} z
  * @param {{ s?: number | number[], rx?: number, ry?: number, rz?: number }} options s は倍率、rx・ry・rz は回転（ラジアン）
  */
 export function part(geometry, color, x = 0, y = 0, z = 0, { s: scale, rx, ry, rz } = {}) {
@@ -89,7 +86,7 @@ export const pane = (width, height) => new THREE.PlaneGeometry(width, height);
 
 export function openBox(width, height, depth) {
   const geometry = box(width, height, depth);
-  const isBottomFace = (i) => i >= 18 && i <= 23; // BoxGeometry の index は、4番目の面が底
+  const isBottomFace = (i) => i >= 18 && i < 24; // BoxGeometry の index は1つの面が6個で、4番目の面が底
   geometry.setIndex([...geometry.index.array].filter((_, i) => !isBottomFace(i)));
   return geometry;
 }
