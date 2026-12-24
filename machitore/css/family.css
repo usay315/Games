@@ -1,0 +1,252 @@
+/* 家族で遊ぶ部品。じゃんけん、クイズ大会、けっせん、スタンプ */
+
+/* ---------- じゃんけん ---------- */
+.jan {
+  text-align: center;
+}
+.jan h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-size: 1.4em;
+  margin: 0.3em 0;
+}
+.jan h2 img {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+}
+/* 手を選ぶボタン */
+.janB {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7em;
+  margin-top: 0.6em;
+}
+.janB button {
+  background: #fff;
+  border-radius: 1.1em;
+  padding: 0.5em 0.2em 0.6em;
+  font: 400 1.05em 'MT Head';
+  box-shadow: 0 0.25em 0 #e0d3ad;
+}
+.janB i {
+  display: block;
+  font-style: normal;
+  font-size: 3.4em;
+  line-height: 1.2;
+}
+/* 結果。勝ったほうを大きくする */
+.janS {
+  max-width: 30em;
+}
+.janV {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+.janV > div {
+  display: grid;
+  justify-items: center;
+  opacity: 0.72;
+}
+.janV > div.win {
+  opacity: 1;
+  scale: 1.12;
+}
+.janV img {
+  width: 3.4em;
+  height: 3.4em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2em var(--c);
+}
+.janV i {
+  font-style: normal;
+  font-size: 4em;
+  line-height: 1.25;
+}
+.janV span {
+  flex: none;
+  white-space: nowrap;
+  font: 400 1.4em 'MT Display';
+  color: var(--red);
+}
+
+/* ---------- クイズ大会とけっせん ---------- */
+.cupP {
+  text-align: center;
+}
+.cupP h2 {
+  font-size: 1.35em;
+  margin: 0.1em 0 0.5em;
+}
+/* クイズ大会で、1人ずつの正解と不正解 */
+.cupR {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  flex-wrap: wrap;
+}
+.cupR > div {
+  display: grid;
+  justify-items: center;
+  animation: pop 0.35s var(--d) both;
+}
+.cupR img {
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2em var(--c);
+}
+.cupR i {
+  font: 400 2em/1.1 'MT Head';
+}
+.cupR .ok i {
+  color: var(--red);
+}
+.cupR .ng i {
+  color: var(--blue);
+}
+.cupR small {
+  font-weight: 700;
+}
+/* けっせんで、始めに配る店 */
+.duelR {
+  display: grid;
+  gap: 0.4em;
+  text-align: left;
+}
+.duelR > div {
+  display: grid;
+  grid-template-columns: 2.6em 1fr auto;
+  align-items: center;
+  gap: 0.6em;
+  background: #fff;
+  border-left: 0.4em solid var(--c);
+  border-radius: 0.9em;
+  padding: 0.3em 0.7em;
+  line-height: 1.8;
+}
+.duelR img {
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 50%;
+}
+.duelR span {
+  font-size: 0.86em;
+}
+.duelR b {
+  font: 400 1em 'MT Head';
+  white-space: nowrap;
+}
+
+/* ---------- スタンプ ---------- */
+/* スタンプを選ぶ板。.emoW は送るプレイヤー、.emoL はスタンプの一覧 */
+.emoT {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1em + var(--sb));
+  transform: translateX(-50%);
+  background: var(--paper);
+  border-radius: 1.3em;
+  padding: 0.7em;
+  box-shadow: 0 0.4em 2em rgba(20, 33, 58, 0.45);
+  z-index: 8;
+  width: min(30em, 94vw);
+  animation: up2 0.2s;
+}
+@keyframes up2 {
+  from {
+    opacity: 0;
+    translate: 0 1em;
+  }
+}
+.emoW {
+  display: flex;
+  gap: 0.5em;
+  justify-content: center;
+  margin-bottom: 0.55em;
+}
+.emoW button {
+  width: max(3.2em, 44px);
+  height: max(3.2em, 44px);
+  border-radius: 50%;
+  padding: 0;
+  opacity: 0.5;
+}
+.emoW button.on {
+  opacity: 1;
+  box-shadow: 0 0 0 0.2em var(--c);
+}
+.emoW img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 25%, #fff);
+}
+.emoL {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4em;
+}
+.emoL button {
+  background: #fff;
+  border-radius: 0.9em;
+  padding: 0.35em 0.1em 0.4em;
+  font-size: 0.78em;
+  min-height: 56px;
+  line-height: 1.3;
+}
+.emoL i {
+  display: block;
+  font-style: normal;
+  font-size: 2em;
+  line-height: 1.15;
+}
+/* 送ったスタンプ。.emoB は盤の上のコマ、.emoP はプレイヤーの札の横に出す */
+.emoB {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  background: #fff;
+  border: 0.16em solid var(--c);
+  border-radius: 1.2em;
+  padding: 0.15em 0.7em 0.15em 0.4em;
+  color: var(--ink);
+  font: 400 0.8em/1.4 'MT Head';
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.emoB i {
+  font-style: normal;
+  font-size: 1.7em;
+  line-height: 1.1;
+}
+.emoP {
+  position: absolute;
+  font-style: normal;
+  font-size: 1.9em;
+  line-height: 1;
+  z-index: 7;
+  animation: emoP 2.2s both;
+  pointer-events: none !important;
+}
+@keyframes emoP {
+  0% {
+    transform: scale(0);
+  }
+  12% {
+    transform: scale(1.35);
+  }
+  22%,
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-0.7em);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,465 @@
+/* 旅のしおり、白地図、自由研究ノートの紙。画面での見本と印刷 */
+
+/* ---------- 見本の画面 ---------- */
+.scr.solid.shi {
+  z-index: 5;
+}
+/* 後ろの画面は、見本と重ならないように隠す */
+.scr:has(+ .scr.shi) {
+  visibility: hidden;
+}
+.shiT {
+  width: 100%;
+  max-width: 46em;
+  margin-bottom: 0.6em;
+}
+/* 紙1枚の見本（.pBox）を縦に並べる。--mm は紙の1ミリの長さで、.paper の中の長さはこの倍数で決める。
+   見本では画面の幅から計算し、印刷では本当の1ミリにする */
+.pBox {
+  --mm: calc(min(94vw - var(--sl) - var(--sr), 760px) / 210);
+  background: #fff;
+  padding: calc(var(--mm) * 10);
+  box-shadow: 0 0.4em 2em rgba(20, 33, 58, 0.3);
+  border-radius: 0.4em;
+  margin-bottom: 0.6em;
+}
+.pBs {
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+}
+.pNum {
+  font: 400 1.2em 'MT Head';
+}
+/* 印刷する紙。印刷の前に、見本と同じ紙が body の直下に作られる。画面には出さない */
+#paper {
+  display: none;
+}
+
+/* ---------- 紙に共通 ---------- */
+.paper {
+  width: calc(var(--mm) * 190);
+  height: calc(var(--mm) * 262);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mm) * 3);
+  background: #fff;
+  color: var(--ink);
+  font:
+    700 calc(var(--mm) * 3.5)/1.55 'MT Body',
+    sans-serif;
+  text-align: left;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.paper h1,
+.paper h2,
+.paper b {
+  font-family: 'MT Head', 'MT Body', sans-serif;
+  font-weight: 400;
+}
+.paper rt {
+  font-size: 0.5em;
+}
+.paper p {
+  margin: 0;
+}
+.paper svg {
+  display: block;
+}
+.paper svg text {
+  font-family: 'MT Head', sans-serif;
+}
+/* 見出しの行（.pH）。u は名前を書く線。.pF は紙の下のページ番号、.pT は説明文 */
+.paper .pH {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  border-bottom: calc(var(--mm) * 0.7) solid var(--red);
+  padding-bottom: calc(var(--mm) * 1.5);
+}
+.paper .pH h1 {
+  font-size: 2.1em;
+  line-height: 1.5;
+  margin: 0;
+}
+.paper .pH span {
+  text-align: right;
+  white-space: nowrap;
+}
+.paper .pH u {
+  display: inline-block;
+  width: calc(var(--mm) * 38);
+  border-bottom: calc(var(--mm) * 0.3) solid var(--ink);
+  text-decoration: none;
+}
+.paper .pF {
+  font-size: 0.72em;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--sub);
+}
+.paper .pT {
+  font-size: 0.95em;
+}
+
+/* ---------- 旅のしおり ---------- */
+/* .pJ は日本、.pW は世界の紙。プレイヤーの成績（.pPs）を、日本では地図の右、世界では地図の下に並べる */
+.paper .pMap {
+  background: #e6f5fd;
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 1.5);
+  min-width: 0;
+}
+.paper .pMap svg {
+  width: 100%;
+  height: auto;
+}
+.paper .pMap small {
+  display: block;
+  font-size: 0.8em;
+  line-height: 1.5;
+  color: var(--subInk);
+}
+.paper.pJ .pM {
+  display: grid;
+  grid-template-columns: calc(var(--mm) * 104) 1fr;
+  gap: calc(var(--mm) * 3);
+}
+.paper.pW .pM {
+  display: grid;
+  gap: calc(var(--mm) * 3);
+}
+.paper .pPs {
+  display: grid;
+  gap: calc(var(--mm) * 2);
+  align-content: start;
+}
+.paper.pW .pPs {
+  grid-template-columns: 1fr 1fr;
+}
+.paper .pP {
+  border: calc(var(--mm) * 0.35) solid var(--c);
+  border-left-width: calc(var(--mm) * 2);
+  border-radius: calc(var(--mm) * 2.5);
+  padding: calc(var(--mm) * 1.2) calc(var(--mm) * 2);
+  display: grid;
+  grid-template-columns: calc(var(--mm) * 10) 1fr;
+  column-gap: calc(var(--mm) * 2);
+  align-items: center;
+  font-size: 0.84em;
+  line-height: 1.6;
+  min-width: 0;
+}
+.paper .pP img {
+  width: calc(var(--mm) * 10);
+  height: calc(var(--mm) * 10);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 22%, #fff);
+}
+.paper .pP b {
+  font-size: 1.2em;
+  line-height: 1.45;
+}
+.paper .pP b small {
+  display: block;
+  font: 700 0.76em/1.5 'MT Body';
+}
+.paper .pP p {
+  grid-column: 1 / -1;
+}
+.paper .pS span {
+  display: inline-block;
+  margin-right: 0.6em;
+}
+/* 聞いた店の話 */
+.paper .pY {
+  background: var(--note);
+  border: calc(var(--mm) * 0.35) solid var(--noteEdge);
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 1.5) calc(var(--mm) * 3);
+  font-size: 0.86em;
+  line-height: 1.65;
+}
+.paper .pY h2 {
+  font-size: 1.15em;
+  margin: 0;
+}
+.paper .pY p b {
+  margin-right: 0.7em;
+  color: var(--noteInk);
+}
+/* 下の段。左に書く欄（.pQ）、右に絵日記の枠（.pD） */
+.paper .pW2 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: calc(var(--mm) * 4);
+}
+.paper .pQ {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mm) * 2);
+  min-height: 0;
+}
+.paper .pQ > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.paper .pQ > .big {
+  flex: 1.7;
+}
+.paper .pQ i {
+  flex: 1;
+  border-bottom: calc(var(--mm) * 0.3) dashed var(--rule);
+}
+.paper .pQ b,
+.paper .pD b {
+  font-size: 1.02em;
+  line-height: 1.5;
+}
+.paper .pD {
+  border: calc(var(--mm) * 0.5) solid var(--ink);
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 1.5) calc(var(--mm) * 3);
+}
+
+/* ---------- 白地図 ---------- */
+/* .pI は日本全体の地図。左上の枠に沖縄を入れる */
+.paper .pI {
+  position: relative;
+}
+.paper .pI > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--mm) * 62);
+  border: calc(var(--mm) * 0.35) solid #6d6a5f;
+  border-radius: calc(var(--mm) * 2);
+  overflow: hidden;
+}
+.paper.pB {
+  gap: calc(var(--mm) * 2);
+}
+.paper.pB svg {
+  width: 100%;
+  flex: none;
+}
+/* まちの名前を書く欄。--n は列の数、--r は行の数、--h は1行の高さ */
+.paper .pN {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--r), calc(var(--mm) * var(--h)));
+  column-gap: calc(var(--mm) * 4);
+}
+.paper .pN li {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--mm) * 1.5);
+  line-height: 1.2;
+  min-width: 0;
+}
+.paper .pN b {
+  width: 1.6em;
+  text-align: right;
+}
+.paper .pN span {
+  flex: 1;
+  border-bottom: calc(var(--mm) * 0.25) solid var(--rule);
+  min-height: 1.2em;
+  white-space: nowrap;
+}
+
+/* ---------- 自由研究ノート ---------- */
+/* 表紙。.pCt は題、.pCn は名前の欄、.pCm は地図、.pCs は旅の合計、.pCc は目次 */
+.paper .pCt {
+  text-align: center;
+  background: var(--note);
+  border: calc(var(--mm) * 0.7) solid #ffc21f;
+  border-radius: calc(var(--mm) * 5);
+  padding: calc(var(--mm) * 5) calc(var(--mm) * 4);
+}
+.paper .pCt small {
+  font: 400 1.25em/1.6 'MT Head';
+  color: var(--redDeep);
+}
+.paper .pCt h1 {
+  font-size: 2.7em;
+  line-height: 1.6;
+  margin: 0;
+}
+.paper .pCn {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: calc(var(--mm) * 3) calc(var(--mm) * 8);
+  font-size: 1.05em;
+}
+.paper .pCn span {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--mm) * 2);
+  white-space: nowrap;
+}
+.paper .pCn u {
+  flex: 1;
+  height: calc(var(--mm) * 7);
+  border-bottom: calc(var(--mm) * 0.3) solid var(--ink);
+  text-decoration: none;
+}
+.paper .pCm {
+  display: flex;
+  gap: calc(var(--mm) * 3);
+  justify-content: center;
+  align-items: stretch;
+}
+.paper .pCm > div {
+  background: #e6f5fd;
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.paper .pCm svg {
+  height: calc(var(--mm) * 74);
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.paper .pCm > .w svg {
+  height: auto;
+  width: calc(var(--mm) * 150);
+}
+.paper .pCm > div:not(:only-child) svg {
+  height: calc(var(--mm) * 54);
+  width: auto;
+}
+.paper .pCm > .w:not(:only-child) svg {
+  height: auto;
+  width: calc(var(--mm) * 112);
+  margin: auto;
+}
+.paper .pCm b {
+  text-align: center;
+  font-size: 0.95em;
+  line-height: 1.7;
+}
+.paper .pCs {
+  text-align: center;
+  font-size: 0.95em;
+}
+.paper .pCc {
+  border: calc(var(--mm) * 0.4) solid var(--ink);
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 2) calc(var(--mm) * 5);
+}
+.paper .pCc p {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 0.92em;
+  line-height: 1.75;
+  border-bottom: calc(var(--mm) * 0.2) dotted var(--rule);
+}
+.paper .pCc em {
+  font: 400 1em 'MT Head';
+}
+/* 文を書く欄。i が1行分の線 */
+.paper .pCw,
+.paper .pEw > div,
+.paper .pEb {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.paper .pCw i,
+.paper .pEw i,
+.paper .pEb i {
+  flex: 1;
+  border-bottom: calc(var(--mm) * 0.3) dashed var(--rule);
+  min-height: calc(var(--mm) * 6);
+}
+.paper .pCw {
+  flex: 1;
+}
+/* 最後の紙。.pEs は店の話を確かめる欄、.pEw はまとめ、.pEb は調べるのに使ったもの */
+.paper .pEs {
+  display: grid;
+  gap: calc(var(--mm) * 2);
+}
+.paper .pEs > div {
+  background: var(--note);
+  border: calc(var(--mm) * 0.35) solid var(--noteEdge);
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 1.2) calc(var(--mm) * 3) calc(var(--mm) * 1.6);
+  font-size: 0.9em;
+  line-height: 1.65;
+}
+.paper .pEs b {
+  color: var(--noteInk);
+}
+.paper .pEs .ck {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--mm) * 1);
+  white-space: nowrap;
+  color: var(--subInk);
+  font-size: 0.94em;
+  margin-top: calc(var(--mm) * 1);
+}
+.paper .pEs .ck u {
+  flex: 1;
+  height: calc(var(--mm) * 5);
+  border-bottom: calc(var(--mm) * 0.3) solid var(--ink);
+  text-decoration: none;
+}
+.paper .pEw {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mm) * 2);
+}
+.paper .pEb {
+  height: calc(var(--mm) * 36);
+  border: calc(var(--mm) * 0.4) solid var(--ink);
+  border-radius: calc(var(--mm) * 3);
+  padding: calc(var(--mm) * 1.5) calc(var(--mm) * 4) calc(var(--mm) * 3);
+}
+.paper .pEb p {
+  font-size: 0.8em;
+  color: var(--subInk);
+}
+
+/* ---------- 印刷 ---------- */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body:has(> #paper) > *:not(#paper) {
+    display: none !important;
+  }
+  #paper {
+    --mm: 1mm;
+    display: block !important;
+  }
+  #paper > .paper + .paper {
+    break-before: page;
+  }
+}

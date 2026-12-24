@@ -1,0 +1,295 @@
+/* 小さい画面での上書き。前に読んだ CSS の指定を変えるので、このファイルは最後に読む。
+   縦長の画面のシート（.sheet）は base.css、狭い画面の速さの計測の結果は measure.css にある */
+
+/* ---------- 縦長の画面 ---------- */
+@media (max-aspect-ratio: 4/5) {
+  /* 対戦中の表示。月の札と道具のボタンの下に、目的地、めあて、プレイヤーの札を順に並べる */
+  .goalBar {
+    top: calc(4.7em + var(--st));
+    left: 0.7em;
+    right: 0.7em;
+    transform: none;
+    max-width: none;
+  }
+  .track .ln {
+    width: 46vw;
+  }
+  .team {
+    left: 0.5em;
+    right: 0.5em;
+    top: calc(10.7em + var(--st));
+    width: auto;
+    padding: 0.15em 0.8em 0.3em;
+    grid-template-columns: auto auto 1fr;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .rid ~ .team {
+    top: calc(12.2em + var(--st));
+  }
+  .team i {
+    grid-column: auto;
+  }
+  .pls {
+    top: calc(10.9em + var(--st));
+    left: 0.5em;
+    right: 0.5em;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4em 0.5em;
+  }
+  .rid ~ .pls {
+    top: calc(12.4em + var(--st));
+  }
+  .team + .pls {
+    top: calc(12.9em + var(--st));
+  }
+  .rid ~ .team + .pls {
+    top: calc(14.4em + var(--st));
+  }
+  .pl {
+    min-width: 0;
+  }
+  .pl.now {
+    transform: none;
+  }
+  .act {
+    left: 0.5em;
+    right: 0.5em;
+    gap: 0.5em;
+    flex-wrap: wrap;
+  }
+  .act .info,
+  .act .info.slim {
+    flex: 1 1 100%;
+    max-width: none;
+    order: -1;
+    padding: 0.3em 1em;
+  }
+  .say {
+    width: 94vw;
+  }
+  .toast {
+    top: 42%;
+    width: max-content;
+    max-width: 84vw;
+  }
+  .notes {
+    top: calc(18em + var(--st));
+  }
+  .coach {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(12.5em + var(--sb));
+    max-width: 88vw;
+    width: max-content;
+    animation: none;
+  }
+  .mPop {
+    top: auto;
+    bottom: calc(8.4em + var(--sb));
+    right: 0.6em;
+    width: 13em;
+  }
+  /* 対戦中のシートとカード */
+  .chs.n3 {
+    grid-template-columns: 1fr;
+  }
+  .facts3:has(> div:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .evs.cp {
+    top: 44%;
+    width: 94vw;
+  }
+  .yp {
+    grid-template-columns: 9em 1fr;
+  }
+  /* 準備の画面。強さやクイズのボタンは、名前の下の段に置く */
+  .setup {
+    grid-template-columns: 1fr;
+  }
+  .slot {
+    grid-template-columns: 3.6em 1fr;
+  }
+  .slot .fbtn {
+    grid-row: span 2;
+  }
+  .slot > .seg {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .slot .seg {
+    flex-wrap: nowrap;
+  }
+  /* 地図選びと、自分の駅 */
+  .cards {
+    margin: 0;
+  }
+  .card {
+    min-height: 0;
+  }
+  .card .bigE {
+    font-size: 3.4em;
+  }
+  .mineE {
+    grid-template-columns: 1fr;
+  }
+  .mMap svg {
+    max-height: 40vh;
+  }
+}
+/* 右下のボタンを、下のふきだしの上に出す */
+@media (max-aspect-ratio: 1/1) {
+  .act.cpu {
+    bottom: calc(7.4em + var(--sb, 0px));
+  }
+}
+/* スマホの幅では、月の札と道具のボタンが重ならないように詰める */
+@media (max-aspect-ratio: 4/5) and (max-width: 560px) {
+  .cal {
+    padding-right: 0.5em;
+    gap: 0.35em;
+  }
+  .cal .bar {
+    width: 4.4em;
+  }
+  .cal .yB {
+    font-size: 0.9em;
+  }
+  .tools {
+    gap: 0.3em;
+  }
+}
+
+/* ---------- スマホの横画面 ---------- */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  /* 対戦中の表示 */
+  .goalBar .n {
+    font-size: 1.25em;
+  }
+  .ic {
+    min-width: 41px;
+    min-height: 36px;
+  }
+  .team {
+    top: calc(4.2em + var(--st));
+    padding: 0.1em 0.6em 0.2em;
+  }
+  .pls {
+    top: calc(5em + var(--st));
+    gap: 0.15em;
+  }
+  .team + .pls {
+    top: calc(6.8em + var(--st));
+  }
+  .pl {
+    min-width: 9.4em;
+    padding: 0.1em 0.5em 0.1em 0.2em;
+  }
+  .pl .fc {
+    width: 2.2em;
+    height: 2.2em;
+  }
+  .pl .nm {
+    display: none;
+  }
+  .notes {
+    top: calc(6.4em + var(--st));
+    font-size: 0.88em;
+  }
+  .coach {
+    bottom: calc(5.4em + var(--sb));
+    font-size: 0.86em;
+  }
+  .mPop {
+    width: 11.5em;
+  }
+  .mPop small {
+    display: none;
+  }
+  .popE {
+    font-size: 1.9em;
+  }
+  /* シート */
+  .sheet {
+    padding: 0.7em 0.9em;
+  }
+  .sheet.side {
+    max-height: 92%;
+  }
+  .sheet .sub {
+    margin: 0.1em 0 0.3em;
+  }
+  .sheet .chart {
+    max-height: 34vh;
+  }
+  .fact {
+    font-size: 0.86em;
+    padding: 0.4em 0.7em;
+  }
+  .fact .lmTh img {
+    width: 4.6em;
+  }
+  .shops {
+    scroll-padding-bottom: 3em;
+  }
+  .miniMap {
+    max-height: 40vh;
+  }
+  .rk1 {
+    min-height: 0;
+  }
+  .rk1 img {
+    min-height: 0;
+    width: 2.2em;
+    height: 2.2em;
+  }
+  /* カード */
+  .evs.cp {
+    top: 46%;
+    width: min(38em, 80vw);
+    padding: 0.6em 1em;
+  }
+  .evI {
+    height: 5.2em;
+  }
+  .omiR img {
+    width: 2.2em;
+    height: 2.2em;
+  }
+  /* 名所の写真を左、文を右に置く */
+  .sheet.lm {
+    max-width: 44em;
+  }
+  .lmCard {
+    display: grid;
+    grid-template-columns: 15em 1fr;
+    column-gap: 1.2em;
+    text-align: left;
+    align-items: center;
+  }
+  .lmCard .ph {
+    grid-row: 1 / span 3;
+    margin: 0.2em 0;
+  }
+  .lmCard h2 {
+    align-self: end;
+  }
+  .lmCard p:last-child {
+    align-self: start;
+  }
+  /* 対戦の外の画面 */
+  .logo {
+    width: 24em;
+  }
+  .card {
+    min-height: 9em;
+  }
+  .card .bigE {
+    font-size: 2.4em;
+  }
+  .mMap svg {
+    max-height: 60vh;
+  }
+}

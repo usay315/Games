@@ -1,0 +1,538 @@
+/* 全画面に共通の見た目。フォント、色と大きさの変数、ボタン、シート、起動の画面 */
+
+/* ---------- フォント ---------- */
+/* どのフォントも、ゲームで使う文字だけに絞ってある（tools/machitore/assets.mjs の fonts）。画面に新しい文字を足したら作り直す。
+   MT Display は数字と大きな演出の文字、MT Head は見出しとボタン、MT Body は説明文に使う */
+@font-face {
+  font-family: 'MT Display';
+  src: url('../fonts/display.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MT Head';
+  src: url('../fonts/head.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MT Body';
+  src: url('../fonts/body.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ---------- 色と大きさ ---------- */
+:root {
+  --ink: #14213a;
+  --paper: #fff8e7;
+  --line: #ecdcb4;
+  --red: #ff4d5a;
+  --blue: #2f8cff;
+  --sun: #ffd23f;
+  --green: #1fb573;
+  --sub: #6b7690;
+  /* --sub より濃い、説明文の色 */
+  --subInk: #46526e;
+  /* 明るい地の上に置く、緑の文字 */
+  --greenInk: #12824f;
+  /* 赤いボタンの下のふちと、濃い赤の文字 */
+  --redDeep: #c32a3b;
+  /* 白いボタンとカードの下のふち */
+  --btnEdge: #cdbf98;
+  --cardEdge: #d9cba3;
+  /* 進み具合の棒の、まだ満ちていない部分 */
+  --gauge: #eadfbf;
+  /* キャラの顔の後ろ */
+  --faceBack: #e8f5ff;
+  /* 店の話と、紙の囲み。地、ふち、文字 */
+  --note: #fffbe6;
+  --noteEdge: #ecd27a;
+  --noteInk: #7a4b00;
+  /* 印刷する紙の罫線 */
+  --rule: #8a93a8;
+  /* 画面の背景の空。上と下 */
+  --skyTop: #8fdcff;
+  --skyLow: #fff3cf;
+  /* 基本の文字の大きさ。ほかの長さは em で書いてあるので、画面全体がこれに合わせて大きくなる */
+  --u: clamp(12px, min(1.72vw, 2.35vh), 19px);
+  /* ノッチやホームバーをよける幅。左、右、上、下 */
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+}
+@media (max-aspect-ratio: 4/5) {
+  :root {
+    --u: clamp(12.5px, min(3.7vw, 1.9vh), 21px);
+  }
+}
+
+/* ---------- 土台 ---------- */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1a3f;
+  color: var(--ink);
+  font:
+    700 var(--u)/1.45 'MT Body',
+    'Hiragino Maru Gothic ProN',
+    'Zen Maru Gothic',
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* 文は、単語の間の空白で折り返す。1つの単語が入りきらないときだけ、途中で折り返す */
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+ruby rt {
+  font-size: 0.5em;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.85;
+}
+h1,
+h2,
+h3,
+.hd {
+  font-family: 'MT Head', 'MT Body', sans-serif;
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.3;
+}
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#hud,
+#panel,
+#screen,
+#float {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#hud > *,
+#panel > *,
+#screen > * {
+  pointer-events: auto;
+}
+/* 重なりの順。下から、対戦中の表示、浮かぶ文字、対戦の外の画面、シート */
+#hud {
+  z-index: 5;
+}
+#float {
+  overflow: hidden;
+  z-index: 6;
+}
+#screen {
+  z-index: 10;
+}
+#panel {
+  z-index: 20;
+}
+/* display を指定した部品も、hidden で消えるようにする */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- 共通の動き ---------- */
+/* 押すとよいボタンと、起動の画面の汽車 */
+.pulse {
+  animation: pulse 1.25s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.045);
+  }
+}
+/* 中央に置いた部品（translate(-50%, -50%) で位置を決めているもの）が飛び出す */
+@keyframes pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: max(2.6em, 34px);
+  padding: 0.45em 1.3em;
+  border-radius: 1em;
+  background: #fff;
+  font-family: 'MT Head', sans-serif;
+  font-weight: 400;
+  box-shadow:
+    0 0.24em 0 var(--btnEdge),
+    0 0.5em 1em rgba(20, 33, 58, 0.18);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s,
+    filter 0.15s;
+  text-align: center;
+  line-height: 1.2;
+}
+.btn:active {
+  transform: translateY(0.2em);
+  box-shadow: 0 0.04em 0 var(--btnEdge);
+}
+.btn.red {
+  background: var(--red);
+  color: #fff;
+  box-shadow:
+    0 0.24em 0 var(--redDeep),
+    0 0.5em 1em rgba(195, 42, 59, 0.3);
+}
+.btn.red:active {
+  box-shadow: 0 0.04em 0 var(--redDeep);
+}
+.btn.sun {
+  background: var(--sun);
+  box-shadow:
+    0 0.24em 0 #d59b12,
+    0 0.5em 1em rgba(213, 155, 18, 0.3);
+}
+.btn.sun:active {
+  box-shadow: 0 0.04em 0 #d59b12;
+}
+.btn.blue {
+  background: var(--blue);
+  color: #fff;
+  box-shadow:
+    0 0.24em 0 #1a5fc0,
+    0 0.5em 1em rgba(26, 95, 192, 0.3);
+}
+.btn.blue:active {
+  box-shadow: 0 0.04em 0 #1a5fc0;
+}
+.btn.green {
+  background: var(--green);
+  color: #fff;
+  box-shadow:
+    0 0.24em 0 #128152,
+    0 0.5em 1em rgba(18, 129, 82, 0.3);
+}
+.btn.big {
+  font-size: 1.42em;
+  min-height: 2.7em;
+  border-radius: 0.9em;
+  padding: 0.4em 1.5em;
+}
+.btn:disabled {
+  filter: grayscale(1) opacity(0.5);
+  cursor: default;
+}
+/* ボタンの2行目に置く小さな説明 */
+.btn small.b {
+  display: block;
+  font: 700 0.66em/1.2 'MT Body';
+  color: var(--sub);
+}
+.btn:has(small.b) {
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ---------- シート ---------- */
+/* 画面の中央に開く板と、その後ろの暗い幕。.side は、盤を見せたまま右下に開く */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 22, 48, 0.42);
+  animation: fade 0.2s;
+}
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(47em, 95vw);
+  max-height: calc(100% - 1.6em - var(--st) - var(--sb));
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: var(--paper);
+  border-radius: 1.5em;
+  padding: 1.1em 1.3em 1.2em;
+  box-shadow: 0 0.8em 3em rgba(10, 20, 45, 0.5);
+  animation: sheet 0.26s cubic-bezier(0.2, 1.3, 0.5, 1);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.94);
+  }
+}
+.sheet.side {
+  left: auto;
+  right: calc(0.7em + var(--sr));
+  top: auto;
+  bottom: calc(0.7em + var(--sb));
+  transform: none;
+  width: min(31em, 46vw);
+  max-height: calc(100% - 5.4em);
+  animation: side 0.26s cubic-bezier(0.2, 1.2, 0.5, 1);
+}
+@keyframes side {
+  from {
+    opacity: 0;
+    transform: translateX(3em);
+  }
+}
+/* 縦長の画面では、幅いっぱいに開く。.cp や .qz が幅と位置を決めなおすので、small-screen.css ではなくここに書く */
+@media (max-aspect-ratio: 4/5) {
+  .sheet,
+  .sheet.side {
+    width: 96vw;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-height: 78%;
+    animation: fade 0.2s;
+  }
+  .sheet.side {
+    top: auto;
+    bottom: calc(0.6em + var(--sb));
+    transform: translateX(-50%);
+    max-height: 62%;
+  }
+}
+.sheet h3 {
+  margin: 0.7em 0 0.35em;
+  font-size: 1.05em;
+}
+/* ボタンの列。.foot は、シートをスクロールしても下に残る */
+.row {
+  display: flex;
+  gap: 0.7em;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.85em;
+}
+.row.foot {
+  position: sticky;
+  bottom: -1.2em;
+  margin: 0.6em -1.3em -1.2em;
+  padding: 0.5em 1em 0.8em;
+  background: linear-gradient(rgba(255, 248, 231, 0), var(--paper) 32%);
+}
+
+/* ---------- 文字と印 ---------- */
+.ctr {
+  text-align: center;
+}
+.sub {
+  color: var(--sub);
+  font-size: 0.88em;
+  margin: 0.3em 0 0.7em;
+}
+.tip {
+  margin: 0 0 0.5em;
+  text-align: center;
+  font-size: 0.92em;
+}
+.tip b,
+.okT {
+  color: var(--greenInk);
+  font-weight: 400;
+  font-family: 'MT Head';
+}
+.ngT {
+  color: #e8313f;
+  font-family: 'MT Head';
+  font-weight: 400;
+}
+.hot {
+  color: #fff;
+  background: var(--red);
+  border-radius: 0.5em;
+  padding: 0.05em 0.5em;
+  font-family: 'MT Head';
+  font-weight: 400;
+}
+.badge {
+  display: inline-block;
+  background: var(--sun);
+  border-radius: 0.5em;
+  padding: 0.05em 0.55em;
+  font: 400 0.82em/1.5 'MT Head';
+}
+/* 行ったまちに押す丸いスタンプ */
+.stamp {
+  display: inline-block;
+  color: var(--red);
+  border: 0.14em solid var(--red);
+  border-radius: 50%;
+  font-size: 0.68em;
+  padding: 0.25em 0.3em;
+  rotate: -12deg;
+  line-height: 1;
+  float: right;
+}
+
+/* ---------- 選択ボタンと入力欄 ---------- */
+.seg {
+  display: inline-flex;
+  background: #efe4c6;
+  border-radius: 0.85em;
+  padding: 0.2em;
+  gap: 0.15em;
+  flex-wrap: wrap;
+}
+.seg button {
+  min-height: max(2.65em, 33px);
+  min-width: max(3.35em, 41px);
+  padding: 0.2em 0.7em;
+  border-radius: 0.7em;
+  font-size: 0.86em;
+  line-height: 1.3;
+}
+.seg button.on {
+  background: #fff;
+  box-shadow: 0 0.12em 0.4em rgba(20, 33, 58, 0.22);
+  color: var(--red);
+}
+.inp {
+  font:
+    400 1.1em/1.4 'MT Head',
+    'MT Body',
+    sans-serif;
+  width: 100%;
+  min-width: 0;
+  border: 0.14em solid var(--line);
+  border-radius: 0.8em;
+  padding: 0.5em 0.8em;
+  background: #fff;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.inp:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+/* ---------- 進み具合の棒 ---------- */
+/* みんなのめあて（.team は対戦中、.teamB は決算と結果）と、ずかんの集めた数（.zkN） */
+.team i,
+.teamB i,
+.zkN i {
+  grid-column: 1 / -1;
+  display: block;
+  height: 0.42em;
+  border-radius: 9px;
+  background: var(--gauge);
+  overflow: hidden;
+}
+.team s,
+.teamB s,
+.zkN s {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 9px;
+  transition: width 0.6s;
+}
+
+/* ---------- 画面の切りかえと起動 ---------- */
+/* 画面を切りかえるときに広がる円 */
+#wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--ink);
+  clip-path: circle(0 at 50% 50%);
+  transition: clip-path 0.36s ease-in;
+}
+#wipe.on {
+  clip-path: circle(75% at 50% 50%);
+}
+#wipe::after {
+  content: '🚂';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 4em;
+  transform: translate(-50%, -50%);
+}
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(170deg, var(--skyTop), var(--skyLow));
+  transition: opacity 0.3s;
+}
+.bootIn {
+  text-align: center;
+}
+.bootTrain {
+  font-size: 4em;
+  animation: pulse 1s infinite;
+}
+/* 起動に失敗したときの画面 */
+.oops {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: linear-gradient(170deg, var(--skyTop), var(--skyLow));
+  padding: 1em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .bootTrain {
+    animation: none;
+  }
+}

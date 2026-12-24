@@ -12,7 +12,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=20261224a">
+<!-- 同じ強さの指定は、あとに読んだほうが勝つ。base.css の共通の部品を各ファイルが変えるので、base.css は最初に読む。
+     my-town.css は panels.css の店の行（.shop）を変えるので、その後に置く。small-screen.css は全部を上書きするので最後に置く -->
+<link rel="stylesheet" href="css/base.css?v=20261224a">
+<link rel="stylesheet" href="css/hud.css?v=20261224a">
+<link rel="stylesheet" href="css/panels.css?v=20261224a">
+<link rel="stylesheet" href="css/cards.css?v=20261224a">
+<link rel="stylesheet" href="css/family.css?v=20261224a">
+<link rel="stylesheet" href="css/menu.css?v=20261224a">
+<link rel="stylesheet" href="css/my-town.css?v=20261224a">
+<link rel="stylesheet" href="css/result.css?v=20261224a">
+<link rel="stylesheet" href="css/zukan.css?v=20261224a">
+<link rel="stylesheet" href="css/measure.css?v=20261224a">
+<link rel="stylesheet" href="css/print.css?v=20261224a">
+<link rel="stylesheet" href="css/small-screen.css?v=20261224a">
 <!-- three.js は テニスゲームと 同じ 版（0.160.0）。?v= は ゲームを 変えたら 新しくする（下の importmap・script・css の 3か所） -->
 <script type="importmap">
 { "imports": {
