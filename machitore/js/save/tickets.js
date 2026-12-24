@@ -1,5 +1,14 @@
-// 旅のきっぷ：さいごまで遊ぶともらえて、さいころ・きらきら・汽笛ととりかえる。お金では買えない（遊んだ分だけ）
-import { store } from './profile.js';
+// 旅のきっぷ。最後まで遊ぶともらえて、さいころの色、走るときのきらきら、出発の音と取りかえる。
+//
+// 保存の tix の中身
+//   n     持っている枚数
+//   all   これまでにもらった枚数の合計
+//   have  取りかえた品物。{ 品物の id: 1 }
+//   on    使っている品物。{ 種類（k）: 品物の id。使っていなければ空文字 }
+import { store } from './storage.js';
+
+// 取りかえられる品物。k は種類（TICKET_KINDS の名前）、cost は必要な枚数。
+// さいころの bg は地の色、dot は目の色、one は1の目の色。きらきらの colors は粒の色
 export const TICKET_GOODS = [
   {
     id: 'd-berry',
@@ -80,48 +89,68 @@ export const TICKET_GOODS = [
   { id: 'h-bell', k: 'horn', name: 'すずの 音', icon: '🔔', cost: 6 },
   { id: 'h-song', k: 'horn', name: 'メロディーの 音', icon: '🎵', cost: 12 },
 ];
+
+// 種類ごとの、画面での [絵文字, 名前]
 export const TICKET_KINDS = {
   dice: ['🎲', 'さいころの 色'],
   trail: ['✨', '{走|はし}る ときの きらきら'],
   horn: ['📯', '{出発|しゅっぱつ}の 音'],
 };
+
 export const tickets = () => ({ n: 0, all: 0, have: {}, on: {}, ...store.get('tix', {}) });
-export const equippedGoods = (k) => TICKET_GOODS.find((g) => g.id === tickets().on[k] && g.k === k) || null;
-export function addTickets(n) {
-  const t = tickets();
-  t.n += n;
-  t.all += n;
-  store.set('tix', t);
-  return t.n;
+
+// その種類で、使っている品物。なければ null
+export function equippedGoods(kind) {
+  const equippedId = tickets().on[kind];
+  return TICKET_GOODS.find((goods) => goods.id === equippedId && goods.k === kind) || null;
 }
+
+// 枚数を足し、足したあとの枚数を返す
+export function addTickets(count) {
+  const saved = tickets();
+  saved.n += count;
+  saved.all += count;
+  store.set('tix', saved);
+  return saved.n;
+}
+
+// 品物と取りかえて、そのまま使う。枚数が足りないときや、もう持っているときは false
 export function exchangeTicket(id) {
-  const t = tickets();
-  const g = TICKET_GOODS.find((x) => x.id === id);
-  if (!g || t.have[id] || t.n < g.cost) return false;
-  t.n -= g.cost;
-  t.have[id] = 1;
-  t.on[g.k] = id;
-  store.set('tix', t);
+  const saved = tickets();
+  const goods = TICKET_GOODS.find((item) => item.id === id);
+  if (!goods || saved.have[id] || saved.n < goods.cost) return false;
+  saved.n -= goods.cost;
+  saved.have[id] = 1;
+  saved.on[goods.k] = id;
+  store.set('tix', saved);
   return true;
 }
-export function equip(k, id) {
-  const t = tickets();
-  if (id && !t.have[id]) return;
-  t.on[k] = t.on[k] === id ? '' : id;
-  store.set('tix', t);
+
+// 品物を使う。もう使っている品物なら、使うのをやめる
+export function equip(kind, id) {
+  const saved = tickets();
+  if (id && !saved.have[id]) return;
+  saved.on[kind] = saved.on[kind] === id ? '' : id;
+  store.set('tix', saved);
 }
-// 1回の遊びでもらえる数：さいごまで 2・一番のり 1回 1・ミッション 1つ 1・1位（みんなではめあて）2・あたらしいメダル 1つ 2
-export function earnedTickets(game, medalN = 0) {
+
+const TICKETS_FOR_FINISH = 2;
+const TICKETS_FOR_WIN = 2;
+const TICKETS_PER_MEDAL = 2;
+
+// 1回の対戦でもらえるきっぷ。[理由, 枚数] の配列で、0枚の理由は入れない。
+// 目的地への一番のりと、ミッションは1つにつき1枚。人が操作したプレイヤーがいなければ空
+export function earnedTickets(game, newMedalCount = 0) {
   const { state } = game;
-  const h = state.players.filter((p) => p.human);
-  if (!h.length) return [];
-  const tm = state.over?.team;
-  const win = tm ? tm.ok : state.players[state.over.ranking[0].p].human;
+  const humans = state.players.filter((player) => player.human);
+  if (!humans.length) return [];
+  const team = state.over?.team;
+  const isWin = team ? team.ok : state.players[state.over.ranking[0].p].human;
   return [
-    ['さいごまで {遊|あそ}んだ', 2],
-    ['一番のり', h.reduce((n, p) => n + p.arrived, 0)],
-    ['ミッション', h.reduce((n, p) => n + p.n.ms, 0)],
-    [tm ? 'めあて たっせい' : '1{位|い}', win ? 2 : 0],
-    ['メダル', medalN * 2],
-  ].filter((x) => x[1]);
+    ['さいごまで {遊|あそ}んだ', TICKETS_FOR_FINISH],
+    ['一番のり', humans.reduce((sum, player) => sum + player.arrived, 0)],
+    ['ミッション', humans.reduce((sum, player) => sum + player.n.ms, 0)],
+    [team ? 'めあて たっせい' : '1{位|い}', isWin ? TICKETS_FOR_WIN : 0],
+    ['メダル', newMedalCount * TICKETS_PER_MEDAL],
+  ].filter(([, count]) => count);
 }

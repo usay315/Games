@@ -7,7 +7,7 @@ import { createGame } from '../../../machitore/js/rules/engine.js';
 import { chooseAction } from '../../../machitore/js/rules/cpu.js';
 import { MISSIONS, kmText } from '../../../machitore/js/rules/trip.js';
 import { LESSON, createCoach, LESSON_MONTHS } from '../../../machitore/js/play/lesson.js';
-import { speech } from '../../../machitore/js/sound/voice.js';
+import { toSpeechText } from '../../../machitore/js/sound/voice.js';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
 const rng = (s) => () => {
@@ -171,7 +171,7 @@ test('狭い 地方でも、もくてきちは となりの まちに ならな�
   }
 });
 test('読み上げの 文：ふりがなは かなで・絵文字や タグは 読まない', () => {
-  assert.equal(speech('{次|つぎ}の さいころ 🎲'), 'つぎのさいころ');
-  assert.equal(speech('<b>青</b>の マス'), '青、のマス'.replace('、', '、'));
-  assert.ok(!/[<>{}|]/.test(speech('<ruby>県<rt>けん</rt></ruby>の {名物|めいぶつ}<br>りんご')));
+  assert.equal(toSpeechText('{次|つぎ}の さいころ 🎲'), 'つぎのさいころ');
+  assert.equal(toSpeechText('<b>青</b>の マス'), '青、のマス'.replace('、', '、'));
+  assert.ok(!/[<>{}|]/.test(toSpeechText('<ruby>県<rt>けん</rt></ruby>の {名物|めいぶつ}<br>りんご')));
 });

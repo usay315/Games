@@ -151,7 +151,7 @@ test('本当に 行った！：日づけが のこる・とりけせる・鍵は
       f,
     );
     for (const m of s.matchAll(/fetch\(([^)]*)/g)) {
-      assert.ok(/import\.meta\.url|url|AUD\(/.test(m[1]) && !/https?:/.test(m[1]), `${f}: ${m[0]}`);
+      assert.ok(/import\.meta\.url|url|audioUrl\(/.test(m[1]) && !/https?:/.test(m[1]), `${f}: ${m[0]}`);
     }
   }
 });
