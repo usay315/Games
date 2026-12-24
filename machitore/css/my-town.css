@@ -42,23 +42,6 @@
   min-height: 36px;
   padding: 0.2em 0.9em;
 }
-/* 地図に立てる駅の印（SVG の g）。transform と rotate が SVG にも効くので、印は地図の外へずれて見えない */
-.pin {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  font: 400 1.6em/1 'MT Head';
-  width: 2em;
-  height: 2em;
-  display: grid;
-  place-items: center;
-  background: var(--red);
-  color: #fff;
-  border-radius: 50% 50% 50% 0;
-  rotate: -45deg;
-  border: 0.14em solid #fff;
-  box-shadow: 0 0.15em 0.5em rgba(0, 0, 0, 0.35);
-  pointer-events: auto;
-}
 #mWhere,
 #mErr {
   margin: 0.4em 0 0;

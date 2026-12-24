@@ -7,6 +7,7 @@ import { easeOutBack, linear } from './animation.js';
 import { PORTRAIT_ASPECT, createCameraControl } from './camera-control.js';
 import { createDestinationMarks } from './destination-marks.js';
 import { createDice } from './dice.js';
+import { disposeObjects } from './dispose.js';
 import { createFrameLoop } from './frame-loop.js';
 import { createGoalFlag, createGoalRoulette } from './goal-marker.js';
 import { createGraphicsQuality } from './graphics-quality.js';
@@ -174,15 +175,8 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     window.removeEventListener('resize', resize);
     pointerControl.dispose();
     animation.finishAll();
-    scene.traverse((object) => {
-      // キャラのモデルは、次の対戦でも使い回す
-      if (!(object.isMesh || object.isPoints) || object.isSkinnedMesh) return;
-      object.geometry.dispose();
-      for (const material of [object.material].flat()) {
-        material.map?.dispose();
-        material.dispose();
-      }
-    });
+    disposeObjects(scene);
+    dice.dispose();
     renderer.renderLists.dispose();
   }
 

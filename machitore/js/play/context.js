@@ -2,7 +2,6 @@
 import { CONFIG } from '../config.js';
 import { createGame } from '../rules/engine.js';
 import { saveGame } from '../save/saves.js';
-import { store } from '../save/storage.js';
 import { equippedGoods } from '../save/tickets.js';
 import { zukan } from '../save/zukan.js';
 import { STAGE_OPTIONS } from '../scene/stage-options.js';
@@ -43,7 +42,7 @@ const createProgress = () => ({
 // 練習では最後まで助言を出す。練習をせずに初めて遊ぶ人にも、最初の数か月だけ同じ助言を出す
 function createCoachIfNeeded(game, isLesson, hasHuman) {
   if (isLesson) return createCoach(game);
-  const isFirstPlay = !zukan().plays && !store.get('feat', {}).lesson;
+  const isFirstPlay = !zukan().plays;
   if (!isFirstPlay || !hasHuman || game.state.round >= CONFIG.calm) return null;
   return createCoach(game, { months: CONFIG.calm });
 }

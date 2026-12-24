@@ -26,13 +26,15 @@ npm run lint && npm run format:check && (cd tools/machitore && npm test)
 | `fonts/`、`img/` | 道具が作るフォントと絵。手で直さない |
 | `js/main.js` | 入り口。読みこんだだけで動き始めるのは、このファイルだけ |
 | `js/navigator.js` | 画面の行き来。タイトルとメニュー、対戦、速さの計測を切りかえる |
+| `js/title-globe.js`、`js/next-trip.js` | タイトルの後ろで回る地球と、「もう一度遊ぶ」の設定作り |
 | `js/config.js`、`js/characters.js` | 調整する数字と、キャラの表 |
+| `js/kana.js` | ふりがなの書き方 `{漢字\|かな}` の処理 |
 | `js/rules/` | ルールの計算と CPU。画面、音、3D に触れない |
 | `js/play/` | 対戦の進行。行動を待ち、起きた出来事を順に見せる |
 | `js/scene/` | 3D。地図、駒、店、名所、カメラ |
 | `js/ui/` | HTML の画面。メニュー、ずかん、印刷の紙と、対戦中の表示やパネル |
 | `js/sound/` | 曲、効果音、読み上げ |
-| `js/save/` | 端末への保存 |
+| `js/save/` | 端末への保存と、保存した記録の集計 |
 | `js/debug-api.js` | 道具と開発者ツールのための窓口（`window.__mt`） |
 
 どのファイルも、先頭に役割を書いてある。
@@ -40,14 +42,20 @@ npm run lint && npm run format:check && (cd tools/machitore && npm test)
 ### 読む向き
 
 ```
-main → navigator → play → rules、scene、ui、sound、save
-                 → ui（メニューの画面）→ rules（盤と総資産の計算だけ）、save、sound
-scene → rules（盤の読みとりだけ）
+main、navigator、title-globe → play、scene、ui、sound、save
+play  → rules、scene、ui、sound、save
+ui    → rules、sound、save
+scene → rules、save（設定とメダルを読む）
+sound → save（設定を読む）
+rules、save は、上のどれも読まない
 ```
 
+`config.js`、`characters.js`、`kana.js` は、どこから読んでもよい。
+
 - `rules/` は `config.js` と、受けとった地図のデータだけを使う。DOM、three.js、`localStorage` には触れない。乱数も `random.js` から引く（例外は後の「はまりやすい所」にある CPU だけ）。テストと `tools/machitore` の道具が Node でそのまま読むので、この性質をくずさない
-- `save/` は画面を読まない
-- `scene/` と `ui/` はたがいを読まない。両方を動かすのは `play/`
+- `ui/` は `rules/` の計算（盤、総資産、クイズ）を使うが、対戦の状態は書きかえない
+- `scene/` と `ui/` はたがいを読まない。両方を動かすのは `play/` と `navigator.js`
+- 向きが守られているかは、`tools/machitore/test/files.test.mjs` が確かめる
 
 ## 起動の流れ
 
@@ -111,7 +119,7 @@ scene → rules（盤の読みとりだけ）
 | まちや店を足す | `data/more-*.js`（形は `SCHEMA.md`） | `check-data.mjs`、`assets.mjs fonts`、`tour.mjs` |
 | 名所の3Dを足す | `js/scene/landmarks/` の地方のファイルと、`landmarks.js` の一覧 | `assets.mjs landmarks` |
 | カプセルを足す | `js/rules/items.js`（表）、`item-effects.js`（効果）、`item-targets.js`（使える条件）、`cpu-items.js`（CPU の使いどき） | `npm test`、`balance.mjs` |
-| 出来事を足す | `rules/` で `emit` し、`events.js` の一覧に書き、`js/play/event-scenes/` に見せ方を足す | `npm test`、`tour.mjs` |
+| 出来事を足す | `rules/` で `emit` し、`events.js` の一覧に書き、`js/play/event-scenes/` に見せ方を足す | `npm test`（どれかが抜けると止まる）、`tour.mjs` |
 | 画面の文を変える | その画面のファイル | `assets.mjs fonts`（字が増えたとき）、`tour.mjs` |
 | ファイルを足す、名前を変える | 書いたあとで `node tools/machitore/version.mjs` を実行する | `npm test` |
 
@@ -136,7 +144,7 @@ node tools/machitore/version.mjs 20270101a
 - **日本は平らな地図、世界は球**：`js/scene/projection.js` が、経度・緯度から場所と向きを出す。使う側は地図の種類を気にせず、`frame(経度, 緯度, 高さ)` の結果に物を置く
 - **描画の回数を増やさない**：物は部品ごとに分けず、`shapes.js` の `part` で色を頂点に付け、`mergeParts` で1つの形にまとめる。同じ形をたくさん置くときは `InstancedMesh` を使う。目安は、描画180回、三角形40万までで、`tour.mjs` が数える
 - **形は上から見る前提**：見えない底の面は作らない（`openBox`、`openCylinder` など）。正面は `+z`
-- **片づけ**：対戦を終えるたびに、`stage.dispose()` が形と材質を捨てる。`uniforms` に入れたテクスチャは自動では捨てられないので、作った部品が自分で捨てる
+- **片づけ**：対戦を終えるたびに、`stage.dispose()` がシーンの中の形、材質、テクスチャを捨てる（`dispose.js`）。テクスチャは、材質の `map` か `uniforms` に入れたものだけが捨てられる。別の所に持たせたら、そこで捨てる
 - `?q=low` を付けて開くと、影を切った軽い画質になる。道具が使う
 
 ## はまりやすい所

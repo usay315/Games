@@ -1,17 +1,20 @@
 // せっていの画面。音、進む速さ、画質などの設定と、速さの計測・遊びの記録・記録を消すボタン
 import { settings } from '../../save/settings.js';
 import { store } from '../../save/storage.js';
-import { onSegment, segmentButtons } from '../segment-buttons.js';
-import { changeVolume, graphicsRow, paceRows, saveOption, tuneRow, voiceRow, volumeRows } from '../settings-rows.js';
+import { onSegment, optionRow } from '../segment-buttons.js';
+import {
+  changeVolume,
+  graphicsRow,
+  guideRow,
+  paceRows,
+  saveOption,
+  tuneRow,
+  voiceRow,
+  volumeRows,
+} from '../settings-rows.js';
 import { showPlayLog } from './play-log-view.js';
-import { confirmDelete, handleClicks, optionRow, showScreen, topBar } from './screen-base.js';
+import { confirmDelete, handleClicks, showScreen, topBar } from './screen-base.js';
 import { showSpeedMenu } from './speed-result.js';
-
-const GUIDE_CHOICES = [
-  ['auto', 'おまかせ'],
-  ['on', '出す'],
-  ['off', '出さない'],
-];
 
 // 「きろく」を消すときに消す、store の項目。設定（settings）と音量は残す
 const RECORD_KEYS = [
@@ -37,16 +40,10 @@ const RECORD_KEYS = [
 ];
 
 function optionsHTML(current) {
-  // guide の初めの値は false。まだ選んでいないので「おまかせ」と同じに見せる
-  const guide = current.guide === false ? 'auto' : current.guide;
   const rows = [
     volumeRows(),
     paceRows(current),
-    optionRow(
-      '道あんない',
-      segmentButtons('guide', GUIDE_CHOICES, guide),
-      'もくてきちに 近づく 道に ⭐を 出す（おまかせ：1・2年だけ）',
-    ),
+    guideRow(current),
     voiceRow(current),
     tuneRow(current),
     graphicsRow(current),

@@ -6,7 +6,7 @@ const INK = '#14213a';
 const DEFS = [
   '<defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1">',
   '<stop offset="0" stop-color="#fff27a"/><stop offset=".55" stop-color="#ffc21f"/><stop offset="1" stop-color="#ff8a1f"/>',
-  '</linearGradient><path id="lgA" d="M30 236 Q380 190 730 236"/></defs>',
+  '</linearGradient></defs>',
 ].join('');
 
 // 線路。2本のレールは同じ曲線で、まくら木もその曲線に沿って並べる

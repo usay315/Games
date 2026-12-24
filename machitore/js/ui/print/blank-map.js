@@ -4,8 +4,7 @@ import { nameWithKana } from '../dom.js';
 import { boundsOf, createPlotter, isInRegionView } from '../flat-map.js';
 import { mapName } from '../map-names.js';
 import { mapPaths, loadMapShape } from '../map-svg.js';
-import { optionRow } from '../screens/screen-base.js';
-import { onSegment, segmentButtons } from '../segment-buttons.js';
+import { optionRow, onSegment, segmentButtons } from '../segment-buttons.js';
 import { GAME_NAME, openPrintView } from './print-view.js';
 
 // 紙の上の長さ（ミリ）

@@ -92,7 +92,7 @@
 .cupR > div {
   display: grid;
   justify-items: center;
-  animation: pop 0.35s var(--d) both;
+  animation: popIn 0.35s var(--d) both;
 }
 .cupR img {
   width: 3.6em;

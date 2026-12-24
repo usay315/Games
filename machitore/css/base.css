@@ -175,7 +175,7 @@ h3,
     transform: scale(1.045);
   }
 }
-/* 中央に置いた部品（translate(-50%, -50%) で位置を決めているもの）が飛び出す */
+/* 飛び出す動き。pop は中央に置いた部品（translate(-50%, -50%) で位置を決めているもの）、popIn はほかの部品に使う */
 @keyframes pop {
   0% {
     transform: translate(-50%, -50%) scale(0.4);
@@ -183,6 +183,15 @@ h3,
   }
   70% {
     transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+@keyframes popIn {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
   }
 }
 @keyframes fade {

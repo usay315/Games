@@ -4,10 +4,10 @@ import { CATEGORY_ICON, CONFIG } from '../../config.js';
 import { settings } from '../../save/settings.js';
 import { faceImage, ruby } from '../dom.js';
 import { mapNameWithIcon } from '../map-names.js';
-import { segmentButtons } from '../segment-buttons.js';
+import { segmentButtons, optionRow } from '../segment-buttons.js';
 import { CPU_SPEED_RATE, SPEED_OPTIONS } from '../settings-rows.js';
 import { PEST_INFO } from '../texts.js';
-import { optionRow, topBar } from './screen-base.js';
+import { topBar } from './screen-base.js';
 
 export const QUIZ_LEVELS = [
   [1, '1・2年'],
@@ -65,7 +65,7 @@ function skinButton(slot, index, skins) {
     skins.find((skin) => skin.id === slot.skin),
     'var(--c)',
   );
-  return `<button class="btn skB" data-skin="${index}" aria-label="{汽車|きしゃ}の 色"><i style="background:${background}"></i>{汽車|きしゃ}</button>`;
+  return `<button class="btn skB" data-skin="${index}" aria-label="きしゃの 色"><i style="background:${background}"></i>{汽車|きしゃ}</button>`;
 }
 
 function slotRow(draft, slot, index, skins) {

@@ -249,7 +249,7 @@
 }
 .shop > .whyT {
   grid-column: 1 / -1;
-  animation: pop 0.2s;
+  animation: popIn 0.2s;
 }
 .whyT b {
   font: 400 1em/1.6 'MT Head';

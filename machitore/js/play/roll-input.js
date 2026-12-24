@@ -99,6 +99,7 @@ export function createRollInput(context) {
       const buttons = hud.setAct(rollHtml(state.players[playerIndex]));
 
       function finish(action) {
+        progress.cancelInput = null;
         document.removeEventListener('keydown', onKey);
         hud.setAct('');
         resolve(action);
@@ -113,10 +114,7 @@ export function createRollInput(context) {
         const action = await actionFor(event.target.closest('[data-a]')?.dataset.a);
         if (action) finish(action);
       };
-      progress.cancelInput = () => {
-        progress.cancelInput = null;
-        finish(null);
-      };
+      progress.cancelInput = () => finish(null);
       showFirstRollHint();
     });
   };

@@ -1,6 +1,7 @@
 // さいころ。地図の手前に重ねて描くため、別のシーンとカメラを持つ
 import * as THREE from 'three';
 import { easeOut } from './animation.js';
+import { disposeObjects } from './dispose.js';
 import { DIE_ROTATIONS, buildDie } from './models/dice.js';
 
 const { clamp } = THREE.MathUtils;
@@ -11,7 +12,7 @@ function dieSize(count) {
   return count <= 3 ? 1.45 : 1.15;
 }
 
-// skin はさいころの色（models.js の buildDie に渡す）
+// skin はさいころの色（models/dice.js の buildDie に渡す）
 export function createDice({ renderer, animation }, skin) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
@@ -91,5 +92,6 @@ export function createDice({ renderer, animation }, skin) {
       renderer.clearDepth();
       renderer.render(scene, camera);
     },
+    dispose: () => disposeObjects(scene),
   };
 }

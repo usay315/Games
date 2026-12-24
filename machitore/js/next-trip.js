@@ -9,7 +9,7 @@ export const sameTripOptions = ({ state }) => ({
   ...state.opts,
   regions: state.regions,
   custom: state.custom,
-  players: state.players.map(({ char, name, human, level, quizLv, weak, skin }) => ({
+  players: state.players.map(({ char, name, human, level, quizLv, weak, skin, plus }) => ({
     char,
     name,
     human,
@@ -17,6 +17,7 @@ export const sameTripOptions = ({ state }) => ({
     quizLv,
     weak,
     skin,
+    plus,
   })),
 });
 

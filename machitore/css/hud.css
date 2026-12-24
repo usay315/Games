@@ -535,6 +535,7 @@
 .notes .toast {
   position: static;
   transform: none;
+  animation-name: popIn;
   width: auto;
   max-width: 100%;
   text-align: center;

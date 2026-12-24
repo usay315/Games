@@ -156,6 +156,7 @@ export function createMoveInput(context) {
       }
 
       function finish(action) {
+        progress.cancelInput = null;
         stage.handlers.onTap = null;
         document.removeEventListener('keydown', onKey);
         clearMap();
@@ -196,10 +197,7 @@ export function createMoveInput(context) {
         stage.setPath(here, paths.get(selected));
       }
       draw();
-      progress.cancelInput = () => {
-        progress.cancelInput = null;
-        finish(null);
-      };
+      progress.cancelInput = () => finish(null);
     });
   };
 }

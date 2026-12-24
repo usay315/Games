@@ -2,12 +2,11 @@
 import { CONFIG } from '../../config.js';
 import { settings } from '../../save/settings.js';
 import { $$, faceImage, sheet } from '../dom.js';
-import { onSegment, segmentButtons } from '../segment-buttons.js';
+import { onSegment, optionRow, segmentButtons } from '../segment-buttons.js';
 import {
   changeVolume,
   graphicsRow,
   guideRow,
-  optionRow,
   paceRows,
   saveOption,
   tuneRow,
@@ -22,7 +21,7 @@ function yearsRow({ year, opts }) {
     .filter((years) => years >= year)
     .sort((a, b) => a - b)
     .map((years) => [years, `${years}年`]);
-  return optionRow('長さ', '', segmentButtons('years', choices, opts.years));
+  return optionRow('長さ', segmentButtons('years', choices, opts.years));
 }
 
 const PLAYER_KEY = 'who'; // プレイヤーの行の data-seg は、これに番号を付けたもの

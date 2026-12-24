@@ -8,8 +8,8 @@ import { $, $$, sheet } from '../dom.js';
 import { MAP_CHOICES } from '../map-names.js';
 import { loadMapShape } from '../map-svg.js';
 import { quizPanel } from '../panels/quiz.js';
-import { onSegment, segmentButtons } from '../segment-buttons.js';
-import { handleClicks, loadMapData, optionRow, showScreen, topBar } from './screen-base.js';
+import { onSegment, segmentButtons, optionRow } from '../segment-buttons.js';
+import { handleClicks, loadMapData, showScreen, topBar } from './screen-base.js';
 import { QUIZ_LEVELS } from './setup-view.js';
 
 const QUESTION_COUNT = 10;

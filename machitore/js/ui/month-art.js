@@ -10,9 +10,13 @@ const shape = (d, fill, attributes = '') => `<path d="${d}" fill="${fill}" ${att
 const line = (d, color, width = 3) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-// 上から下へ色が変わる空。色の定義の id が全部の月で同じなので、違う月の絵を同時に画面へ出さない
-const sky = (top, bottom) =>
-  `<defs><linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>${rect(0, 0, 160, 100, 'url(#ms)')}`;
+// 上から下へ色が変わる空。月の絵を何枚か同時に出しても色が混ざらないように、id に空の色を入れる
+function sky(top, bottom) {
+  const id = `sky-${top.slice(1)}`;
+  const stops = `<stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/>`;
+  const gradient = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient>`;
+  return `<defs>${gradient}</defs>${rect(0, 0, 160, 100, `url(#${id})`)}`;
+}
 
 // count 個を、かたよらないように散らす。draw には番号と、0〜100 の横・縦の位置を渡す
 const scatter = (count, draw) =>

@@ -4,7 +4,7 @@ import { setSetting } from '../save/settings.js';
 import { sfx } from '../sound/effects.js';
 import { volume, setVolume } from '../sound/output.js';
 import { VOICE, canSpeak, speak, hush } from '../sound/voice.js';
-import { segmentButtons } from './segment-buttons.js';
+import { optionRow, segmentButtons } from './segment-buttons.js';
 
 // ---------- 選べる値 ----------
 // コマと演出の速さ（倍率）
@@ -46,24 +46,19 @@ const VOLUME_OPTIONS = [
 ];
 
 // ---------- 行の HTML ----------
-export function optionRow(label, note, buttons) {
-  const noteHTML = note ? `<small>${note}</small>` : '';
-  return `<div class="opt"><span>${label}${noteHTML}</span>${buttons}</div>`;
-}
-
-// 引数の settings は save/profile.js の settings() の値
+// 引数の settings は save/settings.js の settings() の値
 export const paceRows = (settings) =>
   [
     optionRow(
       'すすむ はやさ',
-      'コマ・文字・えんしゅつの はやさ。{遊|あそ}びながら ⏩でも かえられる',
       segmentButtons('pace', SPEED_OPTIONS, settings.pace),
+      'コマ・文字・えんしゅつの はやさ。{遊|あそ}びながら ⏩でも かえられる',
     ),
-    optionRow('CPUの 番', 'とばす：けっかだけ 見る', segmentButtons('cpu', CPU_SPEED_OPTIONS, settings.cpu)),
+    optionRow('CPUの 番', segmentButtons('cpu', CPU_SPEED_OPTIONS, settings.cpu), 'とばす：けっかだけ 見る'),
     optionRow(
       'えんしゅつ',
-      'みじかく：せつめいや お{祝|いわ}いを すばやく',
       segmentButtons('scene', SCENE_OPTIONS, settings.scene),
+      'みじかく：せつめいや お{祝|いわ}いを すばやく',
     ),
   ].join('');
 
@@ -72,36 +67,36 @@ const GUIDE_FROM_BOOLEAN = { true: 'on', false: 'auto' };
 export const guideRow = ({ guide }) =>
   optionRow(
     '道あんない',
-    'もくてきちに 近づく 道に ⭐を 出す',
     segmentButtons('guide', GUIDE_OPTIONS, GUIDE_FROM_BOOLEAN[guide] ?? guide),
+    'もくてきちに 近づく 道に ⭐を 出す（おまかせ：1・2年だけ）',
   );
 
 export const voiceRow = (settings) =>
   optionRow(
     'よみ上げ',
-    canSpeak() ? '文を 声で 読む。この きかいに 入って いる 声を {使|つか}う' : 'この きかいでは つかえない',
     segmentButtons('voice', VOICE, settings.voice),
+    canSpeak() ? '文を 声で 読む。この きかいに 入って いる 声を {使|つか}う' : 'この きかいでは つかえない',
   );
 
 export const tuneRow = (settings) =>
   optionRow(
     '{遊|あそ}びの {曲|きょく}',
-    'ちほうの {曲|きょく}：まわる {場所|ばしょ}で {曲|きょく}が かわる',
     segmentButtons('tune', TUNE_OPTIONS, settings.tune),
+    'ちほうの {曲|きょく}：まわる {場所|ばしょ}で {曲|きょく}が かわる',
   );
 
 export const graphicsRow = (settings) =>
   optionRow(
     '{画質|がしつ}',
-    'おまかせ：おそい ときは じどうで かるく する',
     segmentButtons('gfx', GRAPHICS_OPTIONS, settings.gfx),
+    'おまかせ：おそい ときは じどうで かるく する',
   );
 
 export function volumeRows() {
   const { music, sfx: effects } = volume();
   return [
-    optionRow('おんがく', '', segmentButtons('music', VOLUME_OPTIONS, nearestVolume(music))),
-    optionRow('こうかおん', '', segmentButtons('sfx', VOLUME_OPTIONS, nearestVolume(effects))),
+    optionRow('おんがく', segmentButtons('music', VOLUME_OPTIONS, nearestVolume(music))),
+    optionRow('こうかおん', segmentButtons('sfx', VOLUME_OPTIONS, nearestVolume(effects))),
   ].join('');
 }
 

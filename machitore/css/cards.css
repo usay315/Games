@@ -295,7 +295,7 @@
   font-size: 0.95em;
   line-height: 1.25;
   padding: 0.7em 0.55em;
-  animation: pop 0.35s 0.3s both;
+  animation: popIn 0.35s 0.3s both;
 }
 .lmCard h2 {
   font-size: 1.45em;

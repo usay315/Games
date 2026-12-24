@@ -12,7 +12,7 @@
 import { formatDay, store } from './storage.js';
 
 const LOG_KEPT = 10;
-const EMPTY_RECORDS = {
+const createRecords = () => ({
   best: {},
   top: {},
   log: [],
@@ -23,9 +23,9 @@ const EMPTY_RECORDS = {
   dream: 0,
   star: 0,
   perfect: 0,
-};
+});
 
-export const records = () => ({ ...EMPTY_RECORDS, ...store.get('rec', {}) });
+export const records = () => ({ ...createRecords(), ...store.get('rec', {}) });
 
 export function countUp(kind, amount = 1) {
   const saved = records();

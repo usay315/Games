@@ -6,7 +6,6 @@ import { starGeometry } from './shapes.js';
 
 const { clamp } = THREE.MathUtils;
 
-const MAX_MARKS = 90;
 const MAX_DOTS = 200;
 // 道の線の、1マスあたりの点の数
 const DOTS_PER_STEP = 4;
@@ -19,7 +18,7 @@ export function createDestinationMarks(context, cameraControl) {
   const rings = new THREE.InstancedMesh(
     new THREE.RingGeometry(1.15, 1.6, 28).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }),
-    MAX_MARKS,
+    board.nodes.length,
   );
   rings.count = 0;
   rings.frustumCulled = false;
@@ -29,7 +28,7 @@ export function createDestinationMarks(context, cameraControl) {
   const arrows = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.5, 0.8, 4).rotateX(Math.PI),
     new THREE.MeshLambertMaterial({ emissive: 0x333333 }),
-    MAX_MARKS,
+    board.nodes.length,
   );
   arrows.count = 0;
   arrows.frustumCulled = false;

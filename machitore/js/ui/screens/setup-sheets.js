@@ -48,8 +48,9 @@ export function openSkinSheet(slots, index, skins, onChange) {
   );
   popup.veil.onclick = popup.close;
   handleClicks(popup.el, {
-    button: (button) => {
-      if ('k' in button.dataset) slot.skin = button.dataset.k;
+    '[data-x]': popup.close,
+    '[data-k]': (button) => {
+      slot.skin = button.dataset.k;
       popup.close();
       onChange();
     },

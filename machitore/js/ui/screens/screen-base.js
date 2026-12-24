@@ -25,10 +25,6 @@ export function showScreen(html, className = '') {
 export const topBar = (title) =>
   `<div class="topBar"><button class="btn" data-go="back" data-snd="back">◀ もどる</button><h1>${title}</h1></div>`;
 
-// 設定などの1行。左に名前と説明、右にボタン
-export const optionRow = (name, control, note = '') =>
-  `<div class="opt"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${control}</div>`;
-
 // クリックされた要素を、セレクターごとの関数へ振り分ける。上から順に調べ、最初に合った1つだけを呼ぶ
 export function handleClicks(root, handlers) {
   root.addEventListener('click', (event) => {

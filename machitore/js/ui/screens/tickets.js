@@ -10,11 +10,13 @@ function goodsStyle({ bg, dot, colors }) {
   return '';
 }
 
+const costLabel = (cost) => `🎫 ${cost}まい`;
+
 function goodsButton(goods, owned) {
   const isOwned = owned.have[goods.id];
   const isEquipped = owned.on[goods.k] === goods.id;
   const canChoose = isOwned || owned.n >= goods.cost;
-  let label = `🎫 ${goods.cost}まい`;
+  let label = costLabel(goods.cost);
   if (isOwned) label = 'つける';
   if (isEquipped) label = '✓ つけて いる';
   const classes = `${isOwned ? 'have' : ''} ${isEquipped ? 'on' : ''}`;
@@ -36,7 +38,12 @@ function ticketsHTML() {
 
 // まだ持っていないものは、2回押すと取りかえる。1回目は確かめる文を出すだけ
 function askToExchange(screen, button) {
-  for (const asked of $$('[data-sure]', screen)) delete asked.dataset.sure;
+  for (const asked of $$('[data-sure]', screen)) {
+    const { cost } = TICKET_GOODS.find(({ id }) => id === asked.dataset.g);
+    delete asked.dataset.sure;
+    asked.classList.remove('sure');
+    $('small', asked).textContent = costLabel(cost);
+  }
   button.dataset.sure = 1;
   $('small', button).textContent = 'とりかえる？';
   button.classList.add('sure');

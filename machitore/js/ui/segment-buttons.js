@@ -1,5 +1,9 @@
-// 横に並んだボタンから1つを選ぶ部品（設定の「ゆっくり・ふつう・はやい」など）
+// 設定の行と、その中で使う、横に並んだボタンから1つを選ぶ部品（「ゆっくり・ふつう・はやい」など）
 import { $$, ruby } from './dom.js';
+
+// 設定などの1行。左に名前と説明、右にボタン
+export const optionRow = (name, control, note = '') =>
+  `<div class="opt"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${control}</div>`;
 
 // options は [値, 表示する文] の配列。current と同じ値のボタンに印を付ける
 export function segmentButtons(key, options, current) {
