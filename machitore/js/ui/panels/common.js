@@ -1,6 +1,35 @@
-// パネル（紙の画面）で共通に使う部品。選択を待つ関数と、行やボタンの HTML
+// パネル（紙の画面）で共通に使う部品。行やボタンの HTML と、選択を待つ関数
 import { PLAYER_COLORS } from '../../characters.js';
 import { $, faceImage, htmlToElement, sheet } from '../dom.js';
+
+// ---------- HTML ----------
+const backRow = (label) => `<div class="row"><button class="btn" data-x data-snd="back">${label}</button></div>`;
+export const BACK_ROW = backRow('もどる');
+export const CLOSE_ROW = backRow('とじる');
+
+// ボタンを並べる枠と、行を並べる枠
+export const buttonGrid = (buttons) => `<div class="pick">${buttons.join('')}</div>`;
+export const rowList = (rows) => `<div class="shops">${rows.join('')}</div>`;
+
+// 店やカプセルの1行。左から、絵、名前と説明、right（ボタンなど）
+export const listRow = ({ attributes = 'class="shop"', icon, name, info, right = '' }) =>
+  `<div ${attributes}><span class="ei">${icon}</span><div><div class="nm">${name}</div><div class="nf">${info}</div></div>${right}</div>`;
+
+// ねだんのボタン。払えない時は押せない。note は下に小さく出す文
+export const priceButton = ({ data, can, price, note, color = can ? 'sun' : '' }) =>
+  `<button class="btn ${color}" ${data} ${can ? '' : 'disabled'}>${price}<small>${note}</small></button>`;
+
+// カプセルのボタン。絵、名前、効果を並べる。index は持ち物の何番目か、note は効果の下に足す文
+export const itemButton = (item, index, { disabled = false, note = '' } = {}) => {
+  const noteHTML = note ? `<br>${note}` : '';
+  return `<button class="item" data-k="${index}" ${disabled ? 'disabled' : ''}><span class="ei">${item.icon}</span><div><b>${item.name}</b><span>${item.text}${noteHTML}</span></div></button>`;
+};
+
+// プレイヤーの色の輪が付いた顔。width は輪の太さ
+export const ringedFace = (player, width = '.16em') =>
+  faceImage(player.char, `style="box-shadow:0 0 0 ${width} ${PLAYER_COLORS[player.i]}"`);
+
+export const stars = (count) => '⭐'.repeat(count);
 
 // ---------- 選択を待つ ----------
 // 紙の中のボタンが押されるのを待ち、紙を閉じる。
@@ -40,32 +69,3 @@ export function makeClosable(panel, { closeOnVeil = true } = {}) {
   if (closeOnVeil && panel.veil) panel.veil.onclick = panel.close;
   return panel;
 }
-
-// ---------- HTML ----------
-const backRow = (label) => `<div class="row"><button class="btn" data-x data-snd="back">${label}</button></div>`;
-export const BACK_ROW = backRow('もどる');
-export const CLOSE_ROW = backRow('とじる');
-
-// ボタンを並べる枠と、行を並べる枠
-export const buttonGrid = (buttons) => `<div class="pick">${buttons.join('')}</div>`;
-export const rowList = (rows) => `<div class="shops">${rows.join('')}</div>`;
-
-// 店やカプセルの1行。左から、絵、名前と説明、right（ボタンなど）
-export const listRow = ({ attributes = 'class="shop"', icon, name, info, right = '' }) =>
-  `<div ${attributes}><span class="ei">${icon}</span><div><div class="nm">${name}</div><div class="nf">${info}</div></div>${right}</div>`;
-
-// ねだんのボタン。払えない時は押せない。note は下に小さく出す文
-export const priceButton = ({ data, can, price, note, color = can ? 'sun' : '' }) =>
-  `<button class="btn ${color}" ${data} ${can ? '' : 'disabled'}>${price}<small>${note}</small></button>`;
-
-// 効果の1行を持つカプセルのボタン。index は持ち物の何番目か
-export const itemButton = (item, index, { disabled = false, note = '' } = {}) => {
-  const noteHTML = note ? `<br>${note}` : '';
-  return `<button class="item" data-k="${index}" ${disabled ? 'disabled' : ''}><span class="ei">${item.icon}</span><div><b>${item.name}</b><span>${item.text}${noteHTML}</span></div></button>`;
-};
-
-// プレイヤーの色の輪が付いた顔。width は輪の太さ
-export const ringedFace = (player, width = '.16em') =>
-  faceImage(player.char, `style="box-shadow:0 0 0 ${width} ${PLAYER_COLORS[player.i]}"`);
-
-export const stars = (count) => '⭐'.repeat(count);

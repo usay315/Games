@@ -1,4 +1,4 @@
-// 出来事を知らせるカード。土地だけの出来事、まちのなかま、三大めぐり、年のニュース、天気予報、おみくじ、月の絵
+// 出来事を知らせるカード。ご当地の出来事、まちのなかま、三大めぐり、年のニュース、天気予報、おみくじ、月の絵
 // 〜Body はカードの中身の HTML を返す。{漢字|かな} のままなので、card() か ruby() を通して画面に出す
 import { CONFIG, CATEGORY_NAME, CATEGORY_ICON, formatMoney } from '../config.js';
 import { PLAYER_COLORS } from '../characters.js';
@@ -33,9 +33,9 @@ function eventBody({ icon, stamp = '', label = '', title, content, cls = '' }) {
   return `<div class="ev${cls}"><div class="evI"><i>${icon}</i>${stamp}</div><div>${labelHTML}<h2>${title}</h2>${content}</div></div>`;
 }
 
-// 土地だけの出来事。inSeason は、もらえる物が2倍になる月か
-export function localBody(event, area, { hot: inSeason = false, stamp = '' } = {}) {
-  const season = inSeason ? ' <b class="hot">今が {旬|しゅん}！ 2{倍|ばい}</b>' : '';
+// ご当地の出来事。hot は、もらえるものが増える旬の月か
+export function localBody(event, area, { hot = false, stamp = '' } = {}) {
+  const season = hot ? ' <b class="hot">今が {旬|しゅん}！ 2{倍|ばい}</b>' : '';
   return eventBody({
     icon: event.icon,
     stamp,
