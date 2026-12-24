@@ -16,7 +16,7 @@
 //   settings  settings.js       設定
 //   feat      features.js       出会った遊びの種類。{ CONFIG.features の名前: 1 }
 //   tix       tickets.js        旅のきっぷの枚数と、取りかえた品物
-//   volume    sound/sound.js    音量。{ music, sfx }（0〜1）
+//   volume    sound/output.js   音量。{ music, sfx }（0〜1）
 //   real      ui/               「本当に行った！」の印。{ '地図:まちの id': 日付 }
 //   setup     ui/               新しい対戦の画面で最後に選んだ設定
 //   train     ui/               クイズとっくんで最後に選んだ地図とむずかしさ。{ map, lv }
