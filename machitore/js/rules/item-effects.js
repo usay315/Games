@@ -5,13 +5,13 @@ import { roundToTen } from './context.js';
 import { ITEMS } from './items.js';
 import { nextRandom, pickOne, randomInt } from './random.js';
 
-// もらえるお金の、年ごとのふえ方（1年目の金額に対する割合）
+// もらえるお金の、年ごとの増え方（1年目の金額に対する割合）
 const MONEY_GROWTH = 0.6;
 const GIFT_MONEY = 500; // おとしだま。0.8〜1.6 倍の幅がある
 const CAKE_MONEY = 150; // なかよしケーキで、ほかのプレイヤーがもらう分。使ったプレイヤーはこの4倍
 // 大売り出しののぼり：いちばんもうかる店の、1年のもうけに対する割合と、下限
 const FLAG = { rate: 0.5, lowest: 200 };
-// 効果が続く長さ。cat と pass は手番の終わりに1へるので、使った手番のほかに3回続く
+// 効果が続く長さ。cat と pass は手番の終わりに1減るので、使った手番のほかに3回続く
 const DURATION = { cat: 4, pass: 4, snack: 3, snail: 2, deal: 3, seed: 6 };
 // きまぐれ気球で飛べるまちの、目的地からの歩数
 const JUMP_STEPS = 7;
@@ -24,7 +24,7 @@ export function createItemEffects(context) {
   const grown = (amount) => amount * (1 + MONEY_GROWTH * yearsPassed());
   const flyAndLand = (player, node, how) => context.landing.flyAndLand(player.i, node, how);
 
-  // いまいるマスと目的地をのぞいた、まちのマス
+  // いまいるマスと目的地を除いた、まちのマス
   const otherTowns = (player) =>
     board.townIds.map((town) => board.towns[town].node).filter((node) => node !== player.at && node !== state.goal);
 
@@ -137,7 +137,7 @@ export function createItemEffects(context) {
     context.capsules.give(player.i, ITEMS[id].hide ? COPIED_TICKET : id, 'mirror');
   }
 
-  // カプセルを1つずつ、でたらめに選んで交換する。使ったプレイヤーが持っていなければ、もらうだけ
+  // カプセルを1つずつ、無作為に選んで交換する。使ったプレイヤーが持っていなければ、もらうだけ
   function exchangeItems(player, { target }) {
     const other = state.players[target];
     const pickIndex = (items) => randomInt(state, 0, items.length - 1);
@@ -207,7 +207,7 @@ export function createItemEffects(context) {
     bell: callOver,
   };
 
-  // 手番のプレイヤーがカプセルを使う。持っているものを1つへらしてから、効果を出す
+  // 手番のプレイヤーがカプセルを使う。持っているものを1つ減らしてから、効果を出す
   function use(action) {
     const { id, target, value, shop } = action;
     const player = state.players[state.turn];

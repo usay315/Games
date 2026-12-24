@@ -88,7 +88,7 @@ export function createLanding(context) {
     context.turn.finish(playerIndex);
   }
 
-  // いまいるマスに止まる。isExact は、ちょうどの歩数で着いたか（目的地の賞金がふえる）
+  // いまいるマスに止まる。isExact は、ちょうどの歩数で着いたか（目的地の賞金が増える）
   function land(playerIndex, isExact) {
     const isTown = board.nodes[state.players[playerIndex].at].kind === 'town';
     if (isTown) stopAtTown(playerIndex, isExact);

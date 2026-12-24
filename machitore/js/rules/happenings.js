@@ -15,7 +15,7 @@ export const FORTUNES = [
   ['小吉', 260],
   ['すえ吉', 140],
 ];
-// おみくじの金額の、年ごとのふえ方（1年目の金額に対する割合）
+// おみくじの金額の、年ごとの増え方（1年目の金額に対する割合）
 const FORTUNE_GROWTH = 0.6;
 // おみくじの番号を決める乱数の倍率。小さいほど良いくじが出やすい。
 // 1位の値から始めて、順位が下がるほど小さくする。最下位では LAST_PLACE_LUCK だけ小さい
@@ -26,7 +26,7 @@ const ALONE_LUCK = 0.9; // 1人で遊ぶとき
 const BLOOM = { base: 900, perYear: 500 };
 const LINE_MONTH = 10;
 const FORTUNE_MONTH = 1;
-// 全員のさいころが1個ふえる月（夏休み）。画面では月の絵で知らせる
+// 全員のさいころが1個増える月（夏休み）。画面では月の絵で知らせる
 const SUMMER_MONTH = 7;
 
 export function createHappenings(context) {
@@ -83,7 +83,7 @@ export function createHappenings(context) {
     }
   }
 
-  // まほうのたねが咲くまでの月をへらし、咲いたらお金を渡す
+  // まほうのたねが咲くまでの月を減らし、咲いたらお金を渡す
   function growSeeds() {
     for (const player of state.players) {
       if (!countDown(player.fx, 'seed')) continue;

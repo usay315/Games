@@ -46,7 +46,7 @@ export function createCapsules(context) {
   // この対戦で出るカプセルの id
   const availableItems = (playerIndex) => Object.keys(ITEMS).filter((id) => canAppear(id, playerIndex));
 
-  // でたらめに選んだカプセルを渡し、その id を返す。最下位のプレイヤーには、良いものが出やすい
+  // 無作為に選んだカプセルを渡し、その id を返す。最下位のプレイヤーには、良いものが出やすい
   function draw(playerIndex, why) {
     const isLast = context.standings.isLast(playerIndex);
     const weightOf = (id) => ITEMS[id].w * (isLast ? 1 + ITEMS[id].good * CATCH_UP : 1);
@@ -75,7 +75,7 @@ export function createCapsules(context) {
   }
 
   // ---------- カプセル屋 ----------
-  // 初めて遊ぶプレイヤーの1年目は、しばらく店を開けない
+  // 初めて遊ぶ対戦の1年目は、CONFIG.store.from の月になるまで開かない
   function isStoreOpen() {
     if (!isFeatureOpen('store')) return false;
     const { feat } = state.opts;
@@ -86,7 +86,7 @@ export function createCapsules(context) {
   const priceOf = (id) => roundToTen(ITEMS[id].p * (1 + STORE.perYear * yearsPassed()));
   const sellPriceOf = (id) => roundToTen(Math.max(LOWEST_SELL_BASE, priceOf(id)) * STORE.sell);
 
-  // まちのカプセル屋に並べるカプセルを、種類がかたよらないように選ぶ。店がないまちなら null
+  // まちのカプセル屋に並べるカプセルを、種類が偏らないように選ぶ。店がないまちなら null
   function stockAt(node) {
     if (!board.stores.has(node) || !isStoreOpen()) return null;
     const sellable = availableItems().filter((id) => ITEMS[id].p > 0);

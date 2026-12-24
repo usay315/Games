@@ -4,7 +4,7 @@ import { distancesFrom } from './board.js';
 import { ITEMS } from './items.js';
 import { randomInt } from './random.js';
 
-// ちょきんばこに入れるのに要る持ち金
+// ちょきんばこを使うのに必要な持ち金
 const LOWEST_SAVINGS = 100;
 // ひこうきチケットで選べるまちの数
 const AIR_TOWN_COUNT = 3;
@@ -26,7 +26,8 @@ export function createItemTargets(context) {
   }
 
   // ひこうきチケットの行き先：目的地の近く、自分の店があるまち、カプセル屋があるまちから1つずつ。
-  // 画面を開きなおしても変わらないように、対戦の乱数を使わず、月とプレイヤーとマスから決まる種で選ぶ
+  // 画面で見せるときと選んだあとの確認で同じ結果になるように、対戦の乱数は使わず、
+  // 月とプレイヤーとマスで決まる種で選ぶ
   function airTowns(playerIndex) {
     const { at } = state.players[playerIndex];
     const distance = distancesFrom(board, state.goal >= 0 ? state.goal : at);

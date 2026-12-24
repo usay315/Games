@@ -6,7 +6,7 @@ import { nextRandom } from './random.js';
 const { local: LOCAL, news: NEWS, trio: TRIO } = CONFIG;
 // お祭りの月に止まったときのお金（万円）
 const FESTIVAL = { base: 300, perYear: 150 };
-// 三大めぐりのまち1つごとの賞金の、年ごとのふえ方（万円）
+// 三大めぐりのまち1つごとの賞金の、年ごとの増え方（万円）
 const TRIO_STAMP_PER_YEAR = 80;
 
 export function createTownEvents(context) {

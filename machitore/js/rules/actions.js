@@ -1,21 +1,34 @@
-// 行動の処理。engine.js の apply から、行動の type で呼ばれる。
+// 行動（action）の処理。engine.js の apply から、行動の type で呼ばれる。
 //
-// 行動の一覧（かっこは項目。? は省ける）と、できる場面（state.phase）：
-//   start                                    start    対戦を始める
-//   roll                                     roll     さいころを振る
-//   item（id, target?, value?, shop?, node?） roll     カプセルを使う。target はプレイヤー、value は出す目、
-//                                                     shop は店、node は行き先のマス。要る項目は items.js で決まる
-//   prep                                     roll     天気に備える
-//   give（target, v）                        roll     協力する遊びで、ほかのプレイヤーにお金を渡す
-//   move（node）                             move     行き先のマスを選ぶ
-//   answer（choice）                         quiz, cup クイズに答える。choice は選択肢の番号
-//   janken（a, b?）                          janken   じゃんけんの手。a は手番のプレイヤー、b は相手。なければでたらめ
-//   flyto（node?）                           airport  空港から飛ぶ。node がなければ飛ばない
-//   buy・grow・sellshop（shop）              shop     店を買う、育てる、売る
-//   capsule（id）、sell（index）             shop     カプセル屋で買う、売る。index は持ち物の番号
-//   bag                                      shop     大きなバッグを買う
-//   leave                                    shop     買い物を終える
-//   discard（index）                         discard  持ちすぎたカプセルを捨てる
+// 行動の一覧。できる場面（state.phase）ごとに分けて書く。? が付いた項目は省ける。
+//
+// start
+//   { type: 'start' }              対戦を始める
+// roll
+//   { type: 'roll' }               さいころを振る
+//   { type: 'item', id, … }        カプセルを使う。id のほかに、カプセルによって次の項目が必要（items.js で決まる）
+//                                  target：プレイヤー、value：出す目、shop：店、node：行き先のマス
+//   { type: 'prep' }               天気に備える
+//   { type: 'give', target, v }    協力する遊びで、ほかのプレイヤーにお金を渡す
+// move
+//   { type: 'move', node }         行き先のマスを選ぶ
+// quiz、cup
+//   { type: 'answer', choice }     クイズに答える。choice は選択肢の番号
+// janken
+//   { type: 'janken', a, b? }      じゃんけんの手（0 グー、1 チョキ、2 パー）。a は手番のプレイヤー、b は相手。
+//                                  なければ無作為に決める
+// airport
+//   { type: 'flyto', node? }       空港から飛ぶ。node がなければ飛ばない
+// shop
+//   { type: 'buy', shop }          店を買う
+//   { type: 'grow', shop }         店を育てる
+//   { type: 'sellshop', shop }     店を売る
+//   { type: 'capsule', id }        カプセル屋でカプセルを買う
+//   { type: 'sell', index }        カプセル屋でカプセルを売る。index は player.items の番号
+//   { type: 'bag' }                カプセル屋で大きなバッグを買う
+//   { type: 'leave' }              買い物を終える
+// discard
+//   { type: 'discard', index }     持ちすぎたカプセルを捨てる。index は player.items の番号
 import { CONFIG } from '../config.js';
 import { roundToTen } from './context.js';
 import { pickOne } from './random.js';
@@ -24,7 +37,7 @@ import { NONE } from './state.js';
 const { duel: DUEL } = CONFIG.party;
 // はじめに配るカプセル
 const FIRST_ITEMS = ['dice2', 'dice3', 'pick', 'heli'];
-// はじめの場所にするまちの、つながっている路線の最低の数
+// 出発するまちは、つながっている路線がこの数以上のまちから選ぶ
 const START_TOWN_LINKS = 3;
 
 export function createActions(context) {
@@ -57,7 +70,7 @@ export function createActions(context) {
       (town) => board.nodes[board.towns[town].node].to.length >= START_TOWN_LINKS,
     );
     const town = pickOne(state, startTowns);
-    // 1年だけの対戦は、すぐに遊びが動きだすように、お金もカプセルも2倍で始める
+    // 1年だけの対戦は、お金もカプセルも2倍で始める
     const shortGameRate = state.opts.years <= 1 ? 2 : 1;
     const firstMoney = CONFIG.start.money * shortGameRate;
     placePlayers(town, firstMoney);

@@ -7,7 +7,7 @@ import { countDown } from './state.js';
 export function createMovement(context) {
   const { state, board, emit, yearsPassed, changeMoney } = context;
 
-  // さいころの個数。とっきゅうパスで2個以上になり、追い風などの1回だけの効果で、さらにふえる
+  // さいころの個数。とっきゅうパスで2個以上になり、追い風などの1回だけの効果で、さらに増える
   function takeDiceCount(effects, count) {
     const total = (effects.pass ? Math.max(count, 2) : count) + (effects.dice || 0);
     delete effects.dice;
@@ -35,7 +35,7 @@ export function createMovement(context) {
     state.phase = 'move';
   }
 
-  // 同じマスにいるほかのプレイヤーの1人に、カラッポンがうつるかを調べる
+  // 同じマスにいるほかのプレイヤーの1人に、カラッポンが移るかを調べる
   function touchOthers(playerIndex, node) {
     return state.players.some(
       (other) => other.i !== playerIndex && other.at === node && context.pest.touch(playerIndex, other.i),
@@ -47,7 +47,7 @@ export function createMovement(context) {
     const player = state.players[playerIndex];
     const { trip, drops, rainbow } = context;
     emit('move', { p: playerIndex, from: player.at, path });
-    let hasTouched = false; // カラッポンがうつるのは、1回の移動で1度だけ
+    let hasTouched = false; // カラッポンが移るのは、1回の移動で1度だけ
     for (const node of path) {
       trip.addRailDistance(playerIndex, player.at, node);
       player.at = node;

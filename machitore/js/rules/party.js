@@ -1,5 +1,5 @@
 // 家族で盛り上がるための遊び：じゃんけん、クイズ大会、ノリノリ、ふしぎな石、大きなバッグ、けっせん。
-// 負けてもお金はへらさず、下の順位のプレイヤーほど得をするように作る
+// 負けてもお金は減らさず、下の順位のプレイヤーほど得をするように作る
 import { CONFIG } from '../config.js';
 import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
@@ -9,9 +9,9 @@ import { NONE, rememberQuiz } from './state.js';
 
 const { jan: JANKEN, cup: CUP, nori: NORI, rock: ROCK, duel: DUEL, bag: BAG_SIZES } = CONFIG.party;
 const CUP_MONTH = 12;
-// 間違えたときの賞金の、年ごとのふえ方（万円）
+// 間違えたときの賞金の、年ごとの増え方（万円）
 const CUP_WRONG_PER_YEAR = 50;
-// 大きなバッグの値段の、年ごとのふえ方（1年目の値段に対する割合）
+// 大きなバッグの値段の、年ごとの増え方（1年目の値段に対する割合）
 const BAG_PRICE_GROWTH = 0.3;
 // けっせんで初めに配る店の、値段の範囲（万円）
 const DUEL_SHOP_LOWEST = 200;
@@ -41,7 +41,7 @@ export function createParty(context) {
     return opponent;
   }
 
-  // 出した手。画面で選んでいなければ（CPU など）でたらめに決める
+  // 出した手。画面で選んでいなければ（CPU など）無作為に決める
   const handOrRandom = (hand) => (hand >= 0 && hand <= 2 ? Math.floor(hand) : randomInt(state, 0, 2));
 
   function payJanken(playerIndex, opponent, winner) {
@@ -74,7 +74,7 @@ export function createParty(context) {
   }
 
   // ---------- 12月のクイズ大会 ----------
-  // 全員が1問ずつ答える。全員が正解すると、みんなの賞金がふえる
+  // 全員が1問ずつ答える。全員が正解すると、みんなの賞金が増える
 
   function openCup() {
     if (!isEnabled() || state.month !== CUP_MONTH) return;
@@ -124,7 +124,7 @@ export function createParty(context) {
 
   // ---------- ノリノリ ----------
 
-  // 最下位のプレイヤーが1位から大きく離されていたら、しばらくさいころの合計をふやし、赤のマスのお金をへらさない
+  // 最下位のプレイヤーが1位から大きく離されていたら、しばらくさいころの合計を増やし、赤のマスのお金を減らさない
   function startNori() {
     if (players.length < 2 || !isFeatureOpen('nori')) return;
     const ranking = context.standings.ranking();
@@ -132,19 +132,19 @@ export function createParty(context) {
     const last = ranking.at(-1);
     const effects = players[last.p].fx;
     if (first.worth <= 0 || last.worth > first.worth * NORI.gap || effects.nori) return;
-    // 手番の終わりに1へるので、手番のプレイヤーは1つ多くする
+    // 手番の終わりに1減るので、手番のプレイヤーは1つ多くする
     effects.nori = NORI.months + (last.p === state.turn ? 1 : 0);
     emit('nori', { p: last.p });
   }
 
-  // さいころの合計に足す数。ノリノリでふえ、ふしぎな石を持っているとへる
+  // さいころの合計に足す数。ノリノリで増え、ふしぎな石を持っていると減る
   function diceBonus(playerIndex) {
     const { fx: effects, items } = players[playerIndex];
     return (effects.nori ? NORI.plus : 0) - (items.includes('rock') ? ROCK.dice : 0);
   }
 
   // ---------- ふしぎな石 ----------
-  // 持っているとさいころが1へる。調べてくれるまちまで運ぶと、賞金がもらえる
+  // 持っているとさいころが1減る。調べてくれるまちまで運ぶと、賞金がもらえる
 
   // 手番のはじめ：石を手に入れたばかりなら、運ぶ先のまちを決める
   function setRockTown(playerIndex) {

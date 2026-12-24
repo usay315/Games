@@ -1,4 +1,4 @@
-// クイズを出して、答えを受けとる：クイズのマスと、カラッポンのいたずらを防ぐクイズ。
+// クイズを出して、答えを受け取る：クイズのマスと、カラッポンのいたずらを防ぐクイズ。
 // クイズ大会は party.js、問題を作る処理は quiz.js にある
 import { CONFIG } from '../config.js';
 import { roundToTen } from './context.js';

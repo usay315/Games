@@ -60,7 +60,7 @@ export function createStandings(context) {
   }
 
   // 協力する遊びの目標と、全員の総資産の合計。競争のときは null。
-  // 目標は、1人あたりの金額 × むずかしさ × 人数を、100万円の単位に丸めたもの
+  // 目標は、1人あたりの金額 × 難しさ × 人数を、100万円の単位に丸めたもの
   function team() {
     if (!isCoop) return null;
     const { base, level } = CONFIG.coop;

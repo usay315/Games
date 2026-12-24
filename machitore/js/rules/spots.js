@@ -1,4 +1,4 @@
-// 特別なマス：温泉（疲れが取れて、次のさいころがふえる）と空港（お金を払うと、ほかの空港のまちへ飛べる）。
+// 特別なマス：温泉（疲れが取れて、次のさいころが増える）と空港（お金を払うと、ほかの空港のまちへ飛べる）。
 // 場所は地図のデータの spots に、まちの id で書く。そのまちのとなりのマスが、特別なマスに変わる
 import { CONFIG } from '../config.js';
 import { distKm } from './board.js';
@@ -8,7 +8,7 @@ import { randomInt } from './random.js';
 const SPOTS = CONFIG.spots;
 // 空港で一度に選べる行き先の数
 const DESTINATION_COUNT = 3;
-// 空港の値段の、年ごとのふえ方（1年目の値段に対する割合）
+// 空港の値段の、年ごとの増え方（1年目の値段に対する割合）
 const FARE_GROWTH = 0.3;
 // 空の路線のマスは、線路や船のマスよりあとに選ぶ。長さからこの分を引いて比べる
 const AIR_ROUTE_PENALTY = 50;
@@ -52,7 +52,7 @@ export function placeSpots(mapData, nodes, edges, townNodes) {
 export function createSpots(context) {
   const { state, board, mapData, emit, yearsPassed, changeMoney } = context;
 
-  // 温泉：さいころがへる効果となかまの疲れを消し、次のさいころを1個ふやす。くっついているカラッポンは眠る
+  // 温泉：さいころが減る効果となかまの疲れを消し、次のさいころを1個増やす。くっついているカラッポンは眠る
   function enterOnsen(playerIndex) {
     const player = state.players[playerIndex];
     const { fx: effects } = player;
@@ -66,7 +66,7 @@ export function createSpots(context) {
   }
 
   // 空港の行き先の候補。目的地のまちへは飛べない。
-  // 画面を開きなおしても変わらないように、対戦の乱数を使わず、月とプレイヤーとマスから決まる種で選ぶ
+  // options から何度呼ばれても同じ結果になるように、対戦の乱数は使わず、月とプレイヤーとマスで決まる種で選ぶ
   function destinations(playerIndex) {
     const { at } = state.players[playerIndex];
     const from = board.nodes[at].spot;

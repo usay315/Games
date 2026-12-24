@@ -1,4 +1,4 @@
-// 月の終わりと、次の月のはじめ：しゅうかく、応援、その月の出来事。3月の終わりには決算をする
+// 月の終わりと、次の月のはじめ：収穫、応援、その月の出来事。3月の終わりには決算をする
 import { CONFIG } from '../config.js';
 import { roundToTen } from './context.js';
 
@@ -7,7 +7,7 @@ const LAST_MONTH_OF_YEAR = 3;
 export function createMonth(context) {
   const { state, board, emit, amountForYear, changeMoney } = context;
 
-  // 旬の月をむかえた店から、もうけの一部をその場で受けとる
+  // 旬の月を迎えた店から、もうけの一部をその場で受け取る
   function harvest() {
     const rows = state.players.map((player) => ({ p: player.i, total: 0, shops: [] }));
     const newsRate = state.news?.id === 'bumper' ? 2 : 1;

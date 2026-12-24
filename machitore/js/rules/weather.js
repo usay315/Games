@@ -16,7 +16,7 @@ const STORMS = {
     1: { kind: 'snow', regions: ['europe', 'namerica', 'asia'] },
   },
 };
-// 防げたときの賞金の、年ごとのふえ方（万円）
+// 防げたときの賞金の、年ごとの増え方（万円）
 const PRIZE_PER_YEAR = 80;
 
 export function createWeather(context) {
@@ -53,7 +53,7 @@ export function createWeather(context) {
       odds: pickOne(state, STORM.odds),
       safe: [],
     };
-    // 出来事には空の配列を別に渡す。state の配列を渡すと、画面が見る前に中身が変わることがある
+    // state の配列をそのまま渡すと、あとで備えたときに出来事の中身も変わるので、別の配列にする
     emit('warn', { ...state.fc, safe: [] });
   }
 
@@ -74,7 +74,7 @@ export function createWeather(context) {
     changeMoney(playerIndex, -cost, 'prep');
   }
 
-  // 店を守ったもの。守れなければ null。じょうぶなかさは、ほかで守れないときだけ使ってなくなる
+  // 店を守ったもの。守れなければ null。じょうぶなかさは、ほかで守れないときだけ使う
   function findProtection(player, forecast) {
     if (forecast.safe.includes(player.i)) return 'prep';
     if (context.friends.countWithPower(player.i, 'weather')) return 'friend';

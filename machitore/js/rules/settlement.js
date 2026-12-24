@@ -36,7 +36,7 @@ export function createSettlement(context) {
     };
   }
 
-  // ちょきんばこのお金を、ふやして戻す。ふえた分を、画面で見せる行 rows に足す
+  // ちょきんばこのお金を、増やして戻す。増えた分を、画面で見せる行 rows に足す
   function returnSavings(rows) {
     for (const player of state.players) {
       if (!player.bank) continue;

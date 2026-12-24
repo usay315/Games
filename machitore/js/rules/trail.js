@@ -12,7 +12,7 @@ export function kmText(km) {
 
 const svgLine = (from, to) => `M${from[0].toFixed(2)} ${from[1].toFixed(2)}L${to[0].toFixed(2)} ${to[1].toFixed(2)}`;
 
-// 線の始まりと終わりの組。地図の端をこえる線は、両端に分ける。wrap は地図の幅で、0 なら分けない
+// 線の始まりと終わりの組。地図の端を越える線は、両端に分ける。wrap は地図の幅で、0 なら分けない
 function splitAtMapEdge(from, to, wrap) {
   const dx = to[0] - from[0];
   if (!wrap || Math.abs(dx) <= wrap / 2) return [[from, to]];
@@ -25,7 +25,7 @@ function splitAtMapEdge(from, to, wrap) {
 
 // 通ったまちの順 trail から、地図に重ねる SVG の線（path の d）を作る。land は線路、air は飛んだ道。
 // toXY はまちを地図の座標に直す関数、offset は座標に足すずれ（プレイヤーの線が重ならないようにする）、
-// isAirRoute は、飛んだ印（trip.js が付ける ~）がなくても飛んだ道とみなす2つのまちかを返す関数
+// isAirRoute は、~ の印がない2つのまちの間も、飛んだ道として扱うかを返す関数。~ は、飛んで着いたまちに trip.js が付ける
 export function trailLines(trail, towns, toXY, wrap = 0, offset = 0, isAirRoute = () => false) {
   const lines = { land: new Set(), air: new Set() }; // 同じ道を何度通っても、線は1本にする
   let previous = null;

@@ -1,14 +1,14 @@
-// 年のニュース：1年に1つ選ばれて、その年の間つづく。効果の一部は、店の値段（shops.js）や
+// 年のニュース：1年に1つ選ばれて、その年の間続く。効果の一部は、店の値段（shops.js）や
 // マスのお金（landing.js）を計算する場所で、state.news.id を見て決める
 import { CONFIG } from '../config.js';
 import { distancesFrom } from './board.js';
 import { pickOne } from './random.js';
 
 const NEWS = CONFIG.news;
-// boom：ある種類の店のもうけがふえる、expo：博覧会、newtrain：全員にとっきゅうパス、quizcup：クイズの賞金が2倍、
-// capfes：カプセルのマスで2つもらえる、stars：3か月ごとにお金が降る、sale：店が安い、bumper：しゅうかくが2倍
+// boom：ある種類の店のもうけが増える、expo：博覧会、newtrain：全員にとっきゅうパス、quizcup：クイズの賞金が2倍、
+// capfes：カプセルのマスで2つもらえる、stars：3か月ごとにお金が降る、sale：店が安い、bumper：収穫が2倍
 const NEWS_IDS = ['boom', 'expo', 'newtrain', 'quizcup', 'capfes', 'stars', 'sale', 'bumper'];
-// ニュースが出る月。1年目は、始めてすぐに重ならないように1か月遅らせる
+// ニュースが出る月。1年目は4月に対戦が始まり、月のはじめの出来事は5月から起きるので、5月に出す
 const NEWS_MONTH = 4;
 const FIRST_YEAR_NEWS_MONTH = 5;
 // 博覧会の会場にするまちの、最下位のプレイヤーからの歩数
@@ -16,7 +16,7 @@ const EXPO_FROM = 5;
 const EXPO_TO = 16;
 // newtrain：とっきゅうパスの効果が続く手番の数
 const EXPRESS_PASS_TURNS = 4;
-// お金が降るマスの数と、年ごとのふえ方（万円）
+// お金が降るマスの数と、年ごとの増え方（万円）
 const STAR_COUNT = 5;
 const STAR_PER_YEAR = 150;
 
@@ -48,7 +48,7 @@ export function createNews(context) {
     emit('stars', { spots });
   }
 
-  // 今年のニュースを、まだ出ていないものから選ぶ。全部出ていたら、最初から選びなおす
+  // 今年のニュースを、まだ出ていないものから選ぶ。全部出ていたら、最初から選び直す
   function announce() {
     const newsMonth = state.year === 1 ? FIRST_YEAR_NEWS_MONTH : NEWS_MONTH;
     if (!isFeatureOpen('news') || state.month !== newsMonth) return;

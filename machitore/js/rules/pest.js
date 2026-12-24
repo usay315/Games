@@ -1,5 +1,5 @@
 // カラッポン：目的地からいちばん遠いプレイヤーにくっつき、手番の終わりにお金やカプセルを食べるおばけ。
-// いたずらを防げないと大きく育つ。ほかのプレイヤーとすれちがうとうつる
+// いたずらを防げないと大きく育つ。ほかのプレイヤーとすれちがうと移る
 import { CONFIG } from '../config.js';
 import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
@@ -29,7 +29,7 @@ export function createPest(context) {
     return age < gigaAge || state.opts.pest === 'mild' ? 'normal' : 'giga';
   }
 
-  // 食べたお金を、3〜8か所のマスにちらばらせる。だれでも拾える
+  // 食べたお金を、3〜8か所のマスに散らばらせる。だれでも拾える
   function scatterBelly(why) {
     const total = state.pest.belly;
     state.pest.belly = 0;
@@ -58,7 +58,7 @@ export function createPest(context) {
   }
 
   // from が、to のいるマスを通った。カラッポンに変化があれば true。
-  // 協力する遊びでは、うつらずに、力を合わせて眠らせる
+  // 協力する遊びでは、移らずに、力を合わせて眠らせる
   function touch(from, to) {
     const { pest } = state;
     if (pest.on !== from || to === from) return false;
@@ -76,7 +76,7 @@ export function createPest(context) {
     return true;
   }
 
-  // おひっこしほうきで、target にうつす
+  // おひっこしほうきで、target に移す
   function sendTo(playerIndex, target) {
     const { pest } = state;
     pest.on = target;
@@ -85,7 +85,7 @@ export function createPest(context) {
     emit('touch', { from: playerIndex, to: target, form: form(), by: 'bye' });
   }
 
-  // 持っているカプセルを1つ、でたらめに取り上げる
+  // 持っているカプセルを1つ、無作為に取り上げる
   function takeRandomItem(player) {
     const index = randomInt(state, 0, player.items.length - 1);
     return player.items.splice(index, 1)[0];
@@ -174,7 +174,7 @@ export function createPest(context) {
     growUp(playerIndex);
   }
 
-  // 眠っていれば残りの手番を1へらして true
+  // 眠っていれば残りの手番を1減らして true
   function sleepThrough(playerIndex) {
     if (state.pest.sleep <= 0) return false;
     state.pest.sleep--;

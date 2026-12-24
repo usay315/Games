@@ -1,11 +1,11 @@
-// 目的地：次の目的地を選ぶ、着いたときの賞金、近くまで来ていたプレイヤーの賞金
+// 目的地の決め方と、着いたときの賞金。近くまで来ていたプレイヤーの賞金も計算する
 import { CONFIG } from '../config.js';
 import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
 import { pickOne } from './random.js';
 
 const GOAL = CONFIG.goal;
-// 目的地の候補が少ないときに、距離の条件をゆるめる幅と、ゆるめる下限
+// 目的地の候補が少ないときに、距離の条件を緩める幅と、緩める下限
 const RELAX_STEP = 0.2;
 const RELAX_LIMIT = 0.2;
 // 盤でいちばん遠いまちまでの歩数のうち、目的地の距離に使える割合
@@ -43,12 +43,12 @@ export function createGoal(context) {
   }
 
   // towns のうち、from から遠すぎず、どのプレイヤーからも近すぎないマス。
-  // 候補が少なければ、距離の下限を少しずつゆるめる。それでもなければ空の配列
+  // 候補が少なければ、距離の下限を少しずつ緩める。それでもなければ空の配列
   function nodesInRange(towns, from) {
     const distance = distancesFrom(board, from);
     const playerDistances = state.players.map((player) => distancesFrom(board, player.at));
     const nearestPlayer = (node) => Math.min(...playerDistances.map((steps) => steps[node]));
-    // 狭い盤では、盤の広さに合わせて距離をちぢめる。最初の目的地は、ルールを覚えられるように近くする
+    // 狭い盤では、盤の広さに合わせて距離を縮める。最初の目的地は近くする
     const span = Math.max(...towns.map((node) => distance[node]));
     const scale = Math.min(1, (span * USABLE_SPAN) / range.to) * (state.round ? 1 : GOAL.first);
     const enough = Math.min(4, towns.length / 3);

@@ -8,7 +8,7 @@ export { kmText, trailLines } from './trail.js';
 
 const TRIP = CONFIG.trip;
 
-// ミッションの種類。t はいくつでやりとげたことになるか
+// ミッションの種類。t は目標の数
 export const MISSIONS = {
   areas: { icon: '🗾', t: 3 }, // 県・国を通る
   buy: { icon: '🏪', t: 1 }, // 決まった種類の店を買う
@@ -26,7 +26,7 @@ const SPEED_ITEMS = ['dice2', 'dice3', 'dice4', 'dice5', 'tic1', 'tic2', 'tic3',
 // 方角のミッションで「東のまち」などと言える差（度）
 const FAR_ENOUGH = { japan: { lon: 1.3, lat: 1 }, world: { lon: 18, lat: 12 } };
 
-// 経度の差（-180〜180）。世界の地図では、日付変更線をこえる近いほうの向きで計算する
+// 経度の差（-180〜180）。世界の地図では、日付変更線を越える近いほうの向きで計算する
 function longitudeGap(from, to, isWorld) {
   const gap = to - from;
   if (isWorld && gap > 180) return gap - 360;
@@ -48,7 +48,7 @@ export function createTrip(context) {
   };
 
   // ---------- よりみちミッション ----------
-  // 1人に1つ。やりとげるか期限が切れると、次の手番のはじめに新しいものをもらう
+  // 1人に1つ。達成するか期限が切れると、次の手番のはじめに新しいものをもらう
 
   // いまいるまち。線路の途中なら、いちばん近いまち
   function nearestTown(node, distance) {
@@ -95,7 +95,7 @@ export function createTrip(context) {
   function assignMission(playerIndex) {
     const player = state.players[playerIndex];
     const candidates = missionCandidates(player);
-    // 先に種類を選ぶ。候補の多い種類（店の種類や方角）にかたよらない
+    // 先に種類を選ぶ。候補の多い種類（店の種類や方角）に偏らない
     const kinds = [...new Set(candidates.map((mission) => mission.k))].filter((kind) => kind !== player.msLast);
     const kind = pickOne(state, kinds.length ? kinds : ['quiz']);
     const mission = pickOne(

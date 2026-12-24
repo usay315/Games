@@ -9,7 +9,7 @@
 //   node     マス（board.nodes の番号）。spots はその配列
 //   shop     店（board.shops の番号）。shops はその配列
 //   item     カプセルの id
-//   d        お金の増減（万円）。price は払ったか受けとった額で、いつも 0 以上
+//   d        お金の増減（万円）。price は払ったか受け取った額で、いつも 0 以上
 //   rows     プレイヤーごとの結果の配列。対象のプレイヤーだけが入る
 //   ?        ないことがある項目
 //
@@ -20,7 +20,7 @@
 //   again      p                                            もう一回チケットで、同じプレイヤーの手番が続く
 //   month      month, year, hints（ヒントの数）, known（目的地の場所が分かるか）
 //   settle     year, rows［{ p, income, best（いちばんもうかる店。なければ -1）, lead（リーダーになった地方の配列）,
-//              leadMoney, debt（借金の利子。0 以下）, bank?（ちょきんばこでふえた分） }］
+//              leadMoney, debt（借金の利子。0 以下）, bank?（ちょきんばこで増えた分） }］
 //   rank       year, ranking, history（プレイヤーごとの総資産の移り変わり）, last（最後の年か）, team
 //   over       ranking, team                                ranking と team の形は state.js の Ranking と TeamResult
 //
@@ -42,9 +42,9 @@
 //   fly        p, from, to, how（balloon, airport, heli, air, jump）
 //   land       p, kind（マスの種類）, node                    まち以外のマスに止まった
 //   town       p, town, first（初めて止まったか）
-//   happen     p, id（出来事の種類）, to?（balloon の行き先）, shop?（tv の店）, spots?（lost でちらばったマス）
+//   happen     p, id（出来事の種類）, to?（balloon の行き先）, shop?（tv の店）, spots?（lost で散らばったマス）
 //   onsen      p, town, pest（カラッポンが眠ったか）
-//   noriguard  p                                            ノリノリで、赤のマスのお金がへらなかった
+//   noriguard  p                                            ノリノリで、赤のマスのお金が減らなかった
 //   newarea    p, area, node, n（通った県・国の数）
 //   areas      p, n                                         県・国のスタンプが決まった数になった
 //
@@ -83,13 +83,13 @@
 // ---------- カラッポン ----------
 //   form は大きさ：chibi, normal, giga
 //   pest       p, why（いつも far）, form                     いちばん遠いプレイヤーにくっついた
-//   touch      from, to, form, by?（おひっこしほうきなら bye） うつった
+//   touch      from, to, form, by?（おひっこしほうきなら bye） 移った
 //   chase      p, with                                      協力する遊びで、2人が出会って眠らせた
 //   mischief   p, act, form, item?（食べたカプセル）, d?（食べたお金。0 より大きい）
 //     act：eat, gobble（お金とカプセル）, item, slow, nap, gift, empty（食べるお金がない）, sleep（眠っている）
 //   shield     p, by（quiz, friend, charm）, form, town?（防いだなかまのまち）
 //   evolve     p, form, tired?（疲れて戻ったか）, soap?（せっけんで戻ったか）
-//   burst      why（goal, tired）, total, spots               食べたお金がマスにちらばった
+//   burst      why（goal, tired）, total, spots               食べたお金がマスに散らばった
 //
 // ---------- クイズと勝負 ----------
 //   quiz       p, why（tile, pest）
@@ -101,7 +101,7 @@
 //   rock       p, town                                      ふしぎな石を運ぶまちが決まった
 //   treasure   p, town                                      石を届けた
 //   mission    p, m（state.js の Mission の写し）
-//   msdone     p, m, last（最下位で、賞金がふえたか）
+//   msdone     p, m, last（最下位で、賞金が増えたか）
 //
 // ---------- まちに止まったときの出来事 ----------
 //   fest       p, town                                      お祭り
@@ -110,7 +110,7 @@
 //   local      p, area, town, hot（旬の月か）                 ご当地の出来事
 //
 // ---------- 月のはじめの出来事 ----------
-//   harvest    month, rows［{ p, total, shops }］             しゅうかく
+//   harvest    month, rows［{ p, total, shops }］             収穫
 //   cheer      rows［{ p, d }］, last（最下位のプレイヤー）    応援
 //   news       id, got, cat?（ブームの店の種類）, town?（博覧会の会場）, year
 //   stars      spots                                        お金が降った

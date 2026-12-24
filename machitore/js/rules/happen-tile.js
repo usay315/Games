@@ -1,9 +1,9 @@
-// ハプニングのマス：でたらめに選んだ出来事が1つ起きる。季節や、店を持っているかで候補が変わる
+// ハプニングのマス：無作為に選んだ出来事が1つ起きる。季節や、店を持っているかで候補が変わる
 import { distancesFrom } from './board.js';
 import { roundToTen } from './context.js';
 import { pickOne } from './random.js';
 
-// もらえる・落とすお金（万円）。年ごとに GROWTH_PER_YEAR の割合でふえる
+// もらうお金と落とすお金（万円）。年ごとに GROWTH_PER_YEAR の割合で増える
 const GROWTH_PER_YEAR = 0.5;
 const FOUND_MONEY = 250;
 const FESTIVAL_PRIZE = 300;
@@ -40,7 +40,7 @@ export function createHappenTile(context) {
     context.movement.fly(playerIndex, node, 'balloon');
   }
 
-  // お金を落とす。近くのマスにちらばり、だれでも拾える
+  // お金を落とす。近くのマスに散らばり、だれでも拾える
   function loseMoney(playerIndex) {
     const { money, at } = state.players[playerIndex];
     const amount = roundToTen(Math.min(Math.max(0, money) * LOST.rate + LOST.base, grown(LOST.limit)));

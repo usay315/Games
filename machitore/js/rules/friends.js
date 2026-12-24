@@ -1,5 +1,5 @@
-// まちのなかま：まちのスターになると仲間になる人物や生きもの。持つ力（pw）は地図のデータで決まる。
-// 力の種類：店の種類（farm など。その種類の店のもうけがふえる）、dice、guard、gift、quiz、goal、weather
+// まちのなかま：まちのスターになると加わる人物や生きもの。持つ力（pw）は地図のデータで決まる。
+// 力の種類：店の種類（farm など。その種類の店のもうけが増える）、dice、guard、gift、quiz、goal、weather
 import { CONFIG } from '../config.js';
 
 const FRIEND = CONFIG.friend;
@@ -24,7 +24,7 @@ export function createFriends(context) {
     emit('friend', { p: playerIndex, town });
   }
 
-  // dice：決まった月ごとに、手番のはじめにさいころを1個ふやす。
+  // dice：決まった月ごとに、手番のはじめにさいころを1個増やす。
   // もう一回チケットで同じ月に手番が2回来ても、助けるのは1回だけ
   function addDice(playerIndex) {
     const player = state.players[playerIndex];

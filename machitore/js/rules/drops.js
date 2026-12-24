@@ -4,7 +4,7 @@ import { shuffle } from './random.js';
 export function createDrops(context) {
   const { state, board, changeMoney } = context;
 
-  // でたらめに選んだマス（最大 count か所）にお金を置き、そのマスを返す。
+  // 無作為に選んだマス（最大 count か所）にお金を置き、そのマスを返す。
   // まち、線路がまだつながっていないマス、すでにお金があるマスには置かない。
   // amountFor は置くマスの数を受けて、1か所の金額を返す
   function scatter(count, amountFor, isAllowed = () => true) {

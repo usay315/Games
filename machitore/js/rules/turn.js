@@ -1,7 +1,7 @@
 // 手番の流れ：止まったあとの後片付け → 手番の終わり → 次のプレイヤー。全員が終わると次の月へ進む（month.js）
 import { countDown } from './state.js';
 
-// 手番が終わるたびに、残りが1へる効果
+// 手番が終わるたびに、残りが1減る効果
 const EFFECTS_PER_TURN = ['cat', 'pass', 'tired', 'nori'];
 
 export function createTurn(context) {
