@@ -1,4 +1,4 @@
-// 遊びの途中に出す言葉。大きな字、吹き出し、上に出る知らせ、カード、読み上げ、練習の助言
+// 対戦の途中に出す言葉。大きな字、吹き出し、上に出る知らせ、カード、読み上げ、練習の助言
 import { PLAYER_COLORS } from '../characters.js';
 import { CONFIG } from '../config.js';
 import { learnFeature } from '../save/features.js';

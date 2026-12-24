@@ -10,7 +10,7 @@
 //   towns    まちの id から引く表。地図のデータに node（マスの番号）と region を足した物
 //   townIds  まちの id の配列。townNodes は、同じ順のマスの番号
 //   stores   カプセル屋がある駅の番号（Set）
-//   plans    遊びの途中で開通する線路。あとから open が付く
+//   plans    対戦の途中で開通する線路。あとから open が付く
 //   dream    ゆめのタワーの店の番号。なければ -1
 //   dist     distancesFrom の結果の置き場（Map）
 //

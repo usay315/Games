@@ -1,4 +1,4 @@
-// 遊びの準備の画面。参加する人とルールを選び、createGame に渡す opts を作って遊びを始める
+// 対戦の準備の画面。参加する人とルールを選び、createGame に渡す opts を作って対戦を始める
 // 選んだ内容（draft）は端末に保存し、次に開いたときの初めの値にする
 import { CHARACTERS } from '../../characters.js';
 import { CONFIG } from '../../config.js';
