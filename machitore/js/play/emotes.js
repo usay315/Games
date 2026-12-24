@@ -22,8 +22,7 @@ const CPU_SILENT_CHANCE = 0.35; // CPU がスタンプを押さない割合
 const CPU_DELAY_MS = 500;
 const CARD_EMOTE_MS = 2200; // 名前の札の横に出す時間
 
-// floatEmote(playerIndex, html) は、駒の上にスタンプを出す関数
-export function createEmotes({ state, hud, progress, floatEmote }) {
+export function createEmotes({ state, hud, progress, effects }) {
   let tray = null; // 開いているスタンプの一覧
   let selected = null; // 一覧で選んでいるプレイヤーの番号
   let lastCpuAt = 0;
@@ -32,7 +31,7 @@ export function createEmotes({ state, hud, progress, floatEmote }) {
   // 駒の上と、名前の札の横に出す
   function show(playerIndex, emoteIndex) {
     const [icon, text] = EMOTES[emoteIndex];
-    floatEmote(
+    effects.floatEmote(
       playerIndex,
       `<span class="emoB" style="--c:${PLAYER_COLORS[playerIndex]}"><i>${icon}</i>${text}</span>`,
     );

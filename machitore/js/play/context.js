@@ -1,12 +1,11 @@
 // 遊びの画面の部品を組み立てて、1つの context にまとめる。play/ のほかのファイルは、これを受けとって使う
 import { CONFIG } from '../config.js';
 import { createGame } from '../rules/engine.js';
-import { withKana } from '../rules/quiz.js';
 import { createStage } from '../scene/stage.js';
 import { setHorn, sfx } from '../sound/sound.js';
 import { $, createHud } from '../ui/dom.js';
 import { goalPanel, loadMapShape, playerPanel } from '../ui/panels.js';
-import { yearPanel } from '../ui/cards.js';
+import { areaName, yearPanel } from '../ui/cards.js';
 import { saveGame, store, zukan } from '../save/profile.js';
 import { equippedGoods } from '../save/tickets.js';
 import { STAGE_OPTIONS } from '../scene/stage-options.js';
@@ -49,16 +48,16 @@ function readGoalHints(game, mapData) {
   const town = board.towns[board.nodes[state.goal].town];
   const area = board.areas[town.area];
   const region = mapData.regions.find(({ id }) => id === town.region);
-  const areaName = withKana(area.name, area.kana);
   const hints = [
     town.hint,
     `${region.name}に あるよ`,
-    mapData.id === 'world' ? `国は ${areaName}` : `${areaName}に あるよ`,
+    mapData.id === 'world' ? `国は ${areaName(area)}` : `${areaName(area)}に あるよ`,
   ];
   return hints.slice(0, Math.max(1, state.hints));
 }
 
-// 上の表示とボタンを押したときの動き。部品どうしが互いを使うので、押されたときに context から取り出す
+// 上の表示とボタンを押したときの動き。項目の名前は、createHud が作るボタンの data-t と同じにする。
+// hud を先に作るので、後から作る部品は、押されたときに context から取り出す
 function createHudHandlers(context) {
   const { game, state, mapData, panel, goalHints, isPanelOpen } = context;
   return {
@@ -81,14 +80,13 @@ function createHudHandlers(context) {
   };
 }
 
-/**
- * slot は保存する場所の番号、lesson は練習か（途中の保存と記録をしない）。onQuit はメニューから
- * タイトルへ戻るときに呼ぶ。
- */
+// 引数は startPlay と同じ。返り値の context に、計算（game）、舞台（stage）、上の表示（hud）と、play/ の各部品が入る。
+// panel と floatLayer は、重ねる HTML の置き場所。mapShape は、クイズに使う県や国の形の Promise。
+// coach は、助言を出さないときは null。
 export async function createPlayContext({ mapData, opts, canvas, slot, lesson, onQuit }) {
   const game = createGame(mapData, opts);
   const { state, board } = game;
-  const mapShape = loadMapShape(mapData.id); // 県や国の形（クイズに使う）の Promise。使うときに待つ
+  const mapShape = loadMapShape(mapData.id); // 読みこみは待たずに始める
   const stage = await createStage(canvas, game, mapData, { ...STAGE_OPTIONS, dieSkin: equippedGoods('dice') });
   const panel = $('#panel');
   const floatLayer = $('#float');
@@ -113,7 +111,7 @@ export async function createPlayContext({ mapData, opts, canvas, slot, lesson, o
   context.music = createPlayMusic(game);
   context.messages = createMessages(context);
   context.effects = createEffects(context);
-  context.emotes = createEmotes({ ...context, floatEmote: context.effects.floatEmote });
+  context.emotes = createEmotes(context);
   context.mapView = createMapView(context);
   context.menu = createPlayMenu(context, onQuit);
   return context;

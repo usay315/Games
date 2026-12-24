@@ -34,17 +34,17 @@ export function createEffects({ canvas, game, stage, floatLayer, speedControl })
 
   function placeFloat(float, now) {
     const { element, at, height } = float;
-    const progress = (now - float.startedAt) / float.duration;
-    if (progress >= 1) {
+    const elapsed = (now - float.startedAt) / float.duration; // 0 で出て、1 で消える
+    if (elapsed >= 1) {
       element.remove();
       floats.delete(float);
       return;
     }
-    const point = stage.project(typeof at === 'function' ? at() : at, height || FLOAT_HEIGHT + progress * FLOAT_RISE);
+    const point = stage.project(typeof at === 'function' ? at() : at, height || FLOAT_HEIGHT + elapsed * FLOAT_RISE);
     if (float.margin) keepOnScreen(point, float.margin);
     element.style.left = `${point.x}px`;
     element.style.top = `${point.y}px`;
-    element.style.opacity = progress > 0.75 ? (1 - progress) * 4 : 1;
+    element.style.opacity = elapsed > 0.75 ? (1 - elapsed) * 4 : 1;
   }
 
   stage.handlers.onFrame = () => {

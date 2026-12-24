@@ -89,7 +89,7 @@ export function createSpeedControl({ stage, hud, waits }) {
     isWatching: () => isWatching,
     isFast: () => stage.speed >= FAST_SPEED,
     isSkipping: () => stage.speed >= SKIP_SPEED,
-    // 表示時間を、速さに rate をかけた分だけ縮める。ふつうの速さより長くはしない
+    // 表示時間（ミリ秒）を、速さに合わせて縮める。rate は速さの効き方で、小さいほど縮みにくい。元より長くはしない
     shorten: (ms, rate) => ms / Math.max(1, stage.speed * rate),
   };
 }
