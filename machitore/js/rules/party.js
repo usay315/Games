@@ -21,7 +21,7 @@ export function createParty(context) {
     if (!on() || !context.has('janken') || !state.round) return -1;
     const key = (q) => [p, q].sort().join('');
     const c = P.filter(
-      (q) => q.i !== p && q.at === P[p].at && state.round - (state.jan[key(q.i)] ?? -99) >= C.jan.every,
+      (q) => q.i !== p && q.at === P[p].at && state.round - (state.jan[key(q.i)] ?? -99) >= C.janken.every,
     );
     if (!c.length) return -1;
     const q = pickOne(state, c).i;
@@ -38,14 +38,14 @@ export function createParty(context) {
     const w = jankenWinner(x, y);
     const n = (state.pend.n = (state.pend.n || 0) + 1);
     const win = w > 0 ? p : w < 0 ? q : -1;
-    const end = w || n >= C.jan.ties;
+    const end = w || n >= C.janken.ties;
     emit('janken', { p, q, a: x, b: y, win, n, end: !!end });
     if (!end) return false;
     if (w) {
       P[win].n.jan++;
-      money(win, mult(C.jan.win, C.jan.winYear), 'jan');
-      money(win === p ? q : p, mult(C.jan.lose, C.jan.loseYear), 'jan');
-    } else for (const i of [p, q]) money(i, mult(C.jan.tie, C.jan.tieYear), 'jan');
+      money(win, mult(C.janken.win, C.janken.winYear), 'jan');
+      money(win === p ? q : p, mult(C.janken.lose, C.janken.loseYear), 'jan');
+    } else for (const i of [p, q]) money(i, mult(C.janken.tie, C.janken.tieYear), 'jan');
     return true;
   }
 

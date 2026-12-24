@@ -1,5 +1,7 @@
-// お店の「なぜここ？」：この店が、なぜこのまちにあるのか（天気・水・海・土地・人のちえ・れきし）。文は data/why-*.js
-// 買ったとき・「なぜ？」をおしたときに話を見せ、聞いた話からだけクイズが出る
+// 店の話（画面では「なぜ ここ？」）。その店が、なぜそのまちにあるのかを説明する短い文。
+// 文は data/why-*.js にある。店を買ったときなどに見せ、聞いた話からだけクイズを出す。
+
+// 理由の種類：[絵文字, 画面での名前]
 export const STORY_KINDS = {
   weather: ['🌤️', '天気'],
   water: ['💧', '水'],
@@ -8,31 +10,38 @@ export const STORY_KINDS = {
   people: ['💡', '人の ちえ'],
   history: ['📜', 'れきし'],
 };
-const maps = new WeakMap();
-const mapOf = (mapData) => {
-  let m = maps.get(mapData);
-  if (!m) {
-    m = new Map(
-      (mapData.whys || []).map(([town, name, kind, text, right, ...wrong]) => [
-        `${town}|${name}`,
-        { town, name, kind, text, right, wrong },
-      ]),
-    );
-    maps.set(mapData, m);
+
+// 地図のデータごとの、「まちの id|店の名前」から話を引く表。最初に使うときに作る
+const storyTables = new WeakMap();
+function storyTableOf(mapData) {
+  if (!storyTables.has(mapData)) {
+    const entries = (mapData.whys || []).map(([town, name, kind, text, right, ...wrong]) => [
+      `${town}|${name}`,
+      { town, name, kind, text, right, wrong },
+    ]);
+    storyTables.set(mapData, new Map(entries));
   }
-  return m;
-};
-export const storyOf = (mapData, town, name) => mapOf(mapData).get(`${town}|${name}`) || null;
-// お店の番号→話（key＝「まち:何ばんめ」。ずかんと同じ）
-export function storyOfShop(board, i) {
-  const b = board.shops[i];
-  const w = b && storyOf(board.mapData, b.town, b.name);
-  return w ? { ...w, i, key: `${b.town}:${board.nodes[b.node].shops.indexOf(i)}` } : null;
+  return storyTables.get(mapData);
 }
+
+export const storyOf = (mapData, town, name) => storyTableOf(mapData).get(`${town}|${name}`) || null;
+
+// 盤の店の番号から話を引く。key は「まちの id:そのまちで何番目の店か」で、ずかんの記録と同じ形
+export function storyOfShop(board, shopIndex) {
+  const shop = board.shops[shopIndex];
+  const story = shop && storyOf(board.mapData, shop.town, shop.name);
+  if (!story) return null;
+  const order = board.nodes[shop.node].shops.indexOf(shopIndex);
+  return { ...story, i: shopIndex, key: `${shop.town}:${order}` };
+}
+
 export function storyByKey(board, key) {
-  const [t, k] = key.split(':');
-  const T = board.towns[t];
-  return T ? storyOfShop(board, board.nodes[T.node].shops[+k]) : null;
+  const [townId, order] = key.split(':');
+  const town = board.towns[townId];
+  return town ? storyOfShop(board, board.nodes[town.node].shops[Number(order)]) : null;
 }
-export const storyBody = (w) =>
-  `<div class="whyT"><b>${STORY_KINDS[w.kind][0]} なぜ ここ？<small>${STORY_KINDS[w.kind][1]}</small></b><span>${w.text}</span></div>`;
+
+export function storyBody(story) {
+  const [icon, kindName] = STORY_KINDS[story.kind];
+  return `<div class="whyT"><b>${icon} なぜ ここ？<small>${kindName}</small></b><span>${story.text}</span></div>`;
+}

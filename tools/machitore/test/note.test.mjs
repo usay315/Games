@@ -127,7 +127,7 @@ test('遊びの ようす：数え方・読まずに とじた 数・さいき�
     save: false,
   }).put();
   assert.equal(JSON.stringify(wt.playLogs()), n, 'れんしゅうは のこさない');
-  assert.ok(CONFIG.watch.goal[0] < CONFIG.watch.goal[1]);
+  assert.ok(CONFIG.playLog.goal[0] < CONFIG.playLog.goal[1]);
 });
 test('遊びの ようす・はやさ しらべは、どこにも 送らない', () => {
   for (const f of ['js/scene/speed-test.js', 'js/play/play-log.js', 'js/ui/study-note.js']) {
