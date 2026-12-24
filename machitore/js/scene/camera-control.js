@@ -117,9 +117,10 @@ export function createCameraControl(context, lighting) {
     const { center } = target;
     if (isGlobe) {
       const place = projection.toLL(center);
-      const degrees = 57.3 / projection.RAD;
-      const lat = clamp(place.lat + northward * degrees, -70, 74);
-      const lon = place.lon + (eastward * degrees) / Math.max(0.3, Math.cos(lat * 0.01745));
+      // 地面の長さ1が何度にあたるか。57.3 は 180/π、0.01745 は π/180
+      const degreesPerUnit = 57.3 / projection.RAD;
+      const lat = clamp(place.lat + northward * degreesPerUnit, -70, 74);
+      const lon = place.lon + (eastward * degreesPerUnit) / Math.max(0.3, Math.cos(lat * 0.01745));
       projection.pos(lon, lat, 0, center);
     } else {
       center.x = clamp(center.x + eastward, -150, 90);
