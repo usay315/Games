@@ -1,4 +1,4 @@
-// ブラウザの localStorage と document の代わり。ゲームのファイルより先に import する
+// ブラウザの localStorage の代わり。ゲームのファイルより先に import する
 export const storage = {};
 
 export function clearStorage() {
@@ -14,4 +14,3 @@ globalThis.localStorage = {
     delete storage[key];
   },
 };
-globalThis.document ??= { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };

@@ -40,7 +40,7 @@ export function createShopScenes(context) {
   const areaOfShop = (shopIndex) => board.towns[board.shops[shopIndex].town].area;
 
   return {
-    async formatMoney(event) {
+    async money(event) {
       const amountText = `${event.d > 0 ? '＋' : ''}${formatMoney(event.d)}`;
       const isGain = event.d > 0;
       if (COUNT_ONLY.includes(event.why)) {

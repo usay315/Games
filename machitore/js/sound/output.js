@@ -36,11 +36,12 @@ export function openOutput() {
   output.music.connect(master);
   output.effects.connect(master);
   setVolume('music', volumes.music);
+  document.addEventListener('visibilitychange', pauseWhileHidden);
   return true;
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (!output.context) return;
+// 別のアプリやタブに移っている間は、音を止める
+function pauseWhileHidden() {
   if (document.hidden) output.context.suspend();
   else output.context.resume();
-});
+}
