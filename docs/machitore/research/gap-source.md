@@ -3,9 +3,9 @@
 「まちトレ！」と本家の差分表を作るための材料。[japan.md](japan.md)・[world.md](world.md) に無い、または薄いところだけを集めた。改善の提案は書いていない。
 
 **作品の略し方**
-- 『2』＝桃太郎電鉄2 〜あなたの町も きっとある〜（2025-11）
+- 『2』＝桃太郎電鉄2 〜あなたの町もきっとある〜（2025-11）
 - 『ワ』＝桃太郎電鉄ワールド（2023-11）
-- 『定』＝桃太郎電鉄 〜昭和 平成 令和も定番!〜（2020-11）
+- 『定』＝桃太郎電鉄〜昭和平成令和も定番!〜（2020-11）
 
 **確かさの印**
 
@@ -32,7 +32,7 @@
 | メッセージの速さ | 2・ワ・定 | 名前を確認できた段階は「ふつう」「はやい」「マッハ」の3つ | [2](https://gamewith.jp/momotetsu2/528773)・[ワ](https://game8.jp/momotetsu-world/576611)・[定](https://gamewith.jp/momotetsu-teiban/article/show/248560) | ◎ |
 | 汽車の速さ | 2・ワ・定 | メッセージとは別の設定。すすめられているのは「マッハ」。人と COM の両方の番にかかる | [2](https://game8.jp/momotetsu-2/737963)・[ワ](https://altema.jp/momotetsuworld/settei)・[定](https://game8.jp/momotetsu-teiban/360922) | ◎（人の番にもかかることは○） |
 | 「ふつう」より遅い段階、最初の値 | 2・ワ・定 | — | — | ✕ |
-| 変えられる場所 | 2・ワ・定 | 始める前：おまけ → こまかい設定 → ゲーム設定の変更。遊びの途中：その他 → 設定を変える | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52339081543577)・[ワ](https://gamepedia.jp/momotetsu-world/archives/4703)・[定](https://game8.jp/momotetsu-teiban/360922) | ◎ |
+| 変えられる場所 | 2・ワ・定 | 始める前：おまけ→こまかい設定→ゲーム設定の変更。遊びの途中：その他→設定を変える | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52339081543577)・[ワ](https://gamepedia.jp/momotetsu-world/archives/4703)・[定](https://game8.jp/momotetsu-teiban/360922) | ◎ |
 | 演出カット：カードの説明 | 2・ワ・定 | 初めて手に入れたときの説明を出さない | [2](https://game8.jp/momotetsu-2/737963)・[ワ](https://appmedia.jp/momotetsu_world/77385899)・[定](https://game8.jp/momotetsu-teiban/360922) | ◎ |
 | 演出カット：目的地の到着 | 2・ワ・定 | 「スキップする」を選ぶ | 同上・[ワ](https://altema.jp/momotetsuworld/settei) | ◎ |
 | 演出カット：決算 | 2・ワ・定 | 『定』は「ボタンでスキップ」。スキップにしても、見たければ見られる。放っておくとき以外は、途中の順位が分かりにくくなる | [2](https://gamewith.jp/momotetsu2/528773)・[定](https://game8.jp/momotetsu-teiban/360922) | ◎（「見られる」は○） |
@@ -144,7 +144,7 @@
 | 全駅めぐり（記念仙人） | 2 | 全部の物件駅に止まると、決まったカードから1枚。最初に達成した人は、さらに1枚 | [2](https://gamewith.jp/momotetsu2/528844) | ◎ |
 | スタンプラリー | 定 | 「八大うどん」（55年目から）「八大滝」（75年目から） | [定](https://gamepedia.jp/momotetsu-reiwa/archives/2548) | ◎ |
 | 〃 | ワ | 「八大財宝」「八大UMA」「火星旅行ロケット」。名前は実績の一覧で確認。中身は✕（world.md は「宇宙の出来事は確認できず」としていた） | [ワ](https://gamepedia.jp/momotetsu-world/archives/3988) | ◎（名前） |
-| 年表の出来事 | 定 | 65年目7月 東京オリンピック、70年目4月 大阪万博、75年目 みらい超特急の計画 → 80年目に開業 | [定](https://gamepedia.jp/momotetsu-reiwa/archives/2548) | ◎ |
+| 年表の出来事 | 定 | 65年目7月東京オリンピック、70年目4月大阪万博、75年目みらい超特急の計画→ 80年目に開業 | [定](https://gamepedia.jp/momotetsu-reiwa/archives/2548) | ◎ |
 | 終盤の大逆転 | 定 | 83年目から、貧乏神の金庫が北海道に落ちることがある。一度に数兆円 | 同上 | ◎ |
 | 地図を走る「うれしい相手」 | 定 | レインボー新幹線が日本中を動き回る。同じマスに止まると「超・絶好調」になる | [ファミ通](https://www.famitsu.com/news/202011/18209444.html)・[Game*Spark](https://www.gamespark.jp/article/2021/01/11/105166.html) | ○ |
 
@@ -178,9 +178,9 @@
 
 | 要素 | 作品 | 中身（数字） | 出典 | 確かさ |
 |---|---|---|---|---|
-| 地図の細かさ | 2 | 前作より、地形や建物が細かくなった | [ファミ通 試遊](https://www.famitsu.com/article/202509/53629) | ◎ |
+| 地図の細かさ | 2 | 前作より、地形や建物が細かくなった | [ファミ通試遊](https://www.famitsu.com/article/202509/53629) | ◎ |
 | 駅ごとの固有の見た目・名所の立体 | 2・ワ・定 | どの駅に何があるかの説明は✕ | — | ✕ |
-| 目的地に着いたときの背景 | 定 | 数パターンだけだが、駅の特ちょうをつかんだ絵が選ばれる、という感想 | [ファミ通 感想](https://www.famitsu.com/game/title/38863/reviews) | ○ |
+| 目的地に着いたときの背景 | 定 | 数パターンだけだが、駅の特ちょうをつかんだ絵が選ばれる、という感想 | [ファミ通感想](https://www.famitsu.com/game/title/38863/reviews) | ○ |
 | 目的地の決め方の見せ方 | 定 | スロットで決まる | 同上 | ○ |
 | 月替わりのイラスト | 2・定 | 毎月、絵が入る（設定で切れる） | [2](https://gamewith.jp/momotetsu2/528773) | ◎ |
 | 汽車のデザイン（着せかえ） | 2 | 最初から4種（いつもの・イヌ・キジ・サル）。ほかに早期購入の特典、ピザ店とのコラボ、前作のセーブデータで2種。遊びの途中でも変えられる | [2](https://game8.jp/momotetsu-2/742147)・[引き継ぎ](https://gamewith.jp/momotetsu2/528683) | ◎ |
@@ -206,7 +206,7 @@
 | おまけの「？？？」 | 2 | 進めると順に開く：カード制覇、温泉（10年目の4月）、スタッフロール（100年。東西それぞれ） | [2](https://gamepedia.jp/momotetsu2/archives/4195) | ◎ |
 | 新しい遊びが開く | ワ | ヒストリーモード（50年）、とくべつマップ（100年）、エンドロール（100年） | [ワ](https://altema.jp/momotetsuworld/yarikomi) | ◎（累計か1回かは食い違い） |
 | 自分で決める大目標 | 2 | カード全種、ヒーロー全員、累計100年、新国会議事堂と桃太郎ランド、持ち金1000兆円、貧乏神の全種類 | [2](https://gamewith.jp/momotetsu2/528779) | ◎ |
-| 100年の節目 | 定 | 9年目 新しい駅／16年目 カードバンク／17年目 ダイヤ改正／55年目 スタンプラリー／60年目 乗っ取り／65・70年目 五輪・万博／80年目 新しい列車／83年目 金庫／100年目 創業100周年 | [定](https://gamepedia.jp/momotetsu-reiwa/archives/2548) | ◎ |
+| 100年の節目 | 定 | 9年目新しい駅／16年目カードバンク／17年目ダイヤ改正／55年目スタンプラリー／60年目乗っ取り／65・70年目五輪・万博／80年目新しい列車／83年目金庫／100年目創業100周年 | [定](https://gamepedia.jp/momotetsu-reiwa/archives/2548) | ◎ |
 | 遊んでためる点 | 定 | マイレージ。汽車のデザイン・スタンプと交換。オンラインのランキングと大会もあった（japan.md 5-2） | [定](https://www.konami.com/games/momotetsu/teiban/mileage.html) | ◎ |
 | スタンプ（定型の絵のあいさつ） | ワ | 35種。最初の7種のほかは、遊んで集める | [ワ](https://altema.jp/momotetsuworld/yarikomi) | ○ |
 | 〃 | 2 | 「おまけ」にキャラスタンプがある。数は✕ | [2](https://gamewith.jp/momotetsu2/528983) | ◎ |
@@ -215,8 +215,8 @@
 | 途中で抜ける | 2 | 「自分だけ終了」なら、残りの人は続き、抜けた人は COM が引きつぐ。「みんなで終了」もある | 同上 | ○ |
 | 切れた人がもどる | 2 | 次の月の始めにもどれる | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52335104384921) | ◎ |
 | 席をはずした人の代わり | ワか定 | 3分さわらないと、代わりの COM が動かす。カードは使わず、基本だけ進める | [ワ](https://altema.jp/momotetsuworld/online)・[定](https://game8.jp/momotetsu-teiban/359956) | ○ |
-| 途中で人と COM を入れかえる | 2・ワ・定 | その他 → 設定を変える → 対戦相手の設定 | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52335939566489)・[定](https://gamepedia.jp/momotetsu-reiwa/archives/2610) | ◎（ワは○） |
-| 途中で人数を変える | 定（ワも同じか） | できない（公式） | [定 公式](https://ja-support1.konami.com/hc/ja/articles/900004804706) | ○ |
+| 途中で人と COM を入れかえる | 2・ワ・定 | その他→設定を変える→対戦相手の設定 | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52335939566489)・[定](https://gamepedia.jp/momotetsu-reiwa/archives/2610) | ◎（ワは○） |
+| 途中で人数を変える | 定（ワも同じか） | できない（公式） | [定公式](https://ja-support1.konami.com/hc/ja/articles/900004804706) | ○ |
 | 途中で年数を変える | ワ | 遊びの途中でも、終わりの年を変えられる | [ワ](https://gamepedia.jp/momotetsu-world/archives/4703) | ◎ |
 | セーブの数 | ワ | 1つのアカウントに10個 | 同上 | ◎ |
 | セーブの数 | 2 | 1つずつ選んで消せるので、2つ以上ある。数は✕ | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52341672311961) | ✕ |
@@ -229,7 +229,7 @@
 
 | 要素 | 作品 | 中身（数字） | 出典 | 確かさ |
 |---|---|---|---|---|
-| **ふりがな** | 2 | メッセージと物件の名前に、ふりがなを出すか選べる（おまけ → こまかい設定 → ゲーム設定の変更 → ふりがな）。**市販版にもある**。japan.md では未確認だった | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52337027845785) | ◎ |
+| **ふりがな** | 2 | メッセージと物件の名前に、ふりがなを出すか選べる（おまけ→こまかい設定→ゲーム設定の変更→ふりがな）。**市販版にもある**。japan.md では未確認だった | [2 公式](https://ja-support1.konami.com/hc/ja/articles/52337027845785) | ◎ |
 | 目的地案内 | 2 | さいころのあと、目的地に着けるかを教える。設定で入り切り | [2](https://game8.jp/momotetsu-2/737938) | ◎ |
 | いけるかな | ワ・過去作（3DS 2017） | いまの出目で、どのマスに止まれるかを調べる | [ワ](https://altema.jp/momotetsuworld/mokutekiti)・[2017](https://gamepedia.jp/archives/967) | ◎ |
 | いちばん短い道と残りマス | ワ | 道と数を表示（world.md 2） | — | ◎ |
@@ -248,8 +248,8 @@
 
 - **ふりがな**：japan.md の未確認8「市販版のふりがなの有無」→『2』には設定がある。design.md の「読めない漢字がない」は、もう本家との差ではない。
 - **牛歩・冬眠・刀狩り**：japan.md の未確認9 → 3つとも『2』にある。シンデレラは、まだ分からない。
-- **「ほかの人が着くと同じ額をもらえる」カード**：japan.md で名前が未確認 → お殿様カード。
-- **借金と物件**：japan.md 2-5 の「記憶・未確認」→ 検索で確認。
+- **「ほかの人が着くと同じ額をもらえる」カード**：japan.md で名前が未確認→お殿様カード。
+- **借金と物件**：japan.md 2-5 の「記憶・未確認」→検索で確認。
 - **「CPU の番に早送りあり」**：本家にも、速さの設定がある。差になるのは「COM の番だけを別の速さにできる」こと。
 
 ---

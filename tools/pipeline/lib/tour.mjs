@@ -105,7 +105,8 @@ export function audit({ okStr, tap }) {
     }
     return false;
   };
-  // 見えている範囲の四角。スクロールする箱の中身は、箱の見える範囲で切る。スクロールすれば見える所を、重なりや隠れと数えないため
+  // 見えている範囲の四角。スクロールする箱の中身は、箱の見える範囲で切る。スクロールすれば見える所を、重なりや隠れと数えないため。
+  // 箱の下に残るボタンの列（position: sticky）があれば、その上までを見える範囲とする
   const seen = (el) => {
     const r = el.getBoundingClientRect();
     let l = r.left;
@@ -120,6 +121,11 @@ export function audit({ okStr, tap }) {
       t = Math.max(t, c.top);
       rt = Math.min(rt, c.right);
       bt = Math.min(bt, c.bottom);
+      for (const child of e.children) {
+        if (child.contains(el) || getComputedStyle(child).position !== 'sticky') continue;
+        const bar = child.getBoundingClientRect();
+        if (bar.top > c.top + c.height / 2) bt = Math.min(bt, bar.top);
+      }
     }
     return rt - l < 1 || bt - t < 1 ? null : { left: l, top: t, right: rt, bottom: bt, width: rt - l, height: bt - t };
   };

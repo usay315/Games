@@ -1,0 +1,187 @@
+/* 速さの計測と、遊びの記録の画面 */
+
+/* ---------- 速さの計測 ---------- */
+/* 計測中。盤を見せたまま、上に残り時間を出す */
+.spdS {
+  pointer-events: none;
+  justify-content: flex-start;
+  background: none;
+}
+.spdN {
+  background: var(--paper);
+  border-radius: 1.2em;
+  padding: 0.5em 1.6em 0.8em;
+  margin-top: calc(1em + var(--st));
+  box-shadow: 0 0.3em 1.2em rgba(20, 33, 58, 0.35);
+  display: grid;
+  justify-items: center;
+  min-width: 15em;
+}
+.spdN b {
+  font: 400 1.15em 'MT Head';
+}
+.spdN i {
+  width: 100%;
+  height: 0.5em;
+  border-radius: 9px;
+  background: var(--gauge);
+  overflow: hidden;
+  margin-top: 0.3em;
+}
+.spdN s {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--green);
+  transition: width 0.2s linear;
+}
+.spdL,
+.wtL {
+  display: grid;
+  gap: 0.5em;
+  margin: 0.6em 0;
+}
+/* 結果。左の線と棒の色で、速い、普通（.ok）、遅い（.slow）を分ける */
+.spdL > div {
+  display: grid;
+  grid-template-columns: 2em 5.4em 8em 1fr auto;
+  align-items: center;
+  gap: 0.1em 0.6em;
+  background: #fff;
+  border-radius: 1em;
+  padding: 0.5em 0.9em;
+  border-left: 0.35em solid var(--green);
+}
+.spdL > .ok {
+  border-color: var(--sun);
+}
+.spdL > .slow {
+  border-color: var(--red);
+}
+.spdL i {
+  font-style: normal;
+  font-size: 1.4em;
+}
+.spdL b {
+  font: 400 1.5em/1.2 'MT Head';
+}
+.spdL b small {
+  font: 700 0.5em 'MT Body';
+  color: var(--sub);
+  margin-left: 0.2em;
+}
+.spdL u {
+  height: 0.6em;
+  border-radius: 9px;
+  background: var(--gauge);
+  overflow: hidden;
+}
+.spdL s {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.spdL .ok s {
+  background: #f0b400;
+}
+.spdL .slow s {
+  background: var(--red);
+}
+.spdL em {
+  font: 400 0.95em 'MT Head';
+}
+.spdL > div > small {
+  grid-column: 3 / -1;
+  font-size: 0.78em;
+  color: var(--sub);
+}
+@media (max-width: 620px) {
+  .spdL > div {
+    grid-template-columns: 2em 1fr auto;
+  }
+  .spdL u {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .spdL em {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .spdL > div > small {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+}
+
+/* ---------- 遊びの記録 ---------- */
+/* 項目ごとの数字と助言。直したほうがよい項目に .do をつける。.wtC は記録を選ぶボタン */
+.wtL > div {
+  display: grid;
+  grid-template-columns: 2em 1fr auto;
+  gap: 0 0.6em;
+  align-items: center;
+  background: #fff;
+  border-radius: 1em;
+  padding: 0.5em 0.9em;
+}
+.wtL i {
+  font-style: normal;
+  font-size: 1.4em;
+  grid-row: span 2;
+}
+.wtL b {
+  font: 400 1em/1.6 'MT Head';
+}
+.wtL span {
+  grid-column: 2;
+  font-size: 0.9em;
+}
+.wtL em {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  color: var(--greenInk);
+  font: 400 1.3em 'MT Head';
+}
+.wtL small {
+  grid-column: 2 / -1;
+  color: var(--redDeep);
+  font-size: 0.84em;
+  line-height: 1.6;
+}
+.wtL .do {
+  background: #fff2ee;
+}
+.wtC {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  justify-content: center;
+  margin: 0.4em 0;
+}
+.wtC button {
+  min-height: 44px;
+  border-radius: 2em;
+  padding: 0.3em 0.9em;
+  background: #fff;
+  font: 400 0.92em 'MT Head';
+  box-shadow: 0 0.16em 0.5em rgba(20, 33, 58, 0.2);
+}
+.wtC .on {
+  background: var(--red);
+  color: #fff;
+}
+/* 結果の画面で、遊びの記録を開くボタン */
+.wtB {
+  font-size: 0.9em;
+}
+/* 自動でコピーできないときに、文を選んで写す欄 */
+.cpT {
+  width: 100%;
+  font: 700 0.85em/1.6 'MT Body';
+  border: 0.12em solid var(--line);
+  border-radius: 0.8em;
+  padding: 0.6em;
+  margin-top: 0.5em;
+  user-select: text;
+  -webkit-user-select: text;
+}

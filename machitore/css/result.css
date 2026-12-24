@@ -1,0 +1,129 @@
+/* 結果の画面 */
+
+.over {
+  justify-content: flex-start;
+}
+.over .rank {
+  width: 100%;
+  max-width: 42em;
+}
+.over .winner {
+  text-align: center;
+}
+.over .winner img {
+  width: 8em;
+  height: 8em;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.4em solid var(--sun);
+}
+.over .teamB {
+  width: 100%;
+  max-width: 42em;
+}
+/* みんなで遊んだときの全員の顔 */
+.team4 {
+  display: flex;
+  justify-content: center;
+  gap: 0.3em;
+}
+.over .winner .team4 img {
+  width: 5em;
+  height: 5em;
+  border-width: 0.25em;
+}
+/* 新記録とメダル */
+.newR {
+  background: var(--paper);
+  border-radius: 1em;
+  padding: 0.35em 1.1em;
+  margin: 0.4em 0;
+}
+.newR b {
+  color: var(--red);
+  font: 400 1.1em 'MT Head';
+}
+/* もらった旅のきっぷ */
+.tkB {
+  background: linear-gradient(90deg, #ffe9a8, #fff6da);
+  border: 0.16em dashed #d79b1c;
+  border-radius: 1.1em;
+  padding: 0.5em 1.2em;
+  text-align: center;
+  margin: 0 0 0.7em;
+  line-height: 1.6;
+  max-width: 42em;
+}
+.tkB b {
+  font: 400 1.35em/1.3 'MT Head';
+  display: block;
+}
+.tkB span {
+  font-size: 0.86em;
+}
+.tkB small {
+  display: block;
+  font-size: 0.74em;
+  color: var(--sub);
+}
+/* 旅の足あと */
+.foot4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
+  gap: 0.5em;
+  width: 100%;
+  max-width: 42em;
+  margin-bottom: 0.8em;
+}
+.foot4 > div {
+  background: var(--paper);
+  border-radius: 1em;
+  border-left: 0.4em solid var(--c);
+  padding: 0.4em 0.7em;
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  column-gap: 0.5em;
+  align-items: center;
+}
+.foot4 img {
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  grid-row: span 2;
+}
+.foot4 b {
+  font: 400 1.1em/1.3 'MT Head';
+}
+.foot4 small {
+  color: var(--sub);
+  font-size: 0.74em;
+  line-height: 1.5;
+}
+.foot4 small:last-child {
+  grid-column: 1 / -1;
+}
+/* もらった賞 */
+.prizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: 0.5em;
+  width: 100%;
+  max-width: 42em;
+  margin-top: 0.6em;
+}
+/* 日本と世界を続けて遊んだときの合計 */
+.legB {
+  width: 100%;
+  max-width: 42em;
+  margin-top: 0.7em;
+}
+.legB img {
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.legB b {
+  font: 400 1.1em 'MT Head';
+  color: var(--greenInk);
+}

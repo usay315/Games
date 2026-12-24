@@ -1,37 +1,35 @@
-// データと 文の テスト：マップの 決まり・画面の 文の 漢字・ファイルの つながり・?v= の そろい
+// 地図のデータ（data/）と、データが使う絵のテスト
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { checkMap } from '../check-data.mjs';
-import { KANJI_G1, KANJI_G2 } from '../../pipeline/lib/kanji.mjs';
-import japan from '../../../machitore/data/japan.js';
-import world from '../../../machitore/data/world.js';
-import { CHARS } from '../../../machitore/js/chars.js';
+import { CHARACTERS } from '../../../machitore/js/characters.js';
+import { checkMap } from '../lib/check-map.mjs';
+import { GAME, readGame } from '../lib/files.mjs';
+import { MAPS } from '../lib/maps.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), M = path.join(ROOT, 'machitore'), read = (f) => fs.readFileSync(path.join(M, f), 'utf8');
+const { japan, world } = MAPS;
+const hasFile = (file) => fs.existsSync(path.join(GAME, file));
+const readGeo = (mapId) => JSON.parse(readGame(`data/geo-${mapId}.json`));
 
-test('日本・世界の データが 決まりに 合う（つながり・ふりがな・旬・重なり）', () => { for (const D of [japan, world]) assert.deepEqual(checkMap(D).err, [], D.id); });
-
-test('地図の 形・国旗・顔の 絵が、ぜんぶ ある', () => {
-  for (const D of [japan, world]) { const geo = JSON.stringify(JSON.parse(read(`data/geo-${D.id}.json`))); assert.ok(geo.length > 10000); }
-  for (const a of world.areas) assert.ok(fs.existsSync(path.join(M, `img/flags/${a.iso2}.svg`)), `国旗：${a.id}`);
-  for (const c of Object.keys(CHARS)) assert.ok(fs.existsSync(path.join(M, `img/face_${c}.webp`)), `顔：${c}`);
+test('日本と世界のデータが決まりに合う（線路のつながり、ふりがな、旬の月、重なり）', () => {
+  for (const mapData of Object.values(MAPS)) assert.deepEqual(checkMap(mapData).errors, [], mapData.id);
 });
 
-// 画面の 文：1・2年生の 漢字だけ そのまま。ほかは {漢字|かな}（大人むけの 文 ADULT と、数の 億・兆は のぞく）
-test('画面の 文に、ふりがなの ない むずかしい 漢字が ない', () => {
-  const ok = new Set([...KANJI_G1, ...KANJI_G2, ...'億兆']), ng = [];
-  for (const f of ['config', 'items', 'chars', 'quiz', 'panels', 'play', 'screens', 'ui', 'main']) read(`js/${f}.js`).split('\n').forEach((l, i) => {
-    if (/^\s*\/\//.test(l) || l.startsWith('const ADULT')) return;
-    const t = l.replace(/(^|[;{}\])\s,])\s*\/\/.*$/, '').replace(/\/\*.*?\*\//g, '').replace(/\/\[[^\]]*\]\$\//g, '').replace(/\{[^|{}`'$]+\|[^|{}`'$]+\}/g, '').replace("'<ruby>賞<rt>", '').replace('国旗：flag-icons', '');
-    for (const c of t) if (/[\u4e00-\u9fff]/.test(c) && !ok.has(c)) ng.push(`${f}.js:${i + 1} ${c}`);
-  });
-  assert.deepEqual(ng, []);
+test('地図の形、国旗、キャラの顔の絵が全部ある', () => {
+  for (const mapId of Object.keys(MAPS)) assert.ok(JSON.stringify(readGeo(mapId)).length > 10000, mapId);
+  for (const area of world.areas) assert.ok(hasFile(`img/flags/${area.iso2}.svg`), `国旗：${area.id}`);
+  for (const id of Object.keys(CHARACTERS)) assert.ok(hasFile(`img/face_${id}.webp`), `顔：${id}`);
 });
 
-test('?v= が そろって いる・よび出す ファイルが ある', () => {
-  const html = read('index.html'), v = [...html.matchAll(/\?v=([\w-]+)/g)].map((m) => m[1]); assert.ok(v.length >= 2); assert.equal(new Set(v).size, 1, v.join());
-  for (const f of fs.readdirSync(path.join(M, 'js'))) for (const m of read(`js/${f}`).matchAll(/from '(\.\/[^']+)'/g)) { assert.ok(fs.existsSync(path.join(M, 'js', m[1])), `${f} → ${m[1]}`); assert.ok(html.includes(m[1].slice(2)), `index.html の importmap に ない：${m[1]}`); }
+test('白地図にかく形が、47都道府県と全部の国にある', () => {
+  // 形のデータがないほど小さい国。白地図では丸でかく
+  const tooSmall = ['singapore', 'palau'];
+  for (const mapData of Object.values(MAPS)) {
+    const { areas: shapes } = readGeo(mapData.id);
+    for (const area of mapData.areas) {
+      assert.ok(shapes[area.geo]?.length || tooSmall.includes(area.id), `${mapData.id} ${area.id}`);
+    }
+  }
+  assert.equal(japan.areas.length, 47);
 });

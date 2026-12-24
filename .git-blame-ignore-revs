@@ -1,3 +1,4 @@
 # git blame で飛ばすコミット（書式だけの変更）
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 ed525560d06d436d1f5c8c654f2e4d72610aacbc
+79e792d7d1b1137a2b3a49b6e6adca2458fe47f0

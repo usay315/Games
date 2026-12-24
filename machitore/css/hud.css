@@ -1,0 +1,779 @@
+/* 対戦中に、盤の上へ出す表示 */
+
+/* ---------- 月と目的地 ---------- */
+/* 左上の月の札。押すと、今年の出来事を開く。.se は季節の絵、.bar は残りの月の割合、.yB は新聞の印 */
+.cal {
+  position: absolute;
+  left: calc(0.7em + var(--sl));
+  top: calc(0.6em + var(--st));
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  background: var(--paper);
+  border-radius: 0.9em;
+  padding: 0.32em 0.85em 0.32em 0.5em;
+  box-shadow: 0 0.25em 0.9em rgba(20, 33, 58, 0.25);
+  font-family: 'MT Head';
+  text-align: left;
+  color: var(--ink);
+  min-height: 44px;
+}
+.cal .se {
+  font-size: 1.75em;
+  line-height: 1;
+}
+.cal b {
+  font:
+    400 1.7em/1 'MT Display',
+    'MT Head';
+}
+.cal small {
+  display: block;
+  font-size: 0.7em;
+  color: var(--sub);
+  line-height: 1.15;
+}
+.cal .mon {
+  white-space: nowrap;
+  line-height: 1;
+}
+.cal .bar {
+  width: 6em;
+  height: 0.34em;
+  border-radius: 9px;
+  background: var(--gauge);
+  overflow: hidden;
+  margin-top: 0.25em;
+}
+.cal .bar i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 9px;
+}
+.cal .yB {
+  font-size: 1.05em;
+  letter-spacing: -0.08em;
+  margin-left: -0.1em;
+}
+/* 中央上の目的地の札。押すと、目的地のくわしい説明を開く。.t は小さな見出し、.n は名前。
+   .rid は、目的地をなぞなぞで隠しているとき */
+.goalBar {
+  position: absolute;
+  left: 50%;
+  top: calc(0.6em + var(--st));
+  transform: translateX(-50%);
+  background: var(--red);
+  color: #fff;
+  border-radius: 1em;
+  padding: 0.35em 1.1em 0.45em;
+  box-shadow: 0 0.25em 1em rgba(195, 42, 59, 0.4);
+  text-align: center;
+  max-width: min(33em, 46vw);
+  min-width: 15em;
+  min-height: 44px;
+}
+.goalBar::after {
+  content: '🔍';
+  position: absolute;
+  right: 0.5em;
+  top: 0.35em;
+  font-size: 0.8em;
+  opacity: 0.9;
+}
+.goalBar .t {
+  font-size: 0.72em;
+  opacity: 0.95;
+}
+.goalBar .n {
+  font: 400 1.5em/1.2 'MT Head';
+}
+.goalBar .n rt {
+  color: #ffe9a8;
+  opacity: 1;
+}
+.goalBar.rid {
+  background: #6b3fd4;
+  box-shadow: 0 0.25em 1em rgba(80, 40, 180, 0.4);
+}
+.goalBar.rid .n {
+  font-size: 1.02em;
+  line-height: 1.5;
+}
+/* 目的地までの残りのマス。.ln は道のりの棒で、i が進んだ分、s が5マスごとの目盛り */
+.track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin-top: 0.1em;
+  font-size: 0.86em;
+}
+.track .ln {
+  position: relative;
+  width: min(13em, 24vw);
+  height: 0.5em;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.track .ln i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--sun);
+  border-radius: 9px;
+  transition: width 0.4s;
+}
+.track .ln s {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 0.9em;
+  margin-top: -0.45em;
+  background: rgba(255, 255, 255, 0.55);
+}
+.track b {
+  font: 400 1.4em/1 'MT Display';
+}
+
+/* ---------- プレイヤーの札 ---------- */
+/* 左上に縦に並べる。--c はプレイヤーの色、.now は手番のプレイヤー。
+   .fc は顔、.nm は名前、.mo は持ち金、.rk は順位、.fx は効いている効果の印 */
+.pls {
+  position: absolute;
+  left: calc(0.7em + var(--sl));
+  top: calc(5em + var(--st));
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+.pl {
+  --c: #ccc;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 11.4em;
+  background: rgba(255, 248, 231, 0.94);
+  border-radius: 0.95em;
+  padding: 0.22em 0.75em 0.22em 0.3em;
+  border-left: 0.42em solid var(--c);
+  box-shadow: 0 0.2em 0.7em rgba(20, 33, 58, 0.2);
+  transition: transform 0.25s;
+  text-align: left;
+  min-height: max(2.6em, 34px);
+}
+.pl.now {
+  transform: translateX(0.55em) scale(1.06);
+  transform-origin: left;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.18em var(--c),
+    0 0.3em 1em rgba(20, 33, 58, 0.3);
+}
+.pl .fc {
+  width: 2.7em;
+  height: 2.7em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 25%, #fff);
+  object-fit: cover;
+  flex: none;
+}
+.pl .nm {
+  font: 400 0.74em/1.1 'MT Head';
+  color: var(--sub);
+  white-space: nowrap;
+}
+.pl .mo {
+  font: 400 1.02em/1.15 'MT Head';
+  white-space: nowrap;
+}
+.pl .mo.neg {
+  color: var(--red);
+}
+.pl .rk {
+  position: absolute;
+  right: -0.45em;
+  top: -0.45em;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.3em;
+  border-radius: 1em;
+  background: var(--ink);
+  color: #fff;
+  font: 400 0.72em/1.7em 'MT Head';
+  text-align: center;
+}
+.pl .rk.r1 {
+  background: var(--sun);
+  color: var(--ink);
+}
+.pl .fx {
+  position: static;
+  right: 0.5em;
+  bottom: 0.15em;
+  font-size: 0.74em;
+  letter-spacing: -0.1em;
+  margin-left: auto;
+  align-self: flex-end;
+  white-space: nowrap;
+  padding-left: 0.2em;
+}
+/* みんなで遊ぶときのめあて。プレイヤーの札の上に出し、札をその分だけ下げる */
+.team {
+  position: absolute;
+  left: calc(0.7em + var(--sl));
+  top: calc(4.6em + var(--st));
+  width: 11.4em;
+  background: var(--paper);
+  border-radius: 0.9em;
+  padding: 0.25em 0.7em 0.4em;
+  box-shadow: 0 0.2em 0.7em rgba(20, 33, 58, 0.2);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  font-size: 1em;
+}
+.team span {
+  font-size: 0.72em;
+}
+.team b {
+  font: 400 1.05em/1.2 'MT Head';
+  color: var(--greenInk);
+}
+.team + .pls {
+  top: calc(8em + var(--st));
+}
+
+/* ---------- 右上の道具のボタン ---------- */
+.tools {
+  position: absolute;
+  right: calc(0.7em + var(--sr));
+  top: calc(0.6em + var(--st));
+  display: flex;
+  gap: 0.5em;
+}
+.ic {
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 0.95em;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.2em 0.8em rgba(20, 33, 58, 0.25);
+  font-size: 1em;
+  line-height: 1;
+}
+.ic span {
+  font-size: 1.4em;
+  line-height: 1;
+}
+.ic small {
+  font-size: 0.6em;
+  line-height: 1;
+  margin-top: -0.3em;
+}
+.ic.on {
+  background: var(--sun);
+}
+
+/* ---------- 下の操作 ---------- */
+/* 手番ごとに中身を入れかえる。.info は説明の板、.slim はその細いもの。
+   すき間を押しても盤にさわれるように、枠は指の操作を通す */
+.act {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(0.9em + var(--sb));
+  pointer-events: none !important;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.8em;
+  flex-wrap: nowrap;
+}
+.act > * {
+  pointer-events: auto;
+}
+/* CPU の手番では、飛ばすボタン（.skipT）だけを右下に出す */
+.act.cpu {
+  justify-content: flex-end;
+  left: auto;
+  right: calc(0.9em + var(--sr, 0px));
+}
+.act .btn {
+  white-space: nowrap;
+  flex: none;
+}
+.act .btn small {
+  display: block;
+  font-size: 0.56em;
+  opacity: 0.85;
+  font-family: 'MT Body';
+}
+.act .btn:has(small) {
+  flex-direction: column;
+  gap: 0;
+}
+.act .btn:has(span) {
+  flex-direction: row;
+  gap: 0.4em;
+}
+.act .info {
+  background: var(--paper);
+  border-radius: 1em;
+  padding: 0.45em 1em;
+  box-shadow: 0 0.25em 1em rgba(20, 33, 58, 0.28);
+  min-width: 13em;
+  max-width: 21em;
+}
+.act .info.slim {
+  min-width: 10em;
+  max-width: 17em;
+}
+.act .info b {
+  font: 400 1.12em/1.3 'MT Head';
+  display: block;
+}
+.act .info span {
+  font-size: 0.82em;
+  color: var(--sub);
+  display: block;
+  line-height: 1.35;
+}
+.act .info span b {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+.act .info span b.in {
+  font: 400 1.25em/1 'MT Head';
+  color: var(--red);
+}
+.skipT {
+  font-size: 0.95em;
+  min-height: 44px;
+}
+/* さいころの残りの数 */
+.num {
+  width: 3.1em;
+  height: 3.1em;
+  border-radius: 0.85em;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0.2em 0 var(--btnEdge),
+    0 0.3em 1em rgba(20, 33, 58, 0.25);
+  font: 400 1.5em/1 'MT Display';
+  color: var(--red);
+}
+/* 行き先や効果の一覧。ボタンの上に出し、入りきらない分は横にスクロールする */
+.chips {
+  position: absolute;
+  bottom: calc(100% + 0.45em);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.4em;
+  max-width: min(100%, 60em);
+  overflow-x: auto;
+  padding: 0.2em 0.5em 0.35em;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chips button {
+  flex: none;
+  border-radius: 2em;
+  padding: 0.35em 0.9em;
+  min-height: max(2.6em, 34px);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 0.92em/1.15 'MT Head';
+  box-shadow: 0 0.16em 0.5em rgba(20, 33, 58, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.chips button.on {
+  background: var(--red);
+  color: #fff;
+}
+.chips small {
+  font: 700 0.78em 'MT Body';
+  opacity: 0.75;
+}
+.chips rt {
+  font-size: 0.55em;
+}
+
+/* ---------- 知らせとセリフ ---------- */
+/* 下の中央のふきだし。.tx は文、.em は顔の代わりの絵文字 */
+.say {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1.1em + var(--sb));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  max-width: min(40em, 92vw);
+  background: var(--paper);
+  border-radius: 1.2em;
+  padding: 0.5em 1.2em 0.5em 0.55em;
+  box-shadow: 0 0.3em 1.4em rgba(20, 33, 58, 0.35);
+  border: 0.18em solid var(--c, #fff);
+  animation: up 0.22s;
+}
+.say img {
+  width: 3.2em;
+  height: 3.2em;
+  border-radius: 50%;
+  flex: none;
+}
+.say .tx {
+  font-size: 1.12em;
+  line-height: 1.5;
+}
+.say .em {
+  font-size: 2.2em;
+  line-height: 1;
+}
+.say b {
+  font-family: 'MT Head';
+  font-weight: 400;
+  color: var(--red);
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    margin-bottom: -1em;
+  }
+}
+/* 手番の始まりの名札 */
+.turnCard {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font: 400 2.4em/1.3 'MT Head';
+  color: #fff;
+  background: var(--c);
+  padding: 0.3em 1.2em;
+  border-radius: 0.7em;
+  box-shadow: 0 0.2em 1em rgba(20, 33, 58, 0.4);
+  white-space: nowrap;
+  animation: pop 0.3s;
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+.turnCard img {
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: #fff;
+}
+/* 大きな演出の文字 */
+.shout {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font: 400 clamp(30px, 7.4vw, 84px)/1.15 'MT Display';
+  color: var(--sun);
+  text-align: center;
+  -webkit-text-stroke: 0.14em var(--ink);
+  paint-order: stroke fill;
+  animation: pop 0.35s;
+  white-space: nowrap;
+}
+.shout small {
+  display: table;
+  margin: 0.25em auto 0;
+  font-size: 0.36em;
+  color: #fff;
+  -webkit-text-stroke: 0;
+  background: rgba(20, 33, 58, 0.88);
+  border-radius: 0.6em;
+  padding: 0.2em 0.9em 0.3em;
+  font-family: 'MT Head';
+  white-space: normal;
+  max-width: 90vw;
+}
+/* 短い知らせ。画面の上のほうに、.notes が3つまで縦に並べる */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+  color: #fff;
+  border-radius: 1em;
+  padding: 0.6em 1.3em;
+  animation: pop 0.25s;
+}
+.notes {
+  position: absolute;
+  left: 50%;
+  top: calc(8.4em + var(--st));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.4em;
+  justify-items: center;
+  width: max-content;
+  max-width: min(34em, 92vw);
+  pointer-events: none !important;
+  z-index: 3;
+}
+.notes .toast {
+  position: static;
+  transform: none;
+  animation-name: popIn;
+  width: auto;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.6;
+}
+.toast.nt {
+  background: rgba(255, 250, 236, 0.97);
+  color: var(--ink);
+  box-shadow: 0 0.25em 1em rgba(20, 33, 58, 0.3);
+  border: 0.14em solid var(--sun);
+  padding: 0.4em 1.1em;
+}
+/* 横長の画面でまちのシートを開いているあいだは、重ならないように左下へ移す */
+@media (min-aspect-ratio: 4/5) {
+  #panel:has(> .sheet.side) .notes {
+    left: calc(1em + var(--sl));
+    top: auto;
+    bottom: calc(1em + var(--sb));
+    transform: none;
+    max-width: calc(48vw - 2em);
+    justify-items: start;
+  }
+}
+/* はじめて遊ぶ人への案内 */
+.coach {
+  position: absolute;
+  left: calc(1em + var(--sl));
+  bottom: calc(7.4em + var(--sb));
+  max-width: min(21em, 44vw);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  background: #fff;
+  border: 0.2em solid var(--blue);
+  border-radius: 1.2em;
+  padding: 0.5em 0.9em 0.5em 0.5em;
+  box-shadow: 0 0.3em 1.2em rgba(20, 33, 58, 0.35);
+  animation: up 0.25s;
+  line-height: 1.7;
+  pointer-events: none;
+  z-index: 6;
+}
+.coach img {
+  width: 3.2em;
+  height: 3.2em;
+  border-radius: 50%;
+  background: #dff1ff;
+  flex: none;
+}
+
+/* ---------- 盤の上に浮かぶもの ---------- */
+/* お金の増減や、新しく着いた地方の名前。位置と濃さは JavaScript が1コマごとに変える */
+.fl {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 400 1.7em/1 'MT Head';
+  white-space: nowrap;
+  color: #18a05f;
+  text-shadow:
+    0 0 0.15em #fff,
+    0.07em 0.07em 0 #fff,
+    -0.07em 0.07em 0 #fff,
+    0.07em -0.07em 0 #fff,
+    -0.07em -0.07em 0 #fff,
+    0 0.12em 0 #fff;
+}
+.fl.neg {
+  color: #e8313f;
+}
+/* 画面の外にある目的地の向き */
+.dirArrow {
+  position: absolute;
+  width: 3.4em;
+  height: 3.4em;
+  margin: -1.7em;
+  display: grid;
+  place-items: center;
+}
+.dirArrow i {
+  font-style: normal;
+  font-size: 0.7em;
+  background: var(--red);
+  color: #fff;
+  border-radius: 1em;
+  padding: 0.2em 0.7em;
+  font-family: 'MT Head';
+  white-space: nowrap;
+  box-shadow: 0 0.1em 0.5em rgba(0, 0, 0, 0.3);
+}
+/* 月が変わったときに、右上から出る絵。.out をつけると消える */
+.mPop {
+  position: absolute;
+  right: calc(0.7em + var(--sr));
+  top: calc(4.3em + var(--st));
+  width: 15em;
+  background: var(--paper);
+  border-radius: 1.1em;
+  overflow: hidden;
+  box-shadow: 0 0.4em 1.6em rgba(20, 33, 58, 0.4);
+  border: 0.22em solid #fff;
+  pointer-events: none !important;
+  animation: mpop 0.4s cubic-bezier(0.2, 1.3, 0.5, 1);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+.mPop.out {
+  opacity: 0;
+  transform: translateY(-1em);
+}
+.mPop svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mPop > div {
+  padding: 0.25em 0.8em 0.45em;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.mPop b {
+  font: 400 1.3em/1.2 'MT Display';
+  color: var(--red);
+}
+.mPop small {
+  display: block;
+  font-size: 0.84em;
+  color: var(--subInk);
+  line-height: 1.5;
+}
+@keyframes mpop {
+  from {
+    transform: translateX(4em) rotate(5deg);
+    opacity: 0;
+  }
+}
+/* 名物が飛び散る絵文字。--x と --y は飛ぶ距離、--r は回る角度 */
+.popE {
+  position: absolute;
+  font-style: normal;
+  font-size: 2.3em;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  animation: popE 1.5s cubic-bezier(0.15, 0.8, 0.4, 1) both;
+  filter: drop-shadow(0 0.08em 0.12em rgba(20, 33, 58, 0.35));
+}
+@keyframes popE {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(-50% + var(--x) * 0.45), calc(-50% + var(--y) * 0.45)) scale(1.15)
+      rotate(calc(var(--r) * 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x) * 0.6), calc(-50% + var(--y) * 0.1)) scale(0.8) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+/* ---------- 天気の演出 ---------- */
+/* 雨、台風、雪が来たとき、画面全体に重ねる */
+.wx {
+  position: absolute;
+  inset: -20%;
+  animation: wxf 0.5s;
+}
+.wx.rain,
+.wx.typhoon {
+  background:
+    repeating-linear-gradient(
+      105deg,
+      rgba(190, 220, 255, 0) 0 22px,
+      rgba(200, 225, 255, 0.5) 22px 24px,
+      rgba(190, 220, 255, 0) 24px 57px
+    ),
+    rgba(30, 50, 90, 0.35);
+  background-size:
+    200% 200%,
+    auto;
+  animation:
+    wxf 0.4s,
+    rain 0.5s linear infinite;
+}
+.wx.typhoon::after {
+  content: '🌀';
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  font-size: 15em;
+  line-height: 1;
+  margin: -0.5em;
+  opacity: 0.75;
+  animation: spin 1.1s linear infinite;
+}
+.wx.snow {
+  background:
+    radial-gradient(circle, #fff 0 3px, transparent 4px) 0 0 / 70px 90px,
+    radial-gradient(circle, #fff 0 2px, transparent 3px) 30px 40px / 50px 60px,
+    rgba(150, 180, 220, 0.35);
+  animation:
+    wxf 0.4s,
+    snow 1.6s linear infinite;
+}
+@keyframes wxf {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rain {
+  to {
+    background-position:
+      -57px 200px,
+      0 0;
+  }
+}
+@keyframes snow {
+  to {
+    background-position:
+      -40px 180px,
+      -20px 160px,
+      0 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popE,
+  .wx,
+  .wx::after {
+    animation-duration: 0.01s, 8s;
+  }
+}

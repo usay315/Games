@@ -2,8 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  // まちトレ！（machitore）は別のゲームなので対象にしない
-  { ignores: ['machitore/**', 'tools/machitore/**', '**/node_modules/**', '**/.cache/**', 'assets/**'] },
+  { ignores: ['**/node_modules/**', '**/.cache/**', 'assets/**'] },
   js.configs.recommended,
   {
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.node } },
