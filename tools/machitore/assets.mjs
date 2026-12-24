@@ -20,7 +20,12 @@ async function fonts() {
     [
       'display',
       'font.display',
-      [`${M}/js/config.js`, `${M}/js/play/play.js`, `${M}/js/ui/screens.js`, `${M}/data/*.js`],
+      [
+        `${M}/js/config.js`,
+        `${M}/js/play/play.js`,
+        ...scriptFiles('js/ui/screens').map((f) => `${M}/${f}`),
+        `${M}/data/*.js`,
+      ],
       '0123456789＋−×％',
     ],
     ['head', 'font.head', all, '①②③④'],
