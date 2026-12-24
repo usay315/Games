@@ -1,25 +1,115 @@
-<!DOCTYPE html><meta charset="utf-8"><title>まちトレ！の 顔を 撮る 道具</title><canvas id="c" width="256" height="256"></canvas>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>まちトレ！のキャラの顔を撮る道具</title>
+<!--
+  キャラの 3D モデルから、画面で使う顔の絵（machitore/img/face_*.webp）を作るページ。
+  「node tools/machitore/assets.mjs faces」がブラウザで開き、window.faces() の返す絵を保存する。
+-->
+<canvas id="face" width="256" height="256"></canvas>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <script type="module">
-// 3Dモデルから 丸い 顔の 絵を 作る（assets.mjs faces が ヘッドレスの ブラウザで 開く）
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { CHARACTERS } from '../../machitore/js/characters.js';
-const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/', S = 512, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-r.setSize(S, S); const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${CDN}draco/gltf/`)).setKTX2Loader(new KTX2Loader().setTranscoderPath(`${CDN}basis/`).detectSupport(r));
-const ZOOM = { rex: [0.72, 0.62], dragon: [0.72, 0.62], ghost: [0.6, 0.85], king: [0.74, 0.55], robo: [0.76, 0.55] };
-window.faces = async () => {
-  const out = {};
-  for (const [id, c] of Object.entries(CHARACTERS)) {
-    const g = await loader.loadAsync(`../../assets/models/chars/${c.file}.glb`), s = new THREE.Scene(), o = g.scene; s.add(o, new THREE.HemisphereLight(0xffffff, 0xe6dccb, 2.3)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(-2, 3, 4); s.add(d);
-    o.traverse((m) => { if (m.isMesh) { m.material = new THREE.MeshLambertMaterial({ map: m.material.map, color: m.material.color }); m.frustumCulled = false; } });
-    const idle = g.animations.find((a) => a.name === 'idle'); if (idle) { const mx = new THREE.AnimationMixer(o); mx.clipAction(idle).play(); mx.update(0.3); } o.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(o), h = b.max.y - b.min.y, [yy, w] = ZOOM[id] || [0.79, 0.5], cy = b.min.y + h * yy, half = (h * w) / 2, cam = new THREE.PerspectiveCamera(20, 1, 0.01, 100), dist = half / Math.tan(0.1745); cam.position.set((b.min.x + b.max.x) / 2 - dist * 0.22, cy + dist * 0.06, (b.min.z + b.max.z) / 2 + dist); cam.lookAt((b.min.x + b.max.x) / 2, cy, (b.min.z + b.max.z) / 2);
-    r.render(s, cam); const x = cv.getContext('2d'); x.clearRect(0, 0, 256, 256); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, 256, 256); out[id] = cv.toDataURL('image/webp', 0.88);
+
+const DECODERS = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/';
+const RENDER_SIZE = 512; // 2倍の大きさで描き、縮めてふちをなめらかにする
+const FACE_SIZE = 256;
+const WEBP_QUALITY = 0.88;
+const HALF_VIEW_ANGLE = 0.1745; // カメラの視野20度の半分（ラジアン）
+
+// 顔の中心の高さと、写す範囲の高さ。どちらも体の高さに対する割合
+const DEFAULT_FRAMING = [0.79, 0.5];
+const FRAMING = {
+  rex: [0.72, 0.62],
+  dragon: [0.72, 0.62],
+  ghost: [0.6, 0.85],
+  king: [0.74, 0.55],
+  robo: [0.76, 0.55],
+};
+
+const canvas = document.getElementById('face');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(RENDER_SIZE, RENDER_SIZE);
+const loader = new GLTFLoader()
+  .setDRACOLoader(new DRACOLoader().setDecoderPath(`${DECODERS}draco/gltf/`))
+  .setKTX2Loader(new KTX2Loader().setTranscoderPath(`${DECODERS}basis/`).detectSupport(renderer));
+
+function createScene(model) {
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+  sun.position.set(-2, 3, 4);
+  scene.add(model, new THREE.HemisphereLight(0xffffff, 0xe6dccb, 2.3), sun);
+  return scene;
+}
+
+// ゲームと同じ、つやのない材質にする
+function useMatteMaterial(model) {
+  model.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { map, color } = mesh.material;
+    mesh.material = new THREE.MeshLambertMaterial({ map, color });
+    mesh.frustumCulled = false;
+  });
+}
+
+// 立っている動きの途中の姿勢にする。動きがないモデルは、そのままの姿勢で撮る
+function poseIdle(model, animations) {
+  const idle = animations.find((clip) => clip.name === 'idle');
+  if (idle) {
+    const mixer = new THREE.AnimationMixer(model);
+    mixer.clipAction(idle).play();
+    mixer.update(0.3);
   }
-  return out;
+  model.updateMatrixWorld(true);
+}
+
+// 顔だけが入る位置に、少し左上からのカメラを置く
+function createFaceCamera(model, id) {
+  const { min, max } = new THREE.Box3().setFromObject(model);
+  const height = max.y - min.y;
+  const [centerRatio, heightRatio] = FRAMING[id] || DEFAULT_FRAMING;
+  const centerX = (min.x + max.x) / 2;
+  const centerY = min.y + height * centerRatio;
+  const centerZ = (min.z + max.z) / 2;
+  const distance = (height * heightRatio) / 2 / Math.tan(HALF_VIEW_ANGLE);
+  const camera = new THREE.PerspectiveCamera(20, 1, 0.01, 100);
+  camera.position.set(centerX - distance * 0.22, centerY + distance * 0.06, centerZ + distance);
+  camera.lookAt(centerX, centerY, centerZ);
+  return camera;
+}
+
+function toWebp() {
+  const context = canvas.getContext('2d');
+  context.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(renderer.domElement, 0, 0, FACE_SIZE, FACE_SIZE);
+  return canvas.toDataURL('image/webp', WEBP_QUALITY);
+}
+
+// 全部のキャラの顔を撮り、{ キャラの id: 絵の data URL } を返す
+window.faces = async () => {
+  const images = {};
+  for (const [id, character] of Object.entries(CHARACTERS)) {
+    const { scene: model, animations } = await loader.loadAsync(`../../assets/models/chars/${character.file}.glb`);
+    const scene = createScene(model);
+    useMatteMaterial(model);
+    poseIdle(model, animations);
+    renderer.render(scene, createFaceCamera(model, id));
+    images[id] = toWebp();
+  }
+  return images;
 };
 window.ready = true;
 </script>
+</html>

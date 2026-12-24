@@ -1,4 +1,4 @@
-// 旅のしおりのもとになる、最近の対戦の記録（保存の trips）。紙に書き出すのは ui/trip-sheet.js と ui/study-note.js
+// 旅のしおりのもとになる、最近の対戦の記録（保存の trips）。紙に書き出すのは ui/print/ のファイル
 import { formatDay, store } from './storage.js';
 
 export const TRIPS_KEPT = 5;

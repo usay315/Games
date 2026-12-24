@@ -1,168 +1,180 @@
-#!/usr/bin/env node
-// 1手ばんにかかる秒を測る：ロボットが画面をさわって遊ぶ（考える時間は 0）。秒はゲームの中の時計（?turbo=1）なので、この機械の速さによらない（20コマ/秒より速い端末と同じ）
-// 使い方：node tools/machitore/pace.mjs ['{"pace":1.6,"cpu":"fast","scene":"short"}' …] [--seeds 5,6,7] [--turns 24] [--why]
-//   せっていの数だけ順に。たね（--seeds）は同時に 3つまで（1つのたねだけだと、たまたまの出来事で 2秒くらいずれる）・--why：何に何秒かかったか
-// せってい：pace 0.7・1・1.6・2.6／cpu same・fast・skip／scene full・short／first true＝はじめて遊ぶ人（新しい遊びのせつめいが出る。言わなければ 2回目からの人）。じゅんび画面の「だいたい○分」（js/screens.js の mins）はこの数がもと
-import { startServer, routeCDN } from '../pipeline/lib/server.mjs';
-import { launch } from '../pipeline/lib/shots.mjs';
+// 1手番にかかる秒数を測る。画面を自動で押すロボットに遊ばせて、人の手番と CPU の手番の平均を出す
+// 秒はゲームの中の時計（?turbo=1）で数えるので、測る機械の速さには左右されない。人が考える時間は0として測る。
+// 準備の画面に出る「だいたい○分」は、この道具で測った秒数をもとにしている
+//
+// 使い方：node tools/machitore/pace.mjs ['{"pace":1.6,"cpu":"fast"}' …] [引数]
+//   設定（JSON）は、書いた数だけ順に測る。省略すると '{"pace":1,"cpu":"fast"}'
+//     pace   進む速さ。0.7・1・1.6・2.6
+//     cpu    CPU の番。same（見る）・fast（早送り）・skip（飛ばす）
+//     scene  演出。full（全部）・short（短く）
+//     first  true なら初めて遊ぶ人として測る。遊び方の説明が出る分だけ長くなる
+//   --seeds 5,6,7  旅の種。1つだけだと、起きた出来事しだいで2秒ほどずれる
+//   --turns 24     種ごとに測る手番の数
+//   --why          人の手番で、どの出来事に何秒かかったかも出す
+import { list, num, parseArgs } from '../pipeline/lib/util.mjs';
+import { openPage, withBrowser } from './lib/browser.mjs';
+import { BUTTONS } from './lib/page-robot.mjs';
 
-const arg = (k, d) => {
-  const i = process.argv.indexOf(`--${k}`);
-  return i < 0 ? d : process.argv[i + 1];
-};
-const cfgs = process.argv.slice(2).filter((a) => a.startsWith('{'));
-const seeds = String(arg('seeds', '5,6,7')).split(',').map(Number);
-const TURNS = +arg('turns', 24);
-const WHY = process.argv.includes('--why');
-if (!cfgs.length) cfgs.push('{"pace":1,"cpu":"fast"}');
-const { url, server } = await startServer();
-const b = await launch();
-async function one(cfg, seed) {
-  const ctx = await b.newContext({ viewport: { width: 560, height: 320 }, hasTouch: true });
-  await routeCDN(ctx);
-  const p = await ctx.newPage();
-  p.setDefaultTimeout(60000);
-  await p.goto(`${url}/machitore/index.html?q=low&turbo=1`);
-  await p.waitForFunction(() => window.__mt?.ready);
-  await p.evaluate(
-    async ({ cfg, seed }) => {
-      const { CONFIG } = await import('./js/config.js');
-      localStorage.setItem('machitore.settings', JSON.stringify({ guide: 'auto', ...cfg }));
-      if (!cfg.first) {
-        const mapData = (await import('./data/japan.js')).default;
-        localStorage.setItem(
-          'machitore.feat',
-          JSON.stringify(
-            Object.fromEntries([...CONFIG.features, 'mission', 'nori', 'janken', 'rock'].map((k) => [k, 1])),
-          ),
-        );
-        localStorage.setItem(
-          'machitore.seen',
-          JSON.stringify(
-            Object.fromEntries(
-              ['roll', 'plus', 'minus', 'capsule', 'quiz', 'happen', 'onsen', 'airport'].map((k) => [k, 1]),
-            ),
-          ),
-        );
-        localStorage.setItem(
-          'machitore.zukan',
-          JSON.stringify({ plays: 1, locals: Object.fromEntries(mapData.events.map((e) => [`japan:${e.area}`, 1])) }),
-        );
-      }
-      window.__mt.go('start', {
-        map: 'japan',
-        opts: {
-          years: 3,
-          seed,
-          ...(cfg.first ? { feat: 0 } : {}),
-          players: [
-            { char: 'yu', name: 'ユウ', human: true, quizLv: 1 },
-            { char: 'gaku', name: 'ガク', level: 'easy' },
-            { char: 'rin', name: 'リン', level: 'normal' },
-          ],
-        },
-      });
-    },
-    { cfg, seed },
-  );
-  await p.waitForSelector('[data-a="roll"]');
-  const r = await p.evaluate(
-    async ({ seed, TURNS }) => {
-      let sd = seed + 2;
-      Math.random = () => {
-        sd = (sd * 16807) % 2147483647;
-        return sd / 2147483647;
-      }; // CPUのまよいも毎回同じにする
-      const T0 = performance.now();
-      const now_ = () => window.__mt.play.stage.stats.t;
-      const out = [];
-      const tr = [];
-      const G = window.__mt.play;
-      const state = G.game.state;
-      G.trace = tr;
-      let last = now_();
-      let turn = state.turn;
-      let from = 0;
-      const why = {};
-      const tap = (q) => {
-        const e = document.querySelector(q);
-        if (!e || e.disabled || e.offsetParent === null) return false;
-        e.click();
-        return true;
-      };
-      while (out.length < TURNS && performance.now() - T0 < 75000) {
-        await new Promise((ok) => setTimeout(ok, 0));
-        const mv = document.querySelector('.act.mv');
-        tap('[data-n]') ||
-          tap('[data-h]') ||
-          tap('[data-fly]') ||
-          tap('.qz .ch') ||
-          tap('.sheet .items [data-k]') ||
-          tap('.sheet.town [data-a="leave"]') ||
-          tap('[data-a="go"]') ||
-          (mv && (tap('[data-chip]') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))) ||
-          tap('.act [data-a="roll"]');
-        if (state.turn !== turn) {
-          const now = now_();
-          out.push([turn, now - last]);
-          if (turn === 0) {
-            for (const [k, , ms] of tr.slice(from)) {
-              (why[k] ||= [0, 0])[0]++;
-              why[k][1] += ms;
-            }
-          }
-          from = tr.length;
-          last = now;
-          turn = state.turn;
-        }
-      }
-      return { out, why, errors: window.__mt.errors?.length || 0 };
-    },
-    { seed, TURNS },
-  );
-  await ctx.close();
-  return r;
+const DEFAULT_CONFIG = '{"pace":1,"cpu":"fast"}';
+// 同時に開くページの数。増やしすぎると、1つあたりの制限時間に間に合わなくなる
+const PARALLEL_PAGES = 3;
+// 測る時間の上限（ミリ秒）。ここまでに終わった手番だけで平均を出す
+const TIME_LIMIT = 75000;
+const HUMAN = 0; // 人が遊ぶプレイヤーの番号
+const BREAKDOWN_LINES = 26;
+
+// ロボットが押すボタン。上にあるものを優先する
+const ROBOT_BUTTONS = [
+  BUTTONS.quizNext,
+  BUTTONS.jankenHand,
+  BUTTONS.flight,
+  BUTTONS.quizChoice,
+  BUTTONS.item,
+  BUTTONS.leaveTown,
+  BUTTONS.confirmMove,
+  BUTTONS.moveTarget,
+  BUTTONS.nextNode,
+  BUTTONS.roll,
+];
+
+// ここから3つの関数はページの中で動く。外の変数は使えないので、値は引数で渡す
+// 2回目以降に遊ぶ人の端末と同じ記録を入れて、初めての説明が出ないようにする
+async function markAsExperienced() {
+  const { CONFIG } = await import('./js/config.js');
+  const { default: japan } = await import('./data/japan.js');
+  const save = (key, value) => localStorage.setItem(`machitore.${key}`, JSON.stringify(value));
+  const flags = (keys) => Object.fromEntries(keys.map((key) => [key, 1]));
+  save('feat', flags([...CONFIG.features, 'mission', 'nori', 'janken', 'rock']));
+  save('seen', flags(['roll', 'plus', 'minus', 'capsule', 'quiz', 'happen', 'onsen', 'airport']));
+  save('zukan', { plays: 1, locals: flags(japan.events.map((event) => `japan:${event.area}`)) });
 }
-try {
-  for (const c of cfgs) {
-    const cfg = JSON.parse(c);
-    const rs = [];
-    for (let i = 0; i < seeds.length; i += 3) {
-      rs.push(...(await Promise.all(seeds.slice(i, i + 3).map((s) => one(cfg, s)))));
-    }
-    const all = rs.flatMap((r) => r.out);
-    const of = (h) =>
-      all
-        .filter((x) => (x[0] === 0) === h)
-        .map((x) => x[1])
-        .sort((a, b) => a - b);
-    const av = (l) => (l.reduce((a, x) => a + x, 0) / Math.max(1, l.length)).toFixed(1);
-    const happenings = of(true);
-    const C = of(false);
-    console.log(
-      `${c}\n  人 ${av(happenings)}秒（まん中 ${happenings[happenings.length >> 1]?.toFixed(1)}・手の 時間は 0）・CPU ${av(C)}秒・いちばん 長い 手ばん ${Math.max(...all.map((x) => x[1])).toFixed(1)}秒（人 ${happenings.length}手ばん・CPU ${C.length}手ばん・エラー ${rs.reduce((n, r) => n + r.errors, 0)}）`,
-    );
-    if (WHY) {
-      const w = {};
-      for (const r of rs) {
-        for (const [k, [n, ms]] of Object.entries(r.why)) {
-          (w[k] ||= [0, 0])[0] += n;
-          w[k][1] += ms;
-        }
+
+function startGame({ config, seed }) {
+  localStorage.setItem('machitore.settings', JSON.stringify({ guide: 'auto', ...config }));
+  window.__mt.go('start', {
+    map: 'japan',
+    opts: {
+      years: 3,
+      seed,
+      ...(config.first ? { feat: 0 } : {}),
+      players: [
+        { char: 'yu', name: 'ユウ', human: true, quizLv: 1 },
+        { char: 'gaku', name: 'ガク', level: 'easy' },
+        { char: 'rin', name: 'リン', level: 'normal' },
+      ],
+    },
+  });
+}
+
+// 手番ごとの秒数 turns と、人の手番の出来事ごとの内訳 breakdown（{ 出来事: { count, seconds } }）を返す
+async function measureTurns({ seed, turnCount, timeLimit, buttons, human }) {
+  const { pressFirst } = await import('/tools/machitore/lib/page-robot.mjs');
+  // CPU の迷い方も毎回同じにする
+  let randomValue = seed + 2;
+  Math.random = () => {
+    randomValue = (randomValue * 16807) % 2147483647;
+    return randomValue / 2147483647;
+  };
+  const { play } = window.__mt;
+  const { state } = play.game;
+  const gameSeconds = () => play.stage.stats.t;
+  const trace = []; // [出来事, プレイヤー, 秒] が、見せ終わるたびに加わる
+  play.trace = trace;
+  const turns = [];
+  const breakdown = {};
+  const deadline = performance.now() + timeLimit;
+  let turnStartedAt = gameSeconds();
+  let traceStart = 0;
+  let current = state.turn;
+  while (turns.length < turnCount && performance.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    pressFirst(buttons);
+    if (state.turn === current) continue;
+    const now = gameSeconds();
+    turns.push({ player: current, seconds: now - turnStartedAt });
+    if (current === human) {
+      for (const [event, , seconds] of trace.slice(traceStart)) {
+        breakdown[event] ??= { count: 0, seconds: 0 };
+        breakdown[event].count++;
+        breakdown[event].seconds += seconds;
       }
-      console.log(
-        Object.entries(w)
-          .sort((a, b) => b[1][1] - a[1][1])
-          .slice(0, 26)
-          .map(
-            ([k, [n, ms]]) =>
-              `    ${(ms / happenings.length).toFixed(2)}秒/手ばん　${k}（${n}回・1回 ${(ms / n).toFixed(2)}秒）`,
-          )
-          .join('\n'),
-      );
+    }
+    traceStart = trace.length;
+    turnStartedAt = now;
+    current = state.turn;
+  }
+  return { turns, breakdown, errorCount: window.__mt.errors?.length || 0 };
+}
+
+async function measureTrip({ browser, url }, config, seed, turnCount) {
+  const page = await openPage(browser, { viewport: { width: 560, height: 320 }, hasTouch: true });
+  page.setDefaultTimeout(60000);
+  await page.goto(`${url}/machitore/index.html?q=low&turbo=1`);
+  await page.waitForFunction(() => window.__mt?.ready);
+  if (!config.first) await page.evaluate(markAsExperienced);
+  await page.evaluate(startGame, { config, seed });
+  await page.waitForSelector(BUTTONS.roll);
+  const result = await page.evaluate(measureTurns, {
+    seed,
+    turnCount,
+    timeLimit: TIME_LIMIT,
+    buttons: ROBOT_BUTTONS,
+    human: HUMAN,
+  });
+  await page.context().close();
+  return result;
+}
+
+const average = (values) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+
+function reportTurns(configText, trips) {
+  const turns = trips.flatMap((trip) => trip.turns);
+  const secondsOf = (isPlayer) => turns.filter(({ player }) => isPlayer(player)).map(({ seconds }) => seconds);
+  const human = secondsOf((player) => player === HUMAN).sort((a, b) => a - b);
+  const cpu = secondsOf((player) => player !== HUMAN);
+  const median = human[Math.floor(human.length / 2)];
+  const longest = Math.max(...turns.map(({ seconds }) => seconds));
+  const errorCount = trips.reduce((sum, trip) => sum + trip.errorCount, 0);
+  console.log(configText);
+  console.log(`  人の手番 平均${average(human).toFixed(1)}秒（中央値 ${median?.toFixed(1)}秒、${human.length}手番）`);
+  console.log(`  CPU の手番 平均${average(cpu).toFixed(1)}秒（${cpu.length}手番）`);
+  console.log(`  最長の手番 ${longest.toFixed(1)}秒、エラー ${errorCount}件`);
+  return human.length;
+}
+
+// 人の手番の内訳。時間のかかった出来事から順に出す
+function reportBreakdown(trips, humanTurnCount) {
+  const totals = {};
+  for (const { breakdown } of trips) {
+    for (const [event, { count, seconds }] of Object.entries(breakdown)) {
+      totals[event] ??= { count: 0, seconds: 0 };
+      totals[event].count += count;
+      totals[event].seconds += seconds;
     }
   }
-} finally {
-  await b.close();
-  server.close();
+  const longestFirst = Object.entries(totals).sort(([, a], [, b]) => b.seconds - a.seconds);
+  for (const [event, { count, seconds }] of longestFirst.slice(0, BREAKDOWN_LINES)) {
+    const perTurn = (seconds / humanTurnCount).toFixed(2);
+    console.log(`    1手番あたり${perTurn}秒  ${event}（${count}回、1回 ${(seconds / count).toFixed(2)}秒）`);
+  }
 }
+
+// --why は値を取らない。次に続く設定（JSON）を値として読まないように、先に外す
+const args = parseArgs(process.argv.slice(2).filter((arg) => arg !== '--why'));
+const showBreakdown = process.argv.includes('--why');
+const configTexts = args._.length ? args._ : [DEFAULT_CONFIG];
+const seeds = list(args.seeds, [5, 6, 7]).map(Number);
+const turnCount = num(args.turns, 24);
+
+await withBrowser(async (session) => {
+  for (const configText of configTexts) {
+    const config = JSON.parse(configText);
+    const trips = [];
+    for (let i = 0; i < seeds.length; i += PARALLEL_PAGES) {
+      const batch = seeds.slice(i, i + PARALLEL_PAGES);
+      trips.push(...(await Promise.all(batch.map((seed) => measureTrip(session, config, seed, turnCount)))));
+    }
+    const humanTurnCount = reportTurns(configText, trips);
+    if (showBreakdown) reportBreakdown(trips, humanTurnCount);
+  }
+});

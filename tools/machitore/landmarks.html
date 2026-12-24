@@ -1,25 +1,185 @@
-<!DOCTYPE html><meta charset="utf-8"><title>まちトレ！の ランドマークを 撮る 道具</title><canvas id="c" width="560" height="420"></canvas>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module">
-// 手づくりの 3D（machitore/js/landmarks3d.js）から、クイズ・ずかん・まちの 画面で 使う「写真」を 作る（assets.mjs landmarks が 開く）
-import * as THREE from 'three';
-import { LANDMARK_GEOMETRIES, landmarkGeometry, landmarkMaterial, SMOKE_POINTS } from '../../machitore/js/scene/landmarks.js';
-const W = 560, H = 420, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * 2, H * 2); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const SEA = new Set(['hiroshima', 'kagoshima', 'nagasaki', 'london', 'newyork', 'sydney', 'easterisland', 'sanfrancisco']), LAND = { cairo: ['#f6dda2', '#efcf8a'], default: ['#bfe59a', '#93cf78'] };
-window.shoot = async (ids = Object.keys(LANDMARK_GEOMETRIES), turn = 0) => {
-  const out = {};
-  for (const id of ids) {
-    const s = new THREE.Scene(), g = landmarkGeometry(id); g.computeBoundingBox(); const b = g.boundingBox, h = b.max.y, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-    const dome = new THREE.SphereGeometry(90, 32, 24), dc = []; { const p = dome.attributes.position, a = new THREE.Color('#f2fbff'), q = new THREE.Color('#58bdf4'), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { c.copy(a).lerp(q, Math.min(1, Math.max(0, p.getY(i) / 90) * 2.6)); dc.push(c.r, c.g, c.b); } dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3)); } s.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
-    const m = new THREE.Mesh(g, landmarkMaterial()); m.castShadow = m.receiveShadow = true; m.rotation.y = turn || -0.32; s.add(m);
-    const sea = SEA.has(id), c = sea ? '#3aa9ea' : (LAND[id] || LAND.default)[1], gd = new THREE.Mesh(new THREE.CircleGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: c })); gd.receiveShadow = true; s.add(gd); s.fog = new THREE.Fog('#f2fbff', 16, 62);
-    for (let i = 0; i < 6; i++) { const cl = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false })); cl.scale.set(2.2 - (i % 3) * 0.5, 0.75, 1); cl.position.set((i < 3 ? -12.5 : 8.5) + (i % 3) * 1.7, 5.2 + (i % 2) * 0.5 + (i < 3 ? 0 : 1.6), -34); s.add(cl); }
-    if (SMOKE_POINTS[id]) for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + i * 0.055, 1), new THREE.MeshLambertMaterial({ color: '#e9e6e4', flatShading: true })); p.position.set(SMOKE_POINTS[id][0] + i * 0.1 + Math.sin(i * 2) * 0.06, SMOKE_POINTS[id][1] + 0.1 + i * 0.2, 0); s.add(p); }
-    s.add(new THREE.HemisphereLight(0xffffff, 0xbfd9c4, 2.0)); const d = new THREE.DirectionalLight(0xfff2d9, 2.2); d.position.set(-5, 8, 6); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -4, right: 4, top: 6, bottom: -4 }); d.shadow.normalBias = 0.03; s.add(d);
-    const top = SMOKE_POINTS[id] ? h + 1 : h, cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 200), fit = Math.max(top * 1.22, w * 0.8), D = fit / 2 / Math.tan(0.2269) + w * 0.42, el = { hakodate: 0.62, miyoshi: 0.3, cairo: 0.24, easterisland: 0.17, nagasaki: 0.5, takayama: 0.24, london: 0.24 }[id] ?? (top > 3 ? 0.14 : 0.2); cam.position.set(0, top * 0.47 + Math.sin(el) * D, Math.cos(el) * D); cam.lookAt(0, top * 0.47, 0);
-    r.render(s, cam); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, W, H); out[id] = { url: cv.toDataURL('image/webp', 0.86), tris: g.attributes.position.count / 3, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) };
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>まちトレ！のランドマークを撮る道具</title>
+<!--
+  ランドマークの 3D の形（machitore/js/scene/landmarks.js）から、クイズ、ずかん、まちの画面で使う写真を作るページ。
+  「node tools/machitore/assets.mjs landmarks」がブラウザで開き、window.shoot() の返す絵を保存する。
+-->
+<canvas id="photo" width="560" height="420"></canvas>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
-  return out;
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {
+  LANDMARK_GEOMETRIES,
+  SMOKE_POINTS,
+  landmarkGeometry,
+  landmarkMaterial,
+} from '../../machitore/js/scene/landmarks.js';
+
+const WIDTH = 560;
+const HEIGHT = 420;
+const WEBP_QUALITY = 0.86;
+const HALF_VIEW_ANGLE = 0.2269; // カメラの視野26度の半分（ラジアン）
+const DEFAULT_TURN = -0.32; // 建物の正面を少し横に向ける角度（ラジアン）
+const SKY_RADIUS = 90;
+
+// 水ぎわにあるので、地面を海の色にするまち
+const SEASIDE_TOWNS = new Set([
+  'hiroshima',
+  'kagoshima',
+  'nagasaki',
+  'london',
+  'newyork',
+  'sydney',
+  'easterisland',
+  'sanfrancisco',
+]);
+const SEA_COLOR = '#3aa9ea';
+const GRASS_COLOR = '#93cf78';
+const GROUND_COLORS = { cairo: '#efcf8a' };
+
+// 上から見下ろす角度（ラジアン）。形が分かりにくいものだけ変える
+const CAMERA_ELEVATIONS = {
+  hakodate: 0.62,
+  miyoshi: 0.3,
+  cairo: 0.24,
+  easterisland: 0.17,
+  nagasaki: 0.5,
+  takayama: 0.24,
+  london: 0.24,
+};
+
+const canvas = document.getElementById('photo');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(WIDTH * 2, HEIGHT * 2); // 2倍の大きさで描き、縮めてふちをなめらかにする
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+// 下が白く、上へ行くほど青い空
+function createSky() {
+  const geometry = new THREE.SphereGeometry(SKY_RADIUS, 32, 24);
+  const positions = geometry.attributes.position;
+  const horizon = new THREE.Color('#f2fbff');
+  const zenith = new THREE.Color('#58bdf4');
+  const color = new THREE.Color();
+  const colors = [];
+  for (let i = 0; i < positions.count; i++) {
+    const height = Math.max(0, positions.getY(i) / SKY_RADIUS);
+    color.copy(horizon).lerp(zenith, Math.min(1, height * 2.6));
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return new THREE.Mesh(
+    geometry,
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }),
+  );
+}
+
+function createGround(id) {
+  const color = SEASIDE_TOWNS.has(id) ? SEA_COLOR : GROUND_COLORS[id] || GRASS_COLOR;
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(60, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color }),
+  );
+  ground.receiveShadow = true;
+  return ground;
+}
+
+// 建物の左右に3つずつ並ぶ雲
+function createClouds() {
+  return Array.from({ length: 6 }, (_, i) => {
+    const isLeft = i < 3;
+    const cloud = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 12, 9),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }),
+    );
+    cloud.scale.set(2.2 - (i % 3) * 0.5, 0.75, 1);
+    cloud.position.set((isLeft ? -12.5 : 8.5) + (i % 3) * 1.7, 5.2 + (i % 2) * 0.5 + (isLeft ? 0 : 1.6), -34);
+    return cloud;
+  });
+}
+
+// 火山の煙。上へ行くほど大きい
+function createSmoke([x, y]) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const puff = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.15 + i * 0.055, 1),
+      new THREE.MeshLambertMaterial({ color: '#e9e6e4', flatShading: true }),
+    );
+    puff.position.set(x + i * 0.1 + Math.sin(i * 2) * 0.06, y + 0.1 + i * 0.2, 0);
+    return puff;
+  });
+}
+
+function createLights() {
+  const sun = new THREE.DirectionalLight(0xfff2d9, 2.2);
+  sun.position.set(-5, 8, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -4 });
+  sun.shadow.normalBias = 0.03;
+  return [new THREE.HemisphereLight(0xffffff, 0xbfd9c4, 2.0), sun];
+}
+
+// 建物の全体が入る距離にカメラを置く
+function createCamera(id, { min, max }) {
+  const height = SMOKE_POINTS[id] ? max.y + 1 : max.y; // 煙の分を足す
+  const width = Math.max(max.x - min.x, max.z - min.z);
+  const visibleHeight = Math.max(height * 1.22, width * 0.8);
+  const distance = visibleHeight / 2 / Math.tan(HALF_VIEW_ANGLE) + width * 0.42;
+  const elevation = CAMERA_ELEVATIONS[id] ?? (height > 3 ? 0.14 : 0.2);
+  const targetY = height * 0.47;
+  const camera = new THREE.PerspectiveCamera(26, WIDTH / HEIGHT, 0.1, 200);
+  camera.position.set(0, targetY + Math.sin(elevation) * distance, Math.cos(elevation) * distance);
+  camera.lookAt(0, targetY, 0);
+  return camera;
+}
+
+function createScene(id, geometry, turn) {
+  const landmark = new THREE.Mesh(geometry, landmarkMaterial());
+  landmark.castShadow = true;
+  landmark.receiveShadow = true;
+  landmark.rotation.y = turn || DEFAULT_TURN;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog('#f2fbff', 16, 62);
+  scene.add(createSky(), landmark, createGround(id), ...createClouds());
+  if (SMOKE_POINTS[id]) scene.add(...createSmoke(SMOKE_POINTS[id]));
+  scene.add(...createLights());
+  return scene;
+}
+
+function toWebp() {
+  const context = canvas.getContext('2d');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(renderer.domElement, 0, 0, WIDTH, HEIGHT);
+  return canvas.toDataURL('image/webp', WEBP_QUALITY);
+}
+
+// 写真を撮り、{ まちの id: { url: 絵の data URL, tris: 三角形の数, box: 形の端の座標 } } を返す
+// ids を省略すると全部。turn は建物を回す角度（ラジアン）
+window.shoot = async (ids = Object.keys(LANDMARK_GEOMETRIES), turn = 0) => {
+  const photos = {};
+  for (const id of ids) {
+    const geometry = landmarkGeometry(id);
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    renderer.render(createScene(id, geometry, turn), createCamera(id, { min, max }));
+    photos[id] = {
+      url: toWebp(),
+      tris: geometry.attributes.position.count / 3,
+      box: [min, max].map((corner) => corner.toArray().map((value) => Number(value.toFixed(2)))),
+    };
+  }
+  return photos;
 };
 window.ready = true;
 </script>
+</html>
