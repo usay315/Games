@@ -52,13 +52,14 @@ for (const f of new Set([...Object.values(use).flat(), ...names(/BGM = \{([^}]*)
 }
 put('assets/audio/manifest.json', JSON.stringify(use));
 put('js/sound/sound.js', swap(snd, '../../../assets/audio/', '../../assets/audio/'));
-let st = swap(read(path.join(G, 'js/scene/stage.js')), '../../../assets/models/chars/', '../../assets/models/chars/');
-st = swap(
-  st,
+const MODELS = 'js/scene/character-models.js';
+let models = swap(read(path.join(G, MODELS)), '../../../assets/models/chars/', '../../assets/models/chars/');
+models = swap(
+  models,
   'loader.register(({ json }) => {',
   'loader.register((parser) => { const { json } = parser; parser.textureLoader = new THREE.TextureLoader(parser.options.manager);',
 );
-put('js/scene/stage.js', st);
+put(MODELS, models);
 
 // モデル：Draco をほどき、色の絵だけのこす
 const r = createRequire(path.join(ROOT, 'tools/pipeline/package.json'));

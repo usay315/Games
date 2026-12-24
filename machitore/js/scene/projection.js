@@ -1,145 +1,118 @@
-// 経度・緯度→ 3D の場所。日本は平らな地図・世界は地球（球）。ほかのファイルは、どちらでも同じように書ける
-//   frame(lon, lat, h) → { p: 場所, up: 上の向き, north: 北の向き, east: 東の向き }
+// 経度・緯度と、3Dの場所の変換。日本は平らな地図、世界は球の地球儀にする。
+// どちらも同じ形のオブジェクトを返すので、使う側は地図の種類で書き分けなくてよい
 import * as THREE from 'three';
 
-const R = Math.PI / 180;
-export function createProjection(id) {
-  const sphere = id === 'world';
-  if (sphere) {
-    const RAD = 62;
-    const up = (lon, lat, o = new THREE.Vector3()) =>
-      o.set(Math.cos(lat * R) * Math.sin(lon * R), Math.sin(lat * R), Math.cos(lat * R) * Math.cos(lon * R));
-    return {
-      id,
-      sphere,
-      RAD,
-      scale: 0.62,
-      home: { lon: 138, lat: 24 }, // scale：駒・お店の大きさ
-      up,
-      pos: (lon, lat, h = 0, o = new THREE.Vector3()) => up(lon, lat, o).multiplyScalar(RAD + h),
-      frame(lon, lat, h = 0) {
-        const u = up(lon, lat);
-        const east = new THREE.Vector3(Math.cos(lon * R), 0, -Math.sin(lon * R));
-        const north = new THREE.Vector3().crossVectors(u, east);
-        return { p: u.clone().multiplyScalar(RAD + h), up: u, north, east };
-      },
-      toLL(p) {
-        const n = p.clone().normalize();
-        return { lon: Math.atan2(n.x, n.z) / R, lat: Math.asin(n.y) / R };
-      },
-      view: { near: 24, far: 118, start: 40, all: 150, pitch: 56 },
-    };
-  }
-  const K = 11.1;
-  const kx = K * 0.81;
-  const LON = 137.6;
-  const LAT = 37;
-  const Y = new THREE.Vector3(0, 1, 0);
-  const N = new THREE.Vector3(0, 0, -1);
-  const E = new THREE.Vector3(1, 0, 0);
+export { triangulate, isInsideRing } from './polygon.js';
+
+const { DEG2RAD } = THREE.MathUtils;
+
+/**
+ * 地図の上の1点の場所と向き。up・north・east は長さ1
+ * @typedef {{ p: THREE.Vector3, up: THREE.Vector3, north: THREE.Vector3, east: THREE.Vector3 }} Frame
+ */
+
+/**
+ * 地図の投影。経度・緯度と角度の単位は度、h は地面からの高さ。o を渡すと、結果をそこへ書きこんで返す
+ * @typedef {object} Projection
+ * @property {string} id
+ * @property {boolean} sphere 地球儀なら true
+ * @property {number} RAD 地球儀の半径。平らな地図では 0
+ * @property {number} scale 駒や店の大きさの倍率
+ * @property {{ lon: number, lat: number }} home 地図の全体を見るときの中心
+ * @property {(lon: number, lat: number, o?: THREE.Vector3) => THREE.Vector3} up その場所の上の向き
+ * @property {(lon: number, lat: number, h?: number, o?: THREE.Vector3) => THREE.Vector3} pos その場所の座標
+ * @property {(lon: number, lat: number, h?: number) => Frame} frame その場所の座標と向き
+ * @property {(p: THREE.Vector3) => { lon: number, lat: number }} toLL 座標から経度・緯度を求める
+ * @property {{ near: number, far: number, start: number, all: number, pitch: number }} view
+ *   カメラの距離の下限と上限、ふだんの距離、全体を見る距離、見下ろす角度
+ */
+
+/** @returns {Projection} */
+export const createProjection = (id) => (id === 'world' ? createGlobe(id) : createFlatMap(id));
+
+function createGlobe(id) {
+  const RAD = 62;
+  const up = (lon, lat, o = new THREE.Vector3()) =>
+    o.set(
+      Math.cos(lat * DEG2RAD) * Math.sin(lon * DEG2RAD),
+      Math.sin(lat * DEG2RAD),
+      Math.cos(lat * DEG2RAD) * Math.cos(lon * DEG2RAD),
+    );
   return {
     id,
-    sphere,
+    sphere: true,
+    RAD,
+    scale: 0.62,
+    home: { lon: 138, lat: 24 },
+    up,
+    pos: (lon, lat, h = 0, o = new THREE.Vector3()) => up(lon, lat, o).multiplyScalar(RAD + h),
+    frame(lon, lat, h = 0) {
+      const upward = up(lon, lat);
+      const east = new THREE.Vector3(Math.cos(lon * DEG2RAD), 0, -Math.sin(lon * DEG2RAD));
+      const north = new THREE.Vector3().crossVectors(upward, east);
+      return { p: upward.clone().multiplyScalar(RAD + h), up: upward, north, east };
+    },
+    toLL(p) {
+      const direction = p.clone().normalize();
+      return { lon: Math.atan2(direction.x, direction.z) / DEG2RAD, lat: Math.asin(direction.y) / DEG2RAD };
+    },
+    view: { near: 24, far: 118, start: 40, all: 150, pitch: 56 },
+  };
+}
+
+function createFlatMap(id) {
+  // 緯度1度と経度1度の長さ。経度のほうは、日本あたりの緯度での縮みを掛ける
+  const perLat = 11.1;
+  const perLon = perLat * 0.81;
+  // 座標の原点にする場所
+  const originLon = 137.6;
+  const originLat = 37;
+  const up = new THREE.Vector3(0, 1, 0);
+  const north = new THREE.Vector3(0, 0, -1);
+  const east = new THREE.Vector3(1, 0, 0);
+  const pos = (lon, lat, h = 0, o = new THREE.Vector3()) =>
+    o.set((lon - originLon) * perLon, h, -(lat - originLat) * perLat);
+  return {
+    id,
+    sphere: false,
     RAD: 0,
     scale: 1,
     home: { lon: 138, lat: 37 },
-    up: (lon, lat, o = new THREE.Vector3()) => o.copy(Y),
-    pos: (lon, lat, h = 0, o = new THREE.Vector3()) => o.set((lon - LON) * kx, h, -(lat - LAT) * K),
-    frame: (lon, lat, h = 0) => ({
-      p: new THREE.Vector3((lon - LON) * kx, h, -(lat - LAT) * K),
-      up: Y.clone(),
-      north: N.clone(),
-      east: E.clone(),
-    }),
-    toLL: (p) => ({ lon: p.x / kx + LON, lat: -p.z / K + LAT }),
+    up: (lon, lat, o = new THREE.Vector3()) => o.copy(up),
+    pos,
+    frame: (lon, lat, h = 0) => ({ p: pos(lon, lat, h), up: up.clone(), north: north.clone(), east: east.clone() }),
+    toLL: (p) => ({ lon: p.x / perLon + originLon, lat: -p.z / perLat + originLat }),
     view: { near: 22, far: 170, start: 38, all: 210, pitch: 50 },
   };
 }
-// 場所と向き（dir：進む向き）から行列を作る（z ＝前・y ＝上）
-const _x = new THREE.Vector3();
-const _z = new THREE.Vector3();
-export function orientationMatrix(p, up, dir, s = 1, m = new THREE.Matrix4()) {
-  _z.copy(dir).addScaledVector(up, -dir.dot(up));
-  if (_z.lengthSq() < 1e-8) _z.set(up.y, up.z, up.x);
-  _z.normalize();
-  _x.crossVectors(up, _z);
-  const t = typeof s === 'number' ? [s, s, s] : s;
-  return m.set(
-    _x.x * t[0],
-    up.x * t[1],
-    _z.x * t[2],
-    p.x,
-    _x.y * t[0],
-    up.y * t[1],
-    _z.y * t[2],
-    p.y,
-    _x.z * t[0],
-    up.z * t[1],
-    _z.z * t[2],
-    p.z,
-    0,
-    0,
-    0,
-    1,
+
+const side = new THREE.Vector3();
+const forward = new THREE.Vector3();
+
+// 場所と向きから行列を作る。up がモデルの上（+y）、dir が前（+z）になる。
+// scale は倍率か、横・縦・前後の倍率の配列
+export function orientationMatrix(p, up, dir, scale = 1, target = new THREE.Matrix4()) {
+  forward.copy(dir).addScaledVector(up, -dir.dot(up));
+  // dir が真上か真下を向いているときは、代わりの向きを使う
+  if (forward.lengthSq() < 1e-8) forward.set(up.y, up.z, up.x);
+  forward.normalize();
+  side.crossVectors(up, forward);
+  const isUniform = typeof scale === 'number';
+  const sx = isUniform ? scale : scale[0];
+  const sy = isUniform ? scale : scale[1];
+  const sz = isUniform ? scale : scale[2];
+  // prettier-ignore
+  return target.set(
+    side.x * sx, up.x * sy, forward.x * sz, p.x,
+    side.y * sx, up.y * sy, forward.y * sz, p.y,
+    side.z * sx, up.z * sy, forward.z * sz, p.z,
+    0, 0, 0, 1,
   );
 }
 
-// 多角形（輪の組・経度緯度）→三角形。長い辺は半分にわる（球にそわせる。辺ごとに決めるのですきまができない）
-export function triangulate(poly, maxDeg) {
-  const V = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
-  const outer = V(poly[0]);
-  const holes = poly.slice(1).map(V);
-  if (outer.length < 3) return { pts: [], tris: [] };
-  if (THREE.ShapeUtils.isClockWise(outer)) outer.reverse();
-  holes.forEach((h) => {
-    if (!THREE.ShapeUtils.isClockWise(h)) h.reverse();
-  });
-  const pts = [...outer, ...holes.flat()].map((v) => [v.x, v.y]);
-  const base = THREE.ShapeUtils.triangulateShape(outer, holes);
-  if (!maxDeg) return { pts, tris: base };
-  const mid = new Map();
-  const tris = [];
-  const q = [...base];
-  const len = (a, b) => {
-    const c = Math.cos(((pts[a][1] + pts[b][1]) / 2) * R);
-    return Math.hypot((pts[a][0] - pts[b][0]) * Math.max(0.25, c), pts[a][1] - pts[b][1]);
-  };
-  const half = (a, b) => {
-    const k = a < b ? `${a},${b}` : `${b},${a}`;
-    if (!mid.has(k)) {
-      mid.set(k, pts.length);
-      pts.push([(pts[a][0] + pts[b][0]) / 2, (pts[a][1] + pts[b][1]) / 2]);
-    }
-    return mid.get(k);
-  };
-  while (q.length) {
-    const [a, b, c] = q.pop();
-    const l = [len(a, b), len(b, c), len(c, a)];
-    const m = Math.max(...l);
-    if (m <= maxDeg || tris.length > 60000) {
-      tris.push([a, b, c]);
-      continue;
-    }
-    if (m === l[0]) {
-      const h = half(a, b);
-      q.push([a, h, c], [h, b, c]);
-    } else if (m === l[1]) {
-      const h = half(b, c);
-      q.push([a, b, h], [a, h, c]);
-    } else {
-      const h = half(c, a);
-      q.push([a, b, h], [h, b, c]);
-    }
-  }
-  return { pts, tris };
-}
-// 点が輪の中にあるか
-export function isInsideRing(x, y, ring) {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-  }
-  return c;
-}
+// frame の場所から height だけ上の点を target に入れる
+export const pointAbove = (frame, height, target) => target.copy(frame.p).addScaledVector(frame.up, height);
+
+// 北から東へ angle（ラジアン）だけ回した水平の向きを target に入れる
+export const directionAt = (frame, angle, target) =>
+  target.copy(frame.north).multiplyScalar(Math.cos(angle)).addScaledVector(frame.east, Math.sin(angle));
