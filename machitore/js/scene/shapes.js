@@ -1,5 +1,4 @@
 // 手作りの3Dに使う基本の形と、色を付けて1つにまとめる関数
-// 名前に open が付く形と lathe の形は、底の面を作らない。上から見る前提で三角形を減らすため
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -75,6 +74,7 @@ export const starGeometry = (outerRadius = 1, innerRadius = 0.45, depth = 0.3) =
   }).translate(0, 0, -depth / 2);
 
 // ---------- 三角形を減らした形 ----------
+// 上から見る前提で、底の面を作らない
 function geometryFromVertices(vertices) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
