@@ -1,10 +1,12 @@
 // クイズとっくんの画面。10問を続けて出す。前にまちがえた問題は createQuiz が優先して出す
 import { createGame } from '../../rules/engine.js';
 import { createQuiz } from '../../rules/quiz.js';
+import { checkMedals } from '../../save/medals.js';
 import { addQuiz, quizLog, weakQuestions } from '../../save/quiz-log.js';
+import { countUp } from '../../save/records.js';
 import { store } from '../../save/storage.js';
 import { sfx } from '../../sound/effects.js';
-import { $, $$, sheet } from '../dom.js';
+import { $, $$, sheet, toast } from '../dom.js';
 import { MAP_CHOICES } from '../map-names.js';
 import { loadMapShape } from '../map-svg.js';
 import { quizPanel } from '../panels/quiz.js';
@@ -98,8 +100,10 @@ export function showQuizTraining(go) {
     '[data-go]': () => go('title'),
     '[data-start]': async () => {
       const result = await askQuestions(choice);
+      if (!result.missed.length) countUp('perfect');
       sfx.star();
       openTrainingResult(go, result);
+      for (const medal of checkMedals()) toast(`🏅 <b>メダル</b> ${medal.icon} ${medal.name}`, 2600);
     },
   });
 }

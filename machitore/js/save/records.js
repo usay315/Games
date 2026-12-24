@@ -16,6 +16,8 @@ const createRecords = () => ({
   best: {},
   top: {},
   log: [],
+  km: 0,
+  ms: 0,
   coop: 0,
   abroad: 0,
   rainbow: 0,
@@ -27,9 +29,9 @@ const createRecords = () => ({
 
 export const records = () => ({ ...createRecords(), ...store.get('rec', {}) });
 
-export function countUp(kind, amount = 1) {
+export function countUp(kind) {
   const saved = records();
-  saved[kind] = (saved[kind] || 0) + amount;
+  saved[kind]++;
   store.set('rec', saved);
 }
 
@@ -56,8 +58,8 @@ export function addResult(game, day = new Date()) {
   const news = [];
   if (!state.regions && updateBest(saved, game, humans, date)) news.push('best');
   news.push(...updateTop(saved, game, humans, date));
-  saved.km = (saved.km || 0) + Math.round(humans.reduce((sum, player) => sum + player.km, 0));
-  saved.ms = (saved.ms || 0) + humans.reduce((sum, player) => sum + player.n.ms, 0);
+  saved.km += Math.round(humans.reduce((sum, player) => sum + player.km, 0));
+  saved.ms += humans.reduce((sum, player) => sum + player.n.ms, 0);
   saved.log = [logEntry(state, date), ...saved.log].slice(0, LOG_KEPT);
   if (state.over.team?.ok) saved.coop++;
   if (state.leg) saved.abroad++;
