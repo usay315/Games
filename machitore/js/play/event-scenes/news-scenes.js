@@ -169,7 +169,7 @@ export function createNewsScenes(context) {
       stage.syncBags();
       sfx.star();
       for (const node of event.spots) stage.spray(stage.map.nodeFrame[node], 10);
-      toast('🌠 ながれ星が 5つの マスに おちた！', 1500);
+      toast(`🌠 ながれ星が ${event.spots.length}つの マスに おちた！`, 1500);
       await waits.pause(400);
     },
   };

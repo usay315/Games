@@ -19,14 +19,13 @@ const JUMP_STEPS = 7;
 const COPIED_TICKET = 'tic1';
 
 export function createItemEffects(context) {
-  const { state, board, emit, yearsPassed, changeMoney } = context;
+  const { state, board, emit, raisedByYear, changeMoney } = context;
 
-  const grown = (amount) => amount * (1 + MONEY_GROWTH * yearsPassed());
+  const grown = (amount) => raisedByYear(amount, MONEY_GROWTH);
   const flyAndLand = (player, node, how) => context.landing.flyAndLand(player.i, node, how);
 
   // いまいるマスと目的地を除いた、まちのマス
-  const otherTowns = (player) =>
-    board.townIds.map((town) => board.towns[town].node).filter((node) => node !== player.at && node !== state.goal);
+  const otherTowns = (player) => board.townNodes.filter((node) => node !== player.at && node !== state.goal);
 
   // ---------- 移動 ----------
 
@@ -60,8 +59,7 @@ export function createItemEffects(context) {
   function flyInRegion(player) {
     const region = context.movement.regionOf(player.at);
     const candidates = otherTowns(player).filter((node) => context.movement.regionOf(node) === region);
-    const allTowns = board.townIds.map((town) => board.towns[town].node);
-    flyAndLand(player, pickOne(state, candidates.length ? candidates : allTowns), 'heli');
+    flyAndLand(player, pickOne(state, candidates.length ? candidates : board.townNodes), 'heli');
   }
 
   function flyNearGoal(player) {
@@ -71,7 +69,7 @@ export function createItemEffects(context) {
   }
 
   function flyToChosenTown(player, { node }) {
-    if (!context.itemTargets.airTowns(player.i).includes(node)) throw new Error('えらべない まち');
+    if (!context.itemTargets.airTowns(player.i).includes(node)) throw new Error('選べないまち');
     flyAndLand(player, node, 'air');
   }
 
@@ -117,14 +115,14 @@ export function createItemEffects(context) {
   }
 
   function buyByPhone(player, { shop }) {
-    if (!context.itemTargets.phoneShops(player.i).includes(shop)) throw new Error('注文 できない');
+    if (!context.itemTargets.phoneShops(player.i).includes(shop)) throw new Error('注文できない店');
     context.shops.buy(player.i, shop);
   }
 
   function renovate(player, { shop }) {
     const shopState = state.shops[shop];
     if (shopState?.o !== player.i || shopState.l >= CONFIG.shop.maxLevel || shop === board.dream) {
-      throw new Error('育てられない');
+      throw new Error('育てられない店');
     }
     shopState.l++;
     emit('grow', { p: player.i, shop, level: shopState.l, price: 0 });
@@ -212,8 +210,8 @@ export function createItemEffects(context) {
     const { id, target, value, shop } = action;
     const player = state.players[state.turn];
     const index = player.items.indexOf(id);
-    if (index < 0) throw new Error('持っていない');
-    if (!context.itemTargets.canUse(id)) throw new Error('いまは 使えない');
+    if (index < 0) throw new Error(`持っていないカプセル：${id}`);
+    if (!context.itemTargets.canUse(id)) throw new Error(`いまは使えないカプセル：${id}`);
     // 3回きっぷは、使うと残りの回数が少ないきっぷに変わる
     const { next } = ITEMS[id];
     if (next) player.items[index] = next;

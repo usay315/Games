@@ -1,4 +1,4 @@
-// タイトルの画面。どの画面へ行くかは main.js の go に任せる
+// タイトルの画面。どの画面へ行くかは navigator.js の go に任せる
 import { medals } from '../../save/medals.js';
 import { savedGames } from '../../save/saves.js';
 import { tickets } from '../../save/tickets.js';
@@ -19,12 +19,12 @@ function menuButtons({ isFirstTime }) {
   const medalBadge = medalCount ? `<small class="md">🏅${medalCount}</small>` : '';
   return [
     `<button class="btn" data-go="zukan">📔 ずかん ${countBadge(townCount)}${medalBadge}</button>`,
-    '<button class="btn" data-go="mine">🏠 じぶんの えき</button>',
-    `<button class="btn" data-go="tix">🎫 きっぷ ${countBadge(tickets().n)}</button>`,
-    '<button class="btn" data-go="train">❓ クイズとっくん</button>',
+    '<button class="btn" data-go="myTown">🏠 じぶんの えき</button>',
+    `<button class="btn" data-go="tickets">🎫 きっぷ ${countBadge(tickets().n)}</button>`,
+    '<button class="btn" data-go="quizTraining">❓ クイズとっくん</button>',
     `<button class="btn${isFirstTime ? ' sun' : ''}" data-go="lesson">🔰 れんしゅう<small> 3分</small></button>`,
-    '<button class="btn" data-go="how">📘 あそびかた</button>',
-    '<button class="btn" data-go="opt">⚙️ せってい</button>',
+    '<button class="btn" data-go="howToPlay">📘 あそびかた</button>',
+    '<button class="btn" data-go="settings">⚙️ せってい</button>',
   ].join('');
 }
 
@@ -35,7 +35,7 @@ export function showTitle(go) {
   const resumeNote = saves.length
     ? `<p class="cap">つづき：${saves.map((saved) => savedGameName(saved.s)).join('　／　')}</p>`
     : '';
-  const mainRow = `<div class="tRow"><button class="btn red big pulse" data-go="mode">🚂 あそぶ</button>${resumeButton}</div>`;
+  const mainRow = `<div class="tRow"><button class="btn red big pulse" data-go="mapSelect">🚂 あそぶ</button>${resumeButton}</div>`;
   const menuRow = `<div class="tRow">${menuButtons({ isFirstTime })}</div>`;
   const screen = showScreen(
     `<div style="height:.5em"></div><div class="mid">${LOGO}${mainRow}${resumeNote}${menuRow}</div><p class="cap">${CREDIT}</p>`,

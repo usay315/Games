@@ -1,17 +1,17 @@
 // 練習。九州だけの小さな地図で、さいころ、行き先、店、カプセル、目的地を1つずつ覚える。
 // ルールは対戦と同じで、次にすることを画面に出すだけ。途中の保存はしない
+import { CONFIG } from '../config.js';
 
 export const LESSON = {
   map: 'japan',
   opts: {
-    lesson: true,
     regions: ['kyushu'],
     years: 1,
     seed: 7,
     pest: 'off',
     tricks: false,
     cheer: false,
-    feat: -2,
+    feat: -2, // 1年目に出る2種類（CONFIG.newByYear）も出さない
     party: false,
     far: 'normal',
     players: [
@@ -36,17 +36,23 @@ export function createCoach(game, { months = Infinity } = {}) {
     return text;
   }
 
+  // 目的地まで6マス以内のときの助言
+  function nearTip(distance) {
+    let roll = `${distance} いじょうの 目が 出たら`;
+    if (distance <= 1) roll = 'どの 目が 出ても';
+    if (distance === 6) roll = '6の 目が 出たら';
+    return once('near', `あと <b>${distance}マス</b>！ ${roll} {着|つ}くよ`);
+  }
+
   function rollTip() {
     const player = state.players[state.turn];
-    const distance = game.dist(state.goal, player.at);
+    const distance = game.distance(state.goal, player.at);
     const hasDiceItem = player.items.some((item) => /^dice/.test(item));
     return (
       once('roll', '下の <b>さいころ</b>を おして みよう。出た 数だけ すすめるよ') ||
       (hasDiceItem && once('bag', '<b>🎒カプセル</b>を おすと、さいころを ふやせるよ。つかって みよう')) ||
       once('goal', `上の 赤い ところが <b>もくてきち</b>。あと <b>${distance}マス</b>だね。一番のりを めざそう`) ||
-      (distance <= 6
-        ? once('near', `あと <b>${distance}マス</b>！ ${distance}より 大きい 目が 出たら {着|つ}くよ`)
-        : null)
+      (distance <= 6 ? nearTip(distance) : null)
     );
   }
 
@@ -65,7 +71,7 @@ export function createCoach(game, { months = Infinity } = {}) {
   function shopTip() {
     return (
       once('shop', 'まちに {着|つ}いた！ お店を <b>買う</b>と、3月の {終|お}わりに もうけが 入るよ') ||
-      once('grow', '同じ まちの お店を ぜんぶ 買うと、もうけが 2{倍|ばい}に なるよ')
+      once('grow', `同じ まちの お店を ぜんぶ 買うと、もうけが ${CONFIG.shop.fullTown}{倍|ばい}に なるよ`)
     );
   }
 
@@ -74,7 +80,7 @@ export function createCoach(game, { months = Infinity } = {}) {
   const TIPS = { roll: rollTip, move: moveTip, shop: shopTip, quiz: quizTip };
 
   return {
-    // この局面で出す助言。なければ null
+    // この場面で出す助言。なければ null
     tip(phase) {
       if (state.round >= months) return null;
       return TIPS[phase]?.() ?? null;

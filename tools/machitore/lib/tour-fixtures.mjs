@@ -1,5 +1,5 @@
 // 巡回（tour.mjs）で、ページを開く前に端末に入れておく記録
-// localStorage のキーは、先頭の machitore. を除いて書く。形は machitore/js/save/profile.js と tickets.js にある
+// localStorage のキーは、先頭の machitore. を除いて書く。形は machitore/js/save/storage.js の一覧から分かる
 
 const SETTINGS = { pace: 1.6, cpu: 'fast', guide: 'auto' };
 

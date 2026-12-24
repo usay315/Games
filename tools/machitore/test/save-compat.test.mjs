@@ -87,7 +87,7 @@ test('盤の版（map）の項目がない古いつづきは、まちも温泉�
     { mapData: japan, oldTownCount: 104, newTownCount: 155 },
     { mapData: world, oldTownCount: 92, newTownCount: 126 },
   ]) {
-    const oldBoard = buildBoard(mapData, { map: 1 });
+    const oldBoard = buildBoard(mapData, { version: 1 });
     assert.equal(Object.keys(oldBoard.towns).length, oldTownCount);
     assert.equal(Object.keys(buildBoard(mapData, {}).towns).length, newTownCount);
     assert.ok(!oldBoard.nodes.some((node) => node.kind === 'onsen' || node.kind === 'airport'));

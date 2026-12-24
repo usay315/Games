@@ -73,7 +73,7 @@ export async function editMyTown(go, savedTown, map = savedTown?.map || 'japan')
       return;
     }
     saveTown(town);
-    go('mine');
+    go('myTown');
   };
   onSegment(screen, (key, value) => {
     if (key === 'map') editMyTown(go, null, value);
@@ -88,12 +88,12 @@ export async function editMyTown(go, savedTown, map = savedTown?.map || 'japan')
     }
   });
   handleClicks(screen, {
-    '[data-go]': () => go('mine'),
+    '[data-go]': () => go('myTown'),
     '[data-ic]': (button) => openShopKindSheet(town.shops, Number(button.dataset.ic)),
     '[data-del]': (button) => {
       if (!confirmDelete(button)) return;
       deleteMyTown(town.id);
-      go('mine');
+      go('myTown');
     },
     '[data-ok]': finish,
   });

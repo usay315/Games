@@ -1,6 +1,6 @@
-// 旅のしおりの地図。通った県や国の色、プレイヤーごとの道、着いたもくてきちの番号をかく
+// 旅のしおりの地図。通った県や国の色、プレイヤーごとの道、着いた目的地の番号をかく
 import { PLAYER_COLORS } from '../../characters.js';
-import { trailLines } from '../../rules/trail.js';
+import { trailLines } from '../trail.js';
 import { createPlotter } from '../flat-map.js';
 import { mapPaths } from '../map-svg.js';
 import { travelersOf } from './trip-data.js';
@@ -44,7 +44,7 @@ function trails({ mapData, trip, towns, toPoint, mm }) {
     .join('');
 }
 
-// 人が一番のりしたもくてきちに、着いた順の番号を付ける。同じまちの2つ目からは右へずらす
+// 人が一番のりした目的地に、着いた順の番号を付ける。同じまちの2つ目からは右へずらす
 function goalMarks({ trip, towns, toPoint, mm }) {
   const goals = trip.p.flatMap((player, i) =>
     player.won.map((townId, n) => ({ town: towns[townId], color: PLAYER_COLORS[i], number: n + 1, isHuman: player.h })),

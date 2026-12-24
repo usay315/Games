@@ -41,7 +41,7 @@ async function visitAirportAndOnsen(tour, onsenTown) {
 // 近畿から九州までの、西日本だけの盤で始める
 async function visitWesternJapan(tour) {
   await tour.returnToTitle();
-  await tour.go('mode');
+  await tour.go('mapSelect');
   await tour.tap('[data-m="part"]');
   await tour.waitFor('[data-r]');
   await tour.tap('[data-r^="kinki,chugoku"]');

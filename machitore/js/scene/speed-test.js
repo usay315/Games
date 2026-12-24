@@ -25,11 +25,12 @@ export function walkPath(board, from, count) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// 計測して、保存する形の結果を返す。場面が始まるたびに onPart(場面のキー) を呼ぶ
+// 計測して、保存する形の結果を返す。場面が始まるたびに onPart(場面のキー) を呼ぶ。
+// createStage を引数で受けとるのは、このファイルを three.js なしで読めるようにして、計算の部分を Node でテストするため
 /** @returns {Promise<import('../save/speed-results.js').SpeedResult>} */
-export async function measureSpeed({ createStage, canvas, mapData, url, font, onPart }) {
+export async function measureSpeed({ createStage, canvas, mapData, onPart }) {
   const game = createBusyGame(mapData);
-  const stage = await createStage(canvas, game, mapData, { url, font });
+  const stage = await createStage(canvas, game, mapData);
   const runners = { dice: rollDice, go: moveToken, map: zoomMap };
   const res = {};
   let draw = [0, 0];

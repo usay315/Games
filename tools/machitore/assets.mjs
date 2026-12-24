@@ -4,7 +4,7 @@
 //   何も書かなければ全部を作る。flags を作る前に、tools/machitore で npm ci をしておく
 //     fonts      ゲームで使う文字だけに絞ったフォント。画面の文やまちの名前を変えたら作りなおす
 //     faces      3Dモデルから撮るキャラの顔
-//     landmarks  ランドマークの3Dから撮る写真。js/scene/landmarks.js の形を変えたら作りなおす
+//     landmarks  名所の3Dから撮る写真。js/scene/landmarks.js の形を変えたら作りなおす
 //     flags      国旗の SVG（flag-icons、MIT）。地図にある国の分だけ
 //     icons      ホーム画面に置くときのアイコン
 import path from 'node:path';
@@ -79,7 +79,7 @@ async function makeLandmarks() {
   const photos = Object.entries(await shootPage('landmarks.html', 'shoot'));
   let bytes = 0;
   for (const [townId, photo] of photos) bytes += await saveDataUrl(`lm_${townId}.webp`, photo.url);
-  log.ok(`ランドマークの写真 ${photos.length}枚、合計 ${fmtBytes(bytes)}`);
+  log.ok(`名所の写真 ${photos.length}枚、合計 ${fmtBytes(bytes)}`);
   log.info(`  三角形の数：${photos.map(([townId, photo]) => `${townId} ${photo.tris}`).join('、')}`);
 }
 

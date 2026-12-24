@@ -23,7 +23,7 @@ export function buildPest() {
   });
   const group = new THREE.Group().add(body);
 
-  // open は口の開き（0〜1）。targetOpen・targetScale へ、毎コマ近づける
+  // open は口の開き（0〜1）。targetOpen・targetScale へ、毎フレーム近づける
   const state = {
     open: MOUTH_CLOSED,
     targetOpen: MOUTH_CLOSED,

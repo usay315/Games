@@ -7,7 +7,8 @@ import { toast } from '../../ui/dom.js';
 import { placeName } from '../../ui/texts.js';
 import { nameTag, speakerOf } from '../messages.js';
 
-// 理由（money の why）ごとの見せ方。ここにない理由は、音と紙ふぶきも付ける
+// お金が動いた理由（money の why）ごとの見せ方。下の2つの表にない理由では、音を鳴らし、もらったときは星も散らす。
+
 // 別の出来事で見せるので、金額の表示だけを合わせるもの
 const COUNT_ONLY = ['income', 'leader', 'debt', 'buy', 'grow', 'bank', 'store', 'prep', 'sellshop'];
 // 別の出来事と一緒に、駒の上に金額を浮かべるもの
@@ -125,7 +126,11 @@ export function createShopScenes(context) {
       sfx.star();
       effects.confetti(stage.tokenFrame(event.p), 40, { speed: 12, life: 1.5 });
       const town = placeName(board.towns[event.town]);
-      await messages.shout('まちの スター！', 1200, `${town}の お店が ぜんぶ そろった。もうけ 2{倍|ばい}`);
+      await messages.shout(
+        'まちの スター！',
+        1200,
+        `${town}の お店が ぜんぶ そろった。もうけ ${CONFIG.shop.fullTown}{倍|ばい}`,
+      );
     },
 
     // カプセルの「大売り出し」

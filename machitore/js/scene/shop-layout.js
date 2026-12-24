@@ -1,4 +1,4 @@
-// まちのまわりの、店と特別な建物の置き場所。線路とランドマークの方角を避け、たがいに離して並べる
+// まちのまわりの、店と特別な建物の置き場所。線路と名所の方角を避け、たがいに離して並べる
 
 // 方角の候補の数。まちのまわりを等分する
 const DIRECTIONS = 36;
@@ -6,7 +6,7 @@ const DIRECTIONS = 36;
 const SHOP_DISTANCE = 2.35;
 const BUILDING_DISTANCE = 2.5;
 const DREAM_DISTANCE = 3.1;
-// これより近いランドマークだけを避ける
+// これより近い名所だけを避ける
 const NEAR_LANDMARK = 4.6;
 
 /**
@@ -60,7 +60,7 @@ function specialBuildings(board, node) {
   return kinds;
 }
 
-// まちから出る線路（これから開通するものも含む）と、近くのランドマークの方角
+// まちから出る線路（これから開通するものも含む）と、近くの名所の方角
 function occupiedAngles(board, map, node) {
   const frame = map.nodeFrame[node.i];
   const planned = board.plans

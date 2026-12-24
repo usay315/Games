@@ -74,7 +74,7 @@ export function createMessages({ panel, floatLayer, stage, waits, speedControl, 
     if (!learnFeature(feature)) return false;
     const startedAt = performance.now();
     await tell(`<span class="badge">あたらしい！</span> ${html}`, { emoji }, 4200);
-    playLog.note(performance.now() - startedAt < CONFIG.playLog.quick * 1000);
+    playLog.addExplanation(performance.now() - startedAt < CONFIG.playLog.quick * 1000);
     return true;
   }
 

@@ -21,9 +21,9 @@ const DUEL_SHOP_HIGHEST = 1800;
 export const jankenWinner = (a, b) => [0, -1, 1][(a - b + 3) % 3];
 
 export function createParty(context) {
-  const { state, board, emit, yearsPassed, roundedForYear, changeMoney, isFeatureOpen } = context;
+  const { state, board, emit, roundedForYear, raisedByYear, changeMoney, isFeatureOpen } = context;
   const { players } = state;
-  const isEnabled = () => state.opts.party !== false;
+  const isEnabled = () => state.opts.party;
 
   // ---------- じゃんけん ----------
 
@@ -183,13 +183,13 @@ export function createParty(context) {
     const next = BAG_SIZES.find(([size]) => size > bagOf(playerIndex));
     if (!next) return null;
     const [size, price] = next;
-    return { size, price: roundToTen(price * (1 + BAG_PRICE_GROWTH * yearsPassed())) };
+    return { size, price: roundToTen(raisedByYear(price, BAG_PRICE_GROWTH)) };
   }
 
   function buyBag(playerIndex) {
     const player = players[playerIndex];
     const bag = nextBag(playerIndex);
-    if (!state.pend.stock || !bag || player.money < bag.price) throw new Error('買えない バッグ');
+    if (!state.pend.stock || !bag || player.money < bag.price) throw new Error('買えないバッグ');
     player.bag = bag.size;
     emit('bag', { p: playerIndex, size: bag.size, price: bag.price });
     changeMoney(playerIndex, -bag.price, 'store');

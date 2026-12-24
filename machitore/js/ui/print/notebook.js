@@ -1,4 +1,4 @@
-// 自由研究ノート。表紙、旅のしおり、白地図、たしかめる紙を1さつにまとめて、一度に印刷する
+// 自由研究ノート。表紙、旅のしおり、白地図、確かめる紙を1冊にまとめて、一度に印刷する
 // ゲームで聞いた話を写すだけで終わらないように、本や地図で本当かを調べて書く欄を付ける
 import { STORY_KINDS } from '../../rules/shop-stories.js';
 import { recentTrips } from '../../save/trips.js';
@@ -137,7 +137,7 @@ const addPageNumber = (paperHTML, page, pageCount) =>
     (_, footer, end) => `${footer}　／　${page}／${pageCount}ページ</div>${end}`,
   );
 
-// 1さつ分の紙の HTML を、順に並べて返す
+// 1冊分の紙の HTML を、順に並べて返す
 // mapDataById と shapesById は、地図の id ごとの地図のデータと形。maps は入れる白地図
 export function notebookPages(trips, mapDataById, shapesById, { maps = [] } = {}) {
   const pageCount = trips.length + maps.length + 2;

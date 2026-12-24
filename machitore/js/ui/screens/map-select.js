@@ -85,7 +85,7 @@ async function showRegionSelect(go) {
   });
   const screen = showScreen(`${topBar('どの 地方で {遊|あそ}ぶ？')}${sections.join('')}`, 'solid');
   handleClicks(screen, {
-    '[data-go]': () => go('mode'),
+    '[data-go]': () => go('mapSelect'),
     '[data-r]': (button) => {
       const { m: map, r: regionIds } = button.dataset;
       const { name } = REGION_GROUPS[map].find((group) => group.regions.join(',') === regionIds);

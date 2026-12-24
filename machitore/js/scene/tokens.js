@@ -20,7 +20,7 @@ export const parkedDirection = (frame, target) =>
 /**
  * @typedef {object} Token
  * @property {number} playerIndex
- * @property {object} vehicle 乗りもの（models.js の buildVehicle の返り値）
+ * @property {object} vehicle 乗りもの（models/vehicles.js の buildVehicle の返り値）
  * @property {THREE.Group} rider キャラを入れる場所
  * @property {THREE.Mesh} shadow 足もとの丸い影
  * @property {THREE.Vector3} pos 地面の上の位置

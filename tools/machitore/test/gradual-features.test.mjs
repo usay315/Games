@@ -31,7 +31,7 @@ test('遊びの数は、1年目に2つ、2年目に5つ、3年目に全部と増
   const featuresIn = (feat, year) => {
     const game = createGame(MAPS.japan, { seed: 1, feat, players: createPlayers(2) });
     game.state.year = year;
-    return FEATURES.filter((feature) => game.happenings.has(feature));
+    return FEATURES.filter((feature) => game.isFeatureOpen(feature));
   };
   assert.deepEqual(featuresIn(0, 1), FEATURES.slice(0, 2));
   assert.deepEqual(featuresIn(0, 2), FEATURES.slice(0, 5));

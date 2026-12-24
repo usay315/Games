@@ -5,8 +5,6 @@ import { ITEMS } from './items.js';
 import { pickOne, pickWeighted } from './random.js';
 
 const STORE = CONFIG.store;
-// 最下位のプレイヤーに良いカプセルを出やすくする強さ
-const CATCH_UP = CONFIG.catchup.capsule * 4;
 // カプセル屋の棚に並べる「進む」カプセルを、安いものと高いものに分ける値段
 const CHEAP_MOVE_PRICE = 220;
 // 売り値を計算するときの、元の値段の下限。値段が 0 のカプセル（おとしだまなど）も売れるようにする
@@ -22,12 +20,12 @@ export function mostCommonIndex(items) {
 }
 
 export function createCapsules(context) {
-  const { state, board, emit, isCoop, yearsPassed, isFeatureOpen } = context;
+  const { state, board, emit, isCoop, raisedByYear, isFeatureOpen } = context;
   let isAutoDiscard = false;
 
   // ふしぎな石は1人1つまで。カプセル屋の棚（playerIndex がない）には並べない
   function canDrawRock(playerIndex) {
-    if (state.opts.party === false || !isFeatureOpen('rock') || playerIndex == null) return false;
+    if (!state.opts.party || !isFeatureOpen('rock') || playerIndex == null) return false;
     return !state.players[playerIndex].items.includes('rock');
   }
 
@@ -49,7 +47,7 @@ export function createCapsules(context) {
   // 無作為に選んだカプセルを渡し、その id を返す。最下位のプレイヤーには、良いものが出やすい
   function draw(playerIndex, why) {
     const isLast = context.standings.isLast(playerIndex);
-    const weightOf = (id) => ITEMS[id].weight * (isLast ? 1 + ITEMS[id].good * CATCH_UP : 1);
+    const weightOf = (id) => ITEMS[id].weight * (isLast ? 1 + ITEMS[id].good * CONFIG.catchup.capsule : 1);
     return give(playerIndex, pickWeighted(state, availableItems(playerIndex), weightOf), why, isLast);
   }
 
@@ -83,7 +81,7 @@ export function createCapsules(context) {
     return state.month >= STORE.from || state.month <= 3;
   }
 
-  const priceOf = (id) => roundToTen(ITEMS[id].price * (1 + STORE.perYear * yearsPassed()));
+  const priceOf = (id) => roundToTen(raisedByYear(ITEMS[id].price, STORE.perYear));
   const sellPriceOf = (id) => roundToTen(Math.max(LOWEST_SELL_BASE, priceOf(id)) * STORE.sell);
 
   // まちのカプセル屋に並べるカプセルを、種類が偏らないように選ぶ。店がないまちなら null

@@ -1,4 +1,5 @@
 // 行き先の入力。地図のマス、まちのボタン、キーボードのどれでも選べて、もう一度選ぶか「行く」で決まる
+import { distancesFrom } from '../rules/paths.js';
 import { settings } from '../save/settings.js';
 import { sfx } from '../sound/effects.js';
 import { $, nameWithKana } from '../ui/dom.js';
@@ -32,7 +33,7 @@ export function createMoveInput(context) {
   function readChoices(player) {
     const { n: steps, to: paths } = game.options();
     const nodes = [...paths.keys()];
-    const goalDistances = game.goalKnown() ? stage.distFrom(state.goal) : null;
+    const goalDistances = game.goalKnown() ? distancesFrom(board, state.goal) : null;
     const best = goalDistances && isGuided(player) ? nearestToGoal(nodes, goalDistances) : null;
     // まちは、目的地に近い順に並べる。地図がこみあっていても選べるように、ボタンでも出す
     const townNodes = nodes
@@ -103,7 +104,7 @@ export function createMoveInput(context) {
 
   // 行けるマスに印を付け、すべて画面に入るようにカメラを引く
   function showChoicesOnMap(here, { nodes, best }) {
-    stage.setMarks(
+    stage.setDestinationMarks(
       nodes.map((node) => ({ n: node, town: isTown(node) })),
       best,
     );
@@ -114,8 +115,8 @@ export function createMoveInput(context) {
   }
 
   function clearMap() {
-    stage.setMarks([]);
-    stage.setPath(0, null);
+    stage.setDestinationMarks([]);
+    stage.setDestinationPath(0, null);
     stage.map.focusLabels(null);
     stage.shift();
   }
@@ -145,7 +146,7 @@ export function createMoveInput(context) {
         }
         selected = node;
         sfx.toggle();
-        stage.setPath(here, paths.get(node));
+        stage.setDestinationPath(here, paths.get(node));
         draw();
       }
 
@@ -194,7 +195,7 @@ export function createMoveInput(context) {
       stage.handlers.onTap = onTap;
       if (nodes.length === 1) {
         selected = nodes[0];
-        stage.setPath(here, paths.get(selected));
+        stage.setDestinationPath(here, paths.get(selected));
       }
       draw();
       progress.cancelInput = () => finish(null);

@@ -41,7 +41,7 @@ async function visitNotebook(tour) {
 }
 
 async function visitPlayLog(tour) {
-  await tour.go('opt');
+  await tour.go('settings');
   await tour.waitFor('[data-spd]');
   await tour.page.evaluate(() => document.querySelector('[data-del]').scrollIntoView({ block: 'end' }));
   await tour.shot('h05-option');

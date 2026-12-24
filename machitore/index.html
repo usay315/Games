@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="css/measure.css?v=20261224a">
 <link rel="stylesheet" href="css/print.css?v=20261224a">
 <link rel="stylesheet" href="css/small-screen.css?v=20261224a">
-<!-- three.js は テニスゲームと 同じ 版（0.160.0）。?v= は ゲームを 変えたら 新しくする（下の importmap・script・css の 3か所） -->
+<!-- three.js はテニスのゲームと同じ版。js/ と data/ の一覧と、すべての ?v= は、手で直さずに tools/machitore/version.mjs で書きかえる -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -110,7 +110,6 @@
   "./js/rules/state.js": "./js/rules/state.js?v=20261224a",
   "./js/rules/steps.js": "./js/rules/steps.js?v=20261224a",
   "./js/rules/town-events.js": "./js/rules/town-events.js?v=20261224a",
-  "./js/rules/trail.js": "./js/rules/trail.js?v=20261224a",
   "./js/rules/trip.js": "./js/rules/trip.js?v=20261224a",
   "./js/rules/turn.js": "./js/rules/turn.js?v=20261224a",
   "./js/rules/weather.js": "./js/rules/weather.js?v=20261224a",
@@ -200,7 +199,6 @@
   "./js/scene/sights/sight-type.js": "./js/scene/sights/sight-type.js?v=20261224a",
   "./js/scene/speed-test.js": "./js/scene/speed-test.js?v=20261224a",
   "./js/scene/stage-context.js": "./js/scene/stage-context.js?v=20261224a",
-  "./js/scene/stage-options.js": "./js/scene/stage-options.js?v=20261224a",
   "./js/scene/stage.js": "./js/scene/stage.js?v=20261224a",
   "./js/scene/token-moves.js": "./js/scene/token-moves.js?v=20261224a",
   "./js/scene/tokens.js": "./js/scene/tokens.js?v=20261224a",
@@ -242,8 +240,8 @@
   "./js/ui/panels/town.js": "./js/ui/panels/town.js?v=20261224a",
   "./js/ui/panels/year.js": "./js/ui/panels/year.js?v=20261224a",
   "./js/ui/print/blank-map.js": "./js/ui/print/blank-map.js?v=20261224a",
+  "./js/ui/print/notebook.js": "./js/ui/print/notebook.js?v=20261224a",
   "./js/ui/print/print-view.js": "./js/ui/print/print-view.js?v=20261224a",
-  "./js/ui/print/study-note.js": "./js/ui/print/study-note.js?v=20261224a",
   "./js/ui/print/trip-data.js": "./js/ui/print/trip-data.js?v=20261224a",
   "./js/ui/print/trip-map.js": "./js/ui/print/trip-map.js?v=20261224a",
   "./js/ui/print/trip-sheet.js": "./js/ui/print/trip-sheet.js?v=20261224a",
@@ -253,22 +251,23 @@
   "./js/ui/screens/my-town-map.js": "./js/ui/screens/my-town-map.js?v=20261224a",
   "./js/ui/screens/my-town-shops.js": "./js/ui/screens/my-town-shops.js?v=20261224a",
   "./js/ui/screens/my-town.js": "./js/ui/screens/my-town.js?v=20261224a",
-  "./js/ui/screens/options.js": "./js/ui/screens/options.js?v=20261224a",
   "./js/ui/screens/play-log-view.js": "./js/ui/screens/play-log-view.js?v=20261224a",
   "./js/ui/screens/quiz-training.js": "./js/ui/screens/quiz-training.js?v=20261224a",
   "./js/ui/screens/result.js": "./js/ui/screens/result.js?v=20261224a",
   "./js/ui/screens/saved-games.js": "./js/ui/screens/saved-games.js?v=20261224a",
   "./js/ui/screens/screen-base.js": "./js/ui/screens/screen-base.js?v=20261224a",
+  "./js/ui/screens/settings.js": "./js/ui/screens/settings.js?v=20261224a",
   "./js/ui/screens/setup-sheets.js": "./js/ui/screens/setup-sheets.js?v=20261224a",
   "./js/ui/screens/setup-view.js": "./js/ui/screens/setup-view.js?v=20261224a",
   "./js/ui/screens/setup.js": "./js/ui/screens/setup.js?v=20261224a",
-  "./js/ui/screens/speed-result.js": "./js/ui/screens/speed-result.js?v=20261224a",
+  "./js/ui/screens/speed-test-view.js": "./js/ui/screens/speed-test-view.js?v=20261224a",
   "./js/ui/screens/tickets.js": "./js/ui/screens/tickets.js?v=20261224a",
   "./js/ui/screens/title-logo.js": "./js/ui/screens/title-logo.js?v=20261224a",
   "./js/ui/screens/title.js": "./js/ui/screens/title.js?v=20261224a",
   "./js/ui/segment-buttons.js": "./js/ui/segment-buttons.js?v=20261224a",
   "./js/ui/settings-rows.js": "./js/ui/settings-rows.js?v=20261224a",
   "./js/ui/texts.js": "./js/ui/texts.js?v=20261224a",
+  "./js/ui/trail.js": "./js/ui/trail.js?v=20261224a",
   "./js/ui/zukan/collection-tabs.js": "./js/ui/zukan/collection-tabs.js?v=20261224a",
   "./js/ui/zukan/record-tab.js": "./js/ui/zukan/record-tab.js?v=20261224a",
   "./js/ui/zukan/shop-tab.js": "./js/ui/zukan/shop-tab.js?v=20261224a",

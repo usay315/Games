@@ -27,7 +27,7 @@ npm run lint && npm run format:check && (cd tools/machitore && npm test)
 | `js/main.js` | 入り口。読みこんだだけで動き始めるのは、このファイルだけ |
 | `js/navigator.js` | 画面の行き来。タイトルとメニュー、対戦、速さの計測を切りかえる |
 | `js/title-globe.js`、`js/next-trip.js` | タイトルの後ろで回る地球と、「もう一度遊ぶ」の設定作り |
-| `js/config.js`、`js/characters.js` | 調整する数字と、キャラの表 |
+| `js/config.js`、`js/characters.js` | 調整する数字と、キャラの表。1つの出来事やカプセルだけで使う細かい値は、`js/rules/` のそれぞれのファイルの先頭にある |
 | `js/kana.js` | ふりがなの書き方 `{漢字\|かな}` の処理 |
 | `js/rules/` | ルールの計算と CPU。画面、音、3D に触れない |
 | `js/play/` | 対戦の進行。行動を待ち、起きた出来事を順に見せる |
@@ -42,7 +42,9 @@ npm run lint && npm run format:check && (cd tools/machitore && npm test)
 ### 読む向き
 
 ```
-main、navigator、title-globe → play、scene、ui、sound、save
+main、navigator → play、scene、ui、sound、save、title-globe、next-trip
+title-globe → rules、scene、ui
+next-trip → save
 play  → rules、scene、ui、sound、save
 ui    → rules、sound、save
 scene → rules、save（設定とメダルを読む）
@@ -50,9 +52,9 @@ sound → save（設定を読む）
 rules、save は、上のどれも読まない
 ```
 
-`config.js`、`characters.js`、`kana.js` は、どこから読んでもよい。
+`config.js`、`characters.js`、`kana.js` は、どこから読んでもよい。この3つは、ほかのファイルを読まない。
 
-- `rules/` は `config.js` と、受けとった地図のデータだけを使う。DOM、three.js、`localStorage` には触れない。乱数も `random.js` から引く（例外は後の「はまりやすい所」にある CPU だけ）。テストと `tools/machitore` の道具が Node でそのまま読むので、この性質をくずさない
+- `rules/` は、この3つと、受けとった地図のデータだけを使う。DOM、three.js、`localStorage` には触れない。乱数も `random.js` から引く（例外は後の「はまりやすい所」にある CPU だけ）。テストと `tools/machitore` の道具が Node でそのまま読むので、この性質をくずさない
 - `ui/` は `rules/` の計算（盤、総資産、クイズ）を使うが、対戦の状態は書きかえない
 - `scene/` と `ui/` はたがいを読まない。両方を動かすのは `play/` と `navigator.js`
 - 向きが守られているかは、`tools/machitore/test/files.test.mjs` が確かめる
@@ -115,7 +117,7 @@ rules、save は、上のどれも読まない
 
 | したいこと | 変える場所 | 確かめ方 |
 |---|---|---|
-| もうけや賞金などの数字を変える | `js/config.js` | `balance.mjs`、`pace.mjs` |
+| もうけや賞金などの数字を変える | `js/config.js`。なければ、`js/rules/` のその遊びのファイルの先頭 | `balance.mjs`、`pace.mjs` |
 | まちや店を足す | `data/more-*.js`（形は `SCHEMA.md`） | `check-data.mjs`、`assets.mjs fonts`、`tour.mjs` |
 | 名所の3Dを足す | `js/scene/landmarks/` の地方のファイルと、`landmarks.js` の一覧 | `assets.mjs landmarks` |
 | カプセルを足す | `js/rules/items.js`（表）、`item-effects.js`（効果）、`item-targets.js`（使える条件）、`cpu-items.js`（CPU の使いどき） | `npm test`、`balance.mjs` |
@@ -128,6 +130,7 @@ rules、save は、上のどれも読まない
 - 1・2年生で習う漢字だけをそのまま使う。ほかは `{漢字|かな}` と書き、画面に出す所で `ruby()` か `htmlToElement()` を通すと、ふりがなになる
 - 単語の間に空白を入れる。コメントと資料には入れない
 - フォントには、使う字だけを入れてある。新しい字を使ったら `assets.mjs fonts` で作りなおす
+- 文の中の数字（「3か月」「2倍」）は、`config.js` にある値なら `CONFIG` から読んで入れる。`js/rules/` の先頭にある値は文に直接書いてあるので、変えたら文も直す
 
 ### 古いファイルとの混ざり
 
@@ -149,7 +152,7 @@ node tools/machitore/version.mjs 20270101a
 
 ## はまりやすい所
 
-- **CPU の乱数**：CPU の迷いには `Math.random` を使い、`state.seed` を進めない。CPU に考えさせただけで、その後のさいころの目が変わるのを防ぐため。テストでは `chooseAction(game, rand)` に決まった乱数を渡す
+- **CPU の乱数**：CPU がどの行動を選ぶかには `Math.random` を使い、`state.seed` を進めない。CPU の行動を計算しただけで、その後のさいころの目が変わるのを防ぐため。テストでは `chooseAction(game, rand)` に決まった乱数を渡す
 - **人と CPU の入れかえ**：対戦の途中でも、メニューから入れかえられる。待っている入力は `progress.restartAction` で中止して、待ちなおす
 - **地方だけの盤**：店と線路の番号は、地図全体の番号ではなく、その盤の中の番号になる
 - **盤の版**：`state.opts.map` が 1 の保存データは、まちを足す前の盤で作りなおす。`buildBoard` が分ける

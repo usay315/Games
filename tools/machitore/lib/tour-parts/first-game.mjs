@@ -34,7 +34,7 @@ const SHOT_NAMES = { town: '19-town', settle: '20-settle', rank: '21-rank', resu
 
 async function visitMenus(tour) {
   await tour.shot('01-title');
-  await tour.go('mode');
+  await tour.go('mapSelect');
   await tour.shot('02-mode');
   await tour.tap('[data-m="part"]');
   await tour.waitFor('[data-r]');
@@ -66,11 +66,11 @@ async function visitZukan(tour) {
 }
 
 async function visitGuideAndTraining(tour) {
-  await tour.go('how');
+  await tour.go('howToPlay');
   await tour.shot('08-how');
-  await tour.go('opt');
+  await tour.go('settings');
   await tour.shot('09-option');
-  await tour.go('train');
+  await tour.go('quizTraining');
   await tour.shot('10-train');
   await tour.tap('[data-start]');
   await tour.waitFor(BUTTONS.quizChoice);
@@ -81,16 +81,16 @@ async function visitGuideAndTraining(tour) {
   await tour.clearPanel();
 }
 
-// 盤のランドマークを画面の真ん中に出して、さわる
+// 盤の名所を画面の真ん中に出して、さわる
 async function tapLandmark(tour, townId) {
   await tour.page.evaluate((id) => {
     const { stage } = window.__mt.play;
-    stage.look(stage.markOf(id).frame.p, { now: true });
+    stage.look(stage.landmarkOf(id).frame.p, { now: true });
   }, townId);
   await tour.wait(200);
   await tour.page.evaluate((id) => {
     const { stage } = window.__mt.play;
-    const point = stage.project(stage.markOf(id).frame, 1);
+    const point = stage.project(stage.landmarkOf(id).frame, 1);
     stage.handlers.onTap(point.x, point.y);
   }, townId);
   await tour.waitFor('.sheet.lm');

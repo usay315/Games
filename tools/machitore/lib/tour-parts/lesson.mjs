@@ -51,6 +51,6 @@ export async function tourLesson(tour) {
   }
   await tour.waitFor(LESSON_END, 2000);
   await tour.shot('d03-lesson-end');
-  await tour.tap(`${LESSON_END} [data-r="mode"]`);
+  await tour.tap(`${LESSON_END} [data-r="mapSelect"]`);
   await tour.waitFor('.mode');
 }

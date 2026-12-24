@@ -12,7 +12,7 @@ const frames = (count, milliseconds) => Array(count).fill(milliseconds);
 const smooth = summarizeFrames(frames(120, 1000 / 60));
 const withStalls = summarizeFrames([...frames(95, 1000 / 60), ...frames(5, 100)]);
 
-test('1コマごとの時間から、平均の回数と、遅いときの回数を出す', () => {
+test('1フレームごとの時間から、平均の回数と、遅いときの回数を出す', () => {
   assert.deepEqual(smooth, { fps: 60, low: 60, n: 120 });
   assert.equal(withStalls.low, 10);
   assert.ok(withStalls.fps < 50);

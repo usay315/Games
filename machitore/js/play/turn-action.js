@@ -1,4 +1,4 @@
-// 局面ごとに、次の行動を決めてもらう。人なら画面の入力を待ち、CPU なら rules/cpu.js で選ぶ
+// 場面ごとに、次の行動を決めてもらう。人なら画面の入力を待ち、CPU なら rules/cpu.js で選ぶ
 import { chooseAction } from '../rules/cpu.js';
 import { sfx } from '../sound/effects.js';
 import { $ } from '../ui/dom.js';
@@ -23,7 +23,7 @@ export function createTurnAction(context) {
     stage.handlers.onTap = mapView.tap;
     const action = await askRoll(state.turn);
     stage.handlers.onTap = null;
-    // 地図をタップして開いた、まちかランドマークの画面が残っていれば閉じる
+    // 地図をタップして開いた、まちか名所の画面が残っていれば閉じる
     $('.sheet.town .row [data-a="close"], .sheet.lm [data-x]', panel)?.click();
     return action;
   }
@@ -72,7 +72,7 @@ export function createTurnAction(context) {
       first: isFirstVisit,
       quizLv: player.quizLv,
       onWhy: (story) => {
-        playLog.hear(playerIndex, performance.now());
+        playLog.openStory(playerIndex, performance.now());
         messages.talk(story.text, true);
       },
     });
@@ -82,7 +82,7 @@ export function createTurnAction(context) {
   async function shop() {
     if (!progress.openShop) progress.openShop = await openShop();
     const action = await progress.openShop.next();
-    if (action.type !== 'buy') playLog.shut(performance.now());
+    if (action.type !== 'buy') playLog.closeStory(performance.now());
     if (action.type === 'leave') {
       progress.openShop.close();
       progress.openShop = null;
@@ -92,7 +92,7 @@ export function createTurnAction(context) {
     return action;
   }
 
-  // 局面（state.phase）ごとの、人への聞き方
+  // 場面（state.phase）ごとの、人への聞き方
   const HUMAN_ACTIONS = {
     roll,
     move: () => askMove(state.turn),
@@ -115,8 +115,8 @@ export function createTurnAction(context) {
   // CPU が選んだ行き先を、少しの間だけ地図に出す
   async function showCpuMove(node) {
     const { to: paths } = game.options();
-    stage.setMarks([...paths.keys()].map((n) => ({ n, town: board.nodes[n].kind === 'town' })));
-    stage.setPath(state.players[state.turn].at, paths.get(node));
+    stage.setDestinationMarks([...paths.keys()].map((n) => ({ n, town: board.nodes[n].kind === 'town' })));
+    stage.setDestinationPath(state.players[state.turn].at, paths.get(node));
     await waits.pause(560);
   }
 

@@ -28,11 +28,11 @@ function startState(seed = 5) {
 }
 
 function recordTurn(log, state, playerIndex, seconds) {
-  log.turn(playerIndex, state);
+  log.startTurn(playerIndex, state);
   // 1回の手番の中で2回考えた形にして、足し算になることも確かめる
-  log.act(playerIndex, (seconds / 2) * 1000);
-  log.act(playerIndex, (seconds / 2) * 1000);
-  log.end();
+  log.addThinkingTime(playerIndex, (seconds / 2) * 1000);
+  log.addThinkingTime(playerIndex, (seconds / 2) * 1000);
+  log.endTurn();
 }
 
 beforeEach(clearStorage);
@@ -44,22 +44,22 @@ test('人の手番だけを数え、最初の3回の考えた秒数を残す。1
   for (const seconds of [50, 60, 40, 5]) recordTurn(log, state, HUMAN, seconds);
   assert.deepEqual(human.first, [50, 60, 40]);
   assert.equal(human.turns, 4);
-  log.turn(CPU, state);
-  log.end();
+  log.startTurn(CPU, state);
+  log.endTurn();
   assert.equal(log.data.p[CPU].turns, 0);
   const secondsBefore = human.sec;
-  log.act(HUMAN, 9_000_000);
+  log.addThinkingTime(HUMAN, 9_000_000);
   assert.equal(human.sec, secondsBefore + MAX_STEP_SECONDS);
 });
 
 test('店の話は、開いた回数、すぐ閉じた回数、読んだ秒数を数える。閉じたあとの時間は足さない', () => {
   const log = createPlayLog(startState());
-  log.hear(HUMAN, 0);
-  log.shut(800);
-  log.hear(HUMAN, 1000);
-  log.hear(HUMAN, 6000);
-  log.shut(9000);
-  log.shut(99999);
+  log.openStory(HUMAN, 0);
+  log.closeStory(800);
+  log.openStory(HUMAN, 1000);
+  log.openStory(HUMAN, 6000);
+  log.closeStory(9000);
+  log.closeStory(99999);
   const { why, fast, read } = log.data.p[HUMAN];
   assert.deepEqual({ why, fast, read }, { why: 3, fast: 1, read: 8.8 });
 });
@@ -67,17 +67,17 @@ test('店の話は、開いた回数、すぐ閉じた回数、読んだ秒数�
 test('つづきから遊んでも同じ1回の記録になる。残すのは新しい5回だけで、練習は残さない', () => {
   const state = startState();
   const log = createPlayLog(state);
-  log.hear(HUMAN, 0);
-  log.shut(5000);
-  log.put();
+  log.openStory(HUMAN, 0);
+  log.closeStory(5000);
+  log.save();
   assert.equal(createPlayLog(state).data.p[HUMAN].why, 1);
   assert.equal(playLogs().length, 1);
 
-  for (let i = 0; i < 8; i++) createPlayLog(startState(100 + i)).put();
+  for (let i = 0; i < 8; i++) createPlayLog(startState(100 + i)).save();
   assert.equal(playLogs().length, LOGS_KEPT);
 
   const logsBefore = playLogs();
-  createPlayLog(startState(999), { save: false }).put();
+  createPlayLog(startState(999), { isSaved: false }).save();
   assert.deepEqual(playLogs(), logsBefore);
 });
 
@@ -88,11 +88,11 @@ test('記録から、直したほうがよい所と、変えるとよい設定�
   const state = startState();
   const log = createPlayLog(state);
   for (const seconds of [50, 60, 40]) recordTurn(log, state, HUMAN, seconds);
-  log.hear(HUMAN, 0);
-  log.shut(5000);
+  log.openStory(HUMAN, 0);
+  log.closeStory(5000);
   for (let i = 0; i < 2; i++) {
-    log.note(true);
-    log.goal();
+    log.addExplanation(true);
+    log.addGoal();
   }
   log.data.months = 12;
 

@@ -1,10 +1,11 @@
 // まちに着いたときの見せ方。目的地への到着、記念写真、おまつり、まちのなかま、ご当地の出来事
+import { CONFIG } from '../../config.js';
 import { addLandmark, addToZukan, addTown } from '../../save/zukan.js';
 import { sfx } from '../../sound/effects.js';
 import { friendBody, localBody } from '../../ui/cards.js';
 import { toast } from '../../ui/dom.js';
 import { landmarkPanel } from '../../ui/panels/landmark.js';
-import { LOCAL_EFFECT_TEXT, placeName, friendPowerText } from '../../ui/texts.js';
+import { LOCAL_EFFECT_TEXT, friendPowerText, placeName, plusPercent } from '../../ui/texts.js';
 import { EMOTE } from '../emotes.js';
 import { nameTag } from '../messages.js';
 
@@ -12,7 +13,7 @@ export function createTownScenes(context) {
   const { game, state, board, mapData, stage, hud, panel, progress } = context;
   const { waits, messages, effects, emotes, mapView } = context;
 
-  // 初めて見るランドマークは写真のカードを出し、2回目からは名前だけを浮かべる
+  // 初めて見る名所は写真のカードを出し、2回目からは名前だけを浮かべる
   async function showLandmark(landmark, isNew) {
     mapView.closeOverview();
     stage.look(landmark.frame.p, {
@@ -48,7 +49,7 @@ export function createTownScenes(context) {
   async function showArriveBonus(bonus) {
     if (bonus.includes('exact')) {
       sfx.star();
-      await messages.shout('ぴったり！', 800, 'ごほうびが ＋30％');
+      await messages.shout('ぴったり！', 800, `ごほうびが ${plusPercent(CONFIG.goal.exact)}`);
     }
     if (bonus.includes('riddle')) {
       sfx.star();
@@ -58,11 +59,11 @@ export function createTownScenes(context) {
   }
 
   return {
-    // ランドマークのあるまちに初めて来たら、カメラを寄せる
+    // 名所のあるまちに初めて来たら、カメラを寄せる
     async town(event) {
       if (!state.players[event.p].human || board.towns[event.town].mine) return;
       addTown(mapData.id, event.town);
-      const landmark = stage.markOf(event.town);
+      const landmark = stage.landmarkOf(event.town);
       if (!landmark) return;
       const isNew = addLandmark(mapData.id, event.town);
       if (isNew || event.first) await showLandmark(landmark, isNew);
@@ -112,7 +113,7 @@ export function createTownScenes(context) {
       sfx.friend();
       effects.confetti(stage.tokenFrame(event.p), 30, { speed: 11, life: 1.5 });
       hud.players();
-      const body = friendBody(game.happenings.friendOf(event.town), board.towns[event.town], {
+      const body = friendBody(game.friendOf(event.town), board.towns[event.town], {
         stamp: '<span class="stamp">なかまに<br>なった！</span>',
       });
       await messages.showCard(body, { isHuman, isFirst, ms: 4600 });
@@ -120,7 +121,7 @@ export function createTownScenes(context) {
 
     // なかまが力を貸した
     async help(event) {
-      const friend = game.happenings.friendOf(event.town);
+      const friend = game.friendOf(event.town);
       const helpText = { dice: 'さいころを 1こ ふやして くれた！', gift: 'カプセルを くれた！' }[event.pw];
       sfx.friend();
       effects.floatText(effects.abovePlayer(event.p), friend.icon);

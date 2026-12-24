@@ -1,10 +1,10 @@
-// 自由研究ノート（js/ui/print/study-note.js）のテスト。旅のしおりをまとめて、印刷する紙を作る
+// 自由研究ノート（js/ui/print/notebook.js）のテスト。旅のしおりをまとめて、印刷する紙を作る
 import './fake-storage.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../../machitore/js/rules/engine.js';
 import { tripRecord } from '../../../machitore/js/save/trips.js';
-import { notebookPages, questionSeeds, visitedMap } from '../../../machitore/js/ui/print/study-note.js';
+import { notebookPages, questionSeeds, visitedMap } from '../../../machitore/js/ui/print/notebook.js';
 import { readGame } from '../lib/files.mjs';
 import { MAPS } from '../lib/maps.mjs';
 import { createPlayers, finishGame, seededRandom } from './helpers.mjs';
@@ -16,7 +16,7 @@ function playTrip(mapId, seed, playerCount = 2) {
   const players = createPlayers(playerCount).map((player, i) => ({ ...player, human: i < 2 }));
   const game = createGame(MAPS[mapId], { seed, years: 1, players });
   finishGame(game, seededRandom(seed), (_, events) => {
-    for (const event of events) if (event.type === 'buy' && event.p < 2) game.hear(event.p, event.shop);
+    for (const event of events) if (event.type === 'buy' && event.p < 2) game.hearStory(event.p, event.shop);
   });
   return tripRecord(game, new Date(2026, 7, 1));
 }

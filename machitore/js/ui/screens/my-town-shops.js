@@ -1,5 +1,5 @@
 // じぶんのえきの店。店の種類の一覧、3つの店の入力欄、種類を選ぶシート
-// 店は、地図のデータと同じ [絵, 名前, 業種, 値段の段階] の並び
+// 店は、地図のデータと同じ [絵文字, 名前, 種類, 大きさ] の並び
 import { CONFIG, formatMoney } from '../../config.js';
 import { cleanName } from '../../save/my-towns.js';
 import { $, $$ } from '../dom.js';
@@ -8,7 +8,7 @@ import { handleClicks, openPopup } from './screen-base.js';
 
 const NAME_LENGTH = 10;
 
-// [絵, 初めの名前, 業種]。絵を選ぶと名前と業種が入る。名前はあとで変えられる
+// [絵文字, 初めの名前, 種類]。絵文字を選ぶと、名前と種類が入る。名前はあとで変えられる
 const SHOP_KINDS = [
   ['🍞', 'パンや', 'food'],
   ['🍰', 'ケーキや', 'food'],

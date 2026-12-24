@@ -3,7 +3,7 @@
 import { distKm } from './geo.js';
 
 // 盤に入れるまちどうしの線路の一覧。
-// version 1 は、まちを足す前の盤。前のセーブの続きのために残している
+// version 1 は、まちを足す前の盤。前の保存データの続きのために残している
 export function selectLinks(mapData, areas, towns, { regions, version }) {
   const allLinks = (version < 2 && mapData.links1) || mapData.links;
   const townIds = new Set(towns.map((town) => town.id));

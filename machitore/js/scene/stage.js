@@ -2,7 +2,6 @@
 // 画面の側（play.js など）は、ここで返す操作だけを使って、ルールの出来事を3Dで見せる
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../characters.js';
-import { distancesFrom } from '../rules/paths.js';
 import { easeOutBack, linear } from './animation.js';
 import { PORTRAIT_ASPECT, createCameraControl } from './camera-control.js';
 import { createDestinationMarks } from './destination-marks.js';
@@ -29,9 +28,9 @@ import { createVolcanoSmoke } from './volcano-smoke.js';
 
 const { clamp } = THREE.MathUtils;
 
-// url はデータのファイルに付ける版（?v=…）、font は地図の名札の書体、dieSkin はさいころの色
-export async function createStage(canvas, game, mapData, { url = '', font, dieSkin = null } = {}) {
-  const context = await createStageContext(canvas, game, mapData, { url, font });
+// dieSkin はさいころの色
+export async function createStage(canvas, game, mapData, { dieSkin = null } = {}) {
+  const context = await createStageContext(canvas, game, mapData);
   const { state, board, renderer, scene, camera, map, projection, animation } = context;
   // 画面の側が入れる関数。onTap(x, y) は地図のタップ、onFrame(time) は毎フレーム
   const handlers = { onTap: null, onFrame: null };
@@ -193,17 +192,14 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     // 部品と状態
     map,
     geo: projection,
-    camera,
     renderer,
     handlers,
     tokens,
     pest: pestToken.pest,
-    landmarks: landmarkMeshes.landmarks,
     stats: frameLoop.stats,
     viewRange: projection.view,
     confettiColors: CONFETTI_COLORS,
     // 時間
-    tween: animation.tween,
     wait: animation.wait,
     get speed() {
       return animation.speed;
@@ -221,7 +217,7 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
         ...options,
       }),
     setOffset: cameraControl.setOffset,
-    // 紙の画面に隠れないように、見る所を画面の中心からずらす。引数なしで元に戻す
+    // シートに隠れないように、見る所を画面の中心からずらす。引数なしで元に戻す
     shift: (x = 0, y = 0) => cameraControl.setShift(x, y),
     project: cameraControl.project,
     nearest: cameraControl.nearestNode,
@@ -243,7 +239,6 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     // カラッポンとにじいろ列車
     pestTo: pestToken.jumpTo,
     setPest: pestToken.sync,
-    setRainbow: rainbowTrain.sync,
     rainbow,
     rainbowNode: rainbowTrain.currentNode,
     // 店とまち
@@ -253,23 +248,20 @@ export async function createStage(canvas, game, mapData, { url = '', font, dieSk
     syncStars: townStars.sync,
     repaint,
     openLine,
-    // ランドマーク
-    markOf: landmarkMeshes.landmarkOf,
-    markAt: landmarkMeshes.landmarkAt,
+    // 名所
+    landmarkOf: landmarkMeshes.landmarkOf,
+    landmarkAt: landmarkMeshes.landmarkAt,
     bounce: landmarkMeshes.bounce,
     // 目的地と行き先
     setGoal: goalFlag.sync,
     roulette: spinRoulette,
-    setMarks: destinationMarks.setMarks,
-    setPath: destinationMarks.setPath,
-    distFrom: (node) => distancesFrom(board, node),
+    setDestinationMarks: destinationMarks.setMarks,
+    setDestinationPath: destinationMarks.setPath,
     // 飾り
     syncBags: moneyBags.sync,
     spray: particles.spray,
     season: setSeason,
-    weather: seasonWeather.setMonth,
     // 全体
-    sync,
     setGraphics: quality.apply,
     graphics: quality.summary,
     dispose,

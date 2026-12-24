@@ -1,4 +1,4 @@
-// ランドマークの記念写真
+// 名所の記念写真
 import { withoutKana } from '../../kana.js';
 import { landmarkPhotoUrl, nameWithKana, ruby, sheet } from '../dom.js';
 import { CLOSE_ROW, makeClosable } from './common.js';

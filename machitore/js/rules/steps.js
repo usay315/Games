@@ -19,7 +19,7 @@ function fitSteps(length, wanted) {
 
 // 駅から駅までの歩数と、k 歩目の位置（0〜1）を返す関数を作る。
 // km は本当の距離、length は地図の上の長さ、minSteps は最低の歩数。
-// far が 'near' のときは、前のセーブとマスの番号を合わせるため、重なりを調べずに等分する
+// far が 'near' のときは、前の保存データとマスの番号を合わせるため、重なりを調べずに等分する
 export function layOutSteps({ km, length, spacing, far, minSteps = 1 }) {
   const wanted = Math.max(spacing.min, minSteps, Math.min(spacing.max, Math.round(km / spacing.perKm)));
   if (far === 'near') return { steps: wanted, positionOf: (k) => k / wanted };

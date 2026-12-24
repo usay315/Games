@@ -122,7 +122,7 @@ export async function openTourPage({ browser, url }, { viewport, mapId, outDir, 
     addError: (message) => errors.push(message),
 
     // ---------- 進む、押す、待つ ----------
-    // ゲームの画面の切りかえ（main.js の go）を直接呼ぶ
+    // ゲームの画面の切りかえ（navigator.js の go）を直接呼ぶ
     go: (screen, argument) => page.evaluate(([name, value]) => void window.__mt.go(name, value), [screen, argument]),
     tap: (selector) => page.evaluate(click, selector),
     wait: (milliseconds) => page.waitForTimeout(milliseconds),

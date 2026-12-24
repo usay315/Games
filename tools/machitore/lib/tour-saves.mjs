@@ -61,7 +61,7 @@ function createShopSave(mapId) {
   Object.assign(state.players[0], { at: nodeIndex, money: 5200, items: ['dice2', 'air', 'phone'] });
   if (firstShop !== undefined) state.shops[firstShop] = { o: 0, l: 1 };
   state.phase = 'shop';
-  state.pend = { grown: [], bought: 0, stock: game.happenings.stock(nodeIndex) };
+  state.pend = { grown: [], bought: 0, stock: game.stockAt(nodeIndex) };
   return game;
 }
 
@@ -200,25 +200,25 @@ function playLoggedTrip({ mapId, years, playerCount, isStruggling = false }, see
   while (state.phase !== 'over') {
     const { turn, phase } = state;
     if (isHuman(turn) && ['roll', 'move'].includes(phase)) {
-      playLog.act(turn, isStruggling && turn === 0 ? 40000 : 6000);
+      playLog.addThinkingTime(turn, isStruggling && turn === 0 ? 40000 : 6000);
     }
-    if (isHuman(turn) && phase === 'move') playLog.end();
+    if (isHuman(turn) && phase === 'move') playLog.endTurn();
     for (const event of game.apply(chooseAction(game))) {
-      if (event.type === 'turn') playLog.turn(event.p, state);
-      if (event.type === 'money' && event.why === 'goal') playLog.goal();
+      if (event.type === 'turn') playLog.startTurn(event.p, state);
+      if (event.type === 'money' && event.why === 'goal') playLog.addGoal();
       if (event.type === 'buy' && isHuman(event.p)) {
-        game.hear(event.p, event.shop);
-        playLog.hear(event.p, clock);
+        game.hearStory(event.p, event.shop);
+        playLog.openStory(event.p, clock);
         clock += isStruggling ? 900 : 5000;
-        playLog.shut(clock);
+        playLog.closeStory(clock);
       }
     }
-    playLog.time(9000);
+    playLog.addPlayTime(9000);
   }
   // 新しい遊びの説明2つを、読まずに先へ進んだか
-  playLog.note(true);
-  playLog.note(!isStruggling);
-  playLog.over();
+  playLog.addExplanation(true);
+  playLog.addExplanation(!isStruggling);
+  playLog.finish();
   addTrip(game, day);
 }
 

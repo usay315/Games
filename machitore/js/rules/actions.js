@@ -91,13 +91,13 @@ export function createActions(context) {
     const player = currentPlayer();
     const { isForSale, priceOf } = context.shops;
     const isHere = board.shops[shopIndex]?.node === player.at;
-    if (!isHere || !isForSale(shopIndex) || player.money < priceOf(player.i, shopIndex)) throw new Error('買えない');
+    if (!isHere || !isForSale(shopIndex) || player.money < priceOf(player.i, shopIndex)) throw new Error('買えない店');
     context.shops.buy(player.i, shopIndex);
   }
 
   function grow({ shop: shopIndex }) {
     const player = currentPlayer();
-    if (!context.shops.canGrow(player.i, shopIndex)) throw new Error('育てられない');
+    if (!context.shops.canGrow(player.i, shopIndex)) throw new Error('育てられない店');
     const cost = context.shops.growthCost(shopIndex);
     const shopState = state.shops[shopIndex];
     shopState.l++;
@@ -108,7 +108,7 @@ export function createActions(context) {
 
   function sellShop({ shop: shopIndex }) {
     const price = context.shops.sellPrice(state.turn, shopIndex);
-    if (price == null) throw new Error('売れない お店');
+    if (price == null) throw new Error('売れない店');
     state.shops[shopIndex] = { o: NONE, l: 0 };
     state.pend.gone ??= [];
     state.pend.gone.push(shopIndex);
@@ -125,7 +125,7 @@ export function createActions(context) {
     const price = context.capsules.priceOf(id);
     const isFull = player.items.length >= context.party.bagOf(player.i);
     if (index < 0 || bought >= CONFIG.store.max || isFull || player.money < price) {
-      throw new Error('買えない カプセル');
+      throw new Error(`買えないカプセル：${id}`);
     }
     stock.splice(index, 1);
     state.pend.bought++;
@@ -138,7 +138,7 @@ export function createActions(context) {
   function sellCapsule({ index }) {
     const player = currentPlayer();
     const id = player.items[index];
-    if (!state.pend.stock || !id) throw new Error('売れない');
+    if (!state.pend.stock || !id) throw new Error('売れないカプセル');
     const price = context.capsules.sellPriceOf(id);
     player.items.splice(index, 1);
     emit('sold', { p: player.i, item: id, price });
@@ -151,7 +151,7 @@ export function createActions(context) {
     const amount = roundToTen(v);
     const player = currentPlayer();
     if (!isCoop || target === player.i || !state.players[target] || amount < 10 || player.money < amount) {
-      throw new Error('わけられない');
+      throw new Error('渡せない相手か金額');
     }
     emit('give', { p: player.i, target, v: amount });
     changeMoney(player.i, -amount, 'give');

@@ -5,7 +5,7 @@ import { distancesFrom } from './paths.js';
 import { randomInt } from './random.js';
 
 // ちょきんばこを使うのに必要な持ち金
-const LOWEST_SAVINGS = 100;
+const PIGGY_BANK_MINIMUM = 100;
 // ひこうきチケットで選べるまちの数
 const AIR_TOWN_COUNT = 3;
 
@@ -73,7 +73,7 @@ export function createItemTargets(context) {
     flag: (player) => ownShopsOf(player).length > 0,
     build: (player) => ownShopsOf(player).some((shopIndex) => state.shops[shopIndex].l < CONFIG.shop.maxLevel),
     phone: (player) => phoneShops(player.i).length > 0,
-    bank: (player) => player.money >= LOWEST_SAVINGS,
+    bank: (player) => player.money >= PIGGY_BANK_MINIMUM,
     seed: (player) => !player.fx.seed,
     deal: (player) => !player.fx.deal,
     study: (player) => !player.fx.study,

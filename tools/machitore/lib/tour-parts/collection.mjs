@@ -35,7 +35,7 @@ async function visitZukanTabs(tour) {
 }
 
 async function visitMyTown(tour) {
-  await tour.go('mine');
+  await tour.go('myTown');
   await tour.waitFor('[data-new]');
   await tour.shot('b15-mine');
   await tour.tap('[data-ed="0"]');
@@ -54,7 +54,7 @@ async function visitMyTown(tour) {
 }
 
 async function visitSetup(tour) {
-  await tour.go('mode');
+  await tour.go('mapSelect');
   await tour.tap(`[data-m="${tour.mapId}"]`);
   await tour.waitFor('[data-start]');
   await tour.tap('[data-seg="team"] [data-v="2"]');

@@ -14,9 +14,9 @@ const LOST = { rate: 0.1, base: 60, limit: 400 };
 const TV = { rate: 0.6, lowest: 50 };
 
 export function createHappenTile(context) {
-  const { state, board, emit, yearsPassed, changeMoney } = context;
+  const { state, board, emit, raisedByYear, changeMoney } = context;
 
-  const grown = (amount) => amount * (1 + GROWTH_PER_YEAR * yearsPassed());
+  const grown = (amount) => raisedByYear(amount, GROWTH_PER_YEAR);
 
   // いま起こりうる出来事の id。同じものが並ぶ数だけ、選ばれやすい
   function candidates(playerIndex) {

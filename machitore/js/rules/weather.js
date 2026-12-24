@@ -68,7 +68,7 @@ export function createWeather(context) {
 
   function prepare(playerIndex) {
     const cost = prepareCost(playerIndex);
-    if (cost == null || state.players[playerIndex].money < cost) throw new Error('そなえられない');
+    if (cost == null || state.players[playerIndex].money < cost) throw new Error('備えられない');
     state.fc.safe.push(playerIndex);
     emit('prep', { p: playerIndex, price: cost, region: state.fc.region });
     changeMoney(playerIndex, -cost, 'prep');

@@ -41,16 +41,16 @@ export function createFamilyScenes(context) {
     },
 
     async nori(event) {
-      const { plus } = CONFIG.party.nori;
+      const { months, plus } = CONFIG.party.nori;
       sfx.fest();
       hud.players();
       effects.confetti(stage.tokenFrame(event.p), 34, { speed: 12, life: 1.6 });
       await messages.introduceFeature(
         'nori',
-        `<b>ノリノリ</b>：はなれて まけて いる 人が なれる。3か月 さいころに <b>＋${plus}</b>、赤の マスでも へらない！`,
+        `<b>ノリノリ</b>：はなれて まけて いる 人が なれる。${months}か月 さいころに <b>＋${plus}</b>、赤の マスでも へらない！`,
         '🎵',
       );
-      messages.note(`🎵 <b>ノリノリ！</b> ${nameTag(state.players[event.p])}は 3か月 さいころ ＋${plus}`, 3000);
+      messages.note(`🎵 <b>ノリノリ！</b> ${nameTag(state.players[event.p])}は ${months}か月 さいころ ＋${plus}`, 3000);
       emotes.cpuReact(EMOTE.determined, { only: event.p });
     },
 
@@ -70,7 +70,7 @@ export function createFamilyScenes(context) {
       sfx.special();
       const town = board.towns[event.town];
       mapView.lookAtNode(town.node, { dist: stage.viewRange.start * 1.2, k: 4 });
-      const distance = game.dist(town.node, player.at);
+      const distance = game.distance(town.node, player.at);
       await messages.tell(
         `🪨 <b>ふしぎな 石</b>を <b>${placeName(town)}</b>へ はこぼう！ さいころは 1 {減|へ}るけど、{宝物|たからもの}かも（あと ${distance}マス）`,
         { emoji: '🔬' },

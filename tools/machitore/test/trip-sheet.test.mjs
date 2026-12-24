@@ -1,5 +1,5 @@
 // 旅のしおりのテスト。通った道の記録と、地図にかく線
-import { trailLines } from '../../../machitore/js/rules/trail.js';
+import { trailLines } from '../../../machitore/js/ui/trail.js';
 import { TRIPS_KEPT, addTrip, recentTrips } from '../../../machitore/js/save/trips.js';
 import { MAPS } from '../lib/maps.mjs';
 import { clearStorage } from './fake-storage.mjs';

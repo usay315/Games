@@ -19,7 +19,7 @@ const MONEY_LEFT = 5;
 const COOP_SLEEP = 2;
 
 export function createPest(context) {
-  const { state, board, emit, isCoop, yearsPassed, changeMoney } = context;
+  const { state, board, emit, isCoop, raisedByYear, changeMoney } = context;
 
   // いまの大きさ
   function form() {
@@ -81,7 +81,7 @@ export function createPest(context) {
     const { pest } = state;
     pest.on = target;
     pest.from = playerIndex;
-    pest.guard = state.players.length;
+    pest.guard = PEST.guard * state.players.length;
     emit('touch', { from: playerIndex, to: target, form: form(), by: 'bye' });
   }
 
@@ -115,7 +115,7 @@ export function createPest(context) {
   function doMischief(playerIndex) {
     const player = state.players[playerIndex];
     const size = form();
-    const baseAmount = PEST.base[size] * (1 + PEST.perYear * yearsPassed());
+    const baseAmount = raisedByYear(PEST.base[size], PEST.perYear);
     let act = pickOne(state, MISCHIEF[size]);
     if ((act === 'item' || act === 'gobble') && !player.items.length) act = 'eat';
     switch (act) {

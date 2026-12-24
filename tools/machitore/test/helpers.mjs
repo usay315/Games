@@ -7,7 +7,7 @@ const CHARACTER_IDS = ['yu', 'gaku', 'rin', 'rex'];
 // 対戦がこの行動数を超えたら、終わらない不具合とみなす
 const MAX_ACTIONS = 40000;
 
-// 種から決まる乱数。CPU の迷い方も毎回同じになる
+// 種から決まる乱数。CPU に渡すと、毎回同じ行動を選ぶ
 export function seededRandom(seed) {
   let value = seed;
   return () => {
@@ -70,7 +70,7 @@ export const sum = (values) => values.reduce((total, value) => total + value, 0)
 
 export const average = (values) => sum(values) / values.length;
 
-// 自分で作った駅のデータ。machitore/js/ui/my-town.js が保存する形と同じ
+// 自分で作った駅のデータ。machitore/js/ui/screens/my-town-edit.js が保存する形と同じ
 export const myTown = (options = {}) => ({
   id: 'my1',
   mine: true,

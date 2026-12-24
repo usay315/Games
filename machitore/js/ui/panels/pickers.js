@@ -31,7 +31,7 @@ export function pickFlightTown(root, game, nodes) {
     const town = board.towns[board.nodes[node].town];
     const forSale = board.nodes[node].shops.filter((i) => state.shops[i].o < 0).length;
     const place = game.goalKnown()
-      ? `🚩まで あと ${game.dist(state.goal, node)}`
+      ? `🚩まで あと ${game.distance(state.goal, node)}`
       : nameWithKana(board.areas[town.area]);
     const shops = forSale ? `買える お店 ${forSale}` : 'お店は 売り切れ';
     return `<button data-v="${node}">${nameWithKana(town)}<small>${place}<br>${shops}</small></button>`;

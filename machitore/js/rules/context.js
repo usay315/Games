@@ -22,6 +22,7 @@ export const roundToTen = (value) => Math.round(value / 10) * 10;
  * @property {() => number} yearsPassed 1年目なら 0
  * @property {(config: { base: number, perYear: number }) => number} amountForYear 年ごとに増える金額。丸めない
  * @property {(base: number, perYear: number) => number} roundedForYear 年ごとに増える金額を、10万円の単位に丸める
+ * @property {(amount: number, rate: number) => number} raisedByYear 1年ごとに、1年目の額の rate の割合だけ増える金額。丸めない
  * @property {(playerIndex: number, amount: number, why: string, extra?: object) => void} changeMoney
  * @property {(feature: string) => boolean} isFeatureOpen
  */
@@ -57,6 +58,7 @@ export function createContext({ state, board, mapData, emit }) {
     yearsPassed,
     amountForYear: (config) => config.base + config.perYear * yearsPassed(),
     roundedForYear: (base, perYear) => roundToTen(base + perYear * yearsPassed()),
+    raisedByYear: (amount, rate) => amount * (1 + rate * yearsPassed()),
     changeMoney,
     isFeatureOpen,
   };

@@ -1,12 +1,11 @@
 // タイトルとメニューの後ろで回る地球。だれも動かない対戦を1つ作り、3D の舞台をそのまま使って見せる
 import { createGame } from './rules/engine.js';
-import { STAGE_OPTIONS } from './scene/stage-options.js';
 import { createStage } from './scene/stage.js';
 import { loadMapData } from './ui/screens/screen-base.js';
 
 const START_LONGITUDE = 132; // 日本が正面に来る経度
 const DEGREES_PER_SECOND = 3.2;
-const MAX_FRAME_SECONDS = 0.1; // コマが飛んでも、回りすぎないようにする
+const MAX_FRAME_SECONDS = 0.1; // 描画が止まったあとに、回りすぎないようにする
 const CAMERA_PITCH = 62;
 // 縦に長い画面では、地球が横にはみ出さないようにカメラを離す
 const CAMERA_DISTANCE = { landscape: 158, portrait: 190 };
@@ -42,7 +41,7 @@ export function createTitleGlobe(canvas) {
     const game = createGame(mapData, { years: 1, seed: 7, pest: 'off', players: [{ char: 'yu', name: '' }] });
     game.apply({ type: 'start' });
     decorateShops(game);
-    stage = await createStage(canvas, game, mapData, STAGE_OPTIONS);
+    stage = await createStage(canvas, game, mapData);
     stage.map.labels.visible = false;
     stage.setPest(-1);
     stage.setOffset(-0.1);

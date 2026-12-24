@@ -69,7 +69,7 @@ function introHTML({ town, landmark }) {
 }
 
 function friendTip({ game, town }) {
-  const friend = game.happenings.friendOf(town.id);
+  const friend = game.friendOf(town.id);
   if (!friend) return '';
   const owner = game.state.players.find((player) => player.friends.includes(town.id));
   const text = owner
@@ -86,7 +86,7 @@ function starTip({ game, playerIndex, play }, shops) {
   const isBought = (shop) => (state.opts.coop ? shop.owner >= 0 : shop.owner === playerIndex);
   const left = townShops.filter((shop) => !isBought(shop)).length;
   if (left === 0 || left === townShops.length) return '';
-  return `<p class="tip">あと <b>${left}つ</b>で まちの スター！ もうけが 2{倍|ばい}</p>`;
+  return `<p class="tip">あと <b>${left}つ</b>で まちの スター！ もうけが ${CONFIG.shop.fullTown}{倍|ばい}</p>`;
 }
 
 // ---------- 店の1行 ----------
@@ -193,8 +193,8 @@ function dreamRow({ game, play }, shop) {
 }
 
 // ---------- カプセル屋 ----------
-const capsuleStoreTip = ({ board, happenings }, town) =>
-  board.stores.has(town.node) && happenings.storeOpen()
+const capsuleStoreTip = (game, town) =>
+  game.board.stores.has(town.node) && game.isStoreOpen()
     ? '<p class="tip">💊 この まちには カプセル{屋|や}が あるよ</p>'
     : '';
 

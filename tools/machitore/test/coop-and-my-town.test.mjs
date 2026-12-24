@@ -51,7 +51,7 @@ test('自分で作った駅は、離れた島や北の端に置いても線路�
     const game = createGame(japan, { seed: 1, years: 1, custom: [town], players: createPlayers(2) });
     const nodeIndex = game.board.towns.my1.node;
     assert.ok(game.board.nodes[nodeIndex].to.length > 0);
-    assert.ok(Number.isFinite(game.dist(0, nodeIndex)));
+    assert.ok(Number.isFinite(game.distance(0, nodeIndex)));
     assert.equal(game.board.nodes[nodeIndex].shops.length, 3);
   }
 });

@@ -1,4 +1,4 @@
-// ずかんの「お店」のタブ。業種ごとに並べ、「なぜ ここ？」の話を聞いた店は、押すともう一度読める
+// ずかんの「お店」のタブ。種類ごとに並べ、「なぜ ここ？」の話を聞いた店は、押すともう一度読める
 import { CATEGORY_NAME } from '../../config.js';
 import { storyBody, storyOf } from '../../rules/shop-stories.js';
 import { nameWithKana } from '../dom.js';

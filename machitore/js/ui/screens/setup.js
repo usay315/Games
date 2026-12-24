@@ -143,7 +143,7 @@ export function showSetup(go, { map, regions = null, label = '' }) {
     saveAndRedraw();
   });
   handleClicks(screen, {
-    '[data-go]': () => go('mode'),
+    '[data-go]': () => go('mapSelect'),
     '[data-more]': () => {
       draft.more = !draft.more;
       saveAndRedraw();

@@ -1,4 +1,4 @@
-// 山と木を置く前に、マス・線路・ランドマークに近すぎないかを調べる関数
+// 山と木を置く前に、マス・線路・名所に近すぎないかを調べる関数
 const DEGREES_TO_RADIANS = 0.01745;
 
 export function createClearance({ board, projection, scale, landTop }, landmarkSpots) {

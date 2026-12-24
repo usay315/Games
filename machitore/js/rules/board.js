@@ -8,13 +8,13 @@
 //   edges    線路。{ i, a, b 両端のマスの番号, type, path 通るマスの番号の配列, km }
 //   shops    店。並び順は、対戦の状態の state.shops と同じ
 //   towns    まちの id から引く表。地図のデータに node（マスの番号）と region を足した物
-//   townIds  まちの id の配列
+//   townIds  まちの id の配列。townNodes は、同じ順のマスの番号
 //   stores   カプセル屋がある駅の番号（Set）
 //   plans    遊びの途中で開通する線路。あとから open が付く
 //   dream    ゆめのタワーの店の番号。なければ -1
 //   dist     distancesFrom の結果の置き場（Map）
 //
-// マスと店の番号は保存データに入る。作る順番を変えると、前のセーブの続きができなくなる
+// マスと店の番号は保存データに入る。作る順番を変えると、前の保存データの続きができなくなる
 import { CONFIG } from '../config.js';
 import { distKm, pointBetween } from './geo.js';
 import { selectLinks } from './links.js';
@@ -28,21 +28,20 @@ const SHOP = CONFIG.shop;
 // custom   じぶんのえき（save/my-towns.js）
 // dream    ゆめのタワーの値段（万円）。0 なら置かない
 // far      目的地までの道の設定（near、normal、far）
-// map      盤の版。1 は、まちを足す前の盤で、前のセーブの続きに使う。新しい対戦は 2
-export function buildBoard(mapData, { regions = null, custom = [], dream = 0, far = 'normal', map = 2 } = {}) {
+// version  盤の版（state.opts.map）。1 は、まちを足す前の盤で、前の保存データの続きに使う。新しい対戦は 2
+export function buildBoard(mapData, { regions = null, custom = [], dream = 0, far = 'normal', version = 2 } = {}) {
   const sphere = mapData.id === 'world';
   const areas = Object.fromEntries(mapData.areas.map((area) => [area.id, area]));
-  const towns = selectTowns(mapData, areas, { regions, custom, version: map });
-  const links = selectLinks(mapData, areas, towns, { regions, version: map });
+  const towns = selectTowns(mapData, areas, { regions, custom, version });
+  const links = selectLinks(mapData, areas, towns, { regions, version });
   const spacing = spacingOf(mapData.id, far, regions);
   const { nodes, shops, townNode } = createStations(towns);
   spreadStations(nodes, sphere ? 1.9 : 0.29);
   const edges = createEdges(links, { nodes, townNode, towns, spacing, far, sphere });
-  if (map > 1) placeSpots(mapData, nodes, edges, townNode);
+  if (version > 1) placeSpots(mapData, nodes, edges, townNode);
   const board = {
     id: mapData.id,
     mapData,
-    map,
     sphere,
     regions,
     far,
@@ -56,6 +55,7 @@ export function buildBoard(mapData, { regions = null, custom = [], dream = 0, fa
       towns.map((town) => [town.id, { ...town, node: townNode[town.id], region: areas[town.area].region }]),
     ),
     townIds: towns.map((town) => town.id),
+    townNodes: towns.map((town) => townNode[town.id]),
     areas,
     dist: new Map(),
   };

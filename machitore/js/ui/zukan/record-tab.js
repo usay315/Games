@@ -5,14 +5,14 @@ import { records } from '../../save/records.js';
 import { recentTrips } from '../../save/trips.js';
 import { nameWithKana } from '../dom.js';
 import { mapName, mapNameWithIcon } from '../map-names.js';
-import { openNotebook } from '../print/study-note.js';
+import { openNotebook } from '../print/notebook.js';
 import { knownFace } from '../print/trip-data.js';
 import { openTripSheet } from '../print/trip-sheet.js';
 import { loadMapData } from '../screens/screen-base.js';
 
 const FAVORITE_COUNT = 5;
 
-// 1回の遊びでいちばん多かった数。[絵, 名前, 単位]
+// 1回の対戦でいちばん多かった数。[絵, 名前, 単位]
 const TOP_RECORDS = {
   arrived: ['🚩', 'もくてきちに {着|つ}いた', '回'],
   shops: ['🏪', 'もって いた お店', 'こ'],
@@ -32,7 +32,7 @@ function playCounts({ plays, wins }) {
   ].join('');
 }
 
-// best の鍵は「japan:3」のように、地図と遊ぶ年数をつないだもの
+// best のキーは「japan:3」のように、地図と遊ぶ年数をつないだもの
 function bestWorths({ best }) {
   const rows = Object.entries(best).map(([key, record]) => {
     const [map, years] = key.split(':');

@@ -1,4 +1,4 @@
-// HTML を組み立てる小さな部品。要素の取得、ふりがな、顔の絵、紙（sheet）、短い知らせ（toast）、場面の切りかえ（wipe）
+// HTML を組み立てる小さな部品。要素の取得、ふりがな、顔の絵、シート（sheet）、短い知らせ（toast）、場面の切りかえ（wipe）
 import { CHARACTERS } from '../characters.js';
 import { kanaToRuby, withKana } from '../kana.js';
 
@@ -25,7 +25,7 @@ export function htmlToElement(html) {
   return template.content.firstElementChild;
 }
 
-// 紙を1枚出す。side なら右に寄せる。veil は紙のうしろを暗くする幕で、押した時の動きは出した側で付ける
+// シートを1枚出す。side なら右に寄せる。veil はシートのうしろを暗くする幕で、押した時の動きは出した側で付ける
 export function sheet(root, html, { side = false, cls = '', veil = true } = {}) {
   const veilElement = veil ? htmlToElement('<div class="veil"></div>') : null;
   const element = htmlToElement(`<div class="sheet ${side ? 'side' : ''} ${cls}" role="dialog">${html}</div>`);

@@ -1,4 +1,4 @@
-// パネル（紙の画面）で共通に使う部品。行やボタンの HTML と、選択を待つ関数
+// パネル（対戦中に開くシート）で共通に使う部品。行やボタンの HTML と、選択を待つ関数
 import { PLAYER_COLORS } from '../../characters.js';
 import { $, faceImage, htmlToElement, sheet } from '../dom.js';
 
@@ -32,7 +32,7 @@ export const ringedFace = (player, width = '.16em') =>
 export const stars = (count) => '⭐'.repeat(count);
 
 // ---------- 選択を待つ ----------
-// 紙の中のボタンが押されるのを待ち、紙を閉じる。
+// シートの中のボタンが押されるのを待ち、シートを閉じる。
 // selector に合うボタンなら toValue(ボタン) を、「もどる」（data-x）なら null を返す。ほかのボタンでは閉じない
 export const waitForChoice = (panel, selector, toValue) =>
   new Promise((resolve) => {
@@ -46,13 +46,13 @@ export const waitForChoice = (panel, selector, toValue) =>
     });
   });
 
-// 見出しと選択肢の紙を出し、選んだボタンの data-v を数で返す。「もどる」なら null
+// 見出しと選択肢のシートを出し、選んだボタンの data-v を数で返す。「もどる」なら null
 export const pickValue = (root, title, choicesHTML) =>
   waitForChoice(sheet(root, `<h2 class="ctr">${title}</h2>${choicesHTML}${BACK_ROW}`), '[data-v]', (button) =>
     Number(button.dataset.v),
   );
 
-// 紙の下に「つぎへ」のボタンを足し、押されるまで待って閉じる
+// シートの下に「つぎへ」のボタンを足し、押されるまで待って閉じる
 export const waitForNext = (panel, label = 'つぎへ ▶') =>
   new Promise((resolve) => {
     const row = htmlToElement(`<div class="row foot"><button class="btn red big">${label}</button></div>`);
@@ -63,7 +63,7 @@ export const waitForNext = (panel, label = 'つぎへ ▶') =>
     };
   });
 
-// 読むだけの紙を、「とじる」（data-x）で閉じられるようにする。closeOnVeil なら、紙の外を押しても閉じる
+// 読むだけのシートを、「とじる」（data-x）で閉じられるようにする。closeOnVeil なら、シートの外を押しても閉じる
 export function makeClosable(panel, { closeOnVeil = true } = {}) {
   $('[data-x]', panel.el).onclick = panel.close;
   if (closeOnVeil && panel.veil) panel.veil.onclick = panel.close;

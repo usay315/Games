@@ -1,4 +1,4 @@
-// 盤の形のテスト。マスの間隔、途中で開通する線路、ランドマークの置き場所
+// 盤の形のテスト。マスの間隔、途中で開通する線路、名所の置き場所
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBoard } from '../../../machitore/js/rules/board.js';
@@ -45,7 +45,7 @@ test('計画中の線路は開通するまで通れず、開通すると近道�
   }
 });
 
-// まちを原点にして、経度と緯度を盤の長さの単位の [x, y] に直す関数を返す。ランドマークの off と同じ座標になる
+// まちを原点にして、経度と緯度を盤の長さの単位の [x, y] に直す関数を返す。名所の off と同じ座標になる
 function createLocalProjection(mapData, town) {
   const isGlobe = mapData.id === 'world';
   const unitsPerDegree = isGlobe ? radians(62) / 0.62 : 11.1;
@@ -86,7 +86,7 @@ function assertLandmarkIsClear(board, project, landmark) {
   }
 }
 
-test('ランドマークは、目的地までの遠さのどの設定の盤でも、マスと線路に重ならない', () => {
+test('名所は、目的地までの遠さのどの設定の盤でも、マスと線路に重ならない', () => {
   for (const mapData of Object.values(MAPS)) {
     const boards = ['near', 'normal', 'far'].map((far) => buildBoard(mapData, { far }));
     for (const landmark of mapData.landmarks) {

@@ -63,7 +63,7 @@ export function createMovement(context) {
     const playerIndex = state.turn;
     const { n: steps } = state.pend;
     const path = reachableNodes(board, state.players[playerIndex].at, steps).get(node);
-    if (!path) throw new Error(`行けない マス ${node}`);
+    if (!path) throw new Error(`行けないマス：${node}`);
     const isExact = path.length === steps;
     state.pend = null;
     walk(playerIndex, path);

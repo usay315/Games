@@ -1,5 +1,5 @@
 // 日本の地図に、あとから足したまち。japan.js が build-map.js を使って1つにまとめる
-// 新しいまちは、このファイルの towns の最後に足す。前からあるまちの間には入れない（セーブが、まちを並び順の番号で覚えているため）
+// 新しいまちは、このファイルの towns の最後に足す。前からあるまちの間には入れない（保存データが、まちを並び順の番号で覚えているため）
 // 型は SCHEMA.md、出典は docs/machitore/research/towns-japan-2.md
 export default {
   areas: [],

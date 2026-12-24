@@ -59,10 +59,10 @@ function favoriteHTML(player) {
   return `<p class="sub">すきな お店：${CATEGORY_ICON[category]} ${CATEGORY_NAME[category]}</p>`;
 }
 
-function friendsHTML({ happenings }, player) {
+function friendsHTML(game, player) {
   if (!player.friends.length) return '';
   const friends = player.friends.map((townId) => {
-    const friend = happenings.friendOf(townId);
+    const friend = game.friendOf(townId);
     return `<div><i>${friend.icon}</i><b>${friend.name}</b><small>${friendPowerText(friend.pw)}</small></div>`;
   });
   return `<h3>なかま（${friends.length}）</h3><div class="frL">${friends.join('')}</div>`;
@@ -70,7 +70,7 @@ function friendsHTML({ happenings }, player) {
 
 function shopRow(game, shopIndex, playerIndex) {
   const { icon, name, town } = game.board.shops[shopIndex];
-  const starMark = game.fullTown(town, playerIndex) ? ' 🌟' : '';
+  const starMark = game.isTownStar(town, playerIndex) ? ' 🌟' : '';
   return listRow({
     attributes: `class="shop mine" style="--c:${PLAYER_COLORS[playerIndex]}"`,
     icon,

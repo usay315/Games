@@ -32,7 +32,7 @@ function knownGoalHTML(game, mapData) {
 function distanceHTML(game) {
   const { state } = game;
   const player = state.players[state.turn];
-  const distance = game.dist(state.goal, player.at);
+  const distance = game.distance(state.goal, player.at);
   const fewestTurns = Math.ceil(distance / 6);
   const averageTurns = Math.max(1, Math.round(distance / AVERAGE_ROLL));
   return `<p class="gpN">${player.name}は あと <b>${distance}</b>マス　<small>6が 出つづけたら ${fewestTurns}回・さいころ 1こなら だいたい ${averageTurns}回</small></p>`;
@@ -42,7 +42,7 @@ function distanceHTML(game) {
 function raceHTML(game) {
   const { state } = game;
   const racers = state.players
-    .map((player) => ({ player, distance: game.dist(state.goal, player.at) }))
+    .map((player) => ({ player, distance: game.distance(state.goal, player.at) }))
     .sort((a, b) => a.distance - b.distance);
   const farthest = Math.max(...racers.map((racer) => racer.distance), 1);
   const rows = racers.map(({ player, distance }, i) =>

@@ -3,7 +3,7 @@ import { $, sheet } from '../dom.js';
 
 export const UNKNOWN = '？？？'; // まだ集めていないものの名前
 
-// 集めた数と全部の数。kind は collected の項目名、idOf は1つの要素から鍵の id を取りだす関数
+// 集めた数と全部の数。kind は collected の項目名、idOf は1つの要素からキーの id を取りだす関数
 export const countCollected = ({ collected, keyOf }, list, kind, idOf) => [
   list.filter((entry) => collected[kind][keyOf(idOf(entry))]).length,
   list.length,

@@ -40,7 +40,7 @@ export function createPestScenes(context) {
   function shieldText({ by, p, town }) {
     const player = nameTag(state.players[p]);
     if (by === 'friend') {
-      const friend = game.happenings.friendOf(town);
+      const friend = game.friendOf(town);
       return `${friend.icon} なかまの「${friend.name}」が ${player}を {守|まも}った！`;
     }
     if (by === 'charm') return `🧿 おまもりが ${player}を {守|まも}った！`;

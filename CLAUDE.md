@@ -24,7 +24,7 @@
 
 ## まちトレ！（旅すごろく・`machitore/`）
 - テニスとは別のゲーム。資料の一覧は `docs/machitore/README.md`。コードの構成は `docs/machitore/architecture.md`（はじめに読む）、遊びの仕様は `game-spec.md`、これからの作業と課題は `plan.md`、道具は `tools/machitore/README.md`
-- 数字は `machitore/js/config.js`、まち・店・線路は `machitore/data/*.js`（形は `SCHEMA.md`）。新しいまちは `more-japan.js`・`more-world.js` に足す
+- 数字は `machitore/js/config.js`（1つの出来事だけの細かい値は `machitore/js/rules/` の各ファイルの先頭）、まち・店・線路は `machitore/data/*.js`（形は `SCHEMA.md`）。新しいまちは `more-japan.js`・`more-world.js` に足す
 - **保存データを壊さない。** まち・店・線路の並び、`state` の項目の名前、`localStorage` のキーは変えない（`architecture.md` の「保存データを壊さないために」）
 - `js/`・`data/` にファイルを足したら、`node tools/machitore/version.mjs` で `index.html` の importmap を合わせる。ゲームを変えたら、新しい版を渡して `?v=` も新しくする
 - 画面の文は、1・2年生の漢字だけそのまま。ほかは `{漢字|かな}`

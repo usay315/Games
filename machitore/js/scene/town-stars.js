@@ -23,7 +23,7 @@ export function createTownStars({ game, state, board, scene, map, unit }) {
   function sync() {
     nodes = [];
     for (const townId of board.townIds) {
-      const owner = state.players.findIndex((player) => game.fullTown(townId, player.i));
+      const owner = state.players.findIndex((player) => game.isTownStar(townId, player.i));
       if (owner < 0) continue;
       stars.setColorAt(nodes.length, new THREE.Color(PLAYER_COLORS[owner]).lerp(WHITE, 0.15));
       nodes.push(board.towns[townId].node);

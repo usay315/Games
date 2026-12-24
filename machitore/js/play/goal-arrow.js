@@ -32,7 +32,7 @@ export function createGoalArrow({ canvas, game, stage, floatLayer, speedControl 
     );
     arrow.style.left = `${halfWidth + dx * scale}px`;
     arrow.style.top = `${halfHeight + dy * scale}px`;
-    arrow.firstElementChild.innerHTML = `🚩 あと${game.dist(state.goal, state.players[state.turn].at)}`;
+    arrow.firstElementChild.innerHTML = `🚩 あと${game.distance(state.goal, state.players[state.turn].at)}`;
   }
 
   return { update };

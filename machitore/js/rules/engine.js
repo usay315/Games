@@ -43,7 +43,7 @@ function buildBoardFor(state, mapData) {
     far: state.opts.far,
     regions: state.regions,
     custom: state.custom,
-    map: state.opts.map,
+    version: state.opts.map,
     dream: valueForYears(CONFIG.dream.price, state.dreamYears),
   });
   for (let i = 0; i < state.lines; i++) openPlannedLine(board, i);
@@ -103,7 +103,7 @@ export function createGame(mapData, optionsOrState) {
     if (state.phase === 'over') return events;
     const handler = actions[action.type];
     if (!handler?.phases.includes(state.phase)) {
-      throw new Error(`いま（${state.phase}）は できない 手：${action.type}`);
+      throw new Error(`いまの場面（${state.phase}）ではできない行動：${action.type}`);
     }
     handler.run(action);
     return events;
@@ -139,9 +139,9 @@ export function createGame(mapData, optionsOrState) {
     shopsOf: shops.shopsOf,
     income: shops.income,
     priceOf: shops.priceOf,
-    fullTown: (town, playerIndex) => shops.isTownStar(board.towns[town].node, playerIndex),
-    dreamOn: shops.isDreamTowerBuilt,
-    hear: shops.hearStory,
+    isTownStar: (townId, playerIndex) => shops.isTownStar(board.towns[townId].node, playerIndex),
+    isDreamTowerBuilt: shops.isDreamTowerBuilt,
+    hearStory: shops.hearStory,
     phoneShops: itemTargets.phoneShops,
 
     // 目的地と移動
@@ -149,18 +149,16 @@ export function createGame(mapData, optionsOrState) {
     prize: goal.prize,
     airTowns: itemTargets.airTowns,
     regionOf: context.movement.regionOf,
-    dist: (from, to) => distancesFrom(board, from)[to],
+    distance: (from, to) => distancesFrom(board, from)[to],
     trioTowns: new Set((mapData.trios || []).flatMap((trio) => trio.towns)),
 
-    // カラッポン、持ち物、まちの出来事
+    // カラッポン、持ち物、まちの楽しみ
     pestForm: context.pest.form,
     bagOf: party.bagOf,
-    party: { mod: party.diceBonus },
-    happenings: {
-      has: context.isFeatureOpen,
-      friendOf: friends.friendOf,
-      storeOpen: capsules.isStoreOpen,
-      stock: capsules.stockAt,
-    },
+    diceBonus: party.diceBonus,
+    friendOf: friends.friendOf,
+    isStoreOpen: capsules.isStoreOpen,
+    stockAt: capsules.stockAt,
+    isFeatureOpen: context.isFeatureOpen,
   };
 }

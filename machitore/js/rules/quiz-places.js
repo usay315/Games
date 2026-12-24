@@ -1,4 +1,4 @@
-// 地理のクイズ。都道府県（国）、まち、ランドマーク、あいさつ。
+// 地理のクイズ。都道府県（国）、まち、名所、あいさつ。
 //
 // どの関数も (board, state, level, areas) を受けとる。areas は出題してよい都道府県（国）で、盤にまちがある所だけ。
 // 作れないときは null を返す。乱数を引く順番を変えると、前と同じ種でも別の問題になる
@@ -159,7 +159,7 @@ function minLatitudeGap(board, level) {
   return level > 1 ? 0.7 : 1.5;
 }
 
-// ランドマークの写真から、どこかを答える
+// 名所の写真から、どこかを答える
 function askLandmark(board, state, level, areas) {
   const landmarks = (board.mapData.landmarks || []).filter((l) => board.towns[l.town]);
   if (!landmarks.length) return null;

@@ -1,4 +1,4 @@
-// 1回の遊びの進行。ルールの計算が返す出来事を順に見せ、次の行動を待ち、計算に渡すことをくり返す
+// 1回の対戦の進行。ルールの計算が返す出来事を順に見せ、次の行動を待ち、計算に渡すことをくり返す
 //
 // 部品の組み立ては context.js、出来事ごとの見せ方は event-scenes/、行動の選び方は turn-action.js にある。
 import { deleteSave } from '../save/saves.js';
@@ -10,9 +10,9 @@ import { createEventScenes } from './event-scenes/index.js';
 import { createTurnAction } from './turn-action.js';
 
 /**
- * 遊びの画面を用意する。始めるには、返り値の run を呼ぶ。
+ * 対戦の画面を用意する。始めるには、返り値の run を呼ぶ。
  *
- * onQuit(to) は途中でやめたときに呼ぶ。to は練習のあとに選んだ行き先で、'again' か 'mode'。
+ * onQuit(to) は途中でやめたときに呼ぶ。to は練習のあとに選んだ行き先で、navigator.js の go に渡す名前。
  * onOver(game) は最後まで遊んだときに呼ぶ。
  * slot は保存する場所の番号。練習（lesson）では使わない。
  */
@@ -29,7 +29,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
     for (const [index, event] of events.entries()) {
       if (progress.isDisposed) return;
       const startedAt = stage.stats.t;
-      if (event.type === 'money' && event.why === 'goal') playLog.goal();
+      if (event.type === 'money' && event.why === 'goal') playLog.addGoal();
       if (event.done) continue;
       await scenes[event.type]?.(event, events.slice(index + 1));
       const name = event.type === 'money' ? `money:${event.why}` : event.type;
@@ -79,19 +79,18 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       const startedAt = performance.now();
       // 考えた時間を記録するのは、手番の人がさいころと行き先を決めるときだけ
       const isTurnChoice = state.players[actor].human && ['roll', 'move'].includes(state.phase);
-      const isOwnTurn = actor === state.turn;
       const action = await waitForAction();
       progress.restartAction = null;
       if (progress.isDisposed) return;
-      if (isTurnChoice && isOwnTurn) playLog.act(actor, performance.now() - startedAt);
-      playLog.time(performance.now() - lapAt);
+      if (isTurnChoice) playLog.addThinkingTime(actor, performance.now() - startedAt);
+      playLog.addPlayTime(performance.now() - lapAt);
       lapAt = performance.now();
       if (!action) continue;
 
-      if (action.type === 'move' && isTurnChoice) playLog.end();
+      if (action.type === 'move' && isTurnChoice) playLog.endTurn();
       const events = game.apply(action);
       save();
-      playLog.put();
+      playLog.save();
       messages.hideCoachTip();
       await present(events);
       progress.openShop?.render();
@@ -101,7 +100,7 @@ export async function startPlay({ mapData, opts, canvas, onQuit, onOver, slot = 
       }
     }
     if (progress.isDisposed) return;
-    playLog.over();
+    playLog.finish();
     deleteSave(slot);
     onOver(game);
   }

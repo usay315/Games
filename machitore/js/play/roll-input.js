@@ -50,9 +50,9 @@ export function createRollInput(context) {
       const text = state.pest.sleep ? 'いまは ねむって いる' : 'すれちがうと うつせるよ';
       return `<b>👛 ${PEST_INFO.name}つき！</b><span>${text}</span>`;
     }
-    const modifier = game.party.mod(player.i);
+    const modifier = game.diceBonus(player.i);
     if (game.goalKnown() && !player.fx.slow) {
-      const distance = game.dist(state.goal, player.at);
+      const distance = game.distance(state.goal, player.at);
       const needed = distance - modifier;
       if (needed <= 6 * diceCount) {
         return `<b>🚩 あと ${distance}マス！</b><span>${reachText(needed, diceCount)}${modifierText(modifier)}</span>`;

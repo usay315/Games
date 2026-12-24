@@ -45,7 +45,7 @@ const TABS = [
   recordTab,
 ];
 
-// 店の記録の鍵が「japan:12」（店の通し番号）の保存データを、「japan:まちの id:何番目の店」に直す
+// 店の記録のキーが「japan:12」（店の通し番号）の保存データを、「japan:まちの id:何番目の店」に直す
 function repairShopKeys(mapData) {
   const collected = zukan();
   const newKeys = mapData.towns.flatMap((town) => town.shops.map((_, i) => `${mapData.id}:${town.id}:${i}`));
@@ -63,7 +63,7 @@ function repairShopKeys(mapData) {
 
 const indexById = (list) => Object.fromEntries(list.map((entry) => [entry.id, entry]));
 
-// タブの中身を作るときに使うもの。collected は集めた記録で、鍵は「japan:まちの id」のような形
+// タブの中身を作るときに使うもの。collected は集めた記録で、キーは「japan:まちの id」のような形
 function createContext({ go, map, mapData, flatMap }) {
   const collected = zukan();
   const keyOf = (id) => `${map}:${id}`;

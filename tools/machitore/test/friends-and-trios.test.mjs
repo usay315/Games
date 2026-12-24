@@ -11,7 +11,7 @@ test('まちの店を全部買うと、そのまちのなかまが加わる。�
       for (const event of events) {
         if (event.type !== 'friend') continue;
         friendCount++;
-        assert.ok(current.fullTown(event.town, event.p));
+        assert.ok(current.isTownStar(event.town, event.p));
       }
     });
     const friends = game.state.players.flatMap((player) => player.friends);

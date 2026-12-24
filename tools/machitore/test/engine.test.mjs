@@ -60,7 +60,7 @@ test('地方をしぼった盤でも、全部のまちが線路でつながっ�
   for (const [mapData, sets] of regionSets) {
     for (const regions of sets) {
       const { game } = playToEnd(mapData, { regions, players: createPlayers(3) });
-      const isReachable = (townId) => Number.isFinite(game.dist(0, game.board.towns[townId].node));
+      const isReachable = (townId) => Number.isFinite(game.distance(0, game.board.towns[townId].node));
       assert.ok(game.board.townIds.every(isReachable), regions.join());
     }
   }

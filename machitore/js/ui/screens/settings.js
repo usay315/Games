@@ -14,7 +14,7 @@ import {
 } from '../settings-rows.js';
 import { showPlayLog } from './play-log-view.js';
 import { confirmDelete, handleClicks, showScreen, topBar } from './screen-base.js';
-import { showSpeedMenu } from './speed-result.js';
+import { showSpeedMenu } from './speed-test-view.js';
 
 // 「きろく」を消すときに消す、store の項目。設定（settings）と音量は残す
 const RECORD_KEYS = [
@@ -39,7 +39,7 @@ const RECORD_KEYS = [
   'speed',
 ];
 
-function optionsHTML(current) {
+function settingsHTML(current) {
   const rows = [
     volumeRows(),
     paceRows(current),
@@ -73,8 +73,8 @@ function deleteRecords(button) {
   button.disabled = true;
 }
 
-export function showOptions(go) {
-  const screen = showScreen(optionsHTML(settings()), 'solid');
+export function showSettings(go) {
+  const screen = showScreen(settingsHTML(settings()), 'solid');
   onSegment(screen, (key, value) => {
     const isVolume = changeVolume(key, value);
     if (!isVolume) saveOption(key, value);

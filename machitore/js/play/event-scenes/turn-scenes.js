@@ -3,7 +3,7 @@ import { PLAYER_COLORS } from '../../characters.js';
 import { formatMoney } from '../../config.js';
 import { sfx } from '../../sound/effects.js';
 import { faceImage, htmlToElement } from '../../ui/dom.js';
-import { placeName } from '../../ui/texts.js';
+import { placeName, regionName } from '../../ui/texts.js';
 import { isBrief } from '../speed-control.js';
 
 export function createTurnScenes(context) {
@@ -45,7 +45,7 @@ export function createTurnScenes(context) {
     async start(event) {
       state.players.forEach((player) => {
         stage.rest(player.i, true);
-        hud.count(player.i, event.each?.[player.i] ?? event.money, 900);
+        hud.count(player.i, event.each[player.i], 900);
       });
       stage.lookAtPlayer(0, { dist: stage.viewRange.start * 1.15 });
       sfx.whistle();
@@ -82,10 +82,13 @@ export function createTurnScenes(context) {
       sfx.arrive();
       effects.confetti(stage.map.nodeFrame[event.node], 40, { speed: 13, life: 1.6 });
       const area = board.areas[town.area];
-      const region = mapData.regions.find(({ id }) => id === town.region);
       const areaText = town.name === area.name ? '' : `・${placeName(area)}`;
-      await messages.shout(placeName(town), 1350, `つぎの もくてきち（${region.name}${areaText}）`);
-      const landmark = stage.markOf(town.id);
+      await messages.shout(
+        placeName(town),
+        1350,
+        `つぎの もくてきち（${regionName(mapData, town.region)}${areaText}）`,
+      );
+      const landmark = stage.landmarkOf(town.id);
       if (landmark) stage.bounce(landmark);
       if (!isBrief()) messages.note(`🚩 ${town.fact || town.hint}`, 5200);
     },
@@ -93,7 +96,7 @@ export function createTurnScenes(context) {
     async turn(event) {
       const player = state.players[event.p];
       hud.all();
-      playLog.turn(event.p, state);
+      playLog.startTurn(event.p, state);
       if (player.human) music.play();
       speedControl.startTurn(player.human);
       mapView.focusPlayer(event.p);

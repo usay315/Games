@@ -54,8 +54,8 @@ test('店の話のクイズは、聞いた話からだけ出る。まちがえ�
   const { board, state } = game;
   const shopIndex = board.shops.findIndex((_, i) => storyOfShop(board, i));
   const story = storyOfShop(board, shopIndex);
-  assert.ok(game.hear(0, shopIndex));
-  game.hear(0, shopIndex);
+  assert.ok(game.hearStory(0, shopIndex));
+  game.hearStory(0, shopIndex);
   assert.equal(reader.why.length, 1, '同じ話は1つと数える');
   assert.equal(storyByKey(board, reader.why[0]).i, shopIndex);
 

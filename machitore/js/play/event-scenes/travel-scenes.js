@@ -99,8 +99,8 @@ export function createTravelScenes(context) {
         }
       }
 
-      stage.setMarks([]);
-      stage.setPath(0, null);
+      stage.setDestinationMarks([]);
+      stage.setDestinationPath(0, null);
       sfx.whistle();
       const minStepMs = isDashing ? STEP_MS.dashMin : STEP_MS.min;
       await stage.travel(playerIndex, event.from, path, {

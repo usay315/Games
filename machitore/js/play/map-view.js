@@ -1,4 +1,4 @@
-// 地図の見せ方。全体の見わたし、駒やマスへカメラを寄せること、地図のまちやランドマークのタップ
+// 地図の見せ方。全体の見わたし、駒やマスへカメラを寄せること、地図のまちや名所のタップ
 import { sfx } from '../sound/effects.js';
 import { $ } from '../ui/dom.js';
 import { landmarkPanel } from '../ui/panels/landmark.js';
@@ -32,8 +32,7 @@ export function createMapView({ game, mapData, stage, hud, panel, messages }) {
       stage.look(center, { dist: stage.viewRange.all, pitch: OVERVIEW_PITCH });
       return;
     }
-    const townNodes = board.townIds.map((id) => board.towns[id].node);
-    stage.fit(townNodes, { max: stage.viewRange.all });
+    stage.fit(board.townNodes, { max: stage.viewRange.all });
   }
 
   function toggle() {
@@ -56,12 +55,11 @@ export function createMapView({ game, mapData, stage, hud, panel, messages }) {
     stage.look({ lon, lat }, options);
   }
 
-  // 地図のタップ。ランドマークとまちが重なる所では、近いほうを開く
+  // 地図のタップ。名所とまちが重なる所では、近いほうを開く
   function tap(x, y) {
     if ($('.sheet', panel)) return;
-    const townNodes = board.townIds.map((id) => board.towns[id].node);
-    const landmark = stage.markAt(x, y);
-    const townNode = stage.nearest(x, y, townNodes, TAP_RANGE);
+    const landmark = stage.landmarkAt(x, y);
+    const townNode = stage.nearest(x, y, board.townNodes, TAP_RANGE);
     const distanceTo = (target, height) => {
       const point = stage.project(target, height);
       return Math.hypot(point.x - x, point.y - y);

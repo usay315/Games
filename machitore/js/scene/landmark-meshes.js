@@ -1,4 +1,4 @@
-// ランドマークの3D。つながる店に持ち主がいると、足もとの輪がその色になる
+// 名所の3D。つながる店に持ち主がいると、足もとの輪がその色になる
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../characters.js';
 import { linear } from './animation.js';
@@ -63,7 +63,7 @@ export function createLandmarkMeshes({ state, board, scene, map, isGlobe, unit, 
     bounce,
     landmarkOf: (townId) => landmarks.find((landmark) => landmark.town === townId) || null,
     landmarkOfShop: (shopId) => landmarks.find((landmark) => landmark.shopId === shopId) || null,
-    // 画面の点(x, y)の近くにあるランドマーク。なければ null
+    // 画面の点(x, y)の近くにある名所。なければ null
     landmarkAt: (x, y, maxDistance = 44) =>
       cameraControl.pickClosest(x, y, landmarks, (landmark) => cameraControl.project(landmark.frame, 1), maxDistance),
   };

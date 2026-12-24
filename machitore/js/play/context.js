@@ -1,11 +1,10 @@
-// 遊びの画面の部品を組み立てて、1つの context にまとめる。play/ のほかのファイルは、これを受けとって使う
+// 対戦の画面の部品を組み立てて、1つの context にまとめる。play/ のほかのファイルは、これを受けとって使う
 import { CONFIG } from '../config.js';
 import { createGame } from '../rules/engine.js';
 import { createPlayLog } from '../save/play-log.js';
 import { saveGame } from '../save/saves.js';
 import { equippedGoods } from '../save/tickets.js';
 import { zukan } from '../save/zukan.js';
-import { STAGE_OPTIONS } from '../scene/stage-options.js';
 import { createStage } from '../scene/stage.js';
 import { setHorn, sfx } from '../sound/effects.js';
 import { $ } from '../ui/dom.js';
@@ -14,7 +13,7 @@ import { loadMapShape } from '../ui/map-svg.js';
 import { goalPanel } from '../ui/panels/goal.js';
 import { playerPanel } from '../ui/panels/player.js';
 import { yearPanel } from '../ui/panels/year.js';
-import { placeName } from '../ui/texts.js';
+import { placeName, regionName } from '../ui/texts.js';
 import { createEffects } from './effects.js';
 import { createEmotes } from './emotes.js';
 import { createCoach } from './lesson.js';
@@ -27,7 +26,7 @@ import { createWaits } from './waits.js';
 
 // 複数のファイルから書きかえる、進行中の状態
 const createProgress = () => ({
-  // 遊びの画面を片づけた。待ち時間と出来事の続きをやめる
+  // 対戦の画面を片づけた。待ち時間と出来事の続きをやめる
   isDisposed: false,
   // 開いている店の画面（townPanel の戻り値）
   openShop: null,
@@ -35,7 +34,7 @@ const createProgress = () => ({
   openQuiz: null,
   // さいころか行き先の入力をやめる関数
   cancelInput: null,
-  // 行動の待ちをやめて、同じ局面から待ちなおす関数。待っていない間は null
+  // 行動の待ちをやめて、同じ場面から待ちなおす関数。待っていない間は null
   restartAction: null,
 });
 
@@ -52,10 +51,9 @@ function readGoalHints(game, mapData) {
   const { state, board } = game;
   const town = board.towns[board.nodes[state.goal].town];
   const area = board.areas[town.area];
-  const region = mapData.regions.find(({ id }) => id === town.region);
   const hints = [
     town.hint,
-    `${region.name}に あるよ`,
+    `${regionName(mapData, town.region)}に あるよ`,
     mapData.id === 'world' ? `国は ${placeName(area)}` : `${placeName(area)}に あるよ`,
   ];
   return hints.slice(0, Math.max(1, state.hints));
@@ -92,7 +90,7 @@ export async function createPlayContext({ mapData, opts, canvas, slot, lesson, o
   const game = createGame(mapData, opts);
   const { state, board } = game;
   const mapShape = loadMapShape(mapData.id); // 読みこみは待たずに始める
-  const stage = await createStage(canvas, game, mapData, { ...STAGE_OPTIONS, dieSkin: equippedGoods('dice') });
+  const stage = await createStage(canvas, game, mapData, { dieSkin: equippedGoods('dice') });
   const panel = $('#panel');
   const floatLayer = $('#float');
   const progress = createProgress();
@@ -101,7 +99,7 @@ export async function createPlayContext({ mapData, opts, canvas, slot, lesson, o
   const context = { game, state, board, mapData, mapShape, canvas, stage, panel, floatLayer, progress };
   context.hasHuman = () => state.players.some((player) => player.human);
   context.coach = createCoachIfNeeded(game, lesson, context.hasHuman());
-  context.playLog = createPlayLog(state, { save: !lesson && !isTestRun });
+  context.playLog = createPlayLog(state, { isSaved: !lesson && !isTestRun });
   context.goalHints = () => readGoalHints(game, mapData);
   // 閉じるまで先へ進めない画面が開いているか。自動で消えるカード（.cp）と店の画面（.town）は数えない
   context.isPanelOpen = () => !!$('.sheet:not(.cp):not(.town)', panel);

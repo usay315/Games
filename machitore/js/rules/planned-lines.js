@@ -1,6 +1,6 @@
 // 遊びの途中で開通する線路。まっすぐ行けば近いのに、今の線路では遠回りになるまちどうしを結ぶ（ゲームの中だけの線路）。
 // マスは盤を作るときに、番号の最後へ足しておく。開通するまでは、どのマスともつながっていない。
-// こうすると、開通してもほかのマスの番号が変わらず、セーブの続きができる
+// こうすると、開通してもほかのマスの番号が変わらず、保存データの続きができる
 import { distKm, pointBetween } from './geo.js';
 import { layOutSteps, connectPath, mapLength } from './steps.js';
 import { distancesFrom } from './paths.js';

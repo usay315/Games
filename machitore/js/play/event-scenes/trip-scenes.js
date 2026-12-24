@@ -1,4 +1,5 @@
 // 目的地へ行く途中の楽しみ。よりみちミッション、県や国のスタンプ、半分の賞、三大めぐり、にじいろ列車
+import { CONFIG } from '../../config.js';
 import { countUp } from '../../save/records.js';
 import { addToZukan } from '../../save/zukan.js';
 import { sfx } from '../../sound/effects.js';
@@ -16,6 +17,8 @@ export function showNewArea({ board, mapData, effects }, event) {
   effects.floatText(event.node, `${icon} ${placeName(area)}`);
 }
 
+const lastPlaceText = (rate) => `（びりの 人は ${rate}{倍|ばい}）`;
+
 export function createTripScenes(context) {
   const { state, board, mapData, stage, hud } = context;
   const { waits, messages, effects, mapView, speedControl } = context;
@@ -28,7 +31,7 @@ export function createTripScenes(context) {
     await messages.shout('にじいろ{列車|れっしゃ}！', 1500, '🌈 {追|お}いついたら いい ことが あるよ');
     await messages.introduceFeature(
       'rainbow',
-      '<b>にじいろ{列車|れっしゃ}</b>と 同じ マスを 通ると、お金と カプセルが もらえる。3か月で いなく なるよ',
+      `<b>にじいろ{列車|れっしゃ}</b>と 同じ マスを 通ると、お金と カプセルが もらえる。${CONFIG.rainbow.stay}か月で いなく なるよ`,
       '🌈',
     );
     mapView.focusPlayer(state.turn);
@@ -39,7 +42,7 @@ export function createTripScenes(context) {
     if (player.human) countUp('rainbow');
     sfx.rainbow();
     stage.rainbow('catch', event);
-    const lastText = event.last ? '（びりの 人は 1.5{倍|ばい}）' : '';
+    const lastText = event.last ? lastPlaceText(CONFIG.rainbow.lastPlaceRate) : '';
     const text = `🌈 ${player.name}が にじいろ{列車|れっしゃ}に {追|お}いついた${lastText}`;
     await messages.shout('つかまえた！', 1500, text);
   }
@@ -75,7 +78,7 @@ export function createTripScenes(context) {
         messages.note(`📌 ${nameTag(player)}が ミッションを クリア！`);
         return;
       }
-      const lastText = event.last ? '（びりの 人は 1.5{倍|ばい}）' : '';
+      const lastText = event.last ? lastPlaceText(CONFIG.trip.lastPlaceRate) : '';
       await messages.shout('ミッション クリア！', 1000, `📌 ${missionText(event.m, board)}${lastText}`);
     },
 

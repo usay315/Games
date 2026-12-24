@@ -13,6 +13,10 @@ const FARE_GROWTH = 0.3;
 // 空の路線のマスは、線路や船のマスよりあとに選ぶ。長さからこの分を引いて比べる
 const AIR_ROUTE_PENALTY = 50;
 
+// 盤に置く順番。先に置いたマスは使えないので、入れかえると、前の保存データのマスとずれる
+const SPOT_KINDS = ['onsen', 'airport'];
+
+// マスの説明に出す絵文字と名前
 export const SPOT_INFO = {
   onsen: ['♨️', '{温泉|おんせん}の マス（つかれが とれる）'],
   airport: ['🛫', '{空港|くうこう}の マス（ほかの まちへ とべる）'],
@@ -34,13 +38,13 @@ function findNeighborNode(kind, townNode, edges, usedNodes) {
   return longest?.node;
 }
 
-// 盤を作るときに、特別なマスを置く。townNodes はまちの id からマスへの対応
-export function placeSpots(mapData, nodes, edges, townNodes) {
+// 盤を作るときに、特別なマスを置く。nodeOfTown はまちの id からマスへの対応
+export function placeSpots(mapData, nodes, edges, nodeOfTown) {
   const usedNodes = new Set();
-  for (const kind of Object.keys(SPOT_INFO)) {
+  for (const kind of SPOT_KINDS) {
     for (const town of mapData.spots?.[kind] || []) {
-      if (townNodes[town] == null) continue;
-      const node = findNeighborNode(kind, townNodes[town], edges, usedNodes);
+      if (nodeOfTown[town] == null) continue;
+      const node = findNeighborNode(kind, nodeOfTown[town], edges, usedNodes);
       if (node == null) continue;
       usedNodes.add(node);
       nodes[node].kind = kind;
@@ -50,7 +54,7 @@ export function placeSpots(mapData, nodes, edges, townNodes) {
 }
 
 export function createSpots(context) {
-  const { state, board, mapData, emit, yearsPassed, changeMoney } = context;
+  const { state, board, mapData, emit, raisedByYear, changeMoney } = context;
 
   // 温泉：さいころが減る効果となかまの疲れを消し、次のさいころを1個増やす。くっついているカラッポンは眠る
   function enterOnsen(playerIndex) {
@@ -82,7 +86,7 @@ export function createSpots(context) {
     return chosen
       .map((town) => {
         const km = Math.round(distKm(board.towns[from], board.towns[town]));
-        const fare = (SPOTS.fly + km * SPOTS.perKm[board.id]) * (1 + FARE_GROWTH * yearsPassed());
+        const fare = raisedByYear(SPOTS.fly + km * SPOTS.perKm[board.id], FARE_GROWTH);
         return { town, node: board.towns[town].node, km, price: roundToTen(fare) };
       })
       .sort((a, b) => a.km - b.km);
@@ -96,7 +100,7 @@ export function createSpots(context) {
       return;
     }
     const destination = destinations(playerIndex).find((candidate) => candidate.node === node);
-    if (!destination || state.players[playerIndex].money < destination.price) throw new Error('とべない まち');
+    if (!destination || state.players[playerIndex].money < destination.price) throw new Error('飛べないまち');
     changeMoney(playerIndex, -destination.price, 'airport');
     context.landing.flyAndLand(playerIndex, destination.node, 'airport');
   }

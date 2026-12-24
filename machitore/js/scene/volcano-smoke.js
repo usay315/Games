@@ -1,4 +1,4 @@
-// 火山のランドマークの上に出るけむり
+// 火山の名所の上に出るけむり
 import * as THREE from 'three';
 import { SMOKE_POINTS } from './landmarks.js';
 import { orientationMatrix } from './projection.js';
@@ -19,7 +19,7 @@ export function createVolcanoSmoke({ scene }, landmarks) {
   scene.add(puffs);
 
   const { frame, scale } = volcano;
-  // けむりの出る所。ランドマークの大きさに対する割合
+  // けむりの出る所。名所の大きさに対する割合
   const [ventX, ventY] = SMOKE_POINTS[volcano.town];
   const position = new THREE.Vector3();
   const matrix = new THREE.Matrix4();

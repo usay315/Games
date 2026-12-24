@@ -24,12 +24,12 @@ import { getRenderer } from './renderer.js';
  */
 
 /** @returns {Promise<StageContext>} */
-export async function createStageContext(canvas, game, mapData, { url, font }) {
+export async function createStageContext(canvas, game, mapData) {
   const { state, board } = game;
   const { renderer, low } = getRenderer(canvas);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 1600);
-  const map = await createMap(board, mapData, scene, { url, font });
+  const map = await createMap(board, mapData, scene);
   const projection = map.geo;
   const unit = projection.scale;
 

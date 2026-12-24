@@ -14,7 +14,9 @@ function stopOnTile(mapData, game, kind) {
   const start = tile.to[0].n;
   state.players[state.turn].at = start;
   // 途中で着いてしまわないように、目的地は遠くのまちにする
-  state.goal = board.nodes.find((node) => node.kind === 'town' && node.i !== start && game.dist(node.i, tile.i) > 8).i;
+  state.goal = board.nodes.find(
+    (node) => node.kind === 'town' && node.i !== start && game.distance(node.i, tile.i) > 8,
+  ).i;
   for (let seed = 1; seed <= 400; seed++) {
     const attempt = createGame(mapData, { ...saveAndLoad(state), seed });
     attempt.apply({ type: 'roll' });

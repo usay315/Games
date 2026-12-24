@@ -79,40 +79,40 @@ const newLog = (id, state, day) => ({
   p: state.players.map(newPlayerLog),
 });
 
-// 1回の遊びを記録する。続きから始めたときは、前の記録に足していく
-export function createPlayLog(state, { day = new Date(), save = true } = {}) {
+// 1回の対戦を記録する。続きから始めたときは、前の記録に足していく。isSaved が false なら端末に残さない
+export function createPlayLog(state, { day = new Date(), isSaved = true } = {}) {
   const id = `${state.map}:${state.seed}`;
   const log = playLogs().find((saved) => saved.id === id) || newLog(id, state, day);
-  let openStory = null; // 開いている店の話（{ playerIndex, openedAt }）
+  let currentStory = null; // 開いている店の話（{ playerIndex, openedAt }）
   let turn = null; // いまの手番（{ playerIndex, seconds }）
 
-  function put() {
+  function save() {
     log.sec = roundToTenth(log.sec);
     for (const player of log.p) {
       player.sec = roundToTenth(player.sec);
       player.read = roundToTenth(player.read);
     }
-    if (!save) return;
+    if (!isSaved) return;
     const others = playLogs().filter((saved) => saved.id !== id);
     store.set('watch', [log, ...others].slice(0, LOGS_KEPT));
   }
 
   // 店の話を閉じた。now は performance.now() の値
-  function shut(now) {
-    if (!openStory) return;
-    const seconds = Math.min(MAX_READ_SECONDS, (now - openStory.openedAt) / 1000);
-    const player = log.p[openStory.playerIndex];
+  function closeStory(now) {
+    if (!currentStory) return;
+    const seconds = Math.min(MAX_READ_SECONDS, (now - currentStory.openedAt) / 1000);
+    const player = log.p[currentStory.playerIndex];
     player.read += seconds;
     if (seconds < CONFIG.playLog.quick) player.fast++;
-    openStory = null;
+    currentStory = null;
   }
 
   return {
     data: log,
-    put,
-    shut,
+    save,
+    closeStory,
     // 手番の始まり
-    turn(playerIndex, state) {
+    startTurn(playerIndex, state) {
       turn = { playerIndex, seconds: 0 };
       log.months = state.round;
       log.years = state.opts.years;
@@ -123,13 +123,13 @@ export function createPlayLog(state, { day = new Date(), save = true } = {}) {
       if (state.pest.on === playerIndex) player.pest++;
     },
     // さいころや行き先を決めるのに、人が考えた時間
-    act(playerIndex, ms) {
+    addThinkingTime(playerIndex, ms) {
       const seconds = secondsOf(ms);
       log.p[playerIndex].sec += seconds;
       if (turn?.playerIndex === playerIndex) turn.seconds += seconds;
     },
     // 行き先が決まり、手番で考えることが終わった
-    end() {
+    endTurn() {
       const player = turn && log.p[turn.playerIndex];
       if (player?.h && turn.seconds > 0 && player.first.length < FIRST_TURNS) {
         player.first.push(roundToTenth(turn.seconds));
@@ -137,28 +137,28 @@ export function createPlayLog(state, { day = new Date(), save = true } = {}) {
       turn = null;
     },
     // 店の話を開いた
-    hear(playerIndex, now) {
-      shut(now);
+    openStory(playerIndex, now) {
+      closeStory(now);
       log.p[playerIndex].why++;
-      openStory = { playerIndex, openedAt: now };
+      currentStory = { playerIndex, openedAt: now };
     },
     // 新しい遊びの説明を出した。isQuick は、読まずに先へ進んだか
-    note(isQuick) {
+    addExplanation(isQuick) {
       log.note[0]++;
       if (isQuick) log.note[1]++;
     },
     // だれかが目的地に着いた
-    goal() {
+    addGoal() {
       log.goals++;
     },
-    // 遊んだ時間を足す
-    time(ms) {
+    // 遊んだ時間
+    addPlayTime(ms) {
       log.sec += secondsOf(ms);
     },
     // 最後まで遊んだ
-    over() {
+    finish() {
       log.over = true;
-      put();
+      save();
     },
   };
 }

@@ -148,7 +148,7 @@ export function createHud(root, game, handlers) {
   }
   setGoal();
 
-  // at は距離を測るマス。コマが動いている途中では、通っているマスを渡す
+  // at は距離を測るマス。駒が動いている途中では、通っているマスを渡す
   function goalBar(playerIndex = state.turn, at = state.players[playerIndex].at) {
     goalButton.hidden = shownGoal.node < 0;
     if (goalButton.hidden) return;
@@ -158,7 +158,7 @@ export function createHud(root, game, handlers) {
       return;
     }
     const town = board.towns[board.nodes[shownGoal.node].town];
-    goalButton.innerHTML = goalHTML(town, board.areas[town.area], game.dist(shownGoal.node, at), shownGoal.from);
+    goalButton.innerHTML = goalHTML(town, board.areas[town.area], game.distance(shownGoal.node, at), shownGoal.from);
   }
 
   // 表示している持ち金。count で少しずつ本当の値に近づける

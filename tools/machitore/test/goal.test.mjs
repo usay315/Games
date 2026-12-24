@@ -20,7 +20,7 @@ test('目的地は、設定の「近い、ふつう、遠い」の順に遠く�
             distances.push(goal.dist);
             if (far === 'near') continue;
             for (const player of game.state.players) {
-              const distance = game.dist(goal.node, player.at);
+              const distance = game.distance(goal.node, player.at);
               assert.ok(distance >= 5, `${mapData.id} の ${far} で ${distance}マス`);
             }
           }

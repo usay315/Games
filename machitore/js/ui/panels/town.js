@@ -38,7 +38,7 @@ export function townPanel(
     const story = storyOfShop(board, shopIndex);
     if (!story) return;
     openStory = shopIndex;
-    if (state.players[playerIndex]?.human) game.hear(playerIndex, shopIndex);
+    if (state.players[playerIndex]?.human) game.hearStory(playerIndex, shopIndex);
     addToZukan('whys', `${mapData.id}:${story.key}`);
     onWhy?.(story);
   }

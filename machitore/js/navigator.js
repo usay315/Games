@@ -8,18 +8,17 @@ import { startPlay } from './play/play.js';
 import { freeSlot, savedGames } from './save/saves.js';
 import { saveSpeedResult } from './save/speed-results.js';
 import { measureSpeed } from './scene/speed-test.js';
-import { STAGE_OPTIONS } from './scene/stage-options.js';
 import { createStage } from './scene/stage.js';
 import { $, $$, wipe } from './ui/dom.js';
 import { showErrorScreen } from './ui/error-screen.js';
 import { showHowToPlay } from './ui/screens/how-to-play.js';
 import { showMapSelect } from './ui/screens/map-select.js';
 import { showMyTownScreen } from './ui/screens/my-town.js';
-import { showOptions } from './ui/screens/options.js';
 import { showQuizTraining } from './ui/screens/quiz-training.js';
 import { showResult } from './ui/screens/result.js';
 import { clearScreen, loadMapData } from './ui/screens/screen-base.js';
-import { showSpeedProgress, showSpeedResult } from './ui/screens/speed-result.js';
+import { showSettings } from './ui/screens/settings.js';
+import { showSpeedProgress, showSpeedResult } from './ui/screens/speed-test-view.js';
 import { showTickets } from './ui/screens/tickets.js';
 import { showTitle } from './ui/screens/title.js';
 import { showZukanScreen } from './ui/zukan/zukan.js';
@@ -27,14 +26,17 @@ import { showZukanScreen } from './ui/zukan/zukan.js';
 // go に渡す行き先の名前と、出す画面
 const SCREENS = {
   title: showTitle,
-  mode: showMapSelect,
+  mapSelect: showMapSelect,
   zukan: showZukanScreen,
-  mine: showMyTownScreen,
-  tix: showTickets,
-  train: showQuizTraining,
-  how: showHowToPlay,
-  opt: showOptions,
+  myTown: showMyTownScreen,
+  tickets: showTickets,
+  quizTraining: showQuizTraining,
+  howToPlay: showHowToPlay,
+  settings: showSettings,
 };
+
+// 対戦をやめて移るとき、画面をおおっている間に出しておく画面
+const COVERED_SCREENS = ['title', 'mapSelect'];
 
 function clearPanel() {
   $('#panel').innerHTML = '';
@@ -68,7 +70,7 @@ export function createNavigator({ canvas, titleGlobe }) {
         canvas,
         slot,
         lesson,
-        onQuit: (to = 'title') => go(to === 'again' ? 'lesson' : to),
+        onQuit: (to = 'title') => go(to),
         onOver: (game) => showPlayResult(map, game),
       });
     });
@@ -90,25 +92,25 @@ export function createNavigator({ canvas, titleGlobe }) {
     });
     const onPart = showSpeedProgress();
     const mapData = await loadMapData(map);
-    const result = await measureSpeed({ createStage, canvas, mapData, ...STAGE_OPTIONS, onPart });
+    const result = await measureSpeed({ createStage, canvas, mapData, onPart });
     saveSpeedResult(result);
     await wipe(async () => {
       await titleGlobe.start();
-      showOptions(go);
+      showSettings(go);
     });
     showSpeedResult(go, result);
   }
 
-  // 対戦を片づけて地球に戻す。タイトルと地図選びは、画面をおおっている間に出しておく
+  // 対戦を片づけて地球に戻す
   async function leavePlay(to) {
     await wipe(async () => {
       currentPlay.dispose();
       currentPlay = null;
       setDebugPlay(null);
       await titleGlobe.start();
-      if (to === 'title' || to === 'mode') SCREENS[to](go);
+      if (COVERED_SCREENS.includes(to)) SCREENS[to](go);
     });
-    if (to !== 'title' && to !== 'mode') SCREENS[to](go);
+    if (!COVERED_SCREENS.includes(to)) SCREENS[to](go);
   }
 
   // 画面を移る。to は SCREENS の名前か、start（対戦を始める）、lesson（練習）、resume（続き）、speed（速さの計測）

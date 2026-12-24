@@ -9,6 +9,7 @@
 // need    この物が役に立つ設定や遊び（pest か weather）。なければ出ない
 // hide    true なら、カプセルからも出ず、ずかんにも載せない
 // auto    true なら、持っているだけで効く。自分では使えない
+// text    画面の説明。中の数字は、効果を決めるファイル（item-effects.js、settlement.js など）に合わせて手で書く
 // 使うときに選ぶ物：target（プレイヤー）、value（1〜6の目）、shop（自分の店）、town（3つのまち）、phone（同じ地方の売っている店）
 export const ITEMS = {
   dice2: {
@@ -355,9 +356,10 @@ export const ITEMS = {
     target: true,
     text: 'えらんだ 人の さいころが 2か月 はんぶん',
   },
+  // id の peek は前の遊びの名前。保存データに入るので変えない
   peek: {
     icon: '🎁',
-    name: 'こうかん こ',
+    name: 'こうかんこ',
     kind: 'trick',
     weight: 3,
     good: 0.3,

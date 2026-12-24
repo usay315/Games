@@ -46,7 +46,7 @@ export function createTownBuildings({ game, scene, unit }, buildings) {
 
   // 工事中と完成した姿を切りかえる。progress は建つ途中の割合で、1 で建ち終わる
   function setDreamTower(progress) {
-    const isBuilt = game.dreamOn();
+    const isBuilt = game.isDreamTowerBuilt();
     dreamTower.site.visible = !isBuilt;
     dreamTower.tower.visible = isBuilt;
     const { p, up, dir } = dreamFrame;

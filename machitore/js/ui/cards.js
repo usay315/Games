@@ -35,7 +35,7 @@ function eventBody({ icon, stamp = '', label = '', title, content, cls = '' }) {
 
 // ご当地の出来事。hot は、もらえるものが増える旬の月か
 export function localBody(event, area, { hot = false, stamp = '' } = {}) {
-  const season = hot ? ' <b class="hot">今が {旬|しゅん}！ 2{倍|ばい}</b>' : '';
+  const season = hot ? ` <b class="hot">今が {旬|しゅん}！ ${CONFIG.local.season}{倍|ばい}</b>` : '';
   return eventBody({
     icon: event.icon,
     stamp,

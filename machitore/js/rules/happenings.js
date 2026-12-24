@@ -17,11 +17,8 @@ export const FORTUNES = [
 ];
 // おみくじの金額の、年ごとの増え方（1年目の金額に対する割合）
 const FORTUNE_GROWTH = 0.6;
-// おみくじの番号を決める乱数の倍率。小さいほど良いくじが出やすい。
-// 1位の値から始めて、順位が下がるほど小さくする。最下位では LAST_PLACE_LUCK だけ小さい
-const TOP_PLACE_LUCK = 1.15;
-const LAST_PLACE_LUCK = 0.5;
-const ALONE_LUCK = 0.9; // 1人で遊ぶとき
+// おみくじの番号（0 が大吉）を決める乱数に掛ける倍率。小さいほど良いくじが出やすい。順位が下がるほど小さくする
+const FORTUNE_RANGE = { top: 1.15, last: 0.65, alone: 0.9 };
 // まほうのたねが咲いたときのお金（万円）
 const BLOOM = { base: 900, perYear: 500 };
 const LINE_MONTH = 10;
@@ -68,11 +65,11 @@ export function createHappenings(context) {
   // おみくじ。下の順位のプレイヤーほど、良いくじが出やすい
   function drawFortunes() {
     if (state.month !== FORTUNE_MONTH) return;
+    const { top, last, alone } = FORTUNE_RANGE;
     const lastRank = state.players.length - 1;
     const rows = state.players.map(({ i }) => {
-      const luck =
-        lastRank > 0 ? TOP_PLACE_LUCK - (context.standings.rankOf(i) / lastRank) * LAST_PLACE_LUCK : ALONE_LUCK;
-      const fortune = Math.min(FORTUNES.length - 1, Math.floor(nextRandom(state) * FORTUNES.length * luck));
+      const range = lastRank > 0 ? top - (context.standings.rankOf(i) / lastRank) * (top - last) : alone;
+      const fortune = Math.min(FORTUNES.length - 1, Math.floor(nextRandom(state) * FORTUNES.length * range));
       const amount = FORTUNES[fortune][1];
       return { p: i, k: fortune, d: roundedForYear(amount, amount * FORTUNE_GROWTH) };
     });

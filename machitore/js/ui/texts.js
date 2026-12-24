@@ -30,19 +30,22 @@ export const LOCAL_EFFECT_TEXT = {
 export const placeName = (place) => withKana(place.name, place.kana);
 export const regionName = (mapData, regionId) => mapData.regions.find((region) => region.id === regionId)?.name || '';
 
+// 増える割合。0.15 なら「＋15％」
+export const plusPercent = (rate) => `＋${Math.round(rate * 100)}％`;
+
 // ---------- まちのなかまの力 ----------
 const FRIEND_POWER = {
-  dice: '3か月に 1回、さいころが 1こ ふえる',
+  dice: `${CONFIG.friend.every}か月に 1回、さいころが 1こ ふえる`,
   guard: 'カラッポンの いたずらを ときどき ふせいで くれる',
   gift: 'けっさんの とき、カプセルを くれる',
-  quiz: 'クイズの お金が 1.5{倍|ばい}',
-  goal: 'もくてきちの ごほうびが ＋15％',
+  quiz: `クイズの お金が ${1 + CONFIG.friend.quiz}{倍|ばい}`,
+  goal: `もくてきちの ごほうびが ${plusPercent(CONFIG.friend.goal)}`,
   weather: '{台風|たいふう}や 大雪から お店を {守|まも}って くれる',
 };
 // 上の表にない力は店の種類で、その種類の店のもうけが増える
 export const friendPowerText = (power) =>
   FRIEND_POWER[power] ||
-  `${CATEGORY_ICON[power]} ${CATEGORY_NAME[power]}の もうけが ＋${Math.round(CONFIG.friend.shop * 100)}％`;
+  `${CATEGORY_ICON[power]} ${CATEGORY_NAME[power]}の もうけが ${plusPercent(CONFIG.friend.shop)}`;
 
 // ---------- よりみちミッション ----------
 const DIRECTION = { E: '東', W: '西', N: '北', S: '南' };

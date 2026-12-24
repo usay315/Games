@@ -1,4 +1,4 @@
-// ランドマークを置く場所。まちのマスから、データの off（東と北への距離）だけ離す
+// 名所を置く場所。まちのマスから、データの off（東と北への距離）だけ離す
 export function createLandmarkSpots({ board, mapData, projection, scale, landTop }, nodeFrames) {
   const landmarks = (mapData.landmarks ?? []).filter((landmark) => board.towns[landmark.town]);
   return landmarks.map((landmark) => {

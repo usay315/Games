@@ -2,7 +2,7 @@
 import { PLAYER_COLORS } from '../../characters.js';
 import { formatMoney } from '../../config.js';
 import { playLogs } from '../../save/play-log.js';
-import { kmText } from '../../rules/trail.js';
+import { kmText } from '../trail.js';
 import { checkMedals } from '../../save/medals.js';
 import { addResult } from '../../save/records.js';
 import { addTickets, earnedTickets } from '../../save/tickets.js';

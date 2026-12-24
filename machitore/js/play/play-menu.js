@@ -1,7 +1,7 @@
-// 遊びの途中のメニュー。設定のほかに、遊ぶ長さと、だれが人でだれが CPU かを変えられる
+// 対戦の途中のメニュー。設定のほかに、遊ぶ長さと、だれが人でだれが CPU かを変えられる
 import { menuPanel } from '../ui/panels/menu.js';
 
-// これらの局面では画面の答えを待っているので、人と CPU が入れかわっても待ちなおさない
+// これらの場面では画面の答えを待っているので、人と CPU が入れかわっても待ちなおさない
 const KEEPS_WAITING = ['quiz', 'cup', 'janken'];
 
 export function createPlayMenu(context, onQuit) {

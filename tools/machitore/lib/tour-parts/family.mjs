@@ -5,7 +5,7 @@ import { BUTTONS } from '../page-robot.mjs';
 const PLAYERS = [0, 1, 2, 3];
 
 async function visitTickets(tour) {
-  await tour.go('tix');
+  await tour.go('tickets');
   await tour.waitFor('.tixL');
   await tour.shot('e01-tickets');
   await tour.tap('[data-g="t-sakura"]');
@@ -56,7 +56,7 @@ async function visitPartyEvents(tour) {
 
 async function visitDuelSetup(tour) {
   await tour.returnToTitle();
-  await tour.go('mode');
+  await tour.go('mapSelect');
   await tour.waitFor(`[data-m="${tour.mapId}"]`);
   await tour.tap(`[data-m="${tour.mapId}"]`);
   await tour.waitFor('[data-start]');

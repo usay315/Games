@@ -1,4 +1,4 @@
-// 端末に保存した旅の記録（save/profile.js の tripRecord）から、紙に出すものを取りだす関数
+// 端末に保存した旅の記録（save/trips.js の tripRecord）から、紙に出すものを取りだす関数
 import { CHARACTERS } from '../../characters.js';
 import { withKana } from '../../kana.js';
 import { storyOf } from '../../rules/shop-stories.js';
@@ -23,7 +23,7 @@ import { faceImage } from '../dom.js';
  * @property {boolean} h 人か（false なら CPU）
  * @property {number} w 総資産
  * @property {Array} t 通ったまちの id の並び
- * @property {string[]} won 一番のりしたもくてきちの、まちの id
+ * @property {string[]} won 一番のりした目的地の、まちの id
  * @property {string[]} a 通った県や国の id
  * @property {number} v 行ったまちの数
  * @property {number} km 旅したきょり

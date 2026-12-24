@@ -14,10 +14,13 @@ import { createSeason } from './map/season.js';
 import { addSky } from './map/sky.js';
 import { createTrees } from './map/trees.js';
 
+// このファイルに付いた ?v= を地形のデータにも付け、古いデータが使い回されるのを防ぐ
+const VERSION_QUERY = new URL(import.meta.url).search;
+const LABEL_FONT = "'MT Head', sans-serif"; // 名札とマスの印の書体
 const LAND_HEIGHT = 0.55; // 縮尺1のときの、海面から陸の上の面までの高さ
 
-export async function createMap(board, mapData, scene, { font = 'sans-serif', url = '' } = {}) {
-  const context = await createContext(board, mapData, { font, url });
+export async function createMap(board, mapData, scene) {
+  const context = await createContext(board, mapData);
   const { projection, sphere, landTop, lineHeights, root, time } = context;
   scene.add(root);
 
@@ -64,10 +67,10 @@ export async function createMap(board, mapData, scene, { font = 'sans-serif', ur
 }
 
 // 地図の部品が共通で使うもの
-async function createContext(board, mapData, { font, url }) {
+async function createContext(board, mapData) {
   const projection = createProjection(board.id);
   const { sphere, scale } = projection;
-  const response = await fetch(new URL(`../../data/geo-${board.id}.json${url}`, import.meta.url));
+  const response = await fetch(new URL(`../../data/geo-${board.id}.json${VERSION_QUERY}`, import.meta.url));
   const landTop = LAND_HEIGHT * scale;
   return {
     board,
@@ -76,7 +79,7 @@ async function createContext(board, mapData, { font, url }) {
     projection,
     sphere,
     scale,
-    font,
+    font: LABEL_FONT,
     root: new THREE.Group(),
     landTop,
     lineHeights: { rail: landTop + 0.05, ship: 0.09, air: landTop + 0.09 },

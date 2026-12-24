@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { ITEMS } from './items.js';
 
 // 買い物で残しておくお金の下限（万円）
-const LOWEST_SAVINGS = 120;
+const MONEY_TO_KEEP = 120;
 // 残りがこの月数以下なら、持ち金を残さずに店を買う。店の値段は総資産に入るので、買っても損はしない
 const LAST_SPURT_MONTHS = 6;
 // 大きなバッグを買うのは、残りがこの月数より長く、値段の BAG_MONEY_MARGIN 倍より多くお金があるとき
@@ -34,7 +34,7 @@ function shopScore({ game, player, favorite }, option) {
 // 買うか育てる店。お金を残せる中で、価値のいちばん高いもの
 function chooseShop(view) {
   const { options, player, skill, monthsLeft, rand } = view;
-  const savings = Math.max(LOWEST_SAVINGS, player.money * (1 - skill.buy) * 0.6);
+  const savings = Math.max(MONEY_TO_KEEP, player.money * (1 - skill.buy) * 0.6);
   const canAfford = ({ price }) => {
     const rest = player.money - price;
     return rest >= savings || (monthsLeft <= LAST_SPURT_MONTHS && rest >= 0);

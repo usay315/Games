@@ -73,7 +73,7 @@ test('まちがえた問題は、あとでまた出る', () => {
   assert.ok(repeats.length >= 5, `60問で ${repeats.length}回`);
 });
 
-test('ランドマークのクイズは40か所の全部が出る。答えは写真の場所で、問題の文に答えの名前が入らない', () => {
+test('名所のクイズは40か所の全部が出る。答えは写真の場所で、問題の文に答えの名前が入らない', () => {
   const seen = new Set();
   for (const mapData of Object.values(MAPS)) {
     for (const level of QUIZ_LEVELS) {
@@ -93,7 +93,7 @@ test('ランドマークのクイズは40か所の全部が出る。答えは写
   assert.equal(seen.size, LANDMARK_COUNT);
 });
 
-test('地方をしぼった盤では、その地方のランドマークだけがクイズに出る', () => {
+test('地方をしぼった盤では、その地方の名所だけがクイズに出る', () => {
   const { ask } = createAsker(MAPS.japan, { seed: 1, level: 2, regions: ['hokkaido', 'tohoku'] });
   for (let i = 0; i < 80; i++) {
     const quiz = ask('landmark');

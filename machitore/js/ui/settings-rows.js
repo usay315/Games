@@ -7,7 +7,7 @@ import { VOICE, canSpeak, speak, hush } from '../sound/voice.js';
 import { optionRow, segmentButtons } from './segment-buttons.js';
 
 // ---------- 選べる値 ----------
-// コマと演出の速さ（倍率）
+// 駒と演出の速さ（倍率）
 export const SPEED_OPTIONS = [
   [0.7, 'ゆっくり'],
   [1, 'ふつう'],
