@@ -1,5 +1,4 @@
-// 巡回の部分の一覧。キーは tour.mjs の --part に書く名前で、撮った絵のファイル名の先頭にも使う
-// （a だけは番号で始まる。events の絵は、collection と続きの番号なので b で始まる）
+// 巡回の部分の一覧。キーは tour.mjs の --part に書く名前で、撮った絵のファイル名の先頭にも使う（a だけは番号で始まる）
 import { BEGINNER_STORAGE, EXPERIENCED_STORAGE } from '../tour-fixtures.mjs';
 import { tourCollection } from './collection.mjs';
 import { tourEvents } from './events.mjs';

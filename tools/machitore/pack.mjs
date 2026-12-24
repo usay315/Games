@@ -13,11 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { CHARACTERS } from '../../machitore/js/characters.js';
+import { VARIANTS_PER_KEY } from '../../machitore/js/sound/recordings.js';
 import { log, parseArgs } from '../pipeline/lib/util.mjs';
 import { GAME, ROOT, readGame, scriptFiles } from './lib/files.mjs';
 
 const GAME_FOLDERS = ['css', 'js', 'data', 'fonts', 'img'];
-const RECORDINGS_PER_SOUND = 2; // sound.js が、1つの効果音につき読みこむ録音の数
 const MODEL_PRECISION = { quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12 }; // ビット数
 const SEARCH_DESCRIPTION =
   'まちトレ！は、日本や世界を汽車でめぐり、名物のお店を買ってまちを育てる3Dのすごろくゲーム。さいころをふり、目的地をめざし、地理や算数のクイズに答える。1〜4人、小学生と家族むけ。A 3D travel board game about Japan and the world for kids.';
@@ -96,7 +96,7 @@ function copySounds() {
   const effects = Object.fromEntries(
     strings
       .filter((name) => Object.hasOwn(manifest, name))
-      .map((name) => [name, [manifest[name]].flat().slice(0, RECORDINGS_PER_SOUND)]),
+      .map((name) => [name, [manifest[name]].flat().slice(0, VARIANTS_PER_KEY)]),
   );
   const music = strings.filter((name) => name.startsWith('bgm/'));
   for (const file of new Set([...Object.values(effects).flat(), ...music])) {

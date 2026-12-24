@@ -46,7 +46,7 @@ const emptyTotals = () => ({
   ...Object.fromEntries([...Object.values(COUNTED_EVENTS), ...Object.values(MONEY_TOTALS)].map((name) => [name, 0])),
 });
 
-// 種から決まる乱数。CPU の迷い方も毎回同じになる
+// 種から決まる乱数。CPU に渡すと、毎回同じ行動を選ぶ
 function cpuRandom(seed) {
   let value = seed * 7919 + 13;
   return () => {

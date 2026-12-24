@@ -5,7 +5,7 @@ description: まちトレ！（machitore/ の旅すごろく）を変えたあ�
 
 # まちトレ！の確認
 
-道具の引数と、巡回の部分（a〜h）の中身は `tools/machitore/README.md` にある。
+道具の使い方は `tools/machitore/README.md`、巡回の部分（a〜h）の中身は `tools/machitore/tour.mjs` の先頭にある。
 
 ## 1. 変えたもので選ぶ
 

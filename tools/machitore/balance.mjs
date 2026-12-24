@@ -33,9 +33,9 @@ const percentOf = (values, isMatch) => Math.round((100 * values.filter(isMatch).
 
 function reportBoard(mapId, board, { games, years, elapsed }) {
   const totalPrice = board.shops.reduce((sum, shop) => sum + shop.price, 0);
-  const size = `まち ${board.townIds.length}・マス ${board.nodes.length}・お店 ${board.shops.length}`;
+  const size = `まち ${board.townIds.length}・マス ${board.nodes.length}・店 ${board.shops.length}`;
   console.log(
-    `\n■ ${mapId}：${size}（ぜんぶ 買うと ${formatMoney(totalPrice)}）／${years}年 × ${games}回（${elapsed}ms）`,
+    `\n■ ${mapId}：${size}（全部買うと ${formatMoney(totalPrice)}）／${years}年 × ${games}回（${elapsed}ms）`,
   );
 }
 
@@ -43,23 +43,23 @@ function reportGoal(results, average, years) {
   const perYear = (average('arrivals') / years).toFixed(1);
   const exact = Math.round((100 * average('exactArrivals')) / average('arrivals'));
   const rounds = mean(results.flatMap((result) => result.totals.roundsPerGoal)).toFixed(1);
-  console.log(`  もくてきち：1年に ${perYear}回（ぴったり ${exact}%・1回に ${rounds}か月）`);
+  console.log(`  目的地：1年に ${perYear}回（ちょうどの目 ${exact}%・1回に ${rounds}か月）`);
 }
 
 function reportWorth(results, years) {
   const averageWorth = (place) => formatMoney(mean(results.map(({ ranking }) => ranking.at(place).worth)));
   const lastToFirst = Math.round(100 * mean(results.map(({ ranking }) => ranking.at(-1).worth / ranking[0].worth)));
   console.log(
-    `  そうしさん：1位 ${averageWorth(0)}・2位 ${averageWorth(1)}・4位 ${averageWorth(-1)}（4位 ÷ 1位 ＝ ${lastToFirst}%）`,
+    `  総資産：1位 ${averageWorth(0)}・2位 ${averageWorth(1)}・4位 ${averageWorth(-1)}（4位 ÷ 1位 ＝ ${lastToFirst}%）`,
   );
   const worthByYear = Array.from({ length: years }, (_, year) =>
     formatMoney(mean(results.flatMap(({ game }) => game.state.players.map((player) => player.history[year + 1])))),
   );
-  console.log(`  年ごとの 平均：${worthByYear.join(' → ')}`);
+  console.log(`  年ごとの平均：${worthByYear.join(' → ')}`);
   if (years === 1) return;
   const stayedFirst = (year) => percentOf(results, ({ totals, ranking }) => totals.leaders[year] === ranking[0].p);
   console.log(
-    `  とちゅうの 1位が 最後に 1位：1年目 ${stayedFirst(0)}%・最後の 前の 年 ${stayedFirst(years - 2)}%（ぐうぜんなら 25%・低いほど 逆転が ある）`,
+    `  途中の1位が最後も1位：1年目 ${stayedFirst(0)}%・最後の前の年 ${stayedFirst(years - 2)}%（偶然なら25%。低いほど逆転が多い）`,
   );
 }
 
@@ -69,12 +69,12 @@ function reportMoneySources(average, years) {
   const sources = [
     `目的地 ${perPlayerYear('goalMoney')}`,
     `マス ${perPlayerYear('tileMoney')}`,
-    `けっさん ${perPlayerYear('settleMoney')}`,
+    `決算 ${perPlayerYear('settleMoney')}`,
     `しゅうかく ${perPlayerYear('harvestMoney')}`,
-    `ひろった ${perPlayerYear('foundMoney')}`,
+    `拾った ${perPlayerYear('foundMoney')}`,
     `カラッポン −${pestLoss}`,
   ];
-  console.log(`  お金の もと（1人 1年）：${sources.join('・')}`);
+  console.log(`  お金の出どころ（1人1年）：${sources.join('・')}`);
 }
 
 function reportEventCounts(results, average, years) {
@@ -83,27 +83,27 @@ function reportEventCounts(results, average, years) {
   const basics = [
     `買う ${perGame('purchases')}`,
     `育てる ${perGame('upgrades')}`,
-    `まちの スター ${perGame('townStars')}`,
+    `まちのスター ${perGame('townStars')}`,
     `クイズ ${perGame('quizzes')}`,
     `カプセル ${perGame('capsuleTiles')}`,
     `タッチ ${perGame('pestTouches')}`,
     `ギガ ${average('gigaPests').toFixed(2)}`,
-    `マイナスの 人 ${percentOf(results, ({ totals }) => totals.debts > 0)}%`,
+    `持ち金がマイナス ${percentOf(results, ({ totals }) => totals.debts > 0)}%`,
   ];
-  console.log(`  1ゲーム：${basics.join('・')}`);
+  console.log(`  1回の対戦：${basics.join('・')}`);
   const extrasPerPlayer = [
     `カプセル屋 ${perPlayerYear('capsulePurchases')}`,
-    `ごとうち ${perPlayerYear('localEvents')}`,
+    `ご当地 ${perPlayerYear('localEvents')}`,
     `にじいろ列車 ${perPlayerYear('rainbowRides')}`,
     `三大 ${perPlayerYear('trioStops')}`,
   ];
   const extrasPerGame = [
     `なかま ${perGame('friends')}`,
-    `ゆめの タワー ${Math.round(100 * average('dreamTowers'))}%`,
-    `天気 ${perGame('storms')}（守れた 人 ${perGame('shieldedPlayers')}）`,
+    `ゆめのタワー ${Math.round(100 * average('dreamTowers'))}%`,
+    `天気 ${perGame('storms')}（守れた人 ${perGame('shieldedPlayers')}）`,
     `ニュース ${perGame('news')}`,
   ];
-  console.log(`  新しい 遊び（1人 1年に 何回）：${extrasPerPlayer.join('・')}／1ゲーム：${extrasPerGame.join('・')}`);
+  console.log(`  ほかの遊び（1人1年の回数）：${extrasPerPlayer.join('・')}／1回の対戦：${extrasPerGame.join('・')}`);
 }
 
 function reportCoop(results, coop) {
@@ -112,7 +112,7 @@ function reportCoop(results, coop) {
   const median = sums[Math.floor(sums.length / 2)];
   const reached = percentOf(teams, (team) => team.ok);
   console.log(
-    `  みんなで（むずかしさ ${coop}）：めあて ${formatMoney(teams[0].target)}・まん中 ${formatMoney(median)}・とどいた ${reached}%`,
+    `  みんなで（難しさ ${coop}）：目標 ${formatMoney(teams[0].target)}・中央値 ${formatMoney(median)}・届いた ${reached}%`,
   );
 }
 
@@ -124,14 +124,14 @@ function reportLevels(mapData, { games, years, firstSeed }) {
     return levels[ranking[0].p];
   });
   const winRates = LEVELS.map((level) => `${level} ${percentOf(winners, (winner) => winner === level)}%`);
-  console.log(`  強さ（3人で 勝った わり）：${winRates.join('・')}`);
+  console.log(`  強さ（3人で勝った割合）：${winRates.join('・')}`);
 }
 
 function reportSeats(results) {
   const winRates = Array.from({ length: PLAYER_COUNT }, (_, playerIndex) =>
     percentOf(results, ({ ranking }) => ranking[0].p === playerIndex),
   );
-  console.log(`  順番の 差（1番目〜4番目が 勝つ わり）：${winRates.join('・')}%`);
+  console.log(`  手番の順の差（1番目〜4番目が勝つ割合）：${winRates.join('・')}%`);
 }
 
 function reportMap(mapId, { games, years, firstSeed, coop }) {

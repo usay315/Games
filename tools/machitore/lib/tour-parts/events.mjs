@@ -21,42 +21,42 @@ const COOP_BUTTONS = [
 
 async function visitStore(tour) {
   await tour.resumeSave(0, '.sheet.town');
-  await tour.shot('b21-store');
+  await tour.shot('c01-store');
   await tour.scrollToEnd('.sheet.town');
-  await tour.shot('b22-store-end');
+  await tour.shot('c02-store-end');
   await tour.tap('[data-sellp]');
   await tour.page.waitForFunction(() => document.querySelectorAll('#panel .sheet').length > 1);
-  await tour.shot('b23-sell');
+  await tour.shot('c03-sell');
   await tour.tap(`${TOP_SHEET} [data-x]`);
 }
 
 async function visitForecast(tour) {
   await tour.returnToTitle();
   await tour.resumeSave(1, '[data-a="prep"]');
-  await tour.shot('b24-prep');
+  await tour.shot('c04-prep');
   await tour.tap('.goalBar');
   await tour.waitFor('.gp');
-  await tour.shot('b26-goal');
+  await tour.shot('c06-goal');
   await tour.closeSheet();
   await tour.tap('.cal');
   await tour.waitFor('.ypS');
-  await tour.shot('b25-year');
+  await tour.shot('c05-year');
   await tour.closeSheet();
   await tour.tap('.pl');
-  await tour.shot('b27-friends');
+  await tour.shot('c07-friends');
   await tour.closeSheet();
   await tour.tap('[data-t="menu"]');
   await tour.waitFor('[data-seg="years"]');
   await tour.scrollToEnd('#panel .sheet');
-  await tour.shot('b28-menu');
+  await tour.shot('c08-menu');
   await tour.closeSheet();
 }
 
 // 使う相手や行き先を選ぶカプセル。番号は、持ち物の中の順番
 async function visitItemChoices(tour) {
   for (const [itemIndex, shotName] of [
-    [0, 'b29-air'],
-    [1, 'b30-phone'],
+    [0, 'c09-air'],
+    [1, 'c10-phone'],
   ]) {
     await tour.wait(120);
     await tour.tap('[data-a="bag"]');
@@ -128,10 +128,10 @@ async function visitCoop(tour) {
   await tour.returnToTitle();
   await tour.resumeSave(2, '.team');
   await tour.waitFor(BUTTONS.roll);
-  await tour.shot('b32-coop');
+  await tour.shot('c12-coop');
   await tour.tap('[data-a="give"]');
   await tour.waitFor('.pick');
-  await tour.shot('b32b-give');
+  await tour.shot('c12b-give');
   await tour.closeSheet();
   await tour.wait(150);
   const deadline = Date.now() + COOP_LIMIT;
@@ -140,7 +140,7 @@ async function visitCoop(tour) {
     await tour.wait(60);
   }
   await tour.waitFor('.winner', 2000);
-  await tour.shot('b33-coop-result');
+  await tour.shot('c13-coop-result');
 }
 
 export async function tourEvents(tour) {

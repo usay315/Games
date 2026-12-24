@@ -13,7 +13,7 @@ const FRIEND_KINDS = ['animal', 'master', 'person'];
 const FRIEND_POWERS = new Set([...SHOP_CATEGORIES, 'dice', 'guard', 'gift', 'quiz', 'goal', 'weather']);
 const STORY_KINDS = new Set(['weather', 'water', 'sea', 'land', 'people', 'history']);
 
-// ランドマークをまちから離す距離（盤の長さの単位）。近いと駅に重なり、遠いとどのまちのものか分からない
+// 名所をまちから離す距離（盤の長さの単位）。近いと駅に重なり、遠いとどのまちのものか分からない
 const LANDMARK_DISTANCE = { min: 3.8, max: 7 };
 // 行き止まりのまちがこの割合を超えたら知らせる
 const MAX_DEAD_END_RATIO = 0.15;
@@ -38,16 +38,16 @@ function createReport() {
   // 画面に出す文の検査。maxLength は空白とふりがなを除いた字数で、超えても警告にとどめる
   const checkText = (where, text, maxLength) => {
     if (typeof text !== 'string' || !text) {
-      error(`${where}：文が ない`);
+      error(`${where}：文がない`);
       return;
     }
     if (/[{}|]/.test(withoutRuby(text))) {
-      error(`${where}：ふりがなの 印が くずれている「${text}」`);
+      error(`${where}：ふりがなの印が崩れている「${text}」`);
       return;
     }
     const hardKanji = kanjiOver(withoutRuby(text), READABLE_KANJI);
     if (hardKanji.length) {
-      error(`${where}：3年生 以上の 漢字に ふりがなが ない「${hardKanji.join('')}」← ${text}`);
+      error(`${where}：3年生以上の漢字にふりがながない「${hardKanji.join('')}」← ${text}`);
     }
     const length = [...kanjiText(text).replace(/ /g, '')].length;
     if (maxLength && length > maxLength) warn(`${where}：長い（${length} > ${maxLength}字）${text}`);
@@ -59,7 +59,7 @@ function createReport() {
 function collectUnique(report, items, key, where) {
   const values = new Set();
   for (const item of items || []) {
-    if (values.has(item[key])) report.error(`${where}.${item[key]}：1つの 場所に 2つ`);
+    if (values.has(item[key])) report.error(`${where}.${item[key]}：同じ場所に2つある`);
     values.add(item[key]);
   }
   return values;
@@ -67,28 +67,28 @@ function collectUnique(report, items, key, where) {
 
 function checkArea({ mapData, report, regionIds }, area) {
   const where = `areas.${area.id}`;
-  if (!regionIds.has(area.region)) report.error(`${where}：region「${area.region}」が ない`);
+  if (!regionIds.has(area.region)) report.error(`${where}：region「${area.region}」がない`);
   for (const key of ['name', 'kana', 'capital', 'capitalKana', 'geo']) {
-    if (!area[key]) report.error(`${where}.${key} が ない`);
+    if (!area[key]) report.error(`${where}.${key}がない`);
   }
-  if (!area.famous?.length) report.error(`${where}.famous が ない`);
+  if (!area.famous?.length) report.error(`${where}.famous がない`);
   for (const product of area.famous || []) {
     report.checkText(`${where}.famous`, product.name, 14);
-    if (!product.icon) report.error(`${where}.famous：icon が ない`);
-    if (product.top && !product.src) report.error(`${where}.famous ${product.name}：top なのに src が ない`);
+    if (!product.icon) report.error(`${where}.famous：icon がない`);
+    if (product.top && !product.src) report.error(`${where}.famous ${product.name}：top なのに src がない`);
   }
   if (mapData.id !== 'world') return;
-  for (const key of ['iso2', 'continent', 'hello']) if (!area[key]) report.error(`${where}.${key} が ない`);
+  for (const key of ['iso2', 'continent', 'hello']) if (!area[key]) report.error(`${where}.${key}がない`);
   if (area.hello) report.checkText(`${where}.hello`, `${area.hello.text}${area.hello.lang}`);
 }
 
 function checkShop({ report }, where, shop) {
   const [icon, name, category, tier, season] = shop;
-  if (!icon) report.error(`${where}：お店の 絵文字が ない`);
+  if (!icon) report.error(`${where}：店の絵文字がない`);
   report.checkText(`${where}.shops ${name}`, name, 12);
-  if (!SHOP_CATEGORIES.has(category)) report.error(`${where}：お店の 種類「${category}」`);
+  if (!SHOP_CATEGORIES.has(category)) report.error(`${where}：店の種類が違う「${category}」`);
   const isTier = Number.isInteger(tier) && tier >= 1 && tier <= 6;
-  if (!isTier) report.error(`${where}：お店の 大きさ「${tier}」`);
+  if (!isTier) report.error(`${where}：店の大きさが違う「${tier}」`);
   const isSeason = !season || (Array.isArray(season) && season.length > 0 && season.every(isMonth));
   if (!isSeason) report.error(`${where}：旬「${season}」`);
   return isTier ? tier : null;
@@ -100,7 +100,7 @@ function checkHintHidesAnswer({ report }, where, town, area) {
   const areaNames = area ? [area.name.replace(/[都府県]$/, ''), area.kana.replace(/(けん|ふ|と)$/, '')] : [];
   for (const answer of [town.name, town.kana, ...areaNames]) {
     if (answer && answer.length > 1 && hint.includes(answer)) {
-      report.error(`${where}.hint：答え「${answer}」が 入っている ← ${town.hint}`);
+      report.error(`${where}.hint：答え「${answer}」が入っている ← ${town.hint}`);
     }
   }
 }
@@ -109,13 +109,13 @@ function checkTown(context, town) {
   const { mapData, report, areas } = context;
   const where = `towns.${town.id}`;
   const area = areas.get(town.area);
-  if (!area) report.error(`${where}：area「${town.area}」が ない`);
+  if (!area) report.error(`${where}：area「${town.area}」がない`);
   if (!town.name || !/^[ぁ-んァ-ヶー・ ]+$/.test(town.kana || '')) {
-    report.error(`${where}：name・kana を 見る（${town.name}・${town.kana}）`);
+    report.error(`${where}：name・kana が正しくない（${town.name}・${town.kana}）`);
   }
   const { lon, lat } = town;
-  if (!(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) report.error(`${where}：lon・lat が おかしい`);
-  if (mapData.id === 'japan' && !(lon > 122 && lon < 146 && lat > 24 && lat < 46)) report.error(`${where}：日本の 外`);
+  if (!(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) report.error(`${where}：lon・lat が範囲の外`);
+  if (mapData.id === 'japan' && !(lon > 122 && lon < 146 && lat > 24 && lat < 46)) report.error(`${where}：日本の外`);
   report.checkText(`${where}.fact`, town.fact, 60);
   report.checkText(`${where}.hint`, town.hint, 32);
   checkHintHidesAnswer(context, where, town, area);
@@ -124,14 +124,14 @@ function checkTown(context, town) {
     report.checkText(`${where}.fest`, town.fest.name, 16);
   }
   if (!(town.shops?.length >= 3 && town.shops.length <= 6)) {
-    report.error(`${where}：お店は 3〜6（いま ${town.shops?.length}）`);
+    report.error(`${where}：店は3〜6つ（いま ${town.shops?.length}）`);
   }
 }
 
 function checkAreas(context) {
   const { mapData, report, areas } = context;
   for (const area of mapData.areas) {
-    if (areas.has(area.id)) report.error(`areas.${area.id}：id が 重なっている`);
+    if (areas.has(area.id)) report.error(`areas.${area.id}：id が重なっている`);
     areas.set(area.id, area);
     checkArea(context, area);
   }
@@ -146,9 +146,9 @@ function checkTowns(context) {
   let shopCount = 0;
   for (const town of mapData.towns) {
     const where = `towns.${town.id}`;
-    if (towns.has(town.id)) report.error(`${where}：id が 重なっている`);
+    if (towns.has(town.id)) report.error(`${where}：id が重なっている`);
     towns.set(town.id, town);
-    if (names.has(town.name)) report.warn(`${where}：同じ 名前の まち「${town.name}」`);
+    if (names.has(town.name)) report.warn(`${where}：同じ名前のまち「${town.name}」`);
     names.add(town.name);
     areasWithTown.add(town.area);
     checkTown(context, town);
@@ -159,7 +159,7 @@ function checkTowns(context) {
     }
   }
   for (const areaId of areas.keys()) {
-    if (!areasWithTown.has(areaId)) report.error(`areas.${areaId}：まちが 1つも ない`);
+    if (!areasWithTown.has(areaId)) report.error(`areas.${areaId}：まちが1つもない`);
   }
   return { shopCount, tiers };
 }
@@ -169,11 +169,11 @@ function checkLinks({ mapData, report, towns }) {
   const neighbors = new Map([...towns.keys()].map((id) => [id, new Set()]));
   for (const [from, to, type = 'rail'] of mapData.links) {
     if (!towns.has(from) || !towns.has(to)) {
-      report.error(`links：${from} - ${to} の まちが ない`);
+      report.error(`links：${from} - ${to}のまちがない`);
       continue;
     }
-    if (from === to || neighbors.get(from).has(to)) report.error(`links：${from} - ${to} が 重なっている`);
-    if (!LINK_TYPES.has(type)) report.error(`links：${from} - ${to} の 種類「${type}」`);
+    if (from === to || neighbors.get(from).has(to)) report.error(`links：${from} - ${to}が重なっている`);
+    if (!LINK_TYPES.has(type)) report.error(`links：${from} - ${to}の種類「${type}」`);
     neighbors.get(from).add(to);
     neighbors.get(to).add(from);
   }
@@ -187,39 +187,39 @@ function checkLinks({ mapData, report, towns }) {
   }
   if (reached.size !== towns.size) {
     const isolated = [...towns.keys()].filter((id) => !reached.has(id));
-    report.error(`つながって いない まち：${isolated.join('・')}`);
+    report.error(`つながっていないまち：${isolated.join('・')}`);
   }
   return [...neighbors].filter(([, others]) => others.size === 1).map(([id]) => id);
 }
 
-// 専用の3Dがあるランドマーク。3Dの形そのものは machitore/js/scene/landmarks.js にある
+// 専用の3Dがある名所。3Dの形そのものは machitore/js/scene/landmarks.js にある
 function checkLandmarks({ mapData, report, regionIds, areas, towns }) {
   const seen = new Set();
   for (const landmark of mapData.landmarks || []) {
     const where = `landmarks.${landmark.town}`;
     const town = towns.get(landmark.town);
     if (!town) {
-      report.error(`${where}：まちが ない`);
+      report.error(`${where}：まちがない`);
       continue;
     }
-    if (seen.has(landmark.town)) report.error(`${where}：1つの まちに 2つ`);
+    if (seen.has(landmark.town)) report.error(`${where}：1つのまちに2つある`);
     seen.add(landmark.town);
     report.checkText(`${where}.name`, landmark.name, 14);
     report.checkText(`${where}.fact`, landmark.fact, 60);
-    if (landmark.shop != null && !town.shops[landmark.shop]) report.error(`${where}.shop：お店が ない`);
+    if (landmark.shop != null && !town.shops[landmark.shop]) report.error(`${where}.shop：店がない`);
     const distance = landmark.off?.length === 2 ? Math.hypot(...landmark.off) : NaN;
     if (!(distance >= LANDMARK_DISTANCE.min && distance <= LANDMARK_DISTANCE.max)) {
-      report.error(`${where}.off：まちから 3.8〜7 はなす`);
+      report.error(`${where}.off：まちから ${LANDMARK_DISTANCE.min}〜${LANDMARK_DISTANCE.max}離す`);
     }
     if (!['land', 'sea'].includes(landmark.on)) report.error(`${where}.on は land か sea`);
     if (!fs.existsSync(path.join(GAME, `img/lm_${landmark.town}.webp`))) {
-      report.error(`${where}：写真が ない（node tools/machitore/assets.mjs landmarks）`);
+      report.error(`${where}：写真がない（node tools/machitore/assets.mjs landmarks）`);
     }
   }
   if (mapData.landmarks) {
     const regionsWithLandmark = new Set(mapData.landmarks.map((l) => areas.get(towns.get(l.town)?.area)?.region));
     for (const regionId of regionIds) {
-      if (!regionsWithLandmark.has(regionId)) report.error(`landmarks：「${regionId}」に 1つも ない`);
+      if (!regionsWithLandmark.has(regionId)) report.error(`landmarks：「${regionId}」に1つもない`);
     }
   }
   return seen.size;
@@ -229,8 +229,8 @@ function checkLocalEvents({ mapData, report, areas }) {
   const areasWithEvent = collectUnique(report, mapData.events, 'area', 'events');
   for (const event of mapData.events || []) {
     const where = `events.${event.area}`;
-    if (!areas.has(event.area)) report.error(`${where}：県・国が ない`);
-    if (!event.icon) report.error(`${where}：icon が ない`);
+    if (!areas.has(event.area)) report.error(`${where}：県・国がない`);
+    if (!event.icon) report.error(`${where}：icon がない`);
     report.checkText(`${where}.name`, event.name, 14);
     report.checkText(`${where}.text`, event.text, 70);
     if (!LOCAL_EVENT_EFFECTS.has(event.do)) report.error(`${where}.do「${event.do}」`);
@@ -238,7 +238,7 @@ function checkLocalEvents({ mapData, report, areas }) {
   }
   if (mapData.id === 'japan' && mapData.events) {
     for (const areaId of areas.keys()) {
-      if (!areasWithEvent.has(areaId)) report.error(`events：「${areaId}」に ない（日本は 47 ぜんぶ）`);
+      if (!areasWithEvent.has(areaId)) report.error(`events：「${areaId}」にない（日本は47すべてに要る）`);
     }
   }
   return areasWithEvent.size;
@@ -249,15 +249,15 @@ function checkFriends({ mapData, report, towns }) {
   for (const friend of mapData.friends || []) {
     const where = `friends.${friend.town}`;
     if (!towns.has(friend.town)) {
-      report.error(`${where}：まちが ない`);
+      report.error(`${where}：まちがない`);
       continue;
     }
-    if (!friend.icon) report.error(`${where}：icon が ない`);
+    if (!friend.icon) report.error(`${where}：icon がない`);
     report.checkText(`${where}.name`, friend.name, 14);
     report.checkText(`${where}.text`, friend.text, 70);
     if (!FRIEND_KINDS.includes(friend.kind)) report.error(`${where}.kind「${friend.kind}」`);
     if (!FRIEND_POWERS.has(friend.pw)) report.error(`${where}.pw「${friend.pw}」`);
-    if (mapData.dream?.town === friend.town) report.warn(`${where}：ゆめの タワーと 同じ まち`);
+    if (mapData.dream?.town === friend.town) report.warn(`${where}：ゆめのタワーと同じまち`);
   }
 }
 
@@ -265,10 +265,10 @@ function checkTrios({ mapData, report, towns }) {
   for (const trio of mapData.trios || []) {
     const where = `trios.${trio.id}`;
     if (trio.towns?.length !== 3 || trio.spots?.length !== 3 || new Set(trio.towns).size !== 3) {
-      report.error(`${where}：まちと 場所は 3つずつ`);
+      report.error(`${where}：まちと場所は3つずつ`);
     }
     for (const townId of trio.towns || []) {
-      if (!towns.has(townId)) report.error(`${where}：まち「${townId}」が ない`);
+      if (!towns.has(townId)) report.error(`${where}：まち「${townId}」がない`);
     }
     report.checkText(`${where}.name`, trio.name, 14);
     report.checkText(`${where}.text`, trio.text, 70);
@@ -283,18 +283,18 @@ function checkStories({ mapData, report, towns }) {
     const where = `whys.${townId} ${shopName}`;
     const town = towns.get(townId);
     if (!town) {
-      report.error(`${where}：まちが ない`);
+      report.error(`${where}：まちがない`);
       continue;
     }
-    if (!town.shops.some(([, name]) => name === shopName)) report.error(`${where}：お店が ない`);
-    if (seen.has(townId + shopName)) report.error(`${where}：2つ ある`);
+    if (!town.shops.some(([, name]) => name === shopName)) report.error(`${where}：店がない`);
+    if (seen.has(townId + shopName)) report.error(`${where}：2つある`);
     seen.add(townId + shopName);
     if (!STORY_KINDS.has(kind)) report.error(`${where}：種類「${kind}」`);
     report.checkText(`${where}.文`, text, 70);
     const reasons = [rightReason, ...wrongReasons];
     for (const reason of reasons) report.checkText(`${where}.わけ`, reason, 16);
     if (wrongReasons.length !== 2 || new Set(reasons).size !== 3) {
-      report.error(`${where}：ちがう わけは 2つ（正しい わけと べつの もの）`);
+      report.error(`${where}：間違いの選択肢は2つ（正しい理由と別のもの）`);
     }
   }
   return seen.size;
@@ -302,7 +302,7 @@ function checkStories({ mapData, report, towns }) {
 
 function checkDreamTower({ mapData, report, towns }) {
   if (!mapData.dream) return;
-  if (!towns.has(mapData.dream.town)) report.error(`dream：まち「${mapData.dream.town}」が ない`);
+  if (!towns.has(mapData.dream.town)) report.error(`dream：まち「${mapData.dream.town}」がない`);
   report.checkText('dream.name', mapData.dream.name, 10);
 }
 
@@ -327,7 +327,7 @@ export function checkMap(mapData) {
   const storyCount = checkStories(context);
   checkDreamTower(context);
   if (deadEnds.length > context.towns.size * MAX_DEAD_END_RATIO) {
-    report.warn(`行き止まりが 多い（${deadEnds.length}）：${deadEnds.join('・')}`);
+    report.warn(`行き止まりが多い（${deadEnds.length}）：${deadEnds.join('・')}`);
   }
   return {
     errors: report.errors,

@@ -1,7 +1,7 @@
 // 録音した効果音の読みこみと再生
 import { output } from './output.js';
 
-const VARIANTS_PER_KEY = 2; // 1つの名前に録音がいくつもあるとき、読む数
+export const VARIANTS_PER_KEY = 2; // 1つの名前に録音がいくつもあるとき、読む数
 const recordings = {}; // 名前から AudioBuffer の配列を引く表
 
 // audioUrl は、assets/audio の中のファイル名を URL にする関数。manifest.json は、名前からファイル名を引く表

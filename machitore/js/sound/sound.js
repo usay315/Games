@@ -9,7 +9,7 @@ import { TUNES } from './tunes.js';
 const VERSION_QUERY = new URL(import.meta.url).search;
 const audioUrl = (file) => new URL(`../../../assets/audio/${file}`, import.meta.url).href + VERSION_QUERY;
 
-// 使う録音の名前。tools/machitore/pack.mjs が、この KEYS と BGM の書き方を読んで音のファイルを集める
+// 使う録音の名前。tools/machitore/pack.mjs が js/sound/ の文字列から音のファイルを集めるので、名前は組み立てずに書く
 const KEYS = [
   'ui_tap',
   'ui_ok',

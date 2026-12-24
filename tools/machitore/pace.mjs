@@ -69,7 +69,7 @@ function startGame({ config, seed }) {
 // 手番ごとの秒数 turns と、人の手番の出来事ごとの内訳 breakdown（{ 出来事: { count, seconds } }）を返す
 async function measureTurns({ seed, turnCount, timeLimit, buttons, human }) {
   const { pressFirst } = await import('/tools/machitore/lib/page-robot.mjs');
-  // CPU の迷い方も毎回同じにする
+  // CPU が使う乱数も毎回同じにする
   let randomValue = seed + 2;
   Math.random = () => {
     randomValue = (randomValue * 16807) % 2147483647;

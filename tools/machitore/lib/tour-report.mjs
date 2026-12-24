@@ -1,5 +1,5 @@
 // 巡回（tour.mjs）の検査の結果から、直すところを拾って表にする
-const RENDER_LIMIT = { calls: 180, triangles: 400000 }; // 1コマに描く回数と三角形の上限
+const RENDER_LIMIT = { calls: 180, triangles: 400000 }; // 1フレームに描く回数と三角形の上限
 
 const LAYOUT_PROBLEMS = {
   outside: '画面の外に出ている',
