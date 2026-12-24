@@ -33,7 +33,7 @@ Node はこの検査と `tools/` のためだけに使う。はじめに直下�
 | `js/avatar/` | キャラの体と動きの中身。`js/avatar.js` だけが読む |
 | `assets/`、`models/` | 素材。`assets/pipeline.json` の一覧をもとに `tools/pipeline` が作る |
 | `tools/` | 素材づくりと検査の道具。ゲームからは読まない |
-| `machitore/`、`tools/machitore/` | 別のゲーム「まちトレ！」。キャラの絵と音だけを共有する |
+| `machitore/`、`tools/machitore/` | 別のゲーム「まちトレ！」。キャラの3Dと音だけを共有する。構成は [machitore/architecture.md](machitore/architecture.md) |
 
 `js/*.js` のおもなファイル
 

@@ -23,11 +23,12 @@
 - 子どもテストの結果は `docs/plan.md` に書く
 
 ## まちトレ！（旅すごろく・`machitore/`）
-- テニスとは別のゲーム。企画と設計は `docs/machitore/design.md`、本家との差分とこれからの計画は `docs/machitore/gap-plan.md`、道具は `tools/machitore/README.md`
-- 数字は `machitore/js/config.js`、まち・店・線路は `machitore/data/*.js`（型は `SCHEMA.md`）。新しいまちは `more-japan.js`・`more-world.js` に足す（前のまちを消したり並べかえたりしない。セーブが読めなくなる）
-- `js/`・`data/` にファイルを足したら、`index.html` の importmap にも足す
+- テニスとは別のゲーム。資料の一覧は `docs/machitore/README.md`。コードの構成は `docs/machitore/architecture.md`（はじめに読む）、遊びの仕様は `game-spec.md`、これからの作業と課題は `plan.md`、道具は `tools/machitore/README.md`
+- 数字は `machitore/js/config.js`、まち・店・線路は `machitore/data/*.js`（形は `SCHEMA.md`）。新しいまちは `more-japan.js`・`more-world.js` に足す
+- **保存データを壊さない。** まち・店・線路の並び、`state` の項目の名前、`localStorage` のキーは変えない（`architecture.md` の「保存データを壊さないために」）
+- `js/`・`data/` にファイルを足したら、`node tools/machitore/version.mjs` で `index.html` の importmap を合わせる。ゲームを変えたら、新しい版を渡して `?v=` も新しくする
 - 画面の文は、1・2年生の漢字だけそのまま。ほかは `{漢字|かな}`
-- 変えたら：`cd tools/machitore && npm test`。数字なら `balance`、文なら `assets.mjs fonts`、ランドマークの形なら `assets.mjs landmarks`、進むはやさなら `pace`、画面なら `tour`。`machitore/index.html` の `?v=` も新しくする
+- 変えたら：`npm --prefix tools/machitore test`。数字なら `balance`、文なら `assets.mjs fonts`、名所の形なら `assets.mjs landmarks`、演出の長さなら `pace`、画面なら `tour`
 - 地理の事実は出典を確かめて `docs/machitore/data-check.md` に書く。実在の会社・商品の名前、既存のゲームの名前・キャラ・用語は使わない
 - キャラと音はテニスの `assets/` をそのまま読む。消したり名前を変えたりするときは、両方のゲームを確かめる
 
@@ -68,7 +69,7 @@
 ## 検査とテスト
 - プルリクエストでは、書き方の検査（ESLint、Prettier）とテストが GitHub Actions で走る（`.github/workflows/tools-test.yml`）
 - 出す前に手元で：`npm run lint`、`npm run format:check`、`npm test`。書式は `npm run format` で直る
-- `machitore/` と `tools/machitore/` は、直下の ESLint と Prettier の対象に入れていない
+- `npm test` はテニスの道具のテスト。まちトレ！のテストは `npm --prefix tools/machitore test`
 
 ## 道具を変えるとき
 - 道具の地図は `tools/README.md`。道具を足したら、その表にも足す

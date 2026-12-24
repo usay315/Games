@@ -1,43 +1,46 @@
 ---
 name: machitore-check
-description: まちトレ！（machitore/ の旅すごろく）を変えたあとの確認一式。テスト・バランス監査・画面の巡回を、変えた場所に合わせて選び、同時に走らせて、撮った画面を目で見るまで。「まちトレを直した」「バランスを確かめて」「画面がくずれていないか見て」のときに使う。
+description: まちトレ！（machitore/ の旅すごろく）を変えたあとの確認一式。テスト・バランスの測定・画面の巡回を、変えた場所に合わせて選び、同時に走らせて、撮った画面を目で見るまで。「まちトレを直した」「バランスを確かめて」「画面がくずれていないか見て」のときに使う。
 ---
 
 # まちトレ！の確認
 
-## 1. 変えたもので選ぶ
-| 変えたもの | すること |
-|---|---|
-| なんでも | `cd tools/machitore && npm test`（約8秒） |
-| `js/config.js`・`engine.js`・`cpu.js`・`items.js`・`board.js`・まちや店 | `balance.mjs` |
-| 画面の文・まちや店の名前 | `assets.mjs fonts`（しないと、字だけちがう書体になる） |
-| `play.js`・`stage.js` の時間（見せる長さ） | `pace.mjs`（`--why` で、何に何秒かかったか） |
-| `shiori.js`・`note.js`（印刷） | `tour.mjs --part g` と `--part h`（A4に入るかも見る） |
-| `why-*.js`（店の話） | 出典の本文を読む → `docs/machitore/research/why-*.md` の行も直す → `assets.mjs fonts` |
-| `css/`・`ui.js`・`panels.js`・`play.js`・`screens.js`・`stage.js`・`map3d.js` | `tour.mjs` と、撮った画面を見る |
+道具の引数と、巡回の部分（a〜h）の中身は `tools/machitore/README.md` にある。
 
-## 2. 重いものは分けて同時に（それぞれ2分以内）
+## 1. 変えたもので選ぶ
+
+| 変えたもの | 走らせるもの |
+|---|---|
+| 何を変えても | `npm run lint`、`npm run format:check`、`npm --prefix tools/machitore test` |
+| `js/config.js`、`js/rules/`、まちや店 | `balance.mjs` |
+| 画面の文、まちや店の名前 | `assets.mjs fonts`。忘れると、足りない字だけが別の書体になる |
+| `js/play/`、`js/scene/` の演出の長さ | `pace.mjs`。`--why` で、何に何秒かかったかが分かる |
+| `js/ui/print/`、`css/print.css` | `tour.mjs --part g` と `--part h`。A4 に入るかも調べる |
+| 店の話（`data/why-*.js`） | 出典の本文を読み、`docs/machitore/research/why-*.md` の行も直す。そのあと `assets.mjs fonts` |
+| `css/`、`js/ui/`、`js/play/`、`js/scene/` | `tour.mjs` を回し、撮った絵を見る |
+
+直すたびに全部を回さない。途中は変えた画面の部分を1〜2サイズで確かめ、最後に6サイズ全部を回す。
+
+## 2. 重いものは分けて同時に走らせる
+
 ```bash
 O=assets/_report/tour; node tools/machitore/tour.mjs --part a --only phone-port --map world --out $O-a & node tools/machitore/tour.mjs --part f --only ipad-land --out $O-f & wait
 ```
+
 ```bash
 node tools/machitore/balance.mjs --map japan --games 200 & node tools/machitore/balance.mjs --map world --games 200 & wait
 ```
 
-## 3. バランスのめやす
-- 目的地：1回に2.5〜3.5か月（近すぎると「つまらない」と言われた）／1年目の1位が最後も1位：35%まで／4位÷1位：60%以上
-- 順番の差：どれも20〜30%（30回では大きくゆれる。400回で見る）
-- だれかがマイナスになった回：20%まで／カラッポンの害：目的地の収入の1割以下
+## 3. 結果を読む
 
-直すたびに全部は回さない。変えた画面の部分（a〜h の中身は `tools/machitore/README.md`）を1〜2サイズ、終わりに6サイズ全部。
+- バランスの目標は `docs/machitore/plan.md` の「バランスの目標」にある。手番の順の差は、30回では大きくゆれるので400回で見る
+- 数字に出ないことは、撮った絵で確かめる（`14-roll`、`18-move`、`19-town`、`21-rank`）
+  - 駒とカラッポンが、文字やパネルに隠れていないか
+  - 行き先が、指で選べる大きさか
+  - 文が、単語の切れ目で折り返しているか
 
-## 4. 目で見る（数字に出ない）
-`tour` の 14-roll・18-move・19-town・21-rank を開いて見る。
-- こまとカラッポンが、文字やパネルにかくれていないか
-- 行き先が、指でえらべるか（下の「まちのボタン」が出ているか）
-- 文が、ことばの切れ目で折り返しているか
+## 4. 終わりに
 
-## 5. 終わり
-- `machitore/index.html` の `?v=` を全部新しくする
-- 数字が変わったら `docs/machitore/design.md` の6章を直す
-- iPad 実機の速さと見た目は、ここでは分からない。人に頼む。main に入れる前なら `pack.mjs` でお試しページを作る（`tools/machitore/README.md`）
+- `node tools/machitore/version.mjs <新しい版>` で `?v=` を新しくする
+- 遊びの決まりが変わったら `docs/machitore/game-spec.md`、構成が変わったら `architecture.md` を直す
+- iPad での速さと見た目は、ここでは分からない。人に頼む。`main` に入れる前に試すなら、`pack.mjs` でお試しページを作る
