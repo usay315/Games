@@ -13,6 +13,7 @@
 //   --why          人の手番で、どの出来事に何秒かかったかも出す
 import { list, num, parseArgs } from '../pipeline/lib/util.mjs';
 import { openPage, withBrowser } from './lib/browser.mjs';
+import { BUTTONS } from './lib/page-robot.mjs';
 
 const DEFAULT_CONFIG = '{"pace":1,"cpu":"fast"}';
 // 同時に開くページの数。増やしすぎると、1つあたりの制限時間に間に合わなくなる
@@ -23,17 +24,17 @@ const HUMAN = 0; // 人が遊ぶプレイヤーの番号
 const BREAKDOWN_LINES = 26;
 
 // ロボットが押すボタン。上にあるものを優先する
-const ROBOT_STEPS = [
-  '[data-n]',
-  '[data-h]',
-  '[data-fly]',
-  '.qz .ch',
-  '.sheet .items [data-k]',
-  '.sheet.town [data-a="leave"]',
-  '[data-a="go"]',
-  '[data-chip]',
-  'ArrowRight',
-  '.act [data-a="roll"]',
+const ROBOT_BUTTONS = [
+  BUTTONS.quizNext,
+  BUTTONS.jankenHand,
+  BUTTONS.flight,
+  BUTTONS.quizChoice,
+  BUTTONS.item,
+  BUTTONS.leaveTown,
+  BUTTONS.confirmMove,
+  BUTTONS.moveTarget,
+  BUTTONS.nextNode,
+  BUTTONS.roll,
 ];
 
 // ここから3つの関数はページの中で動く。外の変数は使えないので、値は引数で渡す
@@ -66,7 +67,7 @@ function startGame({ config, seed }) {
 }
 
 // 手番ごとの秒数 turns と、人の手番の出来事ごとの内訳 breakdown（{ 出来事: { count, seconds } }）を返す
-async function measureTurns({ seed, turnCount, timeLimit, steps, human }) {
+async function measureTurns({ seed, turnCount, timeLimit, buttons, human }) {
   const { pressFirst } = await import('/tools/machitore/lib/page-robot.mjs');
   // CPU の迷い方も毎回同じにする
   let randomValue = seed + 2;
@@ -87,7 +88,7 @@ async function measureTurns({ seed, turnCount, timeLimit, steps, human }) {
   let current = state.turn;
   while (turns.length < turnCount && performance.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    pressFirst(steps);
+    pressFirst(buttons);
     if (state.turn === current) continue;
     const now = gameSeconds();
     turns.push({ player: current, seconds: now - turnStartedAt });
@@ -112,12 +113,12 @@ async function measureTrip({ browser, url }, config, seed, turnCount) {
   await page.waitForFunction(() => window.__mt?.ready);
   if (!config.first) await page.evaluate(markAsExperienced);
   await page.evaluate(startGame, { config, seed });
-  await page.waitForSelector('[data-a="roll"]');
+  await page.waitForSelector(BUTTONS.roll);
   const result = await page.evaluate(measureTurns, {
     seed,
     turnCount,
     timeLimit: TIME_LIMIT,
-    steps: ROBOT_STEPS,
+    buttons: ROBOT_BUTTONS,
     human: HUMAN,
   });
   await page.context().close();

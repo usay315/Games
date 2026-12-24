@@ -2,7 +2,7 @@
   "name": "machitore-tools",
   "private": true,
   "type": "module",
-  "description": "まちトレ！の 道具（地図づくり・データの検査・自動バランス監査・画面の巡回）。くわしくは README.md",
+  "description": "まちトレ！の道具（地図づくり、データの検査、バランスの自動監査、画面の巡回）。詳しくは README.md",
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
   },
