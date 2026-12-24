@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkMap } from '../check-data.mjs';
+import { checkMap } from '../lib/check-map.mjs';
 import { GAME, importmapLines, readGame, scriptFiles, stripComments } from '../lib/files.mjs';
 import { KANJI_G1, KANJI_G2 } from '../../pipeline/lib/kanji.mjs';
 import japan from '../../../machitore/data/japan.js';
@@ -11,7 +11,7 @@ import world from '../../../machitore/data/world.js';
 import { CHARACTERS } from '../../../machitore/js/characters.js';
 
 test('日本・世界の データが 決まりに 合う（つながり・ふりがな・旬・重なり）', () => {
-  for (const mapData of [japan, world]) assert.deepEqual(checkMap(mapData).err, [], mapData.id);
+  for (const mapData of [japan, world]) assert.deepEqual(checkMap(mapData).errors, [], mapData.id);
 });
 
 test('地図の 形・国旗・顔の 絵が、ぜんぶ ある', () => {

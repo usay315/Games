@@ -9,7 +9,7 @@ import { storyOf, storyOfShop, storyByKey, STORY_KINDS } from '../../../machitor
 import * as pf from '../../../machitore/js/save/profile.js';
 import * as real from '../../../machitore/js/ui/real-visits.js';
 import { trailLines } from '../../../machitore/js/rules/trip.js';
-import { play } from '../balance.mjs';
+import { simulateGame } from '../lib/simulate.mjs';
 import japan from '../../../machitore/data/japan.js';
 import world from '../../../machitore/data/world.js';
 import { readGame, scriptFiles } from '../lib/files.mjs';
@@ -75,7 +75,7 @@ test('なぜ ここ？：聞いた 話からだけ クイズが 出る・買う�
 });
 test('旅の しおり：道が のこる・さいきんの 5つ・4万字より 小さい・線は 地図の はしで 分かれる', () => {
   for (const k of Object.keys(storage)) delete storage[k];
-  const { g } = play(maps.world, { seed: 5, years: 3 });
+  const { game: g } = simulateGame(maps.world, { seed: 5, years: 3 });
   const day = new Date(2026, 11, 22);
   for (const p of g.state.players) {
     assert.ok(p.trail.length > 20);
@@ -100,7 +100,7 @@ test('旅の しおり：道が のこる・さいきんの 5つ・4万字より
 test('旅の しおり：実線は 線路で つながった まちの 間だけ（飛んだ とき・入れかえた ときは 空の 道）', () => {
   for (const d of Object.values(maps)) {
     for (const seed of [5, 6, 7]) {
-      const { g } = play(d, { seed, years: 3 });
+      const { game: g } = simulateGame(d, { seed, years: 3 });
       const ok = new Set(
         g.board.edges.flatMap((e) => {
           const [a, b] = [g.board.nodes[e.a].town, g.board.nodes[e.b].town];
