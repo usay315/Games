@@ -200,7 +200,7 @@ test('白地図：地図の 形が 47都道府県・ぜんぶの 国に ある�
 });
 
 test('画面の 文の 数（まち・国）は データと 同じ', () => {
-  const s = fs.readFileSync(new URL('../../../machitore/js/ui/screens.js', import.meta.url), 'utf8');
+  const s = fs.readFileSync(new URL('../../../machitore/js/ui/screens/map-select.js', import.meta.url), 'utf8');
   assert.ok(s.includes(`${japan.towns.length}の まち`));
   assert.ok(s.includes(`${world.areas.length}の 国`));
   assert.ok(s.includes(`${world.towns.length}の まち`));
