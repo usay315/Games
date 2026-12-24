@@ -1,6 +1,7 @@
-// 録音の読みこみと再生、BGM の切りかえ。録音はテニスのゲームの assets/audio を使う。
-// その場で作る音は、効果音が effects.js、地方の曲が tunes.js と tune-render.js
+// 音の入口。使う録音の一覧と、BGM の切りかえ。ほかのフォルダからは、このファイルだけを読む。
+// 録音は recordings.js（テニスのゲームの assets/audio を使う）、効果音は effects.js、地方の曲は tunes.js と tune-render.js
 import { output, openOutput } from './output.js';
+import { loadAudio, loadRecordings } from './recordings.js';
 import { renderTune } from './tune-render.js';
 import { TUNES } from './tunes.js';
 
@@ -34,67 +35,14 @@ const BGM = {
   giga: 'bgm/boss.mp3',
   win: 'bgm/victory.mp3',
 };
-const VARIANTS_PER_KEY = 2; // 1つの名前に録音がいくつもあるとき、読む数
 
 // 画面に触ったときに呼ぶ。何度呼んでもよい
 export function initSound() {
   if (openOutput()) {
-    loadRecordings();
+    loadRecordings(KEYS, audioUrl);
     if (wantedBgm) playBgm(wantedBgm);
   }
   if (output.context?.state === 'suspended') output.context.resume();
-}
-
-// ---------- 録音 ----------
-
-const recordings = {}; // 名前から AudioBuffer の配列を引く表
-
-async function loadRecordings() {
-  try {
-    const manifest = await (await fetch(audioUrl('manifest.json'))).json();
-    const keys = KEYS.filter((key) => manifest[key]);
-    await Promise.all(
-      keys.map(async (key) => {
-        const files = [manifest[key]].flat().slice(0, VARIANTS_PER_KEY);
-        const buffers = await Promise.all(files.map((file) => loadAudio(file)));
-        recordings[key] = buffers.filter(Boolean);
-      }),
-    );
-  } catch {
-    // 読めなかった録音は鳴らさない。作った音だけで遊べる
-  }
-}
-
-// 読めなければ null を返す
-async function loadAudio(file) {
-  try {
-    const response = await fetch(audioUrl(file));
-    if (!response.ok) return null;
-    const data = await response.arrayBuffer();
-    return await new Promise((resolve) => {
-      output.context.decodeAudioData(data, resolve, () => resolve(null));
-    });
-  } catch {
-    return null;
-  }
-}
-
-// 録音を鳴らす。まだ読んでいなければ、鳴らさずに false を返す
-export function playSound(key, { gain = 0.7 } = {}) {
-  const { context, effects } = output;
-  const variants = recordings[key];
-  if (!context || !variants?.length) return false;
-  const variant = variants[Math.floor(Math.random() * variants.length)];
-  const source = context.createBufferSource();
-  const level = context.createGain();
-  source.buffer = variant;
-  // 同じ音が続いても単調にならないように、高さを少しずらす
-  source.playbackRate.value = 0.98 + Math.random() * 0.04;
-  level.gain.value = gain;
-  source.connect(level);
-  level.connect(effects);
-  source.start();
-  return true;
 }
 
 // ---------- BGM ----------
@@ -118,7 +66,7 @@ export async function playBgm(name) {
   const tuneId = name.startsWith(AREA_PREFIX) ? name.slice(AREA_PREFIX.length) : null;
   if (tuneId && !TUNES[tuneId.split(':')[0]]) return;
   try {
-    bgmBuffers[name] ||= await (tuneId ? renderTune(tuneId) : loadAudio(BGM[name]));
+    bgmBuffers[name] ||= await (tuneId ? renderTune(tuneId) : loadAudio(audioUrl(BGM[name])));
   } catch {
     return;
   }

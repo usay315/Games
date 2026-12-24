@@ -14,7 +14,7 @@ export async function renderTune(tuneId) {
   const { len, notes } = composeTune(tuneId);
   const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const context = new OfflineContext(1, Math.ceil((len + TAIL_SECONDS) * SAMPLE_RATE), SAMPLE_RATE);
-  const instruments = createInstruments(context, createOutput(context));
+  const instruments = createInstruments(createSynthesizer(context, createOutput(context)));
   for (const note of notes) {
     const frequency = 440 * 2 ** ((note.m - 69) / 12);
     instruments[note.k](frequency, note.t, note.d, note.v);
@@ -44,8 +44,8 @@ function createOutput(context) {
   return output;
 }
 
-// 楽器ごとの、音を1つ鳴らす関数。引数は (高さ Hz, 始まり 秒, 長さ 秒, 強さ)
-function createInstruments(context, output) {
+// 楽器のもとになる、2つの鳴らし方
+function createSynthesizer(context, output) {
   const noise = createNoise(context);
 
   // 決まった高さの音。sustain が 0 なら鳴らしてすぐ弱まり、0 でなければその割合まで弱めながらのばす
@@ -87,6 +87,11 @@ function createInstruments(context, output) {
     source.stop(start + duration);
   }
 
+  return { playTone, playNoise };
+}
+
+// 楽器ごとの、音を1つ鳴らす関数。引数は (高さ Hz, 始まり 秒, 長さ 秒, 強さ)
+function createInstruments({ playTone, playNoise }) {
   return {
     flute(frequency, start, duration, volume) {
       playTone('sine', frequency, start, duration, 0.2 * volume, { attack: 0.05, sustain: 0.9 });

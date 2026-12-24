@@ -1,7 +1,7 @@
-// 効果音。その場で作る音と、録音（sound.js の playSound）を組み合わせる。
+// 効果音。その場で作る音と、録音（recordings.js）を組み合わせる。
 // 録音をまだ読んでいないときや、読めなかったときは、作った音だけで鳴らす
 import { output } from './output.js';
-import { playSound } from './sound.js';
+import { playSound } from './recordings.js';
 
 const SILENCE = 0.0008; // 指数で下げるときの行き先。0 は指定できない
 
