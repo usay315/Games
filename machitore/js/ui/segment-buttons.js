@@ -1,0 +1,22 @@
+// 横に並んだボタンから1つを選ぶ部品（設定の「ゆっくり・ふつう・はやい」など）
+import { $$, ruby } from './dom.js';
+
+// options は [値, 表示する文] の配列。current と同じ値のボタンに印を付ける
+export function segmentButtons(key, options, current) {
+  const buttons = options.map(
+    ([value, label]) =>
+      `<button data-v="${value}" class="${String(value) === String(current) ? 'on' : ''}">${ruby(label)}</button>`,
+  );
+  return `<div class="seg" data-seg="${key}">${buttons.join('')}</div>`;
+}
+
+// root の中のどのボタンが押されても、印を付けかえて onChange(key, 値) を呼ぶ。値はいつも文字列
+export function onSegment(root, onChange) {
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-seg] button');
+    if (!button) return;
+    const group = button.parentElement;
+    $$('button', group).forEach((other) => other.classList.toggle('on', other === button));
+    onChange(group.dataset.seg, button.dataset.v);
+  });
+}

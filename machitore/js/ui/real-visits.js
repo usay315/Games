@@ -1,43 +1,39 @@
-// 「本当に行った！」：じっさいに行ったまちを、おうちの人が 2びょうおして金色にする
-// 写真もいまいる場所も使わない。のこるのはこのきかいの中（localStorage）だけで、どこにも送らない。ゲームのお金や強さは変わらない
-import { store } from '../save/profile.js';
-export const HOLD_MS = 2000;
-export const realVisits = () => store.get('real', {});
-export const realVisitDate = (map, town) => realVisits()[`${map}:${town}`] || '';
-export const countRealVisits = (map = '') => Object.keys(realVisits()).filter((k) => k.startsWith(map)).length;
-export function setRealVisit(map, town, on, day = new Date()) {
-  const r = realVisits();
-  const k = `${map}:${town}`;
-  if (on) r[k] ||= `${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
-  else delete r[k];
-  return store.set('real', r);
+// 「本当に行った！」の長押しボタン。子どもが何となく触っても変わらないように、2秒押し続けた時だけ動く
+const HOLD_MS = 2000;
+
+export function holdButtonHTML(isVisited) {
+  const label = isVisited ? 'とりけす' : '🌟 本当に 行った！';
+  return `<button class="btn hold ${isVisited ? '' : 'sun'}" data-hold><i></i><span>${label}<small>おうちの 人が 2びょう おす</small></span></button>`;
 }
-export const holdButtonHTML = (on) =>
-  `<button class="btn hold ${on ? '' : 'sun'}" data-hold><i></i><span>${on ? 'とりけす' : '🌟 本当に 行った！'}<small>おうちの 人が 2びょう おす</small></span></button>`;
-// 長おし：おしている間だけ進む。はなすともどる（子どもが何となくさわっても変わらない）
-export function onHold(b, f, ms = HOLD_MS) {
-  let t = 0;
-  let done = false;
+
+// ms ミリ秒押し続けたら onDone を1回だけ呼ぶ。途中で離すと最初からになる。
+// 押している間のゲージの動きは CSS の .go と --hold が付ける
+export function onHold(button, onDone, ms = HOLD_MS) {
+  let timer = 0; // 押していない時は 0
+  let isDone = false;
   const stop = () => {
-    clearTimeout(t);
-    t = 0;
-    b.classList.remove('go');
+    clearTimeout(timer);
+    timer = 0;
+    button.classList.remove('go');
   };
-  const start = (e) => {
-    if (done || t) return;
-    e.preventDefault?.();
-    b.style.setProperty('--hold', `${ms}ms`);
-    b.classList.add('go');
-    t = setTimeout(() => {
-      done = true;
+  const start = (event) => {
+    if (isDone || timer) return;
+    event.preventDefault?.();
+    button.style.setProperty('--hold', `${ms}ms`);
+    button.classList.add('go');
+    timer = setTimeout(() => {
+      isDone = true;
       stop();
-      f();
+      onDone();
     }, ms);
   };
-  b.addEventListener('pointerdown', start);
-  for (const k of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(k, stop);
-  b.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e);
+  button.addEventListener('pointerdown', start);
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) button.addEventListener(type, stop);
+  button.addEventListener('keydown', (event) => {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) start(event);
   });
-  b.addEventListener('keyup', stop);
+  button.addEventListener('keyup', stop);
 }
+
+// 移した先の中継ぎ。使う側の import を直したら消す
+export { realVisitDate, countRealVisits, setRealVisit } from '../save/real-visits.js';
